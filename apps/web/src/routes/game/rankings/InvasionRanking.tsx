@@ -5,16 +5,14 @@ import {
 } from '@app/components/feature/weekly-activity/schedule';
 import { useWeeklyRanking } from '@app/components/feature/weekly-activity/useWeeklyRanking';
 import {
+  WeeklyBoard,
   WeeklyBoardEmpty,
-  WeeklyBoardHeader,
   WeeklyBoardPending,
-  WeeklyBoardPeriod,
 } from '@app/components/feature/weekly-activity/WeeklyLeaderboard';
 import { InkDetailDrawer, InkSelect } from '@app/components/ui';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import type { InvasionRanking as Ranking } from '@daoyou/contracts/invasion';
-import { INVASION_PATH } from '@daoyou/game-domain/invasion';
 import { useState } from 'react';
 import './invasion-ranking.css';
 
@@ -118,21 +116,25 @@ export function InvasionRanking() {
     week: string;
     row: TeamScore;
   }>();
-  const switcher = (
-    <WeeklyBoardPeriod
-      previous={previous}
-      onChange={(value) => {
-        setSelection(undefined);
-        changePeriod(value);
-      }}
-    />
-  );
+  const boardControls = {
+    name: '除魔榜',
+    previous,
+    onPeriodChange(value: string) {
+      setSelection(undefined);
+      changePeriod(value);
+    },
+  };
 
   if (!ranking || error)
     return (
       <>
-        {switcher}
-        <WeeklyBoardPending name="除魔榜" error={error} onRetry={retry} />
+        <WeeklyBoard {...boardControls}>
+          <WeeklyBoardPending
+            name={boardControls.name}
+            error={error}
+            onRetry={retry}
+          />
+        </WeeklyBoard>
       </>
     );
 
@@ -159,16 +161,14 @@ export function InvasionRanking() {
 
   return (
     <>
-      {switcher}
-      <section className="weekly-rank-board" aria-label="除魔榜">
-        <WeeklyBoardHeader
-          name="除魔榜"
-          date={activityDate(period.week)}
-          place="坠魔谷外围"
-          period={state.label}
-          href={INVASION_PATH}
-          action="前往镇魔营地"
-        />
+      <WeeklyBoard
+        {...boardControls}
+        heading={{
+          date: activityDate(period.week),
+          place: '坠魔谷外围',
+          period: state.label,
+        }}
+      >
         <div className="invasion-score-toolbar">
           <InkSelect
             label="挑战境界"
@@ -215,7 +215,7 @@ export function InvasionRanking() {
             emblem="icon:invasion-guard"
           />
         )}
-      </section>
+      </WeeklyBoard>
       <InkDetailDrawer
         isOpen={!!detail}
         onClose={() => setSelection(undefined)}
