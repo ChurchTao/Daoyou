@@ -24,7 +24,7 @@ import {
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import {
   INVASION_REST_MS,
-  invasionBossWave,
+  invasionWaveName,
 } from '@daoyou/game-rules/invasion';
 import { useEffect, useId, useRef, useState } from 'react';
 import { invasionClock } from './request';
@@ -78,7 +78,9 @@ function PreviousWaveReward({ result }: { result: InvasionPreviousWave }) {
             ? '正在结算本波收益……'
             : result.status === 'assist'
               ? '本波为助战，无个人收益。'
-              : '本波收益明细未记录。'}
+              : result.status === 'milestone'
+                ? '首次击退本组大王后结算奖励。'
+                : '本波收益明细未记录。'}
         </p>
       )}
     </section>
@@ -320,14 +322,13 @@ export function InvasionRest({
   );
   const enabled = remaining > 0 && now < closesAt && !busy;
   const self = playerId ? team.resources[playerId] : undefined;
-  const boss = invasionBossWave(team.wave);
   const [cardId, setCardId] = useState<string | null>(null);
 
   return (
     <section className="invasion-operations" aria-label="波间休憩">
       <header className="invasion-wave-banner">
         <div>
-          <p className="invasion-eyebrow">{boss ? '首领将至' : '波间休憩'}</p>
+          <p className="invasion-eyebrow">{invasionWaveName(team.wave)}将至</p>
           <h2>
             第 <b className="font-mono">{team.wave}</b> 波
           </h2>

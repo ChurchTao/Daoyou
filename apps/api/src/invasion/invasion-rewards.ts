@@ -5,8 +5,7 @@ import { getOrInitCultivationProgress } from '@daoyou/game-rules/cultivation';
 import {
   INVASION_WAVES_PER_REWARD,
   invasionBossRewardGrade,
-  invasionLastWaveResources,
-  invasionResourceDelta,
+  invasionRewardThrough,
   planInvasionReward,
 } from '@daoyou/game-rules/invasion';
 import { rewardAttachments } from '@daoyou/game-rules/rewards/materials';
@@ -21,15 +20,27 @@ import { cultivators, invasionProgress } from '@server/lib/drizzle/schema.js';
 import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
 import { MailService } from '@server/mail/application/MailService.js';
 import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
-import { and, asc, eq, lt } from 'drizzle-orm';
+import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { progressKey, type InvasionProgress } from './invasion-run.js';
 
 export async function grantPendingInvasionRewards() {
   const pending = await db
-    .select()
+    .select({
+      week: invasionProgress.week,
+      userId: invasionProgress.userId,
+      cultivatorId: invasionProgress.cultivatorId,
+    })
     .from(invasionProgress)
-    .where(lt(invasionProgress.rewardedWave, invasionProgress.completedWave))
+    .where(
+      and(
+        lt(invasionProgress.rewardedWave, invasionProgress.completedWave),
+        lt(
+          invasionProgress.rewardedWave,
+          sql<number>`${invasionProgress.completedWave} - mod(${invasionProgress.completedWave}, ${INVASION_WAVES_PER_REWARD})`,
+        ),
+      ),
+    )
     .orderBy(asc(invasionProgress.week), asc(invasionProgress.userId))
     .limit(50);
   for (const entry of pending) {
@@ -49,7 +60,7 @@ async function grantInvasionReward({
   week,
   userId,
   cultivatorId,
-}: InvasionProgress) {
+}: Pick<InvasionProgress, 'week' | 'userId' | 'cultivatorId'>) {
   const { result } = await playerCommandExecutor.execute({
     userId,
     cultivatorId,
@@ -63,7 +74,9 @@ async function grantInvasionReward({
         .from(invasionProgress)
         .where(key)
         .for('update');
-      if (!entry || entry.rewardedWave >= entry.completedWave)
+      if (!entry) return { result: null, resourceChanges: [] };
+      const through = invasionRewardThrough(entry.completedWave);
+      if (entry.rewardedWave >= through)
         return { result: null, resourceChanges: [] };
 
       const [character] = await tx
@@ -73,13 +86,11 @@ async function grantInvasionReward({
           and(eq(cultivators.id, cultivatorId), eq(cultivators.userId, userId)),
         );
       if (!character) return { result: null, resourceChanges: [] };
-      // Every payment in the same five-wave group uses the same S-grade roll.
-      const paidInGroup = entry.rewardedWave % INVASION_WAVES_PER_REWARD;
-      const groupStart = entry.rewardedWave - paidInGroup;
-      const bossWave = groupStart + INVASION_WAVES_PER_REWARD;
-      const rewardedWave = Math.min(entry.completedWave, bossWave);
+      const rewardedWave =
+        invasionRewardThrough(entry.rewardedWave) + INVASION_WAVES_PER_REWARD;
+      const grade = invasionBossRewardGrade(rewardedWave)!;
       const seed = createHash('sha256')
-        .update(`invasion:reward:${week}:${userId}:${bossWave}`)
+        .update(`invasion:reward:${week}:${userId}:${rewardedWave}`)
         .digest();
       const rewardSeed = seed.readUInt32LE(0);
       const planned = planInvasionReward(entry.rewardRealm, rewardSeed, 'S');
@@ -90,24 +101,13 @@ async function grantInvasionReward({
         planned.difficultyTier,
         () => seed.readUInt32LE(4) / 2 ** 32,
       );
-      const budget = { ...planned, insight };
-      const resources = invasionResourceDelta(
-        budget,
-        paidInGroup,
-        rewardedWave - groupStart,
-      );
+      const loot =
+        grade === 'S'
+          ? planned
+          : planInvasionReward(entry.rewardRealm, rewardSeed, grade);
       const drops: InvasionReward['drops'] = [];
-      const grade =
-        rewardedWave === bossWave ? invasionBossRewardGrade(bossWave) : null;
-      if (grade) {
-        const loot =
-          grade === 'S'
-            ? planned
-            : planInvasionReward(entry.rewardRealm, rewardSeed, grade);
-        for (const plan of loot.plans) {
-          drops.push(...(await resolvePlanItems(plan, tx)));
-        }
-      }
+      for (const plan of loot.plans)
+        drops.push(...(await resolvePlanItems(plan, tx)));
       const previous = getOrInitCultivationProgress(
         (character.cultivation_progress ?? {}) as CultivationProgress,
         character.realm as RealmType,
@@ -116,14 +116,14 @@ async function grantInvasionReward({
       const spiritStones = await updateSpiritStones(
         userId,
         cultivatorId,
-        resources.spiritStones,
+        planned.spiritStones,
         tx,
       );
       const progress = await updateCultivationExp(
         userId,
         cultivatorId,
-        resources.cultivationExp,
-        resources.insight,
+        planned.cultivationExp,
+        insight,
         tx,
       );
       const settled = {
@@ -132,26 +132,18 @@ async function grantInvasionReward({
           progress.comprehension_insight - previous.comprehension_insight,
         spiritStones: spiritStones - character.spirit_stones,
       };
-      // A catch-up payment may cover several waves. Earlier waves consume any
-      // remaining resource capacity before the wave shown on the rest screen.
-      const earlier = invasionResourceDelta(
-        budget,
-        paidInGroup,
-        rewardedWave - groupStart - 1,
-      );
-      const mail =
-        grade && drops.length
-          ? await MailService.sendNewRewardMail(
-              cultivatorId,
-              '古魔入侵·战利品',
-              `道友已击退第 ${bossWave} 波古魔，请查收本波战利品。`,
-              rewardAttachments(
-                drops.map((inventory) => ({ type: 'inventory_v1', inventory })),
-              ),
-              'reward',
-              tx,
-            )
-          : null;
+      const mail = drops.length
+        ? await MailService.sendNewRewardMail(
+            cultivatorId,
+            '古魔入侵·战利品',
+            `道友已击退第 ${rewardedWave} 波古魔，请查收本波战利品。`,
+            rewardAttachments(
+              drops.map((inventory) => ({ type: 'inventory_v1', inventory })),
+            ),
+            'reward',
+            tx,
+          )
+        : null;
       await tx
         .update(invasionProgress)
         .set({
@@ -165,7 +157,7 @@ async function grantInvasionReward({
             drops: [...(entry.reward?.drops ?? []), ...drops],
             lastWave: {
               wave: rewardedWave,
-              reward: { ...invasionLastWaveResources(settled, earlier), drops },
+              reward: { ...settled, drops },
             },
           },
         })

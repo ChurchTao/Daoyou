@@ -16,6 +16,7 @@ import {
   type Command,
 } from '@daoyou/combat-core/types';
 import { canCollectCommand } from '@daoyou/combat-core/units';
+import { INVASION_ROUND_LIMIT } from '@daoyou/game-domain/invasion';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { isPvpLineup, PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
@@ -30,9 +31,11 @@ import {
 import { replayRound } from './replay-timeline.js';
 import { withCombatV6SkillPreviews } from './skill-previews.js';
 
+const invasionArenaRuleset = { ...daoyouRulesetV6, maxRounds: INVASION_ROUND_LIMIT };
+
 export function arenaBattle(
   runtime: Pick<ArenaState, 'seed' | 'units' | 'skills' | 'statusDefs'> &
-    Partial<Pick<ArenaState, 'state' | 'events'>>,
+    Partial<Pick<ArenaState, 'state' | 'events' | 'invasion'>>,
 ) {
   const input = {
     seed: runtime.seed,
@@ -43,7 +46,9 @@ export function arenaBattle(
       ...COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS,
       rulesetVersion: isPvpLineup(runtime.units) ? PVP_FATIGUE_RULESET_VERSION : COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS.rulesetVersion,
     },
-    ruleset: daoyouRulesetV6,
+    ruleset: runtime.invasion
+      ? invasionArenaRuleset
+      : daoyouRulesetV6,
   };
   if (runtime.state) {
     // AUTO policy changes do not change the battle engine or frozen content.
@@ -238,7 +243,9 @@ export function arenaView(
       : !result
         ? 'aborted'
         : result.winner === 'draw'
-          ? 'draw'
+          ? runtime.invasion && result.reason === 'round-limit'
+            ? 'defeat'
+            : 'draw'
           : result.winner === (viewer?.side ?? 0)
             ? runtime.hunt &&
               viewer &&

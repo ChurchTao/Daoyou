@@ -1,4 +1,7 @@
-import { INVASION_PATH } from '@daoyou/game-domain/invasion';
+import {
+  INVASION_PATH,
+  INVASION_WAVE_NAMES,
+} from '@daoyou/game-domain/invasion';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { useArenaV6Session } from '@app/components/feature/combat-v6/useArenaV6Session';
@@ -72,8 +75,11 @@ function ArenaBattle({
     const timer = window.setTimeout(() => navigate(`${INVASION_PATH}?from=${battleId}`, { replace: true }), 600);
     return () => window.clearTimeout(timer);
   }, [invasion, session?.stage, playing, navigate, battleId]);
+  const waveName = invasion
+    ? INVASION_WAVE_NAMES[(invasion.wave - 1) % INVASION_WAVE_NAMES.length]
+    : undefined;
   const title = invasion
-    ? `古魔入侵 · 第 ${invasion.wave} 波`
+    ? `古魔入侵 · 第 ${invasion.wave} 波${waveName ? ` · ${waveName}` : ''}`
     : invasionRoute
       ? '古魔入侵'
       : isHunt

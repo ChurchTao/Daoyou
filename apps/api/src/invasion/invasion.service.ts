@@ -12,6 +12,7 @@ import {
   invasionFirstClear,
   invasionFormation,
   invasionNextWave,
+  invasionRewardThrough,
   invasionWeek,
 } from '@daoyou/game-rules/invasion';
 import {
@@ -138,7 +139,9 @@ function previousWaveResult(
   const wave = run.wave - 1;
   if (entry.lastRunId !== run.id || entry.completedWave !== wave)
     return { wave, status: 'assist' };
-  if (entry.rewardedWave < wave) return { wave, status: 'pending' };
+  const through = invasionRewardThrough(wave);
+  if (through < wave) return { wave, status: 'milestone' };
+  if (entry.rewardedWave < through) return { wave, status: 'pending' };
   const lastWave = entry.reward?.lastWave;
   return {
     wave,
@@ -295,7 +298,8 @@ export class InvasionService {
             drops: reward.drops,
           }
         : null,
-      rewardsPending: !!entry && entry.rewardedWave < entry.completedWave,
+      rewardsPending:
+        !!entry && entry.rewardedWave < invasionRewardThrough(entry.completedWave),
       team: null,
     };
     if (view.otherCharacter)

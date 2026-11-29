@@ -38,7 +38,7 @@ export type InvasionIdentity = Pick<
 > & { avatarId?: string | null };
 export type InvasionPublicTeam = { id: string; members: InvasionIdentity[] };
 export type InvasionPreviousWave = { wave: number } & (
-  | { status: 'assist' | 'pending' }
+  | { status: 'assist' | 'pending' | 'milestone' }
   | { status: 'settled'; reward: InvasionReward | null }
 );
 export type InvasionStatus = {
