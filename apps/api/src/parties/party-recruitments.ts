@@ -18,6 +18,7 @@ import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactio
 import { redis } from '@server/lib/redis/index.js';
 import { checkAndAcquireCooldown } from '@server/lib/redis/worldChatLimiter.js';
 import { insertChatMessage } from '@server/lib/repositories/chatRepository.js';
+import { publishPartyChanges } from '@server/realtime/infrastructure/partyBroadcaster.js';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { partyOwns, readParty } from './party.service.js';
@@ -179,8 +180,9 @@ export async function publishPartyRecruitment(
         expiresAt: Date.now() + ttl,
       });
       stored = true;
-      return message;
+      return { ...message, members: party.members };
     });
+    publishPartyChanges(committed.members.map(({ userId }) => userId));
     publishTransactionalMessageBestEffort(committed.outboxId, {
       context: 'world-chat',
       messageId: committed.message.id,
@@ -195,8 +197,10 @@ export async function stopPartyRecruitment(
   actor: ActiveCultivatorRef,
   partyId: string,
 ) {
-  await db.transaction(async (tx) => {
-    await requireRecruitmentCaptain(actor, partyId, tx);
+  const members = await db.transaction(async (tx) => {
+    const party = await requireRecruitmentCaptain(actor, partyId, tx);
     await clearRecruitment(partyId);
+    return party.members;
   });
+  publishPartyChanges(members.map(({ userId }) => userId));
 }

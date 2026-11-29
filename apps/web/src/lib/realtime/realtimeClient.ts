@@ -25,6 +25,7 @@ export type RealtimeChannelStatus = {
 
 export type RealtimeStatusSnapshot = {
   connection: RealtimeConnectionState;
+  readyCultivatorId: string | null;
   channels: Record<RealtimeChannel, RealtimeChannelStatus>;
 };
 
@@ -51,6 +52,7 @@ function createChannelStatus(enabled = false): RealtimeChannelStatus {
 function cloneStatus(status: RealtimeStatusSnapshot): RealtimeStatusSnapshot {
   return {
     connection: status.connection,
+    readyCultivatorId: status.readyCultivatorId,
     channels: {
       'world-chat': { ...status.channels['world-chat'] },
       'player-state': { ...status.channels['player-state'] },
@@ -73,6 +75,7 @@ export class RealtimeClient {
   private statusListeners = new Set<RealtimeStatusListener>();
   private status: RealtimeStatusSnapshot = {
     connection: 'idle',
+    readyCultivatorId: null,
     channels: {
       'world-chat': createChannelStatus(),
       'player-state': createChannelStatus(),
@@ -197,7 +200,7 @@ export class RealtimeClient {
       });
     };
     socket.onmessage = (event) => {
-      this.handleMessage(event.data);
+      if (this.socket === socket) this.handleMessage(event.data);
     };
     socket.onerror = () => {
       this.updateStatus(this.status.connection, { lastError: '实时连接异常' });
@@ -340,6 +343,10 @@ export class RealtimeClient {
     if (event.type === 'ping') {
       this.socket?.send(JSON.stringify({ type: 'pong' }));
     }
+    if (event.type === 'ready') {
+      this.status.readyCultivatorId = event.payload.cultivatorId;
+      this.emitStatus();
+    }
 
     const set = this.listeners.get(event.type);
     if (!set) {
@@ -423,6 +430,8 @@ export class RealtimeClient {
   ) {
     this.status = {
       connection,
+      readyCultivatorId:
+        connection === 'online' ? this.status.readyCultivatorId : null,
       channels: {
         'world-chat': this.nextChannelStatus('world-chat', connection, patch),
         'player-state': this.nextChannelStatus('player-state', connection, patch),
