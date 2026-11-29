@@ -18,6 +18,43 @@
 .character-card-dialog::backdrop {
   background: rgb(24 20 16 / 48%);
 }
+.character-card-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.65rem, 3vw, 1rem);
+  margin-bottom: 0.75rem;
+  padding: 1rem clamp(0.65rem, 3vw, 1rem);
+  border-bottom: 1px solid var(--color-ink-border);
+  background: linear-gradient(100deg, var(--color-paper-dark), transparent);
+}
+.character-card-summary:has(> .character-card-likes) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.character-card-identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.character-card-identity h3 {
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 5vw, 1.95rem);
+  line-height: 1.2;
+}
+.character-card-title {
+  margin-top: 0.16rem;
+  color: var(--color-ink-secondary);
+  font-size: 0.825rem;
+  line-height: 1.45;
+}
+.character-card-affiliation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin-top: 0.45rem;
+  font-size: 0.825rem;
+  line-height: 1.45;
+}
 .character-card-pages {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 3.25rem;

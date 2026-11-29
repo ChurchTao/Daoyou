@@ -37,6 +37,7 @@ import { portraitKeywords } from './portraitKeywords';
 const returnLinks = {
   bag: { href: '/game/inventory', label: '返回储物袋' },
   card: { href: '/game/cultivator?tab=card', label: '返回名片设置' },
+  ranking: { href: '/game/rankings?tab=portrait', label: '返回颜值榜' },
   profile: { href: '/game/cultivator', label: '返回人物属性' },
 };
 
@@ -52,7 +53,7 @@ export default function PortraitStudioRoute() {
   const [params] = useSearchParams();
   const source = params.get('from');
   const back =
-    source === 'bag' || source === 'card'
+    source === 'bag' || source === 'card' || source === 'ranking'
       ? returnLinks[source]
       : returnLinks.profile;
   const cultivator = profile.data?.cultivator;

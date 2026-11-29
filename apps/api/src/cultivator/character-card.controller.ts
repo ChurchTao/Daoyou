@@ -70,7 +70,10 @@ export class CharacterCardController {
   @Header('Cache-Control', 'private, no-store')
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 30, ttl: minutes(1) } })
-  card(@Param('id', new ZodPipe(z.uuid())) id: string) {
-    return this.cards.card(id);
+  card(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param('id', new ZodPipe(z.uuid())) id: string,
+  ) {
+    return this.cards.card(id, actor);
   }
 }

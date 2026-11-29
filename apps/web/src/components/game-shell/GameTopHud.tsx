@@ -150,10 +150,7 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
                 {snapshot.name}
               </Link>
               {meritTier ? (
-                <MeritStamp
-                  tier={meritTier}
-                  className="size-5 shrink-0 opacity-90 md:size-6"
-                />
+                <MeritStamp tier={meritTier} besideName />
               ) : null}
               {snapshot.title ? (
                 <div className="text-crimson hidden min-w-0 text-xs md:inline-block md:text-sm">

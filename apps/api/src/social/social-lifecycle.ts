@@ -1,4 +1,5 @@
 import { authUsers } from '@server/lib/auth/schema.js';
+import { eraseAccountAvatarLikes } from '@server/cultivator/avatar/avatar-likes.js';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
 import * as s from '@server/lib/drizzle/schema.js';
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
@@ -86,6 +87,7 @@ async function eraseSocialAccount(
   characterIds: string[],
 ) {
   const erasedId = randomUUID();
+  await eraseAccountAvatarLikes(tx, userId);
   for (const id of characterIds)
     await endSocialRelationsForCharacter(tx, id, 'account-deleted');
   const members = await tx

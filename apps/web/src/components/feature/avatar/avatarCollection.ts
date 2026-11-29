@@ -3,6 +3,7 @@ import { invalidateCachedRequest } from '@app/lib/client/requestCache';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   AvatarCollectionView,
+  AvatarEquipResult,
   AvatarJobView,
 } from '@daoyou/contracts/player/avatar';
 import { useEffect, useState } from 'react';
@@ -123,14 +124,13 @@ export function useAvatarEquip(cultivatorId: string) {
     setEquipping(true);
     setEquipError('');
     try {
-      const next = await mutate<{ avatarId: string | null }>(
+      const next = await mutate<AvatarEquipResult>(
         apiFetch(`${AVATAR_API}/active`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ avatarId }),
         }),
       );
-      invalidateCachedRequest(`character-card:${cultivatorId}`);
       invalidateCachedRequest(`card-settings:${cultivatorId}`);
       return next;
     } catch (reason) {

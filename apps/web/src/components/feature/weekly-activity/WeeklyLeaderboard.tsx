@@ -12,6 +12,7 @@ export type WeeklyRankEntry = {
   title: string | null;
   realm: string | null;
   gender: string | null;
+  avatarId?: string | null;
   score: string;
   unit?: string;
   extra?: ReactNode;
@@ -160,6 +161,10 @@ export function WeeklyLeaderboard({
           <CultivatorAvatar
             name={entry.name}
             gender={entry.gender}
+            avatarId={entry.avatarId}
+            size="96"
+            lazy={entry.rank > 3}
+            decorative
             className="weekly-rank-avatar"
           />
           <span className="weekly-rank-identity">

@@ -4,6 +4,7 @@ import type { BodyCultivationTrackKey } from '@daoyou/game-domain/condition';
 import type { SponsorshipTierId } from '@daoyou/game-domain/sponsorship';
 import { z } from 'zod';
 import type { AchievementDisplay, AchievementView } from './achievements.js';
+import type { AvatarLikeState } from './cultivatorAvatar.js';
 import type { InventoryView } from './inventory.js';
 export type { AchievementDisplay, AchievementView } from './achievements.js';
 
@@ -62,6 +63,7 @@ export type CharacterCard = {
     level: number;
   }[];
   equippedEquipment: CharacterCardEquipment[];
+  avatarLikes?: AvatarLikeState;
 };
 
 export type CharacterCardSettingsView = {

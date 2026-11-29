@@ -27,6 +27,10 @@ function TeamPortrait({
     <CultivatorAvatar
       name={member.name}
       gender={member.gender}
+      avatarId={member.avatarId}
+      size="96"
+      lazy
+      decorative
       className="invasion-score-portrait"
     />
   );

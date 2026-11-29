@@ -119,6 +119,7 @@ export const cultivatorAvatars = pgTable(
     description: varchar('description', { length: 120 }).notNull(),
     reservedItem: jsonb('reserved_item').$type<ItemGrant>(),
     status: varchar('status', { length: 12 }).$type<AvatarJobStatus>().notNull().default('queued'),
+    likeCount: integer('like_count').notNull().default(0),
     failure: varchar('failure', { length: 12 }).$type<AvatarFailure>(),
     refundLocation: varchar('refund_location', { length: 8 }).$type<'bag' | 'storage'>(),
     sourceUrl: text('source_url'),
@@ -134,6 +135,22 @@ export const cultivatorAvatars = pgTable(
       .where(sql`${table.status} in ('queued', 'generating', 'processing')`),
     index('cultivator_avatars_user_created_idx').on(table.userId, table.createdAt, table.id),
     index('cultivator_avatars_work_idx').on(table.status, table.leaseUntil, table.createdAt),
+    index('cultivator_avatars_rank_idx')
+      .on(table.likeCount.desc(), table.createdAt, table.id)
+      .where(sql`${table.status} = 'ready' and ${table.likeCount} > 0`),
+    check('cultivator_avatars_like_count_valid', sql`${table.likeCount} >= 0`),
+  ],
+);
+
+export const cultivatorAvatarLikes = pgTable(
+  'wanjiedaoyou_cultivator_avatar_likes',
+  {
+    avatarId: uuid('avatar_id').notNull().references(() => cultivatorAvatars.id, { onDelete: 'cascade' }),
+    voterUserId: uuid('voter_user_id').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.avatarId, table.voterUserId] }),
+    index('cultivator_avatar_likes_voter_idx').on(table.voterUserId, table.avatarId),
   ],
 );
 

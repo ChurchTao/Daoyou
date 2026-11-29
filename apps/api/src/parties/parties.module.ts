@@ -148,7 +148,10 @@ class PartiesController {
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @Param('id', new ZodPipe(z.uuid())) id: string,
   ) {
-    return this.cards.card(await resolvePartyApplicantCardTarget(actor, id));
+    return this.cards.card(
+      await resolvePartyApplicantCardTarget(actor, id),
+      actor,
+    );
   }
 
   @Get('members/:id/cultivator')
@@ -157,7 +160,10 @@ class PartiesController {
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @Param('id', new ZodPipe(z.uuid())) id: string,
   ) {
-    return this.cards.card(await resolvePartyMemberCardTarget(actor, id));
+    return this.cards.card(
+      await resolvePartyMemberCardTarget(actor, id),
+      actor,
+    );
   }
 
   @Post()

@@ -45,6 +45,7 @@ import {
 } from '@server/social/application/SocialTransaction.js';
 import { enqueueSocialNotification } from '@server/social/social-notifications.js';
 import { and, eq, inArray } from 'drizzle-orm';
+import { readAvatarLikes } from './avatar/avatar-likes.js';
 
 function selectionOf(settings: unknown): CharacterCardSelection {
   const value = settings as { profileCard?: unknown } | null;
@@ -65,6 +66,7 @@ export class CharacterCardService {
     const [row] = await q
       .select({
         id: cultivators.id,
+        userId: cultivators.userId,
         name: cultivators.name,
         title: cultivators.title,
         avatarId: cultivators.avatarId,
@@ -138,6 +140,7 @@ export class CharacterCardService {
   private async build(
     row: Awaited<ReturnType<CharacterCardService['read']>>,
     q: DbExecutor,
+    viewerId: string,
     catalogue?: readonly AchievementView[],
   ): Promise<CharacterCard> {
     const selected = selectionOf(row.gameSettings);
@@ -174,12 +177,16 @@ export class CharacterCardService {
     const { tracks } = getBodyCultivationSummary(condition);
     const manuals = await readCharacterManuals(row.id, q);
     const equipped = await readCharacterEquipment(row.id, q);
+    const avatarLikes = row.avatarId
+      ? await readAvatarLikes(q, row.avatarId, row.userId, viewerId)
+      : undefined;
     return {
       id: row.id,
       name: row.name,
       title: row.title,
       gender: row.gender,
       avatarId: row.avatarId,
+      avatarLikes,
       realm: row.realm as RealmType,
       realmStage: row.realmStage as RealmStage,
       sectName: membership
@@ -247,9 +254,9 @@ export class CharacterCardService {
     };
   }
 
-  async card(id: string) {
+  async card(id: string, actor: ActiveCultivatorRef) {
     const data = await this.database.transaction(
-      async (tx) => this.build(await this.read(id, tx), tx),
+      async (tx) => this.build(await this.read(id, tx), tx, actor.userId),
       { isolationLevel: 'repeatable read', accessMode: 'read only' },
     );
     return { success: true as const, data };
@@ -264,7 +271,7 @@ export class CharacterCardService {
           tx,
           actor.cultivatorId,
         );
-        const card = await this.build(row, tx, achievements);
+        const card = await this.build(row, tx, actor.userId, achievements);
         const selected = selectionOf(row.gameSettings);
         return {
           settings: {

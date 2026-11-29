@@ -1,5 +1,5 @@
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
-import { FramedCultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
+import { RoundCultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { InkModal } from '@app/components/layout';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
@@ -126,6 +126,7 @@ function CharacterCardSettingsEditor({
   const { mutate } = useResourceMutation();
   const { pushToast } = useInkUI();
   const [view, setView] = useState<CharacterCardSettingsView | null>(null);
+  const [avatarReadAt, setAvatarReadAt] = useState(0);
   const [savedView, setSavedView] = useState<CharacterCardSettingsView | null>(
     null,
   );
@@ -180,6 +181,7 @@ function CharacterCardSettingsEditor({
 
   useEffect(() => {
     const controller = new AbortController();
+    const readAt = performance.now();
     fetchJsonCached<ApiSuccess<CharacterCardSettingsView>>(
       '/api/cultivator/card/settings',
       { key: `card-settings:${id}`, signal: controller.signal },
@@ -189,6 +191,7 @@ function CharacterCardSettingsEditor({
           if (data.card.id !== id)
             throw new Error('角色已变化，请重新载入名片。');
           setView(data);
+          setAvatarReadAt(readAt);
           setSavedView(data);
           setError('');
           setConflict(false);
@@ -462,10 +465,14 @@ function CharacterCardSettingsEditor({
         aria-label="对外形象"
         className="border-wood/25 bg-paper-2/60 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-y px-3 py-4 sm:grid-cols-[6.75rem_minmax(0,1fr)] sm:gap-x-6 sm:px-5 sm:py-5"
       >
-        <FramedCultivatorAvatar
+        <RoundCultivatorAvatar
           {...view.card}
-          action={{ label: '换头像', onClick: () => setAvatarOpen(true) }}
-          className="h-28 w-full self-center sm:h-36"
+          action={{
+            kind: 'swap',
+            label: '更换头像',
+            onClick: () => setAvatarOpen(true),
+          }}
+          className="w-full self-center"
         />
         <div className="min-w-0 space-y-2">
           <h3 className="font-heading text-2xl leading-tight wrap-anywhere sm:text-3xl">
@@ -496,15 +503,17 @@ function CharacterCardSettingsEditor({
               setParams(next, { replace: true });
             }
           }}
-          onEquipped={(avatarId) => {
+          onEquipped={({ avatarId, ...likes }, readAt) => {
+            const avatarLikes = avatarId ? likes : undefined;
+            setAvatarReadAt(readAt);
             setView((current) =>
               current
-                ? { ...current, card: { ...current.card, avatarId } }
+                ? { ...current, card: { ...current.card, avatarId, avatarLikes } }
                 : current,
             );
             setSavedView((current) =>
               current
-                ? { ...current, card: { ...current.card, avatarId } }
+                ? { ...current, card: { ...current.card, avatarId, avatarLikes } }
                 : current,
             );
           }}
@@ -675,7 +684,7 @@ function CharacterCardSettingsEditor({
           closeLabel="返回设置"
           onClose={() => setDrawer(null)}
         >
-          <CharacterCardView card={preview} />
+          <CharacterCardView card={preview} readAt={avatarReadAt} />
         </CharacterCardDialog>
       )}
       <InkDetailDrawer

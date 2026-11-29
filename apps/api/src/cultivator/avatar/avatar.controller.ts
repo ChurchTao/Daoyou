@@ -1,7 +1,9 @@
 import {
   CreateAvatarSchema,
   EquipAvatarSchema,
+  SetAvatarLikeSchema,
   type CreateAvatarInput,
+  type SetAvatarLikeInput,
 } from '@daoyou/contracts/player/avatar';
 import {
   Controller,
@@ -9,6 +11,7 @@ import {
   Header,
   HttpCode,
   Inject,
+  Param,
   Post,
   Put,
   UseFilters,
@@ -89,5 +92,21 @@ export class AvatarController {
     return toPlayerStateMutationResponse(
       await this.avatars.equip(actor, input.avatarId),
     );
+  }
+
+  @Put('likes/:cultivatorId')
+  @Header('Cache-Control', 'private, no-store')
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 30, ttl: minutes(1) } })
+  async like(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param('cultivatorId', new ZodPipe(z.uuid())) cultivatorId: string,
+    @JsonBody({ fallback: undefined }, new ZodPipe(SetAvatarLikeSchema))
+    input: SetAvatarLikeInput,
+  ) {
+    return {
+      success: true,
+      data: await this.avatars.like(actor, cultivatorId, input),
+    };
   }
 }

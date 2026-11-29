@@ -70,38 +70,20 @@ export function AvatarArtwork({
 }
 
 type AvatarAction = {
+  kind: 'swap' | 'zoom';
   label: string;
   onClick: () => void;
-  variant?: 'label' | 'zoom';
 };
 
 export function AvatarFrame({
   children,
   className,
-  action,
 }: {
   children: ReactNode;
   className?: string;
-  action?: AvatarAction;
 }) {
-  const frameClass = cn('cultivator-avatar-frame', className);
-  if (!action) return <span className={frameClass}>{children}</span>;
   return (
-    <button
-      type="button"
-      className={frameClass}
-      data-action={action.variant ?? 'label'}
-      aria-label={action.label}
-      aria-haspopup="dialog"
-      onClick={action.onClick}
-    >
-      {children}
-      {action.variant === 'zoom' ? (
-        <GameIcon value="icon:avatar-zoom" className="cultivator-avatar-zoom" />
-      ) : (
-        <span className="cultivator-avatar-action">{action.label}</span>
-      )}
-    </button>
+    <span className={cn('cultivator-avatar-frame', className)}>{children}</span>
   );
 }
 
@@ -153,17 +135,32 @@ export function CultivatorAvatar({
   );
 }
 
-export function FramedCultivatorAvatar({
+export function RoundCultivatorAvatar({
   action,
   className,
   ...portrait
 }: CultivatorAvatarProps & { action?: AvatarAction }) {
-  return (
-    <AvatarFrame className={className} action={action}>
+  const classes = cn('cultivator-avatar-round', className);
+  const thumbnail = (
+    <span className="cultivator-avatar-thumbnail">
       <CultivatorAvatar
         {...portrait}
         decorative={!!action || portrait.decorative}
       />
-    </AvatarFrame>
+    </span>
+  );
+  if (!action) return <span className={classes}>{thumbnail}</span>;
+  return (
+    <button
+      type="button"
+      className={classes}
+      data-action={action.kind}
+      aria-label={action.label}
+      aria-haspopup="dialog"
+      title={action.kind === 'zoom' ? '查看墨像' : action.label}
+      onClick={action.onClick}
+    >
+      {thumbnail}
+    </button>
   );
 }
