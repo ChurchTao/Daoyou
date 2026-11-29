@@ -18,6 +18,9 @@ import {
   type PartyResult,
 } from './useParty';
 
+const PARTY_READY_POLL_MS = 60_000;
+const PARTY_OFFLINE_POLL_MS = 15_000;
+
 export function PartyProvider({
   actorId,
   children,
@@ -108,23 +111,58 @@ export function PartyProvider({
   );
 
   useEffect(() => {
-    refresh();
     const poll = () => {
       if (!document.hidden) refresh();
     };
-    const timer = window.setInterval(poll, 5000);
+    let pollInterval: number | undefined;
+    let timer: number | undefined;
+    const status = realtimeClient.subscribeStatus(({ readyCultivatorId }) => {
+      const interval =
+        readyCultivatorId === actorId
+          ? PARTY_READY_POLL_MS
+          : PARTY_OFFLINE_POLL_MS;
+      if (interval === pollInterval) return;
+      pollInterval = interval;
+      window.clearInterval(timer);
+      timer = window.setInterval(poll, interval);
+    });
     document.addEventListener('visibilitychange', poll);
-    const reconnect = realtimeClient.subscribe('ready', poll);
+    const reconnect = realtimeClient.subscribe('ready', ({ payload }) => {
+      if (payload.cultivatorId === actorId) poll();
+    });
     const changed = realtimeClient.subscribe('party.changed', poll);
+    refresh();
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', poll);
+      status();
       reconnect();
       changed();
       request.current?.abort();
       request.current = null;
     };
-  }, [refresh]);
+  }, [actorId, refresh]);
+
+  const nextExpiry = [
+    ...(value?.incoming ?? []),
+    ...(value?.outgoing ?? []),
+  ].reduce(
+    (earliest, application) =>
+      application.status === 'pending'
+        ? Math.min(earliest, application.expiresAt)
+        : earliest,
+    value?.recruitment?.expiresAt ?? Infinity,
+  );
+  useEffect(() => {
+    if (!Number.isFinite(nextExpiry)) return;
+    const timer = window.setTimeout(
+      () => {
+        if (!document.hidden) refresh();
+      },
+      Math.max(0, nextExpiry - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [nextExpiry, refresh]);
 
   useEffect(() => {
     if (!partyId) return;

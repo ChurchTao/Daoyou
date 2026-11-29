@@ -13,6 +13,7 @@ import type {
   InvasionCommand,
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
+import { invasionWaveName } from '@daoyou/game-rules/invasion';
 import { INVASION_NODE_ID } from '@daoyou/game-domain/invasion';
 import { dungeonRewardItemName } from '@daoyou/game-rules/rewards/dungeon';
 import { useEffect, useRef, useState } from 'react';
@@ -115,7 +116,7 @@ function Entry({
             : '正在读取新一期进度。'
       }
       schedule="北京时间每周一 00:00 换期"
-      facts={['2–4 人结队', '每 5 波遭遇首领']}
+      facts={['2–4 人结队', '先锋、头目、大王轮换']}
       rankHref={rankHref}
       rankName="除魔榜"
     >
@@ -324,7 +325,7 @@ function Camp({ playerId }: { playerId?: string }) {
             ) : (
               <section className="invasion-transition">
                 <p className="invasion-eyebrow">
-                  第 <b className="font-mono">{team.wave}</b> 波
+                  第 <b className="font-mono">{team.wave}</b> 波 · {invasionWaveName(team.wave)}
                 </p>
                 {team.regrouping ? (
                   <>
@@ -387,16 +388,16 @@ function Camp({ playerId }: { playerId?: string }) {
           <section>
             <h3>首通与排名</h3>
             <p>
-              打赢个人待挑战的下一波，获得同境界普通除祟 S
-              级的五分之一基础资源。重打或跳波均为助战。各挑战境界分别按有效通关波次排名，同波并列。封榜后，各榜前
+              先锋、头目、大王依次来袭。首通大王波时，结算一局同境界普通除祟 S 级的基础资源。第 8 回合起敌方逐回合增伤，第 12 回合结束仍未清场则本波失守。
+              重打或跳波均为助战。各挑战境界分别按有效通关波次排名，同波并列。封榜后，各榜前
               100 名的有效通关队员可通过传音领取排名声望。
             </p>
           </section>
           <section>
             <h3>首领战利品</h3>
             <p>
-              个人首次击退第 5 波首领按 B 级除祟掉落，第 10、15 波按 A 级，第 20
-              波起每逢 5 波按 S 级。掉落的道具通过传音领取。
+              个人首通第 3 波大王按 B 级除祟掉落，第 6、9 波按 A 级，第 12 波起每逢大王按 S 级。
+              掉落的道具通过传音领取。
             </p>
           </section>
         </div>

@@ -1,7 +1,7 @@
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
 import { EXORCISM_SKILLS, EXORCISM_STATUS_DEFS } from '@daoyou/game-content/dungeon/exorcism';
-import { INVASION_SKILLS, INVASION_STATUSES } from '@daoyou/game-content/invasion';
+import { INVASION_SKILLS, INVASION_STATUSES, INVASION_WAVE_SKILLS, INVASION_WAVE_STATUSES } from '@daoyou/game-content/invasion';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
 import { invasionEnemies, invasionNpcCommand } from '@daoyou/game-rules/invasion';
 import { recordInvasionTerminal } from '@server/invasion/invasion-terminal.js';
@@ -258,6 +258,8 @@ export async function createArenaV6(
           units.push(...enemies);
           mergeDefinitions(skills, [...HUNT_SKILLS, ...EXORCISM_SKILLS, ...INVASION_SKILLS]);
           mergeDefinitions(statuses, [...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS, ...INVASION_STATUSES]);
+          mergeDefinitions(skills, INVASION_WAVE_SKILLS);
+          mergeDefinitions(statuses, INVASION_WAVE_STATUSES);
           for (const unit of enemies)
             unitAppearances[unit.id!] = { icon: unit.slot === 0 ? 'icon:portrait-manifest-demonic' : 'icon:portrait-yaoguai' };
         }
@@ -273,12 +275,15 @@ export async function createArenaV6(
           statusDefs: [...statuses.values()],
           autoStrategies,
         };
-        const battle = arenaBattle(input);
+        const invasionBattle = invasion && {
+          teamId: invasion.teamId, wave: invasion.wave, endsAt: invasion.endsAt,
+        };
+        const battle = arenaBattle({ ...input, invasion: invasionBattle });
         const state = battle.snapshot();
         const runtime: ArenaRuntime = {
           ...input,
           hunt: huntEvent,
-          invasion: invasion && { teamId: invasion.teamId, wave: invasion.wave, endsAt: invasion.endsAt },
+          invasion: invasionBattle,
           huntResourcePolicy: huntEvent ? 'persistent' : undefined,
           huntRewards: huntEvent ? huntRewards : undefined,
           protocol: ARENA_V6_PROTOCOL,
@@ -674,7 +679,7 @@ function fillPveCommands(runtime: ArenaRuntime) {
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
     runtime.commands[unit.id] = {
       requestId: `npc:${runtime.state.round}:${unit.id}`,
-      command: runtime.invasion ? invasionNpcCommand(runtime, unit.id) : huntNpcCommand(runtime, unit.id),
+      command: runtime.invasion ? invasionNpcCommand(runtime, unit.id, runtime.invasion.wave) : huntNpcCommand(runtime, unit.id),
       automatic: true,
     };
   }

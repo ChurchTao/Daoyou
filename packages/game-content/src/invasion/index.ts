@@ -4,11 +4,6 @@ import {
   INVASION_CARD_COPY,
 } from '@daoyou/game-domain/invasion';
 
-/** 整阵气血相对于同境界普通除祟首战的倍数。 */
-export const INVASION_HP_BUDGET_BY_PARTY_SIZE: Readonly<
-  Partial<Record<number, number>>
-> = { 2: 1.65, 3: 3.5, 4: 5.8 };
-
 export const INVASION_SKILLS: SkillDef[] = [
   {
     id: 'invasion.borrow',
@@ -178,8 +173,9 @@ export const INVASION_STATUSES: StatusDef[] = [
   },
 ];
 
-export const INVASION_FORMATIONS = [
-  ['索命古魔', '回元魔侍', '借甲魔卫', '裂甲魔卒', '缚足魔卒'],
-  ['蚀灵魔君', '回元魔侍', '借甲魔卫', '缚足魔卒', '噬法魔卒'],
-  ['焚阵天魔', '回元魔侍', '借甲魔卫', '焚魂魔卒', '裂甲魔卒'],
-] as const;
+export {
+  INVASION_MONSTERS,
+  INVASION_WAVE_FORMATIONS,
+  INVASION_WAVE_SKILLS,
+  INVASION_WAVE_STATUSES,
+} from './formation.js';

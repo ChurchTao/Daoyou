@@ -4,7 +4,7 @@ import type {
   InvasionCommand,
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
-import { invasionBossWave } from '@daoyou/game-rules/invasion';
+import { invasionWaveName } from '@daoyou/game-rules/invasion';
 import { invasionClock } from './request';
 
 type Team = NonNullable<InvasionStatus['team']>;
@@ -49,7 +49,7 @@ export function InvasionParty({
             第 <b className="font-mono">{team.wave}</b> 波
           </strong>
           <span>
-            {team.realm}难度{invasionBossWave(team.wave) ? ' · 首领波' : ''}
+            {team.realm}难度 · {invasionWaveName(team.wave)}
           </span>
         </div>
         <span className={team.firstClear ? 'text-teal' : 'text-ink-secondary'}>
