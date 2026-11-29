@@ -35,7 +35,7 @@ export type InvasionCommand = z.infer<typeof InvasionCommandSchema>;
 export type InvasionIdentity = Pick<
   InvasionMember,
   'cultivatorId' | 'name' | 'title' | 'gender' | 'realm' | 'realmStage'
->;
+> & { avatarId?: string | null };
 export type InvasionPublicTeam = { id: string; members: InvasionIdentity[] };
 export type InvasionPreviousWave = { wave: number } & (
   | { status: 'assist' | 'pending' }

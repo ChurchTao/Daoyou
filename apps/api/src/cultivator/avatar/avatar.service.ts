@@ -1,7 +1,9 @@
 import {
   type AvatarCollectionView,
+  type AvatarEquipResult,
   type AvatarJobView,
   type CreateAvatarInput,
+  type SetAvatarLikeInput,
 } from '@daoyou/contracts/player/avatar';
 import { AVATAR_TALISMAN_SCENARIO } from '@daoyou/game-content/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
@@ -18,6 +20,7 @@ import {
 import { PlayerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
+import { readAvatarLikes, setAvatarLike } from './avatar-likes.js';
 import { AvatarRendererService } from './avatar-renderer.service.js';
 
 const PAGE_SIZE = 24;
@@ -32,6 +35,14 @@ export class AvatarService {
     @Inject(AvatarRendererService)
     private readonly renderer: AvatarRendererService,
   ) {}
+
+  like(
+    actor: ActiveCultivatorRef,
+    cultivatorId: string,
+    input: SetAvatarLikeInput,
+  ) {
+    return setAvatarLike(this.database, actor, cultivatorId, input);
+  }
 
   async collection(
     actor: ActiveCultivatorRef,
@@ -206,24 +217,15 @@ export class AvatarService {
   }
 
   equip(actor: ActiveCultivatorRef, avatarId: string | null) {
-    return this.commands.executeWithLock({
+    return this.commands.executeWithLock<AvatarEquipResult>({
       userId: actor.userId,
       cultivatorId: actor.cultivatorId,
       source: 'avatar_equip',
       command: async (tx) => {
-        if (avatarId) {
-          const [owned] = await tx
-            .select({ id: cultivatorAvatars.id })
-            .from(cultivatorAvatars)
-            .where(
-              and(
-                eq(cultivatorAvatars.id, avatarId),
-                eq(cultivatorAvatars.userId, actor.userId),
-                eq(cultivatorAvatars.status, 'ready'),
-              ),
-            );
-          if (!owned) throw new HttpException('头像不在你的收藏中', 404);
-        }
+        const avatarLikes = avatarId
+          ? await readAvatarLikes(tx, avatarId, actor.userId, actor.userId)
+          : { likeCount: 0, likedByMe: false };
+        if (!avatarLikes) throw new HttpException('头像不在你的收藏中', 404);
         const [updated] = await tx
           .update(cultivators)
           .set({ avatarId })
@@ -237,7 +239,7 @@ export class AvatarService {
           .returning({ id: cultivators.id });
         if (!updated) throw new HttpException('当前角色已变更', 409);
         return {
-          result: { avatarId },
+          result: { avatarId, ...avatarLikes },
           resourceChanges: [
             {
               resourceTopic: 'player.profile',

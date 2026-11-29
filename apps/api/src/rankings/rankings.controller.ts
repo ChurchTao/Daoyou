@@ -59,6 +59,12 @@ export class RankingsController {
     return this.rankings.myRank(actor, first(realm));
   }
 
+  @Get('portraits')
+  @Header('Cache-Control', 'private, no-store')
+  portraits(@CurrentCultivator() actor: ActiveCultivatorRef) {
+    return this.rankings.portraits(actor);
+  }
+
   @Get('challenge/current')
   @Header('Cache-Control', 'no-store')
   current(@CurrentCultivator() actor: ActiveCultivatorRef) {

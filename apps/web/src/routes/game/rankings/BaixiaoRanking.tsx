@@ -6,8 +6,8 @@ import {
 } from '@app/components/feature/weekly-activity/schedule';
 import { useWeeklyRanking } from '@app/components/feature/weekly-activity/useWeeklyRanking';
 import {
+  WeeklyBoard,
   WeeklyBoardPending,
-  WeeklyBoardPeriod,
   WeeklyLeaderboard,
 } from '@app/components/feature/weekly-activity/WeeklyLeaderboard';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
@@ -31,41 +31,43 @@ export function BaixiaoRanking() {
     week: string;
     row: BaixiaoRankingRow;
   } | null>(null);
-  const switcher = (
-    <WeeklyBoardPeriod
-      previous={previous}
-      onChange={(value) => {
-        setSelection(null);
-        changePeriod(value);
-      }}
-    />
-  );
+  const boardControls = {
+    name: '才子榜',
+    previous,
+    onPeriodChange(value: string) {
+      setSelection(null);
+      changePeriod(value);
+    },
+  };
 
   if (!ranking || error)
     return (
-      <>
-        {switcher}
-        <WeeklyBoardPending name="才子榜" error={error} onRetry={retry} />
-      </>
+      <WeeklyBoard {...boardControls}>
+        <WeeklyBoardPending
+          name={boardControls.name}
+          error={error}
+          onRetry={retry}
+        />
+      </WeeklyBoard>
     );
 
   const { period } = ranking;
   const state = weeklyBoardStatus(period.state, period.closesAt);
   const selected = selection?.week === period.week ? selection?.row : null;
   return (
-    <>
-      {switcher}
+    <WeeklyBoard
+      {...boardControls}
+      heading={{
+        date: activityDate(period.week),
+        place: '大晋 · 晋京',
+        period: state.label,
+      }}
+    >
       <WeeklyLeaderboard
-        name="才子榜"
-        date={activityDate(period.week)}
-        place="大晋 · 晋京"
-        period={state.label}
         status={state.note}
         emptyTitle="该期无人上榜"
         emptyNote="该期尚无通关成绩。"
         emblem="icon:baixiao-pass"
-        href="/game/baixiao-meet"
-        action="前往百晓盛会"
         entries={ranking.rows.map((entry) => ({
           ...entry,
           id: entry.cultivatorId,
@@ -104,6 +106,6 @@ export function BaixiaoRanking() {
           </p>
         </InkDetailDrawer>
       )}
-    </>
+    </WeeklyBoard>
   );
 }

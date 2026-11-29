@@ -6,7 +6,7 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useState } from 'react';
 import { AvatarGallery } from '../avatar/AvatarGallery';
-import { FramedCultivatorAvatar } from './CultivatorAvatar';
+import { RoundCultivatorAvatar } from './CultivatorAvatar';
 import { TitleEditorModal } from './TitleEditorModal';
 import type { CultivatorDisplayProjection } from './useCultivatorDisplayProjection';
 
@@ -59,16 +59,20 @@ export function CultivatorIdentity({
         aria-label="人物身份"
         className="grid grid-cols-[5.25rem_minmax(0,1fr)] items-center gap-4 md:grid-cols-[7.5rem_minmax(0,1fr)] md:gap-5"
       >
-        <FramedCultivatorAvatar
+        <RoundCultivatorAvatar
           avatarId={cultivator.avatarId}
           gender={cultivator.gender}
           name={cultivator.name}
           action={
             cultivatorId
-              ? { label: '换头像', onClick: () => setGalleryOpen(true) }
+              ? {
+                  kind: 'swap',
+                  label: '更换头像',
+                  onClick: () => setGalleryOpen(true),
+                }
               : undefined
           }
-          className="h-[6.75rem] w-[5.25rem] md:h-[8.75rem] md:w-[7.5rem]"
+          className="w-full"
         />
         <div className="min-w-0">
           <h2 className="text-lg font-semibold break-words">

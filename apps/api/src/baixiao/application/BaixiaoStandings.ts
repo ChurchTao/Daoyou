@@ -268,8 +268,19 @@ export class BaixiaoStandings {
     );
     const result = await this.db
       .with(ranked)
-      .select()
+      .select({
+        userId: ranked.userId,
+        cultivatorId: ranked.cultivatorId,
+        avatarId: cultivators.avatarId,
+        name: ranked.name,
+        title: ranked.title,
+        gender: ranked.gender,
+        realm: ranked.realm,
+        score: ranked.score,
+        rank: ranked.rank,
+      })
       .from(ranked)
+      .leftJoin(cultivators, and(eq(cultivators.id, ranked.cultivatorId), eq(cultivators.status, 'active')))
       .where(
         or(
           lte(ranked.rank, MAX_WEEKLY_REPUTATION_RANK),

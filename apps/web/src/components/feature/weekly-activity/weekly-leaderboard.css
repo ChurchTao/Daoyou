@@ -5,10 +5,18 @@
 
 .weekly-rank-heading {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 1rem;
+}
+
+.weekly-rank-heading > div:first-child {
+  min-width: 0;
+}
+
+.weekly-rank-period {
+  flex: none;
 }
 
 .weekly-rank-heading h2 {
@@ -25,14 +33,12 @@
   font-size: 0.85rem;
 }
 
-.weekly-rank-subject {
-  overflow-wrap: anywhere;
+.weekly-rank-date {
+  text-wrap: balance;
 }
 
-.weekly-rank-heading a,
-.weekly-rank-heading button {
-  min-height: 2.75rem;
-  align-self: center;
+.weekly-rank-subject {
+  overflow-wrap: anywhere;
 }
 
 .weekly-rank-status {
@@ -72,8 +78,7 @@
   transition: background-color 150ms ease-out;
 }
 
-.weekly-rank-seat:focus-visible,
-.weekly-rank-heading a:focus-visible {
+.weekly-rank-seat:focus-visible {
   outline: 2px solid var(--color-crimson);
   outline-offset: -2px;
 }

@@ -1,0 +1,260 @@
+.portrait-ranking {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  color: var(--color-ink);
+}
+
+.portrait-ranking-heading {
+  padding-top: 0.25rem;
+  text-align: center;
+}
+
+.portrait-ranking-heading h2 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 5vw, 2.75rem);
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+}
+
+.portrait-ranking-heading h2::after {
+  display: block;
+  width: 1.5rem;
+  height: 2px;
+  margin: 0.4rem auto 0.55rem;
+  background: var(--color-crimson);
+  content: '';
+}
+
+.portrait-ranking-heading p,
+.portrait-ranking-empty p,
+.portrait-ranking-self p,
+.portrait-register header span {
+  color: var(--color-ink-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.portrait-featured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.85rem;
+  justify-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-ink-border);
+}
+
+.portrait-featured .portrait-seat {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 13rem;
+  min-width: 0;
+  border: 1px solid var(--color-ink-border);
+  background: var(--color-paper);
+}
+
+.portrait-featured .portrait-seat[data-rank='1'] {
+  grid-column: 1 / -1;
+  width: min(100%, 13.25rem);
+}
+
+@media (max-width: 639px) {
+  .portrait-featured .portrait-seat[data-rank='2']:last-child {
+    grid-column: 1 / -1;
+    width: calc((100% - 0.85rem) / 2);
+  }
+}
+
+.portrait-featured .portrait-seat-position {
+  position: absolute;
+  z-index: 1;
+  top: 0.2rem;
+  left: 0.2rem;
+  display: grid;
+  min-width: 1.65rem;
+  min-height: 1.65rem;
+  place-content: center;
+  padding-inline: 0.25rem;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 1px var(--color-ink-border);
+  pointer-events: none;
+}
+
+.portrait-featured [data-rank='1'] .portrait-seat-position {
+  background: var(--color-crimson);
+  color: var(--color-paper);
+}
+
+.portrait-seat-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--color-ink-border);
+  background: var(--color-paper-2);
+  cursor: zoom-in;
+}
+
+.portrait-featured .portrait-seat-art {
+  padding: 0.3rem;
+  border: 0;
+  background: color-mix(in srgb, var(--color-paper-2) 70%, var(--color-paper));
+}
+
+.portrait-seat-art:hover,
+.portrait-seat-art:focus-visible {
+  border-color: var(--color-crimson);
+}
+
+.portrait-featured .portrait-seat-art:hover {
+  background: color-mix(in srgb, var(--color-ink) 5%, var(--color-paper));
+}
+
+.portrait-seat-caption {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.25rem;
+}
+
+.portrait-seat-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+  color: var(--color-ink);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.portrait-seat-name:hover {
+  color: var(--color-crimson);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.portrait-seat :is(button, a):focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: 2px;
+}
+
+.portrait-featured .portrait-seat-caption {
+  padding-inline: clamp(0.35rem, 1vw, 0.7rem);
+  border-top: 1px solid var(--color-ink-border);
+}
+
+.portrait-featured .portrait-seat-name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portrait-featured [data-rank='1'] .portrait-seat-name {
+  font-size: 1rem;
+}
+
+.portrait-featured .avatar-like-button {
+  gap: 0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.portrait-featured .portrait-seat-caption [role='alert'] {
+  max-width: 4rem;
+  overflow-wrap: anywhere;
+}
+
+.portrait-ranking-empty {
+  padding: 2.25rem 0.75rem;
+  border-block: 1px solid var(--color-ink-border);
+  background: var(--color-paper-2);
+  text-align: center;
+}
+
+.portrait-ranking-empty h3 {
+  margin-bottom: 0.4rem;
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+}
+
+.portrait-ranking-self,
+.portrait-register header,
+.portrait-ranking-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+
+.portrait-ranking-self {
+  padding: 0.65rem 0.8rem;
+  border-inline-start: 2px solid var(--color-ink-border);
+  background: var(--color-paper-dark);
+}
+
+.portrait-ranking-self h3,
+.portrait-register h3 {
+  font-weight: 600;
+}
+
+.portrait-ranking-self b {
+  font-family: var(--font-mono);
+}
+
+.portrait-register header {
+  margin-bottom: 0.25rem;
+}
+
+.portrait-register .portrait-seat {
+  display: grid;
+  grid-template-columns: 2.1rem 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--color-ink-border);
+}
+
+.portrait-register .portrait-seat-position {
+  color: var(--color-ink-secondary);
+  text-align: center;
+}
+
+.portrait-ranking-pages {
+  justify-content: center;
+  padding-top: 0.65rem;
+}
+
+@media (min-width: 640px) {
+  .portrait-featured {
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+    column-gap: clamp(1rem, 4vw, 2.5rem);
+  }
+
+  .portrait-featured .portrait-seat[data-rank='1'] {
+    grid-column: auto;
+    width: 100%;
+    max-width: 16rem;
+  }
+
+  .portrait-featured:has(.portrait-seat:only-child) .portrait-seat {
+    grid-column: 1 / -1;
+  }
+
+  .portrait-featured:has(.portrait-seat:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 38rem);
+    margin-inline: auto;
+  }
+
+  .portrait-featured .portrait-seat-art {
+    padding: 0.45rem;
+  }
+}

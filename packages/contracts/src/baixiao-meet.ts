@@ -134,6 +134,7 @@ export interface BaixiaoStatus {
 
 export interface BaixiaoRankingRow {
   cultivatorId: string;
+  avatarId?: string | null;
   name: string;
   title: string | null;
   gender: string | null;

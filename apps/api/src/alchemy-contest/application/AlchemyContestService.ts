@@ -40,7 +40,7 @@ import {
   alchemyContestEntries as entries,
   alchemyContestRounds as rounds,
 } from '@server/lib/drizzle/schema.js';
-import { and, asc, eq, gt, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { randomInt } from 'node:crypto';
 import { grantContestCompletion } from './AlchemyContestRewards.js';
 import { contestRankedEntries } from './contest-ranking.js';
@@ -406,6 +406,7 @@ export class AlchemyContestService {
       .select({
         userId: ranked.userId,
         id: ranked.cultivatorId,
+        avatarId: sql<string | null>`case when ${cultivators.status} = 'active' then ${cultivators.avatarId} end`,
         name: ranked.name,
         title: cultivators.title,
         realm: cultivators.realm,

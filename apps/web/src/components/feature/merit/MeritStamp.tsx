@@ -33,9 +33,11 @@ const MERIT_STAMP_PRESENTATION: Record<
 export function MeritStamp({
   tier,
   className,
+  besideName = false,
 }: {
   tier: SponsorshipTierId;
   className?: string;
+  besideName?: boolean;
 }) {
   const presentation = MERIT_STAMP_PRESENTATION[tier];
   return (
@@ -46,6 +48,7 @@ export function MeritStamp({
       className={cn(
         'pointer-events-none block aspect-square size-8 object-contain drop-shadow-[0_1px_1px_rgba(91,15,10,0.18)]',
         presentation.stampClassName,
+        besideName && 'size-5 shrink-0 opacity-90 md:size-6',
         className,
       )}
     />

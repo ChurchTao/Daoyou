@@ -1,7 +1,8 @@
+import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import {
   AvatarArtwork,
   CultivatorAvatar,
-  FramedCultivatorAvatar,
+  RoundCultivatorAvatar,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { CharacterCard } from '@daoyou/contracts/player/card';
@@ -13,7 +14,15 @@ import { CardPageContent } from './CharacterCardPages';
 const pages = ['基本', '装备', '功法', '炼体', '根基'] as const;
 export type CardPage = (typeof pages)[number];
 
-export function CharacterCardView({ card }: { card: CharacterCard }) {
+export function CharacterCardView({
+  card,
+  readAt,
+  onAvatarStale,
+}: {
+  card: CharacterCard;
+  readAt: number;
+  onAvatarStale?: (message: string) => void;
+}) {
   const [page, setPage] = useState<CardPage>('基本');
   const [portraitOpen, setPortraitOpen] = useState(false);
   const id = useId();
@@ -32,29 +41,28 @@ export function CharacterCardView({ card }: { card: CharacterCard }) {
 
   return (
     <article className="text-ink text-sm">
-      <header className="border-ink/20 from-ink/6 relative isolate mb-3 flex min-h-24 items-center gap-3 overflow-hidden border-b bg-linear-to-r to-transparent px-2">
-        <FramedCultivatorAvatar
+      <header className="character-card-summary">
+        <RoundCultivatorAvatar
           avatarId={card.avatarId}
           gender={card.gender}
           name={card.name}
           size="96"
           action={{
+            kind: 'zoom',
             label: `查看${card.name}的头像大图`,
-            variant: 'zoom',
             onClick: () => setPortraitOpen(true),
           }}
-          className="my-2 size-24"
+          className="size-[4.5rem] sm:size-[5.25rem]"
         />
-        <div className="min-w-0 py-2">
-          {card.title && (
-            <p className="text-crimson text-xs tracking-widest wrap-anywhere">
-              {card.title}
-            </p>
-          )}
-          <h3 className="font-heading my-1 text-3xl leading-tight wrap-anywhere">
-            {card.name}
-          </h3>
-          <p className="flex flex-wrap gap-x-3">
+        <div className="character-card-identity">
+          <div className="flex items-end gap-1.5 md:gap-2.5">
+            <h3>{card.name}</h3>
+            {card.sponsorshipTier && (
+              <MeritStamp tier={card.sponsorshipTier} besideName />
+            )}
+          </div>
+          {card.title && <p className="character-card-title">{card.title}</p>}
+          <p className="character-card-affiliation">
             <span className={tierColorMap[card.realm]}>
               {card.realm}
               {card.realmStage}
@@ -64,10 +72,17 @@ export function CharacterCardView({ card }: { card: CharacterCard }) {
             </span>
           </p>
         </div>
-        {card.sponsorshipTier && (
-          <MeritStamp
-            tier={card.sponsorshipTier}
-            className="pointer-events-none absolute -right-3 -bottom-3 -z-10 size-20 opacity-15"
+        {card.avatarId && card.avatarLikes && (
+          <AvatarLikeControl
+            key={card.avatarId}
+            avatarId={card.avatarId}
+            cultivatorId={card.id}
+            source="card"
+            data={card.avatarLikes}
+            readAt={readAt}
+            onStale={onAvatarStale}
+            layout="stacked"
+            className="character-card-likes justify-items-center"
           />
         )}
       </header>

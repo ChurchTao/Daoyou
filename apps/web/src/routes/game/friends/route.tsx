@@ -1,5 +1,6 @@
-import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
+import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
+import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import {
   socialRequest,
@@ -33,7 +34,6 @@ import { Activity, lazy, Suspense, useCallback, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { DirectChatPanel } from './components/DirectChatPanel';
 import { FriendDetailsModal } from './components/FriendDetailsModal';
-import { FriendOnlineDot } from './components/FriendOnlineDot';
 import {
   FriendsManagement,
   type FriendsManagementTab,
@@ -322,16 +322,13 @@ function FriendsWorkspace({ identity }: { identity: string }) {
           active ? 'bg-ink/5 text-crimson' : 'hover:bg-ink/4 text-ink',
         )}
       >
-        <span aria-hidden="true" className="relative flex size-9 shrink-0">
+        <AvatarPresence className="size-9" online={online || undefined}>
           <ChatAvatar
             name={contact.name}
             portrait={portrait}
             className={cn('size-full text-base', active && 'bg-crimson/8')}
           />
-          {online ? (
-            <FriendOnlineDot className="border-paper absolute top-0 right-0 size-3 border-2" />
-          ) : null}
-        </span>
+        </AvatarPresence>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className="truncate font-semibold">{contact.name}</span>

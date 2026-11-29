@@ -12,6 +12,7 @@ export type WeeklyRankEntry = {
   title: string | null;
   realm: string | null;
   gender: string | null;
+  avatarId?: string | null;
   score: string;
   unit?: string;
   extra?: ReactNode;
@@ -39,59 +40,52 @@ export function WeeklyBoardPending({
   );
 }
 
-export function WeeklyBoardPeriod({
-  previous,
-  onChange,
-}: {
-  previous: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="mb-3 flex justify-end">
-      <InkSelect
-        label="榜单期次"
-        value={previous ? 'previous' : 'current'}
-        onChange={onChange}
-      >
-        <option value="current">本周</option>
-        <option value="previous">上周</option>
-      </InkSelect>
-    </div>
-  );
-}
-
-type WeeklyBoardHeaderProps = {
-  name: string;
+type WeeklyBoardHeading = {
   date: string;
   place: string;
   period: '实时排名' | '结算中' | '已封榜' | '暂无赛况';
   subject?: string;
-  href: string;
-  action: string;
 };
 
-export function WeeklyBoardHeader({
+export function WeeklyBoard({
   name,
-  date,
-  place,
-  period,
-  subject,
-  href,
-  action,
-}: WeeklyBoardHeaderProps) {
+  heading,
+  previous,
+  onPeriodChange,
+  children,
+}: {
+  name: string;
+  heading?: WeeklyBoardHeading;
+  previous: boolean;
+  onPeriodChange: (value: string) => void;
+  children: ReactNode;
+}) {
   return (
-    <header className="weekly-rank-heading">
-      <div>
-        <p className="weekly-rank-date">
-          {date} · {place} · {period}
-        </p>
-        <h2>{name}</h2>
-        {subject && <p className="weekly-rank-subject">{subject}</p>}
-      </div>
-      <InkButton variant="secondary" href={href}>
-        {action}
-      </InkButton>
-    </header>
+    <section className="weekly-rank-board" aria-label={name}>
+      <header className="weekly-rank-heading">
+        <div>
+          {heading && (
+            <p className="weekly-rank-date">
+              {heading.date} · {heading.place} · {heading.period}
+            </p>
+          )}
+          <h2>{name}</h2>
+          {heading?.subject && (
+            <p className="weekly-rank-subject">{heading.subject}</p>
+          )}
+        </div>
+        <InkSelect
+          label="榜单期次"
+          value={previous ? 'previous' : 'current'}
+          onChange={onPeriodChange}
+          containerClassName="weekly-rank-period"
+        >
+          <option value="current">本周</option>
+          <option value="previous">上周</option>
+        </InkSelect>
+      </header>
+      {children}
+    </section>
   );
 }
 
@@ -126,8 +120,7 @@ export function WeeklyLeaderboard({
   mine,
   currentResult,
   onSelect,
-  ...header
-}: WeeklyBoardHeaderProps & {
+}: {
   status: string;
   emptyTitle: string;
   emptyNote?: string;
@@ -168,6 +161,10 @@ export function WeeklyLeaderboard({
           <CultivatorAvatar
             name={entry.name}
             gender={entry.gender}
+            avatarId={entry.avatarId}
+            size="96"
+            lazy={entry.rank > 3}
+            decorative
             className="weekly-rank-avatar"
           />
           <span className="weekly-rank-identity">
@@ -198,8 +195,7 @@ export function WeeklyLeaderboard({
   }
 
   return (
-    <section className="weekly-rank-board" aria-label={header.name}>
-      <WeeklyBoardHeader {...header} />
+    <>
       <p className="weekly-rank-status">{status}</p>
       {entries.length ? (
         <>
@@ -247,6 +243,6 @@ export function WeeklyLeaderboard({
           <ol>{others.map(seat)}</ol>
         </section>
       )}
-    </section>
+    </>
   );
 }

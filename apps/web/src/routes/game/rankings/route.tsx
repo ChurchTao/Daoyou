@@ -38,6 +38,14 @@ import { MAX_DAILY_RANKING_CHALLENGES } from '@daoyou/game-rules/rankings/rankin
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { AlchemyContestRanking } from './AlchemyContestRanking';
+import { PortraitRanking } from './PortraitRanking';
+
+const specialtyTabs = ['alchemy', 'baixiao', 'invasion', 'portrait'] as const;
+function isSpecialtyTab(
+  value: string | null,
+): value is (typeof specialtyTabs)[number] {
+  return specialtyTabs.some((tab) => tab === value);
+}
 
 type MyRankInfo = {
   rank: number | null;
@@ -214,7 +222,7 @@ export default function RankingsPage() {
   const note = session.data?.note;
   const [activeTab, setActiveTab] = useState<RankingTab>('battle');
   const activityTab = searchParams.get('tab');
-  const contestTab = activityTab === 'alchemy' || activityTab === 'baixiao' || activityTab === 'invasion' ? activityTab : null;
+  const contestTab = isSpecialtyTab(activityTab) ? activityTab : null;
   const [rankings, setRankings] = useState<RankingsDisplayItem[]>([]); // Use strict type
   const [myRankInfo, setMyRankInfo] = useState<MyRankInfo | null>(null);
   const [myRankInfoLoadingState, setMyRankInfoLoadingState] =
@@ -317,7 +325,7 @@ export default function RankingsPage() {
   }, [activeRealm, activeTab, contestTab, cultivator?.id, pushToast]);
 
   const handleTabChange = (val: string) => {
-    const isContest = val === 'alchemy' || val === 'baixiao' || val === 'invasion';
+    const isContest = isSpecialtyTab(val);
     if (isContest || contestTab) {
       setSearchParams((previous) => {
         const next = new URLSearchParams(previous);
@@ -384,6 +392,7 @@ export default function RankingsPage() {
   const rankingTabs = [
     { label: '天骄榜', value: 'battle' },
     { label: '财富榜', value: 'wealth' },
+    { label: '颜值榜', value: 'portrait' },
     { label: '炼丹榜', value: 'alchemy' },
     { label: '才子榜', value: 'baixiao' },
     { label: '除魔榜', value: 'invasion' },
@@ -403,7 +412,10 @@ export default function RankingsPage() {
           items={rankingTabs}
           compact
         />
-        {contestTab === 'alchemy' ? <AlchemyContestRanking /> : contestTab === 'baixiao' ? <BaixiaoRanking /> : <InvasionRanking />}
+        {contestTab === 'alchemy' && <AlchemyContestRanking />}
+        {contestTab === 'baixiao' && <BaixiaoRanking />}
+        {contestTab === 'invasion' && <InvasionRanking />}
+        {contestTab === 'portrait' && <PortraitRanking />}
       </GameSceneFrame>
     );
   }

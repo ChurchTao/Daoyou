@@ -4,8 +4,8 @@ import {
 } from '@app/components/feature/weekly-activity/schedule';
 import { useWeeklyRanking } from '@app/components/feature/weekly-activity/useWeeklyRanking';
 import {
+  WeeklyBoard,
   WeeklyBoardPending,
-  WeeklyBoardPeriod,
   WeeklyLeaderboard,
 } from '@app/components/feature/weekly-activity/WeeklyLeaderboard';
 import type {
@@ -31,46 +31,47 @@ export function AlchemyContestRanking() {
     week: string;
     entry: ContestRankingEntry;
   } | null>(null);
-  const switcher = (
-    <WeeklyBoardPeriod
-      previous={previous}
-      onChange={(value) => {
-        setSelection(null);
-        changePeriod(value);
-      }}
-    />
-  );
+  const boardControls = {
+    name: '炼丹榜',
+    previous,
+    onPeriodChange(value: string) {
+      setSelection(null);
+      changePeriod(value);
+    },
+  };
 
   if (!board || error)
     return (
-      <>
-        {switcher}
-        <WeeklyBoardPending name="炼丹榜" error={error} onRetry={retry} />
-      </>
+      <WeeklyBoard {...boardControls}>
+        <WeeklyBoardPending
+          name={boardControls.name}
+          error={error}
+          onRetry={retry}
+        />
+      </WeeklyBoard>
     );
 
   const { period, entries, own } = board;
   const selected = selection?.week === period.week ? selection?.entry : null;
   const state = weeklyBoardStatus(period.state, period.closesAt);
   return (
-    <>
-      {switcher}
-      <WeeklyLeaderboard
-        name="炼丹榜"
-        date={activityDate(period.week)}
-        place="乱星海 · 丹塔"
-        period={state.label}
-        subject={
+    <WeeklyBoard
+      {...boardControls}
+      heading={{
+        date: activityDate(period.week),
+        place: '乱星海 · 丹塔',
+        period: state.label,
+        subject:
           board.title === board.pillName
             ? (board.title ?? undefined)
-            : [board.title, board.pillName].filter(Boolean).join(' · ')
-        }
+            : [board.title, board.pillName].filter(Boolean).join(' · '),
+      }}
+    >
+      <WeeklyLeaderboard
         status={state.note}
         emptyTitle="该期无人上榜"
         emptyNote="该期尚无达标丹药。"
         emblem="icon:xuanfire-furnace"
-        href="/game/alchemy-contest"
-        action="前往丹塔"
         entries={entries.map((entry) => ({
           ...entry,
           realm: entry.realm ? entry.realm + (entry.realmStage ?? '') : null,
@@ -101,6 +102,6 @@ export function AlchemyContestRanking() {
           onClose={() => setSelection(null)}
         />
       )}
-    </>
+    </WeeklyBoard>
   );
 }

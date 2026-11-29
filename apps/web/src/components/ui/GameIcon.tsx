@@ -10,6 +10,8 @@ export interface GameIconProps {
   /** Omit when adjacent text already names the icon. */
   label?: string;
   purpose?: GameImagePurpose;
+  /** Use the registered image as a silhouette in the inherited text color. */
+  monochrome?: boolean;
 }
 
 /** Emoji or registered SVG/WebP/PNG via icon:name; size follows the font. */
@@ -19,27 +21,34 @@ export function GameIcon({
   style,
   label,
   purpose = 'interface',
+  monochrome = false,
 }: GameIconProps) {
   const isRegisteredIcon = value.startsWith('icon:');
   const source = GameIcon.resolveSource(value);
-  const content = source ? (
-    <GameImage
-      purpose="interface"
-      src={source}
-      alt=""
-      draggable={false}
-      className="block size-full object-contain"
-    />
-  ) : isRegisteredIcon || !value.trim() ? (
-    '❔'
-  ) : (
-    value
-  );
+  const content =
+    source && monochrome ? (
+      <span
+        className="block size-full bg-current"
+        style={{ mask: `url("${source}") center / contain no-repeat` }}
+      />
+    ) : source ? (
+      <GameImage
+        purpose="interface"
+        src={source}
+        alt=""
+        draggable={false}
+        className="block size-full object-contain"
+      />
+    ) : isRegisteredIcon || !value.trim() ? (
+      '❔'
+    ) : (
+      value
+    );
 
   return (
     <span
       className={cn(
-        'inline-flex h-[1em] w-[1em] shrink-0 items-center justify-center align-[-0.125em] font-emoji font-normal leading-none [font-synthesis:none] [font-variant-emoji:emoji]',
+        'font-emoji inline-flex h-[1em] w-[1em] shrink-0 items-center justify-center align-[-0.125em] leading-none font-normal [font-synthesis:none] [font-variant-emoji:emoji]',
         className,
       )}
       role={label ? 'img' : undefined}

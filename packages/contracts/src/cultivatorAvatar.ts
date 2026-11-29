@@ -9,6 +9,18 @@ export type CultivatorPortraitRef = {
   gender?: string | null;
 };
 
+export const SetAvatarLikeSchema = z.strictObject({
+  avatarId: z.uuid(),
+  liked: z.boolean(),
+  source: z.enum(['card', 'ranking']),
+});
+export type SetAvatarLikeInput = z.infer<typeof SetAvatarLikeSchema>;
+export type AvatarLikeState = {
+  likeCount: number;
+  likedByMe: boolean;
+};
+export type AvatarEquipResult = AvatarLikeState & { avatarId: string | null };
+
 export const AVATAR_DESCRIPTION_LIMIT = 60;
 export const CreateAvatarSchema = z.strictObject({
   requestId: z.uuid(),

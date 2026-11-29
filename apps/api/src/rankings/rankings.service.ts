@@ -7,6 +7,7 @@ import {
   runRankingChallenge,
 } from '@server/combat/application/CombatV6RankingService.js';
 import { readCultivatorRealm } from '@server/cultivator/facts.js';
+import { readPortraitRanking } from '@server/cultivator/avatar/avatar-likes.js';
 import { DRIZZLE_DATABASE } from '@server/database/database.service.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import type { DbClient } from '@server/lib/drizzle/db.js';
@@ -30,6 +31,13 @@ export class RankingsService {
     const realm = parseRealm(rawRealm) ?? '炼气';
     return { success: true, data: await getRankingList(realm), realm };
   }
+  async portraits(actor: ActiveCultivatorRef) {
+    return {
+      success: true as const,
+      data: await readPortraitRanking(this.database, actor),
+    };
+  }
+
   async wealth() {
     const limit = 100;
     const rows = await this.database

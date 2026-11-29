@@ -1,4 +1,5 @@
 import { InkButton } from '@app/components/ui/InkButton';
+import { useAuth } from '@app/lib/auth/useAuth';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
 import type { ApiSuccess } from '@daoyou/contracts/http';
 import type { CharacterCard } from '@daoyou/contracts/player/card';
@@ -16,23 +17,33 @@ export function CharacterCardContent({
   fallback?: ReactNode;
   actions?: ReactNode;
 }) {
-  const [card, setCard] = useState<CharacterCard | null>(null);
+  const { user } = useAuth();
+  const viewerId = user?.id;
+  const url = path ?? `/api/cultivator/${id}/card`;
+  const [result, setResult] = useState<{
+    viewerId: string;
+    url: string;
+    readAt: number;
+    card: CharacterCard;
+  }>();
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!viewerId) return;
     let cancelled = false;
-    const request = path ? new AbortController() : undefined;
-    fetchJsonCached<ApiSuccess<CharacterCard>>(
-      path ?? `/api/cultivator/${id}/card`,
-      {
-        key: path ?? `character-card:${id}`,
-        ttlMs: path ? 0 : 5000,
-        signal: request?.signal,
-      },
-    )
+    const request = path || attempt ? new AbortController() : undefined;
+    const readAt = performance.now();
+    fetchJsonCached<ApiSuccess<CharacterCard>>(url, {
+      key: `character-card:${viewerId}:${url}`,
+      signal: request?.signal,
+    })
       .then((response) => {
-        if (!cancelled) setCard(response.data);
+        if (!cancelled) {
+          setResult({ viewerId, url, readAt, card: response.data });
+          setError('');
+        }
       })
       .catch((reason: unknown) => {
         if (!cancelled)
@@ -42,12 +53,29 @@ export function CharacterCardContent({
       cancelled = true;
       request?.abort();
     };
-  }, [id, path, attempt]);
+  }, [url, path, attempt, viewerId]);
 
-  if (card) {
+  const retry = () => {
+    setError('');
+    setAttempt((value) => value + 1);
+  };
+  if (result?.viewerId === viewerId && result?.url === url) {
     return (
       <>
-        <CharacterCardView card={card} />
+        {notice && (
+          <p role="status" className="text-ink-secondary px-2 text-sm">
+            {notice}
+          </p>
+        )}
+        <CharacterCardView
+          card={result.card}
+          readAt={result.readAt}
+          onAvatarStale={(message) => {
+            setNotice(message);
+            setResult(undefined);
+            retry();
+          }}
+        />
         {actions}
       </>
     );
@@ -61,14 +89,7 @@ export function CharacterCardContent({
           <p role="alert" className="text-ink-secondary">
             {error}
           </p>
-          <InkButton
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => {
-              setError('');
-              setAttempt((value) => value + 1);
-            }}
-          >
+          <InkButton variant="secondary" className="min-h-11" onClick={retry}>
             重试
           </InkButton>
         </div>

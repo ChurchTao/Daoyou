@@ -230,7 +230,7 @@ export async function readInvasionRanking(
   const groups = new Map<string, InvasionRanking['rows'][number]>();
   for (const row of rows) {
     const id = `${row.runId}:${row.wave}`;
-    const group = groups.get(id) ?? {
+    const group: InvasionRanking['rows'][number] = groups.get(id) ?? {
       id,
       wave: row.wave,
       realm: row.realm,
@@ -244,5 +244,18 @@ export async function readInvasionRanking(
     if (member) group.members.push(member);
     groups.set(id, group);
   }
-  return { period, rows: [...groups.values()] };
+  const teams = [...groups.values()];
+  const ids = [...new Set(teams.flatMap((team) => team.participants.map((member) => member.cultivatorId)))];
+  if (ids.length) {
+    const portraits = await db.select({ id: cultivators.id, avatarId: cultivators.avatarId })
+      .from(cultivators)
+      .where(and(inArray(cultivators.id, ids), eq(cultivators.status, 'active')));
+    const avatarById = new Map(portraits.map(({ id, avatarId }) => [id, avatarId]));
+    // The credited roster shares these participant objects.
+    for (const team of teams) {
+      for (const member of team.participants)
+        member.avatarId = avatarById.get(member.cultivatorId) ?? null;
+    }
+  }
+  return { period, rows: teams };
 }

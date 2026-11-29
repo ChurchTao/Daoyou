@@ -3,6 +3,7 @@ import { InkButton } from '@app/components/ui/InkButton';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
+import type { AvatarEquipResult } from '@daoyou/contracts/player/avatar';
 import { useState } from 'react';
 import {
   CultivatorAvatar,
@@ -13,7 +14,7 @@ import { useAvatarCollection, useAvatarEquip } from './avatarCollection';
 type AvatarGalleryProps = {
   cultivator: CultivatorPortrait & { id: string };
   onClose: () => void;
-  onEquipped?: (avatarId: string | null) => void;
+  onEquipped?: (result: AvatarEquipResult, readAt: number) => void;
   studioHref?: string;
 };
 
@@ -39,10 +40,11 @@ export function AvatarGallery({
   }
 
   async function apply() {
+    const readAt = performance.now();
     const result = await equip(candidate);
     if (result) {
       setEquipped(result.avatarId);
-      onEquipped?.(result.avatarId);
+      onEquipped?.(result, readAt);
     }
   }
 
@@ -109,6 +111,9 @@ export function AvatarGallery({
             </div>
           </div>
         </section>
+        <p className="text-ink-secondary text-sm leading-6">
+          已获赞的墨像换下后仍可登上颜值榜。
+        </p>
         {large && candidate ? (
           <CultivatorAvatar
             {...cultivator}

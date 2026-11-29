@@ -1,3 +1,4 @@
+import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import type {
   PartyMemberVitals,
   PartyPublicMember,
@@ -27,24 +28,19 @@ export function PartyMemberCard({
     online === undefined ? undefined : online ? '在线' : '离线';
   const identity = (
     <>
-      <span className="relative flex size-11 shrink-0">
+      <AvatarPresence className="size-11" online={online}>
         <span className="border-ink-border bg-paper-2 absolute inset-0 overflow-hidden rounded-full border">
           <PartyPortrait
             member={member}
             className="size-full origin-[50%_36%] scale-125"
           />
         </span>
-        {presenceLabel && (
-          <span
-            role="img"
-            aria-label={presenceLabel}
-            title={presenceLabel}
-            className={`border-paper absolute top-0 right-0 size-3 rounded-full border-2 ${online ? 'bg-teal' : 'bg-crimson'}`}
-          />
-        )}
-      </span>
+      </AvatarPresence>
       <span className="min-w-0 flex-1 wrap-anywhere">
         <strong className="block text-sm">{member.name}</strong>
+        {!onInspect && presenceLabel && (
+          <span className="sr-only">{presenceLabel}</span>
+        )}
         <span className="text-ink-secondary flex flex-wrap items-center gap-x-2 text-xs">
           <span>
             {member.realm}

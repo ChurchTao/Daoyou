@@ -54,6 +54,7 @@ export type ContestStatus = {
 };
 export type ContestRankingEntry = {
   id: string;
+  avatarId?: string | null;
   name: string;
   title: string | null;
   realm: string | null;
