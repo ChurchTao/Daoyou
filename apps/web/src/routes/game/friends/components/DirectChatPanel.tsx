@@ -1,7 +1,8 @@
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
+import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
 import { ChatTextComposer } from '@app/components/feature/chat/ChatTextComposer';
-import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
+import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
@@ -29,7 +30,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { FriendOnlineDot } from './FriendOnlineDot';
 
 type PendingMessage = { clientMessageId: string; text: string; error?: string };
 const merge = (left: DirectMessageDTO[], right: DirectMessageDTO[]) =>
@@ -491,18 +491,22 @@ export function DirectChatPanel({
             道友列表
           </InkButton>
           {conversation ? (
-            <ChatAvatar
-              name={conversation.peer.name}
-              portrait={conversation.peer.portrait}
+            <AvatarPresence
               className="mr-1 size-8"
-            />
+              online={peerOnline || undefined}
+            >
+              <ChatAvatar
+                name={conversation.peer.name}
+                portrait={conversation.peer.portrait}
+                className="size-full"
+              />
+            </AvatarPresence>
           ) : null}
           <div className="min-w-0">
             <div className="flex min-w-0 items-center gap-2">
               <p className="truncate font-semibold">
                 {conversation?.peer.name ?? '接续私聊……'}
               </p>
-              {peerOnline ? <FriendOnlineDot /> : null}
               {typeof peerOnline === 'boolean' ? (
                 <span className="sr-only">{peerOnline ? '在线' : '离线'}</span>
               ) : null}
