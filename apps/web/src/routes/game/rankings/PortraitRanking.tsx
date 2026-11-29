@@ -14,11 +14,12 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { ApiSuccess } from '@daoyou/contracts/http';
+import type { AvatarSize } from '@daoyou/contracts/player/avatar';
 import type {
   PortraitRanking as Board,
   PortraitRankingEntry,
 } from '@daoyou/contracts/rankings';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './portrait-ranking.css';
 
 const PAGE_SIZE = 20;
@@ -26,18 +27,21 @@ const STUDIO = '/game/portrait?from=ranking';
 
 function PortraitSeat({
   entry,
+  imageSize,
+  compactCount,
   readAt,
   onZoom,
   onCard,
   onStale,
 }: {
   entry: PortraitRankingEntry;
+  imageSize: AvatarSize | undefined;
+  compactCount: boolean;
   readAt: number;
   onZoom: () => void;
   onCard: () => void;
   onStale: (message: string) => void;
 }) {
-  const featured = entry.rank <= 3;
   return (
     <li className="portrait-seat" data-rank={entry.rank}>
       <span className="portrait-seat-position">
@@ -52,12 +56,14 @@ function PortraitSeat({
         aria-label={`查看第 ${entry.rank} 名，${entry.name}的墨像`}
         onClick={onZoom}
       >
-        <CultivatorAvatar
-          {...entry}
-          size={featured ? '384' : '96'}
-          lazy={!featured}
-          decorative
-        />
+        {imageSize && (
+          <CultivatorAvatar
+            {...entry}
+            size={imageSize}
+            lazy={entry.rank > 3}
+            decorative
+          />
+        )}
       </button>
       <div className="portrait-seat-caption">
         <button
@@ -78,7 +84,7 @@ function PortraitSeat({
           readAt={readAt}
           onStale={onStale}
           className="justify-items-end"
-          compactCount={featured}
+          compactCount={compactCount}
         />
       </div>
     </li>
@@ -103,7 +109,21 @@ export function PortraitRanking() {
     entry: PortraitRankingEntry;
   }>();
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [registerColumns, setRegisterColumns] = useState<1 | 3 | 4 | 5>();
   const listHeading = useRef<HTMLHeadingElement>(null);
+  const observeRanking = useCallback((element: HTMLElement | null) => {
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry) return;
+      const { width } = entry.contentRect;
+      if (width >= 864) setRegisterColumns(5);
+      else if (width >= 704) setRegisterColumns(4);
+      else if (width >= 552) setRegisterColumns(3);
+      else setRegisterColumns(1);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!viewerId) return;
@@ -143,27 +163,36 @@ export function PortraitRanking() {
   const { entries = [], mine } = result?.data ?? {};
   const pageCount = Math.max(1, Math.ceil((entries.length - 3) / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
+  const galleryColumns = registerColumns === 1 ? undefined : registerColumns;
+  const registerImageSize = registerColumns && (galleryColumns ? '384' : '96');
   const retry = () => {
     setError('');
     setAttempt((previous) => previous + 1);
   };
-  const seat = (entry: PortraitRankingEntry) => (
-    <PortraitSeat
-      key={entry.avatarId}
-      entry={entry}
-      readAt={result?.readAt ?? 0}
-      onZoom={() => setSelection({ mode: 'zoom', entry })}
-      onCard={() => setSelection({ mode: 'card', entry })}
-      onStale={(message) => {
-        setNotice(message);
-        retry();
-      }}
-    />
-  );
+  const seat = (entry: PortraitRankingEntry) => {
+    const featured = entry.rank <= 3;
+    return (
+      <PortraitSeat
+        key={entry.avatarId}
+        entry={entry}
+        imageSize={featured ? '384' : registerImageSize}
+        compactCount={featured || galleryColumns !== undefined}
+        readAt={result?.readAt ?? 0}
+        onZoom={() => setSelection({ mode: 'zoom', entry })}
+        onCard={() => setSelection({ mode: 'card', entry })}
+        onStale={(message) => {
+          setNotice(message);
+          retry();
+        }}
+      />
+    );
+  };
 
   return (
     <section
+      ref={observeRanking}
       className="portrait-ranking"
+      data-gallery-columns={galleryColumns}
       aria-labelledby="portrait-ranking-title"
     >
       <header className="portrait-ranking-heading">
@@ -187,7 +216,7 @@ export function PortraitRanking() {
         <GameLoadingState variant="inline" message="正在展卷……" />
       )}
       {entries.length > 0 ? (
-        <ol className="portrait-featured" aria-label="前三名">
+        <ol className="portrait-featured portrait-gallery" aria-label="前三名">
           {entries.slice(0, 3).map(seat)}
         </ol>
       ) : result ? (
@@ -199,7 +228,7 @@ export function PortraitRanking() {
 
       {mine && (
         <section className="portrait-ranking-self" aria-label="我的墨像">
-          <div>
+          <div className="portrait-ranking-self-summary">
             <h3>我的墨像</h3>
             {mine.bestRank !== null ? (
               <p>
@@ -250,7 +279,12 @@ export function PortraitRanking() {
               {Math.min(entries.length, currentPage * PAGE_SIZE + 3)} 名
             </span>
           </header>
-          <ol start={(currentPage - 1) * PAGE_SIZE + 4}>
+          <ol
+            className={
+              galleryColumns ? 'portrait-gallery' : 'portrait-register-list'
+            }
+            start={(currentPage - 1) * PAGE_SIZE + 4}
+          >
             {entries
               .slice(
                 (currentPage - 1) * PAGE_SIZE + 3,
