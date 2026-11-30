@@ -14,38 +14,51 @@ import {
 import { TOWER_ENCOUNTER_PACK } from '@daoyou/game-content/tower';
 import type { ArenaState } from '@daoyou/game-domain/combat/arena';
 import { INVASION_WAVE_NAMES } from '@daoyou/game-domain/invasion';
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
+import { huntEnemyAttrs } from '../hunts/balance.js';
 
-export const invasionHpMultiplier = (wave: number) =>
-  Math.min(2.4, 1 + (wave - 1) * 0.06);
+export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.06;
 export const invasionAttackMultiplier = (wave: number) => 1.1 ** (wave - 1);
 
-// 每个标准怪的首波预算，以同境界除祟首战的数值定标。
-const memberBudgets: Partial<Record<number, { hp: number; attack: number }>> = {
-  2: { hp: 0.2, attack: 0.17 },
-  3: { hp: 0.42, attack: 0.19 },
-  4: { hp: 0.69, attack: 0.19 },
-};
+const HUNT_REFERENCE_WAVE = 6;
+const HUNT_REFERENCE_PARTY_SIZE = 3;
+const HUNT_ELITE_HP_FACTOR = 0.6;
+const HUNT_ATTACK_MARGIN_FACTOR = 1.15;
 
 export function invasionEnemies(
   realm: RealmType,
-  memberCount: number,
   wave: number,
   formation: number,
 ): LineupUnit[] {
-  const budget = memberBudgets[memberCount];
-  if (!budget) throw new RangeError('古魔入侵需要两至四名队员');
-  const source = compileExorcismEncounter({
-    realm,
-    tier: 'normal',
-    stage: 1,
-    bossId: 'withered_vine',
-    lineageId: 'demonic',
-  }).units[0];
-  const baseline =
-    realm === '炼气' || realm === '筑基'
-      ? earlyBaselines[realm]
-      : TOWER_ENCOUNTER_PACK.baselines[realm];
+  const level = getRealmStageLevel(realm, '中期');
+  const earlyRealm = realm === '炼气' || realm === '筑基';
+  const baseline = earlyRealm
+    ? earlyBaselines[realm]
+    : TOWER_ENCOUNTER_PACK.baselines[realm];
+  // 讨伐从金丹开放。炼气、筑基使用同境界普通除祟首战作为参照。
+  const reference = earlyRealm
+    ? compileExorcismEncounter({
+        realm,
+        tier: 'normal',
+        stage: 1,
+        bossId: 'withered_vine',
+        lineageId: 'demonic',
+      }).units[0].attrs
+    : huntEnemyAttrs(level, 'elite', HUNT_REFERENCE_PARTY_SIZE);
+  // 第六波的单只标准怪取讨伐精英的部分气血。八只怪各算各的，
+  // 主怪和厚血怪的占比变化会直接反映在整阵气血上。
+  const baseHp = earlyRealm
+    ? reference.hp
+    : (reference.hp * HUNT_ELITE_HP_FACTOR) /
+      invasionHpMultiplier(HUNT_REFERENCE_WAVE);
+  const attackGrowth =
+    invasionAttackMultiplier(wave) *
+    (earlyRealm
+      ? 1
+      : HUNT_ATTACK_MARGIN_FACTOR /
+        invasionAttackMultiplier(HUNT_REFERENCE_WAVE));
+  const mp = 100 + level * 10;
   const phase = (wave - 1) % INVASION_WAVE_NAMES.length;
   const { main, feature, guards, elites } =
     INVASION_WAVE_FORMATIONS[formation][phase];
@@ -74,18 +87,10 @@ export function invasionEnemies(
     const hp = Math.max(
       1,
       Math.round(
-        source.attrs.hp *
-          budget.hp *
-          invasionHpMultiplier(wave) *
-          hpFactor *
-          (leader ? 4 / 3 : 1),
+        baseHp * invasionHpMultiplier(wave) * hpFactor * (leader ? 4 / 3 : 1),
       ),
     );
-    const attack =
-      budget.attack *
-      invasionAttackMultiplier(wave) *
-      monster.attack *
-      (leader ? 1.25 : 1);
+    const attack = attackGrowth * monster.attack * (leader ? 1.25 : 1);
     const skills: string[] = [...monster.skills];
     if (extra) skills.push(...extra.skills);
     if (leader && feature === 'mark') skills.push('hunt.mark', 'hunt.slam');
@@ -94,24 +99,27 @@ export function invasionEnemies(
     if (leader && feature === 'sweep')
       skills.push('invasion.v2.sweep-warning', 'invasion.v2.sweep');
     return {
-      ...source,
+      kind: 'npc',
+      side: 1,
+      level,
       id: `invasion.enemy.${slot}`,
       slot,
       name: leader ? INVASION_WAVE_NAMES[phase] : monster.name,
       attrs: {
-        ...source.attrs,
+        ...reference,
+        mp,
+        maxMp: mp,
         hp,
         maxHp: hp,
         physicalAtk: Math.round(
           baseline.referencePhysicalDef +
-            (source.attrs.physicalAtk - baseline.referencePhysicalDef) * attack,
+            (reference.physicalAtk - baseline.referencePhysicalDef) * attack,
         ),
         magicAtk: Math.round(
           baseline.referenceMagicDef +
-            ((source.attrs.magicAtk ?? 0) - baseline.referenceMagicDef) *
-              attack,
+            ((reference.magicAtk ?? 0) - baseline.referenceMagicDef) * attack,
         ),
-        speed: Math.round(source.attrs.speed * monster.speed),
+        speed: Math.round(reference.speed * monster.speed),
       },
       skills,
       tags: id === 'brute' ? ['invasion.brute'] : [],

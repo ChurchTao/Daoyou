@@ -5,7 +5,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { arenaBattle } from '../combat/arena.js';
+import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { exorcismGradeExperience } from '../dungeon/exorcism/rewards.js';
+import { huntEnemyAttrs } from '../hunts/balance.js';
 import { invasionAttackMultiplier, invasionHpMultiplier } from './encounter.js';
 import {
   invasionBossRewardGrade,
@@ -58,30 +60,61 @@ describe('古魔入侵', () => {
           true,
         ]);
         for (const wave of waves)
-          expect(invasionEnemies('金丹', 4, wave, formation)).toHaveLength(8);
+          expect(invasionEnemies('金丹', wave, formation)).toHaveLength(8);
       }
     }
   });
 
   it('气血按单怪增长，增减其他怪的气血不会摊给喽啰', () => {
-    const roster = invasionEnemies('金丹', 4, 1, 0);
-    const mixed = invasionEnemies('金丹', 4, 1, 2);
+    const roster = invasionEnemies('筑基', 1, 0);
+    const mixed = invasionEnemies('筑基', 1, 2);
     expect(mixed[4].attrs.hp).toBeGreaterThan(roster[4].attrs.hp);
     expect(mixed[7].attrs.hp).toBe(roster[7].attrs.hp);
     expect(mixed.reduce((sum, unit) => sum + unit.attrs.hp, 0)).toBeGreaterThan(
       roster.reduce((sum, unit) => sum + unit.attrs.hp, 0),
     );
-    for (const size of [2, 3, 4]) {
-      const unscaled = invasionEnemies('金丹', size, 1, 0)[7].attrs.hp;
-      const scaled = invasionEnemies('金丹', size, 4, 0)[7].attrs.hp;
-      expect(Math.abs(scaled - unscaled * 1.18)).toBeLessThanOrEqual(2);
-    }
-    expect(invasionHpMultiplier(30)).toBe(2.4);
+    const [source] = compileExorcismEncounter({
+      realm: '筑基',
+      tier: 'normal',
+      stage: 1,
+      bossId: 'withered_vine',
+      lineageId: 'demonic',
+    }).units;
+    expect(roster[7].attrs.hp).toBe(source.attrs.hp);
+    expect(roster[0].attrs.hp).toBe(Math.round((source.attrs.hp * 4) / 3));
+    // 法系精英的进攻系数为 1，首波完整使用底板攻击。
+    expect(roster[4].attrs).toMatchObject({
+      physicalAtk: source.attrs.physicalAtk,
+      magicAtk: source.attrs.magicAtk,
+      hp: Math.round(source.attrs.hp * 1.2),
+    });
+    expect(invasionEnemies('筑基', 4, 0)[7].attrs.hp).toBe(
+      Math.round(source.attrs.hp * 1.18),
+    );
+    expect(invasionHpMultiplier(6)).toBe(1.3);
+    expect(invasionHpMultiplier(30)).toBeCloseTo(2.74);
     expect(invasionAttackMultiplier(30)).toBeCloseTo(1.1 ** 29);
   });
 
+  it('金丹以上用固定讨伐精英面板定标第六波的单怪成长', () => {
+    const elite = huntEnemyAttrs(50, 'elite', 3);
+    const sixth = invasionEnemies('金丹', 6, 2);
+    const first = invasionEnemies('金丹', 1, 2);
+    const later = invasionEnemies('金丹', 33, 2);
+    expect(sixth[4].attrs).toMatchObject({
+      physicalAtk: Math.round(430 + (elite.physicalAtk - 430) * 1.15),
+      magicAtk: Math.round(510 + (elite.magicAtk! - 510) * 1.15),
+      physicalDef: elite.physicalDef,
+      magicDef: elite.magicDef,
+      sealResist: elite.sealResist,
+    });
+    expect(sixth[7].attrs.hp).toBe(Math.round(elite.hp * 0.6));
+    expect(sixth[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(1.3, 3);
+    expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(2.92, 3);
+  });
+
   it('古魔第七回合预警、第十二回合终局，其他战局继续收令', () => {
-    const mob = invasionEnemies('金丹', 2, 1, 0)[0];
+    const mob = invasionEnemies('金丹', 1, 0)[0];
     const units = [
       { ...mob, id: 'ally', side: 0 as const, skills: [], passives: [] },
       mob,

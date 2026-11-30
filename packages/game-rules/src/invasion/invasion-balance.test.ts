@@ -15,7 +15,9 @@ import {
 } from '@daoyou/game-content/invasion';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
+import type { HuntEvent } from '@daoyou/game-domain/hunts';
 import type { InvasionCard } from '@daoyou/game-domain/invasion';
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { projectBeastRoster } from '../beasts/projection.js';
@@ -26,6 +28,8 @@ import { projectCharacterToCombatV6 } from '../combat/projection/project-charact
 import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
 import { generateDaoEquipmentV1 } from '../equipment/generator.js';
 import { equipmentRealm } from '../equipment/realm.js';
+import { HUNT_REALMS } from '../hunts/config.js';
+import { huntEnemies, huntNpcCommand } from '../hunts/content.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
 import {
   invasionCardDrop,
@@ -166,7 +170,7 @@ function simulateRun(
               }
             : unit,
         ),
-        ...invasionEnemies(realm, members, wave, invasionFormation(week, wave)),
+        ...invasionEnemies(realm, wave, invasionFormation(week, wave)),
       ],
     });
     while (!battle.finished) {
@@ -342,10 +346,113 @@ function median(samples: number[]) {
   );
 }
 
+function simulateComparison(
+  realm: RealmType,
+  style: number,
+  formation: number,
+  invasionWave?: number,
+) {
+  const { allies, skills, statusDefs } = sampleTeam(realm, 3, style, false);
+  const hunt: HuntEvent = {
+    id: 'comparison',
+    realm,
+    level: getRealmStageLevel(realm, '中期'),
+    bossId: (['demon', 'heretic', 'beast'] as const)[formation],
+    nodeId: '',
+    locationName: '',
+    startsAt: 0,
+    expiresAt: 0,
+  };
+  const invasion =
+    invasionWave === undefined
+      ? undefined
+      : { teamId: 'comparison', wave: invasionWave, endsAt: 0 };
+  const enemies = invasion
+    ? invasionEnemies(realm, invasion.wave, formation)
+    : huntEnemies(hunt, 3);
+  const battle = arenaBattle({
+    seed: 913 + style * 3 + formation,
+    invasion,
+    skills,
+    statusDefs,
+    units: [...allies, ...enemies],
+  });
+  while (!battle.finished) {
+    const state = battle.snapshot();
+    const runtime = { state, events: battle.log() };
+    for (const unit of state.units.filter(
+      (unit) => unit.side === 1 && canCollectCommand(unit, true),
+    )) {
+      battle.submit(
+        unit.id,
+        invasion
+          ? invasionNpcCommand(runtime, unit.id, invasion.wave)
+          : huntNpcCommand(runtime, unit.id),
+      );
+    }
+    for (const player of state.units.filter(
+      (unit) => unit.side === 0 && unit.kind === 'player',
+    )) {
+      for (const { unitId, command } of automaticCommands(
+        state,
+        player.id,
+        skills,
+        (id) => battle.queryCommands(id),
+        { statusDefs },
+      ))
+        battle.submit(unitId, command);
+    }
+    battle.lockAndResolve();
+  }
+  const alliedResult = battle.state.units.filter((unit) => unit.side === 0);
+  const hpBefore = allies.reduce((sum, unit) => sum + unit.attrs.hp, 0);
+  const mpBefore = allies.reduce((sum, unit) => sum + (unit.attrs.mp ?? 0), 0);
+  return {
+    won: battle.state.result?.winner === 0,
+    rounds: battle.state.round,
+    hpLoss:
+      1 - alliedResult.reduce((sum, unit) => sum + unit.attrs.hp, 0) / hpBefore,
+    mpLoss:
+      1 - alliedResult.reduce((sum, unit) => sum + unit.attrs.mp, 0) / mpBefore,
+  };
+}
+
+describe('古魔第六波的讨伐对标', () => {
+  it.each(HUNT_REALMS)(
+    '%s 三人队面对两种敌阵',
+    (realm) => {
+      const summarize = (wave?: number) => {
+        const fights = teams.flatMap((_, style) =>
+          [0, 1, 2].map((formation) =>
+            simulateComparison(realm, style, formation, wave),
+          ),
+        );
+        return {
+          victories: fights.filter(({ won }) => won).length,
+          rounds: median(fights.map(({ rounds }) => rounds)),
+          hpLoss: median(fights.map(({ hpLoss }) => hpLoss)),
+          mpLoss: median(fights.map(({ mpLoss }) => mpLoss)),
+        };
+      };
+      const hunt = summarize();
+      const sixthWave = summarize(6);
+      console.log(realm, { hunt, sixthWave });
+      expect(
+        Math.abs(sixthWave.victories - hunt.victories),
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(sixthWave.rounds - hunt.rounds)).toBeLessThanOrEqual(2);
+      expect(Math.abs(sixthWave.hpLoss - hunt.hpLoss)).toBeLessThanOrEqual(0.1);
+      expect(Math.abs(sixthWave.mpLoss - hunt.mpLoss)).toBeLessThanOrEqual(
+        0.08,
+      );
+    },
+    30_000,
+  );
+});
+
 describe('古魔连续波次定标', () => {
-  it.each([2, 3, 4])(
-    '%i 人合法进阶与参考构筑',
-    (members) => {
+  it('同一敌阵下，高配构筑与更多队员可以推进更深', () => {
+    const byPartySize = [2, 3, 4].map((members) => {
       const results = [false, true].map((high) => {
         const samples = realms.flatMap((realm, index) =>
           teams.map((_, style) =>
@@ -377,17 +484,24 @@ describe('古魔连续波次定标', () => {
           })),
         ),
       );
-      expect(results[1].median).toBeGreaterThanOrEqual(27);
-      expect(results[1].median).toBeLessThanOrEqual(33);
-      expect(results[0].median).toBeLessThan(results[1].median);
+      const [standard, high] = results;
+      expect(high.median).toBeGreaterThan(standard.median);
       expect(
-        results[1].samples
-          .flatMap(({ rounds }) => rounds)
-          .every((round) => round <= 12),
+        results.every(({ samples }) =>
+          samples.every(
+            ({ rounds, failedRound }) =>
+              failedRound <= 12 && rounds.every((round) => round <= 12),
+          ),
+        ),
       ).toBe(true);
-    },
-    120_000,
-  );
+      return { standard: standard.median, high: high.median };
+    });
+    const [duo, trio, full] = byPartySize;
+    expect(trio.standard).toBeGreaterThan(duo.standard);
+    expect(full.standard).toBeGreaterThan(trio.standard);
+    expect(trio.high).toBeGreaterThan(duo.high);
+    expect(full.high).toBeGreaterThan(trio.high);
+  }, 120_000);
 });
 
 function medianOfOpening(samples: ReturnType<typeof simulateRun>[]) {

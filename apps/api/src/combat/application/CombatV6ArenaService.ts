@@ -128,6 +128,8 @@ export async function createArenaV6(
   )
     throw new ArenaV6Error('讨伐已到期或阵容无效');
   if (hunt && !huntEvent) throw new ArenaV6Error('讨伐已到期或阵容无效');
+  if (invasion && (frozen.seats.length < 2 || frozen.seats.length > 4))
+    throw new ArenaV6Error('古魔入侵需要两至四名队员');
   const seats = [...frozen.seats].sort((a, b) =>
     a.cultivatorId.localeCompare(b.cultivatorId),
   );
@@ -254,7 +256,11 @@ export async function createArenaV6(
             const card = invasion.cards[unit.id!];
             if (card) unit.passives = [...(unit.passives ?? []), `invasion.card.${card}`];
           }
-          const enemies = invasionEnemies(invasion.realm, seats.length, invasion.wave, invasion.formation);
+          const enemies = invasionEnemies(
+            invasion.realm,
+            invasion.wave,
+            invasion.formation,
+          );
           units.push(...enemies);
           mergeDefinitions(skills, [...HUNT_SKILLS, ...EXORCISM_SKILLS, ...INVASION_SKILLS]);
           mergeDefinitions(statuses, [...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS, ...INVASION_STATUSES]);
