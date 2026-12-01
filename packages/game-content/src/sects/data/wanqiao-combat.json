@@ -1,7 +1,7 @@
 {
   "$schema": "./wanqiao-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 4,
+  "contentRevision": 5,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -1219,7 +1219,7 @@
       "id": "wanqiao.skill.hollow",
       "name": "含虚",
       "school": "wanqiao",
-      "description": "虚舟留白，以灵息承受来势。\n获得持续四回合的[[wanqiao.status.hollow]]。护盾吸收后剩余的伤害，最多一半可用法力抵消。每抵消一点伤害，消耗一点法力。\n基础法力消耗为40＋心法等级×0.6，最终费用向上取整。",
+      "description": "虚舟留白，以灵息承受来势。\n消耗80点法力开启[[wanqiao.status.hollow]]，持续4回合。每次受到伤害时，最多用法力抵消最终伤害的50%，每抵消1点伤害消耗1点法力。",
       "tags": [
         "spell"
       ],
@@ -1327,7 +1327,7 @@
           "self": true
         }
       ],
-      "costMp": "ceil((40+skillLevel*0.6))"
+      "costMp": 80
     },
     {
       "id": "wanqiao.skill.harmony",

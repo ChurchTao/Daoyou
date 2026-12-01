@@ -566,18 +566,19 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     expect([...budgets].sort()).toEqual([4, 5]);
   });
 
-  it('含虚真实技能先支付148法力，再以法力抵消盾后名义伤害', () => {
+  it.each([40, 100])('含虚支付80法力后余蓝 %i，最多抵消最终伤害的一半', remainingMp => {
     noProc();
     const { input } = setup();
     const probe: SkillDef = { id: 'test.probe', name: '攻击', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 101 }] };
     input.skills!.push(probe); input.units[2]!.skills = [probe.id];
     const battle = createBattle(input);
-    battle.unit('s').attrs.mp = 188;
+    battle.unit('s').attrs.mp = 80 + remainingMp;
     round(battle, { s: cast(skillId.Hollow, ['s']), t0: cast(probe.id, ['s']) });
-    expect(battle.unit('s').attrs.hp).toBe(attrs.hp - 61);
-    expect(battle.unit('s').attrs.mp).toBe(0);
+    const absorbed = Math.min(remainingMp, 50);
+    expect(battle.unit('s').attrs.hp).toBe(attrs.hp - (101 - absorbed));
+    expect(battle.unit('s').attrs.mp).toBe(remainingMp - absorbed);
     const costs = battle.log().filter(e => e.type === 'mpCost' && e.unitId === 's');
-    expect(costs.map(e => e.type === 'mpCost' ? [e.amount, e.absorbedDamage ?? 0] : [])).toEqual([[148, 0], [40, 40]]);
+    expect(costs.map(e => e.type === 'mpCost' ? [e.amount, e.absorbedDamage ?? 0] : [])).toEqual([[80, 0], [absorbed, absorbed]]);
   });
 
   it('留音按完整固定公式计算名义伤害，含虚不因目标最大气血较低而少扣法力', () => {

@@ -1,7 +1,7 @@
 {
   "$schema": "./wuxiang-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -552,7 +552,7 @@
       "id": "wuxiang.skill.turn",
       "name": "一念回转",
       "school": "wuxiang",
-      "description": "一念回转，烈寂互换。\n尚未显相且已有念头时可用。将已积攒的烈念全部转为寂念，寂念全部转为烈念。\n基础法力消耗为30＋心法等级×0.4，最终费用向上取整。",
+      "description": "一念回转，烈寂互换。\n尚未显相且已有念头时可用。将已积攒的烈念全部转为寂念，寂念全部转为烈念。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "support"
@@ -609,7 +609,7 @@
         }
       ],
       "requirement": "if(fact.wuxiang_form == 0, resource.wuxiang.resource.fierce + resource.wuxiang.resource.still > 0, 0)",
-      "costMp": "ceil((30+skillLevel*0.4))"
+      "costMp": 80
     },
     {
       "id": "wuxiang.skill.restore",
@@ -745,7 +745,7 @@
       "id": "wuxiang.skill.burn",
       "name": "三念俱焚",
       "school": "wuxiang",
-      "description": "三念俱焚，余火成伤。\n尚未显相时可用。对一名敌人造成固定伤害，消耗已积攒的全部烈念与寂念，每消耗一枚使本次伤害提高15%。\n基础法力消耗为45＋心法等级×0.65，最终费用向上取整。",
+      "description": "三念俱焚，余火成伤。\n尚未显相时可用。对一名敌人造成固定伤害，消耗已积攒的全部烈念与寂念，每消耗一枚使本次伤害提高15%。\n施放消耗100点法力。",
       "tags": [
         "spell",
         "support"
@@ -779,7 +779,7 @@
           "amount": 40
         }
       ],
-      "costMp": "ceil((45+skillLevel*0.65))"
+      "costMp": 100
     },
     {
       "id": "wuxiang.skill.vow",
@@ -893,7 +893,7 @@
       "id": "wuxiang.skill.unbind",
       "name": "解缚还生",
       "school": "wuxiang",
-      "description": "解缚还生，拘灵松动。\n消耗30点战意并支付法力，使一名倒地友方人物的[[youdu.status.soul_seal]]缩短1回合。如果目标此时已无拘灵，立即将其复活并恢复20%最大气血。尚未显相时，成功施放获得1枚寂念。\n基础法力消耗为110＋心法等级×1.5，最终费用向上取整。",
+      "description": "解缚还生，拘灵松动。\n消耗30点战意和300点法力，使一名倒地友方人物的[[youdu.status.soul_seal]]缩短1回合。如果目标此时已无拘灵，立即将其复活并恢复20%最大气血。尚未显相时，成功施放获得1枚寂念。",
       "tags": [
         "spell",
         "support"
@@ -928,7 +928,7 @@
           "amount": 30
         }
       ],
-      "costMp": "ceil((110+skillLevel*1.5))"
+      "costMp": 300
     },
     {
       "id": "wuxiang.skill.overload",

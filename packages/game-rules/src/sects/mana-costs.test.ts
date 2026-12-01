@@ -16,7 +16,7 @@ const get = (id: string) => skills.find(skill => skill.id === id)!;
 const source = createUnit({ id: 's', name: '修士', kind: 'player', side: 0, level: 180, attrs: { hp: 100, maxHp: 1000, mp: 10000 }, skills: ['xiaoyue.skill.transform'], skillLevels: { 'xiaoyue.skill.transform': 180 } }, 0);
 
 describe('八宗门法力定价', () => {
-  it('原有无耗蓝技能保留气血或战意代价，仅暂缓技能保留等级费用', () => {
+  it('原有无耗蓝技能保留气血或战意代价，所有主动技能的单位蓝耗与心法等级无关', () => {
     const active = skills.filter(skill => !skill.tags.includes('passive'));
     expect(new Set(active.map(skill => skill.school)).size).toBe(8);
     expect(active).toHaveLength(117);
@@ -28,12 +28,7 @@ describe('八宗门法力定价', () => {
       const costs = [1, 90, 180].map(skillLevel => evalExpr(skill.costMp, { source, skillLevel, targets: 1, state: { round: 1, units: [source] } }));
       expect(costs[0], skill.id).toBeGreaterThan(0);
       expect(costs.every(Number.isInteger), skill.id).toBe(true);
-      const deferred = ['bailu.skill.shesheng', 'jiujie.skill.charge', 'jiujie.skill.absorb', 'jiujie.skill.tribulation', 'wuxiang.skill.burn', 'wuxiang.skill.unbind', 'wuxiang.skill.turn', 'wanqiao.skill.hollow'];
-      if (deferred.includes(skill.id)) {
-        expect(costs[2], skill.id).toBeGreaterThan(costs[0]);
-      } else {
-        expect(new Set(costs).size, skill.id).toBe(1);
-      }
+      expect(new Set(costs).size, skill.id).toBe(1);
     }
   });
 
@@ -43,6 +38,9 @@ describe('八宗门法力定价', () => {
     ['bailu.skill.fuyuan', 150], ['jiujie.skill.thunder_slash', 40],
     ['lingxiao.skill.sword_aura', 60], ['tianyan.skill.fire', 40],
     ['xiaoyue.skill.chain_strike', 80],
+    ['bailu.skill.shesheng', 200], ['jiujie.skill.charge', 200], ['jiujie.skill.absorb', 200],
+    ['jiujie.skill.tribulation', 80], ['wuxiang.skill.burn', 100], ['wuxiang.skill.unbind', 300],
+    ['wuxiang.skill.turn', 80], ['wanqiao.skill.hollow', 80],
   ])('%s 的180级单目标基础费用为 %i', (id, cost) => {
     expect(evalExpr(get(id as string).costMp, { source, skillLevel: 180, targets: 1, state: { round: 1, units: [source] } })).toBe(cost);
   });

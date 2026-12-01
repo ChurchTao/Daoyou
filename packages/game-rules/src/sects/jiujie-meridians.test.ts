@@ -62,7 +62,7 @@ describe('九劫还原修正回归', () => {
     expect(b.unit('s').combatFacts!.jiujie_sweep_rank).toBe(single ? 1 : 3);
     expect(b.log().filter(e => e.type === 'damage' && e.sourceId === 's' && e.targetId !== 's')).toHaveLength(count);
     expect(hits(b, 't3')).toHaveLength(1);
-    expect(b.unit('s').attrs.mp).toBe(100000 - 218 * (1 + .5 * (count - 1)));
+    expect(b.unit('s').attrs.mp).toBe(100000 - 80 * count);
   });
 
   it.each(['law', 'thunder'])('雷醒包含回合末持续伤害（%s）', path => {
@@ -110,7 +110,7 @@ describe('九劫还原修正回归', () => {
     const b = createBattle(input);
     b.unit('s').cooldowns![S('tribulation')] = 0;
     res(b).current = 2;
-    b.unit('s').attrs.mp = 871;
+    b.unit('s').attrs.mp = 559;
     const rngBefore = b.snapshot().rngState;
     expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.ready).toBe(false);
     expect(b.snapshot().rngState).toBe(rngBefore);
@@ -118,7 +118,7 @@ describe('九劫还原修正回归', () => {
     expect(b.unit('s').attrs.hp).toBe(100000);
     expect(res(b).current).toBe(2);
     expect(b.unit('s').combatFacts?.jiujie_single_rank).toBeUndefined();
-    b.unit('s').attrs.mp = 872;
+    b.unit('s').attrs.mp = 560;
     vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.999);
     round(b, { s: cmd('tribulation', ['t6']) });
     expect(b.unit('s').combatFacts!.jiujie_sweep_rank).toBe(5);

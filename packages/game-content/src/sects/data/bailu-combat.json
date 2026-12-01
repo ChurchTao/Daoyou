@@ -1,7 +1,7 @@
 {
   "$schema": "./bailu-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "baseSkillIds": [
     "bailu.skill.poxie",
     "bailu.skill.zhuxie",
@@ -361,7 +361,7 @@
       "id": "bailu.skill.juqi",
       "name": "聚气！",
       "school": "bailu",
-      "description": "以血换气，神意复聚。\n消耗20气血，恢复法力，恢复量为《慎独明心》等级加10点。",
+      "description": "以血换气，神意复聚。\n消耗最大气血的5%，恢复最大法力的10%。气血和法力均向下取整，支付后须至少保留1点气血。",
       "tags": [
         "spell",
         "support"
@@ -372,10 +372,11 @@
       "effects": [
         {
           "type": "restoreMp",
-          "power": "skillLevel+10"
+          "power": "floor(maxMp*0.1)"
         }
       ],
-      "costHp": 20
+      "costHp": "floor(maxHp*0.05)",
+      "requirement": "hp>floor(maxHp*0.05)"
     },
     {
       "id": "bailu.skill.ningshen",
@@ -550,7 +551,7 @@
       "id": "bailu.skill.shesheng",
       "name": "舍生！",
       "school": "bailu",
-      "description": "舍身立言，正气尽出。\n当前气血至少为最大气血的一半时可用。将自身气血降到1点，获得[[bailu.status.sacrifice]]，持续5回合。冷却8回合，开战冷却4回合。\n基础法力消耗为70＋心法等级×0.9，最终费用向上取整。",
+      "description": "舍身立言，正气尽出。\n当前气血至少为最大气血的一半时可用。将自身气血降到1点，获得[[bailu.status.sacrifice]]，持续5回合。冷却8回合，开战冷却4回合。\n施放消耗200点法力。",
       "tags": [
         "spell",
         "support"
@@ -565,7 +566,7 @@
           "duration": 5
         }
       ],
-      "costMp": "ceil((70+skillLevel*0.9))",
+      "costMp": 200,
       "requireHpRatio": 0.5,
       "cooldownRounds": 8,
       "initialCooldownRounds": 4,

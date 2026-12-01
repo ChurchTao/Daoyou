@@ -1,7 +1,7 @@
 {
   "$schema": "./jiujie-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "baseSkillIds": [
     "jiujie.skill.thunder_slash",
     "jiujie.skill.five_thunder",
@@ -256,7 +256,7 @@
     {
       "id": "jiujie.skill.charge",
       "name": "引劫入体",
-      "description": "引劫入体，雷意留存。\n消耗25%当前气血，获得1层劫雷灌注，保留到战斗结束。霹雳真君的震岳、掠霆和九劫归一消耗1层提高一重。踏雷天尊的万钧雷狱和敕雷有灌注时多攻击3人，未选六霄雷劫节点时消耗1层。\n基础法力消耗为60＋心法等级×0.7，最终费用向上取整。",
+      "description": "引劫入体，雷意留存。\n消耗25%当前气血，获得1层劫雷灌注，保留到战斗结束。霹雳真君的震岳、掠霆和九劫归一消耗1层提高一重。踏雷天尊的万钧雷狱和敕雷有灌注时多攻击3人，未选六霄雷劫节点时消耗1层。\n施放消耗200点法力。",
       "school": "jiujie",
       "tags": [
         "spell"
@@ -271,7 +271,7 @@
           "amount": "1 + known.jiujie.passive.leitun * fact.metalWindThunderEquipmentCount"
         }
       ],
-      "costMp": "ceil((60+skillLevel*0.7))",
+      "costMp": 200,
       "costHp": "hp * 0.25"
     },
     {
@@ -1622,7 +1622,7 @@
     {
       "id": "jiujie.skill.tribulation",
       "name": "九劫归一",
-      "description": "以身引劫，再将雷意倾泻出去。\n先承受2至9次劫雷，每次损失最大气血的8%，随机提高震岳或掠霆一重，最高五重，并随机缩短自身一个可解除的负面状态1回合。若仍存活，以震岳攻击主目标，以掠霆攻击其余目标。攻击总人数为掠霆重数加1，《混天雷法》达到75级后再加1，最多7人。按两种攻击中较高的重数判断是否休息。达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。施放前须备足场上可能攻击的最多人数所需的法力。\n基础法力消耗为65＋心法等级×0.85，每多覆盖一名目标加收基础费用的50%，最终费用向上取整。",
+      "description": "以身引劫，再将雷意倾泻出去。\n先承受2至9次劫雷，每次损失最大气血的8%，随机提高震岳或掠霆一重，最高五重，并随机缩短自身一个可解除的负面状态1回合。若仍存活，以震岳攻击主目标，以掠霆攻击其余目标。攻击总人数为掠霆重数加1，《混天雷法》达到75级后再加1，最多7人。按两种攻击中较高的重数判断是否休息。达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。每名实际攻击目标消耗80点法力。施放前须备足场上可能攻击的最多人数所需的法力。",
       "school": "jiujie",
       "tags": [
         "physical",
@@ -1881,7 +1881,7 @@
           }
         }
       ],
-      "costMp": "ceil((65+skillLevel*0.85)*(1+0.5*max(0,targets-1)))",
+      "costMp": "80*targets",
       "cooldownRounds": 8,
       "initialCooldownRounds": 4,
       "preparation": {
@@ -1986,7 +1986,7 @@
     {
       "id": "jiujie.skill.absorb",
       "name": "摄雷归一",
-      "description": "摄回雷印，化作一击。\n攻击一名敌人，造成法术伤害。若目标带有你施加的[[jiujie.status.electric]]或[[jiujie.status.red]]，吸收印记并驱散目标1个增益。吸收雷印时，本次伤害提高75%；吸收赤雷印时提高到三倍。吸收的增伤替代印记原本的增伤。\n基础法力消耗为50＋心法等级×0.75，最终费用向上取整。",
+      "description": "摄回雷印，化作一击。\n攻击一名敌人，造成法术伤害。若目标带有你施加的[[jiujie.status.electric]]或[[jiujie.status.red]]，吸收印记并驱散目标1个增益。吸收雷印时，本次伤害提高75%；吸收赤雷印时提高到三倍。吸收的增伤替代印记原本的增伤。\n施放消耗200点法力。",
       "school": "jiujie",
       "tags": [
         "spell"
@@ -2026,7 +2026,7 @@
           "power": "skillLevel * 1.5"
         }
       ],
-      "costMp": "ceil((50+skillLevel*0.75))",
+      "costMp": 200,
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
