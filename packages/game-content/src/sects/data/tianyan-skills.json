@@ -1,7 +1,7 @@
 {
   "$schema": "./tianyan-skills.schema.json",
   "formatVersion": 1,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "openingMarkPassive": {
     "id": "tianyan.passive.opening_mark",
     "name": "五行初衍",
@@ -159,7 +159,7 @@
             "statusId": "tianyan.status.weaken",
             "duration": 2,
             "when": {
-              "expression": "(1-known.tianyan.passive.mountain)*(1-known.tianyan.passive.severance)"
+              "expression": "1-known.tianyan.passive.mountain"
             }
           },
           {
@@ -167,15 +167,7 @@
             "statusId": "tianyan.status.weaken_deep",
             "duration": 2,
             "when": {
-              "expression": "(known.tianyan.passive.mountain)*(1-known.tianyan.passive.severance)"
-            }
-          },
-          {
-            "type": "applyStatus",
-            "statusId": "tianyan.status.truce_deep",
-            "duration": 2,
-            "when": {
-              "expression": "known.tianyan.passive.severance"
+              "expression": "known.tianyan.passive.mountain"
             }
           },
           {

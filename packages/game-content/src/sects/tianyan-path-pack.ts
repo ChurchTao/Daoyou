@@ -8,6 +8,7 @@ import {
   TIANYAN_FOUNDATION,
   validateTianyanReferences,
 } from './tianyan-foundation.js';
+import { TIANYAN_HARMONY, tianyanOpeningLight } from './tianyan-harmony.js';
 import { tyId, tyModifier } from './tianyan-shapes.js';
 import { TIANYAN_SKILLS } from './tianyan-skill-pack.js';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
@@ -135,6 +136,7 @@ export function compileTianyanPaths(
         kind: 'passive',
         definition: {
           ...p,
+          ...(p.id === TIANYAN_HARMONY && { hooks: [tianyanOpeningLight] }),
           tags: ['passive'],
           targeting: { side: 'self' },
           effects: [],

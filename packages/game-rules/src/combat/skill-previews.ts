@@ -20,7 +20,11 @@ import type {
 } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
 import {
+  TIANYAN_CHAOS_READY,
+  TIANYAN_DOUBLE_READY_ROUND,
+  TIANYAN_HARMONY,
   TIANYAN_MARK_KIND,
+  tianyanLitMarkIds,
   TIANYAN_V6_ID,
 } from '@daoyou/game-content/sects/tianyan';
 import type {
@@ -82,7 +86,7 @@ function describeStatus(
   env: ExprEnv,
 ) {
   const scope =
-    effect.targeting?.side === 'self' || effect.self ? '自身' : '目标';
+    effect.targeting?.side === 'self' || effect.self ? '自身' : effect.when?.targetSlot === 'primary' ? '主目标' : '目标';
   if (status.healingPerRound !== undefined)
     return `为至多 ${count} 名最低血线友方施加${status.name}，每回合末基础恢复 ${Math.floor(evalExpr(status.healingPerRound, env))} 点气血，共 ${duration} 次。`;
   if (status.onTick?.ratioOfMaxHp !== undefined) {
@@ -166,6 +170,37 @@ function previewSkill(
   if (!targets.length) return preview;
 
   const effects = preview.effects;
+  const modifiers = [
+    ...(skill.modifiers ?? []),
+    ...source.passives.flatMap((id) => {
+      const passive = skillOf(skills, source, id);
+      return id.startsWith('tianyan.passive.')
+        ? (passive?.modifiers ?? [])
+        : [];
+    }),
+  ];
+  const sum = (
+    key:
+      | 'damageBonus'
+      | 'defenseIgnoreAdd'
+      | 'barrierDamageBonus'
+      | 'sealChanceAdd',
+    primaryOnly = false,
+  ) =>
+    modifiers.reduce((total, modifier) => {
+      if ((modifier.when?.targetSlot === 'primary') !== primaryOnly) return total;
+      const expr = modifier[key];
+      // A chosen target can add further modifiers. Do not report a guessed
+      // target-dependent value as a guaranteed result before target selection.
+      if (typeof expr === 'string' && /\btarget(?:\.|[A-Z])/.test(expr))
+        return total;
+      return total + (matches(modifier.when, primaryOnly ? targets[0] : undefined) ? value(expr) : 0);
+    }, 0);
+  const bonus = sum('damageBonus');
+  const ignore = sum('defenseIgnoreAdd');
+  const barrier = sum('barrierDamageBonus');
+  const seal = sum('sealChanceAdd') + sum('sealChanceAdd', true);
+  const primaryBonus = sum('damageBonus', true);
   for (const effect of [
     ...skill.effects,
     ...(skill.successEffects ?? []).filter((effect) => !changesMark(effect)),
@@ -201,7 +236,7 @@ function previewSkill(
     if (!matched.length) continue;
     switch (effect.type) {
       case 'emitMechanic':
-        preview.reactionName = effect.name;
+        preview.reactionName = [preview.reactionName, effect.name].filter(Boolean).join('＋');
         break;
       case 'modifyFact':
         source.combatFacts[effect.key] = value(effect.value);
@@ -269,38 +304,27 @@ function previewSkill(
     }
   }
 
-  const modifiers = [
-    ...(skill.modifiers ?? []),
-    ...source.passives.flatMap((id) => {
-      const passive = skillOf(skills, source, id);
-      return id.startsWith('tianyan.passive.')
-        ? (passive?.modifiers ?? [])
-        : [];
-    }),
-  ];
-  const sum = (
-    key:
-      | 'damageBonus'
-      | 'defenseIgnoreAdd'
-      | 'barrierDamageBonus'
-      | 'sealChanceAdd',
-  ) =>
-    modifiers.reduce((total, modifier) => {
-      const expr = modifier[key];
-      // A chosen target can add further modifiers. Do not report a guessed
-      // target-dependent value as a guaranteed result before target selection.
-      if (typeof expr === 'string' && /\btarget(?:\.|[A-Z])/.test(expr))
-        return total;
-      return total + (matches(modifier.when) ? value(expr) : 0);
-    }, 0);
-  const bonus = sum('damageBonus');
-  const ignore = sum('defenseIgnoreAdd');
-  const barrier = sum('barrierDamageBonus');
-  const seal = sum('sealChanceAdd');
   if (bonus)
     effects.push(
       `按当前状态，本次法术直接伤害修正 ${bonus > 0 ? '+' : '−'}${percent(Math.abs(bonus))}%。`,
     );
+  if (primaryBonus)
+    effects.push(`对主目标的本次法术直接伤害加成额外提高 ${percent(primaryBonus)} 个百分点。`);
+  if (actor.passives.includes(TIANYAN_HARMONY) &&
+      skill.successEffects?.some(e => e.type === 'modifyFact' && e.key === TIANYAN_CHAOS_READY)) {
+    const lights = tianyanLitMarkIds(actor.combatFacts)
+      .map(id => statusDefs.get(id)?.name.replace('行法印', '')).join('、');
+    const next = tianyanLitMarkIds(source.combatFacts).length;
+    if (actor.combatFacts?.[TIANYAN_CHAOS_READY])
+      effects.push('本次消耗余下的混沌，随后从本次法术的一行重新积累。');
+    else if (source.combatFacts[TIANYAN_CHAOS_READY])
+      effects.push('本次集齐五行，下一道五行法术也获得混沌。');
+    else
+      effects.push(`天人已点亮 ${lights || '无'}，本次施放后为 ${next}/5 行。`);
+  }
+  const nextDoubleRound = actor.combatFacts?.[TIANYAN_DOUBLE_READY_ROUND];
+  if (nextDoubleRound && nextDoubleRound > state.round)
+    effects.push(`镇世双克冷却中，第 ${nextDoubleRound} 回合可再次触发。`);
   if (ignore) effects.push(`本次额外忽视 ${percent(ignore)}% 法术防御。`);
   if (barrier) effects.push(`对护盾额外造成 ${percent(barrier)}% 伤害。`);
   if (seal)

@@ -4,6 +4,8 @@ import { TIANYAN_PATHS } from './tianyan-path-pack.js';
 import { TIANYAN_SKILLS } from './tianyan-skill-pack.js';
 import type { SectDefinitionV6 } from '@daoyou/game-domain/combat';
 export { TIANYAN_REACTIONS_V1 } from './tianyan-foundation.js';
+export { TIANYAN_CHAOS_READY, TIANYAN_HARMONY, tianyanLitMarkIds } from './tianyan-harmony.js';
+export { TIANYAN_DOUBLE_READY_ROUND } from './tianyan-reactions.js';
 export type {
   TianyanElementV1,
   TianyanReactionDefV1,

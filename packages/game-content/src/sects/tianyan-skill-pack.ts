@@ -9,10 +9,7 @@ import {
   TIANYAN_FOUNDATION,
   validateTianyanReferences,
 } from './tianyan-foundation.js';
-import {
-  compileTianyanReactionEffects,
-  compileTianyanReactionModifiers,
-} from './tianyan-reactions.js';
+import { compileTianyanReactions } from './tianyan-reactions.js';
 import {
   tyEffect,
   tyElement,
@@ -102,24 +99,23 @@ export function loadTianyanSkills(data: unknown) {
 export function compileTianyanSkills(
   pack: ReturnType<typeof loadTianyanSkills>,
 ) {
-  const elemental: SkillDef[] = pack.elemental.map(({ element, skill }) => ({
-    ...structuredClone(skill),
-    modifiers: [
-      ...(skill.modifiers ?? []),
-      ...compileTianyanReactionModifiers(element),
-    ],
-    effects: [...skill.effects, ...compileTianyanReactionEffects(element)],
-    successEffects: [
-      {
-        type: 'applyStatus',
-        statusId: TIANYAN_FOUNDATION.elements.find(
-          (e) => e.element === element,
-        )!.markId,
-        duration: 1,
-        targeting: { side: 'self' },
-      },
-    ],
-  }));
+  const elemental: SkillDef[] = pack.elemental.map(({ element, skill }) => {
+    const reactions = compileTianyanReactions(element);
+    return {
+      ...structuredClone(skill),
+      modifiers: [...(skill.modifiers ?? []), ...reactions.modifiers],
+      effects: [...skill.effects, ...reactions.effects],
+      successEffects: [
+        ...reactions.successEffects,
+        {
+          type: 'applyStatus',
+          statusId: TIANYAN_FOUNDATION.elements.find(e => e.element === element)!.markId,
+          duration: 1,
+          targeting: { side: 'self' },
+        },
+      ],
+    };
+  });
   const skills: SectSkillDefV6[] = [...elemental, ...pack.skills].map(
     (definition) => ({
       ...sectSkillLearning(definition.id),
