@@ -99,7 +99,8 @@ export function applyStatus(
     return reportStatusResult(ctx, unit, statusId, sourceId, 'rejected', { ...options.resolution, duration, reason: 'unknown-status' })
   }
 
-  if (isStatusImmune(ctx, unit, def, options.env?.source ?? ctx.state.units.find(u => u.id === sourceId)))
+  const source = options.env?.source ?? ctx.state.units.find(u => u.id === sourceId)
+  if (isStatusImmune(ctx, unit, def, source))
     return reportStatusResult(ctx, unit, statusId, sourceId, 'immune', { ...options.resolution, duration })
   // Only ordinary classified buffs may be extended; entry and special effects opt out.
   if (def.category === StatusCategory.Buff && def.extendable !== false && !def.untargetable &&
@@ -112,7 +113,7 @@ export function applyStatus(
   const baseEnv: ExprEnv = options.env ?? {
     skillLevel: 0,
     targets: 1,
-    source: ctx.state.units.find((u) => u.id === sourceId) ?? unit,
+    source: source ?? unit,
     target: unit,
   }
   // 状态面板表达式按施放时有效属性快照；刷新同 kind 时排除旧层，避免自身滚雪球。
@@ -139,6 +140,13 @@ export function applyStatus(
       (previousPriority > priority || (previousPriority === priority &&
         (previous?.untilBattleEnd || (!def.untilBattleEnd && existing.remainingRounds >= duration)))))
       return reportStatusResult(ctx, unit, statusId, sourceId, 'rejected', { ...options.resolution, duration, reason: 'priority' })
+  }
+  if (def.isSeal && source && source.side !== unit.side) {
+    const ward = unit.statuses.find(status => statusDef(ctx, status.id)?.consumeToBlockSeal)
+    if (ward) {
+      removeStatus(ctx, unit, ward.id, StatusRemoveReason.Consumed, ward.sourceId)
+      return reportStatusResult(ctx, unit, statusId, sourceId, 'intercepted', { ...options.resolution, duration, reason: ward.id })
+    }
   }
   const tickMpPower = def.onTick?.snapshot && def.onTick.mpPower !== undefined
     ? evalExpr(def.onTick.mpPower, env) : undefined

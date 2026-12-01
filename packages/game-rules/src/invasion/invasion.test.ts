@@ -1,8 +1,13 @@
 import { evalExpr } from '@daoyou/combat-core/expr';
+import type { LineupUnit } from '@daoyou/combat-core/types';
+import { effectiveSpeed } from '@daoyou/combat-core/units';
 import {
+  INVASION_SKILLS,
+  INVASION_STATUSES,
   INVASION_WAVE_SKILLS,
   INVASION_WAVE_STATUSES,
 } from '@daoyou/game-content/invasion';
+import { INVASION_CARDS } from '@daoyou/game-domain/invasion';
 import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { arenaBattle } from '../combat/arena.js';
@@ -19,6 +24,7 @@ import {
   invasionFirstClear,
   invasionFormation,
   invasionNextWave,
+  invasionNpcCommand,
   invasionRewardThrough,
   invasionWaveName,
   invasionWeek,
@@ -163,10 +169,207 @@ describe('古魔入侵', () => {
     expect(ordinary.finished).toBe(false);
   });
 
+  it('群封按冷却选取不同目标，明心只抵消首次命中，禁术下仍可普攻', () => {
+    const [sealer] = invasionEnemies('金丹', 2, 1);
+    const allies = ['clear', 'ally', 'pet'].map((id, slot): LineupUnit => ({
+      ...sealer,
+      side: 0,
+      id,
+      slot,
+      kind: id === 'pet' ? 'pet' : 'player',
+      ownerId: id === 'pet' ? 'ally' : undefined,
+      attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, speed: 30 },
+      skills: ['invasion.v2.volley'],
+      passives: id === 'clear' ? ['invasion.card.clarity'] : [],
+    }));
+    const battle = arenaBattle({
+      seed: 1,
+      units: [
+        ...allies,
+        {
+          ...sealer,
+          attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, sealHit: 10000 },
+        },
+      ],
+      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
+      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+    });
+    const enemy = sealer.id!;
+    const npc = () =>
+      invasionNpcCommand(
+        { state: battle.state, events: battle.log() },
+        enemy,
+        2,
+      );
+    const group = 'invasion.v2.triple-seal';
+    const isSealed = (id: string) =>
+      battle.state.units
+        .find((u) => u.id === id)!
+        .statuses.some((s) => s.id === 'invasion.v2.seal');
+    expect(npc()).toEqual({
+      type: 'skill',
+      skillId: group,
+      targets: ['clear', 'ally', 'pet'],
+    });
+    battle.submit(enemy, npc());
+    for (const ally of allies)
+      battle.submit(ally.id!, {
+        type: 'skill',
+        skillId: 'invasion.v2.volley',
+        targets: [enemy],
+      });
+    battle.lockAndResolve();
+    expect(isSealed('clear')).toBe(false);
+    expect(isSealed('ally')).toBe(true);
+    expect(isSealed('pet')).toBe(true);
+    expect(battle.log()).toContainEqual(
+      expect.objectContaining({
+        type: 'actionStart',
+        unitId: 'ally',
+        command: { type: 'attack', target: enemy },
+      }),
+    );
+    expect(battle.queryCommands('ally')).toMatchObject({
+      canDefend: false,
+      canFlee: false,
+      attackTargetIds: [enemy],
+      skills: [{ ready: false }],
+    });
+    expect(
+      battle.queryCommands(enemy).skills.find((s) => s.skillId === group)
+        ?.cooldownRemaining,
+    ).toBe(2);
+    expect(npc()).toEqual({
+      type: 'skill',
+      skillId: 'invasion.v2.seal',
+      targets: ['clear'],
+    });
+    battle.submit(enemy, npc());
+    battle.lockAndResolve();
+    expect(isSealed('clear')).toBe(true);
+    expect(isSealed('ally')).toBe(false);
+    battle.submit(enemy, { type: 'defend' });
+    battle.lockAndResolve();
+    expect(npc()).toMatchObject({ type: 'skill', skillId: group });
+  });
+
+  it('疾行只加速前三回合', () => {
+    const [unit] = invasionEnemies('金丹', 1, 0);
+    const battle = arenaBattle({
+      seed: 1,
+      units: [
+        unit,
+        { ...unit, side: 0, id: 'ally', passives: ['invasion.card.haste'] },
+      ],
+      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
+      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+    });
+    for (let round = 1; round <= 4; round++) {
+      const ally = battle.state.units.find((u) => u.id === 'ally')!;
+      expect(effectiveSpeed(ally)).toBe(
+        ally.attrs.speed +
+          (round <= 3 ? Math.floor(ally.attrs.speed * 0.2) : 0),
+      );
+      for (const u of battle.state.units)
+        battle.submit(u.id, { type: 'defend' });
+      battle.lockAndResolve();
+    }
+  });
+
+  it('斩邪、背水在指定血线和回合生效，灵兽卡只作用于本人的出战灵兽', () => {
+    const [mob] = invasionEnemies('金丹', 2, 1);
+    const damage = (
+      card: (typeof INVASION_CARDS)[number] | null,
+      { round = 1, hp = 10000, attacker = 'owner', victim = 'enemy' } = {},
+    ) => {
+      const units = ['owner', 'pet', 'other', 'other-pet', 'enemy'].map(
+        (id, slot): LineupUnit => ({
+          ...mob,
+          id,
+          slot,
+          side: id === 'enemy' ? 1 : 0,
+          kind: id.includes('pet') ? 'pet' : 'player',
+          ownerId:
+            id === 'pet' ? 'owner' : id === 'other-pet' ? 'other' : undefined,
+          attrs: {
+            ...mob.attrs,
+            physicalAtk: 1000,
+            physicalDef: 100,
+            maxHp: 10000,
+            hp: id === victim ? hp : 10000,
+          },
+          skills: [],
+          passives: id === 'owner' && card ? [`invasion.card.${card}`] : [],
+        }),
+      );
+      const battle = arenaBattle({
+        seed: 1,
+        units,
+        skills: INVASION_SKILLS,
+        statusDefs: INVASION_STATUSES,
+      });
+      for (let turn = 1; turn <= round; turn++) {
+        for (const unit of units)
+          battle.submit(
+            unit.id!,
+            turn === round && unit.id === attacker
+              ? { type: 'attack', target: victim }
+              : { type: 'defend' },
+          );
+        battle.lockAndResolve();
+      }
+      const event = battle
+        .log()
+        .find(
+          (e) =>
+            e.type === 'damage' &&
+            e.sourceId === attacker &&
+            e.targetId === victim,
+        );
+      if (event?.type !== 'damage') throw new Error('预期普通攻击命中');
+      return event.amount;
+    };
+    const expectFactor = (actual: number, base: number, factor: number) =>
+      expect(Math.abs(actual - base * factor)).toBeLessThanOrEqual(1);
+    expect(damage('execution', { hp: 3000 })).toBe(damage(null, { hp: 3000 }));
+    expectFactor(
+      damage('execution', { hp: 2999 }),
+      damage(null, { hp: 2999 }),
+      1.25,
+    );
+    expect(damage('lastStand', { round: 7 })).toBe(damage(null, { round: 7 }));
+    expectFactor(
+      damage('lastStand', { round: 8 }),
+      damage(null, { round: 8 }),
+      1.3,
+    );
+    expectFactor(
+      damage('beastFury', { attacker: 'pet' }),
+      damage(null, { attacker: 'pet' }),
+      1.2,
+    );
+    expect(damage('beastFury', { attacker: 'other-pet' })).toBe(
+      damage(null, { attacker: 'other-pet' }),
+    );
+    expect(damage('beastFury')).toBe(damage(null));
+    expectFactor(
+      damage('beastWard', { attacker: 'enemy', victim: 'pet' }),
+      damage(null, { attacker: 'enemy', victim: 'pet' }),
+      0.8,
+    );
+    expect(damage('beastWard', { attacker: 'enemy', victim: 'owner' })).toBe(
+      damage(null, { attacker: 'enemy', victim: 'owner' }),
+    );
+  });
+
   it('普通波保持掉卡概率，首领必掉卡', () => {
     expect(invasionCardDrop(0.5, 0.02, 4)).toBeUndefined();
     expect(invasionCardDrop(0.9, 0.02, 3)).toBe('assault');
-    expect(invasionCardDrop(0.4, 0.85, 4)).toBe('shield');
+    expect(
+      INVASION_CARDS.map((_, i) =>
+        invasionCardDrop(0.4, (i + 0.5) / INVASION_CARDS.length, 4),
+      ),
+    ).toEqual(INVASION_CARDS);
   });
 
   it('大王波一次结算同境界普通 S 级除祟资源', () => {

@@ -907,6 +907,8 @@ export type StatusDef = {
   mpShieldRatio?: number;
   damageTakenFromSource?: number;
   immuneToSeal?: boolean;
+  /** Consume this status when a hostile seal would otherwise be applied. */
+  consumeToBlockSeal?: boolean;
   physicalDefenseIgnore?: number;
   /** 仅自然到期触发；驱散、替换、倒地不触发。 */
   onExpire?: { statusId: StatusId; duration: number };

@@ -304,6 +304,7 @@ function Camp({ playerId }: { playerId?: string }) {
         title="古魔入侵"
         place="天南舆图"
         mapHref={mapHref}
+        rulesLabel="玩法规则"
         onRules={() => setRules(true)}
       />
       {!status ? (
@@ -390,7 +391,7 @@ function Camp({ playerId }: { playerId?: string }) {
       <InkDetailDrawer
         isOpen={rules}
         onClose={() => setRules(false)}
-        title="规则与奖励"
+        title="玩法规则"
         size="sm"
       >
         <div className="weekly-activity-rules">
@@ -402,24 +403,14 @@ function Camp({ playerId }: { playerId?: string }) {
             </p>
           </section>
           <section>
+            <h3>连战</h3>
+            <p>先锋、头目、大王依次来袭。第 25 回合起敌方伤害每回合叠加 15%，第 30 回合结束时仍未清场则本波失守。</p>
+            <p>封系古魔的单封和群封基础命中率均为 95%。群封最多选中 3 个目标（含灵兽），冷却 3 回合。被封后只能普通攻击。明心可抵消一次命中自身的封印。</p>
+          </section>
+          <section>
             <h3>波间休憩</h3>
             <p>
               每波使用人物和灵兽当前的气血、法力。休憩结束自动开阵，队长也可提前开阵。休憩时可服用回复丹药、付费休养灵兽或选用一张增益卡。
-            </p>
-          </section>
-          <section>
-            <h3>首通与排名</h3>
-            <p>
-              先锋、头目、大王依次来袭。首通大王波时，结算一局同境界普通除祟 S 级的基础资源。第 25 回合起敌方伤害每回合叠加 15%，第 30 回合结束时仍未清场则本波失守。
-              重打或跳波均为助战。各挑战境界分别按有效通关波次排名，同波并列。封榜后，各榜前
-              100 名的有效通关队员可通过传音领取排名声望。
-            </p>
-          </section>
-          <section>
-            <h3>首领战利品</h3>
-            <p>
-              个人首通第 3 波大王按 B 级除祟掉落，第 6、9 波按 A 级，第 12 波起每逢大王按 S 级。
-              掉落的道具通过传音领取。
             </p>
           </section>
         </div>

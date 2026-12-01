@@ -12,6 +12,12 @@ export const INVASION_CARDS = [
   'healing',
   'focus',
   'shield',
+  'haste',
+  'execution',
+  'clarity',
+  'lastStand',
+  'beastFury',
+  'beastWard',
 ] as const;
 export type InvasionCard = (typeof INVASION_CARDS)[number];
 export const INVASION_CARD_COPY: Record<
@@ -23,6 +29,21 @@ export const INVASION_CARD_COPY: Record<
   healing: { name: '回春', effect: '自身施放的治疗效果提高 20%' },
   focus: { name: '凝神', effect: '自身技能法力消耗降低 20%' },
   shield: { name: '护心', effect: '开场获得气血上限 18% 的护盾，持续 3 回合' },
+  haste: { name: '疾行', effect: '前 3 回合自身速度提高 20%' },
+  execution: {
+    name: '斩邪',
+    effect: '对气血低于 30% 的目标造成的伤害提高 25%',
+  },
+  clarity: { name: '明心', effect: '抵消一次原本会命中自身的敌方封印' },
+  lastStand: { name: '背水', effect: '第 8 回合起，自身造成的伤害提高 30%' },
+  beastFury: {
+    name: '灵牙',
+    effect: '自身在场且未倒地时，自己的出战灵兽造成的伤害提高 20%',
+  },
+  beastWard: {
+    name: '护灵',
+    effect: '自身在场且未倒地时，自己的出战灵兽受到的伤害降低 20%',
+  },
 };
 export type InvasionResources = {
   hp: number;
