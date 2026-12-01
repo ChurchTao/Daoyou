@@ -6,7 +6,7 @@ export async function consumeInventoryItem(
   item: { id: string; revision: number },
   quantity = 1,
 ) {
-  return consumeResourceMutation(
+  return consumeResourceMutation<{ message: string }>(
     await apiFetch(
       '/api/cultivator/consume',
       mutationBody({

@@ -63,7 +63,6 @@ function inventoryActionMessage(action: BagAction) {
       ? '物品已取入储物袋。'
       : '物品已存入洞府储藏室。';
   if (action.action === 'sort') return '已整理随身物品。';
-  if (action.action === 'use') return '物品已使用。';
   return '物品已更新。';
 }
 export default function InventoryV6() {
@@ -164,7 +163,8 @@ export default function InventoryV6() {
               : '';
         message = `获得 ${reward.name} × ${formatFullGameNumber(reward.quantity)}${destination}。`;
       } else if (action.action === 'use') {
-        await consumeInventoryItem(action, action.quantity);
+        const result = await consumeInventoryItem(action, action.quantity);
+        message = result.message;
       } else
         await consumeResourceMutation(
           await apiFetch(endpoint, mutationBody(action)),

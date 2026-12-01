@@ -77,11 +77,14 @@ export function ConsumableUseActions({
       isQiRestoreTalisman(consumable) ||
       isAttributeResetTalisman(consumable) ||
       isSectMeridianResetTalisman(consumable));
+  const isPillOrFruit =
+    consumable.spec.kind === 'pill' || consumable.spec.kind === 'spirit_fruit';
   const max = Math.min(item.quantity, 99);
-  const amount = Number(quantity);
+  const showQuantity = directUse && isPillOrFruit && max > 1;
+  const amount = showQuantity ? Number(quantity) : 1;
   return (
     <>
-      {directUse && consumable.spec.kind === 'pill' && item.quantity > 1 ? (
+      {showQuantity ? (
         <InkQuantityInput
           label="服用数量"
           value={quantity}
@@ -93,13 +96,11 @@ export function ConsumableUseActions({
       {directUse ? (
         <InkButton
           disabled={
-            pending ||
-            (consumable.spec.kind === 'pill' &&
-              (!Number.isInteger(amount) || amount < 1 || amount > max))
+            pending || !Number.isInteger(amount) || amount < 1 || amount > max
           }
-          onClick={() => onUse(consumable.spec.kind === 'pill' ? amount : 1)}
+          onClick={() => onUse(amount)}
         >
-          {consumable.spec.kind === 'pill' ? '服用' : '使用'}
+          {isPillOrFruit ? '服用' : '使用'}
         </InkButton>
       ) : actionHref ? (
         <InkButton disabled={pending} onClick={() => navigate(actionHref)}>
