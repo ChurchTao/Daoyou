@@ -42,6 +42,7 @@ export type PreviewOptions = {
   equipmentComparison?: import('@daoyou/game-rules/equipment/projection').EquipmentReplacementPreview;
   quantityLabel?: string;
   hideQuantity?: boolean;
+  beastFeeding?: boolean;
   realm?: RealmType;
   condition?: CultivatorCondition;
 };

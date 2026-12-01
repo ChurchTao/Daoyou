@@ -67,16 +67,17 @@
   background: var(--color-paper);
 }
 .cv6-battle {
+  --cv6-battle-width: 78rem;
   display: flex;
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  max-width: 78rem;
+  max-width: var(--cv6-battle-width);
   width: 100%;
   margin: auto;
 }
 .cv6-battle.is-small {
-  max-width: 64rem;
+  --cv6-battle-width: 64rem;
 }
 .cv6-field {
   display: grid;
@@ -88,6 +89,28 @@
   min-height: 0;
   flex: 1;
   padding: 0.9rem 0;
+}
+.cv6-field[data-floating-docks] {
+  --cv6-dock-clearance: calc(var(--game-floating-dock-width) + 0.25rem);
+  --cv6-outer-margin: calc((100vw - var(--cv6-battle-width)) / 2);
+}
+.cv6-field[data-floating-docks~='left'] {
+  padding-left: max(
+    0px,
+    calc(
+      var(--cv6-dock-clearance) + env(safe-area-inset-left, 0px) -
+        max(0.65rem, env(safe-area-inset-left, 0px), var(--cv6-outer-margin))
+    )
+  );
+}
+.cv6-field[data-floating-docks~='right'] {
+  padding-right: max(
+    0px,
+    calc(
+      var(--cv6-dock-clearance) + env(safe-area-inset-right, 0px) -
+        max(0.65rem, env(safe-area-inset-right, 0px), var(--cv6-outer-margin))
+    )
+  );
 }
 .cv6-side-0 {
   grid-column: 1;
@@ -478,7 +501,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    padding: 0.5rem 0;
+    padding-block: 0.5rem;
   }
   .cv6-side-1 {
     order: 0;

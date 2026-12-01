@@ -1,3 +1,4 @@
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import { Injectable } from '@nestjs/common';
 import {
   consumeCultivatorConsumable,
@@ -10,7 +11,7 @@ import { toPlayerStateMutationResponse } from '@server/player/application/state/
 export class ConditionService {
   async consume(
     actor: ActiveCultivatorRef,
-    input: { consumableId: string; revision?: number; quantity: number },
+    input: { consumableId: string; revision?: number; quantity: number; attributeBasis?: AttributePlanBasis },
   ) {
     return toPlayerStateMutationResponse(
       await consumeCultivatorConsumable({ actor, ...input }),

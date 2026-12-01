@@ -1,5 +1,12 @@
 import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
-import { TransferPackageHeaderSchema } from '@daoyou/contracts/transfer';
+import { AttributePlanPointsSchema, AttributePlanSlotSchema } from '@daoyou/contracts/character/attributes';
+import {
+  applyAttributePointAllocation,
+  ATTRIBUTE_PLAN_SLOT_LIMIT,
+  getRealmStageNaturalAttributeValue,
+  readAttributePointBudget,
+} from '@daoyou/game-rules/progression/attributes';
+import { TRANSFER_ATTRIBUTE_PLANS_VERSION, TransferPackageHeaderSchema } from '@daoyou/contracts/transfer';
 import { BeastLineupSchema } from '@daoyou/game-domain/beasts';
 import { DAO_EQUIPMENT_SLOTS } from '@daoyou/game-domain/equipment';
 import { InventoryItemStructureSchema } from '@daoyou/game-domain/inventory';
@@ -55,6 +62,13 @@ export const TransferSnapshotSchema = z.strictObject({
     closedDoorYearsTotal: nonnegative,
     attributes: z.strictObject({ vitality: nonnegative, strength: nonnegative, spirit: nonnegative, endurance: nonnegative, speed: nonnegative, willpower: nonnegative }),
     unallocatedAttributePoints: nonnegative,
+    attributePlans: z.strictObject({
+      activeSlot: AttributePlanSlotSchema,
+      saved: z.array(z.strictObject({
+        slot: AttributePlanSlotSchema,
+        points: AttributePlanPointsSchema,
+      })).max(ATTRIBUTE_PLAN_SLOT_LIMIT - 1),
+    }).optional(),
     spiritStones: nonnegative.max(TRANSFER_STONE_LIMIT),
     cultivationProgress: cultivationProgress.or(z.strictObject({})),
     condition: z.record(z.string(), z.unknown()),
@@ -76,6 +90,16 @@ export type TransferSnapshot = z.infer<typeof TransferSnapshotSchema>;
 export function validateTransferSnapshot(input: unknown): TransferSnapshot {
   const snapshot = TransferSnapshotSchema.parse(input);
   assertBoundedNumbers(snapshot.role.condition);
+  const { attributePlans, realm, realmStage, attributes, unallocatedAttributePoints } = snapshot.role;
+  if (attributePlans) {
+    const natural = getRealmStageNaturalAttributeValue(realm, realmStage);
+    const budget = readAttributePointBudget(attributes, unallocatedAttributePoints, natural);
+    const slots = [attributePlans.activeSlot, ...attributePlans.saved.map((plan) => plan.slot)];
+    if (snapshot.header.version < TRANSFER_ATTRIBUTE_PLANS_VERSION || !budget || !slots.includes(1) || new Set(slots).size !== slots.length ||
+        slots.some((slot) => slot > ATTRIBUTE_PLAN_SLOT_LIMIT) ||
+        attributePlans.saved.some((plan) => !applyAttributePointAllocation(plan.points, budget.total, natural)))
+      throw new Error('转服加点方案栏位或点数预算无效');
+  }
   if (snapshot.role.playerRace !== 'human') throw new Error('目标服不支持此角色种族');
   if (snapshot.role.age > snapshot.role.lifespan) throw new Error('角色寿元状态无效');
   if (snapshot.items.filter((item) => item.location === 'bag').length > 8 || snapshot.items.some((item) => item.quantity !== transferableQuantity(item)))

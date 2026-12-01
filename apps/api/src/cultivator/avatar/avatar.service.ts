@@ -1,4 +1,5 @@
 import {
+  type AvatarCollectionScope,
   type AvatarCollectionView,
   type AvatarEquipResult,
   type AvatarJobView,
@@ -18,7 +19,16 @@ import {
   inventoryItems,
 } from '@server/lib/drizzle/schema.js';
 import { PlayerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
-import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import { readAvatarLikes, setAvatarLike } from './avatar-likes.js';
 import { AvatarRendererService } from './avatar-renderer.service.js';
@@ -46,36 +56,41 @@ export class AvatarService {
 
   async collection(
     actor: ActiveCultivatorRef,
+    view: AvatarCollectionScope,
     before?: string,
   ): Promise<AvatarCollectionView> {
     const owner = eq(cultivatorAvatars.userId, actor.userId);
+    const ready = eq(cultivatorAvatars.status, 'ready');
+    const inTrash = view === 'trash';
     const [cursor] = before
       ? await this.database
-          .select({ createdAt: cultivatorAvatars.createdAt })
+          // Preserve PostgreSQL timestamp precision for the keyset comparison.
+          .select({
+            createdAt: sql<string>`${cultivatorAvatars.createdAt}::text`,
+          })
           .from(cultivatorAvatars)
-          .where(
-            and(
-              owner,
-              eq(cultivatorAvatars.id, before),
-              eq(cultivatorAvatars.status, 'ready'),
-            ),
-          )
+          .where(and(owner, ready, eq(cultivatorAvatars.id, before)))
       : [];
     if (before && !cursor) throw new HttpException('头像收藏游标无效', 400);
 
     // Fetch the job first so a ready job is already visible in the following collection read.
-    const [job] = await this.database
-      .select({
-        id: cultivatorAvatars.id,
-        description: cultivatorAvatars.description,
-        status: cultivatorAvatars.status,
-        failure: cultivatorAvatars.failure,
-        refundLocation: cultivatorAvatars.refundLocation,
-      })
-      .from(cultivatorAvatars)
-      .where(owner)
-      .orderBy(desc(cultivatorAvatars.createdAt), desc(cultivatorAvatars.id))
-      .limit(1);
+    const [job] = inTrash
+      ? []
+      : await this.database
+          .select({
+            id: cultivatorAvatars.id,
+            description: cultivatorAvatars.description,
+            status: cultivatorAvatars.status,
+            failure: cultivatorAvatars.failure,
+            refundLocation: cultivatorAvatars.refundLocation,
+          })
+          .from(cultivatorAvatars)
+          .where(and(owner, isNull(cultivatorAvatars.deletedAt)))
+          .orderBy(
+            desc(cultivatorAvatars.createdAt),
+            desc(cultivatorAvatars.id),
+          )
+          .limit(1);
     const rows = await this.database
       .select({
         id: cultivatorAvatars.id,
@@ -86,15 +101,12 @@ export class AvatarService {
       .where(
         and(
           owner,
-          eq(cultivatorAvatars.status, 'ready'),
+          ready,
+          inTrash
+            ? isNotNull(cultivatorAvatars.deletedAt)
+            : isNull(cultivatorAvatars.deletedAt),
           cursor && before
-            ? or(
-                lt(cultivatorAvatars.createdAt, cursor.createdAt),
-                and(
-                  eq(cultivatorAvatars.createdAt, cursor.createdAt),
-                  lt(cultivatorAvatars.id, before),
-                ),
-              )
+            ? sql`(${cultivatorAvatars.createdAt}, ${cultivatorAvatars.id}) < (${cursor.createdAt}::timestamptz, ${before}::uuid)`
             : undefined,
         ),
       )
@@ -216,6 +228,80 @@ export class AvatarService {
     });
   }
 
+  setTrashed(actor: ActiveCultivatorRef, avatarId: string, trashed: boolean) {
+    return this.commands.executeWithLock<AvatarEquipResult>({
+      userId: actor.userId,
+      cultivatorId: actor.cultivatorId,
+      source: trashed ? 'avatar_trash' : 'avatar_restore',
+      allowEmpty: true,
+      command: async (tx) => {
+        const owner = eq(cultivators.userId, actor.userId);
+        const [active] = await tx
+          .select({ id: cultivators.id, avatarId: cultivators.avatarId })
+          .from(cultivators)
+          .where(
+            and(
+              owner,
+              eq(cultivators.id, actor.cultivatorId),
+              eq(cultivators.status, 'active'),
+            ),
+          );
+        if (!active) throw new HttpException('当前角色已变更', 409);
+
+        const [avatar] = await tx
+          .update(cultivatorAvatars)
+          .set({
+            deletedAt: trashed
+              ? sql`coalesce(${cultivatorAvatars.deletedAt}, now())`
+              : null,
+          })
+          .where(
+            and(
+              eq(cultivatorAvatars.id, avatarId),
+              eq(cultivatorAvatars.userId, actor.userId),
+              eq(cultivatorAvatars.status, 'ready'),
+            ),
+          )
+          .returning({ id: cultivatorAvatars.id });
+        if (!avatar) throw new HttpException('未找到这幅墨像', 404);
+
+        const cleared = trashed
+          ? await tx
+              .update(cultivators)
+              .set({ avatarId: null })
+              .where(and(owner, eq(cultivators.avatarId, avatarId)))
+              .returning({ id: cultivators.id, status: cultivators.status })
+          : [];
+        const activeAvatarId =
+          trashed && active.avatarId === avatarId ? null : active.avatarId;
+        const likes = activeAvatarId
+          ? await readAvatarLikes(
+              tx,
+              activeAvatarId,
+              actor.userId,
+              actor.userId,
+            )
+          : undefined;
+        return {
+          result: {
+            avatarId: activeAvatarId,
+            likeCount: likes?.likeCount ?? 0,
+            likedByMe: likes?.likedByMe ?? false,
+          },
+          resourceChanges: cleared
+            .filter(({ status }) => status === 'active')
+            .map(({ id }) => ({
+              scope: { kind: 'cultivator', id },
+              resourceTopic: 'player.profile',
+              eventType: 'player.avatar.unequipped',
+              operation: 'merge',
+              payload: { cultivator: { avatarId: null } },
+            })),
+        };
+      },
+    });
+  }
+
   equip(actor: ActiveCultivatorRef, avatarId: string | null) {
     return this.commands.executeWithLock<AvatarEquipResult>({
       userId: actor.userId,
@@ -223,7 +309,13 @@ export class AvatarService {
       source: 'avatar_equip',
       command: async (tx) => {
         const avatarLikes = avatarId
-          ? await readAvatarLikes(tx, avatarId, actor.userId, actor.userId)
+          ? await readAvatarLikes(
+              tx,
+              avatarId,
+              actor.userId,
+              actor.userId,
+              true,
+            )
           : { likeCount: 0, likedByMe: false };
         if (!avatarLikes) throw new HttpException('头像不在你的收藏中', 404);
         const [updated] = await tx

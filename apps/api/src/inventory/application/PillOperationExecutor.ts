@@ -108,6 +108,8 @@ export interface PillExecutionResult {
   noEffectReasons: string[];
 }
 
+export class SpiritFruitNoEffectError extends Error {}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
@@ -887,7 +889,7 @@ export const PillOperationExecutor = {
 
     if (isSpiritFruit && appliedEffects.length === 0) {
       const reason = [...new Set(noEffectReasons)].join('；');
-      throw new Error(
+      throw new SpiritFruitNoEffectError(
         reason
           ? `当前服用不会产生有效收益：${reason}。`
           : '当前服用不会产生有效收益。',

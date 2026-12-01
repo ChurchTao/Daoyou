@@ -1,7 +1,4 @@
-import {
-  combatV6Request,
-  mutationBody,
-} from '@app/components/feature/combat-v6/request';
+import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { InkModal } from '@app/components/layout/InkModal';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton } from '@app/components/ui/InkButton';
@@ -11,8 +8,8 @@ import type {
   BeastRecoveryRequest,
 } from '@daoyou/contracts/beasts';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
-import { beastRestCost } from '@daoyou/game-rules/beasts/growth';
 import { useRef, useState } from 'react';
+import { quoteBeastRest, restBeasts } from './beastRecovery';
 
 const base = '/api/combat-v6/beasts';
 
@@ -35,29 +32,19 @@ export function BeastRestDialog({
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const { pushToast } = useInkUI();
-  const needed = beasts
-    .map((beast) => ({ beast, cost: beastRestCost(beast) }))
-    .filter(({ cost }) => cost > 0);
-  const cost = needed.reduce((total, item) => total + item.cost, 0);
+  const { beasts: needed, cost } = quoteBeastRest(beasts);
   const confirm = async () => {
     if (busy.current || cost <= 0 || cost > spiritStones) return;
     busy.current = true;
     setPending(true);
     try {
-      const input: BeastRecoveryRequest = {
+      const result = await restBeasts({
         requestId,
         scope,
         activity,
         expectedCost: cost,
-        beasts: needed.map(({ beast }) => ({
-          beastId: beast.id,
-          expectedRevision: beast.revision,
-        })),
-      };
-      const result = await combatV6Request<BeastManagementView>(
-        `${base}/rest`,
-        mutationBody(input),
-      );
+        beasts: needed,
+      });
       onRest(result);
       onClose();
       pushToast({ message: '休养完成', tone: 'success' });

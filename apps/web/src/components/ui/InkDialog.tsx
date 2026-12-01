@@ -23,12 +23,13 @@ export interface InkDialogState {
 export interface InkDialogProps {
   dialog: InkDialogState | null;
   onClose: () => void;
+  manageFocus?: boolean;
 }
 
 /**
  * 对话框组件
  */
-export function InkDialog({ dialog, onClose }: InkDialogProps) {
+export function InkDialog({ dialog, onClose, manageFocus }: InkDialogProps) {
   const [isExecuting, setIsExecuting] = useState(false);
 
   if (!dialog) {
@@ -55,6 +56,7 @@ export function InkDialog({ dialog, onClose }: InkDialogProps) {
       isOpen={!!dialog}
       onClose={onClose}
       title={title}
+      manageFocus={manageFocus}
       footer={
         <div className="flex justify-end gap-2">
           {effectiveCancelLabel !== null ? (

@@ -1,3 +1,4 @@
+import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameSceneLoading } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
@@ -93,9 +94,20 @@ function DungeonContent() {
     );
   }
 
-  // 委托给视图渲染器
+  const supplyRunId =
+    viewState.type === 'exorcism_supply' ? viewState.state.runId : undefined;
+  const showBeastShortcut =
+    cultivator && !readError && viewState.type !== 'in_battle' &&
+    viewState.type !== 'loading' && viewState.type !== 'settlement';
+
   return (
     <>
+      {showBeastShortcut ? (
+          <BeastQuickDock
+            restActivity={supplyRunId ? { kind: 'exorcism', runId: supplyRunId } : undefined}
+            onRecovery={supplyRunId ? () => void actions.refreshState() : undefined}
+          />
+      ) : null}
       {readError ? (
         <div className="mx-auto w-full max-w-3xl p-4" role="alert">
           <InkNotice tone="warning">{readError}</InkNotice>

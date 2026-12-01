@@ -85,8 +85,11 @@ export function InkDetailDrawer({
     const focusTimer = window.setTimeout(() => panelRef.current?.focus(), 0);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !closeOnEscape) return;
-      const overlays = document.querySelectorAll('[data-ink-detail-overlay]');
+      const overlays = document.querySelectorAll(
+        '[data-ink-detail-overlay], [data-ink-modal-overlay]',
+      );
       if (overlays.item(overlays.length - 1) !== viewportRef.current) return;
+      if (viewportRef.current?.querySelector('[popover]:popover-open')) return;
       event.stopImmediatePropagation();
       onCloseRef.current();
     };

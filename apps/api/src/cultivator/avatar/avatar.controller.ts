@@ -1,12 +1,15 @@
 import {
+  AvatarCollectionScopeSchema,
   CreateAvatarSchema,
   EquipAvatarSchema,
   SetAvatarLikeSchema,
+  type AvatarCollectionScope,
   type CreateAvatarInput,
   type SetAvatarLikeInput,
 } from '@daoyou/contracts/player/avatar';
 import {
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -61,11 +64,16 @@ export class AvatarController {
   @Header('Cache-Control', 'private, no-store')
   async collection(
     @CurrentCultivator() actor: ActiveCultivatorRef,
+    @FirstQuery(
+      'view',
+      new ZodPipe(AvatarCollectionScopeSchema.default('collection')),
+    )
+    view: AvatarCollectionScope,
     @FirstQuery('before', new ZodPipe(z.uuid().optional())) before?: string,
   ) {
     return {
       success: true,
-      data: await this.avatars.collection(actor, before),
+      data: await this.avatars.collection(actor, view, before),
     };
   }
 
@@ -91,6 +99,26 @@ export class AvatarController {
   ) {
     return toPlayerStateMutationResponse(
       await this.avatars.equip(actor, input.avatarId),
+    );
+  }
+
+  @Delete(':avatarId')
+  async trash(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param('avatarId', new ZodPipe(z.uuid())) avatarId: string,
+  ) {
+    return toPlayerStateMutationResponse(
+      await this.avatars.setTrashed(actor, avatarId, true),
+    );
+  }
+
+  @Put(':avatarId/restore')
+  async restore(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param('avatarId', new ZodPipe(z.uuid())) avatarId: string,
+  ) {
+    return toPlayerStateMutationResponse(
+      await this.avatars.setTrashed(actor, avatarId, false),
     );
   }
 

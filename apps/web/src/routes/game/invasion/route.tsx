@@ -1,3 +1,4 @@
+import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { useParty } from '@app/components/feature/party/useParty';
 import {
   WeeklyActivityHeader,
@@ -275,9 +276,30 @@ function Camp({ playerId }: { playerId?: string }) {
     );
   const open = !!status && now < status.closesAt;
   const staging = team?.phase === 'assembling';
+  const operation = !!team && !staging && team.phase !== 'finished';
+  const allowsRest =
+    team?.phase === 'rest' &&
+    !team.regrouping &&
+    (team.restEndsAt ?? 0) > now &&
+    open &&
+    !busy;
 
   return (
     <div className="invasion-view">
+      {status && team?.phase !== 'battle' ? (
+        <BeastQuickDock
+          blockedReason={
+            operation
+              ? allowsRest
+                ? '波间可为袋内灵兽一键休养。'
+                : '离开除魔阵势后可调整灵兽。'
+              : undefined
+          }
+          restActivity={
+            allowsRest ? { kind: 'invasion', runId: team.id } : undefined
+          }
+        />
+      ) : null}
       <WeeklyActivityHeader
         title="古魔入侵"
         place="天南舆图"

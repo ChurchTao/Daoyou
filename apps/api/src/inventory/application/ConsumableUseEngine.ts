@@ -1,3 +1,4 @@
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
 import { hasActiveDungeon } from '@server/dungeon/occupancy.js';
@@ -37,6 +38,7 @@ import {
 import { getBagConsumable as loadOwnedConsumable } from '@server/inventory/application/BagConsumables.js';
 import {
   PillOperationExecutor,
+  SpiritFruitNoEffectError,
   type PillCultivatorFacts,
 } from '@server/inventory/application/PillOperationExecutor.js';
 import { QiService } from '@server/cultivator/application/QiService.js';
@@ -79,6 +81,7 @@ export const ConsumableUseEngine = {
       lease?: RedisLeaseContext;
       quantity?: number;
       invasionRest?: boolean;
+      attributeBasis?: AttributePlanBasis;
     } = {},
   ): Promise<{
     message: string;
@@ -100,11 +103,12 @@ export const ConsumableUseEngine = {
       throw new Error('该消耗品不存在或已耗尽。');
     }
     const quantity = options.quantity ?? 1;
+    const isSpiritFruit = isSpiritFruitConsumable(consumable);
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99)
       throw new Error('使用数量无效');
     if (quantity > consumable.quantity) throw new Error('随身消耗品数量不足');
-    if (quantity > 1 && !isPillConsumable(consumable))
-      throw new Error('仅丹药支持批量服用');
+    if (quantity > 1 && !isPillConsumable(consumable) && !isSpiritFruit)
+      throw new Error('仅丹药和灵果支持批量服用');
     if (options.invasionRest && (!options.tx || !isDungeonRecoveryPill(consumable)))
       throw new Error('休憩时只能使用回复气血或法力的消耗品');
     if (!options.invasionRest && await hasActiveDungeon(cultivatorId)) {
@@ -155,6 +159,7 @@ export const ConsumableUseEngine = {
               userId,
               cultivatorId,
               consumableId,
+              attributeBasis: options.attributeBasis,
               tx: options.tx,
             }),
           options.lease,
@@ -237,7 +242,7 @@ export const ConsumableUseEngine = {
       };
     }
 
-    if (!isPillConsumable(consumable) && !isSpiritFruitConsumable(consumable)) {
+    if (!isPillConsumable(consumable) && !isSpiritFruit) {
       throw new Error('该消耗品缺少有效丹药或灵果 spec。');
     }
 
@@ -273,14 +278,22 @@ export const ConsumableUseEngine = {
         )
       )
         break;
-      const execution = PillOperationExecutor.execute(
-        nextCultivator,
-        consumable,
-      );
-      nextCultivator = execution.cultivator;
-      consumedQuantity += 1;
-      trackLevelUps.push(...execution.trackLevelUps);
-      appliedEffects.push(...execution.appliedEffects);
+      try {
+        const execution = PillOperationExecutor.execute(
+          nextCultivator,
+          consumable,
+        );
+        nextCultivator = execution.cultivator;
+        consumedQuantity += 1;
+        trackLevelUps.push(...execution.trackLevelUps);
+        if (isSpiritFruit && quantity === 1) {
+          appliedEffects.push(...execution.appliedEffects);
+        }
+      } catch (error) {
+        if (consumedQuantity > 0 && error instanceof SpiritFruitNoEffectError)
+          break;
+        throw error;
+      }
     }
     if (options.invasionRest && nextCultivator.condition && cultivator.condition) {
       const before = cultivator.condition.resources;
@@ -343,11 +356,14 @@ export const ConsumableUseEngine = {
         : '';
     const lifespanMessage =
       lifespanGain > 0 ? ` 寿元 +${lifespanGain} 年。` : '';
-    const isSpiritFruit = isSpiritFruitConsumable(consumable);
+    const fruitResult =
+      quantity === 1
+        ? `：${appliedEffects.join('，')}`
+        : ` ${consumedQuantity} 颗${consumedQuantity < quantity ? '，其余已选灵果留在储物袋' : ''}`;
 
     return {
       message: isSpiritFruit
-        ? `${consumable.name}已服下：${appliedEffects.join('，')}。`
+        ? `${consumable.name}已服下${fruitResult}。`
         : `${consumable.name}已服下${consumedQuantity > 1 ? ` ${consumedQuantity} 颗` : ''}，药力已经入体。${lifespanMessage}${trackMessage}`.trim(),
       consumable,
       profilePatch: {

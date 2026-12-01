@@ -10,8 +10,11 @@ import {
 } from '@server/lib/redis/lock.js';
 import {
   getRealmStageNaturalAttributeValue,
-  getRealmStageUnallocatedAttributeBudget,
+  readAttributePointBudget,
+  totalAttributePoints,
 } from '@daoyou/game-rules/progression/attributes';
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
+import { assertAttributePlanBasis, AttributePlanError, characterAttributeColumns } from './AttributePlans.js';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import { and, eq } from 'drizzle-orm';
@@ -166,14 +169,9 @@ type AttributeDelta = {
 export async function allocateCultivatorAttributes(args: {
   actor: Actor;
   delta: AttributeDelta;
+  attributeBasis?: AttributePlanBasis;
 }) {
-  const spent =
-    args.delta.vitality +
-    args.delta.strength +
-    args.delta.spirit +
-    args.delta.endurance +
-    args.delta.speed +
-    args.delta.willpower;
+  const spent = totalAttributePoints(args.delta);
   if (spent <= 0) throw new Error('请选择要分配的属性点');
   return withRedisLock(
     {
@@ -189,6 +187,7 @@ export async function allocateCultivatorAttributes(args: {
         cultivatorId: args.actor.cultivatorId,
         source: 'profile_attribute_allocate',
         command: async (tx) => {
+          await assertAttributePlanBasis(args.actor.cultivatorId, args.attributeBasis, tx);
           const [current] = await tx
             .select({
               realm: cultivators.realm,
@@ -216,37 +215,14 @@ export async function allocateCultivatorAttributes(args: {
             speed: current.speed + args.delta.speed,
             willpower: current.willpower + args.delta.willpower,
           };
-          const values = Object.values(nextAttributes);
-          const naturalAttributeValue = getRealmStageNaturalAttributeValue(
+          const natural = getRealmStageNaturalAttributeValue(
             current.realm as RealmType,
             current.realmStage as RealmStage,
           );
-          if (values.some((value) => value < naturalAttributeValue)) {
-            throw new Error('属性不能低于当前境界自然值');
-          }
-          const freeAttributeBudget =
-            getRealmStageUnallocatedAttributeBudget(
-              current.realm as RealmType,
-              current.realmStage as RealmStage,
-            );
-          const allocatedPoints =
-            values.reduce((sum, value) => sum + value, 0) -
-            naturalAttributeValue * 6;
-          const currentAllocatedPoints =
-            current.vitality +
-            current.strength +
-            current.spirit +
-            current.endurance +
-            current.speed +
-            current.willpower -
-            naturalAttributeValue * 6;
-          const earnedAttributeBudget = Math.max(
-            freeAttributeBudget,
-            currentAllocatedPoints + current.unallocatedAttributePoints,
-          );
-          if (allocatedPoints > earnedAttributeBudget) {
-            throw new Error('属性总点数超过当前境界预算');
-          }
+          const before = readAttributePointBudget(characterAttributeColumns(current), current.unallocatedAttributePoints, natural);
+          const after = readAttributePointBudget(nextAttributes, current.unallocatedAttributePoints - spent, natural);
+          if (!before || !after || before.total !== after.total)
+            throw new AttributePlanError(409, '角色属性点数据异常，暂无法分配');
           const [updated] = await tx
             .update(cultivators)
             .set({
@@ -289,7 +265,7 @@ export async function allocateCultivatorAttributes(args: {
   );
 }
 
-export function resetCultivatorAttributes(args: Actor) {
+export function resetCultivatorAttributes(args: Actor & { attributeBasis?: AttributePlanBasis }) {
   return withAttributeResetLock(args.cultivatorId, (lease) =>
     playerCommandExecutor.execute({
       coordination: { mode: 'redis', lease },
@@ -301,6 +277,7 @@ export function resetCultivatorAttributes(args: Actor) {
           await AttributeResetService.resetAttributesWithTalisman({
             userId: args.userId,
             cultivatorId: args.cultivatorId,
+            attributeBasis: args.attributeBasis,
             tx,
           });
         return {

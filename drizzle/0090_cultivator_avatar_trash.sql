@@ -1,0 +1,3 @@
+DROP INDEX "cultivator_avatars_rank_idx";--> statement-breakpoint
+ALTER TABLE "wanjiedaoyou_cultivator_avatars" ADD COLUMN "deleted_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "cultivator_avatars_rank_idx" ON "wanjiedaoyou_cultivator_avatars" USING btree ("like_count" DESC NULLS LAST,"created_at","id") WHERE "wanjiedaoyou_cultivator_avatars"."status" = 'ready' and "wanjiedaoyou_cultivator_avatars"."deleted_at" is null and "wanjiedaoyou_cultivator_avatars"."like_count" > 0;

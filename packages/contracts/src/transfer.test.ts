@@ -5,7 +5,7 @@ const requestId = '00000000-0000-4000-8000-000000000001';
 const userId = '00000000-0000-4000-8000-000000000002';
 
 describe('transfer format version', () => {
-  it('accepts the current version and rejects older challenges and snapshots', () => {
+  it('accepts both supported versions and rejects unsupported challenges and snapshots', () => {
     const challenge = {
       version: TRANSFER_FORMAT_VERSION, requestId, targetServerId: 'target', targetUserId: userId,
       encryptionPublicKey: 'key', signingPublicKey: 'key', expiresAt: '2026-10-16T00:00:00.000Z',
@@ -17,7 +17,9 @@ describe('transfer format version', () => {
     };
 
     expect(TransferChallengeSchema.safeParse(challenge).success).toBe(true);
+    expect(TransferChallengeSchema.safeParse({ ...challenge, version: 2 }).success).toBe(true);
     expect(TransferPackageHeaderSchema.safeParse(header).success).toBe(true);
+    expect(TransferPackageHeaderSchema.safeParse({ ...header, version: 2 }).success).toBe(true);
     expect(TransferChallengeSchema.safeParse({ ...challenge, version: 1 }).success).toBe(false);
     expect(TransferPackageHeaderSchema.safeParse({ ...header, version: 1 }).success).toBe(false);
   });

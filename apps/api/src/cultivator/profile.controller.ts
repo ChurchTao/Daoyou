@@ -12,9 +12,19 @@ import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { redisLockErrorResponse } from '@server/lib/http/errors.js';
 import { AttributeResetServiceError } from '@server/cultivator/application/AttributeResetService.js';
 import { RedeemClaimError } from '@server/admin/application/RedeemCodeApplicationService.js';
+import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
+import { AttributePlanError } from './application/AttributePlans.js';
 import {
+  AttributeAllocateCommandSchema,
   AttributeAllocationSchema,
+  AttributePlanActivateSchema,
+  AttributePlanCreateSchema,
+  AttributePlanPreviewSchema,
+  AttributeResetCommandSchema,
+  type AttributeAllocateCommand,
   type AttributeAllocationRequest,
+  type AttributePlanActivateRequest,
+  type AttributePlanCreateRequest,
 } from '@daoyou/contracts/character/attributes';
 import { z } from 'zod';
 import { Access, CurrentCultivator } from '../auth/access.js';
@@ -28,7 +38,7 @@ const TitleSchema = z.object({
   title: z.string().min(2).max(8).optional().nullable(),
 });
 const RedeemSchema = z.object({ code: z.string().trim().min(1).max(64) });
-const AllocateErrors = apiErrorFilter((error) => {
+const AttributeErrors = apiErrorFilter((error) => {
   if (error instanceof JsonBodyParseError) return undefined;
   if (error instanceof z.ZodError)
     return Response.json(
@@ -37,25 +47,22 @@ const AllocateErrors = apiErrorFilter((error) => {
     );
   const lock = redisLockErrorResponse(error);
   if (lock) return lock;
+  if (error instanceof AttributePlanError || error instanceof AttributeResetServiceError ||
+      error instanceof PlayerCommandIdempotencyError) {
+    return Response.json({ error: error.message }, { status: error.status });
+  }
   const message = error instanceof Error ? error.message : '属性分配失败';
   if (
     [
+      '请选择要分配的属性点',
       '角色不存在',
       '未分配属性点不足',
-      '属性不能低于基础值',
-      '属性总点数超过当前境界预算',
     ].includes(message)
   )
     return Response.json(
       { error: message },
       { status: message === '角色不存在' ? 404 : 400 },
     );
-});
-const ResetErrors = apiErrorFilter((error) => {
-  const lock = redisLockErrorResponse(error);
-  if (lock) return lock;
-  if (error instanceof AttributeResetServiceError)
-    return Response.json({ error: error.message }, { status: error.status });
 });
 const RedeemErrors = apiErrorFilter((error) => {
   if (error instanceof JsonBodyParseError) return undefined;
@@ -123,20 +130,60 @@ export class ProfileController {
 
   @Post('attributes/allocate')
   @HttpCode(200)
-  @UseFilters(AllocateErrors)
+  @UseFilters(AttributeErrors)
   allocate(
     @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody(new ZodPipe(AttributeAllocationSchema))
-    input: AttributeAllocationRequest,
+    @JsonBody(new ZodPipe(AttributeAllocateCommandSchema))
+    input: AttributeAllocateCommand,
   ) {
     return this.profile.allocate(actor, input);
   }
 
   @Post('attributes/reset')
   @HttpCode(200)
-  @UseFilters(ResetErrors)
-  reset(@CurrentCultivator() actor: ActiveCultivatorRef) {
-    return this.profile.reset(actor);
+  @UseFilters(AttributeErrors)
+  reset(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody({ emptyFallback: {} }, new ZodPipe(AttributeResetCommandSchema))
+    input: z.infer<typeof AttributeResetCommandSchema>,
+  ) {
+    return this.profile.reset(actor, input.attributeBasis);
+  }
+
+  @Get('attributes/plans')
+  @UseFilters(AttributeErrors)
+  attributePlans(@CurrentCultivator() actor: ActiveCultivatorRef) {
+    return this.profile.attributePlans(actor);
+  }
+
+  @Post('attributes/plans/preview')
+  @HttpCode(200)
+  @UseFilters(AttributeErrors)
+  previewPlan(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody(new ZodPipe(AttributePlanPreviewSchema)) input: z.infer<typeof AttributePlanPreviewSchema>,
+  ) {
+    return this.profile.previewPlan(actor, input.slot);
+  }
+
+  @Post('attributes/plans/create')
+  @HttpCode(200)
+  @UseFilters(AttributeErrors)
+  createPlan(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody(new ZodPipe(AttributePlanCreateSchema)) input: AttributePlanCreateRequest,
+  ) {
+    return this.profile.createPlan(actor, input);
+  }
+
+  @Post('attributes/plans/activate')
+  @HttpCode(200)
+  @UseFilters(AttributeErrors)
+  activatePlan(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody(new ZodPipe(AttributePlanActivateSchema)) input: AttributePlanActivateRequest,
+  ) {
+    return this.profile.activatePlan(actor, input);
   }
 
   @Post('redeem-code/claim')

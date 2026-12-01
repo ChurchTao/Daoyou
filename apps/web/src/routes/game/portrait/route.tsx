@@ -98,7 +98,7 @@ function PortraitStudio({
   cultivator: CultivatorPortrait & { id: string };
   back: { href: string; label: string };
 }) {
-  const collection = useAvatarCollection(true);
+  const collection = useAvatarCollection({ followJob: true });
   const bag = useInventoryBag();
   const { mutate } = useResourceMutation();
   const { equip, equipping, equipError } = useAvatarEquip(cultivator.id);
@@ -475,6 +475,13 @@ function PortraitStudio({
         <AvatarGallery
           cultivator={cultivator}
           onClose={() => setGalleryOpen(false)}
+          onCollectionChanged={(id, trashed) => {
+            if (trashed && job?.id === id) {
+              setReviewLatest(false);
+              setDismissedJob(id);
+            }
+            collection.reload();
+          }}
         />
       ) : null}
     </div>

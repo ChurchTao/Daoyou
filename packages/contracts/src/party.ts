@@ -81,6 +81,7 @@ export type PartyView = {
     realmStage: string;
     title: string | null;
     gender: string | null;
+    avatarId?: string | null;
   }>;
 };
 export type PartyPublicMember = Omit<PartyView['members'][number], 'userId'>;

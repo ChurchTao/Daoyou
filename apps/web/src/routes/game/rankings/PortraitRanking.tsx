@@ -348,6 +348,7 @@ export function PortraitRanking() {
           studioHref={STUDIO}
           onClose={() => setGalleryOpen(false)}
           onEquipped={retry}
+          onCollectionChanged={retry}
         />
       )}
     </section>

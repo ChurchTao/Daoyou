@@ -21,6 +21,9 @@ export type AvatarLikeState = {
 };
 export type AvatarEquipResult = AvatarLikeState & { avatarId: string | null };
 
+export const AvatarCollectionScopeSchema = z.enum(['collection', 'trash']);
+export type AvatarCollectionScope = z.infer<typeof AvatarCollectionScopeSchema>;
+
 export const AVATAR_DESCRIPTION_LIMIT = 60;
 export const CreateAvatarSchema = z.strictObject({
   requestId: z.uuid(),

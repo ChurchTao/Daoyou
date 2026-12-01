@@ -16,7 +16,10 @@ export function CharacterAttributesPanel() {
     >
       <CultivatorIdentity cultivator={cultivator} />
       <CultivatorVitals projection={projection.data} />
-      <CultivatorStatsPanel projection={projection.data} />
+      <CultivatorStatsPanel
+        projection={projection.data}
+        profileVersion={projection.profileVersion}
+      />
     </div>
   );
 }

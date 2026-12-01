@@ -1,5 +1,4 @@
 import { apiFetch } from '@app/lib/api/fetch';
-import { AddPoint } from '@app/components/feature/attributes/AttributeAllocation';
 import { InkModal } from '@app/components/layout/InkModal';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton, InkDetailDrawer, InkNotice } from '@app/components/ui';
@@ -16,8 +15,12 @@ import { useSearchParams } from 'react-router';
 import {
   canSubmitAttributeAllocation,
   createEmptyAttributeDraft,
+  sumAttributeDraft,
+  updateAttributeDraftPoints,
 } from './attributeAllocationControlLogic';
 import { CharacterSheetRow } from './CharacterSheetRow';
+import { AttributePlansDrawer } from './AttributePlansDrawer';
+import { AttributePointInput } from './AttributePointInput';
 import type { CultivatorDisplayProjection } from './useCultivatorDisplayProjection';
 
 const primaryKeys = Object.keys(
@@ -52,8 +55,10 @@ const attributeHelp: Record<keyof Attributes, string> = {
 
 export function CultivatorStatsPanel({
   projection,
+  profileVersion,
 }: {
   projection: CultivatorDisplayProjection;
+  profileVersion: number;
 }) {
   const { cultivator, display } = projection;
   const progress = useCultivatorProgress();
@@ -61,6 +66,8 @@ export function CultivatorStatsPanel({
   const { pushToast, openDialog } = useInkUI();
   const [params] = useSearchParams();
   const [editing, setEditing] = useState(params.get('allocate') === '1');
+  const [editingVersion, setEditingVersion] = useState(profileVersion);
+  const [plansOpen, setPlansOpen] = useState(false);
   const [attributeDraft, setAttributeDraft] = useState<Attributes>(
     createEmptyAttributeDraft,
   );
@@ -71,12 +78,11 @@ export function CultivatorStatsPanel({
   const busy = useRef(false);
   const unallocatedAttributePoints =
     cultivator.unallocated_attribute_points ?? 0;
-  const spent = Object.values(attributeDraft).reduce(
-    (sum, value) => sum + value,
-    0,
-  );
+  const spent = sumAttributeDraft(attributeDraft);
+  const remaining = unallocatedAttributePoints - spent;
   const disabled =
     isAllocatingAttributes || isResettingAttributes || confirming;
+  const staleDraft = editing && spent > 0 && editingVersion !== profileVersion;
   const requestKey = JSON.stringify({
     attribute_model_version: 2,
     ...attributeDraft,
@@ -92,12 +98,13 @@ export function CultivatorStatsPanel({
   const preview =
     spent > 0 &&
     editing &&
+    !staleDraft &&
     previewResult?.key === requestKey &&
     previewResult.basis === basis
       ? previewResult
       : null;
   useEffect(() => {
-    if (!editing || spent === 0) return;
+    if (!editing || staleDraft || spent === 0) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void (async () => {
@@ -126,7 +133,7 @@ export function CultivatorStatsPanel({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [editing, spent, requestKey, basis]);
+  }, [editing, spent, requestKey, basis, staleDraft]);
 
   const renderStat = (key: keyof CharacterPanelV1) => {
     const current = preview?.data?.current[key] ?? display.attrs[key];
@@ -150,7 +157,7 @@ export function CultivatorStatsPanel({
     );
   };
   const handleAllocateAttributes = async () => {
-    if (busy.current) return;
+    if (busy.current || staleDraft || !cultivator.id) return;
     if (
       !canSubmitAttributeAllocation({
         draft: attributeDraft,
@@ -171,6 +178,7 @@ export function CultivatorStatsPanel({
           body: JSON.stringify({
             attribute_model_version: 2,
             ...attributeDraft,
+            attributeBasis: { cultivatorId: cultivator.id, profileVersion: editingVersion },
           }),
         }),
       );
@@ -190,7 +198,7 @@ export function CultivatorStatsPanel({
   };
 
   const handleResetAttributes = async () => {
-    if (busy.current) return;
+    if (busy.current || !cultivator.id) return;
 
     try {
       busy.current = true;
@@ -201,6 +209,8 @@ export function CultivatorStatsPanel({
       }>(
         apiFetch('/api/cultivator/attributes/reset', {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ attributeBasis: { cultivatorId: cultivator.id, profileVersion } }),
         }),
       );
       setAttributeDraft(createEmptyAttributeDraft());
@@ -227,7 +237,7 @@ export function CultivatorStatsPanel({
         <div className="space-y-2 py-2 text-center text-sm leading-7">
           <p>
             将消耗 1 张{ATTRIBUTE_RESET_TALISMAN_NAME}
-            ，六维回到当前境界自然成长值。
+            ，当前方案六维回到境界自然成长值。
           </p>
           <p className="text-ink-secondary">
             已投入的自由属性会返还为未分配属性点。
@@ -252,7 +262,7 @@ export function CultivatorStatsPanel({
             </InkButton>
           </div>
           <dl>{mainStats.map(renderStat)}</dl>
-          {editing && spent > 0 ? (
+          {editing && spent > 0 && !staleDraft ? (
             <div
               className="mt-2 hidden space-y-2 text-sm md:block"
               aria-live="polite"
@@ -282,9 +292,9 @@ export function CultivatorStatsPanel({
               <CharacterSheetRow
                 key={key}
                 label={CHARACTER_ATTRIBUTE_LABELS[key]}
-                className="grid-cols-[auto_minmax(0,1fr)] py-1.5"
+                className="grid-cols-[auto_minmax(0,1fr)] items-center py-1.5"
               >
-                <div className="flex items-start justify-end gap-2 font-mono">
+                <div className="flex flex-wrap items-center justify-end gap-2 font-mono">
                   <span className="min-w-0 text-right">
                     {cultivator.attributes[key]}
                     {display.effectiveAttributes[key] !== cultivator.attributes[key] ? (
@@ -297,50 +307,31 @@ export function CultivatorStatsPanel({
                         {display.effectiveAttributes[key]}
                       </>
                     ) : null}
-                    {editing && attributeDraft[key] > 0 ? (
-                      <span className="text-teal">（待分配 +{attributeDraft[key]}）</span>
-                    ) : null}
                   </span>
                   {editing ? (
-                    <div className="flex shrink-0 gap-2">
-                      <button
-                        type="button"
-                        aria-label={`减少${CHARACTER_ATTRIBUTE_LABELS[key]}`}
-                        disabled={disabled || attributeDraft[key] === 0}
-                        className="border-ink/20 size-11 rounded-sm border disabled:opacity-30 md:size-8"
-                        onClick={() =>
-                          setAttributeDraft((previous) => ({
-                            ...previous,
-                            [key]: Math.max(0, previous[key] - 1),
-                          }))
-                        }
-                      >
-                        −
-                      </button>
-                      <AddPoint
-                        label={CHARACTER_ATTRIBUTE_LABELS[key]}
-                        disabled={
-                          disabled || spent >= unallocatedAttributePoints
-                        }
-                        className="border-teal/30 text-teal size-11 rounded-sm border disabled:opacity-30 md:size-8"
-                        add={() =>
-                          setAttributeDraft((previous) =>
-                            Object.values(previous).reduce(
-                              (sum, value) => sum + value,
-                              0,
-                            ) >= unallocatedAttributePoints
-                              ? previous
-                              : { ...previous, [key]: previous[key] + 1 },
-                          )
-                        }
-                      />
-                    </div>
+                    <AttributePointInput
+                      label={CHARACTER_ATTRIBUTE_LABELS[key]}
+                      points={attributeDraft[key]}
+                      remaining={remaining}
+                      disabled={disabled || staleDraft}
+                      onChange={(update) => {
+                        if (spent === 0) setEditingVersion(profileVersion);
+                        setAttributeDraft((previous) =>
+                          updateAttributeDraftPoints(
+                            previous,
+                            key,
+                            unallocatedAttributePoints,
+                            update,
+                          ),
+                        );
+                      }}
+                    />
                   ) : null}
                 </div>
               </CharacterSheetRow>
             ))}
           </dl>
-          {editing && spent > 0 ? (
+          {editing && spent > 0 && !staleDraft ? (
             <div
               className="mt-3 space-y-2 text-sm md:hidden"
               aria-live="polite"
@@ -373,36 +364,51 @@ export function CultivatorStatsPanel({
             <span className="text-ink-secondary" aria-live="polite">
               {editing ? '剩余' : '可分配'}{' '}
               <span className="font-mono">
-                {unallocatedAttributePoints - (editing ? spent : 0)}
+                {editing ? remaining : unallocatedAttributePoints}
               </span>{' '}
               点
             </span>
-            {editing ? (
-              <div className="flex gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <InkButton
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => setPlansOpen(true)}
+              >
+                加点方案
+              </InkButton>
+              {editing ? (
+                <>
+                  <InkButton
+                    disabled={disabled}
+                    onClick={() => {
+                      setAttributeDraft(createEmptyAttributeDraft());
+                      setEditing(false);
+                    }}
+                  >
+                    取消
+                  </InkButton>
+                  <InkButton
+                    disabled={disabled || staleDraft || spent === 0 || spent > unallocatedAttributePoints}
+                    onClick={() => setConfirming(true)}
+                  >
+                    确认分配
+                  </InkButton>
+                </>
+              ) : (
                 <InkButton
-                  disabled={disabled}
                   onClick={() => {
-                    setAttributeDraft(createEmptyAttributeDraft());
-                    setEditing(false);
+                    setEditingVersion(profileVersion);
+                    setEditing(true);
                   }}
                 >
-                  取消
+                  分配
                 </InkButton>
-                <InkButton
-                  disabled={
-                    disabled ||
-                    spent === 0 ||
-                    spent > unallocatedAttributePoints
-                  }
-                  onClick={() => setConfirming(true)}
-                >
-                  确认分配
-                </InkButton>
-              </div>
-            ) : (
-              <InkButton onClick={() => setEditing(true)}>分配</InkButton>
-            )}
+              )}
+            </div>
           </div>
+          {staleDraft ? (
+            <p className="text-crimson mt-2 text-sm">角色属性已变化，请取消后重新分配。</p>
+          ) : null}
           {editing ? (
             <div className="mt-3 text-right">
               <InkButton
@@ -468,6 +474,12 @@ export function CultivatorStatsPanel({
           </div>
         )}
       </InkDetailDrawer>
+      {plansOpen ? (
+        <AttributePlansDrawer
+          profileVersion={profileVersion}
+          onClose={() => setPlansOpen(false)}
+        />
+      ) : null}
       <InkModal
         isOpen={confirming}
         title="确认分配根基"
@@ -483,6 +495,7 @@ export function CultivatorStatsPanel({
               返回调整
             </InkButton>
             <InkButton
+              disabled={staleDraft}
               pending={isAllocatingAttributes}
               onClick={() => void handleAllocateAttributes()}
             >
@@ -494,10 +507,7 @@ export function CultivatorStatsPanel({
         <p className="text-sm">
           本次消耗{' '}
           <span className="font-mono">
-            {Object.values(attributeDraft).reduce(
-              (sum, value) => sum + value,
-              0,
-            )}
+            {spent}
           </span>{' '}
           点。确认后如需重新分配，需消耗{ATTRIBUTE_RESET_TALISMAN_NAME}。
         </p>

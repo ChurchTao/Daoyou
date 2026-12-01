@@ -1,5 +1,9 @@
 import type {
+  AttributeAllocateCommand,
   AttributeAllocationRequest,
+  AttributePlanActivateRequest,
+  AttributePlanBasis,
+  AttributePlanCreateRequest,
   AttributePreviewData,
 } from '@daoyou/contracts/character/attributes';
 import { CHARACTER_ATTRIBUTE_LABELS } from '@daoyou/game-domain/character';
@@ -24,6 +28,13 @@ import { QiService } from '@server/cultivator/application/QiService.js';
 import { claimRedeemCode } from '@server/admin/application/RedeemCodeApplicationService.js';
 import { assertLateQiRefining } from '@server/cultivator/application/lateQiAccess.js';
 import { toPlayerStateMutationResponse } from '@server/player/application/state/ResourceMutationResponse.js';
+import {
+  activateAttributePlan,
+  characterAttributeColumns,
+  createAttributePlan,
+  listAttributePlans,
+  previewAttributePlan,
+} from './application/AttributePlans.js';
 
 function parsePositiveInt(value: string | undefined, fallback: number) {
   if (!value) return fallback;
@@ -89,17 +100,45 @@ export class ProfileService {
 
   async allocate(
     actor: ActiveCultivatorRef,
-    delta: AttributeAllocationRequest,
+    input: AttributeAllocateCommand,
   ) {
     return toPlayerStateMutationResponse(
-      await allocateCultivatorAttributes({ actor, delta }),
+      await allocateCultivatorAttributes({
+        actor,
+        delta: characterAttributeColumns(input),
+        attributeBasis: input.attributeBasis,
+      }),
     );
   }
 
-  async reset(actor: ActiveCultivatorRef) {
+  async reset(actor: ActiveCultivatorRef, attributeBasis?: AttributePlanBasis) {
     return toPlayerStateMutationResponse(
-      await resetCultivatorAttributes(actor),
+      await resetCultivatorAttributes({ ...actor, attributeBasis }),
     );
+  }
+
+  async attributePlans(actor: ActiveCultivatorRef) {
+    const data = await this.database.transaction(
+      (tx) => listAttributePlans(actor, tx),
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+    return { success: true, data };
+  }
+
+  async previewPlan(actor: ActiveCultivatorRef, slot: number) {
+    const data = await this.database.transaction(
+      (tx) => previewAttributePlan(actor, slot, tx),
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+    return { success: true, data };
+  }
+
+  async createPlan(actor: ActiveCultivatorRef, input: AttributePlanCreateRequest) {
+    return toPlayerStateMutationResponse(await createAttributePlan(actor, input));
+  }
+
+  async activatePlan(actor: ActiveCultivatorRef, input: AttributePlanActivateRequest) {
+    return toPlayerStateMutationResponse(await activateAttributePlan(actor, input));
   }
 
   async redeem(actor: ActiveCultivatorRef, code: string) {

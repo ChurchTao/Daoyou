@@ -10,10 +10,12 @@ import {
   ATTRIBUTE_RESET_TALISMAN_NAME,
   ATTRIBUTE_RESET_TALISMAN_SCENARIO,
 } from '@daoyou/game-content/consumables';
-import { getRealmStageNaturalAttributeValue } from '@daoyou/game-rules/progression/attributes';
+import { applyAttributePointAllocation, getRealmStageNaturalAttributeValue, readAttributePointBudget } from '@daoyou/game-rules/progression/attributes';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type { Attributes } from '@daoyou/game-domain/character';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
+import { assertAttributePlanBasis, characterAttributeColumns } from './AttributePlans.js';
 import { findBagTalisman } from '@server/inventory/application/BagConsumables.js';
 
 export class AttributeResetServiceError extends Error {
@@ -87,9 +89,11 @@ export const AttributeResetService = {
     userId: string;
     cultivatorId: string;
     consumableId?: string;
+    attributeBasis?: AttributePlanBasis;
     tx?: DbTransaction;
   }): Promise<AttributeResetResult> {
     const q = getExecutor(args.tx);
+    await assertAttributePlanBasis(args.cultivatorId, args.attributeBasis, q);
     const [current] = await q
       .select({
         id: schema.cultivators.id,
@@ -105,7 +109,11 @@ export const AttributeResetService = {
           schema.cultivators.unallocatedAttributePoints,
       })
       .from(schema.cultivators)
-      .where(eq(schema.cultivators.id, args.cultivatorId))
+      .where(and(
+        eq(schema.cultivators.id, args.cultivatorId),
+        eq(schema.cultivators.userId, args.userId),
+        eq(schema.cultivators.status, 'active'),
+      ))
       .limit(1);
 
     if (!current) {
@@ -128,36 +136,26 @@ export const AttributeResetService = {
       current.realm as RealmType,
       current.realmStage as RealmStage,
     );
-    const currentTotal =
-      current.vitality +
-      current.strength +
-      current.spirit +
-      current.endurance +
-      current.speed +
-      current.willpower;
-    const refundedAttributePoints = Math.max(
-      0,
-      currentTotal - naturalAttributeValue * 6,
+    const budget = readAttributePointBudget(
+      characterAttributeColumns(current),
+      current.unallocatedAttributePoints,
+      naturalAttributeValue,
     );
-
-    if (refundedAttributePoints <= 0) {
+    if (!budget) throw new AttributeResetServiceError(409, '角色属性点数据异常，暂无法重置');
+    const refundedAttributePoints = budget.total - current.unallocatedAttributePoints;
+    if (refundedAttributePoints === 0)
       throw new AttributeResetServiceError(400, '当前没有已分配的属性点可重置');
-    }
-
-    const nextAttributes = {
-      vitality: naturalAttributeValue,
-      strength: naturalAttributeValue,
-      spirit: naturalAttributeValue,
-      endurance: naturalAttributeValue,
-      speed: naturalAttributeValue,
-      willpower: naturalAttributeValue,
-    };
+    const reset = applyAttributePointAllocation(
+      { vitality: 0, strength: 0, spirit: 0, endurance: 0, speed: 0, willpower: 0 },
+      budget.total,
+      naturalAttributeValue,
+    );
+    if (!reset) throw new AttributeResetServiceError(409, '角色属性点数据异常，暂无法重置');
     const [updated] = await q
       .update(schema.cultivators)
       .set({
-        ...nextAttributes,
-        unallocatedAttributePoints:
-          current.unallocatedAttributePoints + refundedAttributePoints,
+        ...reset.attributes,
+        unallocatedAttributePoints: reset.unallocated,
       })
       .where(eq(schema.cultivators.id, args.cultivatorId))
       .returning({

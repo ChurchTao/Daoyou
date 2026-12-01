@@ -35,6 +35,7 @@ function partyRoster(executor: DbExecutor) {
         realmStage: cultivators.realm_stage,
         title: cultivators.title,
         gender: cultivators.gender,
+        avatarId: sql<string | null>`case when ${cultivators.status} = 'active' then ${cultivators.avatarId} end`,
       },
     })
     .from(parties)

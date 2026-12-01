@@ -366,7 +366,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
               <div className="space-y-2 text-center">
                 <Quote>
                   {state.wantedSpeciesName}
-                  我找了一路。你要是带着，灵露我给得比别的都多。
+                  我找了一路。你要是带着，我愿拿灵露来换。
                 </Quote>
                 <p className="text-ink-secondary text-sm leading-6">
                   {state.regionName}这一带我还转转，大约{' '}

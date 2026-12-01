@@ -1,4 +1,5 @@
-import type { TransferPackageHeader } from '@daoyou/contracts/transfer';
+import { readSavedAttributePlans } from '@server/cultivator/application/AttributePlans.js';
+import { TRANSFER_ATTRIBUTE_PLANS_VERSION, type TransferPackageHeader } from '@daoyou/contracts/transfer';
 import { TRANSFER_BEAST_LIMIT, TRANSFER_STONE_LIMIT, transferableBagItems } from '@daoyou/game-rules/transfer';
 import { BeastLineupSchema } from '@daoyou/game-domain/beasts';
 import { and, eq } from 'drizzle-orm';
@@ -39,6 +40,10 @@ export async function readTransferSnapshot(
   const activeRun = await tx.query.dungeonRuns.findFirst({ columns: { id: true }, where: and(eq(schema.dungeonRuns.cultivatorId, cultivatorId), eq(schema.dungeonRuns.status, 'EXPLORING')) });
   if (activeRun) throw new TransferEligibilityError('请先结束进行中的副本');
 
+  const savedAttributePlans = await readSavedAttributePlans(cultivatorId, tx);
+  const hasAttributePlans = savedAttributePlans.length > 0 || role.activeAttributePlanSlot !== 1;
+  if (hasAttributePlans && header.version < TRANSFER_ATTRIBUTE_PLANS_VERSION)
+    throw new TransferEligibilityError('目标服尚不支持加点方案，请更新目标服后重新取得导入凭证');
   const roots = await tx.select().from(schema.spiritualRoots).where(eq(schema.spiritualRoots.cultivatorId, cultivatorId));
   const fates = await tx.select().from(schema.preHeavenFates).where(eq(schema.preHeavenFates.cultivatorId, cultivatorId));
   const [manualState] = await tx.select().from(schema.cultivatorManualStates).where(eq(schema.cultivatorManualStates.cultivatorId, cultivatorId));
@@ -73,6 +78,9 @@ export async function readTransferSnapshot(
       closedDoorYearsTotal: role.closedDoorYearsTotal ?? 0,
       attributes: { vitality: role.vitality, strength: role.strength, spirit: role.spirit, endurance: role.endurance, speed: role.speed, willpower: role.willpower },
       unallocatedAttributePoints: role.unallocatedAttributePoints,
+      ...(hasAttributePlans
+        ? { attributePlans: { activeSlot: role.activeAttributePlanSlot, saved: savedAttributePlans } }
+        : {}),
       spiritStones: Math.min(role.spirit_stones, TRANSFER_STONE_LIMIT),
       cultivationProgress: role.cultivation_progress ?? {}, condition: role.condition ?? {},
     },
