@@ -63,11 +63,25 @@ describe('云游商人刷新', () => {
     );
     for (const offer of appearance.offers) {
       if (offer.speciesId === appearance.wantedSpeciesId) continue;
+      if (BEAST_SPECIES.find((species) => species.id === offer.speciesId)?.rare)
+        continue;
       expect(offer.bottles).toBeGreaterThanOrEqual(2);
       expect(offer.bottles).toBeLessThanOrEqual(6);
     }
     const next = wandererAppearance(noon + 24 * 60 * 60 * 1000);
     expect(next.offers).not.toEqual(appearance.offers);
+  });
+
+  it('稀有物种的变异灵兽按当日基础报价的 4 倍回收', () => {
+    const appearance = wandererAppearance(Date.UTC(2026, 9, 16, 4));
+    const bottlesBySpecies = new Map(
+      appearance.offers.map(({ speciesId, bottles }) => [speciesId, bottles]),
+    );
+
+    expect(appearance.wantedSpeciesId).toBe('combat.wild.species.taotie');
+    expect(bottlesBySpecies.get('combat.wild.species.taotie')).toBe(48);
+    expect(bottlesBySpecies.get('combat.wild.species.mimi')).toBe(24);
+    expect(bottlesBySpecies.get('combat.wild.species.baize')).toBe(8);
   });
 
   it('传闻写出区域、方位和心仪物种', () => {

@@ -34,7 +34,7 @@ export const WandererBeastOfferSchema = z
     revision: z.number().int().nonnegative(),
     lead: z.boolean(),
     isLocked: z.boolean(),
-    bottles: z.number().int().min(2).max(12),
+    bottles: z.number().int().min(2).max(48),
   })
   .strict();
 export type WandererBeastOffer = z.infer<typeof WandererBeastOfferSchema>;
@@ -44,7 +44,7 @@ export const WandererBeastSaleSchema = z
     requestId: z.uuid(),
     beastId: z.uuid(),
     expectedRevision: z.number().int().nonnegative(),
-    expectedBottles: z.number().int().min(2).max(12),
+    expectedBottles: WandererBeastOfferSchema.shape.bottles,
   })
   .strict();
 export type WandererBeastSale = z.infer<typeof WandererBeastSaleSchema>;
