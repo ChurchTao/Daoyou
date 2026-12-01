@@ -34,7 +34,7 @@ const cmd = (id: string, targets = ['t']): Command => ({
   skillId: S(id),
   targets,
 });
-function setup(pathName = 'hetu', wanted: string[] = [], enemies = 6) {
+function setup(pathName = 'hetu', wanted: string[] = [], enemies = 6, elementalLevel = 180) {
   const path = definition.paths.find((p) => p.id.endsWith('.' + pathName))!;
   const picked = wanted.map((id) =>
     path.nodes.find((n) => n.id.endsWith('.' + id))!,
@@ -49,7 +49,10 @@ function setup(pathName = 'hetu', wanted: string[] = [], enemies = 6) {
   const progress = createEmptySectCombatProgressV6(
     'tianyan',
     path.id,
-    Object.fromEntries(definition.methods.map((m) => [m.id, 180])),
+    Object.fromEntries(definition.methods.map((m) => [
+      m.id,
+      m.id === 'tianyan.method.canon' ? 180 : elementalLevel,
+    ])),
   );
   progress.meridianDepth = 7;
   progress.meridianLoadouts.find((l) => l.pathId === path.id)!.nodeIds =
@@ -146,6 +149,76 @@ function preview(b: B, input: CreateBattleInput, id: string) {
   ).skillPreviews![S(id)];
 }
 const elements = ['wood', 'fire', 'earth', 'metal', 'water'];
+describe('天衍基础法术人数与法力', () => {
+  it.each([
+    [1, 1, 2], [34, 1, 2], [35, 1, 3], [69, 1, 3], [70, 2, 3],
+    [104, 2, 3], [105, 2, 4], [139, 2, 4], [140, 3, 5], [180, 3, 5],
+  ])('五行心法 %i 级时，木土 %i 人，水火 %i 人', (level, woodEarth, waterFire) => {
+    const { b } = setup('hetu', [], 9, level);
+    seal(b, 'fire');
+    const options = b.queryCommands('s').skills;
+    for (const [spell, count, unitCost] of [
+      ['wood', woodEarth, 80], ['earth', woodEarth, 80],
+      ['water', waterFire, 30], ['fire', waterFire, 40], ['metal', 1, 50],
+    ] as const) {
+      expect(options.find((option) => option.skillId === S(spell))).toMatchObject({
+        targetCount: count, costs: { mp: count * unitCost },
+      });
+    }
+    seal(b, 'wood');
+    round(b, { s: cmd('fire') });
+    expect(b.log().filter(e => e.type === 'damage' && e.sourceId === 's')).toHaveLength(waterFire + 3);
+    expect(b.unit('s').attrs.mp).toBe(10000 - 40 * (waterFire + 3));
+  });
+
+  it('点出燎野后，九名敌人中最多攻击八人，每人收取40法力', () => {
+    const { b } = setup('hetu', ['4.1'], 9);
+    seal(b, 'wood');
+    round(b, { s: cmd('fire', ['t8']) });
+    expect(damage(b, 't8')).toBeGreaterThan(0);
+    expect(damage(b, 't7')).toBe(0);
+    expect(b.log().filter(e => e.type === 'damage' && e.sourceId === 's')).toHaveLength(8);
+    expect(b.unit('s').attrs.mp).toBe(9680);
+  });
+
+  it.each(['wood', 'earth'])('%s 只按可攻击的两人收费，缺一点也无法施放', (spell) => {
+    const { b } = setup('hetu', [], 3);
+    b.unit('t1').flags.downed = true;
+    seal(b, 'metal');
+    b.unit('s').attrs.mp = 159;
+    const option = b.queryCommands('s').skills.find(option => option.skillId === S(spell))!;
+    expect(option.selectableTargetIds).toContain('t1'); // 可对本回合有机会复起的敌人预下指令
+    expect(option.costs.mp).toBe(160);
+    round(b, { s: cmd(spell) });
+    expect(b.unit('s').attrs.mp).toBe(159);
+    expect(st(b, 's', 'mark.metal')).toBeDefined();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'insufficient-mp' }));
+    const previousDamage = damage(b);
+    b.unit('s').attrs.mp = 160;
+    round(b, { s: cmd(spell) });
+    expect(b.unit('s').attrs.mp).toBe(0);
+    expect(damage(b, 't2')).toBeGreaterThan(0);
+    expect(damage(b, 't2')).toBe(damage(b) - previousDamage);
+    expect(damage(b, 't1')).toBe(0);
+  });
+
+  it('水印下施放山河倾覆，抗封目标仍受伤害和基础削弱', () => {
+    const { input } = setup();
+    input.statusDefs!.push({ id: 'resist', name: '抗封', kind: 'resist', sealHitTakenFactor: 0 });
+    const b = createBattle(input);
+    b.applyStatus('t1', 'resist', 5);
+    seal(b, 'water');
+    round(b, { s: cmd('earth') });
+    for (const id of ['t', 't1', 't2']) {
+      expect(damage(b, id)).toBeGreaterThan(0);
+      expect(st(b, id, 'weaken')).toBeDefined();
+      expect(Boolean(st(b, id, 'seal'))).toBe(id !== 't1');
+    }
+    expect(st(b, 't3', 'weaken')).toBeUndefined();
+    expect(b.unit('s').attrs.mp).toBe(9760);
+  });
+});
+
 describe('五行初衍', () => {
   it.each(definition.paths)('$name 在主心法1级自动领悟，0级无开场法印', (path) => {
     for (const level of [0, 1]) {
@@ -259,7 +332,7 @@ describe('天衍自身法印与十种反应', () => {
       action?.type === 'actionStart' &&
         action.command.type === 'skill' &&
         action.command.targets,
-    ).toHaveLength(4);
+    ).toHaveLength(6);
     expect(st(b, 's', 'mark.fire')).toBeDefined();
   });
   it('法印不计时、不被驱散，倒地复活保留', () => {
@@ -449,7 +522,7 @@ describe('天衍经脉机制分化', () => {
         ?.ready,
     ).toBe(true);
   });
-  it('斩蔓驱散两项，蚀基减防两回合，钝兵强化减攻且保留三目标', () => {
+  it('斩蔓驱散两项，蚀基逐目标减防两回合，钝兵覆盖五个火法目标', () => {
     const { b } = setup('luoshu', ['2.1']);
     b.applyStatus('t', 'buff.a', 5);
     b.applyStatus('t', 'buff.b', 5);
@@ -461,8 +534,12 @@ describe('天衍经脉机制分化', () => {
     const { b: crack } = setup('luoshu', ['2.2']);
     seal(crack, 'earth');
     round(crack, { s: cmd('wood') });
-    expect(effectiveAttrs(crack.unit('t')).magicDef).toBe(225);
-    expect(st(crack, 't', 'foundation_break')?.remainingRounds).toBe(2);
+    for (const id of ['t', 't1', 't2']) {
+      expect(effectiveAttrs(crack.unit(id)).magicDef).toBe(225);
+      expect(st(crack, id, 'bind')?.remainingRounds).toBe(2);
+      expect(st(crack, id, 'foundation_break')?.remainingRounds).toBe(2);
+    }
+    expect(effectiveAttrs(crack.unit('t3')).magicDef).toBe(300);
     round(crack);
     expect(effectiveAttrs(crack.unit('t')).magicDef).toBe(225);
     round(crack);
@@ -471,8 +548,9 @@ describe('天衍经脉机制分化', () => {
     seal(blunt, 'metal');
     round(blunt, { s: cmd('fire') });
     expect(effectiveAttrs(blunt.unit('t')).magicAtk).toBe(800);
-    expect(damage(blunt, 't2')).toBeGreaterThan(0);
-    expect(effectiveAttrs(blunt.unit('t2')).magicAtk).toBe(800);
+    expect(damage(blunt, 't4')).toBeGreaterThan(0);
+    expect(effectiveAttrs(blunt.unit('t4')).magicAtk).toBe(800);
+    expect(effectiveAttrs(blunt.unit('t5')).magicAtk).toBe(1000);
   });
   it('独照只补人数不足，归流只在生克时折价', () => {
     const { b: one } = setup('hetu', ['5.1'], 1);
@@ -618,8 +696,9 @@ describe('天衍节点组合收益回归', () => {
   it('镇岳保留25%削弱和镇世节蓝联动', () => {
     const { b: mountain } = setup('luoshu', ['1.3']);
     round(mountain, { s: cmd('earth') });
-    expect(st(mountain, 't', 'weaken_deep')).toBeDefined();
-    expect(mountain.unit('s').attrs.mp).toBe(9892);
+    for (const id of ['t', 't1', 't2'])
+      expect(st(mountain, id, 'weaken_deep')).toBeDefined();
+    expect(mountain.unit('s').attrs.mp).toBe(9740);
     const { b: end } = setup('luoshu', ['7.2']);
     const { b: both } = setup('luoshu', ['1.3', '7.2']);
     for (const b of [end, both]) {
@@ -627,8 +706,8 @@ describe('天衍节点组合收益回归', () => {
       expect(st(b, 't', b === both ? 'weaken_deep' : 'weaken')).toBeDefined();
     }
     expect(damage(both)).toBe(damage(end));
-    expect(end.unit('s').attrs.mp).toBe(9910);
-    expect(both.unit('s').attrs.mp).toBe(9919);
+    expect(end.unit('s').attrs.mp).toBe(9784);
+    expect(both.unit('s').attrs.mp).toBe(9805);
   });
   it('留隙搭配禁流将稳定削弱从25%提高到35%，不附加封法', () => {
     function incoming(nodes: string[]) {
@@ -674,7 +753,7 @@ describe('天衍节点组合收益回归', () => {
           .reduce((n, e) => n + (e.type === 'damage' ? e.amount : 0), 0),
       );
     }
-    expect(totals).toEqual([8048, 9424]);
+    expect(totals).toEqual([12072, 13448]);
     const { b } = setup('hetu', ['2.1']);
     seal(b, 'wood');
     round(b, { s: cmd('fire') });
@@ -761,11 +840,16 @@ describe('天衍七层经脉', () => {
   ])('%s 印施放 %s，%s 与完整的 %s 各触发一次', (old, spell, first, second) => {
     const { b, input } = setup('luoshu', ['2.1', '3.1', '6.1', '7.2']);
     seal(b, old);
-    for (const id of ['t', 't1', 't3']) {
+    for (const id of ['t', 't1', 't2', 't3']) {
       b.applyStatus(id, 'buff.a', 8);
       b.applyStatus(id, 'buff.b', 8);
     }
-    expect(preview(b, input, spell).reactionName).toBe(first + '＋镇世·' + second);
+    const before = preview(b, input, spell);
+    expect(before.reactionName).toBe(first + '＋镇世·' + second);
+    if (first === '蒸腾' || second === '蒸腾') {
+      const scope = spell === 'earth' ? '每个目标' : '主目标';
+      expect(before.effects.join(' ')).toContain(`驱散${scope}至多 1 个可驱散增益`);
+    }
     const cost = b.queryCommands('s').skills.find(s => s.skillId === S(spell))!.costs.mp;
     round(b, { s: cmd(spell, ['t3']) });
     const reactions = b.log().filter(e => e.type === 'mechanicTriggered').map(e => e.name);
@@ -779,18 +863,32 @@ describe('天衍七层经脉', () => {
     }
     if (first === '裂土' || second === '裂土') expect(st(b, 't3', 'foundation_break')).toBeDefined();
     if (first === '截流' || second === '截流') expect(st(b, 't3', 'seal')).toBeDefined();
+    if (spell === 'wood' || spell === 'earth') {
+      for (const id of ['t3', 't', 't1']) {
+        expect(st(b, id, 'seal')).toBeDefined();
+        expect(st(b, id, spell === 'wood' ? 'foundation_break' : 'weaken')).toBeDefined();
+      }
+      expect(st(b, 't2', 'seal')).toBeUndefined();
+      expect(damage(b, 't2')).toBe(0);
+    }
     if (first === '熔锋' || second === '熔锋') {
       expect(st(b, 't3', 'melt')).toBeDefined();
       expect(Boolean(st(b, 't', 'melt'))).toBe(first === '熔锋');
     }
     if (second === '蒸腾') {
-      // 冷焰随追加蒸腾驱散主目标，且本次直伤同样获得完整的30%。
-      expect(b.unit('t3').statuses.filter(s => s.id.startsWith('buff.'))).toHaveLength(1);
       const { b: normal } = setup('luoshu', ['2.1', '3.1', '6.1']);
       seal(normal, old);
       round(normal, { s: cmd(spell, ['t3']) });
       const ordinaryModifier = 1 + 0.06 + 0.08; // 执衡根基、挫锐
-      expect(Math.abs(damage(b, 't3') - damage(normal, 't3') * (ordinaryModifier + 0.3) / ordinaryModifier)).toBeLessThan(2);
+      for (const id of ['t3', 't', 't1']) {
+        expect(b.unit(id).statuses.filter(s => s.id.startsWith('buff.'))).toHaveLength(1);
+        expect(Math.abs(damage(b, id) - damage(normal, id) * (ordinaryModifier + 0.3) / ordinaryModifier)).toBeLessThan(2);
+      }
+      expect(b.unit('t2').statuses.filter(s => s.id.startsWith('buff.'))).toHaveLength(2);
+    }
+    if (first === '蒸腾') {
+      expect(b.unit('t3').statuses.filter(s => s.id.startsWith('buff.'))).toHaveLength(1);
+      expect(b.unit('t').statuses.filter(s => s.id.startsWith('buff.'))).toHaveLength(2);
     }
   });
 
@@ -803,6 +901,7 @@ describe('天衍七层经脉', () => {
     expect(preview(b, input, 'wood').effects).toContain('本次封印命中率 +10%。');
     round(b, { s: cmd('wood') });
     expect(st(b, 't', 'seal')).toBeUndefined();
+    for (const id of ['t1', 't2']) expect(st(b, id, 'seal')).toBeDefined();
     expect(b.log()).toContainEqual(expect.objectContaining({ type: 'miss', kind: 'seal', targetId: 't' }));
     const resumed = restoreBattle(input, b.snapshot(), [...b.log()]);
     for (const session of [b, resumed]) {
@@ -824,8 +923,11 @@ describe('天衍七层经脉', () => {
     round(b, { s: cmd('wood') });
     b.unit('s').attrs.mp = 1000;
     round(b, { s: cmd('wood') });
-    expect(st(b, 't', 'spell_dull_deep')).toBeDefined();
-    expect(st(b, 't', 'seal')).toBeUndefined();
+    for (const id of ['t', 't1', 't2']) {
+      expect(st(b, id, 'spell_dull_deep')).toBeDefined();
+      expect(st(b, id, 'seal')).toBeUndefined();
+    }
+    expect(st(b, 't3', 'spell_dull_deep')).toBeUndefined();
   });
 });
 
@@ -908,7 +1010,7 @@ describe('天衍第二轮条件收益', () => {
       [1, 2, 3, 4, 5].map((enemies) => ({ wild, enemies })),
     ),
   )(
-    '燎野=$wild、敌人$enemies人时，只补偿反应新增席并限制余火人数',
+    '燎野=$wild、敌人$enemies人时，按第四／第五人缺位补偿并限制余火人数',
     ({ wild, enemies }) => {
       const nodes = wild ? ['4.1'] : [];
       const { b } = setup('hetu', nodes, enemies);
@@ -938,7 +1040,7 @@ describe('天衍第二轮条件收益', () => {
             (e) =>
               e.type === 'damage' && e.sourceId === 's' && e.kind === 'spell',
           ),
-      ).toHaveLength(Math.min(enemies, wild ? 5 : 4));
+      ).toHaveLength(enemies);
     },
   );
   it('击杀前序目标不会让后续目标额外获得缺位增伤', () => {
@@ -1266,20 +1368,24 @@ describe('天衍自动战斗估值', () => {
     expect(JSON.stringify(observation)).toBe(seen);
     expect(JSON.stringify(b.snapshot())).toBe(before);
   });
-  it('自动估值只向主目标追加镇世效果，预估不消耗冷却', () => {
-    const { b, p } = setup('luoshu', ['7.2'], 3); // 火印下水法追加熔锋
-    function meltTargets() {
+  it.each([
+    ['fire', 'water', 'melt', 1],
+    ['earth', 'wood', 'seal', 3],
+  ] as const)('%s印出%s，自动估值对相应目标追加镇世效果且不消耗冷却', (mark, spell, status, count) => {
+    const { b, p } = setup('luoshu', ['3.3', '4.3', '7.2'], 3); // 禁流使命中估值达到协同意图门槛
+    seal(b, mark);
+    function additionalTargets() {
       const candidates = rankAutoActions(observeAutoBattle(b.state, 's', p.statusDefs),
         's', p.skills, p.statusDefs, b.queryCommands('s'));
-      const water = candidates.find(c => c.command.type === 'skill' && c.command.skillId === S('water'))!;
-      return water.intents.filter(i => i.statuses.includes(T('melt'))).map(i => i.targetId);
+      const candidate = candidates.find(c => c.command.type === 'skill' && c.command.skillId === S(spell))!;
+      return candidate.intents.filter(i => i.statuses.includes(T(status))).map(i => i.targetId);
     }
     const before = b.snapshot();
-    expect(meltTargets()).toHaveLength(1);
+    expect(additionalTargets()).toHaveLength(count);
     expect(b.snapshot()).toEqual(before);
-    round(b, { s: cmd('water') });
-    seal(b, 'fire');
-    expect(meltTargets()).toEqual([]);
+    round(b, { s: cmd(spell) });
+    seal(b, mark);
+    expect(additionalTargets()).toEqual([]);
   });
   it('为最低血线友方估算凝露；法印本身不虚增控制价值', () => {
     const { b, p } = setup();

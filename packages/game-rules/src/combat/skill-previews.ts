@@ -78,6 +78,13 @@ function statusDescription(status: StatusDef, env: ExprEnv): string {
   return changes.join('、') || status.description?.replace(/。$/, '') || '';
 }
 
+function targetLabel(effect: SkillEffect, count: number) {
+  if (effect.targeting?.side === 'self' || (effect.type === 'applyStatus' && effect.self))
+    return '自身';
+  if (effect.when?.targetSlot === 'primary') return '主目标';
+  return count > 1 ? '每个目标' : '目标';
+}
+
 function describeStatus(
   status: StatusDef,
   effect: Extract<SkillEffect, { type: 'applyStatus' }>,
@@ -85,8 +92,6 @@ function describeStatus(
   count: number,
   env: ExprEnv,
 ) {
-  const scope =
-    effect.targeting?.side === 'self' || effect.self ? '自身' : effect.when?.targetSlot === 'primary' ? '主目标' : '目标';
   if (status.healingPerRound !== undefined)
     return `为至多 ${count} 名最低血线友方施加${status.name}，每回合末基础恢复 ${Math.floor(evalExpr(status.healingPerRound, env))} 点气血，共 ${duration} 次。`;
   if (status.onTick?.ratioOfMaxHp !== undefined) {
@@ -98,7 +103,7 @@ function describeStatus(
   }
   const description = statusDescription(status, env);
   const application = effect.hit === 'seal' ? '尝试施加' : '施加';
-  return `对${scope}${application}${status.name}，持续 ${duration} 回合。${description ? `${description}。` : ''}`;
+  return `对${targetLabel(effect, count)}${application}${status.name}，持续 ${duration} 回合。${description ? `${description}。` : ''}`;
 }
 
 function previewSkill(
@@ -292,7 +297,7 @@ function previewSkill(
         );
         break;
       case 'dispel': {
-        const scope = effect.when?.targetSlot === 'primary' ? '主目标' : '目标';
+        const scope = targetLabel(effect, matched.length);
         const categories = effect.categories?.includes('buff')
           ? '可驱散增益'
           : '可驱散的持续伤害或普通减益';

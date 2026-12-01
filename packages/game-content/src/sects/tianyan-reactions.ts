@@ -20,7 +20,8 @@ export function compileTianyanReactions(element: TianyanElementV1) {
   const primary = reactions.filter((r) => r.newElement === element);
   const generates = primary.find((r) => r.kind === 'generate')!;
   const overcomes = primary.find((r) => r.kind === 'overcome')!;
-  // The old mark attacks the element it normally overcomes, once on the selected enemy.
+  const doubleSlot = element === 'wood' || element === 'earth' ? 'all' : 'primary';
+  // The old mark attacks the element it normally overcomes.
   const secondary = reactions.find(
     (r) => r.kind === 'overcome' && r.newElement === overcomes.oldElement,
   )!;
@@ -33,7 +34,7 @@ export function compileTianyanReactions(element: TianyanElementV1) {
     double: boolean,
   ) {
     const mark = elements.find((e) => e.element === old)!.markId;
-    function condition(when?: EffectWhen, targetPrimary = false): EffectWhen {
+    function condition(when?: EffectWhen, enemyScoped = false): EffectWhen {
       return {
         ...when,
         requireStatusIds: [mark],
@@ -42,7 +43,7 @@ export function compileTianyanReactions(element: TianyanElementV1) {
             when?.expression === undefined
               ? doubleReady
               : `(${when.expression})*${doubleReady}`,
-          ...(targetPrimary && { targetSlot: 'primary' as const }),
+          ...(enemyScoped && { targetSlot: doubleSlot }),
         }),
       };
     }

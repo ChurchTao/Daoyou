@@ -1,7 +1,7 @@
 {
   "$schema": "./tianyan-skills.schema.json",
   "formatVersion": 1,
-  "contentRevision": 11,
+  "contentRevision": 12,
   "openingMarkPassive": {
     "id": "tianyan.passive.opening_mark",
     "name": "五行初衍",
@@ -22,9 +22,9 @@
       "skill": {
         "id": "tianyan.skill.wood",
         "name": "森罗缚",
-        "description": "藤蔓束敌，森罗成缚。\n对一名敌人造成法术伤害，并使其陷入[[tianyan.status.bind]]，速度降低10%，持续2回合。持有水行法印时触发[[tianyan.status.regrowth]]，使气血比例最低的一名友方持续恢复气血。持有土行法印时，使敌人陷入[[tianyan.status.foundation_break]]，法术防御降低15%，持续2回合。施放成功后留下[[tianyan.status.mark.wood]]。\n施放消耗100点法力，计入经脉修正后向上取整。",
+        "description": "藤蔓束敌，森罗成缚。\n对敌人造成法术伤害，心法70／140级时目标上限由1人提高至2／3人。每个目标陷入[[tianyan.status.bind]]，速度降低10%，持续2回合。持有水行法印时触发[[tianyan.status.regrowth]]，使气血比例最低的一名友方持续恢复气血。持有土行法印时，使每个目标陷入[[tianyan.status.foundation_break]]，法术防御降低15%，持续2回合。施放成功后留下[[tianyan.status.mark.wood]]。\n每名实际目标消耗80点法力，计入经脉修正后向上取整。",
         "school": "tianyan",
-        "costMp": "ceil(100*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.water+hasStatus.tianyan.status.mark.earth))*(1-0.10*known.tianyan.passive.heng_root))",
+        "costMp": "ceil(80*targets*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.water+hasStatus.tianyan.status.mark.earth))*(1-0.10*known.tianyan.passive.heng_root))",
         "tags": [
           "spell"
         ],
@@ -33,7 +33,7 @@
         "targeting": {
           "side": "enemy",
           "mode": "fill",
-          "count": 1
+          "count": "1+(skillLevel>=70)+(skillLevel>=140)"
         },
         "effects": [
           {
@@ -81,7 +81,7 @@
       "skill": {
         "id": "tianyan.skill.fire",
         "name": "焚天流火",
-        "description": "流火焚天，延烧敌阵。\n对最多三名敌人造成法术伤害。持有木行法印时触发「燎原」，最多可攻击四名敌人。若无法选中第四名敌人，本次法术的直接伤害提高15%。持有金行法印时，使受击目标陷入[[tianyan.status.melt]]，物理攻击和法术攻击各降低10%，持续2回合。施放成功后留下[[tianyan.status.mark.fire]]。\n每名实际目标消耗40点法力，计入经脉修正后向上取整。",
+        "description": "流火焚天，延烧敌阵。\n对最多2名敌人造成法术伤害，心法35／105／140级时目标上限提高至3／4／5人。持有木行法印时触发「燎原」，目标上限再增加3人，最多攻击8人。若实际攻击不足4人，本次法术的直接伤害提高15%。持有金行法印时，使受击目标陷入[[tianyan.status.melt]]，物理攻击和法术攻击各降低10%，持续2回合。施放成功后留下[[tianyan.status.mark.fire]]。\n每名实际目标消耗40点法力，计入经脉修正后向上取整。",
         "school": "tianyan",
         "costMp": "ceil(40*targets*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.wood+hasStatus.tianyan.status.mark.metal))*(1+0.10*known.tianyan.passive.scarlet))",
         "tags": [
@@ -92,7 +92,7 @@
         "targeting": {
           "side": "enemy",
           "mode": "fill",
-          "count": "3+hasStatus.tianyan.status.mark.wood*(1+known.tianyan.passive.wild)"
+          "count": "2+(skillLevel>=35)+(skillLevel>=105)+(skillLevel>=140)+3*hasStatus.tianyan.status.mark.wood"
         },
         "effects": [
           {
@@ -135,9 +135,9 @@
       "skill": {
         "id": "tianyan.skill.earth",
         "name": "山河倾覆",
-        "description": "山河倾覆，压住来势。\n对一名敌人造成法术伤害，并施加[[tianyan.status.weaken]]，使其下一次行动造成的物理或法术伤害降低15%，效果在2回合内有效。持有火行法印时触发「烬垒」，为自身附加持续2回合的护盾。持有水行法印时，有概率使敌人陷入[[tianyan.status.seal]]，1回合内无法使用法术。施放成功后留下[[tianyan.status.mark.earth]]。\n施放消耗100点法力，计入经脉修正后向上取整。",
+        "description": "山河倾覆，压住来势。\n对敌人造成法术伤害，心法70／140级时目标上限由1人提高至2／3人。对每个目标施加[[tianyan.status.weaken]]，使其下一次行动造成的物理或法术伤害降低15%，效果在2回合内有效。持有火行法印时触发「烬垒」，为自身附加持续2回合的护盾。持有水行法印时，对每个目标独立判定是否陷入[[tianyan.status.seal]]，1回合内无法使用法术。施放成功后留下[[tianyan.status.mark.earth]]。\n每名实际目标消耗80点法力，计入经脉修正后向上取整。",
         "school": "tianyan",
-        "costMp": "ceil(100*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.fire+hasStatus.tianyan.status.mark.water))*(1-0.10*known.tianyan.passive.heng_root)*(1+known.tianyan.passive.mountain*(0.20-0.30*known.tianyan.passive.severance)))",
+        "costMp": "ceil(80*targets*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.fire+hasStatus.tianyan.status.mark.water))*(1-0.10*known.tianyan.passive.heng_root)*(1+known.tianyan.passive.mountain*(0.20-0.30*known.tianyan.passive.severance)))",
         "tags": [
           "spell"
         ],
@@ -146,7 +146,7 @@
         "targeting": {
           "side": "enemy",
           "mode": "fill",
-          "count": 1
+          "count": "1+(skillLevel>=70)+(skillLevel>=140)"
         },
         "effects": [
           {
@@ -269,7 +269,7 @@
       "skill": {
         "id": "tianyan.skill.water",
         "name": "沧海横流",
-        "description": "沧海横流，法力更省。\n对最多三名敌人造成法术伤害。持有金行法印时触发「凝露」，治疗气血比例最低的一名友方。持有火行法印时触发「蒸腾」，本次法术伤害提高30%。施放成功后留下[[tianyan.status.mark.water]]。\n每名实际目标消耗30点法力，计入经脉修正后向上取整。",
+        "description": "沧海横流，法力更省。\n对最多2名敌人造成法术伤害，心法35／105／140级时目标上限提高至3／4／5人。持有金行法印时触发「凝露」，治疗气血比例最低的一名友方。持有火行法印时触发「蒸腾」，本次法术伤害提高30%。施放成功后留下[[tianyan.status.mark.water]]。\n每名实际目标消耗30点法力，计入经脉修正后向上取整。",
         "school": "tianyan",
         "costMp": "ceil(30*targets*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.metal+hasStatus.tianyan.status.mark.fire))*(1-0.20*known.tianyan.passive.stream)*(1-0.10*known.tianyan.passive.calm))",
         "tags": [
@@ -280,7 +280,7 @@
         "targeting": {
           "side": "enemy",
           "mode": "fill",
-          "count": 3
+          "count": "2+(skillLevel>=35)+(skillLevel>=105)+(skillLevel>=140)"
         },
         "effects": [
           {
