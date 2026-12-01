@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 12,
+  "contentRevision": 13,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -860,6 +860,10 @@
       "unlockMethodLevel": 1
     },
     "tianyan.skill.truce": {
+      "sourceMethodId": "tianyan.method.canon",
+      "unlockMethodLevel": 1
+    },
+    "tianyan.passive.opening_mark": {
       "sourceMethodId": "tianyan.method.canon",
       "unlockMethodLevel": 1
     },

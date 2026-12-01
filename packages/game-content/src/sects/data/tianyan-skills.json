@@ -1,7 +1,12 @@
 {
   "$schema": "./tianyan-skills.schema.json",
   "formatVersion": 1,
-  "contentRevision": 9,
+  "contentRevision": 10,
+  "openingMarkPassive": {
+    "id": "tianyan.passive.opening_mark",
+    "name": "五行初衍",
+    "description": "每场战斗开始时，自身随机获得一枚五行法印，金、木、水、火、土各有20%概率。首回合即可依此触发相生或相克。"
+  },
   "baseSkillIds": [
     "tianyan.skill.wood",
     "tianyan.skill.fire",

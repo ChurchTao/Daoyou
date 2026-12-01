@@ -42,6 +42,11 @@ export const TianyanSkillsShape = z.strictObject({
   $schema: z.string().optional(),
   formatVersion: z.literal(1),
   contentRevision: z.number().int().positive(),
+  openingMarkPassive: z.strictObject({
+    id: tyId,
+    name: z.string().min(1),
+    description: z.string().min(1),
+  }),
   baseSkillIds: z.array(tyId).length(7),
   elemental: z.array(z.strictObject({ element: tyElement, skill })).length(5),
   skills: z.array(skill),
@@ -56,7 +61,8 @@ export function loadTianyanSkills(data: unknown) {
       ...pack.elemental.map((e) => e.skill.id),
       ...pack.skills.map((s) => s.id),
     ];
-    if (new Set(ids).size !== ids.length) issue(['skills'], '重复 ID');
+    const allIds = [...ids, pack.openingMarkPassive.id];
+    if (new Set(allIds).size !== allIds.length) issue(['skills'], '重复 ID');
     pack.elemental.forEach((e) => {
       if (
         TIANYAN_FOUNDATION.elements.find((m) => m.element === e.element)
@@ -64,7 +70,7 @@ export function loadTianyanSkills(data: unknown) {
       )
         issue(['elemental', e.element], '技能映射错误');
     });
-    for (const id of ids) {
+    for (const id of allIds) {
       try {
         sectSkillLearning(id);
       } catch {
@@ -126,6 +132,23 @@ export function compileTianyanSkills(
     if (!found) throw new Error('未知天衍技能：' + id);
     return found;
   };
-  return { skills, skill, baseSkills: pack.baseSkillIds.map(skill) };
+  const openingMark: SectSkillDefV6 = {
+    ...sectSkillLearning(pack.openingMarkPassive.id),
+    kind: 'passive',
+    definition: {
+      ...pack.openingMarkPassive,
+      school: 'tianyan',
+      tags: ['passive'],
+      targeting: { side: 'self' },
+      effects: [],
+      innate: {
+        entryStatus: {
+          randomStatusIds: TIANYAN_FOUNDATION.elements.map((e) => e.markId),
+          duration: 1,
+        },
+      },
+    },
+  };
+  return { skills, skill, baseSkills: [...pack.baseSkillIds.map(skill), openingMark] };
 }
 export const TIANYAN_SKILLS = compileTianyanSkills(loadTianyanSkills(raw));

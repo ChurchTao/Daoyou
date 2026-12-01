@@ -1,4 +1,4 @@
-import { createBattle } from '@daoyou/combat-core/session';
+import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import {
   type Command,
   type CreateBattleInput,
@@ -138,6 +138,55 @@ const damage = (b: B, target = 't') =>
     )
     .reduce((n, e) => n + (e.type === 'damage' ? e.amount : 0), 0);
 const elements = ['wood', 'fire', 'earth', 'metal', 'water'];
+describe('五行初衍', () => {
+  it.each(definition.paths)('$name 在主心法1级自动领悟，0级无开场法印', (path) => {
+    for (const level of [0, 1]) {
+      const progress = createEmptySectCombatProgressV6('tianyan', path.id, {
+        'tianyan.method.canon': level,
+      });
+      const result = compileSectDefinitionV6({ definition, progress, characterLevel: 1 });
+      if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+      const p = result.projection;
+      const passive = 'tianyan.passive.opening_mark';
+      expect(p.passiveSkillIds.includes(passive)).toBe(level === 1);
+      expect(p.activeSkillIds).not.toContain(passive);
+      const { input } = setup();
+      input.skills = p.skills;
+      input.units[0].passives = p.passiveSkillIds;
+      input.units[0].skills = p.activeSkillIds;
+      const b = createBattle(input);
+      expect(b.unit('s').statuses.filter(s => s.kind === T('mark'))).toHaveLength(level);
+      expect(b.unit('a').statuses).toEqual([]);
+      expect(b.unit('s').attrs.mp).toBe(10000);
+    }
+  });
+
+  it.each([
+    [7, 'wood', 'fire', '燎原'],
+    [12, 'fire', 'water', '蒸腾'],
+    [6, 'earth', 'metal', '淬锋'],
+    [1, 'metal', 'water', '凝露'],
+    [4, 'water', 'wood', '滋荣'],
+  ] as const)('种子 %i 的开场印为 %s，预览和首招结算一致，恢复战局保留换后的印', (seed, old, spell, reaction) => {
+    const { input } = setup();
+    input.seed = seed;
+    const b = createBattle(input);
+    const opening = b.unit('s').statuses.filter(s => s.kind === T('mark'));
+    expect(opening.map(s => s.id)).toEqual([T('mark.' + old)]);
+    const preview = withCombatV6SkillPreviews(b.state, input.skills!, input.statusDefs!, b.queryCommands('s'));
+    expect(preview.skillPreviews![S(spell)]).toMatchObject({
+      currentMark: input.statusDefs!.find(s => s.id === opening[0].id)!.name,
+      reactionName: reaction,
+    });
+    expect(createBattle(input).snapshot()).toEqual(b.snapshot());
+    round(b, { s: cmd(spell) });
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'mechanicTriggered', name: reaction }));
+    expect(b.unit('s').statuses.filter(s => s.kind === T('mark')).map(s => s.id)).toEqual([T('mark.' + spell)]);
+    const restored = restoreBattle(input, b.snapshot(), [...b.log()]);
+    expect(restored.snapshot()).toEqual(b.snapshot());
+    expect(restored.log()).toEqual(b.log());
+  });
+});
 describe('天衍自身法印与十种反应', () => {
   it.each([
     ['wood', 1598],
@@ -149,6 +198,7 @@ describe('天衍自身法印与十种反应', () => {
     '%s 使用正式 V6 人物法攻放大和技能系数，伤害为 %s',
     (element, expected) => {
       const { b } = setup();
+      seal(b, element);
       round(b, { s: cmd(element) });
       expect(damage(b)).toBe(expected);
     },
@@ -179,8 +229,9 @@ describe('天衍自身法印与十种反应', () => {
       ).toEqual(expected);
     },
   );
-  it('首次施法不反应，换目标继续；辅助、防御、普攻与施法失败保留法印', () => {
+  it('同印施法不反应，换目标继续；辅助、防御与施法失败保留法印', () => {
     const { b } = setup();
+    seal(b, 'wood');
     round(b, { s: cmd('wood') });
     expect(b.log().some((e) => e.type === 'mechanicTriggered')).toBe(false);
     round(b, { s: cmd('ward', ['s']) });
@@ -242,7 +293,7 @@ describe('天衍自身法印与十种反应', () => {
     expect(st(b, 's', 'mark.water')).toBeDefined();
     round(b, { s: cmd('earth') });
     expect(st(b, 't', 'seal')).toBeDefined();
-    expect(createBattle(input).unit('s').statuses).toEqual([]);
+    expect(createBattle(input).unit('s').statuses.map(s => s.id)).toEqual([T('mark.fire')]);
   });
   it('凝露范围伤害后只治疗最低血线友方一次；滋荣共两次恢复', () => {
     const { b } = setup();
@@ -333,15 +384,18 @@ describe('天衍经脉机制分化', () => {
     expect(damage(split, 't1')).toBe(damage(split));
   });
   it('借势需要法印且只推进一次；止戈不改印；二者有真实冷却', () => {
-    const { b } = setup('hetu', ['3.1']);
-    // V6 允许先收令，法印条件仍在行动结算时校验。
+    const { input, b } = setup('hetu', ['3.1']);
+    // 无初衍的旧构筑仍须在实际出手时校验借势的条件。
+    input.units[0].passives = input.units[0].passives!.filter(id => id !== 'tianyan.passive.opening_mark');
+    const withoutMark = createBattle(input);
     expect(
-      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))
+      withoutMark.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))
         ?.reasons,
     ).toContain('skill-condition');
-    round(b, { s: cmd('borrow') });
-    expect(b.unit('s').attrs.mp).toBe(10000);
-    expect(b.unit('s').barriers).toEqual([]);
+    round(withoutMark, { s: cmd('borrow') });
+    expect(withoutMark.unit('s').attrs.mp).toBe(10000);
+    expect(withoutMark.unit('s').barriers).toEqual([]);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('borrow'))?.ready).toBe(true);
     seal(b, 'wood');
     round(b, { s: cmd('borrow') });
     expect(st(b, 's', 'mark.fire')).toBeDefined();
@@ -420,6 +474,7 @@ describe('天衍经脉机制分化', () => {
     expect(damage(one)).toBeGreaterThan(damage(many));
     const { b: normal } = setup('hetu', ['6.1']);
     const { b: react } = setup('hetu', ['6.1']);
+    seal(normal, 'water');
     seal(react, 'fire');
     round(normal, { s: cmd('water') });
     round(react, { s: cmd('water') });
@@ -456,7 +511,7 @@ describe('天衍节点组合收益回归', () => {
       const { b: after } = setup(path, line, 1);
       for (const b of [before, after]) {
         b.unit('a').attrs.hp = 1000;
-        if (mark) seal(b, mark);
+        seal(b, mark ?? spell);
         round(b, { s: cmd(spell) });
       }
       const directDamage = (b: B) =>
@@ -501,6 +556,7 @@ describe('天衍节点组合收益回归', () => {
     const { b: plain } = setup(path);
     const { b: same } = setup(path);
     const { b: react } = setup(path);
+    seal(plain, 'wood');
     seal(same, 'water');
     seal(react, 'metal');
     for (const b of [plain, same, react]) {
@@ -525,6 +581,7 @@ describe('天衍节点组合收益回归', () => {
       });
       input.units[2].skills = ['enemy.spell'];
       const b = createBattle(input);
+      seal(b, 'earth');
       round(b, {
         s: cmd(spell),
         t: { type: 'skill', skillId: 'enemy.spell', targets: ['s'] },
@@ -599,6 +656,8 @@ describe('天衍节点组合收益回归', () => {
     for (const element of elements) {
       const { b: base } = setup('hetu', prefix);
       const { b: end } = setup('hetu', [...prefix, '7.2']);
+      seal(base, element);
+      seal(end, element);
       round(base, { s: cmd(element) });
       round(end, { s: cmd(element) });
       expect(damage(end)).toBe(damage(base));
@@ -766,6 +825,7 @@ describe('天衍第二轮条件收益', () => {
         : [0.15, 0.15, 0.15, 0, 0][enemies - 1];
       expect(damage(b)).toBe(Math.floor(1677 * (1.12 + bonus)));
       const plain = setup('hetu', nodes, enemies).b;
+      seal(plain, 'fire');
       round(plain, { s: cmd('fire') });
       expect(damage(plain)).toBe(1677);
 
@@ -988,11 +1048,6 @@ describe('天衍当前法印的指令预览', () => {
 
   it('按当前法印选择蒸腾，并随实际出手更新为水印', () => {
     const { b, input } = setup();
-    expect(preview(b, input, 'water')).toMatchObject({
-      currentMark: undefined,
-      nextMark: '水行法印',
-    });
-    seal(b, 'fire');
     const steam = preview(b, input, 'water');
     expect(steam).toMatchObject({
       currentMark: '火行法印',
@@ -1068,8 +1123,6 @@ describe('天衍当前法印的指令预览', () => {
     expect(stop.effects.join(' ')).not.toContain('无法使用法术');
 
     const { b, input } = setup('hetu', ['3.1']);
-    expect(preview(b, input, 'borrow').effects).toEqual([]);
-    seal(b, 'fire');
     expect(preview(b, input, 'borrow')).toMatchObject({
       currentMark: '火行法印',
       nextMark: '土行法印',
@@ -1099,6 +1152,7 @@ describe('天衍自动战斗估值', () => {
           )
           .map((r) => r.benefits.offense),
       );
+    seal(b, 'water');
     const initial = rank();
     seal(b, 'fire');
     expect(score(rank(), 'water')).toBeGreaterThan(score(initial, 'water'));

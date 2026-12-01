@@ -867,11 +867,9 @@ export type SkillDef = {
     immuneStatusCategories?: StatusCategory[];
     immuneStatusKinds?: string[];
     buffDuration?: { factor: number; maxExtra: number };
-    entryStatus?: {
-      statusId: string;
-      minDuration: number;
-      maxDuration: number;
-    };
+    entryStatus?:
+      | { statusId: string; minDuration: number; maxDuration: number }
+      | { randomStatusIds: string[]; duration: number };
     revealStealth?: boolean;
     mpCostWaiverChance?: number;
     /** 施疗加成，在受疗倍率之前乘到治疗基数上。 */

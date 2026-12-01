@@ -337,8 +337,15 @@ export function applyEntryStatuses(ctx: BattleContext, unit: Unit): void {
     const entry = skillOf(ctx.skills, unit, id)?.innate?.entryStatus
     const mark = `battle:entry:${id}`
     if (!entry || unit.marks.includes(mark)) continue
-    const duration = entry.minDuration + Math.floor(ctx.rng.next() * (entry.maxDuration - entry.minDuration + 1))
-    applyStatus(ctx, unit, entry.statusId, duration, unit.id)
+    if ('randomStatusIds' in entry) {
+      const pool = entry.randomStatusIds
+      if (!pool.length) continue
+      const statusId = pool[Math.floor(ctx.rng.next() * pool.length)]
+      applyStatus(ctx, unit, statusId, entry.duration, unit.id)
+    } else {
+      const duration = entry.minDuration + Math.floor(ctx.rng.next() * (entry.maxDuration - entry.minDuration + 1))
+      applyStatus(ctx, unit, entry.statusId, duration, unit.id)
+    }
     unit.marks.push(mark)
   }
 }

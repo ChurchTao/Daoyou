@@ -16,7 +16,7 @@ import {
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
 import type { HuntEvent } from '@daoyou/game-domain/hunts';
-import type { InvasionCard } from '@daoyou/game-domain/invasion';
+import { INVASION_ROUND_LIMIT, type InvasionCard } from '@daoyou/game-domain/invasion';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -490,7 +490,8 @@ describe('古魔连续波次定标', () => {
         results.every(({ samples }) =>
           samples.every(
             ({ rounds, failedRound }) =>
-              failedRound <= 12 && rounds.every((round) => round <= 12),
+              failedRound <= INVASION_ROUND_LIMIT &&
+              rounds.every((round) => round <= INVASION_ROUND_LIMIT),
           ),
         ),
       ).toBe(true);
