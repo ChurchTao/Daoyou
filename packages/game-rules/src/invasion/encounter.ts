@@ -18,8 +18,8 @@ import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { huntEnemyAttrs } from '../hunts/balance.js';
 
-export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.06;
-export const invasionAttackMultiplier = (wave: number) => 1.1 ** (wave - 1);
+export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.08;
+export const invasionAttackMultiplier = (wave: number) => 1.08 ** (wave - 1);
 
 const HUNT_REFERENCE_WAVE = 6;
 const HUNT_REFERENCE_PARTY_SIZE = 3;

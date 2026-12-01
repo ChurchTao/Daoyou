@@ -96,11 +96,11 @@ describe('古魔入侵', () => {
       hp: Math.round(source.attrs.hp * 1.2),
     });
     expect(invasionEnemies('筑基', 4, 0)[7].attrs.hp).toBe(
-      Math.round(source.attrs.hp * 1.18),
+      Math.round(source.attrs.hp * 1.24),
     );
-    expect(invasionHpMultiplier(6)).toBe(1.3);
-    expect(invasionHpMultiplier(30)).toBeCloseTo(2.74);
-    expect(invasionAttackMultiplier(30)).toBeCloseTo(1.1 ** 29);
+    expect(invasionHpMultiplier(6)).toBe(1.4);
+    expect(invasionHpMultiplier(30)).toBeCloseTo(3.32);
+    expect(invasionAttackMultiplier(30)).toBeCloseTo(1.08 ** 29);
   });
 
   it('金丹以上用固定讨伐精英面板定标第六波的单怪成长', () => {
@@ -116,8 +116,8 @@ describe('古魔入侵', () => {
       sealResist: elite.sealResist,
     });
     expect(sixth[7].attrs.hp).toBe(Math.round(elite.hp * 0.6));
-    expect(sixth[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(1.3, 3);
-    expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(2.92, 3);
+    expect(sixth[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(1.4, 3);
+    expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(3.56, 3);
   });
 
   it('古魔第 24 回合预警、第 25 回合起逐回合增伤、第 30 回合终局，其他战局继续收令', () => {
