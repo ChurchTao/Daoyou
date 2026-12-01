@@ -1,16 +1,16 @@
-import { BeastTradeCard } from '@app/components/feature/beasts/BeastTradeCard';
+import { BeastPortrait } from '@app/components/feature/beasts/BeastPortrait';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
-import {
-  InventoryGrid,
-  ItemSlot,
-} from '@app/components/feature/items/ItemSlot';
+import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { InkModal } from '@app/components/layout';
 import { InkButton } from '@app/components/ui';
-import { GameIcon } from '@app/components/ui/GameIcon';
-import { SpiritStones } from '@app/components/ui/SpiritStones';
-import type { AuctionAssetType } from '@daoyou/game-domain/auction';
 import type { AuctionListingView } from '@daoyou/contracts/auction';
+import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { useState, type ReactNode } from 'react';
+import {
+  AuctionShelfGrid,
+  AuctionShelfItem,
+  auctionShelfButtonClass,
+} from './AuctionShelfItem';
 
 type Actions = (listing: AuctionListingView, close: () => void) => ReactNode;
 
@@ -23,13 +23,31 @@ function BeastListing({
 }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+  const beast = listing.beast;
+  const species = BEAST_SPECIES.find((entry) => entry.id === beast.speciesId);
+  const icon = species?.icon ?? '🐾';
   return (
     <>
-      <BeastTradeCard
-        beast={listing.beast}
-        price={listing.price}
+      <button
+        type="button"
+        className={auctionShelfButtonClass}
         onClick={() => setOpen(true)}
-      />
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`查看灵兽${beast.name}，${species?.name ?? '灵兽'}，${beast.level}级，单价${listing.price}灵石`}
+      >
+        <AuctionShelfItem
+          item={{
+            name: beast.name,
+            icon,
+            color: 'text-ink',
+            quantity: 1,
+          }}
+          artwork={<BeastPortrait value={icon} isMutant={beast.isMutant} />}
+          price={listing.price}
+          badge={beast.isMutant ? '变异' : undefined}
+        />
+      </button>
       {open && (
         <InkModal
           isOpen
@@ -50,61 +68,45 @@ function BeastListing({
 /** Market and personal listings share rendering and differ only in allowed actions. */
 export function AuctionListings({
   listings,
-  assetType,
   ownerId,
   actions,
 }: {
   listings: AuctionListingView[];
-  assetType: AuctionAssetType;
   ownerId?: string;
   actions: Actions;
 }) {
-  if (assetType === 'beast') {
-    return (
-      <div className="grid gap-3 md:grid-cols-2">
-        {listings.map(
-          (listing) =>
-            listing.itemType === 'beast' && (
-              <BeastListing
-                key={listing.id}
-                listing={listing}
-                actions={actions}
-              />
-            ),
-        )}
-      </div>
-    );
-  }
   return (
-    <InventoryGrid className="grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-6 lg:grid-cols-8">
-      {listings.map(
-        (listing) =>
-          listing.itemType !== 'beast' && (
-            <div key={listing.id} className="min-w-0">
-              <ItemSlot
-                className="w-full"
-                item={{ ...listing.item, quantity: listing.remainingQuantity }}
-                quantityLabel="库存"
-                badge={
-                  listing.sellerId === ownerId
-                    ? '我的'
-                    : listing.visibility === 'private'
+    <AuctionShelfGrid>
+      {listings.map((listing) =>
+        listing.itemType === 'beast' ? (
+          <BeastListing key={listing.id} listing={listing} actions={actions} />
+        ) : (
+          <ItemSlot
+            key={listing.id}
+            className={auctionShelfButtonClass}
+            item={{ ...listing.item, quantity: listing.remainingQuantity }}
+            quantityLabel="库存"
+            customTrigger={{
+              label: `查看${listing.itemName}，库存${listing.remainingQuantity}件，单价${listing.price}灵石`,
+              render: (item) => (
+                <AuctionShelfItem
+                  item={item}
+                  price={listing.price}
+                  badge={
+                    listing.visibility === 'private'
                       ? '专属'
-                      : undefined
-                }
-              >
-                {(close) => actions(listing, close)}
-              </ItemSlot>
-              <p
-                className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap text-xs"
-                aria-label={`单价 ${listing.price.toLocaleString()} 灵石`}
-              >
-                <GameIcon value="💰" className="-translate-y-px" />
-                <SpiritStones amount={listing.price} mode="compact" />
-              </p>
-            </div>
-          ),
+                      : listing.sellerId === ownerId
+                        ? '我的'
+                        : undefined
+                  }
+                />
+              ),
+            }}
+          >
+            {(close) => actions(listing, close)}
+          </ItemSlot>
+        ),
       )}
-    </InventoryGrid>
+    </AuctionShelfGrid>
   );
 }

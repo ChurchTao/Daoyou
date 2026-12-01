@@ -7,12 +7,18 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { InkField } from './InkField';
 
 export interface InkDropdownSelectProps {
   label: string;
   value: string;
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
+  align?: 'start' | 'end';
+  disabled?: boolean;
+  showLabel?: boolean;
+  hint?: string;
+  error?: string;
 }
 
 export function InkDropdownSelect({
@@ -20,13 +26,18 @@ export function InkDropdownSelect({
   value,
   options,
   onChange,
+  align = 'start',
+  disabled = false,
+  showLabel = false,
+  hint,
+  error,
 }: InkDropdownSelectProps) {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const selected = options.findIndex((option) => option.value === value);
-  const open = active !== null;
+  const open = !disabled && active !== null;
 
   useEffect(() => {
     if (!open) return;
@@ -90,17 +101,20 @@ export function InkDropdownSelect({
     }
   }
 
-  return (
+  const control = (
     <div ref={root} className="relative inline-flex max-w-full min-w-0">
       <button
         type="button"
+        id={`${listId}-trigger`}
         role="combobox"
         aria-label={label}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={hint || error ? `${listId}-message` : undefined}
         aria-haspopup="listbox"
         aria-controls={open ? listId : undefined}
         aria-expanded={open}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        disabled={options.length === 0}
+        disabled={disabled || options.length === 0}
         className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         onClick={(event) => {
           event.currentTarget.focus();
@@ -133,7 +147,10 @@ export function InkDropdownSelect({
           id={listId}
           role="listbox"
           aria-label={label}
-          className="bg-bgpaper border-ink-border text-ink absolute inset-s-0 top-[calc(100%-0.25rem)] z-10 max-h-[min(15rem,calc(var(--overlay-viewport-height,100dvh)*0.44))] w-max max-w-[min(16rem,calc(100vw-3rem))] min-w-36 overflow-y-auto overscroll-contain rounded-sm border p-0.5 text-sm shadow-lg"
+          className={cn(
+            'bg-bgpaper border-ink-border text-ink absolute top-[calc(100%-0.25rem)] z-10 max-h-[min(15rem,calc(var(--overlay-viewport-height,100dvh)*0.44))] w-max max-w-[min(16rem,calc(100vw-3rem))] min-w-36 overflow-y-auto overscroll-contain rounded-sm border p-0.5 text-sm shadow-lg',
+            align === 'end' ? 'end-0' : 'start-0',
+          )}
         >
           {options.map((option, index) => (
             <li
@@ -157,5 +174,19 @@ export function InkDropdownSelect({
         </ul>
       )}
     </div>
+  );
+  return showLabel || hint || error ? (
+    <InkField
+      id={`${listId}-trigger`}
+      label={showLabel ? label : undefined}
+      messageId={`${listId}-message`}
+      hint={hint}
+      error={error}
+      className="items-start"
+    >
+      {control}
+    </InkField>
+  ) : (
+    control
   );
 }

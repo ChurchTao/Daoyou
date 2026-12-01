@@ -1,7 +1,7 @@
 import {
   InkButton,
+  InkDropdownSelect,
   InkQuantityInput,
-  InkSelect,
 } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -15,7 +15,6 @@ export function AuctionBuyOrderActions({
   now,
   pendingId,
   onSupply,
-  onCancel,
   close,
 }: {
   order: AuctionBuyOrderView;
@@ -28,7 +27,6 @@ export function AuctionBuyOrderActions({
     revision: number,
     quantity: number,
   ) => Promise<boolean>;
-  onCancel: (order: AuctionBuyOrderView) => Promise<boolean>;
   close: () => void;
 }) {
   const isOwner = order.buyerId === ownerId;
@@ -39,79 +37,35 @@ export function AuctionBuyOrderActions({
   const stacks = [...(bagQuery.data?.items ?? [])]
     .filter((item) => supplyableIds.has(item.id))
     .sort((a, b) => b.quantity - a.quantity);
-  const stack =
-    stacks.find((item) => item.id === selectedItemId) ?? stacks[0];
-  const maxQuantity = Math.min(
-    order.remainingQuantity,
-    stack?.quantity ?? 0,
-  );
+  const stack = stacks.find((item) => item.id === selectedItemId) ?? stacks[0];
+  const maxQuantity = Math.min(order.remainingQuantity, stack?.quantity ?? 0);
   const count = Number(quantity);
   const validQuantity =
     Number.isInteger(count) && count >= 1 && count <= maxQuantity;
   const quote = validQuantity
     ? calculateAuctionSettlement(order.price, count)
     : null;
-  const minutes = Math.max(
-    0,
-    Math.ceil((new Date(order.expiresAt).getTime() - now) / 60000),
-  );
-  const expired = minutes === 0;
-  const refund = order.remainingQuantity * order.price;
+  const expired = new Date(order.expiresAt).getTime() <= now;
   return (
     <div className="space-y-3 text-sm">
-      <div className="text-ink-secondary flex flex-wrap gap-x-3">
-        <span>
-          求购者：{order.buyerName}
-          {isOwner ? '（我）' : ''}
-        </span>
-        <span className={expired ? 'text-crimson' : undefined}>
-          {expired
-            ? '已过期'
-            : `剩余 ${Math.floor(minutes / 60)}时${minutes % 60}分`}
-        </span>
-      </div>
-      <p>
-        收购单价 <SpiritStones amount={order.price} />／件 · 剩余{' '}
-        <span className="font-mono">{order.remainingQuantity}</span> 件
-      </p>
       {isOwner ? (
-        <>
-          <p className="text-amber-800 dark:text-wood">
-            撤单后剩余冻结{' '}
-            <SpiritStones amount={refund} className="font-semibold" />。
-          </p>
-          <p className="text-ink-secondary">
-            冻结灵石通过邮件退回，已成交部分不受影响。
-          </p>
-          <InkButton
-            variant="secondary"
-            disabled={!!pendingId || expired}
-            pending={pendingId === order.id}
-            pendingLabel="处理中……"
-            onClick={async () => {
-              if (await onCancel(order)) close();
-            }}
-          >
-            取消收购
-          </InkButton>
-        </>
+        <p className="text-ink-secondary">可在「我的收购」管理这笔收购单。</p>
       ) : (
         <>
           {stack ? (
             <div className="space-y-3">
               {stacks.length > 1 ? (
-                <InkSelect
+                <InkDropdownSelect
+                  showLabel
                   label="供货堆叠"
                   value={stack.id}
-                  onChange={(value) => setSelectedItemId(value)}
+                  onChange={setSelectedItemId}
                   disabled={!!pendingId}
-                >
-                  {stacks.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} · {item.quantity}件
-                    </option>
-                  ))}
-                </InkSelect>
+                  options={stacks.map((item) => ({
+                    value: item.id,
+                    label: item.name + ' · ' + item.quantity + '件',
+                  }))}
+                />
               ) : null}
               <div>
                 <InkQuantityInput
@@ -139,10 +93,13 @@ export function AuctionBuyOrderActions({
             </p>
           )}
           {quote ? (
-            <p className="text-amber-800 dark:text-wood">
+            <p className="dark:text-wood text-amber-800">
               成交额 <SpiritStones amount={quote.grossAmount} /> · 税费{' '}
               <SpiritStones amount={quote.feeAmount} /> · 实得{' '}
-              <SpiritStones amount={quote.sellerAmount} className="font-semibold" />
+              <SpiritStones
+                amount={quote.sellerAmount}
+                className="font-semibold"
+              />
             </p>
           ) : null}
           <p className="text-ink-secondary">
