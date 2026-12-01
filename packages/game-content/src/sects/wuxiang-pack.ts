@@ -40,6 +40,7 @@ export const WuxiangCombatPackShape = z.strictObject({
         tags: z.array(z.enum(SkillTag)).min(1),
         formula: z.enum(FormulaFamily).optional(),
         targeting: wxTargeting,
+        preparation: z.strictObject({ effects: z.array(wxEffect), targetCount: wxExpr }).optional(),
         effects: z.array(wxEffect),
         successEffects: z.array(wxEffect).optional(),
         hooks: z.array(wxHook).optional(),

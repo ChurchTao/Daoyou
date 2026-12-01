@@ -108,7 +108,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     expect(breath(battle).current).toBe(3);
     expect(effectiveAttrs(battle.unit('s')).magicAtk).toBe(1030);
     expect(battle.unit('s').barriers.reduce((sum, b) => sum + b.current, 0)).toBe(1080);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 143);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 100);
   });
 
   it.each([false, true])('群法复响沿用原目标而不补选，一次付费与追击扣息，原主目标倒地=%s', downed => {
@@ -127,7 +127,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     expect(targets[0]).toBe('t5');
     expect(attacks).toEqual([...Array(5).fill(1030), ...Array(downed ? 4 : 5).fill(1020)]);
     expect(breath(battle).current).toBe(2);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 387);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 30 * 5);
     expect(battle.unit('s').barriers.reduce((sum, b) => sum + b.current, 0)).toBe(360);
   });
 
@@ -135,11 +135,11 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     noProc();
     const battle = createBattle(setup('resonance', ['1.2']).input);
     breath(battle).current = 6;
-    battle.unit('s').attrs.mp = 142;
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Pierce)?.costs.mp).toBe(143);
+    battle.unit('s').attrs.mp = 99;
+    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Pierce)?.costs.mp).toBe(100);
     round(battle, { s: cast(skillId.Pierce) });
     expect(breath(battle).current).toBe(6);
-    expect(battle.unit('s').attrs.mp).toBe(142);
+    expect(battle.unit('s').attrs.mp).toBe(99);
     expect(battle.unit('s').barriers).toEqual([]);
     expect(battle.unit('s').skillUses?.[skillId.Pierce] ?? 0).toBe(0);
   });
@@ -158,7 +158,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     round(battle, { s: cast(skillId.Fissure) });
     expect(battle.unit('s').combatFacts?.wanqiao_spent).toBe(spent);
     expect(breath(battle).current).toBe(3 - spent);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 157);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 100);
   });
 
   it('叩隙只按实际气血伤害造成一成伤势，普通护盾吸收时不额外造伤', () => {
@@ -241,7 +241,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     expect(afterActions).toEqual([3, 4]);
     expect(breath(battle).current).toBe(5);
     expect(affected.every(u => echo(battle, u.id)!.appliedRound === 1 && echo(battle, u.id)!.remainingRounds === 2)).toBe(true);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 858);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 40 * 5 * 2);
   });
 
   it('伏声只提高复响挂咒率，五目标共耗一息而非每目标付费', () => {
@@ -253,7 +253,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     expect(rolls.filter(e => e.type === 'chanceResolved' && Math.abs(e.chance - 0.25) < 1e-9)).toHaveLength(5);
     expect(battle.state.units.filter(u => u.side === 1 && echo(battle, u.id))).toHaveLength(5);
     expect(breath(battle).current).toBe(2);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 429);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 40 * 5);
   });
 
   it('两位音修的留音、引响和驱散各自独立，强化只影响本人咒印', () => {
@@ -319,15 +319,15 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     battle.unit('s').skillLevels[skillId.Harmony] = 180;
     round(battle, { t0: cast(dispel.id, ['s']) });
     expect(battle.unit('s').attrs.hp).toBe(5520);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 118);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
     expect(battle.unit('s').statuses.some(s => s.id === statusId.Harmony)).toBe(false);
   });
 
-  it('和鸣按实际友方目标数付费并提高各目标法攻', () => {
+  it('和鸣固定支付60点法力并提高各目标法攻', () => {
     noProc();
     const battle = createBattle(setup().input);
     round(battle, { s: cast(skillId.Harmony, ['s']) });
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 208);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
     expect([battle.unit('s'), battle.unit('a')].every(u => u.statuses.some(s => s.id === statusId.Harmony))).toBe(true);
     expect(effectiveAttrs(battle.unit('s')).magicAtk).toBe(1120);
     expect(effectiveAttrs(battle.unit('a')).magicAtk).toBe(1090);
@@ -380,7 +380,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     round(battle, { s: cast(skillId.Rest, ['s']) });
     expect(battle.unit('s').attrs.hp).toBe(9500);
     expect(battle.unit('s').wound).toBe(500);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 516);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 150 * 2);
   });
 
   it('叠韵先支付窍息与法力，仅在五回合窗口将潜籁挂咒概率翻倍', () => {
@@ -388,7 +388,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     const battle = createBattle(setup('subtlety', ['6.3']).input);
     round(battle, { s: cast(skillId.Distill, ['s']) });
     expect(breath(battle).current).toBe(2);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 316);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
     expect(battle.unit('s').statuses.some(s => s.id === statusId.Distill)).toBe(true);
     const activeCursor = battle.log().length;
     round(battle, { s: cast(skillId.Undertone) });
@@ -432,7 +432,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     round(battle, { s: cast(skillId.Resonate, ['t5']) });
     expect(battle.unit('s').combatFacts?.wanqiao_spent).toBe(5);
     expect(breath(battle).current).toBe(1); // 第四轮末的基础回息独立结算。
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 654);
+    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 50 * 5);
     expect(directHits(battle, cursor)).toHaveLength(5);
     expect(battle.unit('s').cooldowns?.[skillId.Resonate]).toBe(10);
     expect(ready()).toBe(false);
@@ -560,7 +560,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
       expect(own.every(s => s.stacks <= 3)).toBe(true);
       expect(echo(battle, 't2', 'a')!.stacks).toBe(3);
       expect(breath(battle).current).toBe(0);
-      expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 270);
+      expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
       expect(battle.unit('s').cooldowns?.[skillId.Coda]).toBe(9);
     }
     expect([...budgets].sort()).toEqual([4, 5]);

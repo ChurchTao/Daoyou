@@ -249,7 +249,7 @@ describe('九劫基础循环与指令',()=>{
     round(b,{s:cmd('protection',['a'])});
     round(b,{t:{type:'attack',target:'a'}});
     expect(b.log().some(e=>e.type==='protectTrigger'&&e.protectorId==='s'&&e.originalTargetId==='a')).toBe(true);
-    expect(st(b,'a','protection')).toBeDefined();expect(b.unit('s').attrs.mp).toBe(99828);
+    expect(st(b,'a','protection')).toBeDefined();expect(b.unit('s').attrs.mp).toBe(99930);
   });
   it('乱神下施法失败转普攻时仍随机选目标，允许误击队友',()=>{
     noProc(); const {b}=setup();
@@ -386,8 +386,8 @@ describe('踏雷雷印与经脉',()=>{
     noProc();const {b}=setup('thunder',['2.3','3.3','5.3']);const before=effectiveAttrs(b.unit('s'));round(b,{s:cmd('divine_guardian',['s'])});const after=effectiveAttrs(b.unit('s'));
     expect(before.magicAtk).toBe(1030);expect(before.magicDef).toBe(276);expect(before.speed).toBe(1005);expect(after.magicAtk-before.magicAtk).toBe(216);expect(after.magicDef-before.magicDef).toBe(90);
   });
-  it('洞真需主动消耗行动与成长法力费用，六项属性刷新不叠加',()=>{
-    noProc();const {b}=setup('thunder',['6.1']);round(b,{s:cmd('insight',['s'])});expect(st(b,'s','insight')?.attrMods.physicalAtk).toBe(360);round(b,{s:cmd('insight',['s'])});expect(b.unit('s').statuses.filter(s=>s.id===T('insight'))).toHaveLength(1);expect(b.unit('s').attrs.mp).toBe(99666);
+  it('洞真需主动消耗行动与60法力，六项属性刷新不叠加',()=>{
+    noProc();const {b}=setup('thunder',['6.1']);round(b,{s:cmd('insight',['s'])});expect(st(b,'s','insight')?.attrMods.physicalAtk).toBe(360);round(b,{s:cmd('insight',['s'])});expect(b.unit('s').statuses.filter(s=>s.id===T('insight'))).toHaveLength(1);expect(b.unit('s').attrs.mp).toBe(99880);
   });
   it('存档恢复保留灌注、实际重数记录和冷却',()=>{
     noProc();const {b,input}=setup('law');res(b).current=3;round(b,{s:cmd('strike_2')});

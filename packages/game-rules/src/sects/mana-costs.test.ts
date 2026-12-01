@@ -16,7 +16,7 @@ const get = (id: string) => skills.find(skill => skill.id === id)!;
 const source = createUnit({ id: 's', name: '修士', kind: 'player', side: 0, level: 180, attrs: { hp: 100, maxHp: 1000, mp: 10000 }, skills: ['xiaoyue.skill.transform'], skillLevels: { 'xiaoyue.skill.transform': 180 } }, 0);
 
 describe('八宗门法力定价', () => {
-  it('原有无耗蓝技能保留气血或战意代价，其余主动技能费用随心法成长', () => {
+  it('原有无耗蓝技能保留气血或战意代价，仅暂缓技能保留等级费用', () => {
     const active = skills.filter(skill => !skill.tags.includes('passive'));
     expect(new Set(active.map(skill => skill.school)).size).toBe(8);
     expect(active).toHaveLength(117);
@@ -28,17 +28,21 @@ describe('八宗门法力定价', () => {
       const costs = [1, 90, 180].map(skillLevel => evalExpr(skill.costMp, { source, skillLevel, targets: 1, state: { round: 1, units: [source] } }));
       expect(costs[0], skill.id).toBeGreaterThan(0);
       expect(costs.every(Number.isInteger), skill.id).toBe(true);
-      expect(costs[1], skill.id).toBeGreaterThan(costs[0]);
-      expect(costs[2], skill.id).toBeGreaterThan(costs[1]);
+      const deferred = ['bailu.skill.shesheng', 'jiujie.skill.charge', 'jiujie.skill.absorb', 'jiujie.skill.tribulation', 'wuxiang.skill.burn', 'wuxiang.skill.unbind', 'wuxiang.skill.turn', 'wanqiao.skill.hollow'];
+      if (deferred.includes(skill.id)) {
+        expect(costs[2], skill.id).toBeGreaterThan(costs[0]);
+      } else {
+        expect(new Set(costs).size, skill.id).toBe(1);
+      }
     }
   });
 
   it.each([
-    ['youdu.skill.wither', 260], ['wuxiang.skill.nectar', 258],
-    ['wuxiang.skill.restore', 324], ['wanqiao.skill.rest', 258],
-    ['bailu.skill.fuyuan', 152], ['jiujie.skill.thunder_slash', 129],
-    ['lingxiao.skill.sword_aura', 125], ['tianyan.skill.fire', 157],
-    ['xiaoyue.skill.chain_strike', 408],
+    ['youdu.skill.wither', 60], ['wuxiang.skill.nectar', 150],
+    ['wuxiang.skill.restore', 150], ['wanqiao.skill.rest', 150],
+    ['bailu.skill.fuyuan', 150], ['jiujie.skill.thunder_slash', 40],
+    ['lingxiao.skill.sword_aura', 60], ['tianyan.skill.fire', 40],
+    ['xiaoyue.skill.chain_strike', 80],
   ])('%s 的180级单目标基础费用为 %i', (id, cost) => {
     expect(evalExpr(get(id as string).costMp, { source, skillLevel: 180, targets: 1, state: { round: 1, units: [source] } })).toBe(cost);
   });
@@ -53,11 +57,11 @@ describe('八宗门法力定价', () => {
         { id: 'enemy', name: '对手', kind: 'player', side: 1, attrs: { hp: 100000 } },
       ] });
   }
-  it('销魂蚀骨按在场友方人物计费，排除灵兽与倒地人物，预检和实际扣款一致', () => {
+  it('销魂蚀骨固定收费，队友倒地不改变施放费，预检和实际扣款一致', () => {
     for (const downed of [false, true]) {
       const b = battle(get('youdu.skill.wither'));
       b.unit('a').flags.downed = downed;
-      const cost = downed ? 260 : 364;
+      const cost = 60;
       expect(b.queryCommands('s').skills[0].costs.mp).toBe(cost);
       b.submit('s', { type: 'skill', skillId: 'youdu.skill.wither', targets: ['enemy'] });
       for (const id of ['a', 'pet', 'enemy']) b.submit(id, { type: 'defend' });
@@ -67,18 +71,18 @@ describe('八宗门法力定价', () => {
     }
   });
   it('本愿印额外治疗计入预检与扣费，法力差一点时不会免费获得额外治疗', () => {
-    for (const mp of [412, 413]) {
+    for (const mp of [299, 300]) {
       const b = battle(get('wuxiang.skill.nectar'));
       b.applyStatus('a', 'wuxiang.status.vow', 5, 's');
       b.unit('s').attrs.mp = mp;
       const option = b.queryCommands('s').skills[0];
-      expect(option.costs.mp).toBe(413);
-      expect(option.reasons.includes('insufficient-mp')).toBe(mp < 413);
+      expect(option.costs.mp).toBe(300);
+      expect(option.reasons.includes('insufficient-mp')).toBe(mp < 300);
       b.submit('s', { type: 'skill', skillId: 'wuxiang.skill.nectar', targets: ['s'] });
       for (const id of ['a', 'pet', 'enemy']) b.submit(id, { type: 'defend' });
       b.lockAndResolve();
-      expect(b.unit('s').attrs.mp).toBe(mp === 413 ? 0 : 412);
-      expect(b.unit('a').attrs.hp).toBe(mp === 413 ? 520 : 100);
+      expect(b.unit('s').attrs.mp).toBe(mp === 300 ? 0 : 299);
+      expect(b.unit('a').attrs.hp).toBe(mp === 300 ? 520 : 100);
     }
   });
 });

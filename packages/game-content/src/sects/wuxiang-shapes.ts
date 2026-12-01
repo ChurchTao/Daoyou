@@ -24,6 +24,8 @@ export const wxTargeting = z.strictObject({
   side: z.enum(TargetSide),
   mode: z.enum(TargetMode).optional(),
   count: wxExpr.optional(),
+  maxSelected: z.number().int().positive().optional(),
+  reserveExtraCost: z.boolean().optional(),
   extraCount: wxExpr.optional(),
   extraChance: wxExpr.optional(),
   includeOwnedStatusKind: ref.optional(),

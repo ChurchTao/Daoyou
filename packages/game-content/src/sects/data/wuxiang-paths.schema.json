@@ -208,6 +208,14 @@
         "count": {
           "$ref": "#/$defs/__schema2"
         },
+        "maxSelected": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reserveExtraCost": {
+          "type": "boolean"
+        },
         "extraCount": {
           "$ref": "#/$defs/__schema2"
         },

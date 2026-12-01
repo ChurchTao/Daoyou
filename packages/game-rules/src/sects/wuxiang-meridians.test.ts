@@ -567,7 +567,7 @@ describe('无相经脉条件与代价', () => {
       const mp = b.unit('s').attrs.mp;
       round(b, { s: skill('pierce') });
       expect(damage(b)).toHaveLength(count);
-      expect(b.unit('s').attrs.mp).toBe(mp - Math.ceil((30 + level * .55) * (1 + .5 * (count - 1))));
+      expect(b.unit('s').attrs.mp).toBe(mp - 45 * count);
     },
   );
   it.each([0, 1, 2])('三念俱焚消耗 %i 念，每念增伤15%，使用独立于破妄目标数的单体公式', (count) => {
@@ -711,7 +711,10 @@ describe('无相经脉条件与代价', () => {
       vi.spyOn(SeededRng.prototype, 'chance').mockImplementation((p) =>
         p === 0.5 ? single : p >= 1,
       );
+      const mp = b.unit('s').attrs.mp;
+      expect(b.queryCommands('s').skills.find(option => option.skillId === S('overload'))?.costs.mp).toBe(240);
       round(b, { s: skill('overload') });
+      expect(b.unit('s').attrs.mp).toBe(mp - (single ? 80 : 240));
       expect(damage(b)).toHaveLength(single ? 1 : 6);
       expect(form(b)).toBeUndefined();
       expect(b.unit('s').combatFacts?.wuxiang_done3 ?? 0).toBe(0);

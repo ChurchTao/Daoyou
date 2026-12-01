@@ -1,7 +1,7 @@
 {
   "$schema": "./jiujie-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "passives": [
     {
       "id": "jiujie.passive.physical",
@@ -1307,7 +1307,7 @@
           "name": "天目洞真",
           "layer": 6,
           "slot": 1,
-          "description": "获得天目洞真。使自己获得3回合[[jiujie.status.insight]]，提高物理攻击、物理防御、法术攻击、法术防御、封印命中和封印抵抗。再次施放会刷新持续时间。法力消耗随所属心法等级成长，以神通当前费用为准。",
+          "description": "获得天目洞真。使自己获得3回合[[jiujie.status.insight]]，提高物理攻击、物理防御、法术攻击、法术防御、封印命中和封印抵抗。再次施放会刷新持续时间。",
           "grantSkills": [
             "jiujie.skill.insight"
           ]
