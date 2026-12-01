@@ -4,7 +4,7 @@ import type { ItemGrant } from '../items/inventory.js';
 
 export const INVASION_NODE_ID = 'SAT_TN_INVASION';
 export const INVASION_PATH = '/game/ancient-demon-invasion';
-export const INVASION_ROUND_LIMIT = 12;
+export const INVASION_ROUND_LIMIT = 30;
 export const INVASION_WAVE_NAMES = ['先锋', '头目', '大王'] as const;
 export const INVASION_CARDS = [
   'assault',

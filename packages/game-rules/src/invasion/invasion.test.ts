@@ -1,3 +1,4 @@
+import { evalExpr } from '@daoyou/combat-core/expr';
 import {
   INVASION_WAVE_SKILLS,
   INVASION_WAVE_STATUSES,
@@ -113,7 +114,7 @@ describe('古魔入侵', () => {
     expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(2.92, 3);
   });
 
-  it('古魔第七回合预警、第十二回合终局，其他战局继续收令', () => {
+  it('古魔第 24 回合预警、第 25 回合起逐回合增伤、第 30 回合终局，其他战局继续收令', () => {
     const mob = invasionEnemies('金丹', 1, 0)[0];
     const units = [
       { ...mob, id: 'ally', side: 0 as const, skills: [], passives: [] },
@@ -130,23 +131,35 @@ describe('古魔入侵', () => {
       ...input,
       invasion: { teamId: 'team', wave: 1, endsAt: 0 },
     });
-    for (let round = 1; round <= 12; round++) {
-      for (const battle of [current, ordinary]) {
-        for (const unit of units) battle.submit(unit.id!, { type: 'defend' });
-        battle.lockAndResolve();
-      }
-    }
-    expect(
-      current
+    const pressure = INVASION_WAVE_SKILLS.find(
+      ({ id }) => id === 'invasion.v2.pressure',
+    );
+    const damageFactor = pressure?.modifiers?.[0].damageResultFactor;
+    for (let round = 1; round <= 30; round++) {
+      const state = current.state;
+      expect(state.round).toBe(round);
+      const warned = current
         .log()
         .some(
           (event) =>
             event.type === 'statusApplied' &&
             event.statusId === 'invasion.v2.pressure-warning',
-        ),
-    ).toBe(true);
+        );
+      expect(warned).toBe(round >= 24);
+      const factor = evalExpr(damageFactor, {
+        state,
+        source: state.units[1],
+        skillLevel: 1,
+        targets: 1,
+      });
+      expect(factor).toBeCloseTo(round < 25 ? 1 : 1.15 + (round - 25) * 0.15);
+      for (const battle of [current, ordinary]) {
+        for (const unit of units) battle.submit(unit.id!, { type: 'defend' });
+        battle.lockAndResolve();
+      }
+    }
     expect(current.state.result?.reason).toBe('round-limit');
-    expect(ordinary.state.round).toBe(13);
+    expect(ordinary.state.round).toBe(31);
     expect(ordinary.finished).toBe(false);
   });
 

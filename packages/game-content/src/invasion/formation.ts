@@ -269,7 +269,7 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
     tags: ['passive'],
     targeting: { side: 'self' },
     effects: [],
-    modifiers: [{ damageResultFactor: '1 + max(0, round - 7) * 0.15' }],
+    modifiers: [{ damageResultFactor: '1 + max(0, round - 24) * 0.15' }],
   },
   {
     id: 'invasion.v2.pressure-warning',
@@ -281,7 +281,7 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
       {
         on: 'onRoundStart',
         aim: 'self',
-        when: { expression: 'round == 7' },
+        when: { expression: 'round == 24' },
         effects: [
           {
             type: 'applyStatus',
@@ -344,7 +344,7 @@ export const INVASION_WAVE_STATUSES: StatusDef[] = [
   {
     id: 'invasion.v2.pressure-warning',
     kind: 'invasion.v2.pressure-warning',
-    name: '魔势将至·第八回合起逐回合增伤',
+    name: '魔势将至·第 25 回合起每回合增伤 15%',
     category: 'buff',
     dispellable: false,
   },
