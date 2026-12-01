@@ -7,7 +7,7 @@ import type {
   ExorcismSupplyChoice,
 } from '@daoyou/game-domain/dungeon/exorcism';
 import { useState } from 'react';
-import { ExorcismPillBar } from './ExorcismPillBar';
+import { ExorcismFoodBar } from './ExorcismFoodBar';
 import { ExorcismMeter } from './ExorcismRunStrip';
 import { ExorcismStage } from './ExorcismStage';
 import {
@@ -76,7 +76,7 @@ export function ExorcismSupply({
               preview={hovered ? restedMp : undefined}
             />
           </div>
-          <ExorcismPillBar
+          <ExorcismFoodBar
             processing={processing}
             onUsed={onRefresh}
           />

@@ -1,4 +1,5 @@
 import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { isBeastRecoveryEffect } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import {
   toPillDisplayModel,
@@ -60,10 +61,7 @@ export const consumableAdapter: ItemAdapter = (item) => {
       const spec = options.beastFeeding
         ? {
             ...facts.spec,
-            operations: facts.spec.operations.filter(
-              ({ type }) =>
-                type === 'restore_resource' || type === 'increase_lifespan',
-            ),
+            operations: facts.spec.operations.filter(isBeastRecoveryEffect),
           }
         : facts.spec;
       const model =

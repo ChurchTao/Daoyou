@@ -7,7 +7,7 @@ import {
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
 import { useCallback, useState } from 'react';
-import { ExorcismPillBar } from './ExorcismPillBar';
+import { ExorcismFoodBar } from './ExorcismFoodBar';
 import { ExorcismMeter } from './ExorcismRunStrip';
 import { ExorcismStage } from './ExorcismStage';
 import {
@@ -164,7 +164,7 @@ export function ExorcismEncounter({
               tone="mp"
             />
           </div>}
-          <ExorcismPillBar
+          <ExorcismFoodBar
             processing={processing}
             onUsed={onRefresh}
           />

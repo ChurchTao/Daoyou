@@ -28,6 +28,8 @@ export const InvasionCommandSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('recover'),
     itemId: z.uuid(),
+    revision: z.number().int().nonnegative().optional(),
+    quantity: z.number().int().min(1).max(99).optional(),
     requestId: z.uuid(),
   }),
 ]);
@@ -68,6 +70,7 @@ export type InvasionStatus = {
         previousWave?: InvasionPreviousWave;
         resources: Record<string, InvasionResources>;
         self: { cards: InvasionCards; selected?: InvasionCard };
+        /** 波间可服用的人物丹药和灵果，沿用已有接口字段名。 */
         recovery: { id: string; name: string; quantity: number }[];
       })
     | null;

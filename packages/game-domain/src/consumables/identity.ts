@@ -37,6 +37,23 @@ export function isSpiritFruitSpec(
   return !!spec && spec.kind === 'spirit_fruit';
 }
 
+/** 丹药和灵果可供人物服用，含灵兽修为的物品须走喂养。 */
+export function isCharacterEdible({ spec }: Pick<Consumable, 'spec'>): boolean {
+  return (
+    (spec.kind === 'pill' || spec.kind === 'spirit_fruit') &&
+    !spec.operations.some((operation) => operation.type === 'gain_beast_cultivation')
+  );
+}
+
+export function isBeastRecoveryEffect(
+  operation: ConditionOperation,
+): operation is RestoreResourceOperation | IncreaseLifespanOperation {
+  return (
+    (operation.type === 'restore_resource' || operation.type === 'increase_lifespan') &&
+    operation.value > 0
+  );
+}
+
 export function isPillConsumable(
   consumable: Consumable | null | undefined,
 ): consumable is Consumable & { spec: PillSpec } {

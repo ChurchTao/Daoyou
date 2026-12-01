@@ -6,7 +6,7 @@ import type {
 } from '@daoyou/contracts/invasion';
 import type { GenderType } from '@daoyou/game-domain/character';
 import type { InvasionMember } from '@daoyou/game-domain/invasion';
-import { isDungeonRecoveryPill } from '@daoyou/game-rules/dungeon';
+import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 import {
   invasionDifficulty,
   invasionFirstClear,
@@ -27,11 +27,8 @@ import {
   createArenaV6,
 } from '@server/combat/application/CombatV6ArenaService.js';
 import { CombatV6ArenaStore } from '@server/combat/application/CombatV6ArenaStore.js';
-import {
-  getBagConsumable,
-  readBagConsumables,
-} from '@server/inventory/application/BagConsumables.js';
-import { ConsumableUseEngine } from '@server/inventory/application/ConsumableUseEngine.js';
+import { readBagConsumables } from '@server/inventory/application/BagConsumables.js';
+import { consumeBagItemInTransaction } from '@server/cultivator/application/CultivatorConditionApplicationService.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
 import {
@@ -324,12 +321,10 @@ export class InvasionService {
           : {};
         const regrouping =
           run.phase === 'rest' && !(await invasionRosterMatches(run));
-        const recovery =
-          run.phase === 'rest' &&
-          !regrouping &&
-          (resources[actor.cultivatorId]?.hp ?? 0) > 0
+        const edibleItems =
+          run.phase === 'rest' && !regrouping
             ? (await readBagConsumables(actor.cultivatorId))
-                .filter(isDungeonRecoveryPill)
+                .filter(isCharacterEdible)
                 .map(({ id, name, quantity }) => ({ id, name, quantity }))
             : [];
         view.team = {
@@ -353,7 +348,7 @@ export class InvasionService {
             cards: entry.cards,
             selected: run.selectedCards[actor.cultivatorId],
           },
-          recovery,
+          recovery: edibleItems,
         };
         return view;
       }
@@ -425,7 +420,7 @@ export class InvasionService {
       );
       if (launch) await this.launch(launch, true);
     } else if (input.type === 'recover') {
-      await this.recover(actor, clock.week, entry.activeRunId, input);
+      await this.consumeRestFood(actor, clock.week, entry.activeRunId, input);
     } else if (
       input.type === 'next' ||
       input.type === 'ready' ||
@@ -718,7 +713,7 @@ export class InvasionService {
     }
   }
 
-  private async recover(
+  private async consumeRestFood(
     actor: ActiveCultivatorRef,
     week: string,
     runId: string,
@@ -730,7 +725,9 @@ export class InvasionService {
       source: 'invasion.recover',
       idempotency: {
         key: input.requestId,
-        fingerprint: `${week}:${runId}:${input.itemId}`,
+        fingerprint: input.revision === undefined && input.quantity === undefined
+          ? `${week}:${runId}:${input.itemId}`
+          : `${week}:${runId}:${input.itemId}:${input.quantity ?? 1}:${input.revision ?? ''}`,
       },
       command: async (tx) => {
         const { run, self } = await lockOwnedRun(tx, actor, week, runId);
@@ -740,29 +737,17 @@ export class InvasionService {
           !(await invasionRosterMatches(run, tx))
         )
           throw new ConflictException('休憩已结束');
-        const current = await readPersistentCharacterVitals(actor.cultivatorId, tx);
-        if (!current || current.hp <= 0)
-          throw new ConflictException('倒地角色不能服药');
-        const item = await getBagConsumable(
-          actor.cultivatorId,
-          input.itemId,
-          tx,
-        );
-        if (!item || !isDungeonRecoveryPill(item))
-          throw new BadRequestException('请选用储物袋里的回复品');
-        if (current.hp >= current.maxHp && current.mp >= current.maxMp)
-          throw new ConflictException('气血法力已满');
         try {
-          await ConsumableUseEngine.consume(
-            actor.userId,
-            actor.cultivatorId,
-            input.itemId,
-            { tx, invasionRest: true },
+          const { resourceChanges } = await consumeBagItemInTransaction(
+            { actor, consumableId: input.itemId, quantity: input.quantity ?? 1, revision: input.revision },
+            tx,
+            { invasionRest: true },
           );
           if (Date.now() >= run.dueAt!) throw new ConflictException('休憩已结束');
           await tx.update(runs).set({
             ready: run.ready.filter((id) => id !== self.cultivatorId),
           }).where(eq(runs.id, run.id));
+          return { result: true, resourceChanges };
         } catch (error) {
           if (
             error instanceof Error &&
@@ -771,21 +756,6 @@ export class InvasionService {
             throw new BadRequestException(error.message);
           throw error;
         }
-        return {
-          result: true,
-          resourceChanges: [
-            {
-              resourceTopic: 'inventory.bag',
-              operation: 'invalidate',
-              eventType: 'inventory.bag.changed',
-            },
-            {
-              resourceTopic: 'player.condition',
-              operation: 'invalidate',
-              eventType: 'condition.invasion.recovered',
-            },
-          ],
-        };
       },
     });
   }

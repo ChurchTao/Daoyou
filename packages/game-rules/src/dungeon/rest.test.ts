@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
 import type { Consumable } from '@daoyou/game-domain/character';
-import { canUseDungeonRecoveryPill, isDungeonRecoveryPill } from './rest.js';
+import { describe, expect, it } from 'vitest';
+import { canUseDungeonFood } from './rest.js';
 
 const pill: Consumable = {
   name: '回灵丹',
@@ -24,62 +24,53 @@ const pill: Consumable = {
 };
 
 describe('秘境休整用药边界', () => {
-  it('仅探索与休整态允许恢复丹药', () => {
-    for (const status of ['EXPLORING', 'LOOTING']) {
-      expect(canUseDungeonRecoveryPill({ status }, pill)).toBe(true);
-      expect(
-        canUseDungeonRecoveryPill({ status, activeBattleId: 'battle' }, pill),
-      ).toBe(false);
+  it.each([
+    ['mystery', 'LOOTING', 'WAITING_BATTLE'],
+    ['exorcism', 'WAITING_BATTLE', 'LOOTING'],
+  ] as const)('%s 仅在探索及对应的战间阶段允许服药', (mode, rest, blocked) => {
+    for (const status of ['EXPLORING', rest]) {
+      expect(canUseDungeonFood({ mode, status }, pill)).toBe(true);
+      expect(canUseDungeonFood({ mode, status, activeBattleId: 'battle' }, pill)).toBe(false);
     }
-    for (const status of [
-      'WAITING_BATTLE',
-      'IN_BATTLE',
-      'RECOVERABLE_ERROR',
-      'FINISHED',
-      'SETTLING',
-    ]) {
-      expect(canUseDungeonRecoveryPill({ status }, pill)).toBe(false);
+    for (const status of [blocked, 'IN_BATTLE', 'SETTLING', 'RECOVERABLE_ERROR', 'FINISHED']) {
+      expect(canUseDungeonFood({ mode, status }, pill)).toBe(false);
     }
   });
-  it('恢复附带丹毒允许，夹带成长或状态效果拒绝', () => {
+  it('允许储物袋的人物丹药和灵果，包括护脉复合丹及单独延寿，灵兽口粮除外', () => {
     if (pill.spec.kind !== 'pill') throw new Error('fixture');
-    const operations = pill.spec.operations;
+    const run = { mode: 'mystery', status: 'LOOTING' } as const;
     expect(
-      isDungeonRecoveryPill({
+      canUseDungeonFood(run, {
         spec: {
           ...pill.spec,
           operations: [
-            ...operations,
-            { type: 'change_gauge', gauge: 'pillToxicity', delta: 5 },
-          ],
-        },
-      }),
-    ).toBe(true);
-    expect(
-      isDungeonRecoveryPill({
-        spec: {
-          ...pill.spec,
-          operations: [
-            ...operations,
+            ...pill.spec.operations,
             {
               type: 'add_status',
               status: 'protect_meridians',
               usesRemaining: 1,
             },
+            { type: 'change_gauge', gauge: 'pillToxicity', delta: 1 },
           ],
         },
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
-      isDungeonRecoveryPill({ spec: { ...pill.spec, operations: [] } }),
-    ).toBe(false);
+      canUseDungeonFood(run, {
+        spec: {
+          kind: 'spirit_fruit',
+          family: 'longevity',
+          source: { kind: 'spirit_field', version: 1 },
+          consumeRules: pill.spec.consumeRules,
+          operations: [{ type: 'increase_lifespan', value: 1 }],
+        },
+      }),
+    ).toBe(true);
     expect(
-      isDungeonRecoveryPill({
+      canUseDungeonFood(run, {
         spec: {
           ...pill.spec,
-          operations: [
-            { type: 'change_gauge', gauge: 'pillToxicity', delta: -5 },
-          ],
+          operations: [{ type: 'gain_beast_cultivation', value: 100 }],
         },
       }),
     ).toBe(false);

@@ -5,7 +5,7 @@ import { InkNotice } from '@app/components/ui/InkNotice';
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { getMapNode } from '@daoyou/game-content/world/map';
-import type { Cultivator } from '@daoyou/game-domain/character';
+import type { Cultivator, CultivatorDisplaySnapshot } from '@daoyou/game-domain/character';
 import type { ExorcismSupplyChoice } from '@daoyou/game-domain/dungeon/exorcism';
 import type {
   DungeonRecoverAction,
@@ -27,12 +27,13 @@ import { BattlePreparation } from './BattlePreparation';
 import { DungeonBattle } from './DungeonBattle';
 import { DungeonMapSelector } from './DungeonMapSelector';
 import { DungeonMystery } from './DungeonMystery';
-import type { DungeonDisplayResources } from './DungeonRunPanel';
 import { DungeonModeSwitch } from './DungeonModeSwitch';
 import { DungeonSettlement } from './DungeonSettlement';
 import { ExorcismEncounter } from './ExorcismEncounter';
 import { ExorcismSupply } from './ExorcismSupply';
 import { exorcismBattleTitle } from './exorcismView';
+
+type DungeonDisplayResources = CultivatorDisplaySnapshot['resources'];
 
 interface DungeonViewRendererProps {
   viewState: DungeonViewState;
@@ -138,7 +139,7 @@ const EXORCISM_HOW_TO = [
   },
   {
     title: '取舍',
-    text: '每场之后选调息或搜寻：要血，还是要东西。回复丹药也能用，但要花你自己的库存。',
+    text: '每场之后选调息或搜寻：要血，还是要东西。丹药和灵果也能用，但要花你自己的库存。',
   },
   {
     title: '评级',
@@ -474,7 +475,7 @@ export function DungeonViewRenderer({
             <ModeHowTo mode={mode} />
             {mode === 'exorcism' ? (
               <p className="border-crimson/40 border-l-2 pl-3 text-sm leading-7">
-                每场使用人物与灵兽当前的气血和法力，战后保留消耗。补给时可以调息、服用回复丹药或付费休养灵兽。
+                每场使用人物与灵兽当前的气血和法力，战后保留消耗。补给时可以调息、服用丹药或灵果，也可付费休养灵兽。
               </p>
             ) : (
               <TravelStatus displayResources={displayResources} />

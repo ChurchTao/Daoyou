@@ -1,5 +1,5 @@
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
-import type { ConsumableSpec } from '@daoyou/game-domain/consumables';
+import { isBeastRecoveryEffect, type ConsumableSpec } from '@daoyou/game-domain/consumables';
 import { gainBeastExp, nextBeastExp } from './progression.js';
 import { beastVitals } from './projection.js';
 import { BeastSchema } from './schema.js';
@@ -59,10 +59,10 @@ export function previewBeastFeeding(
   let lifespanPerItem = 0;
   let hasRecovery = false;
   for (const operation of spec.operations) {
-    // Apply only the effects supported by the selected beast.
-    if (operation.type === 'increase_lifespan' && operation.value > 0) {
+    if (!isBeastRecoveryEffect(operation)) continue;
+    if (operation.type === 'increase_lifespan') {
       lifespanPerItem += Math.max(1, Math.floor(operation.value));
-    } else if (operation.type === 'restore_resource' && operation.value > 0) {
+    } else {
       hasRecovery = true;
       const amount =
         operation.mode === 'percent'

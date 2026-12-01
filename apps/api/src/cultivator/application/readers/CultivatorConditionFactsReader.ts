@@ -5,7 +5,6 @@ import {
   type DbTransaction,
 } from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
-import { hasActiveDungeon } from '@server/dungeon/occupancy.js';
 import { loadCultivatorSectState } from '@server/lib/repositories/sectRepository.js';
 import { getOrInitCultivationProgress } from '@daoyou/game-rules/cultivation';
 import type {
@@ -201,18 +200,13 @@ export async function loadPlayerConsumableOperationFacts(
     .limit(1);
   if (!row) return null;
 
-  const inDungeon = await hasActiveDungeon(cultivatorId);
-  const [roots, fates, sect] = await runDbTasks(q, [
+  const [roots, fates] = await runDbTasks(q, [
     () =>
       q
         .select()
         .from(schema.spiritualRoots)
         .where(eq(schema.spiritualRoots.cultivatorId, cultivatorId)),
     () => getCultivatorPreHeavenFates(cultivatorId, q),
-    () =>
-      inDungeon
-        ? Promise.resolve(undefined)
-        : loadCultivatorSectState(cultivatorId, q),
   ]);
   const combatV6ResourceAuthority = await readCombatV6ConditionAuthority(
     cultivatorId,
@@ -243,6 +237,5 @@ export async function loadPlayerConsumableOperationFacts(
     ),
     condition:
       (row.condition as CultivatorCondition | null | undefined) ?? undefined,
-    sect,
   };
 }

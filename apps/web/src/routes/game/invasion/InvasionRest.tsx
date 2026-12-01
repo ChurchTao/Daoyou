@@ -21,7 +21,8 @@ import {
   INVASION_CARD_COPY,
   type InvasionCard,
 } from '@daoyou/game-domain/invasion';
-import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
+import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUseActions';
+import type { InventoryView } from '@daoyou/contracts/inventory';
 import {
   INVASION_REST_MS,
   invasionWaveName,
@@ -87,27 +88,26 @@ function PreviousWaveReward({ result }: { result: InvasionPreviousWave }) {
   );
 }
 
-function RecoverySlots({
+function RestFoodSlots({
   team,
-  playerId,
   disabled,
   send,
 }: {
   team: Team;
-  playerId?: string;
   disabled: boolean;
   send: Send;
 }) {
   const bag = useInventoryBag();
   const identity = useCultivatorIdentity();
-  const body = playerId ? team.resources[playerId] : undefined;
   const ids = new Set(team.recovery.map(({ id }) => id));
   const items = (bag.data?.items ?? []).filter((item) => ids.has(item.id));
-  async function use(id: string, close?: () => void) {
+  async function use(item: InventoryView['items'][number], quantity: number, close?: () => void) {
     if (
       await send({
         type: 'recover',
-        itemId: id,
+        itemId: item.id,
+        revision: item.revision,
+        quantity,
         requestId: crypto.randomUUID(),
       })
     ) {
@@ -117,10 +117,9 @@ function RecoverySlots({
   }
 
   return (
-    <section className="invasion-supplies" aria-label="回复丹药">
+    <section className="invasion-supplies" aria-label="丹药与灵果">
       <div className="invasion-section-heading">
-        <h3>回复丹药</h3>
-        <span>每次消耗 1 份</span>
+        <h3>丹药与灵果</h3>
       </div>
       {items.length ? (
         <InventoryItems
@@ -129,38 +128,22 @@ function RecoverySlots({
           quickTouchHint
           className="grid-cols-[repeat(auto-fill,minmax(3.9rem,4.5rem))] gap-2"
           slotProps={(item) => {
-            const facts = ConsumableFactsSchema.safeParse(item?.instanceData);
-            const usable =
-              body &&
-              body.hp > 0 &&
-              facts.success &&
-              facts.data.spec.kind === 'pill' &&
-              facts.data.spec.operations.some(
-                (op) =>
-                  op.type === 'restore_resource' &&
-                  (op.resource === 'hp'
-                    ? body.hp < body.maxHp
-                    : body.mp < body.maxMp),
-              );
-            const available = !!item && !!usable && !disabled;
+            const available = !!item && !disabled;
             return {
               previewOptions: { realm: identity.data?.cultivator.realm },
               quickOnTouch: available,
-              onQuickAction: available ? () => void use(item.id) : undefined,
+              onQuickAction: available ? () => void use(item, 1) : undefined,
               children: item
                 ? (close) =>
                     available ? (
-                      <InkButton
-                        variant="primary"
-                        onClick={() => void use(item.id, close)}
-                      >
-                        服用 1 份
-                      </InkButton>
+                      <ConsumableUseActions
+                        item={item}
+                        pending={disabled}
+                        onUse={(quantity) => void use(item, quantity, close)}
+                      />
                     ) : (
                       <p className="text-ink-secondary text-sm">
-                        {usable
-                          ? '休憩已结束或正在结算'
-                          : '当前状态用不上这枚丹药。'}
+                        休憩已结束或正在结算
                       </p>
                     )
                 : undefined,
@@ -169,7 +152,7 @@ function RecoverySlots({
         />
       ) : (
         <p className="invasion-note">
-          {body?.hp === 0 ? '倒地时无法服药。' : '暂无可用的回复丹药。'}
+          暂无可服用的丹药或灵果。
         </p>
       )}
     </section>
@@ -380,9 +363,8 @@ export function InvasionRest({
           ) : null}
         </section>
         <div className="invasion-preparation-actions">
-          <RecoverySlots
+          <RestFoodSlots
             team={team}
-            playerId={playerId}
             disabled={!enabled}
             send={send}
           />

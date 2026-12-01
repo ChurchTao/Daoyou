@@ -365,10 +365,10 @@ function BeastQuickDockContent({
           ) : null}
           {view && lead && !reason ? (
             <section
-              aria-label="恢复道具"
+              aria-label="恢复与延寿药果"
               className="border-ink/15 space-y-2 border-t border-dashed pt-4"
             >
-              <h3 className="text-sm font-semibold">恢复道具</h3>
+              <h3 className="text-sm font-semibold">恢复与延寿药果</h3>
               {inventory.error ? (
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <p className="text-ink-secondary">储物袋读取失败。</p>
@@ -382,7 +382,7 @@ function BeastQuickDockContent({
                 <Suspense
                   fallback={
                     <p role="status" className="text-ink-secondary text-sm">
-                      正在读取恢复道具……
+                      正在读取恢复与延寿药果……
                     </p>
                   }
                 >

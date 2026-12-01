@@ -23,6 +23,7 @@ import type { InventoryView } from '@daoyou/contracts/inventory';
 import { BEAST_REFINEMENT } from '@daoyou/game-content/beasts';
 import { BEAST_REJUVENATION } from '@daoyou/game-content/items/beasts';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
+import { isBeastRecoveryEffect } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import {
   beastRejuvenationReason,
@@ -221,10 +222,7 @@ export function BeastBookDrawer({
       skipsEffects =
         spec.kind !== 'talisman' &&
         !feedingPreview.gained &&
-        spec.operations.some(
-          ({ type }) =>
-            type !== 'increase_lifespan' && type !== 'restore_resource',
-        );
+        spec.operations.some((operation) => !isBeastRecoveryEffect(operation));
     } catch (e) {
       feedingError = e instanceof Error ? e.message : '不可喂养';
     }
