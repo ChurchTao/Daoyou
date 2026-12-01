@@ -20,15 +20,16 @@ import {
   lockSocialAccounts,
   socialError,
 } from '@server/social/application/SocialTransaction.js';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 
 export async function readAvatarLikes(
   tx: DbExecutor,
   avatarId: string,
   ownerId: string,
   viewerId: string,
+  lockForEquip = false,
 ): Promise<AvatarLikeState | undefined> {
-  const [row] = await tx
+  const query = tx
     .select({
       likeCount: avatars.likeCount,
       vote: likes.avatarId,
@@ -43,8 +44,12 @@ export async function readAvatarLikes(
         eq(avatars.id, avatarId),
         eq(avatars.userId, ownerId),
         eq(avatars.status, 'ready'),
+        isNull(avatars.deletedAt),
       ),
     );
+  const [row] = await (lockForEquip
+    ? query.for('no key update', { of: avatars })
+    : query);
   if (row)
     return {
       likeCount: row.likeCount,
@@ -99,6 +104,7 @@ export function setAvatarLike(
           eq(avatars.id, avatarId),
           eq(avatars.userId, owner.id),
           eq(avatars.status, 'ready'),
+          isNull(avatars.deletedAt),
         ),
       )
       .for('no key update');
@@ -172,7 +178,9 @@ export function readPortraitRanking(
           .from(avatars)
           .innerJoinLateral(owner, sql`true`)
           .innerJoin(authUsers, eq(authUsers.id, avatars.userId))
-          .where(sql`${avatars.status} = 'ready' and ${avatars.likeCount} > 0`)
+          .where(
+            sql`${avatars.status} = 'ready' and ${avatars.deletedAt} is null and ${avatars.likeCount} > 0`,
+          )
           .orderBy(
             sql`${avatars.likeCount} desc nulls last`,
             asc(avatars.createdAt),
@@ -226,6 +234,7 @@ export function readPortraitRanking(
             eq(avatars.id, cultivators.avatarId),
             eq(avatars.userId, actor.userId),
             eq(avatars.status, 'ready'),
+            isNull(avatars.deletedAt),
           ),
         )
         .where(
@@ -245,6 +254,7 @@ export function readPortraitRanking(
               and(
                 eq(avatars.userId, actor.userId),
                 eq(avatars.status, 'ready'),
+                isNull(avatars.deletedAt),
               ),
             )
             .limit(1)

@@ -128,6 +128,7 @@ export const cultivatorAvatars = pgTable(
     leaseUntil: timestamp('lease_until', { withTimezone: true }),
     deadlineAt: timestamp('deadline_at', { withTimezone: true }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (table) => [
     uniqueIndex('cultivator_avatars_request_idx').on(table.userId, table.requestId),
@@ -137,7 +138,7 @@ export const cultivatorAvatars = pgTable(
     index('cultivator_avatars_work_idx').on(table.status, table.leaseUntil, table.createdAt),
     index('cultivator_avatars_rank_idx')
       .on(table.likeCount.desc(), table.createdAt, table.id)
-      .where(sql`${table.status} = 'ready' and ${table.likeCount} > 0`),
+      .where(sql`${table.status} = 'ready' and ${table.deletedAt} is null and ${table.likeCount} > 0`),
     check('cultivator_avatars_like_count_valid', sql`${table.likeCount} >= 0`),
   ],
 );
