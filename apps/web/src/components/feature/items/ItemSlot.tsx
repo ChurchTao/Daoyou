@@ -232,6 +232,10 @@ export function PreviewSlot({
           }
         }}
         onPointerUp={cancelTouch}
+        onTouchEnd={(event) => {
+          // A long press may open the preview under the finger. Release must not click it.
+          if (longPressed.current) event.preventDefault();
+        }}
         onPointerCancel={() => {
           if (quickOnTouch) touchMoved.current = true;
           cancelTouch();

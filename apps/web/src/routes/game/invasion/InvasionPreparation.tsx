@@ -1,20 +1,15 @@
 import { BeastRestButton } from '@app/components/feature/beasts/BeastRestButton';
 import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
 import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
-import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUseActions';
-import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { PartyMemberCard } from '@app/components/feature/party/PartyMemberCard';
 import { useParty } from '@app/components/feature/party/useParty';
 import { usePartyVitals } from '@app/components/feature/party/usePartyVitals';
 import { ActivityCardInfoButton } from '@app/components/feature/weekly-activity/ActivityCardInfoButton';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { useInventoryBag } from '@app/lib/resources/bag';
-import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type {
   InvasionCommand,
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
-import type { InventoryView } from '@daoyou/contracts/inventory';
 import {
   INVASION_CARDS,
   INVASION_CARD_COPY,
@@ -24,79 +19,6 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 type Team = NonNullable<InvasionStatus['team']>;
 type Send = (input: InvasionCommand) => Promise<boolean>;
-
-function CampFoodSlots({
-  team,
-  disabled,
-  send,
-}: {
-  team: Team;
-  disabled: boolean;
-  send: Send;
-}) {
-  const bag = useInventoryBag();
-  const identity = useCultivatorIdentity();
-  const ids = new Set(team.recovery.map(({ id }) => id));
-  const items = (bag.data?.items ?? []).filter((item) => ids.has(item.id));
-  async function use(
-    item: InventoryView['items'][number],
-    quantity: number,
-    close?: () => void,
-  ) {
-    if (
-      await send({
-        type: 'recover',
-        itemId: item.id,
-        revision: item.revision,
-        quantity,
-        requestId: crypto.randomUUID(),
-      })
-    ) {
-      close?.();
-      await bag.reload();
-    }
-  }
-
-  return (
-    <section className="invasion-supplies" aria-label="丹药与灵果">
-      <div className="invasion-section-heading">
-        <h3>丹药与灵果</h3>
-      </div>
-      {items.length ? (
-        <InventoryItems
-          items={items}
-          compact
-          quickTouchHint
-          className="grid-cols-[repeat(auto-fill,minmax(3.9rem,4.5rem))] gap-2"
-          slotProps={(item) => {
-            const available = !!item && !disabled;
-            return {
-              previewOptions: { realm: identity.data?.cultivator.realm },
-              quickOnTouch: available,
-              onQuickAction: available ? () => void use(item, 1) : undefined,
-              children: item
-                ? (close) =>
-                    available ? (
-                      <ConsumableUseActions
-                        item={item}
-                        pending={disabled}
-                        onUse={(quantity) => void use(item, quantity, close)}
-                      />
-                    ) : (
-                      <p className="text-ink-secondary text-sm">
-                        当前暂不可服用
-                      </p>
-                    )
-                : undefined,
-            };
-          }}
-        />
-      ) : (
-        <p className="invasion-note">暂无可服用的丹药或灵果。</p>
-      )}
-    </section>
-  );
-}
 
 function InvasionHand({
   hand,
@@ -246,7 +168,6 @@ export function InvasionPreparation({
     staging ? 'all' : 'presence',
   );
   const [cardId, setCardId] = useState<string | null>(null);
-  const self = team.members.find((member) => member.cultivatorId === playerId);
   const vitals = (id: string) =>
     team.resources[id] ?? states?.data?.[id]?.vitals ?? null;
   const others = team.members.filter(
@@ -274,7 +195,6 @@ export function InvasionPreparation({
             本期已过 <b className="font-mono">{currentWave}</b> 波
           </span>
         </div>
-        {self && memberRow(self)}
         {others.length > 0 && (
           <details>
             <summary>队友状态（{others.length}）</summary>
@@ -308,15 +228,12 @@ export function InvasionPreparation({
           activity={staging ? undefined : { kind: 'invasion', runId: team.id }}
         />
       </section>
-      <div className="invasion-preparation-actions">
-        <CampFoodSlots team={team} disabled={!enabled} send={send} />
-        <InvasionHand
-          hand={team.self}
-          disabled={!enabled || !playerId}
-          canSelect={!!playerId && !!vitals(playerId)?.hp}
-          send={send}
-        />
-      </div>
+      <InvasionHand
+        hand={team.self}
+        disabled={!enabled || !playerId}
+        canSelect={!!playerId && !!vitals(playerId)?.hp}
+        send={send}
+      />
     </div>
   );
 }

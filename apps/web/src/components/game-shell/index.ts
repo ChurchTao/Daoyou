@@ -41,5 +41,4 @@ export {
   useGameHudModel,
   type GameHudMetric,
   type GameHudSnapshot,
-  type GameHudStatusTag,
 } from './useGameHudModel';

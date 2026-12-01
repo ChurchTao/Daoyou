@@ -1,3 +1,4 @@
+import { lockInvasionFoodWindow } from '@server/invasion/invasion-run.js';
 import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
@@ -128,16 +129,16 @@ export function consumeCultivatorConsumable(args: BagUse) {
         userId: args.actor.userId,
         cultivatorId: args.actor.cultivatorId,
         source: 'consumable_use',
-        command: (tx) => consumeBagItemInTransaction(args, tx, { lease }),
+        command: (tx) => consumeBagItemInTransaction(args, tx, lease),
       }),
   );
 }
 
 /** Caller owns the player mutation lock and transaction. */
-export async function consumeBagItemInTransaction(
+async function consumeBagItemInTransaction(
   args: BagUse,
   tx: DbTransaction,
-  options: { lease?: RedisLeaseContext; invasionRest?: boolean },
+  lease: RedisLeaseContext,
 ) {
   const [item] = await tx
     .select()
@@ -155,14 +156,23 @@ export async function consumeBagItemInTransaction(
     (args.revision !== undefined && item.revision !== args.revision)
   )
     throw new Error('物品已变化，请刷新后重试');
-  if (!options.invasionRest && findItemDefinition(item.definitionId)?.kind === 'beast_lure') {
+  const restDeadline = await lockInvasionFoodWindow(args.actor.cultivatorId, tx);
+  const invasionRest = restDeadline !== null;
+  if (findItemDefinition(item.definitionId)?.kind === 'beast_lure') {
+    if (invasionRest) throw new Error('波间休憩仅可服用人物丹药或灵果');
     return igniteBagBeastLure(args.actor, item, args.quantity, tx);
   }
   const result = await ConsumableUseEngine.consume(
     args.actor.userId,
     args.actor.cultivatorId,
     args.consumableId,
-    { tx, ...options, quantity: args.quantity, attributeBasis: args.attributeBasis },
+    {
+      tx,
+      lease,
+      invasionRest,
+      quantity: args.quantity,
+      attributeBasis: args.attributeBasis,
+    },
   );
   const [state] = await tx
     .select({
@@ -205,6 +215,8 @@ export async function consumeBagItemInTransaction(
     'consumable_used',
     tx,
   );
+  if (restDeadline !== null && Date.now() >= restDeadline)
+    throw new Error('休憩已结束');
   return {
     result: {
       message: result.message,

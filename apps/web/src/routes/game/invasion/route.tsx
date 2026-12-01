@@ -1,4 +1,4 @@
-import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
+import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { useParty } from '@app/components/feature/party/useParty';
 import {
   WeeklyActivityHeader,
@@ -288,17 +288,23 @@ function Camp({ playerId }: { playerId?: string }) {
   return (
     <div className="invasion-view">
       {status && team?.phase !== 'battle' ? (
-        <BeastQuickDock
-          blockedReason={
-            operation
+        <GameQuickDocks
+          beast={{
+            blockedReason: operation
               ? allowsRest
                 ? '波间可为袋内灵兽一键休养。'
                 : '离开除魔阵势后可调整灵兽。'
+              : undefined,
+            restActivity: allowsRest
+              ? { kind: 'invasion', runId: team.id }
+              : undefined,
+          }}
+          foodBlockedReason={
+            busy || (operation && !allowsRest)
+              ? '当前正在开阵或整队，暂不可服药。'
               : undefined
           }
-          restActivity={
-            allowsRest ? { kind: 'invasion', runId: team.id } : undefined
-          }
+          onFoodUsed={() => setVitalsRevision((revision) => revision + 1)}
         />
       ) : null}
       <WeeklyActivityHeader

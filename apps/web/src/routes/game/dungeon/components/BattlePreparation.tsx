@@ -38,39 +38,6 @@ const COPY: Record<
   },
 };
 
-function Meter({
-  label,
-  current,
-  max,
-  tone,
-}: {
-  label: string;
-  current: number;
-  max: number;
-  tone: 'hp' | 'mp';
-}) {
-  const ratio = max > 0 ? Math.max(0, Math.min(1, current / max)) : 0;
-  return (
-    <div>
-      <div className="flex justify-between text-xs">
-        <span className="text-ink-secondary">{label}</span>
-        <span className="font-mono">
-          {Math.floor(current)} / {Math.floor(max)}
-        </span>
-      </div>
-      <div className="bg-ink/10 mt-1 h-1.5 overflow-hidden rounded-full">
-        <div
-          className={cn(
-            'h-full rounded-full transition-[width] duration-700',
-            tone === 'hp' ? 'bg-resource-hp' : 'bg-resource-mp',
-          )}
-          style={{ width: `${ratio * 100}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
 /**
  * 迎战准备：纸面上敌我对峙，四周淡墨晕染收紧气氛。对手立绘、身份与情状在一侧，
  * 你的气血、法力与出战灵兽在另一侧，中间以马善政字体的 VS 分隔；
@@ -102,7 +69,10 @@ export function BattlePreparation({
   const foeIcon = mysteryPortraitIcon(portrait);
   const foeName = encounter.enemies.join('、');
   const resources = useCultivatorDisplayProjection().data?.display.resources;
-  const lowHp = !!resources && resources.hp.max > 0 && resources.hp.current / resources.hp.max < 0.3;
+  const lowHp =
+    !!resources &&
+    resources.hp.max > 0 &&
+    resources.hp.current / resources.hp.max < 0.3;
 
   return (
     <div className="bg-paper text-ink relative overflow-hidden rounded-lg px-5 py-6 shadow-[inset_0_0_70px_12px_rgba(44,24,16,0.14)] md:px-8 md:py-8">
@@ -160,10 +130,6 @@ export function BattlePreparation({
               出战灵兽：{encounter.beast ?? '无'}
             </div>
           </div>
-          {resources && <>
-            <Meter label="气血" current={resources.hp.current} max={resources.hp.max} tone="hp" />
-            <Meter label="法力" current={resources.mp.current} max={resources.mp.max} tone="mp" />
-          </>}
           <p
             className={cn(
               'text-xs leading-6',

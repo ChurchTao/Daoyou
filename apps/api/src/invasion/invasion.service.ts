@@ -6,7 +6,6 @@ import type {
 } from '@daoyou/contracts/invasion';
 import type { GenderType } from '@daoyou/game-domain/character';
 import type { InvasionCard, InvasionMember } from '@daoyou/game-domain/invasion';
-import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 import {
   invasionDifficulty,
   invasionFirstClear,
@@ -27,8 +26,6 @@ import {
   createArenaV6,
 } from '@server/combat/application/CombatV6ArenaService.js';
 import { CombatV6ArenaStore } from '@server/combat/application/CombatV6ArenaStore.js';
-import { readBagConsumables } from '@server/inventory/application/BagConsumables.js';
-import { consumeBagItemInTransaction } from '@server/cultivator/application/CultivatorConditionApplicationService.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
 import {
@@ -41,7 +38,6 @@ import {
   isRedisLockContention,
   withRedisLock,
 } from '@server/lib/redis/lock.js';
-import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
 import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { grantPendingInvasionRewards } from './invasion-rewards.js';
@@ -169,12 +165,6 @@ function partyProgress(
       ),
     )
     .orderBy(asc(progress.userId));
-}
-
-async function campFood(cultivatorId: string) {
-  return (await readBagConsumables(cultivatorId))
-    .filter(isCharacterEdible)
-    .map(({ id, name, quantity }) => ({ id, name, quantity }));
 }
 
 async function lockCampParty(tx: DbTransaction, actor: ActiveCultivatorRef) {
@@ -366,10 +356,6 @@ export class InvasionService {
           : {};
         const regrouping =
           run.phase === 'rest' && !(await invasionRosterMatches(run));
-        const edibleItems =
-          run.phase === 'rest' && !regrouping
-            ? await campFood(actor.cultivatorId)
-            : [];
         view.team = {
           id: run.id,
           realm: run.realm,
@@ -391,7 +377,6 @@ export class InvasionService {
             own.cards,
             run.phase === 'rest' ? run.selectedCards[actor.cultivatorId] : undefined,
           ),
-          recovery: edibleItems,
         };
         return view;
       }
@@ -434,7 +419,6 @@ export class InvasionService {
       firstClear: invasionFirstClear(view.completedWave, wave),
       resources: {},
       self: invasionHand(entry?.cards),
-      recovery: await campFood(actor.cultivatorId),
     };
     return view;
   }
@@ -452,9 +436,7 @@ export class InvasionService {
       throw new ForbiddenException('请使用本期出战的角色');
     if (input.type === 'next' && input.runId !== entry?.activeRunId)
       throw new ConflictException('本轮挑战已变化，请重新查看营地');
-    if (input.type === 'recover') {
-      await this.consumeCampFood(actor, clock.week, entry?.activeRunId ?? null, input);
-    } else if (!entry?.activeRunId) {
+    if (!entry?.activeRunId) {
       if (!(await prepareInvasionWeek(clock)))
         throw new ConflictException('本期尚在准备，请稍后再试');
       const launch = await this.lobbyCommand(
@@ -764,61 +746,6 @@ export class InvasionService {
       if (isRedisLockContention(error)) return;
       throw error;
     }
-  }
-
-  private async consumeCampFood(
-    actor: ActiveCultivatorRef,
-    week: string,
-    runId: string | null,
-    input: Extract<InvasionCommand, { type: 'recover' }>,
-  ) {
-    await playerCommandExecutor.executeWithLock({
-      userId: actor.userId,
-      cultivatorId: actor.cultivatorId,
-      source: 'invasion.recover',
-      idempotency: {
-        key: input.requestId,
-        fingerprint: input.revision === undefined && input.quantity === undefined
-          ? `${week}:${runId}:${input.itemId}`
-          : `${week}:${runId}:${input.itemId}:${input.quantity ?? 1}:${input.revision ?? ''}`,
-      },
-      command: async (tx) => {
-        let run: InvasionRun | undefined;
-        let camp: Party | null = null;
-        if (runId) {
-          ({ run } = await lockOwnedRun(tx, actor, week, runId));
-          if (run.phase !== 'rest' || Date.now() >= run.dueAt! || !(await invasionRosterMatches(run, tx)))
-            throw new ConflictException('休憩已结束');
-        } else {
-          camp = await lockCampParty(tx, actor);
-          await campProgress(tx, actor, week);
-          if (invasionWeek(Date.now()).week !== week) throw new ConflictException('本期已收阵');
-        }
-        try {
-          const { resourceChanges } = await consumeBagItemInTransaction(
-            { actor, consumableId: input.itemId, quantity: input.quantity ?? 1, revision: input.revision },
-            tx,
-            { invasionRest: true },
-          );
-          if (run) {
-            if (Date.now() >= run.dueAt!) throw new ConflictException('休憩已结束');
-            await tx.update(runs).set({ ready: run.ready.filter(id => id !== actor.cultivatorId) }).where(eq(runs.id, run.id));
-          } else if (camp) {
-            const { ready } = await recruitment(camp, week, tx);
-            if (ready.includes(actor.cultivatorId))
-              await updateRecruitment(tx, camp, week, ready.filter(id => id !== actor.cultivatorId));
-          }
-          return { result: true, resourceChanges };
-        } catch (error) {
-          if (
-            error instanceof Error &&
-            (error.name === 'Error' || error instanceof ConflictException)
-          )
-            throw new BadRequestException(error.message);
-          throw error;
-        }
-      },
-    });
   }
 
   private async tick() {

@@ -18,7 +18,6 @@ import { FirstQuery } from '@server/http/first-query.js';
 import { JsonBody } from '@server/http/json-body.js';
 import { ZodPipe } from '@server/http/zod.pipe.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
 import { ZodError } from 'zod';
 import { readInvasionRanking } from './invasion-week.js';
 import { InvasionService } from './invasion.service.js';
@@ -32,10 +31,7 @@ import { InvasionService } from './invasion.service.js';
         { success: false, error: '营地指令无效' },
         { status: 400 },
       );
-    if (
-      error instanceof ArenaV6Error ||
-      error instanceof PlayerCommandIdempotencyError
-    )
+    if (error instanceof ArenaV6Error)
       return Response.json(
         { success: false, error: error.message },
         { status: error.status },

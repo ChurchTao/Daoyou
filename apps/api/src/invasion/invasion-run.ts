@@ -97,6 +97,34 @@ export async function invasionRosterMatches(
   return party?.revision === run.partyRevision;
 }
 
+/** Serialize personal food use with the next wave taking its entry snapshot. */
+export async function lockInvasionFoodWindow(
+  cultivatorId: string,
+  tx: DbTransaction,
+) {
+  const [entry] = await tx
+    .select({ run: invasionRuns })
+    .from(invasionRuns)
+    .innerJoin(
+      invasionProgress,
+      eq(invasionProgress.activeRunId, invasionRuns.id),
+    )
+    .where(eq(invasionProgress.cultivatorId, cultivatorId))
+    .for('update', { of: invasionRuns });
+  if (!entry) return null;
+  const { run } = entry;
+  if (
+    run.phase !== 'rest' ||
+    !run.dueAt ||
+    !(await invasionRosterMatches(run, tx))
+  ) {
+    throw new Error('当前不在波间休憩，暂不可服药');
+  }
+  const deadline = Math.min(run.dueAt, await invasionClosesAt(run.week, tx));
+  if (Date.now() >= deadline) throw new Error('休憩已结束');
+  return deadline;
+}
+
 // Callers hold the run row lock before releasing its occupied accounts.
 export async function finishInvasionRun(tx: DbTransaction, runId: string) {
   await tx

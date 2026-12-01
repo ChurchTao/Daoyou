@@ -88,35 +88,6 @@ function resolveDungeonRunSceneDescriptor(
   };
 }
 
-/** 出行前的状态：只列气血、法力，不足时去灵眼之泉恢复。 */
-function TravelStatus({
-  displayResources,
-}: {
-  displayResources: DungeonDisplayResources | undefined;
-}) {
-  if (!displayResources) return null;
-  const { hp, mp } = displayResources;
-  return (
-    <div className="text-ink-secondary flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      <span>
-        气血{' '}
-        <span className="text-ink font-mono font-semibold tracking-tight">
-          {Math.floor(hp.current)}/{Math.floor(hp.max)}
-        </span>
-      </span>
-      <span>
-        法力{' '}
-        <span className="text-ink font-mono font-semibold tracking-tight">
-          {Math.floor(mp.current)}/{Math.floor(mp.max)}
-        </span>
-      </span>
-      <InkButton href="/game/inn" variant="secondary">
-        恢复状态
-      </InkButton>
-    </div>
-  );
-}
-
 const HOW_TO = [
   {
     title: '调查',
@@ -250,7 +221,6 @@ export function DungeonViewRenderer({
           processing={processing}
           onBegin={actions.beginBattle}
           onRetreat={actions.exorcismRetreat}
-          onRefresh={actions.refreshState}
         />
       </DungeonSceneScreen>
     );
@@ -460,7 +430,7 @@ export function DungeonViewRenderer({
         <div className="mb-6">
           <DungeonModeSwitch mode={mode} onChange={onModeChange} />
         </div>
-        {/* 宽屏两栏：左侧选定的秘境与开局，右侧玩法与当前状态。 */}
+        {/* 宽屏两栏：左侧选定的秘境与开局，右侧玩法说明。 */}
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <DungeonMapSelector
             selectedNode={selectedNode ?? null}
@@ -473,12 +443,10 @@ export function DungeonViewRenderer({
           />
           <aside className="space-y-6">
             <ModeHowTo mode={mode} />
-            {mode === 'exorcism' ? (
+            {mode === 'exorcism' && (
               <p className="border-crimson/40 border-l-2 pl-3 text-sm leading-7">
                 每场使用人物与灵兽当前的气血和法力，战后保留消耗。补给时可以调息、服用丹药或灵果，也可付费休养灵兽。
               </p>
-            ) : (
-              <TravelStatus displayResources={displayResources} />
             )}
             <InkButton href="/game/dungeon/history" variant="ghost">
               {mode === 'exorcism' ? '过往云游记录' : '过往探秘记录'}

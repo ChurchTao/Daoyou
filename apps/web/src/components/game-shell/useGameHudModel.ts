@@ -1,7 +1,3 @@
-import {
-  getPillToxicityEffectDetails,
-  getStatusEffectDetails,
-} from '@app/components/feature/cultivator/persistentStatusDetails';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import {
   useCultivatorCurrency,
@@ -15,16 +11,10 @@ import {
   COMPREHENSION_INSIGHT_CAP,
 } from '@daoyou/game-content/cultivation';
 import {
-  getPillToxicityStage,
-  isConditionStatusActive,
-  getConditionStatusTemplate,
-} from '@daoyou/game-rules/condition';
-import {
   getGameConceptLabel,
   getResourceLabel,
   getResourceText,
 } from '@daoyou/game-content/presentation/concepts';
-import type { ConditionStatusKey } from '@daoyou/game-domain/condition';
 import { RealmType } from '@daoyou/constants/realms';
 
 export interface GameHudMetric {
@@ -33,25 +23,6 @@ export interface GameHudMetric {
   display: string;
   percent: number;
   tone: 'hp' | 'mp' | 'progress' | 'insight';
-}
-
-export interface GameHudStatusTag {
-  key: string;
-  label: string;
-  icon: string;
-  category: 'pill' | 'injury' | 'breakthrough' | 'other';
-  shortDesc: string;
-  details: string[];
-  durationText: string | null;
-  usesRemaining: number | null;
-}
-
-export interface GameHudPillToxicityDetail {
-  key: string;
-  label: string;
-  value: number;
-  active: boolean;
-  details: string[];
 }
 
 export interface GameHudCultivationProgress {
@@ -77,18 +48,14 @@ export interface GameHudSnapshot {
   reputation: number;
   unreadMailCount: number;
   hasUnallocatedAttributePoints: boolean;
-  statusText: string;
   cultivationProgress: GameHudCultivationProgress;
   metrics: GameHudMetric[];
-  activeStatuses: GameHudStatusTag[];
-  pillToxicity: GameHudPillToxicityDetail;
 }
 
 type HudCultivatorView = CultivatorDisplayInput &
   Pick<
     Cultivator,
     | 'title'
-    | 'pre_heaven_fates'
     | 'unallocated_attribute_points'
     | 'cultivation_progress'
     | 'spirit_stones'
@@ -111,57 +78,12 @@ function formatHudResourcePair(current: number, max: number): string {
   return `${formatHudResourceValue(current)}/${formatHudResourceValue(max)}`;
 }
 
-function getStatusCategory(
-  key: ConditionStatusKey,
-): GameHudStatusTag['category'] {
-  if (key === 'cultivation_boost' || key === 'beast_lure') return 'pill';
-  if (
-    key === 'breakthrough_focus' ||
-    key === 'protect_meridians' ||
-    key === 'clear_mind'
-  ) {
-    return 'breakthrough';
-  }
-  if (
-    key === 'weakness' ||
-    key === 'minor_wound' ||
-    key === 'major_wound' ||
-    key === 'near_death'
-  ) {
-    return 'injury';
-  }
-  return 'other';
-}
-
-function formatStatusDurationText(
-  duration: { kind: 'until_removed' } | { kind: 'time'; expiresAt: string },
-  now: Date,
-): string | null {
-  if (duration.kind === 'until_removed') return null;
-
-  const expiresAt = Date.parse(duration.expiresAt);
-  if (!Number.isFinite(expiresAt)) return null;
-
-  const remainingMs = expiresAt - now.getTime();
-  if (remainingMs <= 0) return '已过期';
-
-  const totalMinutes = Math.max(1, Math.ceil(remainingMs / 60_000));
-  const days = Math.floor(totalMinutes / (24 * 60));
-  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
-  const minutes = totalMinutes % 60;
-
-  if (days > 0) return hours > 0 ? `${days}日${hours}时` : `${days}日`;
-  if (hours > 0) return minutes > 0 ? `${hours}时${minutes}分` : `${hours}时`;
-  return `${minutes}分`;
-}
-
 export function buildGameHudSnapshot(input: {
   cultivator: HudCultivatorView | null;
   display: CultivatorDisplaySnapshot | null;
   unreadMailCount: number;
-  now?: Date;
 }): GameHudSnapshot | null {
-  const { cultivator, display, unreadMailCount, now = new Date() } = input;
+  const { cultivator, display, unreadMailCount } = input;
   if (!cultivator) return null;
 
   const hp = display?.resources.hp;
@@ -187,37 +109,6 @@ export function buildGameHudSnapshot(input: {
     ),
   );
 
-  const activeStatuses = (cultivator.condition?.statuses ?? [])
-    .filter((status) => isConditionStatusActive(status, now))
-    .map((status) => {
-      const template = getConditionStatusTemplate(status.key);
-      return {
-        key: status.key,
-        label: template?.name ?? status.key,
-        icon: template?.display.icon ?? '💫',
-        category: getStatusCategory(status.key),
-        shortDesc:
-          template?.display.shortDesc ??
-          template?.description ??
-          '长期状态影响',
-        details: getStatusEffectDetails(status),
-        durationText: formatStatusDurationText(status.duration, now),
-        usesRemaining:
-          typeof status.usesRemaining === 'number'
-            ? status.usesRemaining
-            : null,
-      };
-    });
-
-  const pillToxicityStage = getPillToxicityStage(cultivator.condition);
-  const pillToxicityValue = Math.max(
-    0,
-    Math.floor(cultivator.condition?.gauges?.pillToxicity ?? 0),
-  );
-  const statusLabels = activeStatuses.map((status) => status.label);
-  if (pillToxicityStage.key !== 'none') {
-    statusLabels.push(pillToxicityStage.label);
-  }
   return {
     cultivatorId: cultivator.id ?? '',
     name: cultivator.name,
@@ -229,18 +120,6 @@ export function buildGameHudSnapshot(input: {
     unreadMailCount,
     hasUnallocatedAttributePoints:
       (cultivator.unallocated_attribute_points ?? 0) > 0,
-    statusText: statusLabels.join(' ｜ ') || '安稳',
-    activeStatuses,
-    pillToxicity: {
-      key: pillToxicityStage.key,
-      label: pillToxicityStage.label,
-      value: pillToxicityValue,
-      active: pillToxicityStage.key !== 'none',
-      details: getPillToxicityEffectDetails(
-        cultivator.condition,
-        cultivator.pre_heaven_fates ?? [],
-      ),
-    },
     cultivationProgress: {
       current: cultivationExp,
       cap: cultivationCap,
@@ -311,6 +190,5 @@ export function useGameHudModel() {
         cultivator,
         display: projection.data?.display ?? null,
         unreadMailCount,
-        now: projection.data?.now,
       });
 }
