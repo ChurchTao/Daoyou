@@ -1,3 +1,4 @@
+import type { InvasionCard } from '@daoyou/game-domain/invasion';
 import { ConflictException } from '@nestjs/common';
 import {
   db,
@@ -38,6 +39,56 @@ export function runProgress(runId: string, executor: DbExecutor = db) {
     .orderBy(asc(invasionProgress.userId));
 }
 
+export function invasionHand(
+  hand: InvasionProgress['cards'] = {},
+  legacy?: InvasionCard,
+) {
+  const { selected = legacy, ...cards } = hand;
+  return {
+    cards,
+    selected: selected && cards[selected] ? selected : undefined,
+  };
+}
+
+export function waveSelections(members: InvasionProgress[]) {
+  const snapshot: InvasionRun['selectedCards'] = {};
+  for (const member of members) {
+    const { selected } = invasionHand(member.cards);
+    if (selected) snapshot[member.cultivatorId] = selected;
+  }
+  return snapshot;
+}
+
+// Older active runs kept an unspent choice on the run only. Adopt it under
+// the run and progress locks before the first rest edit, launch or withdrawal.
+export async function adoptRunSelections(
+  tx: DbTransaction,
+  run: InvasionRun,
+  members: InvasionProgress[],
+) {
+  for (const member of members) {
+    const card = run.selectedCards[member.cultivatorId];
+    if (!card || member.cards.selected || !member.cards[card]) continue;
+    member.cards = { ...member.cards, selected: card };
+    await tx
+      .update(invasionProgress)
+      .set({ cards: member.cards })
+      .where(progressKey(member.week, member.userId));
+  }
+}
+
+export async function lockRestHands(tx: DbTransaction, run: InvasionRun) {
+  const members = await runProgress(run.id, tx).for('update');
+  if (run.phase === 'rest' && Object.keys(run.selectedCards).length) {
+    await adoptRunSelections(tx, run, members);
+    await tx
+      .update(invasionRuns)
+      .set({ selectedCards: {} })
+      .where(eq(invasionRuns.id, run.id));
+  }
+  return members;
+}
+
 export async function invasionRosterMatches(
   run: InvasionRun,
   executor: DbExecutor = db,
@@ -74,7 +125,7 @@ export async function consumeInvasionCards(
     if (!card) continue;
     const count = member.cards[card] ?? 0;
     if (count < 1) throw new ConflictException('手中没有这张增益卡');
-    member.cards = { ...member.cards, [card]: count - 1 };
+    member.cards = { ...invasionHand(member.cards).cards, [card]: count - 1 };
     await tx
       .update(invasionProgress)
       .set({ cards: member.cards })

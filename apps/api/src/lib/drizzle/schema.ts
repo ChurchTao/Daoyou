@@ -3075,7 +3075,7 @@ export const invasionProgress = pgTable('wanjiedaoyou_invasion_progress', {
   completedWave: integer('completed_wave').notNull().default(0),
   lastRunId: uuid('last_run_id').references(() => invasionRuns.id),
   lastBattleId: uuid('last_battle_id'),
-  cards: jsonb('cards').$type<InvasionCards>().notNull().default({}),
+  cards: jsonb('cards').$type<InvasionCards & { selected?: InvasionCard }>().notNull().default({}),
   rewardedWave: integer('rewarded_wave').notNull().default(0),
   reward: jsonb('reward').$type<InvasionRewardSummary>(),
 }, (table) => [

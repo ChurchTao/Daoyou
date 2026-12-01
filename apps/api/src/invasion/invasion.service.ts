@@ -5,7 +5,7 @@ import type {
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
 import type { GenderType } from '@daoyou/game-domain/character';
-import type { InvasionMember } from '@daoyou/game-domain/invasion';
+import type { InvasionCard, InvasionMember } from '@daoyou/game-domain/invasion';
 import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 import {
   invasionDifficulty,
@@ -46,12 +46,16 @@ import { and, asc, eq, inArray, isNotNull, lte } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { grantPendingInvasionRewards } from './invasion-rewards.js';
 import {
+  adoptRunSelections,
   consumeInvasionCards,
   finishInvasionRun,
   invasionClosesAt,
+  invasionHand,
   invasionRosterMatches,
+  lockRestHands,
   progressKey,
   runProgress,
+  waveSelections,
   type InvasionProgress,
   type InvasionRun,
 } from './invasion-run.js';
@@ -167,6 +171,47 @@ function partyProgress(
     .orderBy(asc(progress.userId));
 }
 
+async function campFood(cultivatorId: string) {
+  return (await readBagConsumables(cultivatorId))
+    .filter(isCharacterEdible)
+    .map(({ id, name, quantity }) => ({ id, name, quantity }));
+}
+
+async function lockCampParty(tx: DbTransaction, actor: ActiveCultivatorRef) {
+  const current = await partyForUser(actor.userId, tx);
+  const party = current && await readParty(current.id, tx, 'update');
+  if (!party || !partyOwns(party, actor)) throw new ForbiddenException('请先回到在队角色的营地');
+  return party;
+}
+
+async function campProgress(tx: DbTransaction, actor: ActiveCultivatorRef, week: string) {
+  const [own] = await tx
+    .select()
+    .from(progress)
+    .where(progressKey(week, actor.userId))
+    .for('update');
+  if (own && (own.activeRunId || own.cultivatorId !== actor.cultivatorId))
+    throw new ConflictException('备战状态已变化，请刷新营地');
+  return own;
+}
+
+async function selectPersonalCard(
+  tx: DbTransaction,
+  entry: InvasionProgress | undefined,
+  card: InvasionCard | null,
+) {
+  if (card && !entry?.cards[card])
+    throw new BadRequestException('手中没有这张增益卡');
+  if (!entry) return;
+  if (card && !(await readPersistentCharacterVitals(entry.cultivatorId, tx)).hp)
+    throw new ConflictException('请先恢复气血再选卡');
+  const { cards } = invasionHand(entry.cards);
+  await tx
+    .update(progress)
+    .set({ cards: card ? { ...cards, selected: card } : cards })
+    .where(progressKey(entry.week, entry.userId));
+}
+
 async function lockOwnedRun(
   tx: DbTransaction,
   actor: ActiveCultivatorRef,
@@ -180,7 +225,7 @@ async function lockOwnedRun(
     .for('update');
   if (!run || run.phase === 'finished')
     throw new ConflictException('本轮已结束');
-  const members = await runProgress(run.id, tx);
+  const members = await lockRestHands(tx, run);
   const self = members.find(
     ({ userId, cultivatorId }) =>
       userId === actor.userId && cultivatorId === actor.cultivatorId,
@@ -323,9 +368,7 @@ export class InvasionService {
           run.phase === 'rest' && !(await invasionRosterMatches(run));
         const edibleItems =
           run.phase === 'rest' && !regrouping
-            ? (await readBagConsumables(actor.cultivatorId))
-                .filter(isCharacterEdible)
-                .map(({ id, name, quantity }) => ({ id, name, quantity }))
+            ? await campFood(actor.cultivatorId)
             : [];
         view.team = {
           id: run.id,
@@ -344,10 +387,10 @@ export class InvasionService {
           previousWave:
             run.phase === 'rest' ? previousWaveResult(run, own) : undefined,
           resources,
-          self: {
-            cards: entry.cards,
-            selected: run.selectedCards[actor.cultivatorId],
-          },
+          self: invasionHand(
+            own.cards,
+            run.phase === 'rest' ? run.selectedCards[actor.cultivatorId] : undefined,
+          ),
           recovery: edibleItems,
         };
         return view;
@@ -390,8 +433,8 @@ export class InvasionService {
       battleId: null,
       firstClear: invasionFirstClear(view.completedWave, wave),
       resources: {},
-      self: { cards: entry?.cards ?? {} },
-      recovery: [],
+      self: invasionHand(entry?.cards),
+      recovery: await campFood(actor.cultivatorId),
     };
     return view;
   }
@@ -409,7 +452,9 @@ export class InvasionService {
       throw new ForbiddenException('请使用本期出战的角色');
     if (input.type === 'next' && input.runId !== entry?.activeRunId)
       throw new ConflictException('本轮挑战已变化，请重新查看营地');
-    if (!entry?.activeRunId) {
+    if (input.type === 'recover') {
+      await this.consumeCampFood(actor, clock.week, entry?.activeRunId ?? null, input);
+    } else if (!entry?.activeRunId) {
       if (!(await prepareInvasionWeek(clock)))
         throw new ConflictException('本期尚在准备，请稍后再试');
       const launch = await this.lobbyCommand(
@@ -419,8 +464,6 @@ export class InvasionService {
         input,
       );
       if (launch) await this.launch(launch, true);
-    } else if (input.type === 'recover') {
-      await this.consumeRestFood(actor, clock.week, entry.activeRunId, input);
     } else if (
       input.type === 'next' ||
       input.type === 'ready' ||
@@ -476,28 +519,18 @@ export class InvasionService {
           throw new ForbiddenException('由队长开启下一波');
         if (now >= (await invasionClosesAt(week, tx)))
           throw new ConflictException('活动已截止');
-        await this.queueWave(tx, run, now);
+        await this.queueWave(tx, run, members, now);
         return run.id;
       }
       const ready = run.ready.filter((id) => id !== self.cultivatorId);
       if (input.type === 'card') {
-        if (!(await readPersistentCharacterVitals(self.cultivatorId, tx)).hp)
-          throw new ConflictException('倒地角色不能使用增益卡');
-        const selectedCards = { ...run.selectedCards };
-        if (input.card) {
-          if (!self.cards[input.card])
-            throw new BadRequestException('手中没有这张增益卡');
-          selectedCards[self.cultivatorId] = input.card;
-        } else delete selectedCards[self.cultivatorId];
-        await tx
-          .update(runs)
-          .set({ ready, selectedCards })
-          .where(eq(runs.id, run.id));
+        await selectPersonalCard(tx, self, input.card);
+        await tx.update(runs).set({ ready }).where(eq(runs.id, run.id));
         return;
       }
       if (input.ready) ready.push(self.cultivatorId);
       if (members.every(({ cultivatorId }) => ready.includes(cultivatorId))) {
-        await this.queueWave(tx, run, now);
+        await this.queueWave(tx, run, members, now);
         return run.id;
       }
       await tx.update(runs).set({ ready }).where(eq(runs.id, run.id));
@@ -510,15 +543,20 @@ export class InvasionService {
     closesAt: number,
     input: InvasionCommand,
   ) {
-    if (input.type !== 'recruit' && input.type !== 'ready' && input.type !== 'start')
+    if (input.type !== 'recruit' && input.type !== 'ready' && input.type !== 'start' && input.type !== 'card')
       throw new ConflictException('当前还未开战');
     return db.transaction(async (tx) => {
-      const current = await partyForUser(actor.userId, tx);
-      const party = current && (await readParty(current.id, tx, 'update'));
-      if (!party || !partyOwns(party, actor))
-        throw new ForbiddenException('你尚未加入队伍');
+      const party = await lockCampParty(tx, actor);
       if (Date.now() >= closesAt) throw new ConflictException('活动已截止');
       const { ready } = await recruitment(party, week, tx);
+      if (input.type === 'card' || input.type === 'ready') {
+        const own = await campProgress(tx, actor, week);
+        if (input.type === 'card') {
+          await selectPersonalCard(tx, own, input.card);
+          await updateRecruitment(tx, party, week, ready.filter(id => id !== actor.cultivatorId));
+          return;
+        }
+      }
       if (input.type === 'recruit') {
         if (party.leaderId !== actor.userId)
           throw new ForbiddenException('只有队长可以调整营地招募');
@@ -585,6 +623,7 @@ export class InvasionService {
             entries.find(({ userId }) => userId === actor.userId)!
               .completedWave,
           ),
+          selectedCards: waveSelections(entries),
           startedAt: now,
           phase: 'launching',
           launchId: randomUUID(),
@@ -608,10 +647,20 @@ export class InvasionService {
     });
   }
 
-  private queueWave(tx: DbTransaction, run: InvasionRun, now: number) {
+  private queueWave(
+    tx: DbTransaction,
+    run: InvasionRun,
+    members: InvasionProgress[],
+    now: number,
+  ) {
     return tx
       .update(runs)
-      .set({ phase: 'launching', launchId: randomUUID(), dueAt: now })
+      .set({
+        phase: 'launching',
+        launchId: randomUUID(),
+        dueAt: now,
+        selectedCards: waveSelections(members),
+      })
       .where(eq(runs.id, run.id));
   }
 
@@ -688,6 +737,10 @@ export class InvasionService {
             )
               return;
             if (!runtime) {
+              if (Object.keys(current.selectedCards).length) {
+                const unspent = await runProgress(id, tx).for('update');
+                await adoptRunSelections(tx, current, unspent);
+              }
               await finishInvasionRun(tx, id);
               return;
             }
@@ -713,10 +766,10 @@ export class InvasionService {
     }
   }
 
-  private async consumeRestFood(
+  private async consumeCampFood(
     actor: ActiveCultivatorRef,
     week: string,
-    runId: string,
+    runId: string | null,
     input: Extract<InvasionCommand, { type: 'recover' }>,
   ) {
     await playerCommandExecutor.executeWithLock({
@@ -730,23 +783,31 @@ export class InvasionService {
           : `${week}:${runId}:${input.itemId}:${input.quantity ?? 1}:${input.revision ?? ''}`,
       },
       command: async (tx) => {
-        const { run, self } = await lockOwnedRun(tx, actor, week, runId);
-        if (
-          run.phase !== 'rest' ||
-          Date.now() >= run.dueAt! ||
-          !(await invasionRosterMatches(run, tx))
-        )
-          throw new ConflictException('休憩已结束');
+        let run: InvasionRun | undefined;
+        let camp: Party | null = null;
+        if (runId) {
+          ({ run } = await lockOwnedRun(tx, actor, week, runId));
+          if (run.phase !== 'rest' || Date.now() >= run.dueAt! || !(await invasionRosterMatches(run, tx)))
+            throw new ConflictException('休憩已结束');
+        } else {
+          camp = await lockCampParty(tx, actor);
+          await campProgress(tx, actor, week);
+          if (invasionWeek(Date.now()).week !== week) throw new ConflictException('本期已收阵');
+        }
         try {
           const { resourceChanges } = await consumeBagItemInTransaction(
             { actor, consumableId: input.itemId, quantity: input.quantity ?? 1, revision: input.revision },
             tx,
             { invasionRest: true },
           );
-          if (Date.now() >= run.dueAt!) throw new ConflictException('休憩已结束');
-          await tx.update(runs).set({
-            ready: run.ready.filter((id) => id !== self.cultivatorId),
-          }).where(eq(runs.id, run.id));
+          if (run) {
+            if (Date.now() >= run.dueAt!) throw new ConflictException('休憩已结束');
+            await tx.update(runs).set({ ready: run.ready.filter(id => id !== actor.cultivatorId) }).where(eq(runs.id, run.id));
+          } else if (camp) {
+            const { ready } = await recruitment(camp, week, tx);
+            if (ready.includes(actor.cultivatorId))
+              await updateRecruitment(tx, camp, week, ready.filter(id => id !== actor.cultivatorId));
+          }
           return { result: true, resourceChanges };
         } catch (error) {
           if (
@@ -789,6 +850,7 @@ export class InvasionService {
             const now = Date.now();
             if (!current || current.phase !== 'rest' || current.dueAt! > now)
               return false;
+            const members = await lockRestHands(tx, current);
             if (
               now >= (await invasionClosesAt(current.week, tx)) ||
               !(await invasionRosterMatches(current, tx))
@@ -796,7 +858,7 @@ export class InvasionService {
               await finishInvasionRun(tx, current.id);
               return false;
             }
-            await this.queueWave(tx, current, now);
+            await this.queueWave(tx, current, members, now);
             return true;
           });
           if (launching) await this.launch(run.id);

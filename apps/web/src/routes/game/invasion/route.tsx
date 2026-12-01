@@ -18,7 +18,7 @@ import { invasionWaveName } from '@daoyou/game-rules/invasion';
 import { INVASION_NODE_ID } from '@daoyou/game-domain/invasion';
 import { dungeonRewardItemName } from '@daoyou/game-rules/rewards/dungeon';
 import { useEffect, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { InvasionParty } from './InvasionParty';
 import { InvasionRest } from './InvasionRest';
 import type { mountInvasionScene } from './InvasionScene';
@@ -149,6 +149,7 @@ export default function InvasionRoute() {
 
 function Camp({ playerId }: { playerId?: string }) {
   const [params] = useSearchParams();
+  const returned = useLocation().state;
   const { pushToast } = useInkUI();
   const { value: partyState } = useParty();
   const [status, setStatus] = useState<InvasionStatus>();
@@ -332,7 +333,11 @@ function Camp({ playerId }: { playerId?: string }) {
                 team={team}
                 busy={busy}
                 open={open}
-                remaining={status.closesAt - now}
+                playerId={playerId}
+                currentWave={status.completedWave}
+                lostWave={params.has('from') && returned?.partyId === team.id &&
+                  returned?.revision === partyState?.party?.revision && returned?.leaderId === partyState?.party?.leaderId &&
+                  returned.closesAt > now && returned.closesAt <= status.closesAt ? returned.lostWave : undefined}
                 send={send}
               />
             ) : team.phase === 'rest' && !team.regrouping ? (
@@ -410,7 +415,7 @@ function Camp({ playerId }: { playerId?: string }) {
           <section>
             <h3>波间休憩</h3>
             <p>
-              每波使用人物和灵兽当前的气血、法力。休憩结束自动开阵，队长也可提前开阵。休憩时可服用丹药或灵果、付费休养灵兽或选用一张增益卡。
+              每波使用人物和灵兽当前的气血、法力。休憩结束自动开阵，队长也可提前开阵。集结和休憩时均可服用丹药或灵果、休养灵兽、选用一张增益卡。
             </p>
           </section>
         </div>
