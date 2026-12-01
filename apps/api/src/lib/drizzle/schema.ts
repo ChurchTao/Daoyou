@@ -194,6 +194,8 @@ export const cultivators = pgTable(
       .notNull()
       .default(0),
 
+    activeAttributePlanSlot: integer('active_attribute_plan_slot').notNull().default(1),
+
     spirit_stones: integer('spirit_stones').notNull().default(0), // 灵石
     reputation: integer('reputation').notNull().default(0), // 声望
     qi: integer('qi').notNull().default(200), // 天地灵气
@@ -215,6 +217,7 @@ export const cultivators = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    check('cultivators_active_attribute_plan_slot_positive', sql`${table.activeAttributePlanSlot} > 0`),
     index('cultivators_user_status_updated_idx').on(
       table.userId,
       table.status,
@@ -225,6 +228,28 @@ export const cultivators = pgTable(
     index('cultivators_status_spirit_stones_idx').on(
       table.status,
       table.spirit_stones,
+    ),
+  ],
+);
+
+export const cultivatorAttributePlans = pgTable(
+  'wanjiedaoyou_cultivator_attribute_plans',
+  {
+    cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+    slot: integer('slot').notNull(),
+    vitality: integer('vitality').notNull(),
+    strength: integer('strength').notNull(),
+    spirit: integer('spirit').notNull(),
+    endurance: integer('endurance').notNull(),
+    speed: integer('speed').notNull(),
+    willpower: integer('willpower').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.cultivatorId, table.slot] }),
+    check('cultivator_attribute_plans_slot_positive', sql`${table.slot} > 0`),
+    check(
+      'cultivator_attribute_plans_points_nonnegative',
+      sql`least(${table.vitality}, ${table.strength}, ${table.spirit}, ${table.endurance}, ${table.speed}, ${table.willpower}) >= 0`,
     ),
   ],
 );

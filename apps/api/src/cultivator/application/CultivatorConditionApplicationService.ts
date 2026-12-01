@@ -1,3 +1,4 @@
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import { findItemDefinition } from '@daoyou/game-content/items';
@@ -110,6 +111,7 @@ export function consumeCultivatorConsumable(args: {
   consumableId: string;
   revision?: number;
   quantity: number;
+  attributeBasis?: AttributePlanBasis;
 }) {
   return withRedisLock(
     {
@@ -148,7 +150,7 @@ export function consumeCultivatorConsumable(args: {
             args.actor.userId,
             args.actor.cultivatorId,
             args.consumableId,
-            { tx, lease, quantity: args.quantity },
+            { tx, lease, quantity: args.quantity, attributeBasis: args.attributeBasis },
           );
           const [state] = await tx
             .select({

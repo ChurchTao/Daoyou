@@ -631,6 +631,13 @@
       "when": 1796099244630,
       "tag": "0090_cultivator_avatar_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1796099324785,
+      "tag": "0091_cultivator_attribute_plans",
+      "breakpoints": true
     }
   ]
 }

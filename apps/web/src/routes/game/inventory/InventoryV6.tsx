@@ -163,7 +163,11 @@ export default function InventoryV6() {
               : '';
         message = `获得 ${reward.name} × ${formatFullGameNumber(reward.quantity)}${destination}。`;
       } else if (action.action === 'use') {
-        const result = await consumeInventoryItem(action, action.quantity);
+        const result = await consumeInventoryItem(
+          action,
+          action.quantity,
+          character?.id ? { cultivatorId: character.id, profileVersion: identity.version } : undefined,
+        );
         message = result.message;
       } else
         await consumeResourceMutation(

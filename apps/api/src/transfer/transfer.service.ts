@@ -98,7 +98,7 @@ export class TransferService {
     }, () => this.database.transaction(async (tx) => {
       const exportId = randomUUID();
       const snapshot = await readTransferSnapshot(tx, userId, cultivatorId, {
-        version: TRANSFER_FORMAT_VERSION, exportId, sourceServerId: this.crypto.serverId!,
+        version: challenge.version, exportId, sourceServerId: this.crypto.serverId!,
         sourceCultivatorId: cultivatorId, targetServerId: challenge.targetServerId,
         targetRequestId: challenge.requestId, targetUserId: challenge.targetUserId,
         exportedAt: new Date().toISOString(),
@@ -214,7 +214,8 @@ export class TransferService {
       if (!request || request.status !== 'issued') fail('导入申请不可提交');
       // 凭证只限制源服发起导出的时间；已签发的存档可在过期后提交或撤销。
       const header = TransferPackageHeaderSchema.parse(snapshot.header);
-      if (header.targetServerId !== this.crypto.serverId || header.targetRequestId !== requestId || header.targetUserId !== userId || header.sourceServerId !== sourceId)
+      const { version } = await this.crypto.verifyChallenge(request.challenge, false);
+      if (header.version !== version || header.targetServerId !== this.crypto.serverId || header.targetRequestId !== requestId || header.targetUserId !== userId || header.sourceServerId !== sourceId)
         fail('存档目标与当前申请不一致', 400);
       const active = await tx.query.cultivators.findFirst({ columns: { id: true }, where: and(eq(schema.cultivators.userId, userId), eq(schema.cultivators.status, 'active')) });
       if (active) fail('目标账号已有有效角色');
@@ -237,7 +238,10 @@ export class TransferService {
       id: row.id, status: row.status, challenge: row.challenge, preview: row.preview,
       expiresAt: row.expiresAt, reviewNote: row.reviewNote,
       receipt: row.status === 'imported' || row.status === 'rejected'
-        ? await this.crypto.signReceipt({ requestId: row.id, packageHash: row.packageHash!, status: row.status })
+        ? await this.crypto.signReceipt(
+            { requestId: row.id, packageHash: row.packageHash!, status: row.status },
+            (await this.crypto.verifyChallenge(row.challenge, false)).version,
+          )
         : null,
     })));
   }

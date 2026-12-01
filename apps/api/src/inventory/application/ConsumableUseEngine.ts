@@ -1,3 +1,4 @@
+import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
 import { hasActiveDungeon } from '@server/dungeon/occupancy.js';
@@ -80,6 +81,7 @@ export const ConsumableUseEngine = {
       lease?: RedisLeaseContext;
       quantity?: number;
       invasionRest?: boolean;
+      attributeBasis?: AttributePlanBasis;
     } = {},
   ): Promise<{
     message: string;
@@ -157,6 +159,7 @@ export const ConsumableUseEngine = {
               userId,
               cultivatorId,
               consumableId,
+              attributeBasis: options.attributeBasis,
               tx: options.tx,
             }),
           options.lease,

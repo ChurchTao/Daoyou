@@ -1,3 +1,5 @@
+import { AttributePlanBasisSchema } from '@daoyou/contracts/character/attributes';
+import { AttributePlanError } from './application/AttributePlans.js';
 import { Controller, HttpCode, Inject, Post, UseFilters } from '@nestjs/common';
 import { AttributeResetServiceError } from '@server/cultivator/application/AttributeResetService.js';
 import {
@@ -15,6 +17,7 @@ import { ConditionService } from './condition.service.js';
 
 const ConsumeSchema = z.object({
   consumableId: z.string().uuid(),
+  attributeBasis: AttributePlanBasisSchema.optional(),
   revision: z.number().int().nonnegative().optional(),
   quantity: z.number().int().min(1).max(99).default(1),
 });
@@ -44,7 +47,7 @@ const ConsumeErrors = apiErrorFilter((error) => {
     );
   const lock = redisLockErrorResponse(error);
   if (lock) return lock;
-  if (error instanceof AttributeResetServiceError)
+  if (error instanceof AttributeResetServiceError || error instanceof AttributePlanError)
     return Response.json({ error: error.message }, { status: error.status });
   return (
     qiErrorResponse(error) ??

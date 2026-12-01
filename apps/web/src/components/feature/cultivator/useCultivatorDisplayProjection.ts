@@ -191,5 +191,6 @@ export function useCultivatorDisplayProjection(enabled = true) {
     data,
     loading,
     error,
+    profileVersion: profile.version,
   };
 }

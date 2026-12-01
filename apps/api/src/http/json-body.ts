@@ -25,7 +25,7 @@ export class JsonBodyParseError extends SyntaxError {
   }
 }
 
-type JsonBodyOptions = { fallback: unknown };
+type JsonBodyOptions = { fallback: unknown } | { emptyFallback: unknown };
 
 const RequestBody = createParamDecorator(
   (_data: undefined, context: ExecutionContext): Request =>
@@ -37,10 +37,12 @@ class JsonBodyPipe implements PipeTransform<Request, Promise<unknown>> {
 
   async transform(request: Request): Promise<unknown> {
     const body = await readRequestBody(request);
+    if (body.length === 0 && this.options && 'emptyFallback' in this.options)
+      return this.options.emptyFallback;
     try {
       return JSON.parse(new TextDecoder().decode(body));
     } catch (error) {
-      if (this.options) return this.options.fallback;
+      if (this.options && 'fallback' in this.options) return this.options.fallback;
       if (error instanceof SyntaxError) throw new JsonBodyParseError(error);
       throw error;
     }
@@ -52,7 +54,7 @@ export function JsonBody(
   optionsOrPipe?: JsonBodyOptions | PipeTransform | Type<PipeTransform>,
   ...pipes: (PipeTransform | Type<PipeTransform>)[]
 ): ParameterDecorator {
-  if (optionsOrPipe && 'fallback' in optionsOrPipe) {
+  if (optionsOrPipe && ('fallback' in optionsOrPipe || 'emptyFallback' in optionsOrPipe)) {
     return RequestBody(undefined, new JsonBodyPipe(optionsOrPipe), ...pipes);
   }
   return RequestBody(

@@ -22,6 +22,7 @@ export async function importTransferSnapshot(tx: DbTransaction, userId: string, 
     spirit: role.attributes.spirit, endurance: role.attributes.endurance,
     speed: role.attributes.speed, willpower: role.attributes.willpower,
     unallocatedAttributePoints: role.unallocatedAttributePoints,
+    activeAttributePlanSlot: role.attributePlans?.activeSlot ?? 1,
     spirit_stones: role.spiritStones, reputation: 0,
     qi: 200, qiLastRefreshedAt: new Date(), last_yield_at: new Date(),
     cultivation_progress: stripExpCapForStorage(role.cultivationProgress as unknown as CultivationProgress),
@@ -29,6 +30,11 @@ export async function importTransferSnapshot(tx: DbTransaction, userId: string, 
   }).returning({ id: schema.cultivators.id });
   if (!inserted) throw new Error('导入角色创建失败');
   const cultivatorId = inserted.id;
+  if (role.attributePlans?.saved.length) {
+    await tx.insert(schema.cultivatorAttributePlans).values(
+      role.attributePlans.saved.map(({ slot, points }) => ({ cultivatorId, slot, ...points })),
+    );
+  }
   if (snapshot.roots.length) await tx.insert(schema.spiritualRoots).values(snapshot.roots.map((root) => ({
     cultivatorId, element: root.element, strength: root.strength,
     marrowWashBonus: root.marrowWashBonus, grade: root.grade,
