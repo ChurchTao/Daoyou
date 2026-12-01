@@ -41,7 +41,7 @@ export function AttributePointInput({
           const value = Number(event.currentTarget.value);
           onChange(() => value);
         }}
-        className="border-ink/20 h-11 w-16 [appearance:textfield] rounded-sm border bg-transparent px-2 text-center font-mono disabled:opacity-30 md:h-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="border-ink/20 h-11 w-16 [appearance:textfield] rounded-sm border bg-transparent px-2 text-center font-mono text-base disabled:opacity-30 md:h-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       <AddPoint
         label={label}
