@@ -749,7 +749,7 @@ export class DungeonFlowService {
     }
   }
 
-  /** 云游·除祟开局：不调用模型，也不依赖剧本库。局内状态入场回满，不看现实气血。 */
+  /** 云游·除祟开局：不调用模型，也不依赖剧本库。 */
   async startExorcism(cultivatorId: string, mapNodeId: string) {
     const existing = await this.runs.loadActiveRun(cultivatorId);
     if (existing)

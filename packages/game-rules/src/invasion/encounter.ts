@@ -18,8 +18,8 @@ import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { huntEnemyAttrs } from '../hunts/balance.js';
 
-export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.06;
-export const invasionAttackMultiplier = (wave: number) => 1.1 ** (wave - 1);
+export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.08;
+export const invasionAttackMultiplier = (wave: number) => 1.08 ** (wave - 1);
 
 const HUNT_REFERENCE_WAVE = 6;
 const HUNT_REFERENCE_PARTY_SIZE = 3;
@@ -211,20 +211,25 @@ export function invasionNpcCommand(
     knows('invasion.v2.boost')
   )
     return cast('invasion.v2.boost', boss);
-  if (knows('invasion.v2.seal') && round % 3 === (wave <= 9 ? 2 : 1)) {
-    const previous = events.findLast(
-      (event) =>
-        event.type === 'actionStart' &&
-        event.unitId === id &&
-        event.command.type === 'skill' &&
-        event.command.skillId === 'invasion.v2.seal',
-    );
-    const previousTarget =
-      previous?.type === 'actionStart' && previous.command.type === 'skill'
-        ? previous.command.targets[0]
-        : undefined;
-    const victim = orderedTargets.find((entry) => entry.id !== previousTarget);
-    if (victim) return cast('invasion.v2.seal', victim);
+  if (knows('invasion.v2.seal')) {
+    // Prefer players, then fill empty slots with their active beasts.
+    const unsealed = [
+      ...orderedTargets,
+      ...foes.filter((foe) => !targets.includes(foe)),
+    ].filter((foe) => !hasStatus(foe, 'invasion.v2.seal'));
+    const groupSeal = 'invasion.v2.triple-seal';
+    if (
+      unsealed.length >= 2 &&
+      knows(groupSeal) &&
+      (unit.cooldowns?.[groupSeal] ?? 0) <= round
+    )
+      return {
+        type: 'skill',
+        skillId: groupSeal,
+        targets: unsealed.slice(0, 3).map((foe) => foe.id),
+      };
+    if (unsealed.length && round % 3 === (wave <= 9 ? 2 : 1))
+      return cast('invasion.v2.seal', unsealed[0]);
   }
 
   const signature = [

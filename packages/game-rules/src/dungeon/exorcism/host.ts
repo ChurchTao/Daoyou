@@ -103,7 +103,7 @@ export class ExorcismHost extends CombatV6PveHostSession {
     return this.traceData();
   }
 
-  /** 战斗结束时的局内资源，交给 applyExorcismBattle 入账。 */
+  /** 用于除祟评级的终局气血比例。 */
   finalHpRatio() {
     const player = this.state.units.find((unit) => unit.id === this.playerId);
     if (!player) throw new Error('除祟战局缺少人物');

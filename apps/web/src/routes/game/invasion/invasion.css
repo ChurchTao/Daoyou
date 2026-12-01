@@ -220,13 +220,7 @@
   align-items: start;
   gap: 0.8rem;
 }
-.invasion-preparation-actions {
-  display: grid;
-  min-width: 0;
-  gap: 0.8rem;
-}
 .invasion-vitals,
-.invasion-supplies,
 .invasion-hand {
   display: grid;
   min-width: 0;

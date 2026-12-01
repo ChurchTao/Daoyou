@@ -2,25 +2,25 @@ import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUs
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
-import type { ConsumableSpec } from '@daoyou/game-domain/consumables';
+import { isBeastRecoveryEffect, type ConsumableSpec } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import { previewBeastFeeding } from '@daoyou/game-rules/beasts/growth';
 
 type BagItem = InventoryView['items'][number];
 
-function recoveryLimit(
+function feedingLimit(
   beast: SummonedBeast,
   spec: ConsumableSpec,
   ownerLevel: number,
 ) {
   try {
-    const { hpRestored, mpRestored, maxQuantity } = previewBeastFeeding(
+    const { maxQuantity } = previewBeastFeeding(
       beast,
       spec,
       1,
       ownerLevel,
     );
-    return hpRestored || mpRestored ? maxQuantity : 0;
+    return maxQuantity;
   } catch {
     return 0;
   }
@@ -52,17 +52,14 @@ export default function BeastQuickRecoveryItems({
     const { spec } = parsed.data;
     if (
       spec.kind === 'talisman' ||
-      !spec.operations.some(
-        (operation) =>
-          operation.type === 'restore_resource' && operation.value > 0,
-      )
+      !spec.operations.some(isBeastRecoveryEffect)
     )
       return false;
-    limits.set(item.id, recoveryLimit(beast, spec, ownerLevel));
+    limits.set(item.id, feedingLimit(beast, spec, ownerLevel));
     return true;
   });
   if (!recoveryItems.length)
-    return <p className="text-ink-secondary text-sm">储物袋中没有恢复道具。</p>;
+    return <p className="text-ink-secondary text-sm">储物袋中没有恢复或延寿的药果。</p>;
 
   return (
     <InventoryItems

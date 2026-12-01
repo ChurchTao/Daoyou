@@ -63,7 +63,6 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
     openCultivationInfo,
     openInsightInfo,
     openQiInfo,
-    openStatusInfo,
   } = dialogs;
   const qiInfo = getGameConceptInfo('world_qi');
   const spiritStonesInfo = getGameConceptInfo('spirit_stones');
@@ -107,12 +106,6 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
           },
         ]
       : []),
-    {
-      key: 'status',
-      label: '状态',
-      value: snapshot.statusText,
-      onClick: openStatusInfo,
-    },
   ];
 
   return (

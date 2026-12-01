@@ -20,7 +20,7 @@ export const INVASION_MONSTERS = {
     hp: 0.9,
     attack: 0.65,
     speed: 1.2,
-    skills: ['invasion.v2.seal'],
+    skills: ['invasion.v2.seal', 'invasion.v2.triple-seal'],
   },
   heal: {
     name: '回元魔侍',
@@ -198,12 +198,21 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
     targeting: { side: 'enemy', count: 3 },
     effects: [{ type: 'spellHit', coeff: 0.63 }],
   },
-  {
-    id: 'invasion.v2.seal',
-    name: '禁行咒',
+  ...[
+    { id: 'invasion.v2.seal', name: '禁术咒', count: 1 },
+    {
+      id: 'invasion.v2.triple-seal',
+      name: '三才缄灵咒',
+      count: 3,
+      cooldownRounds: 3,
+    },
+  ].map(({ id, name, count, cooldownRounds }): SkillDef => ({
+    id,
+    name,
+    cooldownRounds,
     tags: ['spell', 'seal'],
-    targeting: { side: 'enemy' },
-    sealBase: 65,
+    targeting: { side: 'enemy', count },
+    sealBase: 95,
     effects: [
       {
         type: 'applyStatus',
@@ -212,7 +221,7 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
         hit: 'seal',
       },
     ],
-  },
+  })),
   {
     id: 'invasion.v2.heal',
     name: '回元',
@@ -269,7 +278,7 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
     tags: ['passive'],
     targeting: { side: 'self' },
     effects: [],
-    modifiers: [{ damageResultFactor: '1 + max(0, round - 7) * 0.15' }],
+    modifiers: [{ damageResultFactor: '1 + max(0, round - 24) * 0.15' }],
   },
   {
     id: 'invasion.v2.pressure-warning',
@@ -281,7 +290,7 @@ export const INVASION_WAVE_SKILLS: SkillDef[] = [
       {
         on: 'onRoundStart',
         aim: 'self',
-        when: { expression: 'round == 7' },
+        when: { expression: 'round == 24' },
         effects: [
           {
             type: 'applyStatus',
@@ -321,10 +330,20 @@ export const INVASION_WAVE_STATUSES: StatusDef[] = [
   {
     id: 'invasion.v2.seal',
     kind: 'invasion.v2.seal',
-    name: '禁行',
+    name: '禁术·只能普通攻击',
     category: 'control',
     isSeal: true,
-    blocksAction: true,
+    commandPolicy: 'storedAttack',
+    blockedCommands: [
+      'skill',
+      'defend',
+      'protect',
+      'item',
+      'summon',
+      'recall',
+      'catch',
+      'flee',
+    ],
   },
   {
     id: 'invasion.v2.boost',
@@ -344,7 +363,7 @@ export const INVASION_WAVE_STATUSES: StatusDef[] = [
   {
     id: 'invasion.v2.pressure-warning',
     kind: 'invasion.v2.pressure-warning',
-    name: '魔势将至·第八回合起逐回合增伤',
+    name: '魔势将至·第 25 回合起每回合增伤 15%',
     category: 'buff',
     dispellable: false,
   },

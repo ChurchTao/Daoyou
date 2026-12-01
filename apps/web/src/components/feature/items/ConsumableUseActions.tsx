@@ -10,6 +10,7 @@ import { InkButton } from '@app/components/ui/InkButton';
 import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
 import { useCultivatorCondition } from '@app/lib/resources/player';
 import type { InventoryView } from '@daoyou/contracts/inventory';
+import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import {
   BEAST_LURE_SEARCHES,
@@ -67,9 +68,7 @@ export function ConsumableUseActions({
   };
   const beastFood =
     consumable.spec.kind !== 'talisman' &&
-    consumable.spec.operations.some(
-      (operation) => operation.type === 'gain_beast_cultivation',
-    );
+    !isCharacterEdible(consumable);
   const actionHref = beastFood
     ? '/game/beasts'
     : getTalismanActionHref(consumable);

@@ -1,5 +1,5 @@
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
-import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
+import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { GuideOverlay } from '@app/components/feature/guide/GuideOverlay';
 import { SceneGate } from '@app/components/feature/story/SceneGate';
 import { PartyChatDock } from '@app/components/feature/party/PartyChatDock';
@@ -51,7 +51,7 @@ function LoadingScreen({ message }: { message: string }) {
   return <GameLoadingState message={message} variant="fullscreen" />;
 }
 
-const beastShortcutScenes = new Set([
+const quickDockScenes = new Set([
   'cave',
   'map',
   'tower',
@@ -61,16 +61,16 @@ const beastShortcutScenes = new Set([
   'sect-affairs',
 ]);
 
-function BeastShortcut() {
+function GameShortcuts() {
   const sceneId = resolveGameScene(useMatches())?.id;
   const { pathname } = useLocation();
   const visible =
     !pathname.startsWith('/game/combat-v6/') &&
-    (beastShortcutScenes.has(sceneId ?? '') ||
+    (quickDockScenes.has(sceneId ?? '') ||
       pathname === '/game/baixiao-meet' ||
       pathname === '/game/tasks' ||
       pathname === '/game/body-cultivation/breakthrough');
-  return visible ? <BeastQuickDock key={pathname} sceneId={sceneId} /> : null;
+  return visible ? <GameQuickDocks key={pathname} sceneId={sceneId} /> : null;
 }
 
 function PlayerShell() {
@@ -123,7 +123,7 @@ function PlayerShell() {
         <FloatingDockProvider storageScope={actorId!}>
           <Outlet />
           <PartyChatDock />
-          <BeastShortcut />
+          <GameShortcuts />
         </FloatingDockProvider>
       </PartyProvider>
     </AuthProvider>

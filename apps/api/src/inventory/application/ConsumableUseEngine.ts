@@ -1,7 +1,6 @@
 import type { AttributePlanBasis } from '@daoyou/contracts/character/attributes';
 import { getExecutor, type DbTransaction } from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
-import { hasActiveDungeon } from '@server/dungeon/occupancy.js';
 import { redis } from '@server/lib/redis/index.js';
 import { parseRedisJson } from '@server/lib/redis/json.js';
 import type { RedisLeaseContext } from '@server/lib/redis/lock.js';
@@ -18,14 +17,12 @@ import {
 import { isQiRestoreTalismanScenario } from '@daoyou/game-rules/qi';
 import { QI_RESTORE_TALISMAN_SCENARIOS } from '@daoyou/game-content/qi/config';
 import {
+  isCharacterEdible,
   isPillConsumable,
   isSpiritFruitConsumable,
   isTalismanConsumable,
 } from '@daoyou/game-domain/consumables';
-import {
-  canUseDungeonRecoveryPill,
-  isDungeonRecoveryPill,
-} from '@daoyou/game-rules/dungeon';
+import { canUseDungeonFood } from '@daoyou/game-rules/dungeon';
 import { getAttributeLabel } from '@daoyou/game-content/presentation/concepts';
 import { getTrackConfig } from '@daoyou/game-rules/condition';
 import type { Consumable } from '@daoyou/game-domain/character';
@@ -109,37 +106,31 @@ export const ConsumableUseEngine = {
     if (quantity > consumable.quantity) throw new Error('随身消耗品数量不足');
     if (quantity > 1 && !isPillConsumable(consumable) && !isSpiritFruit)
       throw new Error('仅丹药和灵果支持批量服用');
-    if (options.invasionRest && (!options.tx || !isDungeonRecoveryPill(consumable)))
-      throw new Error('休憩时只能使用回复气血或法力的消耗品');
-    if (!options.invasionRest && await hasActiveDungeon(cultivatorId)) {
-      const [run] = await getExecutor(options.tx)
-        .select({
-          id: schema.dungeonRuns.id,
-          activeBattleId: schema.dungeonRuns.activeBattleId,
-          status: schema.dungeonRuns.status,
-          runState: schema.dungeonRuns.runState,
-        })
-        .from(schema.dungeonRuns)
-        .where(
-          and(
-            eq(schema.dungeonRuns.cultivatorId, cultivatorId),
-            ne(schema.dungeonRuns.status, 'FINISHED'),
-          ),
-        )
-        .limit(1);
-      const exorcismRun = Boolean(
-        (run?.runState as { exorcism?: unknown } | undefined)?.exorcism,
-      );
-      if (exorcismRun && run?.activeBattleId)
-        throw new Error('战斗中不能服药，打完这一场再用');
-      if (
-        !run ||
-        !(exorcismRun
-          ? ['EXPLORING', 'WAITING_BATTLE'].includes(run.status) && isDungeonRecoveryPill(consumable)
-          : canUseDungeonRecoveryPill(run, consumable))
-      ) {
+    if (options.invasionRest && (!options.tx || !isCharacterEdible(consumable)))
+      throw new Error('休憩时请选择人物可服用的丹药或灵果');
+    const [run] = await getExecutor(options.tx)
+      .select({
+        activeBattleId: schema.dungeonRuns.activeBattleId,
+        status: schema.dungeonRuns.status,
+        runState: schema.dungeonRuns.runState,
+      })
+      .from(schema.dungeonRuns)
+      .where(
+        and(
+          eq(schema.dungeonRuns.cultivatorId, cultivatorId),
+          ne(schema.dungeonRuns.status, 'FINISHED'),
+        ),
+      )
+      .limit(1);
+    if (run) {
+      const mode = (run.runState as { exorcism?: unknown } | null)?.exorcism
+        ? 'exorcism'
+        : 'mystery';
+      if (!canUseDungeonFood({ ...run, mode }, consumable)) {
         throw new Error(
-          '秘境休整期间仅可使用恢复气血或法力的丹药，战斗与结算期间不可使用',
+          run.activeBattleId
+            ? '战斗中不能服药，打完这一场再用'
+            : '秘境休整时可服用人物丹药或灵果，战斗与结算期间不可使用',
         );
       }
     }
@@ -246,11 +237,7 @@ export const ConsumableUseEngine = {
       throw new Error('该消耗品缺少有效丹药或灵果 spec。');
     }
 
-    if (
-      consumable.spec.operations.some(
-        (operation) => operation.type === 'gain_beast_cultivation',
-      )
-    ) {
+    if (!isCharacterEdible(consumable)) {
       throw new Error('请在灵兽页选择灵兽后喂养');
     }
 
@@ -294,12 +281,6 @@ export const ConsumableUseEngine = {
           break;
         throw error;
       }
-    }
-    if (options.invasionRest && nextCultivator.condition && cultivator.condition) {
-      const before = cultivator.condition.resources;
-      const after = nextCultivator.condition.resources;
-      if (after.hp.current <= before.hp.current && after.mp.current <= before.mp.current)
-        throw new Error('这件回复品无法恢复当前状态');
     }
     const lifespanGain = Math.max(
       0,

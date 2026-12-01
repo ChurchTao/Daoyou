@@ -25,11 +25,6 @@ export const InvasionCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('card'),
     card: z.enum(INVASION_CARDS).nullable(),
   }),
-  z.strictObject({
-    type: z.literal('recover'),
-    itemId: z.uuid(),
-    requestId: z.uuid(),
-  }),
 ]);
 export type InvasionCommand = z.infer<typeof InvasionCommandSchema>;
 export type InvasionIdentity = Pick<
@@ -68,7 +63,6 @@ export type InvasionStatus = {
         previousWave?: InvasionPreviousWave;
         resources: Record<string, InvasionResources>;
         self: { cards: InvasionCards; selected?: InvasionCard };
-        recovery: { id: string; name: string; quantity: number }[];
       })
     | null;
 };

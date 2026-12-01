@@ -2,7 +2,7 @@
  * 战场查询。standing = 可出手/可被单体选中；板凳宠不算存活，挡不住灭队。
  */
 import type { BattleContext } from './context.js';
-import { BattlePhase, TargetMode } from './enums.js';
+import { BattlePhase, TargetMode, TargetSide } from './enums.js';
 import { checkSkillRequirements } from './requirements.js';
 import { skillOf } from './skills.js';
 import { commandBlockReason } from './status.js';
@@ -30,7 +30,8 @@ export function commandOptions(
   const skills = unit.skills.flatMap((skillId) => {
     const skill = skillOf(ctx.skills, unit, skillId);
     if (!skill) return [];
-    const targets = poolFor(ctx, unit, skill);
+    const currentTargets = poolFor(ctx, unit, skill);
+    const targets = [...currentTargets];
     if (ctx.rules.deferredPlayerCommands) {
       // A downed player may be revived before this action, including self buffs.
       const units = ctx.state.units.map((candidate) =>
@@ -46,11 +47,15 @@ export function commandOptions(
       }
     }
     targets.sort(stableUnitOrder);
+    // A prospective revival permits advance selection. Quote enemy fill skills
+    // against the current field; the action prices its resolved targets again.
+    const costPool = skill.targeting.side === TargetSide.Enemy &&
+      skill.targeting.mode === TargetMode.Fill ? currentTargets : targets;
     const check = checkSkillRequirements(
       ctx,
       unit,
       skill,
-      costTargets(ctx, unit, skill, targets),
+      costTargets(ctx, unit, skill, costPool),
     );
     const skillReasons = canSubmit
       ? check.reasons

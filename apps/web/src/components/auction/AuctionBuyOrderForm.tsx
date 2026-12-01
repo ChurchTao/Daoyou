@@ -1,15 +1,14 @@
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkModal } from '@app/components/layout';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import {
   InkButton,
   InkChoiceButton,
+  InkDropdownSelect,
   InkInput,
   InkNotice,
   InkQuantityInput,
-  InkSelect,
 } from '@app/components/ui';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -17,13 +16,13 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorCurrency } from '@app/lib/resources/player';
+import { ELEMENT_VALUES } from '@daoyou/constants/elements';
+import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import {
   AuctionBuyOrderCreateSchema,
   type AuctionListingView,
 } from '@daoyou/contracts/auction';
 import type { InventoryView } from '@daoyou/contracts/inventory';
-import { ELEMENT_VALUES } from '@daoyou/constants/elements';
-import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import { AUCTION_MIN_QUALITY } from '@daoyou/game-content/auction/config';
 import {
   AUCTION_MAX_TRANSACTION_TOTAL,
@@ -67,19 +66,19 @@ function materialFactsOf(
   return facts.success ? facts.data : undefined;
 }
 
-export function CreateBuyOrderModal({
+export function AuctionBuyOrderForm({
   listingSource,
-  onClose,
+  onClearSource,
+  blockReason,
   onSuccess,
 }: {
   listingSource?: AuctionListingView;
-  onClose: () => void;
+  onClearSource: () => void;
+  blockReason: string;
   onSuccess: () => void;
 }) {
   const isListingSource = Boolean(listingSource);
-  const [mode, setMode] = useState<BuyMode | null>(() =>
-    listingSource ? 'exact' : null,
-  );
+  const [mode, setMode] = useState<BuyMode>('exact');
   const bagQuery = useInventoryBag(!isListingSource && mode === 'exact');
   const bag = bagQuery.data;
   const bagUnavailable = !bag || bagQuery.isRefreshing || !!bagQuery.error;
@@ -113,9 +112,8 @@ export function CreateBuyOrderModal({
   const [conditionQuality, setConditionQuality] = useState<Quality>(() =>
     conditionDefaultQuality(materialFactsOf(listingItem)?.rank),
   );
-  const [conditionElement, setConditionElement] = useState<
-    AuctionMaterialCondition['element']
-  >('any');
+  const [conditionElement, setConditionElement] =
+    useState<AuctionMaterialCondition['element']>('any');
 
   const useCondition = mode === 'condition';
   const conditionValue: AuctionMaterialCondition | null = useCondition
@@ -140,7 +138,7 @@ export function CreateBuyOrderModal({
     mode === 'condition'
       ? 'material.v1'
       : mode === 'exact'
-        ? listingItem?.definitionId ?? selected?.definitionId
+        ? (listingItem?.definitionId ?? selected?.definitionId)
         : undefined;
   const targetReason =
     mode === 'exact' && !listingSource && selected
@@ -178,7 +176,8 @@ export function CreateBuyOrderModal({
     ? auctionSellerReceiptAllows(priceValue, quantityValue)
     : false;
   const canSubmit =
-    mode !== null &&
+    !blockReason &&
+    (useCondition || isListingSource || !bagUnavailable) &&
     !!targetDefinitionId &&
     !targetReason &&
     !conditionBlockReason &&
@@ -188,7 +187,9 @@ export function CreateBuyOrderModal({
     withinTotal &&
     receiptAllowed;
 
-  function seedCondition(item?: Pick<BagItem, 'definitionId' | 'instanceData'>) {
+  function seedCondition(
+    item?: Pick<BagItem, 'definitionId' | 'instanceData'>,
+  ) {
     const facts = materialFactsOf(item);
     if (!facts) return;
     setConditionType(facts.type);
@@ -198,8 +199,7 @@ export function CreateBuyOrderModal({
 
   function chooseMode(next: BuyMode) {
     if (busy) return;
-    if (next === 'condition')
-      seedCondition(listingItem ?? selected);
+    if (next === 'condition') seedCondition(listingItem ?? selected);
     setMode(next);
   }
 
@@ -218,7 +218,7 @@ export function CreateBuyOrderModal({
   }
 
   async function submit() {
-    if (pending.current || busy || !canSubmit || !mode) return;
+    if (pending.current || busy || !canSubmit) return;
     const source =
       mode === 'exact'
         ? listingSource
@@ -294,9 +294,11 @@ export function CreateBuyOrderModal({
         <InkNotice tone="warning">{bagQuery.error}</InkNotice>
       ) : null}
       <InventoryItems
+        quickTouchHint
         items={bag?.items ?? []}
         slotProps={(item) => ({
           disabled: !item || busy || bagUnavailable,
+          quickOnTouch: true,
           selected: !!item && item.id === selected?.id,
           badge:
             item && !auctionBuyOrderTargetBlockReason(item)
@@ -350,8 +352,11 @@ export function CreateBuyOrderModal({
             收购「{listingSource.itemName}」
           </p>
           <p className="text-ink-secondary text-xs">
-            收购目标来自在售货单，其他道友可用背包同款供货。
+            仅接受与这份货单完全相同的物品。
           </p>
+          <InkButton disabled={busy} onClick={onClearSource}>
+            更换目标
+          </InkButton>
         </div>
       </div>
     ) : null
@@ -390,13 +395,11 @@ export function CreateBuyOrderModal({
               </p>
             </>
           ) : (
-            <>
-              <p className="text-sm font-semibold">选择收购目标</p>
-              <p className="text-ink-secondary text-xs">
-                从随身物品中选择一叠可收购的物品。
-              </p>
-            </>
+            <p className="text-sm font-semibold">收购目标</p>
           )}
+          <InkButton disabled={busy} onClick={() => setBagOpen(true)}>
+            {selected ? '更换物品' : '从背包选择'}
+          </InkButton>
         </div>
       </div>
       {selectedRef && !selected ? (
@@ -409,52 +412,52 @@ export function CreateBuyOrderModal({
 
   const conditionTarget = (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <InkSelect
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        <InkDropdownSelect
+          showLabel
           label="品质"
           value={conditionQuality}
-          onChange={(value) => setConditionQuality(value as Quality)}
+          options={QUALITY_VALUES.filter(isAuctionListableQuality).map((q) => ({
+            value: q,
+            label: q,
+          }))}
+          onChange={(q) => setConditionQuality(q as Quality)}
           disabled={busy}
-        >
-          {QUALITY_VALUES.filter(isAuctionListableQuality).map((quality) => (
-            <option key={quality} value={quality}>
-              {quality}
-            </option>
-          ))}
-        </InkSelect>
-        <InkSelect
+        />
+        <InkDropdownSelect
+          showLabel
           label="类型"
           value={conditionType}
+          options={[
+            { value: 'any', label: '不限类型' },
+            ...INVENTORY_MATERIAL_TYPES.map((type) => ({
+              value: type,
+              label: MATERIAL_TYPE_NAMES[type],
+            })),
+          ]}
           onChange={(value) =>
-            setConditionType(
-              value === 'any' ? 'any' : (value as InventoryMaterialType),
-            )
+            setConditionType(value as InventoryMaterialType | 'any')
           }
           disabled={busy}
-        >
-          <option value="any">不限类型</option>
-          {INVENTORY_MATERIAL_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {MATERIAL_TYPE_NAMES[type]}
-            </option>
-          ))}
-        </InkSelect>
-        <InkSelect
+        />
+        <InkDropdownSelect
+          showLabel
           label="五行"
           value={conditionElement}
+          align="end"
+          options={[
+            { value: 'any', label: '不限五行' },
+            { value: 'none', label: '无属性' },
+            ...ELEMENT_VALUES.map((value) => ({
+              value,
+              label: value + '属性',
+            })),
+          ]}
           onChange={(value) =>
             setConditionElement(value as AuctionMaterialCondition['element'])
           }
           disabled={busy}
-        >
-          <option value="any">不限五行</option>
-          <option value="none">无属性</option>
-          {ELEMENT_VALUES.map((element) => (
-            <option key={element} value={element}>
-              {element}属性
-            </option>
-          ))}
-        </InkSelect>
+        />
       </div>
       <div className="space-y-1">
         <p className="text-sm">
@@ -471,148 +474,93 @@ export function CreateBuyOrderModal({
     </div>
   );
 
-  const wide = !isListingSource && mode === 'exact';
-
   return (
-    <InkModal
-      isOpen
-      title="发布收购"
-      className={wide ? 'max-w-5xl' : 'max-w-2xl'}
-      footer={
-        <div className="flex justify-end gap-3">
-          <InkButton disabled={busy} onClick={onClose}>
-            取消
-          </InkButton>
-          <InkButton
-            variant="primary"
-            pending={busy}
-            disabled={!canSubmit}
-            onClick={() => void submit()}
-          >
-            确认发布
-          </InkButton>
-        </div>
-      }
-      onClose={() => {
-        if (pending.current) return;
-        if (bagOpen) setBagOpen(false);
-        else onClose();
-      }}
-    >
-      <div className="min-w-0 space-y-5">
-        <section className="space-y-3" aria-label="收购方式">
-          <h3 className="text-sm font-semibold">收购方式</h3>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <InkChoiceButton
-              layout="card"
-              selected={mode === 'exact'}
-              disabled={busy || listingSource?.itemType === 'beast'}
-              onClick={() => chooseMode('exact')}
-            >
-              <span className="block text-sm font-semibold">按物品收购</span>
-              <span className="text-ink-secondary mt-1 block text-xs leading-5">
-                指定背包中的一叠物品，或在售货单的同款。
-              </span>
-            </InkChoiceButton>
-            <InkChoiceButton
-              layout="card"
-              selected={mode === 'condition'}
-              disabled={busy || !conditionAvailable}
-              onClick={() => chooseMode('condition')}
-            >
-              <span className="block text-sm font-semibold">按条件收购</span>
-              <span className="text-ink-secondary mt-1 block text-xs leading-5">
-                按品质、类型、五行收购材料，名称与描述不限。
-              </span>
-            </InkChoiceButton>
+    <section className="min-w-0 space-y-4" aria-label="发布收购">
+      <h2 className="font-semibold">发布收购</h2>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="收购方式">
+        <InkChoiceButton
+          selected={!useCondition}
+          disabled={busy}
+          onClick={() => chooseMode('exact')}
+        >
+          按物品收购
+        </InkChoiceButton>
+        <InkChoiceButton
+          selected={useCondition}
+          disabled={busy || !conditionAvailable}
+          onClick={() => chooseMode('condition')}
+        >
+          按条件收购
+        </InkChoiceButton>
+      </div>
+      {!conditionAvailable && (
+        <p className="text-ink-secondary text-xs">仅材料支持条件收购。</p>
+      )}
+      {useCondition ? conditionTarget : exactTarget}
+      {targetDefinitionId && (
+        <div className="border-ink/15 space-y-3 border-t pt-3">
+          <div className="grid grid-cols-2 gap-3">
+            <InkQuantityInput
+              showLabel
+              fullWidth
+              size="md"
+              label="收购数量"
+              max={maxQuantity}
+              value={quantity}
+              onChange={setQuantity}
+              disabled={busy}
+            />
+            <InkInput
+              label="单价（灵石／件）"
+              type="number"
+              inputMode="numeric"
+              autoComplete="off"
+              min={1}
+              max={priceCap}
+              value={price}
+              onChange={setPrice}
+              disabled={busy}
+            />
           </div>
-          {!conditionAvailable ? (
-            <p className="text-ink-secondary text-xs">
-              条件收购仅支持材料。
+
+          <p className="text-ink-secondary text-xs">
+            {useCondition ? '条件单价上限' : '单价上限'}{' '}
+            <SpiritStones amount={priceCap} /> · 单次最多{' '}
+            <span className="font-mono">{maxQuantity}</span> 件
+          </p>
+          <p className="dark:text-wood text-sm text-amber-800">
+            本次冻结{' '}
+            {validNumbers ? (
+              <SpiritStones amount={total} className="font-semibold" />
+            ) : (
+              '—'
+            )}
+            ，撤单或过期后按剩余数量退回。
+          </p>
+
+          {currency.data && validNumbers && !affordable ? (
+            <p className="text-crimson text-sm">囊中羞涩，灵石不足。</p>
+          ) : null}
+          {validNumbers && !receiptAllowed ? (
+            <p className="text-crimson text-sm">
+              收购数量过多，单次成交会超过灵石入账上限，请调低数量。
             </p>
           ) : null}
-        </section>
-        {mode ? (
-          <div
-            className={wide ? 'grid min-w-0 gap-6 lg:grid-cols-2' : undefined}
-          >
-            <div className="min-w-0 space-y-5 lg:sticky lg:top-0 lg:self-start">
-              <section className="border-ink/15 space-y-3 border-t pt-4">
-                <h3 className="text-sm font-semibold">
-                  {useCondition ? '收购条件' : '收购目标'}
-                </h3>
-                {useCondition ? conditionTarget : exactTarget}
-              </section>
-              <section className="border-ink/15 space-y-3 border-t pt-4">
-                <h3 className="text-sm font-semibold">数量与价格</h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <InkQuantityInput
-                    showLabel
-                    fullWidth
-                    size="md"
-                    label="收购数量"
-                    max={maxQuantity}
-                    value={quantity}
-                    onChange={setQuantity}
-                    disabled={busy || !targetDefinitionId}
-                  />
-                  <InkInput
-                    label="单价（灵石／件）"
-                    type="number"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    min={1}
-                    max={priceCap}
-                    value={price}
-                    onChange={setPrice}
-                    disabled={busy || !targetDefinitionId}
-                  />
-                </div>
-                {targetDefinitionId ? (
-                  <>
-                    <p className="text-ink-secondary text-xs">
-                      {useCondition ? '条件单价上限' : '单价上限'}{' '}
-                      <SpiritStones amount={priceCap} /> · 单次最多{' '}
-                      <span className="font-mono">{maxQuantity}</span> 件
-                    </p>
-                    <p className="text-amber-800 dark:text-wood text-sm">
-                      本次冻结{' '}
-                      {validNumbers ? (
-                        <SpiritStones
-                          amount={total}
-                          className="font-semibold"
-                        />
-                      ) : (
-                        '—'
-                      )}
-                      ，撤单或过期后按剩余数量退回。
-                    </p>
-                  </>
-                ) : null}
-                {currency.data && validNumbers && !affordable ? (
-                  <p className="text-crimson text-sm">囊中羞涩，灵石不足。</p>
-                ) : null}
-                {validNumbers && !receiptAllowed ? (
-                  <p className="text-crimson text-sm">
-                    收购数量过多，单次成交会超过灵石入账上限，请调低数量。
-                  </p>
-                ) : null}
-              </section>
-              <p className="text-ink-secondary text-xs">
-                收购单保留48小时；成交物品与灵石均通过邮件领取；同账号不可供货。
-              </p>
-            </div>
-            {wide ? (
-              <section className="hidden min-w-0 lg:block" aria-label="角色物品">
-                {inventory}
-              </section>
-            ) : null}
-          </div>
-        ) : (
-          <p className="text-ink-secondary text-sm">
-            选择一种收购方式后，继续填写目标与价格。
+          <p className="text-ink-secondary text-xs">
+            收购单保留 48 小时。成交物品和退回的灵石均通过邮件领取。
           </p>
-        )}
+        </div>
+      )}
+      {blockReason && <InkNotice tone="warning">{blockReason}</InkNotice>}
+      <div className="flex justify-end">
+        <InkButton
+          variant="primary"
+          pending={busy}
+          disabled={!canSubmit}
+          onClick={() => void submit()}
+        >
+          确认发布
+        </InkButton>
       </div>
       <InkDetailDrawer
         isOpen={bagOpen}
@@ -622,6 +570,6 @@ export function CreateBuyOrderModal({
       >
         {inventory}
       </InkDetailDrawer>
-    </InkModal>
+    </section>
   );
 }

@@ -5,6 +5,7 @@ import {
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { useArenaV6Session } from '@app/components/feature/combat-v6/useArenaV6Session';
+import { useParty } from '@app/components/feature/party/useParty';
 import { HuntResult } from '@app/components/feature/hunts/HuntResult';
 import { apiFetch } from '@app/lib/api/fetch';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
@@ -69,12 +70,17 @@ function ArenaBattle({
       setLeaving(false);
     }
   };
+  const { value: partyState } = useParty();
+  const party = partyState?.party;
   const playing = state.queue.length > 0;
   useEffect(() => {
     if (!invasion || session.stage !== 'finished' || playing) return;
-    const timer = window.setTimeout(() => navigate(`${INVASION_PATH}?from=${battleId}`, { replace: true }), 600);
+    const timer = window.setTimeout(() => navigate(`${INVASION_PATH}?from=${battleId}`, {
+      replace: true, state: session.terminalReason === 'battle-ended' && (session.outcome === 'defeat' || session.outcome === 'draw')
+        ? { lostWave: invasion.wave, partyId: party?.id, revision: party?.revision, leaderId: party?.leaderId, closesAt: invasion.endsAt } : null,
+    }), 600);
     return () => window.clearTimeout(timer);
-  }, [invasion, session?.stage, playing, navigate, battleId]);
+  }, [invasion, session?.stage, session?.outcome, session?.terminalReason, party?.id, party?.revision, party?.leaderId, playing, navigate, battleId]);
   const waveName = invasion
     ? INVASION_WAVE_NAMES[(invasion.wave - 1) % INVASION_WAVE_NAMES.length]
     : undefined;

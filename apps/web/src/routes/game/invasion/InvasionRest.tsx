@@ -1,32 +1,15 @@
-import { BeastRestButton } from '@app/components/feature/beasts/BeastRestButton';
-import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
-import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
-import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
-import { PartyMemberCard } from '@app/components/feature/party/PartyMemberCard';
-import { useParty } from '@app/components/feature/party/useParty';
-import { usePartyVitals } from '@app/components/feature/party/usePartyVitals';
-import { ActivityCardInfoButton } from '@app/components/feature/weekly-activity/ActivityCardInfoButton';
-import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { useInventoryBag } from '@app/lib/resources/bag';
-import { useCultivatorIdentity } from '@app/lib/resources/player';
+import { InkButton } from '@app/components/ui';
 import type {
   InvasionCommand,
   InvasionPreviousWave,
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
 import {
-  INVASION_CARDS,
-  INVASION_CARD_COPY,
-  type InvasionCard,
-} from '@daoyou/game-domain/invasion';
-import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
-import {
   INVASION_REST_MS,
   invasionWaveName,
 } from '@daoyou/game-rules/invasion';
-import { useEffect, useId, useRef, useState } from 'react';
+import { InvasionPreparation } from './InvasionPreparation';
 import { invasionClock } from './request';
 
 type Team = NonNullable<InvasionStatus['team']>;
@@ -42,7 +25,6 @@ function PreviousWaveReward({ result }: { result: InvasionPreviousWave }) {
       aria-live="polite"
     >
       <div className="invasion-section-heading">
-        <h3>上一波收益</h3>
         <span>
           第 <b className="font-mono">{result.wave}</b> 波 ·{' '}
           {result.status === 'assist' ? '助战成功' : '已通关'}
@@ -87,212 +69,6 @@ function PreviousWaveReward({ result }: { result: InvasionPreviousWave }) {
   );
 }
 
-function RecoverySlots({
-  team,
-  playerId,
-  disabled,
-  send,
-}: {
-  team: Team;
-  playerId?: string;
-  disabled: boolean;
-  send: Send;
-}) {
-  const bag = useInventoryBag();
-  const identity = useCultivatorIdentity();
-  const body = playerId ? team.resources[playerId] : undefined;
-  const ids = new Set(team.recovery.map(({ id }) => id));
-  const items = (bag.data?.items ?? []).filter((item) => ids.has(item.id));
-  async function use(id: string, close?: () => void) {
-    if (
-      await send({
-        type: 'recover',
-        itemId: id,
-        requestId: crypto.randomUUID(),
-      })
-    ) {
-      close?.();
-      await bag.reload();
-    }
-  }
-
-  return (
-    <section className="invasion-supplies" aria-label="回复丹药">
-      <div className="invasion-section-heading">
-        <h3>回复丹药</h3>
-        <span>每次消耗 1 份</span>
-      </div>
-      {items.length ? (
-        <InventoryItems
-          items={items}
-          compact
-          quickTouchHint
-          className="grid-cols-[repeat(auto-fill,minmax(3.9rem,4.5rem))] gap-2"
-          slotProps={(item) => {
-            const facts = ConsumableFactsSchema.safeParse(item?.instanceData);
-            const usable =
-              body &&
-              body.hp > 0 &&
-              facts.success &&
-              facts.data.spec.kind === 'pill' &&
-              facts.data.spec.operations.some(
-                (op) =>
-                  op.type === 'restore_resource' &&
-                  (op.resource === 'hp'
-                    ? body.hp < body.maxHp
-                    : body.mp < body.maxMp),
-              );
-            const available = !!item && !!usable && !disabled;
-            return {
-              previewOptions: { realm: identity.data?.cultivator.realm },
-              quickOnTouch: available,
-              onQuickAction: available ? () => void use(item.id) : undefined,
-              children: item
-                ? (close) =>
-                    available ? (
-                      <InkButton
-                        variant="primary"
-                        onClick={() => void use(item.id, close)}
-                      >
-                        服用 1 份
-                      </InkButton>
-                    ) : (
-                      <p className="text-ink-secondary text-sm">
-                        {usable
-                          ? '休憩已结束或正在结算'
-                          : '当前状态用不上这枚丹药。'}
-                      </p>
-                    )
-                : undefined,
-            };
-          }}
-        />
-      ) : (
-        <p className="invasion-note">
-          {body?.hp === 0 ? '倒地时无法服药。' : '暂无可用的回复丹药。'}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function InvasionHand({
-  hand,
-  disabled,
-  send,
-}: {
-  hand: Team['self'];
-  disabled: boolean;
-  send: Send;
-}) {
-  const [open, setOpen] = useState<InvasionCard | null>(null);
-  const [preview, setPreview] = useState<{
-    card: InvasionCard;
-    input: 'pointer' | 'focus';
-  } | null>(null);
-  const detailId = useId();
-  const detailRef = useRef<HTMLDivElement>(null);
-  const cards = INVASION_CARDS.filter((card) => hand.cards[card]);
-  const detail = open ?? preview?.card;
-
-  useEffect(() => {
-    if (open) detailRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [open]);
-
-  return (
-    <section
-      className="invasion-hand"
-      aria-label="增益卡"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape' || !detail) return;
-        event.stopPropagation();
-        setOpen(null);
-        setPreview(null);
-      }}
-    >
-      <div className="invasion-section-heading">
-        <h3>增益卡</h3>
-        <span>下一波可用 1 张</span>
-      </div>
-      {cards.length ? (
-        <div className="invasion-deck">
-          {cards.map((card) => {
-            const selected = hand.selected === card;
-            const shown = detail === card;
-            const { name } = INVASION_CARD_COPY[card];
-            const clearPreview = (input: 'pointer' | 'focus') => {
-              setPreview((current) =>
-                current?.card === card && current.input === input
-                  ? null
-                  : current,
-              );
-            };
-            return (
-              <div className="invasion-card-slot" key={card}>
-                <button
-                  className="invasion-card"
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={disabled}
-                  onClick={() =>
-                    void send({ type: 'card', card: selected ? null : card })
-                  }
-                >
-                  <span className="invasion-card-top">
-                    <small className="font-mono">×{hand.cards[card]}</small>
-                    {selected && <span>已选</span>}
-                  </span>
-                  <span className="invasion-card-picture">
-                    <GameIcon
-                      value={`icon:invasion-${card}`}
-                      purpose="artwork"
-                      className="invasion-card-art"
-                    />
-                  </span>
-                  <strong>{name}</strong>
-                </button>
-                <ActivityCardInfoButton
-                  aria-label={`查看${name}效果`}
-                  aria-expanded={shown}
-                  aria-controls={shown ? detailId : undefined}
-                  aria-describedby={shown ? detailId : undefined}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse' && !open) {
-                      setPreview({ card, input: 'pointer' });
-                    }
-                  }}
-                  onPointerLeave={() => clearPreview('pointer')}
-                  onFocus={(event) => {
-                    if (
-                      event.currentTarget.matches(':focus-visible') &&
-                      !open
-                    ) {
-                      setPreview({ card, input: 'focus' });
-                    }
-                  }}
-                  onBlur={() => clearPreview('focus')}
-                  onClick={() => {
-                    setPreview(null);
-                    setOpen((current) => (current === card ? null : card));
-                  }}
-                />
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <p className="invasion-note">手中暂无增益卡。</p>
-      )}
-      {detail && (
-        <div className="invasion-card-detail" id={detailId} ref={detailRef}>
-          <strong>{INVASION_CARD_COPY[detail].name}</strong>
-          <p>{INVASION_CARD_COPY[detail].effect}</p>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export function InvasionRest({
   team,
   playerId,
@@ -310,19 +86,11 @@ export function InvasionRest({
   busy: boolean;
   send: Send;
 }) {
-  const { actorId, value } = useParty();
-  const memberStates = usePartyVitals(
-    actorId,
-    value?.roleMismatch ? undefined : value?.party ?? undefined,
-    'presence',
-  );
   const remaining = Math.max(
     0,
     Math.min(INVASION_REST_MS, (team.restEndsAt ?? now) - now),
   );
   const enabled = remaining > 0 && now < closesAt && !busy;
-  const self = playerId ? team.resources[playerId] : undefined;
-  const [cardId, setCardId] = useState<string | null>(null);
 
   return (
     <section className="invasion-operations" aria-label="波间休憩">
@@ -349,52 +117,13 @@ export function InvasionRest({
           />
         </div>
       </header>
-      {team.previousWave && <PreviousWaveReward result={team.previousWave} />}
-      <div className="invasion-preparation">
-        <section className="invasion-vitals" aria-label="队伍战况">
-          <div className="invasion-section-heading">
-            <h3>队伍战况</h3>
-            <span>
-              本期已过 <b className="font-mono">{currentWave}</b> 波
-            </span>
-          </div>
-          <ul className="divide-ink-border divide-y">
-            {team.members.map((member) => (
-              <li className="py-2 first:pt-0 last:pb-0" key={member.cultivatorId}>
-                <PartyMemberCard
-                  member={member}
-                  captain={member.cultivatorId === team.captainId}
-                  self={member.cultivatorId === playerId}
-                  online={memberStates?.data?.[member.cultivatorId]?.online}
-                  sectName={memberStates?.data?.[member.cultivatorId]?.sectName}
-                  vitals={team.resources[member.cultivatorId] ?? null}
-                  onInspect={() => setCardId(member.cultivatorId)}
-                />
-              </li>
-            ))}
-          </ul>
-          {cardId ? (
-            <CharacterCardDialog onClose={() => setCardId(null)}>
-              <CharacterCardContent key={cardId} id={cardId} />
-            </CharacterCardDialog>
-          ) : null}
-        </section>
-        <div className="invasion-preparation-actions">
-          <RecoverySlots
-            team={team}
-            playerId={playerId}
-            disabled={!enabled}
-            send={send}
-          />
-          <BeastRestButton label="灵兽休养" disabled={!enabled}
-            activity={{ kind: 'invasion', runId: team.id }} />
-          <InvasionHand
-            hand={team.self}
-            disabled={!enabled || !self?.hp}
-            send={send}
-          />
-        </div>
-      </div>
+      <InvasionPreparation
+        team={team}
+        playerId={playerId}
+        currentWave={currentWave}
+        enabled={enabled}
+        send={send}
+      />
       <footer className="invasion-operation-footer">
         <p>{now >= closesAt ? '本期已收阵。' : '休憩结束后自动开阵。'}</p>
         {team.leader && (
@@ -418,6 +147,12 @@ export function InvasionRest({
           </div>
         )}
       </footer>
+      {team.previousWave && (
+        <details className="invasion-secondary">
+          <summary>上一波收益</summary>
+          <PreviousWaveReward result={team.previousWave} />
+        </details>
+      )}
     </section>
   );
 }

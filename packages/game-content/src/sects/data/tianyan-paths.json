@@ -1,7 +1,7 @@
 {
   "$schema": "./tianyan-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 10,
   "passives": [
     {
       "id": "tianyan.passive.yan_root",
@@ -186,7 +186,7 @@
     {
       "id": "tianyan.passive.borrow",
       "name": "借势",
-      "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。法力消耗随所属心法等级成长，以神通当前费用为准。"
+      "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。"
     },
     {
       "id": "tianyan.passive.plain",
@@ -201,7 +201,7 @@
     {
       "id": "tianyan.passive.wild",
       "name": "燎野",
-      "description": "持有木行法印时施放焚天流火，触发「燎原」，最多可攻击五名敌人。第四、第五个攻击目标每少一个，本次法术的直接伤害提高15%，最多提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。"
+      "description": "「燎原」实际攻击4人时，本次法术直接伤害提高15%；实际攻击1至3人时提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。"
     },
     {
       "id": "tianyan.passive.dew",
@@ -276,37 +276,7 @@
     {
       "id": "tianyan.passive.harmony",
       "name": "天人",
-      "description": "持有金行法印施放沧海横流，或持有水行法印施放森罗缚，附带的治疗量提高25%。火行法印下施放山河倾覆，获得的烬垒护盾提高25%。木行法印下的焚天流火、土行法印下的天锋一线，直接伤害提高5%。",
-      "modifiers": [
-        {
-          "damageBonus": 0.05,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.fire"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireStatusIds": [
-              "tianyan.status.mark.wood"
-            ]
-          }
-        },
-        {
-          "damageBonus": 0.05,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.metal"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireStatusIds": [
-              "tianyan.status.mark.earth"
-            ]
-          }
-        }
-      ]
+      "description": "开场法印点亮一行。五行法术触发相生时，点亮旧印与本次法术的两行，重复点亮只计一次。集齐五行时，本次及下一次成功施放的五行法术直接伤害均忽视40%法术防御，护盾照常吸收。第二次施放后，以该法术的一行重新开始积累。"
     },
     {
       "id": "tianyan.passive.wall",
@@ -321,32 +291,32 @@
     {
       "id": "tianyan.passive.mountain",
       "name": "镇岳",
-      "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，削弱为40%，山河倾覆的法力消耗改为降低10%。"
+      "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。"
     },
     {
       "id": "tianyan.passive.prune",
       "name": "斩蔓",
-      "description": "持有木行法印时施放天锋一线，触发「断枝」，可再移除目标一个可驱散的增益。"
+      "description": "触发「断枝」时，可再移除目标一个可驱散的增益。"
     },
     {
       "id": "tianyan.passive.corrode",
       "name": "蚀基",
-      "description": "持有土行法印时施放森罗缚，附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。"
+      "description": "「裂土」附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。"
     },
     {
       "id": "tianyan.passive.blunt",
       "name": "钝兵",
-      "description": "持有金行法印时施放焚天流火，附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。"
+      "description": "「熔锋」附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。"
     },
     {
       "id": "tianyan.passive.truce",
       "name": "止戈",
-      "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。法力消耗随所属心法等级成长，以神通当前费用为准。"
+      "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。"
     },
     {
       "id": "tianyan.passive.gap",
       "name": "留隙",
-      "description": "持有水行法印时施放山河倾覆，原本的封法改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。本次山河倾覆的直接伤害降低8%。",
+      "description": "「截流」的封法改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
       "modifiers": [
         {
           "damageBonus": -0.08,
@@ -388,24 +358,13 @@
     {
       "id": "tianyan.passive.coldflame",
       "name": "冷焰",
-      "description": "持有火行法印时施放沧海横流，触发「蒸腾」，并移除主目标一个可驱散的增益。"
+      "description": "水法触发「蒸腾」时，额外移除主目标一个可驱散增益。土法通过「镇世」追加蒸腾时，每个攻击目标各移除一个。"
     },
     {
       "id": "tianyan.passive.ban",
       "name": "禁流",
-      "description": "持有水行法印时施放山河倾覆，封法命中率+10%，本次山河倾覆的直接伤害降低10%。若已选择「留隙」，则将目标造成的法术伤害降幅从25%提高至35%，替代封法命中率提升。",
+      "description": "「截流」的封法命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
       "modifiers": [
-        {
-          "sealChanceAdd": "0.1*(1-known.tianyan.passive.gap)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "requireStatusIds": [
-              "tianyan.status.mark.water"
-            ]
-          }
-        },
         {
           "damageBonus": -0.1,
           "when": {
@@ -477,7 +436,7 @@
     {
       "id": "tianyan.passive.sheathe",
       "name": "缄锋",
-      "description": "持有木行法印时施放天锋一线，触发「断枝」，为自己附加持续2回合的护盾。每次施法只获得一次护盾。"
+      "description": "触发「断枝」时，为自己附加持续2回合的护盾。每次施法只获得一次护盾。"
     },
     {
       "id": "tianyan.passive.calm",
@@ -521,20 +480,7 @@
     {
       "id": "tianyan.passive.severance",
       "name": "镇世",
-      "description": "山河倾覆施加[[tianyan.status.truce_deep]]，使目标下一次行动造成的物理或法术伤害降低40%。施放山河倾覆造成的直接伤害降低15%。",
-      "modifiers": [
-        {
-          "damageBonus": -0.15,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "description": "五行法术触发相克时，旧印追加一次完整相克反应。施放木法或土法时，追加反应覆盖本次全部攻击目标；施放金、水、火法时，追加反应作用于主目标。两种反应均受相应经脉修正，截流照常判定封印命中。双克每3回合最多触发一次，冷却期间仍可正常触发首个反应。"
     }
   ],
   "paths": [
@@ -610,7 +556,7 @@
         {
           "id": "tianyan.node.hetu.3.1",
           "name": "借势",
-          "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。法力消耗随所属心法等级成长，以神通当前费用为准。",
+          "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -650,7 +596,7 @@
         {
           "id": "tianyan.node.hetu.4.1",
           "name": "燎野",
-          "description": "持有木行法印时施放焚天流火，触发「燎原」，最多可攻击五名敌人。第四、第五个攻击目标每少一个，本次法术的直接伤害提高15%，最多提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。",
+          "description": "「燎原」实际攻击4人时，本次法术直接伤害提高15%；实际攻击1至3人时提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -756,7 +702,7 @@
         {
           "id": "tianyan.node.hetu.7.2",
           "name": "天人",
-          "description": "持有金行法印施放沧海横流，或持有水行法印施放森罗缚，附带的治疗量提高25%。火行法印下施放山河倾覆，获得的烬垒护盾提高25%。木行法印下的焚天流火、土行法印下的天锋一线，直接伤害提高5%。",
+          "description": "开场法印点亮一行。五行法术触发相生时，点亮旧印与本次法术的两行，重复点亮只计一次。集齐五行时，本次及下一次成功施放的五行法术直接伤害均忽视40%法术防御，护盾照常吸收。第二次施放后，以该法术的一行重新开始积累。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -813,7 +759,7 @@
         {
           "id": "tianyan.node.luoshu.1.3",
           "name": "镇岳",
-          "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，削弱为40%，山河倾覆的法力消耗改为降低10%。",
+          "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。",
           "layer": 1,
           "slot": 3,
           "passives": [
@@ -823,7 +769,7 @@
         {
           "id": "tianyan.node.luoshu.2.1",
           "name": "斩蔓",
-          "description": "持有木行法印时施放天锋一线，触发「断枝」，可再移除目标一个可驱散的增益。",
+          "description": "触发「断枝」时，可再移除目标一个可驱散的增益。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -833,7 +779,7 @@
         {
           "id": "tianyan.node.luoshu.2.2",
           "name": "蚀基",
-          "description": "持有土行法印时施放森罗缚，附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。",
+          "description": "「裂土」附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -843,7 +789,7 @@
         {
           "id": "tianyan.node.luoshu.2.3",
           "name": "钝兵",
-          "description": "持有金行法印时施放焚天流火，附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。",
+          "description": "「熔锋」附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。",
           "layer": 2,
           "slot": 3,
           "passives": [
@@ -853,7 +799,7 @@
         {
           "id": "tianyan.node.luoshu.3.1",
           "name": "止戈",
-          "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。法力消耗随所属心法等级成长，以神通当前费用为准。",
+          "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -866,7 +812,7 @@
         {
           "id": "tianyan.node.luoshu.3.2",
           "name": "留隙",
-          "description": "持有水行法印时施放山河倾覆，原本的封法改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。本次山河倾覆的直接伤害降低8%。",
+          "description": "「截流」的封法改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -896,7 +842,7 @@
         {
           "id": "tianyan.node.luoshu.4.2",
           "name": "冷焰",
-          "description": "持有火行法印时施放沧海横流，触发「蒸腾」，并移除主目标一个可驱散的增益。",
+          "description": "水法触发「蒸腾」时，额外移除主目标一个可驱散增益。土法通过「镇世」追加蒸腾时，每个攻击目标各移除一个。",
           "layer": 4,
           "slot": 2,
           "passives": [
@@ -906,7 +852,7 @@
         {
           "id": "tianyan.node.luoshu.4.3",
           "name": "禁流",
-          "description": "持有水行法印时施放山河倾覆，封法命中率+10%，本次山河倾覆的直接伤害降低10%。若已选择「留隙」，则将目标造成的法术伤害降幅从25%提高至35%，替代封法命中率提升。",
+          "description": "「截流」的封法命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -946,7 +892,7 @@
         {
           "id": "tianyan.node.luoshu.6.1",
           "name": "缄锋",
-          "description": "持有木行法印时施放天锋一线，触发「断枝」，为自己附加持续2回合的护盾。每次施法只获得一次护盾。",
+          "description": "触发「断枝」时，为自己附加持续2回合的护盾。每次施法只获得一次护盾。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -992,7 +938,7 @@
         {
           "id": "tianyan.node.luoshu.7.2",
           "name": "镇世",
-          "description": "山河倾覆施加[[tianyan.status.truce_deep]]，使目标下一次行动造成的物理或法术伤害降低40%。施放山河倾覆造成的直接伤害降低15%。",
+          "description": "五行法术触发相克时，旧印追加一次完整相克反应。施放木法或土法时，追加反应覆盖本次全部攻击目标；施放金、水、火法时，追加反应作用于主目标。两种反应均受相应经脉修正，截流照常判定封印命中。双克每3回合最多触发一次，冷却期间仍可正常触发首个反应。",
           "layer": 7,
           "slot": 2,
           "passives": [

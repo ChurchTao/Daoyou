@@ -1,3 +1,4 @@
+import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import {
   combatV6Request,
   mutationBody,
@@ -11,14 +12,12 @@ import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
-import { useStory } from '@app/lib/story/useStory';
 import type {
   BeastPickerPage,
   BeastRecoveryRequest,
 } from '@daoyou/contracts/beasts';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
-import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import { carriedBeastIds } from '@daoyou/game-rules/beasts/growth';
 import {
   beastVitals,
@@ -50,22 +49,12 @@ type Bag = Pick<
 type Vitals = ReturnType<typeof beastVitals>;
 type BagItem = InventoryView['items'][number];
 type Props = {
-  sceneId?: string;
   blockedReason?: string;
   restActivity?: BeastRecoveryRequest['activity'];
   onRecovery?: () => void;
 };
 
-export function BeastQuickDock({ sceneId, ...props }: Props) {
-  const { story } = useStory();
-  return story &&
-    storySceneOpen(story.unlocked, 'beasts') &&
-    storySceneOpen(story.unlocked, sceneId) ? (
-    <BeastQuickDockContent {...props} />
-  ) : null;
-}
-
-function BeastQuickDockContent({
+export function BeastQuickDock({
   blockedReason: reason,
   restActivity,
   onRecovery,
@@ -265,7 +254,12 @@ function BeastQuickDockContent({
           )
         }
         edgeDecoration={
-          vitals ? <BeastDockOutline vitals={vitals} /> : undefined
+          vitals && (
+            <DockVitalsOutline
+              hp={resourcePercent(vitals.hp, vitals.maxHp)}
+              mp={resourcePercent(vitals.mp, vitals.maxMp)}
+            />
+          )
         }
         expanded={open}
         onOpen={() => {
@@ -365,10 +359,10 @@ function BeastQuickDockContent({
           ) : null}
           {view && lead && !reason ? (
             <section
-              aria-label="恢复道具"
+              aria-label="恢复与延寿药果"
               className="border-ink/15 space-y-2 border-t border-dashed pt-4"
             >
-              <h3 className="text-sm font-semibold">恢复道具</h3>
+              <h3 className="text-sm font-semibold">恢复与延寿药果</h3>
               {inventory.error ? (
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <p className="text-ink-secondary">储物袋读取失败。</p>
@@ -382,7 +376,7 @@ function BeastQuickDockContent({
                 <Suspense
                   fallback={
                     <p role="status" className="text-ink-secondary text-sm">
-                      正在读取恢复道具……
+                      正在读取恢复与延寿药果……
                     </p>
                   }
                 >
@@ -549,60 +543,6 @@ function LeadPicker({
 
 function resourcePercent(current: number, max: number) {
   return max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
-}
-
-function BeastDockOutline({ vitals }: { vitals: Vitals }) {
-  const outline = useRef<SVGSVGElement>(null);
-  const hpPath = useId();
-  const mpPath = useId();
-  useLayoutEffect(() => {
-    const svg = outline.current;
-    if (!svg) return;
-    const hp = svg.querySelector('[data-vital="hp"]');
-    const mp = svg.querySelector('[data-vital="mp"]');
-
-    const measure = () => {
-      const { width, height } = svg.getBoundingClientRect();
-      const center = height / 2;
-      const inset = 3;
-      const radius = center - inset;
-      if (radius <= 0) return;
-      hp?.setAttribute(
-        'd',
-        `M ${width} ${inset} H ${center} A ${radius} ${radius} 0 0 0 ${inset} ${center}`,
-      );
-      mp?.setAttribute(
-        'd',
-        `M ${width} ${height - inset} H ${center} A ${radius} ${radius} 0 0 1 ${inset} ${center}`,
-      );
-    };
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(svg);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <svg ref={outline} className="block size-full" fill="none" strokeWidth="3">
-      <defs>
-        <path data-vital="hp" id={hpPath} pathLength="100" />
-        <path data-vital="mp" id={mpPath} pathLength="100" />
-      </defs>
-      <use href={`#${hpPath}`} stroke="var(--color-ink-border)" />
-      <use href={`#${mpPath}`} stroke="var(--color-ink-border)" />
-      <use
-        href={`#${hpPath}`}
-        stroke="var(--color-resource-hp)"
-        strokeDasharray={`${resourcePercent(vitals.hp, vitals.maxHp)} 100`}
-      />
-      <use
-        href={`#${mpPath}`}
-        stroke="var(--color-resource-mp)"
-        strokeDasharray={`${resourcePercent(vitals.mp, vitals.maxMp)} 100`}
-      />
-    </svg>
-  );
 }
 
 function Meter({

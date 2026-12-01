@@ -133,6 +133,25 @@
         "targeting": {
           "$ref": "#/$defs/__schema4"
         },
+        "preparation": {
+          "type": "object",
+          "properties": {
+            "effects": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/__schema6"
+              }
+            },
+            "targetCount": {
+              "$ref": "#/$defs/__schema2"
+            }
+          },
+          "required": [
+            "effects",
+            "targetCount"
+          ],
+          "additionalProperties": false
+        },
         "effects": {
           "type": "array",
           "items": {
@@ -296,6 +315,14 @@
         },
         "count": {
           "$ref": "#/$defs/__schema2"
+        },
+        "maxSelected": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reserveExtraCost": {
+          "type": "boolean"
         },
         "extraCount": {
           "$ref": "#/$defs/__schema2"

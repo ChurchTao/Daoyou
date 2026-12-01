@@ -61,6 +61,8 @@ export type {
 export {
   assertConsumableSpec,
   buildConsumableStackKey,
+  isBeastRecoveryEffect,
+  isCharacterEdible,
   isPillConsumable,
   isPillSpec,
   isSpiritFruitConsumable,

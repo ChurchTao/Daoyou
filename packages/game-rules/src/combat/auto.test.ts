@@ -187,13 +187,17 @@ function conditionedDefend(
     ],
   };
 }
-function lowHpTianyan(pathIndex: 0 | 1, mark?: string, woundedAlly = false) {
+function lowHpTianyan(pathIndex: 0 | 1, mark?: string | null, woundedAlly = false) {
   const player = towerReferenceBuild('tianyan', '金丹', '中期', pathIndex);
   const opponent = towerReferenceBuild('jiujie', '金丹');
   opponent.cultivator.id = '00000000-0000-4000-8000-000000000003';
   player.beasts = undefined;
   opponent.beasts = undefined;
   const input = compileRankingBattle([player, opponent], 42);
+  if (mark === null) {
+    const owner = input.units.find(unit => unit.id === player.cultivator.id)!;
+    owner.passives = owner.passives?.filter(id => id !== 'tianyan.passive.opening_mark');
+  }
   if (woundedAlly) {
     input.units.push({
       ...structuredClone(input.units[0]),
@@ -758,10 +762,10 @@ describe('当前场次托管', () => {
     expect(battle.unit(ownerId).attrs.hp).toBeGreaterThan(before);
   });
   it.each([
-    { path: '衍法', pathIndex: 0 as const, mark: undefined },
+    { path: '衍法', pathIndex: 0 as const, mark: null },
     { path: '衍法', pathIndex: 0 as const, mark: 'wood' },
     { path: '衍法', pathIndex: 0 as const, mark: 'fire' },
-    { path: '执衡', pathIndex: 1 as const, mark: undefined },
+    { path: '执衡', pathIndex: 1 as const, mark: null },
     { path: '执衡', pathIndex: 1 as const, mark: 'metal' },
     { path: '执衡', pathIndex: 1 as const, mark: 'earth' },
   ])('$path 低血、法印为 $mark 时交回当次收益估分，不强制无恢复轮转', ({ pathIndex, mark }) => {
@@ -838,6 +842,9 @@ describe('当前场次托管', () => {
         attrs: { ...ally.attrs, hp: 1 },
       });
       if (limit === 'mana') {
+        // 让群体水法的连招预算高于单体轮转，保留刚差一点法力的边界。
+        const enemy = battle.state.units.find(unit => unit.side !== actor.side)!;
+        for (const slot of [1, 2]) battle.state.units.push({ ...structuredClone(enemy), id: 'extra-enemy-' + slot, slot });
         const options = battle.queryCommands(ownerId).skills;
         actor.attrs.mp = options.find(option => option.skillId === 'tianyan.skill.metal')!.costs.mp
           + options.find(option => option.skillId === 'tianyan.skill.water')!.costs.mp - 1;
@@ -846,16 +853,16 @@ describe('当前场次托管', () => {
       expect(select(), limit).toMatchObject({ type: 'skill', skillId: `tianyan.skill.${pathIndex === 0 ? 'wood' : 'earth'}` });
     }
   });
-  it('天衍默认规则按自身火印接水术', () => {
+  it('天衍默认规则在首回合按五行初衍的火印接水术', () => {
     const player = towerReferenceBuild('tianyan', '金丹', '中期', 0);
     const opponent = towerReferenceBuild('jiujie', '金丹');
     opponent.cultivator.id = '00000000-0000-4000-8000-000000000003';
     player.beasts = undefined;
     opponent.beasts = undefined;
-    const input = compileRankingBattle([player, opponent], 42);
+    const input = compileRankingBattle([player, opponent], 12);
     const battle = createBattle({ ...input, ruleset: daoyouRulesetV6 });
     const ownerId = player.cultivator.id;
-    battle.applyStatus(ownerId, 'tianyan.status.mark.fire', 1);
+    expect(battle.unit(ownerId).statuses.some(s => s.id === 'tianyan.status.mark.fire')).toBe(true);
     const command = automaticCommands(
       battle.snapshot(),
       ownerId,
@@ -1974,14 +1981,14 @@ describe('百兽崖默认战术的开局与人数节奏', () => {
   }
 
   for (const pathIndex of [0, 1] as const) {
-    it.each(['player', 'npc'] as const)('道途' + pathIndex + '对%s两目标开局狮搏按成长费用消耗法力，兽形内持续单攻', opponentKind => {
+    it.each(['player', 'npc'] as const)('道途' + pathIndex + '对%s两目标开局狮搏合付140法力，兽形内持续单攻', opponentKind => {
       const { battle, round, transformed } = setup(pathIndex, 2, opponentKind);
       expect(round()).toMatchObject({ type: 'skill', skillId: 'xiaoyue.skill.lion_strike' });
-      expect(battle.unit('player').attrs.mp).toBe(9875);
+      expect(battle.unit('player').attrs.mp).toBe(9860);
       expect(transformed()).toBe(true);
       expect(battle.log().filter(event => event.type === 'damage' && event.sourceId === 'player')).toHaveLength(1);
       expect(round()).toMatchObject({ type: 'skill', skillId: 'xiaoyue.skill.lion_strike' });
-      expect(battle.unit('player').attrs.mp).toBe(9810);
+      expect(battle.unit('player').attrs.mp).toBe(9780);
     });
 
     it('道途' + pathIndex + '面对三个敌人时在开局狮搏后使用鹏击', () => {
@@ -1990,7 +1997,7 @@ describe('百兽崖默认战术的开局与人数节奏', () => {
       const before = battle.log().length;
       expect(round()).toMatchObject({ type: 'skill', skillId: 'xiaoyue.skill.eagle_strike' });
       expect(battle.log().slice(before).filter(event => event.type === 'damage' && event.sourceId === 'player')).toHaveLength(3);
-      expect(battle.unit('player').attrs.mp).toBe(9750);
+      expect(battle.unit('player').attrs.mp).toBe(9740);
       expect(battle.unit('player').statuses.some(status => status.id === 'xiaoyue.status.rest')).toBe(true);
     });
 
@@ -2005,12 +2012,12 @@ describe('百兽崖默认战术的开局与人数节奏', () => {
       expect(battle.unit('player').attrs.mp).toBe(mp - 60);
       expect(transformed()).toBe(true);
       expect(round()).toMatchObject({ type: 'skill', skillId: 'xiaoyue.skill.lion_strike' });
-      expect(battle.unit('player').attrs.mp).toBe(mp - 125);
+      expect(battle.unit('player').attrs.mp).toBe(mp - 140);
     });
 
     it.each(['法力不足', '尚未学会狮搏'] as const)('道途' + pathIndex + '%s时回退主动兽形', reason => {
       const { battle, round, transformed } = setup(pathIndex);
-      if (reason === '法力不足') battle.unit('player').attrs.mp = 124;
+      if (reason === '法力不足') battle.unit('player').attrs.mp = 139;
       else battle.unit('player').skills = battle.unit('player').skills.filter(id => id !== 'xiaoyue.skill.lion_strike');
       const mp = battle.unit('player').attrs.mp;
       expect(round()).toMatchObject({ type: 'skill', skillId: 'xiaoyue.skill.transform' });

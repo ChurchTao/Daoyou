@@ -1,22 +1,23 @@
 import type { Consumable } from '@daoyou/game-domain/character';
+import { isCharacterEdible } from '@daoyou/game-domain/consumables';
 
-export function isDungeonRecoveryPill(item: Pick<Consumable, 'spec'>) {
+type DungeonFoodWindow = {
+  mode: 'mystery' | 'exorcism';
+  status: string;
+  activeBattleId?: string | null;
+};
+
+export function isDungeonFoodWindow(run: DungeonFoodWindow) {
   return (
-    item.spec.kind === 'pill' &&
-    item.spec.operations.some((op) => op.type === 'restore_resource') &&
-    item.spec.operations.every(
-      (op) => op.type === 'restore_resource' || op.type === 'change_gauge',
-    )
+    !run.activeBattleId &&
+    (run.status === 'EXPLORING' ||
+      run.status === (run.mode === 'exorcism' ? 'WAITING_BATTLE' : 'LOOTING'))
   );
 }
 
-export function canUseDungeonRecoveryPill(
-  run: { status: string; activeBattleId?: string | null },
+export function canUseDungeonFood(
+  run: DungeonFoodWindow,
   item: Pick<Consumable, 'spec'>,
 ) {
-  return (
-    !run.activeBattleId &&
-    ['EXPLORING', 'LOOTING'].includes(run.status) &&
-    isDungeonRecoveryPill(item)
-  );
+  return isDungeonFoodWindow(run) && isCharacterEdible(item);
 }

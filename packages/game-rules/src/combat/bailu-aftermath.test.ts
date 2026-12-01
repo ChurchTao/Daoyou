@@ -103,10 +103,27 @@ describe('白鹿倒地与资源交换', () => {
     expect(failure!.unit('s').combatFacts?.bailu_revives ?? 0).toBe(0);
   });
 
+  it.each([
+    { hp: 500, mp: 30, hpAfter: 500, mpAfter: 30 },
+    { hp: 501, mp: 30, hpAfter: 1, mpAfter: 230 },
+    { hp: 7500, mp: 1950, hpAfter: 7000, mpAfter: 2001 },
+  ])('聚气按两项上限换算，当前气血 $hp、法力 $mp', ({ hp, mp, hpAfter, mpAfter }) => {
+    const { b } = setup([]);
+    const source = b.unit('s');
+    source.skills.push('bailu.skill.juqi');
+    Object.assign(source.attrs, { hp, maxHp: 10001, mp, maxMp: 2001 });
+    const option = b.queryCommands('s').skills.find(skill => skill.skillId === 'bailu.skill.juqi')!;
+    expect(option.costs.hp).toBe(500);
+    expect(option.ready).toBe(hp > 500);
+    round(b, { s: cast('bailu.skill.juqi', 's') });
+    expect(source.attrs.hp).toBe(hpAfter);
+    expect(source.attrs.mp).toBe(mpAfter);
+  });
+
   it('复元吐纳受伤势、缺血及剩余法力约束，额外交换只扣实需法力', () => {
     const { b } = setup(['tuna']);
     b.unit('s').attrs.hp = 3000;
-    b.unit('s').attrs.mp = 252;
+    b.unit('s').attrs.mp = 250;
     b.unit('s').wound = 1000;
     round(b, { s: cast('bailu.skill.fuyuan', 's') });
     expect(b.unit('s').attrs.hp).toBe(3590); // 180+10 base, then remaining 100 MP -> 400 HP.

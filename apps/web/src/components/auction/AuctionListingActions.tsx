@@ -90,9 +90,8 @@ export function AuctionListingActions({
         </div>
       )}
       {!isOwner && (
-        <p className="text-amber-800 dark:text-wood">
-          合计{' '}
-          {total === null ? '—' : <SpiritStones amount={total} />}
+        <p className="dark:text-wood text-amber-800">
+          合计 {total === null ? '—' : <SpiritStones amount={total} />}
         </p>
       )}
       {isBeast && !isOwner && !canDeployBeast(listing.beast, ownerLevel) && (
@@ -101,10 +100,10 @@ export function AuctionListingActions({
         </p>
       )}
       <p className="text-ink-secondary text-xs">
-        {isOwner
-          ? '下架后通过邮件领回。'
-          : isBeast
-            ? '通过邮件领取，满仓时保留附件；领取后不自动携带或首发。'
+        {isBeast
+          ? '通过邮件领入灵兽袋，袋满时保留附件。可在灵兽袋设置首发。'
+          : isOwner
+            ? '下架后通过邮件领回。'
             : '购入后通过邮件领取。'}
       </p>
       <InkButton

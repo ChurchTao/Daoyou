@@ -1,11 +1,12 @@
 import { useParty } from '@app/components/feature/party/useParty';
+import { useInkUI } from '@app/components/providers/useInkUI';
 import { InkButton } from '@app/components/ui';
 import type {
   InvasionCommand,
   InvasionStatus,
 } from '@daoyou/contracts/invasion';
 import { invasionWaveName } from '@daoyou/game-rules/invasion';
-import { invasionClock } from './request';
+import { InvasionPreparation } from './InvasionPreparation';
 
 type Team = NonNullable<InvasionStatus['team']>;
 
@@ -13,69 +14,99 @@ export function InvasionParty({
   team,
   busy,
   open,
-  remaining,
+  playerId,
+  currentWave,
+  lostWave,
   send,
 }: {
   team: Team;
   busy: boolean;
   open: boolean;
-  remaining: number;
+  playerId?: string;
+  currentWave: number;
+  lostWave?: number;
   send: (input: InvasionCommand) => Promise<boolean>;
 }) {
   const { openParty } = useParty();
+  const { openDialog } = useInkUI();
   const total = team.members.length;
-  const reason =
-    total < 2
-      ? '至少两人才能出战，可在队伍面板招募道友。'
-      : team.startBlockedReason ?? (team.leader ? null : '由队长开启本波。');
-
+  const ready = !!playerId && team.ready.includes(playerId);
+  const waiting = team.members.filter(
+    (m) =>
+      m.cultivatorId !== team.captainId && !team.ready.includes(m.cultivatorId),
+  ).length;
+  const reason = total < 2 ? '至少需要两人结队。' : team.startBlockedReason;
+  const start = () => {
+    if (!waiting) {
+      void send({ type: 'start' });
+      return;
+    }
+    openDialog({
+      title: '提前开阵？',
+      content: `还有 ${waiting} 名队员未备妥。`,
+      confirmLabel: '直接开阵',
+      cancelLabel: '再等等',
+      onConfirm: async () => {
+        await send({ type: 'start' });
+      },
+    });
+  };
   return (
-    <section className="invasion-assembly" aria-label="镇魔营地">
-      <header className="invasion-assembly-heading">
+    <section className="invasion-operations" aria-label="镇魔营地备战">
+      <header className="invasion-wave-banner">
         <div>
-          <p className="invasion-eyebrow">坠魔谷外围</p>
-          <h2>镇魔营地</h2>
-        </div>
-        {open && (
-          <p className="invasion-clock">
-            <small>距收阵</small>{' '}
-            <b className="font-mono">{invasionClock(remaining, true)}</b>
+          <p className="invasion-eyebrow">
+            {lostWave ? `第 ${lostWave} 波失守 · 回营整备` : '镇魔营地 · 集结'}
           </p>
-        )}
-      </header>
-      <div className="invasion-brief">
-        <div>
-          <strong>
-            第 <b className="font-mono">{team.wave}</b> 波
-          </strong>
-          <span>
-            {team.realm}难度 · {invasionWaveName(team.wave)}
-          </span>
+          <h2>
+            第 <b className="font-mono">{team.wave}</b> 波 ·{' '}
+            {invasionWaveName(team.wave)}
+          </h2>
+          <p>
+            {team.realm}难度 ·{' '}
+            {team.firstClear ? '可推进个人进度' : '本波为助战'}
+          </p>
         </div>
-        <span className={team.firstClear ? 'text-teal' : 'text-ink-secondary'}>
-          {team.firstClear ? '本波可推进个人进度' : '本波为助战'}
-        </span>
-      </div>
-      {reason && <p className="invasion-note">{reason}</p>}
-      <div className="invasion-action-row">
-        {!reason && (
-          <InkButton
-            variant="primary"
-            pending={busy}
-            pendingLabel="正在开阵……"
-            disabled={!open}
-            onClick={() => void send({ type: 'start' })}
-          >
-            开启第 {team.wave} 波
-          </InkButton>
-        )}
         <InkButton
-          variant={total < 2 ? 'primary' : 'secondary'}
+          variant="secondary"
           onClick={() => openParty({ kind: 'invasion' })}
         >
           查看队伍
         </InkButton>
+      </header>
+      <div className="invasion-operation-footer">
+        <p>
+          {reason ??
+            (total - 1 === waiting
+              ? '等待队员备妥'
+              : `队员已备妥 ${total - 1 - waiting}/${total - 1}`)}
+        </p>
+        {team.leader ? (
+          <InkButton
+            variant="primary"
+            disabled={!open || !!reason}
+            pending={busy}
+            onClick={start}
+          >
+            {lostWave === team.wave ? '再战' : '开启'}第 {team.wave} 波
+          </InkButton>
+        ) : (
+          <InkButton
+            variant={ready ? 'secondary' : 'primary'}
+            disabled={!open || busy || !!reason}
+            onClick={() => void send({ type: 'ready', ready: !ready })}
+          >
+            {ready ? '取消备妥' : '我已备妥'}
+          </InkButton>
+        )}
       </div>
+      <InvasionPreparation
+        team={team}
+        playerId={playerId}
+        currentWave={currentWave}
+        enabled={open && !busy}
+        send={send}
+      />
     </section>
   );
 }

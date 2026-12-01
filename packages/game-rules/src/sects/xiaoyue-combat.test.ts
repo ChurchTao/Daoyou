@@ -61,14 +61,14 @@ function round(battle: Battle, source: Command = { type: 'defend' }, pet: Comman
 const damage = (battle: Battle, sourceId: string) => battle.log().filter(event => event.type === 'damage' && event.sourceId === sourceId);
 
 describe('百兽崖首场狮搏化形', () => {
-  it.each(['npc', 'player'] as const)('对 %s 首次无兽形狮搏按攻击与化形等级支付法力，先按主心法化形再命中', enemyKind => {
+  it.each(['npc', 'player'] as const)('对 %s 首次无兽形狮搏合付攻击与化形费用，先按主心法化形再命中', enemyKind => {
     const battle = setup(50, 1, false, enemyKind, { canonLevel: 75 });
     const before = structuredClone(battle.unit('s'));
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 138 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
     expect(battle.unit('s')).toEqual(before);
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9862);
+    expect(battle.unit('s').attrs.mp).toBe(9860);
     expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1075);
     expect(battle.unit('s').statuses.find(status => status.id === XIAOYUE_STATUS_ID.Transform)?.remainingRounds).toBe(4);
     const manual = setup(50, 1, false, enemyKind, { canonLevel: 75 });
@@ -76,18 +76,18 @@ describe('百兽崖首场狮搏化形', () => {
     round(manual, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(damage(battle, 's').map(event => event.type === 'damage' ? event.amount : 0))
       .toEqual(damage(manual, 's').map(event => event.type === 'damage' ? event.amount : 0));
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.costs.mp).toBe(65);
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.costs.mp).toBe(80);
   });
 
   it('不足完整法力费用不化形也不消费额度，补足后仍能使用', () => {
     const battle = setup(75, 1);
-    battle.unit('s').attrs.mp = 152;
+    battle.unit('s').attrs.mp = 139;
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
       .toContain('insufficient-mp');
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(152);
+    expect(battle.unit('s').attrs.mp).toBe(139);
     expect(battle.unit('s').statuses).toHaveLength(0);
-    battle.unit('s').attrs.mp = 153;
+    battle.unit('s').attrs.mp = 140;
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(0);
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
@@ -98,16 +98,16 @@ describe('百兽崖首场狮搏化形', () => {
     battle.applyStatus('t0', guard.id, 1, 't0');
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(damage(battle, 's')).toHaveLength(0);
-    expect(battle.unit('s').attrs.mp).toBe(9847);
+    expect(battle.unit('s').attrs.mp).toBe(9860);
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
     for (let i = 0; i < 4; i++) round(battle);
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
       .toContain('skill-condition');
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9847);
+    expect(battle.unit('s').attrs.mp).toBe(9860);
     round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    expect(battle.unit('s').attrs.mp).toBe(9774);
+    expect(battle.unit('s').attrs.mp).toBe(9800);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
       .toMatchObject({ costs: { mp: 80 }, reasons: [] });
   });
@@ -120,9 +120,9 @@ describe('百兽崖首场狮搏化形', () => {
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(damage(battle, 's')).toHaveLength(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 153 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9847);
+    expect(battle.unit('s').attrs.mp).toBe(9860);
     expect(damage(battle, 's')).toHaveLength(1);
   });
 
@@ -133,9 +133,9 @@ describe('百兽崖首场狮搏化形', () => {
     for (let i = 0; i < 3; i++) round(battle);
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 153 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9694);
+    expect(battle.unit('s').attrs.mp).toBe(9720);
   });
 
   it('心法未达到学习门槛时不能借狮搏合并化形', () => {
@@ -153,7 +153,7 @@ describe('百兽崖首场狮搏化形', () => {
     expect(battle.unit('s').statuses.some(status => status.id === 'xiaoyue.status.active_transform_ready')).toBe(true);
     expect(battle.unit('s').statuses.some(status => status.id === 'xiaoyue.status.wing_guard')).toBe(true);
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9767);
+    expect(battle.unit('s').attrs.mp).toBe(9780);
     expect(battle.unit('s').statuses.find(status => status.id === XIAOYUE_STATUS_ID.Transform)?.remainingRounds).toBe(4);
     expect(battle.unit('s').statuses.some(status => status.id === 'xiaoyue.status.wing_guard')).toBe(false);
   });
@@ -186,7 +186,7 @@ describe('百兽崖迅捷入场兽形', () => {
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 153 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
     round(battle);
     expect(battle.log().filter(event => event.type === 'statusApplied' && event.statusId === XIAOYUE_STATUS_ID.Transform))
       .toHaveLength(1);
@@ -206,7 +206,7 @@ describe('百兽崖迅捷入场兽形', () => {
     const battle = setup(75, 1, true);
     expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000 + 75 - 180);
     round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    expect(battle.unit('s').attrs.mp).toBe(9927);
+    expect(battle.unit('s').attrs.mp).toBe(9940);
     expect(battle.unit('s').statuses.filter(status => status.id === XIAOYUE_STATUS_ID.Transform)).toHaveLength(1);
     expect(battle.unit('s').statuses.some(status => status.id === penalty)).toBe(false);
     expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1075);
@@ -231,7 +231,7 @@ describe('百兽崖迅捷入场兽形', () => {
 });
 
 describe('啸岳岭基础技能回合边界', () => {
-  it('除首次狮搏外的变身攻击在兽形前不可用，主动兽形支付成长法力费用开启攻击资格', () => {
+  it('除首次狮搏外的变身攻击在兽形前不可用，主动兽形支付60法力开启攻击资格', () => {
     const battle = setup();
     for (const skillId of [XIAOYUE_SKILL_ID.EagleStrike,
       XIAOYUE_SKILL_ID.ChainStrike, XIAOYUE_SKILL_ID.ElephantSeal]) {
@@ -239,7 +239,7 @@ describe('啸岳岭基础技能回合边界', () => {
         .toContain('skill-condition');
     }
     round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    expect(battle.unit('s').attrs.mp).toBe(9875);
+    expect(battle.unit('s').attrs.mp).toBe(9940);
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
       .not.toContain('skill-condition');
@@ -251,7 +251,7 @@ describe('啸岳岭基础技能回合边界', () => {
       round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
       round(battle, cast(XIAOYUE_SKILL_ID.EagleStrike));
       expect(damage(battle, 's')).toHaveLength(count);
-      expect(battle.unit('s').attrs.mp).toBe(10000 - Math.ceil(35 + level * .5) - Math.ceil((35 + level * .55) * (1 + .5 * (count - 1))));
+      expect(battle.unit('s').attrs.mp).toBe(10000 - 60 - 40 * count);
     },
   );
 
@@ -272,12 +272,12 @@ describe('啸岳岭基础技能回合边界', () => {
   });
 
   it.each([[30, 2], [50, 3], [75, 5], [125, 6], [175, 7]] as const)(
-    '狂兽诀 %i 级连环击 %i 段，按段数预付法力', (level, count) => {
+    '狂兽诀 %i 级连环击 %i 段，各段共付80法力', (level, count) => {
       const battle = setup(level);
       round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
       round(battle, cast(XIAOYUE_SKILL_ID.ChainStrike));
       expect(damage(battle, 's')).toHaveLength(count);
-      expect(battle.unit('s').attrs.mp).toBe(10000 - Math.ceil(35 + level * .5) - Math.ceil((30 + level * .4) * (1 + .5 * (count - 1))));
+      expect(battle.unit('s').attrs.mp).toBe(10000 - 60 - 80);
     },
   );
 
@@ -287,15 +287,15 @@ describe('啸岳岭基础技能回合边界', () => {
     battle.unit('t0').attrs.hp = 1;
     round(battle, cast(XIAOYUE_SKILL_ID.ChainStrike));
     expect(damage(battle, 's')).toHaveLength(1);
-    expect(battle.unit('s').attrs.mp).toBe(9875 - 408);
+    expect(battle.unit('s').attrs.mp).toBe(10000 - 60 - 80);
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike, ['t1']));
     expect(damage(battle, 's')).toHaveLength(1);
-    expect(battle.unit('s').attrs.mp).toBe(9875 - 408);
+    expect(battle.unit('s').attrs.mp).toBe(10000 - 60 - 80);
     expect(battle.unit('s').statuses.find(status => status.id === XIAOYUE_STATUS_ID.Transform)?.remainingRounds).toBe(2);
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike, ['t1']));
     expect(damage(battle, 's')).toHaveLength(2);
-    expect(battle.unit('s').attrs.mp).toBe(9875 - 408 - 143);
+    expect(battle.unit('s').attrs.mp).toBe(10000 - 60 - 80 - 80);
   });
 
   it('镇形命中后封住目标下一行动、取消自身兽形并付出下一行动的宗门法术限制', () => {
@@ -317,7 +317,7 @@ describe('啸岳岭基础技能回合边界', () => {
   it('兽威只能选敌方灵兽或普通生灵，并在下一行动窗口禁动', () => {
     const battle = setup();
     round(battle, cast(XIAOYUE_SKILL_ID.Intimidate));
-    expect(battle.unit('s').attrs.mp).toBe(9889);
+    expect(battle.unit('s').attrs.mp).toBe(9920);
     expect(battle.unit('t0').statuses.some(status => status.id === XIAOYUE_STATUS_ID.StunPending ||
       status.id === XIAOYUE_STATUS_ID.Stun)).toBe(true);
     const againstPlayer = setup();
@@ -330,7 +330,7 @@ describe('啸岳岭基础技能回合边界', () => {
   it('定心、养息和裂甲狂身按说明支付费用并改变有效属性或回气', () => {
     const calm = setup();
     round(calm, cast(XIAOYUE_SKILL_ID.Meditate, ['s']));
-    expect(calm.unit('s').attrs.mp).toBe(9861);
+    expect(calm.unit('s').attrs.mp).toBe(9940);
     expect(effectiveAttrs(calm.unit('s')).magicAtk).toBe(54);
     expect(effectiveAttrs(calm.unit('s')).magicDef).toBe(54);
 
@@ -349,7 +349,7 @@ describe('啸岳岭基础技能回合边界', () => {
 
     const unbound = setup();
     round(unbound, cast(XIAOYUE_SKILL_ID.DemonUnbound, ['s']));
-    expect(unbound.unit('s').attrs.mp).toBe(9861);
+    expect(unbound.unit('s').attrs.mp).toBe(9940);
     expect(effectiveAttrs(unbound.unit('s')).physicalDef).toBe(50);
     expect(effectiveAttrs(unbound.unit('s')).physicalAtk).toBe(1010);
   });

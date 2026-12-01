@@ -1,9 +1,10 @@
-import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameSceneLoading } from '@app/components/game-shell';
+import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { InkButton, InkNotice } from '@app/components/ui';
-import { useDungeonViewModel } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import type { DungeonMode } from '@app/lib/hooks/dungeon/useDungeonActions';
+import { useDungeonViewModel } from '@app/lib/hooks/dungeon/useDungeonViewModel';
+import { isDungeonFoodWindow } from '@daoyou/game-rules/dungeon';
 import { Suspense, useCallback, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { DungeonViewRenderer } from './components/DungeonViewRenderer';
@@ -49,7 +50,9 @@ function DungeonContent() {
   const [storedMode, setStoredMode] = useState(readStoredMode);
   const queryMode = searchParams.get('mode');
   const mode =
-    queryMode === 'exorcism' || queryMode === 'mystery' ? queryMode : storedMode;
+    queryMode === 'exorcism' || queryMode === 'mystery'
+      ? queryMode
+      : storedMode;
   const changeMode = useCallback(
     (next: DungeonMode) => {
       setStoredMode(next);
@@ -96,17 +99,40 @@ function DungeonContent() {
 
   const supplyRunId =
     viewState.type === 'exorcism_supply' ? viewState.state.runId : undefined;
-  const showBeastShortcut =
-    cultivator && !readError && viewState.type !== 'in_battle' &&
-    viewState.type !== 'loading' && viewState.type !== 'settlement';
+  const foodWindow =
+    !('state' in viewState) ||
+    isDungeonFoodWindow({
+      mode: viewState.state.exorcism ? 'exorcism' : 'mystery',
+      status: viewState.state.status,
+      activeBattleId: viewState.state.activeBattleId,
+    });
+  const showQuickDocks =
+    cultivator &&
+    !readError &&
+    viewState.type !== 'in_battle' &&
+    viewState.type !== 'loading' &&
+    viewState.type !== 'settlement';
 
   return (
     <>
-      {showBeastShortcut ? (
-          <BeastQuickDock
-            restActivity={supplyRunId ? { kind: 'exorcism', runId: supplyRunId } : undefined}
-            onRecovery={supplyRunId ? () => void actions.refreshState() : undefined}
-          />
+      {showQuickDocks ? (
+        <GameQuickDocks
+          beast={{
+            restActivity: supplyRunId
+              ? { kind: 'exorcism', runId: supplyRunId }
+              : undefined,
+            onRecovery: supplyRunId
+              ? () => void actions.refreshState()
+              : undefined,
+          }}
+          foodBlockedReason={
+            processing || refreshing
+              ? '正在处理探索进度……'
+              : foodWindow
+                ? undefined
+                : '当前阶段暂不可服药。'
+          }
+        />
       ) : null}
       {readError ? (
         <div className="mx-auto w-full max-w-3xl p-4" role="alert">
@@ -127,7 +153,7 @@ function DungeonContent() {
           <p className="p-4 text-center">探索状态暂不可用</p>
         ) : (
           <DungeonViewRenderer
-        mode={mode}
+            mode={mode}
             onModeChange={changeMode}
             viewState={viewState}
             cultivator={cultivator}

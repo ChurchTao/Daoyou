@@ -7,8 +7,6 @@ import {
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
 import { useCallback, useState } from 'react';
-import { ExorcismPillBar } from './ExorcismPillBar';
-import { ExorcismMeter } from './ExorcismRunStrip';
 import { ExorcismStage } from './ExorcismStage';
 import {
   EXORCISM_STAGES,
@@ -31,7 +29,7 @@ function CounterMark() {
 }
 
 /**
- * 每一场的迎战页：右边是这一场的对手，左边是自己的状态和丹药。
+ * 迎战页展示本场对手、祟主和战斗后果。
  * 开局这一页就是祟主现形：灵气已扣，首领不能重抽，玩家要看到它的机制和
  * 是否克制自己。开局和首领战各播一次转场。
  */
@@ -43,7 +41,6 @@ export function ExorcismEncounter({
   processing,
   onBegin,
   onRetreat,
-  onRefresh,
 }: {
   run: ExorcismRunState;
   encounter: DungeonEncounterView;
@@ -52,7 +49,6 @@ export function ExorcismEncounter({
   processing: boolean;
   onBegin: () => Promise<void>;
   onRetreat: (title: string, content: string) => Promise<void>;
-  onRefresh: () => Promise<void>;
 }) {
   const resources = useCultivatorDisplayProjection().data?.display.resources;
   const boss = EXORCISM_BOSSES[run.bossId];
@@ -84,7 +80,13 @@ export function ExorcismEncounter({
         />
       )}
 
-      <div className="grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <div
+        className={
+          bossStage
+            ? undefined
+            : 'grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]'
+        }
+      >
         <section
           aria-label={`第 ${run.wins + 1} 战的对手`}
           className="min-w-0 lg:order-2"
@@ -123,55 +125,38 @@ export function ExorcismEncounter({
           ) : null}
         </section>
 
-        <aside className="min-w-0 space-y-5 lg:order-1">
-          {bossStage ? null : (
-            <section aria-label="本局祟主" className="flex items-start gap-3">
-              <MysteryPortrait
-                portrait={boss.portrait}
-                name={boss.name}
-                size="md"
-              />
-              <div className="min-w-0">
-                <div className="text-ink-secondary text-xs">本局祟主</div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-heading text-crimson text-xl">
-                    {boss.name}
-                  </span>
-                  {run.countered ? <CounterMark /> : null}
-                </div>
-                <p className="text-ink-secondary mt-1 text-xs leading-5">
-                  {boss.mechanic}
-                </p>
-                {counterLine ? (
-                  <p className="text-crimson mt-1 text-xs leading-5">
-                    {counterLine}
-                  </p>
-                ) : null}
+        {!bossStage && (
+          <section
+            aria-label="本局祟主"
+            className="flex items-start gap-3 lg:order-1"
+          >
+            <MysteryPortrait
+              portrait={boss.portrait}
+              name={boss.name}
+              size="md"
+            />
+            <div className="min-w-0">
+              <div className="text-ink-secondary text-xs">本局祟主</div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-heading text-crimson text-xl">
+                  {boss.name}
+                </span>
+                {run.countered ? <CounterMark /> : null}
               </div>
-            </section>
-          )}
-          {resources && <div className="space-y-3">
-            <ExorcismMeter
-              label="气血"
-              current={resources.hp.current}
-              max={resources.hp.max}
-              tone="hp"
-            />
-            <ExorcismMeter
-              label="法力"
-              current={resources.mp.current}
-              max={resources.mp.max}
-              tone="mp"
-            />
-          </div>}
-          <ExorcismPillBar
-            processing={processing}
-            onUsed={onRefresh}
-          />
-        </aside>
+              <p className="text-ink-secondary mt-1 text-xs leading-5">
+                {boss.mechanic}
+              </p>
+              {counterLine ? (
+                <p className="text-crimson mt-1 text-xs leading-5">
+                  {counterLine}
+                </p>
+              ) : null}
+            </div>
+          </section>
+        )}
       </div>
 
-      {/* 窄屏吸底：对手和状态较长，开打不用先翻到页尾。 */}
+      {/* 窄屏下保持迎战操作可见。 */}
       <footer className="max-lg:bg-sheet max-lg:border-battle-rule-strong flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-2 max-lg:sticky max-lg:bottom-0 max-lg:z-10 max-lg:-mx-3 max-lg:border-t max-lg:border-dashed max-lg:px-3 max-lg:pb-3">
         <InkButton
           variant="primary"
@@ -181,6 +166,11 @@ export function ExorcismEncounter({
           迎战
         </InkButton>
         <p className="text-ink/75 min-w-0 text-sm leading-6 max-lg:order-last max-lg:basis-full max-lg:text-xs max-lg:leading-5 lg:flex-1">
+          {resources && resources.hp.percent < 30 && (
+            <strong className="text-crimson mr-2">
+              气血仅余 {Math.floor(resources.hp.percent)}%
+            </strong>
+          )}
           {bossStage
             ? `祟气弥漫，治疗效果降低。胜后气血不低于 ${Math.round(EXORCISM_ENCOUNTER_PACK.grading.sHpRatio * 100)}% 评 S，否则评 A。败了按 B 结算并打折。`
             : '胜则继续，败则按当前进度结算并打折。'}

@@ -867,11 +867,9 @@ export type SkillDef = {
     immuneStatusCategories?: StatusCategory[];
     immuneStatusKinds?: string[];
     buffDuration?: { factor: number; maxExtra: number };
-    entryStatus?: {
-      statusId: string;
-      minDuration: number;
-      maxDuration: number;
-    };
+    entryStatus?:
+      | { statusId: string; minDuration: number; maxDuration: number }
+      | { randomStatusIds: string[]; duration: number };
     revealStealth?: boolean;
     mpCostWaiverChance?: number;
     /** 施疗加成，在受疗倍率之前乘到治疗基数上。 */
@@ -909,6 +907,8 @@ export type StatusDef = {
   mpShieldRatio?: number;
   damageTakenFromSource?: number;
   immuneToSeal?: boolean;
+  /** Consume this status when a hostile seal would otherwise be applied. */
+  consumeToBlockSeal?: boolean;
   physicalDefenseIgnore?: number;
   /** 仅自然到期触发；驱散、替换、倒地不触发。 */
   onExpire?: { statusId: StatusId; duration: number };

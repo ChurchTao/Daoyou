@@ -1,7 +1,7 @@
 {
   "$schema": "./tianyan-foundation.schema.json",
   "formatVersion": 1,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "elements": [
     {
       "element": "wood",
@@ -137,22 +137,10 @@
       "consumeAfterDamagingAction": true
     },
     {
-      "id": "tianyan.status.truce_deep",
-      "description": "选择「镇世」后由山河倾覆施加。下一次造成物理或法术伤害的整次行动中，物理和法术伤害降低40%，行动结束后消失。",
-      "kind": "tianyan.status.next_damage",
-      "name": "镇世",
-      "school": "tianyan",
-      "category": "debuff",
-      "priority": 40,
-      "damageDealtPhysical": 0.6,
-      "damageDealtSpell": 0.6,
-      "consumeAfterDamagingAction": true
-    },
-    {
       "id": "tianyan.status.seal",
       "kind": "tianyan.status.seal",
       "name": "截流",
-      "description": "持有水行法印时施放山河倾覆，有概率施加截流。持续期间无法使用法术。",
+      "description": "相克反应「截流」封法命中后施加。持续期间无法使用法术。",
       "school": "tianyan",
       "category": "control",
       "isSeal": true,
@@ -160,7 +148,7 @@
     },
     {
       "id": "tianyan.status.spell_dull",
-      "description": "选择「留隙」后，持有水行法印时施放山河倾覆可施加此效果。造成的法术伤害降低25%。",
+      "description": "选择「留隙」后，相克反应「截流」施加此效果。造成的法术伤害降低25%。",
       "kind": "tianyan.status.spell_dull",
       "name": "留隙",
       "school": "tianyan",
@@ -170,7 +158,7 @@
     },
     {
       "id": "tianyan.status.spell_dull_deep",
-      "description": "同时选择「留隙」与「禁流」后，持有水行法印时施放山河倾覆可施加此效果。造成的法术伤害降低35%。",
+      "description": "同时选择「留隙」与「禁流」后，相克反应「截流」施加此效果。造成的法术伤害降低35%。",
       "kind": "tianyan.status.spell_dull",
       "name": "禁流",
       "school": "tianyan",
@@ -182,7 +170,7 @@
       "id": "tianyan.status.foundation_break",
       "kind": "tianyan.status.foundation_break",
       "name": "裂土",
-      "description": "持有土行法印时施放森罗缚可施加裂土。法术防御降低15%，选择「蚀基」后降幅提高至25%。",
+      "description": "由相克反应「裂土」施加。法术防御降低15%，选择「蚀基」后降幅提高至25%。",
       "school": "tianyan",
       "category": "debuff",
       "priority": "15+10*known.tianyan.passive.corrode",
@@ -194,7 +182,7 @@
       "id": "tianyan.status.melt",
       "kind": "tianyan.status.melt",
       "name": "熔锋",
-      "description": "持有金行法印时施放焚天流火可施加熔锋。物理攻击和法术攻击各降低10%，选择「钝兵」后各降低20%。",
+      "description": "由相克反应「熔锋」施加。物理攻击和法术攻击各降低10%，选择「钝兵」后各降低20%。",
       "school": "tianyan",
       "category": "debuff",
       "priority": "10+10*known.tianyan.passive.blunt",
@@ -256,7 +244,7 @@
       "school": "tianyan",
       "category": "buff",
       "ticks": "roundEnd",
-      "healingPerRound": "(skillLevel*1.0+effective.magicAtk*0.18)*(1-0.3*known.tianyan.passive.rain)*(1-0.2*known.tianyan.passive.spring)*(1+0.25*known.tianyan.passive.harmony)"
+      "healingPerRound": "(skillLevel*1.0+effective.magicAtk*0.18)*(1-0.3*known.tianyan.passive.rain)*(1-0.2*known.tianyan.passive.spring)"
     },
     {
       "id": "tianyan.status.regrowth_single",
@@ -266,7 +254,7 @@
       "school": "tianyan",
       "category": "buff",
       "ticks": "roundEnd",
-      "healingPerRound": "(skillLevel*1.0+effective.magicAtk*0.18)*(1-0.2*known.tianyan.passive.spring)*(1+0.25*known.tianyan.passive.harmony)"
+      "healingPerRound": "(skillLevel*1.0+effective.magicAtk*0.18)*(1-0.2*known.tianyan.passive.spring)"
     }
   ],
   "reactions": [
@@ -310,7 +298,7 @@
           "id": "tianyan.barrier.ember",
           "kind": "tianyan.barrier.ember",
           "name": "烬垒",
-          "power": "(skillLevel*1.6+effective.magicAtk*0.35)*(1+0.25*known.tianyan.passive.harmony)",
+          "power": "(skillLevel*1.6+effective.magicAtk*0.35)",
           "duration": 2,
           "targeting": {
             "side": "self"
@@ -348,7 +336,7 @@
         },
         {
           "type": "heal",
-          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1-0.3*known.tianyan.passive.rain)*(1+0.35*known.tianyan.passive.dew)*(1+0.25*known.tianyan.passive.harmony)",
+          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1-0.3*known.tianyan.passive.rain)*(1+0.35*known.tianyan.passive.dew)",
           "includeHealPower": false,
           "targeting": {
             "side": "ally",
@@ -361,7 +349,7 @@
         },
         {
           "type": "heal",
-          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1+0.35*known.tianyan.passive.dew)*(1+0.25*known.tianyan.passive.harmony)",
+          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1+0.35*known.tianyan.passive.dew)",
           "includeHealPower": false,
           "targeting": {
             "side": "ally",
@@ -375,7 +363,7 @@
         },
         {
           "type": "heal",
-          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1-0.3*known.tianyan.passive.rain)*(1+0.35*known.tianyan.passive.dew)*(1+0.25*known.tianyan.passive.harmony)",
+          "power": "(skillLevel*1.8+effective.magicAtk*0.30)*(1-0.3*known.tianyan.passive.rain)*(1+0.35*known.tianyan.passive.dew)",
           "includeHealPower": false,
           "targeting": {
             "side": "ally",
@@ -503,6 +491,11 @@
           "when": {
             "expression": "known.tianyan.passive.gap*known.tianyan.passive.ban"
           }
+        }
+      ],
+      "modifiers": [
+        {
+          "sealChanceAdd": "0.1*known.tianyan.passive.ban*(1-known.tianyan.passive.gap)"
         }
       ]
     },
