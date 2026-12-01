@@ -15,7 +15,10 @@ export function PartyMemberCard({
   showVitals = true,
   onInspect,
 }: {
-  member: Pick<PartyPublicMember, 'name' | 'gender' | 'realm' | 'realmStage'>;
+  member: Pick<
+    PartyPublicMember,
+    'name' | 'gender' | 'avatarId' | 'realm' | 'realmStage'
+  >;
   captain?: boolean;
   self?: boolean;
   online?: boolean;

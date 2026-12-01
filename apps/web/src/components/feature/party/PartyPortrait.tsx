@@ -1,11 +1,13 @@
-import type { PartyPublicMember } from '@daoyou/contracts/party';
-import { CultivatorAvatar } from '../cultivator/CultivatorAvatar';
+import {
+  CultivatorAvatar,
+  type CultivatorPortrait,
+} from '../cultivator/CultivatorAvatar';
 
 export function PartyPortrait({
   member,
   className,
 }: {
-  member: Pick<PartyPublicMember, 'gender' | 'name'>;
+  member: CultivatorPortrait;
   className: string;
 }) {
   return <CultivatorAvatar {...member} className={className} decorative />;
