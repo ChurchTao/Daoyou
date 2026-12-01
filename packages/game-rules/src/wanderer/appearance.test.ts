@@ -72,16 +72,16 @@ describe('云游商人刷新', () => {
     expect(next.offers).not.toEqual(appearance.offers);
   });
 
-  it('稀有物种的变异灵兽按当日基础报价的 4 倍回收', () => {
+  it('稀有物种的变异灵兽按当日基础报价的 5 倍回收', () => {
     const appearance = wandererAppearance(Date.UTC(2026, 9, 16, 4));
     const bottlesBySpecies = new Map(
       appearance.offers.map(({ speciesId, bottles }) => [speciesId, bottles]),
     );
 
     expect(appearance.wantedSpeciesId).toBe('combat.wild.species.taotie');
-    expect(bottlesBySpecies.get('combat.wild.species.taotie')).toBe(48);
-    expect(bottlesBySpecies.get('combat.wild.species.mimi')).toBe(24);
-    expect(bottlesBySpecies.get('combat.wild.species.baize')).toBe(8);
+    expect(bottlesBySpecies.get('combat.wild.species.taotie')).toBe(60);
+    expect(bottlesBySpecies.get('combat.wild.species.mimi')).toBe(30);
+    expect(bottlesBySpecies.get('combat.wild.species.baize')).toBe(10);
   });
 
   it('传闻写出区域、方位和心仪物种', () => {

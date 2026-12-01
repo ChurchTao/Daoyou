@@ -28,7 +28,7 @@ export const WANDERER_DEW_PRICE = 320_000;
 export const WANDERER_INCENSE_PRICE = 1_080_000;
 export const WANDERER_SUPERIOR_DEW_ID = 'beast.refinement.superior-origin-dew';
 export const WANDERER_WANTED_BOTTLES = 12;
-const WANDERER_RARE_PRICE_MULTIPLIER = 4;
+const WANDERER_RARE_PRICE_MULTIPLIER = 5;
 
 export type WandererOffer = {
   speciesId: string;

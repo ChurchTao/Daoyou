@@ -34,7 +34,7 @@ export const WandererBeastOfferSchema = z
     revision: z.number().int().nonnegative(),
     lead: z.boolean(),
     isLocked: z.boolean(),
-    bottles: z.number().int().min(2).max(48),
+    bottles: z.number().int().min(2).max(60),
   })
   .strict();
 export type WandererBeastOffer = z.infer<typeof WandererBeastOfferSchema>;
