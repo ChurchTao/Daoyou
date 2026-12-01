@@ -1,3 +1,4 @@
+import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request as request } from '@app/components/feature/combat-v6/request';
@@ -126,6 +127,7 @@ export default function TrainingRoomPage() {
       onRetry={error ? () => void combat.refresh(true) : undefined}
       active={!!session}
     >
+      {!loading && trainingAvailable && session === null ? <BeastQuickDock /> : null}
       {!loading && build && !build.membershipId ? (
         <InkCard variant="highlighted" padding="lg">
           <h2 className="font-heading text-xl">尚无有效宗门</h2>

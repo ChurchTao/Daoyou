@@ -7,6 +7,7 @@ import {
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
+import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton } from '@app/components/ui/InkButton';
@@ -261,6 +262,11 @@ function WildRegion({ nodeId }: { nodeId: string }) {
         scrollContent
         showTask={!combat.loading && !!region && !region.settlingBattleId}
       >
+        {!combat.loading && region && !region.settlingBattleId ? (
+          <BeastQuickDock
+            blockedReason={pending ? '战斗准备中。' : undefined}
+          />
+        ) : null}
         <div className="app-safe-area-page bg-paper text-ink min-h-full">
           <nav
             className="mx-auto flex max-w-[1120px] justify-end px-4 pt-2 sm:px-8"

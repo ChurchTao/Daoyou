@@ -23,10 +23,12 @@ import { useNavigate } from 'react-router';
 export function ConsumableUseActions({
   item,
   pending,
+  maxQuantity = 99,
   onUse,
 }: {
   item: InventoryView['items'][number];
   pending: boolean;
+  maxQuantity?: number;
   onUse: (quantity: number) => void;
 }) {
   const [quantity, setQuantity] = useState('1');
@@ -79,7 +81,7 @@ export function ConsumableUseActions({
       isSectMeridianResetTalisman(consumable));
   const isPillOrFruit =
     consumable.spec.kind === 'pill' || consumable.spec.kind === 'spirit_fruit';
-  const max = Math.min(item.quantity, 99);
+  const max = Math.min(item.quantity, maxQuantity, 99);
   const showQuantity = directUse && isPillOrFruit && max > 1;
   const amount = showQuantity ? Number(quantity) : 1;
   return (

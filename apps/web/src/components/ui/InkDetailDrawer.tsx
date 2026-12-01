@@ -87,6 +87,7 @@ export function InkDetailDrawer({
       if (event.key !== 'Escape' || !closeOnEscape) return;
       const overlays = document.querySelectorAll('[data-ink-detail-overlay]');
       if (overlays.item(overlays.length - 1) !== viewportRef.current) return;
+      if (viewportRef.current?.querySelector('[popover]:popover-open')) return;
       event.stopImmediatePropagation();
       onCloseRef.current();
     };

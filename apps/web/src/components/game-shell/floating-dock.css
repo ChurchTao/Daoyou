@@ -1,0 +1,135 @@
+:root {
+  --game-floating-dock-width: 4.75rem;
+}
+
+.game-floating-dock-layer {
+  position: fixed;
+  z-index: 18;
+  inset: 0;
+  pointer-events: none;
+}
+
+.game-floating-dock-track {
+  position: absolute;
+  inset: var(--app-safe-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.game-floating-dock {
+  --dock-height: 3rem;
+  --dock-radius: calc(var(--dock-height) / 2);
+  position: absolute;
+  width: var(--game-floating-dock-width);
+  height: var(--dock-height);
+  overflow: hidden;
+  border: 1px solid var(--color-ink-border);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-ink) 9%, transparent);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.game-floating-dock:not([data-edge]) {
+  visibility: hidden;
+}
+
+.game-floating-dock[data-edge='left'] {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 var(--dock-radius) var(--dock-radius) 0;
+}
+
+.game-floating-dock[data-edge='right'] {
+  right: 0;
+  border-right: 0;
+  border-radius: var(--dock-radius) 0 0 var(--dock-radius);
+}
+
+.game-floating-dock-face {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.game-floating-dock-decoration {
+  position: absolute;
+  inset: 0;
+}
+
+.game-floating-dock[data-edge='left'] .game-floating-dock-decoration {
+  scale: -1 1;
+}
+
+.game-floating-dock-icon {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 2.125rem;
+  height: 2.125rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-paper-dark);
+}
+
+.game-floating-dock[data-edge='right'] .game-floating-dock-icon {
+  left: calc(var(--dock-radius) - 1px);
+  translate: -50% -50%;
+}
+
+.game-floating-dock[data-edge='left'] .game-floating-dock-icon {
+  right: calc(var(--dock-radius) - 1px);
+  translate: 50% -50%;
+}
+
+.game-floating-dock-copy {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 1.875rem;
+  gap: 0.25rem;
+  text-align: center;
+  translate: 0 -50%;
+}
+
+.game-floating-dock[data-edge='right'] .game-floating-dock-copy {
+  left: calc(var(--dock-radius) + 1.05rem);
+}
+
+.game-floating-dock[data-edge='left'] .game-floating-dock-copy {
+  right: calc(var(--dock-radius) + 1.05rem);
+}
+
+.game-floating-dock-title {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.game-floating-dock-status {
+  display: grid;
+  min-width: 0;
+}
+
+.game-floating-dock[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.game-floating-dock:active {
+  cursor: grabbing;
+}
+
+@media (hover: hover) {
+  .game-floating-dock:hover {
+    border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+}
+
+.game-floating-dock:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: -3px;
+}

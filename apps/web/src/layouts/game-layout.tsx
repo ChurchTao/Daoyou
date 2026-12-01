@@ -1,4 +1,5 @@
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
+import { BeastQuickDock } from '@app/components/feature/beasts/BeastQuickDock';
 import { GuideOverlay } from '@app/components/feature/guide/GuideOverlay';
 import { SceneGate } from '@app/components/feature/story/SceneGate';
 import { PartyChatDock } from '@app/components/feature/party/PartyChatDock';
@@ -7,6 +8,7 @@ import { HuntBattleBridge } from '@app/components/feature/hunts/HuntBattleBridge
 import { WorldChatPreviewBar } from '@app/components/feature/world-chat/WorldChatPreviewBar';
 import { WorldChatFeedProvider } from '@app/components/feature/world-chat/useWorldChatFeedModel';
 import { GameBottomDock } from '@app/components/game-shell/GameBottomDock';
+import { FloatingDockProvider } from '@app/components/game-shell/FloatingDock';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
 import { GameTopHud } from '@app/components/game-shell/GameTopHud';
@@ -47,6 +49,28 @@ import {
 
 function LoadingScreen({ message }: { message: string }) {
   return <GameLoadingState message={message} variant="fullscreen" />;
+}
+
+const beastShortcutScenes = new Set([
+  'cave',
+  'map',
+  'tower',
+  'arena-sparring',
+  'rankings',
+  'hunt-team',
+  'sect-affairs',
+]);
+
+function BeastShortcut() {
+  const sceneId = resolveGameScene(useMatches())?.id;
+  const { pathname } = useLocation();
+  const visible =
+    !pathname.startsWith('/game/combat-v6/') &&
+    (beastShortcutScenes.has(sceneId ?? '') ||
+      pathname === '/game/baixiao-meet' ||
+      pathname === '/game/tasks' ||
+      pathname === '/game/body-cultivation/breakthrough');
+  return visible ? <BeastQuickDock key={pathname} sceneId={sceneId} /> : null;
 }
 
 function PlayerShell() {
@@ -96,8 +120,11 @@ function PlayerShell() {
   return (
     <AuthProvider>
       <PartyProvider key={actorId} actorId={actorId!}>
-        <Outlet />
-        <PartyChatDock />
+        <FloatingDockProvider storageScope={actorId!}>
+          <Outlet />
+          <PartyChatDock />
+          <BeastShortcut />
+        </FloatingDockProvider>
       </PartyProvider>
     </AuthProvider>
   );
