@@ -79,8 +79,8 @@ export function ItemSlotFace({
           'pointer-events-none absolute grid place-items-center leading-none',
           item || (emptyLabel && emptyIcon !== '·')
             ? [
-                'inset-x-1 h-[44%] text-[clamp(1.25rem,44cqw,2.5rem)]',
-                hideName ? 'top-1/2 -translate-y-1/2' : 'top-[18%]',
+                'inset-x-1 text-[clamp(1.25rem,44cqw,2.5rem)]',
+                hideName ? 'inset-y-0' : 'top-[18%] h-[44%]',
               ]
             : 'text-ink/25 inset-0 text-xl',
           !item &&

@@ -14,6 +14,8 @@ export interface InkDropdownSelectProps {
   value: string;
   options: readonly { value: string; label: string }[];
   onChange: (value: string) => void;
+  mode?: 'native' | 'custom';
+  compactLabel?: string;
   align?: 'start' | 'end';
   disabled?: boolean;
   showLabel?: boolean;
@@ -26,6 +28,8 @@ export function InkDropdownSelect({
   value,
   options,
   onChange,
+  mode = 'native',
+  compactLabel,
   align = 'start',
   disabled = false,
   showLabel = false,
@@ -37,7 +41,7 @@ export function InkDropdownSelect({
   const list = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const selected = options.findIndex((option) => option.value === value);
-  const open = !disabled && active !== null;
+  const open = mode === 'custom' && !disabled && active !== null;
 
   useEffect(() => {
     if (!open) return;
@@ -101,80 +105,121 @@ export function InkDropdownSelect({
     }
   }
 
-  const control = (
-    <div ref={root} className="relative inline-flex max-w-full min-w-0">
-      <button
-        type="button"
-        id={`${listId}-trigger`}
-        role="combobox"
-        aria-label={label}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hint || error ? `${listId}-message` : undefined}
-        aria-haspopup="listbox"
-        aria-controls={open ? listId : undefined}
-        aria-expanded={open}
-        aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        disabled={disabled || options.length === 0}
-        className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        onClick={(event) => {
-          event.currentTarget.focus();
-          setActive(open ? null : Math.max(0, selected));
-        }}
-        onBlur={() => setActive(null)}
-        onKeyDown={navigate}
-      >
-        <span
-          className={cn(
-            'flex min-w-0 items-center gap-2.5 border-b px-0.5 pb-1',
-            open
-              ? 'border-crimson text-crimson'
-              : 'border-ink-border group-hover:border-crimson/50',
-          )}
-        >
-          <span className="truncate">{options[selected]?.label ?? label}</span>
-          <span
-            aria-hidden="true"
-            className={cn(
-              'size-1.5 shrink-0 rotate-45 border-r border-b border-current',
-              open ? 'translate-y-0.5 rotate-225' : '-translate-y-0.5',
-            )}
-          />
-        </span>
-      </button>
-      {open && (
-        <ul
-          ref={list}
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          className={cn(
-            'bg-bgpaper border-ink-border text-ink absolute top-[calc(100%-0.25rem)] z-10 max-h-[min(15rem,calc(var(--overlay-viewport-height,100dvh)*0.44))] w-max max-w-[min(16rem,calc(100vw-3rem))] min-w-36 overflow-y-auto overscroll-contain rounded-sm border p-0.5 text-sm shadow-lg',
-            align === 'end' ? 'end-0' : 'start-0',
-          )}
-        >
-          {options.map((option, index) => (
-            <li
-              key={option.value}
-              id={`${listId}-${index}`}
-              role="option"
-              aria-selected={index === selected}
-              className={cn(
-                'hover:bg-ink/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xs px-3 py-1.5 wrap-anywhere',
-                index === selected && 'text-crimson font-semibold',
-                index === active &&
-                  'bg-ink/5 outline-crimson/45 outline -outline-offset-1',
-              )}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => choose(index)}
-            >
-              <span>{option.label}</span>
-              {index === selected && <span aria-hidden="true">✓</span>}
-            </li>
-          ))}
-        </ul>
+  const face = (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex min-w-0 items-center border-b px-0.5 pb-1',
+        compactLabel ? 'gap-1 @min-[28rem]:gap-2.5' : 'gap-2.5',
+        open
+          ? 'border-crimson text-crimson'
+          : 'border-ink-border group-hover:border-crimson/50',
       )}
-    </div>
+    >
+      <span
+        className={cn('truncate', compactLabel && 'hidden @min-[28rem]:inline')}
+      >
+        {options[selected]?.label ?? label}
+      </span>
+      {compactLabel && (
+        <span className="max-w-[4em] truncate @min-[28rem]:hidden">
+          {compactLabel}
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'size-1.5 shrink-0 rotate-45 border-r border-b border-current',
+          open ? 'translate-y-0.5 rotate-225' : '-translate-y-0.5',
+        )}
+      />
+    </span>
   );
+  const control =
+    mode === 'native' ? (
+      <div
+        className={cn(
+          'group text-ink hover:text-crimson has-focus-visible:outline-crimson relative inline-flex min-h-11 max-w-full min-w-11 items-center rounded-sm px-0.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
+          (disabled || !options.length) && 'opacity-50',
+        )}
+      >
+        {face}
+        <select
+          id={`${listId}-trigger`}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          aria-label={label}
+          title={options[selected]?.label ?? label}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hint || error ? `${listId}-message` : undefined}
+          value={value}
+          disabled={disabled || !options.length}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    ) : (
+      <div ref={root} className="relative inline-flex max-w-full min-w-0">
+        <button
+          type="button"
+          id={`${listId}-trigger`}
+          role="combobox"
+          aria-label={label}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={hint || error ? `${listId}-message` : undefined}
+          aria-haspopup="listbox"
+          aria-controls={open ? listId : undefined}
+          aria-expanded={open}
+          aria-activedescendant={open ? `${listId}-${active}` : undefined}
+          disabled={disabled || options.length === 0}
+          className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setActive(open ? null : Math.max(0, selected));
+          }}
+          onBlur={() => setActive(null)}
+          onKeyDown={navigate}
+        >
+          {face}
+        </button>
+        {open && (
+          <ul
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className={cn(
+              'bg-bgpaper border-ink-border text-ink absolute top-full z-10 max-h-[min(15rem,calc(var(--overlay-viewport-height,100dvh)*0.44))] w-max max-w-[min(16rem,calc(100vw-3rem))] min-w-36 overflow-y-auto overscroll-contain rounded-sm border p-0.5 text-sm shadow-lg',
+              align === 'end' ? 'end-0' : 'start-0',
+            )}
+          >
+            {options.map((option, index) => (
+              <li
+                key={option.value}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={index === selected}
+                className={cn(
+                  'hover:bg-ink/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xs px-3 py-1.5 wrap-anywhere',
+                  index === selected && 'text-crimson font-semibold',
+                  index === active &&
+                    'bg-ink/5 outline-crimson/45 outline -outline-offset-1',
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => choose(index)}
+              >
+                <span>{option.label}</span>
+                {index === selected && <span aria-hidden="true">✓</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    );
   return showLabel || hint || error ? (
     <InkField
       id={`${listId}-trigger`}

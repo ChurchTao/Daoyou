@@ -43,7 +43,13 @@ function BeastListing({
             color: 'text-ink',
             quantity: 1,
           }}
-          artwork={<BeastPortrait value={icon} isMutant={beast.isMutant} />}
+          artwork={
+            <BeastPortrait
+              value={icon}
+              isMutant={beast.isMutant}
+              className="absolute top-1/2 left-1/2 -translate-1/2 text-[94cqw]"
+            />
+          }
           price={listing.price}
           badge={beast.isMutant ? '变异' : undefined}
         />
@@ -96,7 +102,7 @@ export function AuctionListings({
                     listing.visibility === 'private'
                       ? '专属'
                       : listing.sellerId === ownerId
-                        ? '我的'
+                        ? '我'
                         : undefined
                   }
                 />

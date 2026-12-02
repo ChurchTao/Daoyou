@@ -1,5 +1,5 @@
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
-import { ItemSlot } from '@app/components/feature/items/ItemSlot';
+import { ItemSlot, ItemSlotFace } from '@app/components/feature/items/ItemSlot';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import {
   InkButton,
@@ -145,11 +145,31 @@ export function AuctionConsignmentDrawer({
       setBusy(false);
     }
   }
+  const name = asset.kind === 'item' ? asset.item.name : asset.beast.name;
   return (
     <InkDetailDrawer
       isOpen
       size="sm"
-      title={`寄售 · ${asset.kind === 'item' ? asset.item.name : asset.beast.name}`}
+      title={`寄售 · ${name}`}
+      headerContent={
+        <div className="flex min-w-0 items-center gap-2">
+          {item && (
+            <ItemSlot
+              className="size-11 shrink-0"
+              item={item}
+              customTrigger={{
+                label: `查看${name}`,
+                render: (slot) => <ItemSlotFace item={slot} hideName />,
+              }}
+            />
+          )}
+          <div className="min-w-0">
+            <p className="text-ink-secondary text-xs">寄售</p>
+            <p className="font-semibold wrap-anywhere">{name}</p>
+          </div>
+        </div>
+      }
+      bodyClassName="py-3"
       onClose={() => {
         if (!pending.current) onClose();
       }}
@@ -177,83 +197,97 @@ export function AuctionConsignmentDrawer({
         </div>
       }
     >
-      <div className="space-y-4">
-        {item && (
-          <div className="flex flex-wrap items-center gap-4">
-            <ItemSlot className="size-16" item={item} />
-            {max > 1 && (
-              <InkQuantityInput
-                showLabel
-                label="寄售数量"
-                max={max}
-                value={quantity}
-                onChange={setQuantity}
-                error={!validCount ? `可寄售 1 至 ${max} 件。` : undefined}
-                disabled={busy}
-              />
-            )}
-          </div>
-        )}
+      <div className="space-y-3">
         {asset.kind === 'beast' && (
           <details>
             <summary className="cursor-pointer text-sm">灵兽详情</summary>
             <BeastTradeDetails beast={asset.beast} />
           </details>
         )}
-        <InkInput
-          label={item ? '单价（灵石／件）' : '单价（灵石／只）'}
-          type="number"
-          min={1}
-          max={cap}
-          value={price}
-          onChange={setPrice}
-          disabled={busy}
-          error={price && !validPrice ? '请输入范围内的正整数。' : undefined}
-        />
-        <p className="text-ink-secondary text-xs">
-          单价上限 <SpiritStones amount={cap} />
-        </p>
-        <InkDropdownSelect
-          showLabel
-          label="寄售范围"
-          value={visibility}
-          onChange={(v) => {
-            setVisibility(v === 'private' ? 'private' : 'public');
-            setFriendsError('');
-          }}
-          disabled={busy}
-          options={[
-            { value: 'public', label: '公开寄售' },
-            { value: 'private', label: '好友专属' },
-          ]}
-        />
-        {visibility === 'private' && (
+        <div
+          className={
+            max > 1
+              ? 'grid grid-cols-[minmax(0,1fr)_minmax(9.5rem,1fr)] items-start gap-3'
+              : undefined
+          }
+        >
+          <InkInput
+            size="sm"
+            inputMode="numeric"
+            hint={
+              <>
+                单价上限 <SpiritStones amount={cap} />
+              </>
+            }
+            label={item ? '单价（灵石／件）' : '单价（灵石／只）'}
+            type="number"
+            min={1}
+            max={cap}
+            value={price}
+            onChange={setPrice}
+            disabled={busy}
+            error={price && !validPrice ? '请输入范围内的正整数。' : undefined}
+          />
+          {max > 1 && (
+            <InkQuantityInput
+              showLabel
+              fullWidth
+              label="寄售数量"
+              max={max}
+              value={quantity}
+              onChange={setQuantity}
+              error={!validCount ? `可寄售 1 至 ${max} 件。` : undefined}
+              disabled={busy}
+            />
+          )}
+        </div>
+        <div className="border-ink/15 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 border-t pt-3">
           <InkDropdownSelect
             showLabel
-            label="专属道友"
-            value={target}
-            onChange={setTarget}
-            disabled={busy || !friends?.length}
-            hint="上架消耗 1 张随身拍卖行贵宾符。"
-            error={friendsError || undefined}
+            label="寄售范围"
+            value={visibility}
+            onChange={(v) => {
+              setVisibility(v === 'private' ? 'private' : 'public');
+              setFriendsError('');
+            }}
+            disabled={busy}
             options={[
-              {
-                value: '',
-                label: !friends
-                  ? '正在读取好友……'
-                  : friends.length
-                    ? '选择好友'
-                    : '暂无好友可选',
-              },
-              ...(friends ?? []).map((f) => ({
-                value: f.id,
-                label: `${f.name} · ${f.realm}${f.realmStage}`,
-              })),
+              { value: 'public', label: '公开寄售' },
+              { value: 'private', label: '好友专属' },
             ]}
           />
-        )}
+          {visibility === 'private' && (
+            <InkDropdownSelect
+              showLabel
+              label="专属道友"
+              value={target}
+              onChange={setTarget}
+              disabled={busy || !friends?.length}
+              error={friendsError || undefined}
+              options={[
+                {
+                  value: '',
+                  label: !friends
+                    ? '正在读取好友……'
+                    : friends.length
+                      ? '选择好友'
+                      : '暂无好友可选',
+                },
+                ...(friends ?? []).map((f) => ({
+                  value: f.id,
+                  label: `${f.name} · ${f.realm}${f.realmStage}`,
+                })),
+              ]}
+            />
+          )}
+          {visibility === 'private' && (
+            <p className="text-ink-secondary col-span-2 text-xs">
+              上架消耗 1 张随身拍卖行贵宾符。
+            </p>
+          )}
+        </div>
         {quote && (
-          <p className="text-sm">
+          <p className="border-ink/15 flex flex-wrap items-baseline gap-x-1 border-t pt-2 text-sm">
             成交额 <SpiritStones amount={quote.grossAmount} /> · 预计税费{' '}
             <SpiritStones amount={quote.feeAmount} />
           </p>
