@@ -186,11 +186,9 @@ export function DungeonViewRenderer({
         <ExorcismSupply
           {...exorcismRunScene(viewState.state)}
           run={viewState.run}
-          runId={viewState.state.runId}
           processing={processing}
           onSupply={actions.exorcismSupply}
           onRetreat={actions.exorcismRetreat}
-          onRefresh={actions.refreshState}
         />
       </DungeonSceneScreen>
     );

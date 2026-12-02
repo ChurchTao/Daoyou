@@ -1,4 +1,3 @@
-import { BeastRestButton } from '@app/components/feature/beasts/BeastRestButton';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { EXORCISM_ENCOUNTER_PACK } from '@daoyou/game-content/dungeon/exorcism';
@@ -18,22 +17,18 @@ import { MysteryPortrait } from './MysteryPortrait';
 /** 补给点：要血还是要东西。两条路直接写结果，不写规则。 */
 export function ExorcismSupply({
   run,
-  runId,
   location,
   scene,
   processing,
   onSupply,
   onRetreat,
-  onRefresh,
 }: {
   run: ExorcismRunState;
-  runId?: string;
   location: string;
   scene?: string;
   processing: boolean;
   onSupply: (choice: ExorcismSupplyChoice) => Promise<void>;
   onRetreat: (title: string, content: string) => Promise<void>;
-  onRefresh: () => Promise<void>;
 }) {
   const resources = useCultivatorDisplayProjection().data?.display.resources;
   const player = resources && {
@@ -132,14 +127,6 @@ export function ExorcismSupply({
             就此收手（评级 {grade}）
           </button>
         </div>
-        {runId && (
-          <BeastRestButton
-            label="灵兽休养"
-            disabled={processing}
-            activity={{ kind: 'exorcism', runId }}
-            onRest={() => void onRefresh()}
-          />
-        )}
       </section>
     </ExorcismStage>
   );

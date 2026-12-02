@@ -1,4 +1,3 @@
-import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { InkModal } from '@app/components/layout/InkModal';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton } from '@app/components/ui/InkButton';
@@ -11,20 +10,16 @@ import type { SummonedBeast } from '@daoyou/game-domain/beasts';
 import { useRef, useState } from 'react';
 import { quoteBeastRest, restBeasts } from './beastRecovery';
 
-const base = '/api/combat-v6/beasts';
-
 export function BeastRestDialog({
   beasts,
   spiritStones,
   scope,
-  activity,
   onClose,
   onRest,
 }: {
   beasts: SummonedBeast[];
   spiritStones: number;
   scope: BeastRecoveryRequest['scope'];
-  activity?: BeastRecoveryRequest['activity'];
   onClose: () => void;
   onRest: (view: BeastManagementView) => void;
 }) {
@@ -41,7 +36,6 @@ export function BeastRestDialog({
       const result = await restBeasts({
         requestId,
         scope,
-        activity,
         expectedCost: cost,
         beasts: needed,
       });
@@ -103,45 +97,21 @@ export function BeastRestDialog({
 export function BeastRestButton({
   disabled,
   view,
-  activity,
   onRest,
-  label = '休养',
 }: {
   disabled?: boolean;
-  view?: BeastManagementView;
-  activity?: BeastRecoveryRequest['activity'];
-  onRest?: (view: BeastManagementView) => void;
-  label?: string;
+  view: BeastManagementView;
+  onRest: (view: BeastManagementView) => void;
 }) {
   const [quote, setQuote] = useState<BeastManagementView>();
-  const [loading, setLoading] = useState(false);
-  const { pushToast } = useInkUI();
-  async function open() {
-    if (view) {
-      setQuote(view);
-      return;
-    }
-    setLoading(true);
-    try {
-      setQuote(await combatV6Request<BeastManagementView>(base));
-    } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '无法读取灵兽状态',
-        tone: 'warning',
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
   return (
     <>
       <InkButton
         variant="secondary"
-        disabled={disabled || loading}
-        pending={loading}
-        onClick={() => void open()}
+        disabled={disabled}
+        onClick={() => setQuote(view)}
       >
-        {label}
+        休养
       </InkButton>
       {quote && (
         <BeastRestDialog
@@ -150,9 +120,8 @@ export function BeastRestButton({
           )}
           spiritStones={quote.spiritStones}
           scope="bag"
-          activity={activity}
           onClose={() => setQuote(undefined)}
-          onRest={(result) => onRest?.(result)}
+          onRest={onRest}
         />
       )}
     </>

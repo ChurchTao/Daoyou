@@ -294,7 +294,7 @@ function Camp({ playerId }: { playerId?: string }) {
               ? allowsRest
                 ? '波间可为袋内灵兽一键休养。'
                 : '离开除魔阵势后可调整灵兽。'
-              : undefined,
+              : busy ? '正在处理营地指令……' : undefined,
             restActivity: allowsRest
               ? { kind: 'invasion', runId: team.id }
               : undefined,
