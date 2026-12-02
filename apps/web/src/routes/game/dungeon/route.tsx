@@ -118,7 +118,8 @@ function DungeonContent() {
       {showQuickDocks ? (
         <GameQuickDocks
           beast={{
-            restActivity: supplyRunId
+            blockedReason: processing || refreshing ? '正在处理探索进度……' : undefined,
+            restActivity: supplyRunId && !processing && !refreshing
               ? { kind: 'exorcism', runId: supplyRunId }
               : undefined,
             onRecovery: supplyRunId

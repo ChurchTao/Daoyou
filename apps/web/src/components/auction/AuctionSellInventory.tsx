@@ -69,9 +69,22 @@ export function AuctionSellInventory({
     else if (picker.loading) block = '正在核对灵兽。';
   }
   return (
-    <section aria-label="选物上架" className="min-w-0 space-y-3">
+    <section aria-label="选物上架" className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold">选物上架</h2>
+        <h2 className="sr-only">选物上架</h2>
+        <GameSceneTabs
+          className="flex-1"
+          compact
+          items={[
+            { label: '随身物品', value: 'item' },
+            { label: '灵兽仓', value: 'beast' },
+          ]}
+          activeValue={source}
+          onChange={(value) =>
+            onSourceChange(value === 'beast' ? 'beast' : 'item')
+          }
+        />
+
         <InkButton
           variant="secondary"
           disabled={loading}
@@ -80,17 +93,6 @@ export function AuctionSellInventory({
           刷新
         </InkButton>
       </div>
-      <GameSceneTabs
-        compact
-        items={[
-          { label: '随身物品', value: 'item' },
-          { label: '灵兽仓', value: 'beast' },
-        ]}
-        activeValue={source}
-        onChange={(value) =>
-          onSourceChange(value === 'beast' ? 'beast' : 'item')
-        }
-      />
       {full && <InkNotice>寄售位已满，可先从摊位下架货品。</InkNotice>}
       {error ? (
         <InkNotice tone="warning">{error}</InkNotice>
@@ -101,7 +103,7 @@ export function AuctionSellInventory({
           <InventoryItems
             compact
             items={items}
-            className="grid-cols-4 gap-2 sm:grid-cols-4 @min-[26rem]:grid-cols-5"
+            className="grid-cols-5 gap-1 sm:grid-cols-5 @min-[22rem]:grid-cols-6 @min-[27rem]:grid-cols-7"
             quickTouchHint
             slotProps={(item) => ({
               disabled: full || bag.isRefreshing,
@@ -130,7 +132,7 @@ export function AuctionSellInventory({
         )
       ) : (
         <div className="space-y-2">
-          <div className="space-y-2 md:max-h-[50dvh] md:overflow-y-auto">
+          <div className="grid grid-cols-2 items-start gap-1.5 md:max-h-[50dvh] md:overflow-y-auto">
             {beasts.map((beast) => {
               const reason =
                 picker.data &&
@@ -141,7 +143,7 @@ export function AuctionSellInventory({
                   picker.data.lineup,
                 );
               return (
-                <div key={beast.id}>
+                <div key={beast.id} className="min-w-0">
                   <BeastTradeCard
                     beast={beast}
                     disabled={full || !!reason}

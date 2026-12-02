@@ -1,4 +1,3 @@
-import { BeastRestButton } from '@app/components/feature/beasts/BeastRestButton';
 import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
 import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
 import { PartyMemberCard } from '@app/components/feature/party/PartyMemberCard';
@@ -222,11 +221,6 @@ export function InvasionPreparation({
         {playerId && vitals(playerId)?.hp === 0 && (
           <p className="invasion-note">气血耗尽，请先疗伤再选卡出战。</p>
         )}
-        <BeastRestButton
-          label="灵兽休养"
-          disabled={!enabled}
-          activity={staging ? undefined : { kind: 'invasion', runId: team.id }}
-        />
       </section>
       <InvasionHand
         hand={team.self}

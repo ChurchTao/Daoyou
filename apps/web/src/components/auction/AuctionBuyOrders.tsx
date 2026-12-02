@@ -100,7 +100,7 @@ function OrderCard({
           expired
             ? '已过期'
             : own
-              ? '我的'
+              ? '我'
               : order.targetMode === 'condition'
                 ? '条件'
                 : '同款'
