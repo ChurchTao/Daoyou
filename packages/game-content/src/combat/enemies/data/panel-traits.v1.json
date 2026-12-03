@@ -1,0 +1,71 @@
+{
+  "swift": {
+    "name": "高速",
+    "scale": { "speed": 1.65, "maxHp": 0.72 }
+  },
+  "stout": {
+    "name": "厚血",
+    "scale": {
+      "maxHp": 1.88,
+      "speed": 0.66,
+      "physicalDef": 0.75,
+      "magicDef": 0.74
+    }
+  },
+  "high-evasion": {
+    "name": "高闪避",
+    "scale": { "dodge": 5.4, "maxHp": 0.73, "magicDef": 0.72 }
+  },
+  "physical-resistant": {
+    "name": "高物防",
+    "scale": { "physicalDef": 1.9, "magicDef": 0.6, "maxHp": 0.9 }
+  },
+  "spell-resistant": {
+    "name": "高法防",
+    "scale": { "magicDef": 1.85, "physicalDef": 0.6, "maxHp": 0.9 }
+  },
+  "dual-thin": {
+    "name": "双防薄血",
+    "scale": { "physicalDef": 1.6, "magicDef": 1.62, "maxHp": 0.5 }
+  },
+  "heavy-strike": {
+    "name": "重斩",
+    "scale": { "physicalAttackMargin": 1.7, "speed": 0.63, "maxHp": 0.73 }
+  },
+  "heavy-spell": {
+    "name": "重法",
+    "scale": {
+      "magicAttackMargin": 1.65,
+      "speed": 0.63,
+      "maxHp": 0.69,
+      "physicalDef": 0.75
+    }
+  },
+  "swift-strike": {
+    "name": "快攻薄血",
+    "scale": {
+      "speed": 1.38,
+      "physicalAttackMargin": 1.28,
+      "maxHp": 0.58,
+      "physicalDef": 0.7,
+      "magicDef": 0.7
+    }
+  },
+  "sealed-mind": {
+    "name": "高抗封",
+    "scale": { "sealResist": 3.2, "maxHp": 0.82, "speed": 0.82 }
+  },
+  "seal-focus": {
+    "name": "高封命",
+    "scale": {
+      "sealHit": 2.8,
+      "maxHp": 0.64,
+      "physicalDef": 0.82,
+      "magicDef": 0.82
+    }
+  },
+  "ample-heal": {
+    "name": "高治疗",
+    "scale": { "healPower": 3.2, "maxHp": 0.69, "speed": 0.78 }
+  }
+}

@@ -256,12 +256,10 @@ export const enemyPackSchema = z.strictObject({
       id,
       z.strictObject({
         name,
-        scale: z
-          .partialRecord(statKey, z.number().positive().max(100))
-          .refine(
-            (values) => Object.keys(values).length > 0,
-            '特色需要至少一个属性倍率',
-          ),
+        scale: enemyStatScale.refine(
+          (values) => Object.keys(values).length > 0,
+          '特色需要至少一个属性倍率',
+        ),
       }),
     )
     .optional(),

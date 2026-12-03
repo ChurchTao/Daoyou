@@ -1,3 +1,4 @@
+import type { SkillDef } from '@daoyou/combat-core/types';
 import type { EnemyPack } from '@daoyou/game-domain/combat/enemies';
 import { STANDARD_ENEMY_KITS } from './kits.js';
 
@@ -129,3 +130,26 @@ export const RANDOM_ENEMY_KITS: EnemyPack['kits'] = [
     ],
   },
 ];
+
+export const PANEL_HEALING_SKILL: SkillDef = {
+  id: 'enemy.panel-restoration',
+  name: '回元',
+  tags: ['support'],
+  targeting: { side: 'ally' },
+  effects: [{ type: 'heal', power: 'target.maxHp * 0.065' }],
+};
+
+export const PANEL_HEALING_KITS: EnemyPack['kits'] = RANDOM_ENEMY_KITS.flatMap(
+  ({ id, actions }) =>
+    id === 'limited-heal' || id === 'repeated-heal'
+      ? [
+          {
+            id: `panel-${id}`,
+            actions: actions?.map((action) => ({
+              ...action,
+              skill: PANEL_HEALING_SKILL.id,
+            })),
+          },
+        ]
+      : [],
+);

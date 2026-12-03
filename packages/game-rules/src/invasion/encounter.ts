@@ -116,6 +116,7 @@ function compileRandomInvasion(
       positiveAttackMargins: true,
       scale: {
         maxHp: waveScale.hp,
+        healPower: waveScale.hp,
         physicalAttackMargin: waveScale.attack,
         magicAttackMargin: waveScale.attack,
         speed: waveScale.speed,

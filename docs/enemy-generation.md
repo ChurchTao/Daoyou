@@ -55,7 +55,7 @@
 
 - `base` 至少写气血上限、物攻、物防和速度，其他属性沿用 V6 默认值。`growth` 的值是每级增量，可省略。在完整内容包里，`stats` 也可以引用共享的 `statProfiles`。
 - `loadout.fixed` 固定附带技能包，`pool` 按权重无放回抽取。技能包可以携带一个技能、完整连招、被动或普攻行为。每只怪最多抽一个 `variants` 变体，固定指定变体时直接选用它。缺省模板使用默认普攻收令。
-- `statTraits` 按名称登记基础面板的属性倍率。`traits` 可写在怪物模板、变体或由阵容传入，同名特色在同一实例上只应用一次。攻击特色使用 `physicalAtk` 或 `magicAtk`，防御特色使用 `physicalDef` 或 `magicDef`。倍率直接作用于入场面板，能和模板、场景的其他倍率叠乘。
+- `statTraits` 按名称登记面板倍率。`traits` 可写在怪物模板、变体或由阵容传入，同名特色在同一实例上只应用一次。攻击特色可对物攻、法攻全值使用 `physicalAtk` 或 `magicAtk`，也可用 `physicalAttackMargin` 或 `magicAttackMargin` 放大超出相应参考防御的差额。使用差额时，模板或调用场景需提供对应参考防御。特色倍率和身份、模板、变体、场景倍率叠乘。
 - `variance` 各项表示对该属性的双向比例浮动。`set` 锁定入场属性，可覆盖倍率和浮动结果。
 - 旧版绑定式借甲、助焰使用调用方提供的 `protected` 盟友绑定。完整编队会校验目标是否存在且阵营正确。
 
@@ -87,7 +87,7 @@
 
 生成种子由场景选择。同一个种子和位置键对等级、变体、技能池和单项属性使用独立抽样，战斗命中等随机另用战斗种子。开战时将面板、技能、状态和行动方案存入现有战局快照。重连读取该快照。
 
-古魔 `invasion-enemies.v3` 的模板和编队在 `invasion/data/enemies.v3.json`、`invasion/data/roster.v3.json`。每周使用固定内容版本，按期次、境界与波次复现编队。已锁定 `v1` 或 `v2` 的期次继续读取对应内容。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
+古魔 `invasion-enemies.v4` 继承 `invasion/data/enemies.v3.json` 的模板和 `invasion/data/roster.v3.json` 的波段规则，通过 `invasion/data/panel-variants.v4.json` 按模板挂载新增特色。可复用的特色倍率在 `combat/enemies/data/panel-traits.v1.json`。每周锁定内容版本，按期次、境界与波次复现编队，已锁定的 `v1`、`v2` 和 `v3` 期次继续读取对应内容。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
 
 ## 管理后台模拟器
 

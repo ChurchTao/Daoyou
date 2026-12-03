@@ -36,6 +36,11 @@ const names: Partial<Record<Stat, string>> = {
   spellCultivate: '法修',
   resistSpellCultivate: '抗修',
 };
+const scaleNames: Record<string, string | undefined> = {
+  ...names,
+  physicalAttackMargin: '物攻差额',
+  magicAttackMargin: '法攻差额',
+};
 const mainStats = [
   'maxHp',
   'maxMp',
@@ -543,7 +548,7 @@ function ExampleDetails({
                   {Object.entries(trait.scale)
                     .map(
                       ([key, factor]) =>
-                        `${names[key as Stat] ?? key} × ${formatNumber.format(factor)}`,
+                        `${scaleNames[key] ?? key} × ${formatNumber.format(factor)}`,
                     )
                     .join(' · ')}
                 </dd>
