@@ -8,6 +8,7 @@ import { AccountsService } from './accounts.service.js';
 import { AdminController } from './admin.controller.js';
 import { AdminDungeonScenariosController } from './dungeon-scenarios.controller.js';
 import { AdminDungeonScenariosService } from './dungeon-scenarios.service.js';
+import { AdminEnemySimulatorController } from './enemy-simulator.controller.js';
 import { AdminFeedbackService } from './feedback.service.js';
 import { AdminItemLibraryController } from './item-library.controller.js';
 import { AdminItemLibraryService } from './item-library.service.js';
@@ -43,6 +44,7 @@ import { AdminWorldChatService } from './world-chat.service.js';
     AdminSectShopController,
     AdminRewardItemsController,
     AdminTowerController,
+    AdminEnemySimulatorController,
     AdminDungeonScenariosController,
     AdminWorldChatController,
   ],

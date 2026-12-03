@@ -7,22 +7,20 @@ import {
   EXORCISM_STATUS_DEFS,
 } from '@daoyou/game-content/dungeon/exorcism';
 import { HUNT_SKILLS, HUNT_STATUSES } from '@daoyou/game-content/hunts';
-import {
-  INVASION_SKILLS,
-  INVASION_STATUSES,
-  INVASION_WAVE_SKILLS,
-  INVASION_WAVE_STATUSES,
-} from '@daoyou/game-content/invasion';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
 import type { HuntEvent } from '@daoyou/game-domain/hunts';
-import { INVASION_ROUND_LIMIT, type InvasionCard } from '@daoyou/game-domain/invasion';
+import {
+  INVASION_ROUND_LIMIT,
+  type InvasionCard,
+} from '@daoyou/game-domain/invasion';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { projectBeastRoster } from '../beasts/projection.js';
 import { arenaBattle } from '../combat/arena.js';
 import { automaticCommands } from '../combat/auto.js';
+import { chooseEnemyCommand } from '../combat/enemies/commands.js';
 import { characterBattleSkills } from '../combat/projection/character-battle-skills.js';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
@@ -32,10 +30,9 @@ import { HUNT_REALMS } from '../hunts/config.js';
 import { huntEnemies, huntNpcCommand } from '../hunts/content.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
 import {
+  compileInvasionEncounter,
   invasionCardDrop,
-  invasionEnemies,
   invasionFormation,
-  invasionNpcCommand,
 } from './index.js';
 
 const teams = [
@@ -54,22 +51,15 @@ function sampleTeam(
   high: boolean,
 ) {
   const skills = new Map(
-    [
-      ...BEAST_SKILLS,
-      ...INVASION_SKILLS,
-      ...INVASION_WAVE_SKILLS,
-      ...HUNT_SKILLS,
-      ...EXORCISM_SKILLS,
-    ].map((skill) => [skill.id, skill]),
+    [...BEAST_SKILLS, ...HUNT_SKILLS, ...EXORCISM_SKILLS].map((skill) => [
+      skill.id,
+      skill,
+    ]),
   );
   const statuses = new Map(
-    [
-      ...BEAST_STATUS_DEFS,
-      ...INVASION_STATUSES,
-      ...INVASION_WAVE_STATUSES,
-      ...HUNT_STATUSES,
-      ...EXORCISM_STATUS_DEFS,
-    ].map((status) => [status.id, status]),
+    [...BEAST_STATUS_DEFS, ...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS].map(
+      (status) => [status.id, status],
+    ),
   );
   const allies = teams[style].slice(0, members).flatMap((sect, slot) => {
     const player = towerReferenceBuild(sect, realm, high ? '圆满' : '中期');
@@ -128,6 +118,12 @@ function sampleTeam(
   };
 }
 
+function withDefinitions<T extends { id: string }>(base: T[], extra: T[] = []) {
+  return [
+    ...new Map([...base, ...extra].map((item) => [item.id, item])).values(),
+  ];
+}
+
 function simulateRun(
   realm: RealmType,
   members: number,
@@ -156,11 +152,23 @@ function simulateRun(
       .update(`invasion:battle:${week}:${wave}`)
       .digest()
       .readUInt32LE();
+    const generationSeed = createHash('sha256')
+      .update(`invasion:enemies:${week}:${realm}:${wave}`)
+      .digest()
+      .readUInt32LE();
+    const encounter = compileInvasionEncounter(
+      realm,
+      wave,
+      invasionFormation(week, wave),
+      generationSeed,
+    );
+    const battleSkills = withDefinitions(skills, encounter.skills);
+    const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
     const battle = arenaBattle({
       invasion,
       seed,
-      skills,
-      statusDefs,
+      skills: battleSkills,
+      statusDefs: battleStatuses,
       units: [
         ...carry.map((unit) =>
           card && unit.kind === 'player'
@@ -170,24 +178,30 @@ function simulateRun(
               }
             : unit,
         ),
-        ...invasionEnemies(realm, wave, invasionFormation(week, wave)),
+        ...encounter.units,
       ],
     });
     while (!battle.finished) {
       const state = battle.snapshot();
-      const events = battle.log();
-      const runtime = { state, events };
       for (const unit of state.units.filter(
         (unit) => unit.side === 1 && canCollectCommand(unit, true),
-      ))
-        battle.submit(unit.id, invasionNpcCommand(runtime, unit.id, wave));
+      )) {
+        const command = chooseEnemyCommand(
+          state,
+          unit,
+          encounter.plans[unit.id],
+          battle.queryCommands(unit.id),
+        );
+        if (command) battle.submit(unit.id, command);
+      }
       const foes = state.units.filter(
         (entry) => entry.side === 1 && isStanding(entry),
       );
       const charged = foes.some((entry) =>
         entry.statuses.some(
           ({ id }) =>
-            id === 'invasion.warning' || id === 'invasion.v2.sweep-warning',
+            id === 'enemy.charged-spell.ready' ||
+            id === 'enemy.charged-sweep.ready',
         ),
       );
       const marked = state.units.find(
@@ -202,9 +216,9 @@ function simulateRun(
         for (const { unitId, command } of automaticCommands(
           state,
           owner.id,
-          skills,
+          battleSkills,
           (id) => battle.queryCommands(id),
-          { statusDefs },
+          { statusDefs: battleStatuses },
         )) {
           const unit = state.units.find(({ id }) => id === unitId)!;
           const options = battle.queryCommands(unitId);
@@ -219,7 +233,7 @@ function simulateRun(
             const skill =
               command.type === 'skill'
                 ? (unit.skillOverrides[command.skillId] ??
-                  skills.find(({ id }) => id === command.skillId))
+                  battleSkills.find(({ id }) => id === command.skillId))
                 : undefined;
             const physical =
               command.type === 'attack' || skill?.tags.includes('physical');
@@ -247,11 +261,11 @@ function simulateRun(
                   : target.skills.includes('invasion.v2.boost')
                     ? 1
                     : 0;
-                const defended = target.statuses.some(
-                  ({ id }) =>
-                    id.endsWith(physical ? '.ward.physical' : '.ward.spell') ||
-                    id.endsWith('.ward.dual'),
-                );
+                const defense = physical ? 'physicalDef' : 'magicDef';
+                // The last minion uses the realm's unmodified defense.
+                const defended =
+                  target.attrs[defense] >
+                  encounter.units.at(-1)!.attrs[defense];
                 return (
                   threat -
                   (defended ? 2 : 0) -
@@ -367,14 +381,17 @@ function simulateComparison(
     invasionWave === undefined
       ? undefined
       : { teamId: 'comparison', wave: invasionWave, endsAt: 0 };
-  const enemies = invasion
-    ? invasionEnemies(realm, invasion.wave, formation)
-    : huntEnemies(hunt, 3);
+  const seed = 913 + style * 3 + formation;
+  const encounter =
+    invasion && compileInvasionEncounter(realm, invasion.wave, formation, seed);
+  const enemies = encounter ? encounter.units : huntEnemies(hunt, 3);
+  const battleSkills = withDefinitions(skills, encounter?.skills);
+  const battleStatuses = withDefinitions(statusDefs, encounter?.statusDefs);
   const battle = arenaBattle({
-    seed: 913 + style * 3 + formation,
+    seed,
     invasion,
-    skills,
-    statusDefs,
+    skills: battleSkills,
+    statusDefs: battleStatuses,
     units: [...allies, ...enemies],
   });
   while (!battle.finished) {
@@ -383,12 +400,15 @@ function simulateComparison(
     for (const unit of state.units.filter(
       (unit) => unit.side === 1 && canCollectCommand(unit, true),
     )) {
-      battle.submit(
-        unit.id,
-        invasion
-          ? invasionNpcCommand(runtime, unit.id, invasion.wave)
-          : huntNpcCommand(runtime, unit.id),
-      );
+      const command = encounter
+        ? chooseEnemyCommand(
+            state,
+            unit,
+            encounter.plans[unit.id],
+            battle.queryCommands(unit.id),
+          )
+        : huntNpcCommand(runtime, unit.id);
+      if (command) battle.submit(unit.id, command);
     }
     for (const player of state.units.filter(
       (unit) => unit.side === 0 && unit.kind === 'player',
@@ -396,9 +416,9 @@ function simulateComparison(
       for (const { unitId, command } of automaticCommands(
         state,
         player.id,
-        skills,
+        battleSkills,
         (id) => battle.queryCommands(id),
-        { statusDefs },
+        { statusDefs: battleStatuses },
       ))
         battle.submit(unitId, command);
     }

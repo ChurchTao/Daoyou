@@ -1,0 +1,664 @@
+import { GameIcon } from '@app/components/ui/GameIcon';
+import { InkSelect } from '@app/components/ui/InkSelect';
+import type {
+  AdminEnemyExample,
+  AdminEnemyFrequency,
+  AdminEnemySimulationResult,
+} from '@daoyou/contracts/admin/enemy-simulator';
+import { useState } from 'react';
+
+type Attrs = AdminEnemyExample['unit']['attrs'];
+type Stat = keyof Attrs;
+type Action = AdminEnemyExample['plan']['actions'][number];
+type Skill = AdminEnemySimulationResult['skills'][number];
+type Status = AdminEnemySimulationResult['statuses'][number];
+
+const names: Partial<Record<Stat, string>> = {
+  maxHp: '气血上限',
+  maxMp: '法力上限',
+  physicalAtk: '物攻',
+  magicAtk: '法攻',
+  physicalDef: '物防',
+  magicDef: '法防',
+  speed: '速度',
+  hit: '命中',
+  dodge: '闪避',
+  healPower: '治疗强度',
+  critRate: '物理暴击',
+  spellCritRate: '法术暴击',
+  physicalFuryRate: '物理狂暴',
+  sealHit: '封印命中',
+  sealResist: '抗封',
+  attackCultivate: '攻修',
+  defenseCultivate: '防修',
+  spellCultivate: '法修',
+  resistSpellCultivate: '抗修',
+};
+const mainStats = [
+  'maxHp',
+  'maxMp',
+  'physicalAtk',
+  'magicAtk',
+  'physicalDef',
+  'magicDef',
+  'speed',
+] as const;
+const allStats = Object.keys(names) as Stat[];
+const extraStats = allStats.filter(
+  (id) => !mainStats.some((key) => key === id),
+);
+const formatNumber = new Intl.NumberFormat('zh-CN', {
+  maximumFractionDigits: 2,
+});
+const formatPercent = new Intl.NumberFormat('zh-CN', {
+  style: 'percent',
+  maximumFractionDigits: 2,
+});
+
+function formatStat(stat: Stat, value?: number) {
+  if (value === undefined) return '—';
+  return stat.endsWith('Rate')
+    ? formatPercent.format(value)
+    : formatNumber.format(value);
+}
+
+function range(stat: Stat, min: Attrs, max: Attrs) {
+  return min[stat] === max[stat]
+    ? formatStat(stat, min[stat])
+    : `${formatStat(stat, min[stat])}–${formatStat(stat, max[stat])}`;
+}
+
+function StatTable({
+  ids,
+  columns,
+}: {
+  ids: readonly Stat[];
+  columns: Array<{ label: string; cell: (id: Stat) => string }>;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-ink-secondary">
+          <tr className="border-ink/15 border-b">
+            <th scope="col" className="px-2 py-2">
+              属性
+            </th>
+            {columns.map(({ label }) => (
+              <th
+                key={label}
+                scope="col"
+                className="px-2 py-2 text-right font-medium whitespace-nowrap"
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-ink/10 divide-y">
+          {ids.map((id) => (
+            <tr key={id}>
+              <th
+                scope="row"
+                className="px-2 py-2 font-medium whitespace-nowrap"
+              >
+                {names[id]}
+              </th>
+              {columns.map(({ label, cell }) => (
+                <td
+                  key={label}
+                  className="px-2 py-2 text-right font-mono whitespace-nowrap tabular-nums"
+                >
+                  {cell(id)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Frequencies({
+  values,
+  total,
+  skillName,
+}: {
+  values: AdminEnemyFrequency[];
+  total: number;
+  skillName?: (id: string) => string;
+}) {
+  return (
+    <ul className="divide-ink/10 divide-y text-sm">
+      {values.map(({ id, count }) => (
+        <li
+          key={id}
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2"
+        >
+          <span className="min-w-0 break-words">{skillName?.(id) ?? id}</span>
+          <span className="text-ink-secondary font-mono tabular-nums">
+            {count}/{total} · {formatPercent.format(count / total)}
+          </span>
+          <progress
+            className="accent-crimson col-span-2 h-1.5 w-full"
+            aria-label={`${skillName?.(id) ?? id}出现频率`}
+            max={total}
+            value={count}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const phaseNames = ['裂阵', '蚀灵', '混编'];
+
+function SamplingOverview({
+  result,
+  skillName,
+}: {
+  result: Extract<AdminEnemySimulationResult, { kind: 'sampling' }>;
+  skillName: (id: string) => string;
+}) {
+  const columns = [
+    {
+      label: '理论范围',
+      cell: (id: Stat) => range(id, result.bounds.min, result.bounds.max),
+    },
+    {
+      label: '样本范围',
+      cell: (id: Stat) => range(id, result.observed.min, result.observed.max),
+    },
+    {
+      label: '样本均值',
+      cell: (id: Stat) => formatStat(id, result.observed.mean[id]),
+    },
+  ];
+  const { template, entries } = result;
+  return (
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section
+        className="border-ink/15 min-w-0 border p-4"
+        aria-label="面板范围"
+      >
+        <h4 className="font-heading text-lg">数值范围</h4>
+        <p className="text-ink-secondary mt-1 text-xs">
+          理论范围覆盖本次等级与可选变体。各属性的极值可能来自不同个体。
+        </p>
+        <StatTable ids={mainStats} columns={columns} />
+        <details className="border-ink/15 mt-3 border-t pt-3">
+          <summary className="cursor-pointer text-sm">
+            命中、抗封与修炼属性
+          </summary>
+          <StatTable ids={extraStats} columns={columns} />
+        </details>
+      </section>
+      <section
+        className="border-ink/15 min-w-0 space-y-3 border p-4"
+        aria-label="技能与变体分布"
+      >
+        <h4 className="font-heading text-lg">技能与变体分布</h4>
+        {result.skillsFrequency.length ? (
+          <Frequencies
+            values={result.skillsFrequency}
+            total={entries.length}
+            skillName={skillName}
+          />
+        ) : (
+          <p className="text-ink-secondary text-sm">此模板按普通攻击行动。</p>
+        )}
+        {result.variantsFrequency.length ? (
+          <Frequencies
+            values={result.variantsFrequency}
+            total={entries.length}
+          />
+        ) : null}
+        <details className="border-ink/15 border-t pt-3 text-sm">
+          <summary className="cursor-pointer">模板技能池与权重</summary>
+          <dl className="mt-3 space-y-2">
+            <div>
+              <dt className="font-semibold">固定技能包</dt>
+              <dd className="text-ink-secondary break-all">
+                {template.loadout?.fixed?.join('、') || '无'}
+              </dd>
+            </div>
+            {template.loadout?.pool ? (
+              <div>
+                <dt className="font-semibold">
+                  候选技能包 · 无放回抽取 {template.loadout.pool.pick} 项
+                </dt>
+                <dd className="text-ink-secondary break-all">
+                  {template.loadout.pool.entries
+                    .map(({ id, weight }) => `${id}（${weight}）`)
+                    .join('、')}
+                </dd>
+              </div>
+            ) : null}
+            {template.variants?.length ? (
+              <div>
+                <dt className="font-semibold">变体权重</dt>
+                <dd className="text-ink-secondary break-all">
+                  {template.variants
+                    .map(({ id, weight }) => `${id}（${weight}）`)
+                    .join('、')}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+          <p className="text-ink-secondary mt-3 text-xs">
+            列表中的比例来自本次样本，权重参与抽取。
+          </p>
+        </details>
+      </section>
+    </div>
+  );
+}
+
+function InvasionOverview({
+  result,
+  onSelect,
+}: {
+  result: Extract<AdminEnemySimulationResult, { kind: 'invasion' }>;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <div className="border-ink/15 overflow-x-auto border">
+      <table className="w-full text-sm">
+        <caption className="border-ink/15 border-b px-4 py-3 text-left">
+          {result.realm} · {phaseNames[result.formation]} · 第 {result.wave} 波
+          · 整阵气血{' '}
+          <span className="font-mono">
+            {formatNumber.format(result.totalHp)}
+          </span>
+        </caption>
+        <thead className="text-ink-secondary border-ink/15 border-b text-right">
+          <tr>
+            <th scope="col" className="px-3 py-2 text-left">
+              站位与敌人
+            </th>
+            {mainStats.map((id) => (
+              <th key={id} scope="col" className="px-3 py-2 whitespace-nowrap">
+                {names[id]}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-ink/10 divide-y text-right">
+          {result.entries.map((entry, index) => (
+            <tr key={entry.unit.id}>
+              <th scope="row" className="px-3 py-2 text-left whitespace-nowrap">
+                <button
+                  type="button"
+                  className="hover:text-crimson cursor-pointer text-left underline underline-offset-4"
+                  onClick={() => onSelect(index)}
+                >
+                  <span className="text-ink-secondary font-mono">
+                    {index + 1}
+                  </span>{' '}
+                  {entry.unit.name}
+                </button>
+              </th>
+              {mainStats.map((id) => (
+                <td key={id} className="px-3 py-2 font-mono tabular-nums">
+                  {formatStat(id, entry.unit.attrs[id])}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function actionConditions(action: Action, statusName: (id: string) => string) {
+  const { target, round } = action;
+  const targetSide = { self: '自身', ally: '盟友', enemy: '敌方' } as const;
+  const targetOrder = {
+    slot: '按站位',
+    rotate: '轮换选取',
+    'lowest-hp': '气血比例最低优先',
+  } as const;
+  const kinds = { player: '人物', pet: '灵兽', npc: 'NPC' } as const;
+  return [
+    `${targetSide[target.side]}${target.binding ? `绑定 ${target.binding}` : ''}`,
+    target.order && targetOrder[target.order],
+    target.preferKind &&
+      (target.onlyPreferredWhenPresent
+        ? `有${kinds[target.preferKind]}时仅选该类`
+        : `${kinds[target.preferKind]}优先`),
+    target.count && target.count > 1 && `最多 ${target.count} 个目标`,
+    target.min && target.min > 1 && `至少 ${target.min} 个目标`,
+    target.hpAtMost !== undefined &&
+      `目标气血 ≤ ${formatPercent.format(target.hpAtMost)}`,
+    target.anyStatus?.length &&
+      `目标具备其一：${target.anyStatus.map(statusName).join('、')}`,
+    target.withoutStatus && `目标无 ${statusName(target.withoutStatus)}`,
+    action.selfHpAtMost !== undefined &&
+      `自身气血 ≤ ${formatPercent.format(action.selfHpAtMost)}`,
+    action.selfHas && `自身有 ${statusName(action.selfHas)}`,
+    action.selfLacks && `自身无 ${statusName(action.selfLacks)}`,
+    round &&
+      `${round.includeSlot ? '（回合＋站位）' : '回合'} % ${round.every} ${round.except ? '≠' : '='} ${round.offset}`,
+    action.maxUses && `每战最多 ${action.maxUses} 次`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const effectLabels: Partial<Record<Skill['effects'][number]['type'], string>> =
+  {
+    physicalHit: '物理伤害',
+    spellHit: '法术伤害',
+    fixedHit: '固定伤害',
+    heal: '治疗',
+    restoreHp: '恢复气血',
+    restoreMp: '恢复法力',
+    damageMp: '削减法力',
+    applyStatus: '施加状态',
+    removeStatus: '移除状态',
+    applyBarrier: '施加护盾',
+    revive: '复活',
+    dispel: '驱散',
+  };
+
+function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
+  const effects = [
+    ...new Set(
+      [
+        ...skill.effects,
+        ...(skill.hooks ?? []).flatMap(({ effects: triggered }) => triggered),
+      ].flatMap(({ type }) => (effectLabels[type] ? [effectLabels[type]] : [])),
+    ),
+  ];
+  return (
+    <details className="border-ink/15 border px-3 py-2">
+      <summary className="cursor-pointer break-words">
+        {skill.name}
+        <span className="text-ink-secondary ml-2 text-xs">
+          {passive ? '被动' : '主动'}
+          {skill.cooldownRounds ? ` · 冷却 ${skill.cooldownRounds} 回合` : ''}
+          {skill.sealBase === undefined ? '' : ` · 基础封印 ${skill.sealBase}%`}
+          {effects.length ? ` · ${effects.join('、')}` : ''}
+        </span>
+      </summary>
+      {skill.description ? (
+        <p className="text-ink-secondary mt-2 text-xs">{skill.description}</p>
+      ) : null}
+      <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
+        {JSON.stringify(skill, null, 2)}
+      </pre>
+    </details>
+  );
+}
+
+function ExampleDetails({
+  entry,
+  skills,
+  statuses,
+  statTraits,
+}: {
+  entry: AdminEnemyExample;
+  skills: Skill[];
+  statuses: Status[];
+  statTraits: AdminEnemySimulationResult['statTraits'];
+}) {
+  const detail = entry.statsTrace;
+  const skillById = new Map(skills.map((skill) => [skill.id, skill]));
+  const statusById = new Map(statuses.map((status) => [status.id, status]));
+  const skillName = (id: string) => skillById.get(id)?.name ?? id;
+  const statusName = (id: string) => statusById.get(id)?.name ?? id;
+  const active = new Set(entry.unit.skills);
+  const passive = new Set(entry.unit.passives);
+  const unitSkills = skills.filter(
+    ({ id }) => active.has(id) || passive.has(id),
+  );
+  const attrs = entry.unit.attrs;
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <GameIcon value={entry.appearance.icon} className="size-12" />
+        <div className="min-w-0">
+          <div className="font-heading text-lg">
+            {entry.unit.name}{' '}
+            <span className="text-ink-secondary font-mono text-sm">
+              {entry.unit.level} 级
+            </span>
+          </div>
+          <div className="text-ink-secondary font-mono text-xs break-all">
+            {entry.source.id}
+            {entry.source.kind === 'template' && entry.source.variantId
+              ? ` · ${entry.source.variantId}`
+              : ''}
+          </div>
+        </div>
+      </div>
+      {entry.source.kind === 'template' && entry.source.traits?.length ? (
+        <dl
+          className="text-ink-secondary flex flex-wrap gap-x-4 gap-y-1 text-sm"
+          aria-label="面板特色"
+        >
+          {entry.source.traits.map((id) => {
+            const trait = statTraits[id];
+            return trait ? (
+              <div key={id} className="flex items-baseline gap-1.5">
+                <dt className="text-ink font-semibold">{trait.name}</dt>
+                <dd className="font-mono">
+                  {Object.entries(trait.scale)
+                    .map(
+                      ([key, factor]) =>
+                        `${names[key as Stat] ?? key} × ${formatNumber.format(factor)}`,
+                    )
+                    .join(' · ')}
+                </dd>
+              </div>
+            ) : null;
+          })}
+        </dl>
+      ) : null}
+      <StatTable
+        ids={mainStats}
+        columns={[
+          { label: '最终面板', cell: (id) => formatStat(id, attrs[id]) },
+        ]}
+      />
+      <details className="border-ink/15 border-t py-2">
+        <summary className="cursor-pointer text-sm">完整面板与计算明细</summary>
+        <StatTable
+          ids={allStats}
+          columns={[
+            ...(detail
+              ? [
+                  {
+                    label: '参考',
+                    cell: (id: Stat) =>
+                      formatStat(
+                        id,
+                        detail.reference[id as keyof typeof detail.reference],
+                      ),
+                  },
+                  {
+                    label: '成长后',
+                    cell: (id: Stat) =>
+                      formatStat(
+                        id,
+                        detail.grown[id as keyof typeof detail.grown],
+                      ),
+                  },
+                  {
+                    label: '倍率后',
+                    cell: (id: Stat) =>
+                      formatStat(
+                        id,
+                        detail.scaled[id as keyof typeof detail.scaled],
+                      ),
+                  },
+                  {
+                    label: '抽样后',
+                    cell: (id: Stat) =>
+                      formatStat(
+                        id,
+                        detail.sampled[id as keyof typeof detail.sampled],
+                      ),
+                  },
+                  {
+                    label: '锁值',
+                    cell: (id: Stat) =>
+                      formatStat(
+                        id,
+                        detail.locked[id as keyof typeof detail.locked],
+                      ),
+                  },
+                ]
+              : []),
+            { label: '入场', cell: (id) => formatStat(id, attrs[id]) },
+          ]}
+        />
+      </details>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="min-w-0 space-y-2" aria-label="样本技能">
+          <h4 className="font-heading text-base">
+            实际技能（{unitSkills.length}）
+          </h4>
+          {unitSkills.map((skill) => (
+            <SkillCard
+              key={skill.id}
+              skill={skill}
+              passive={passive.has(skill.id)}
+            />
+          ))}
+          {!unitSkills.length ? (
+            <p className="text-ink-secondary text-sm">此样本使用普通攻击。</p>
+          ) : null}
+        </section>
+        <section className="min-w-0" aria-label="行动方案">
+          <h4 className="font-heading mb-2 text-base">出手规则</h4>
+          <ol className="divide-ink/10 divide-y">
+            {entry.plan.actions.map((action, index) => (
+              <li className="py-2" key={index}>
+                <div className="flex items-start justify-between gap-2 text-sm">
+                  <span className="font-semibold">
+                    {action.skill ? skillName(action.skill) : '普攻'}
+                  </span>
+                  <span className="text-ink-secondary shrink-0 font-mono text-xs">
+                    优先级 {action.priority}
+                  </span>
+                </div>
+                <p className="text-ink-secondary mt-1 text-xs break-words">
+                  {actionConditions(action, statusName)}
+                </p>
+              </li>
+            ))}
+          </ol>
+          <p className="text-ink-secondary mt-2 text-xs">
+            从高优先级依次检查条件和可用目标，最终回退到普攻或防御。
+          </p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function EnemySimulationResults({
+  result,
+}: {
+  result: AdminEnemySimulationResult;
+}) {
+  const [index, setIndex] = useState(0);
+  const selected = result.entries[index] ?? result.entries[0];
+  const skillLabels = new Map(result.skills.map(({ id, name }) => [id, name]));
+
+  return (
+    <section className="space-y-4" aria-label="模拟结果">
+      <header className="border-ink/15 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2">
+        <h3 className="font-heading text-xl">
+          {result.kind === 'sampling'
+            ? `${result.template.name} · ${result.entries.length} 个样本`
+            : '古魔敌阵 · 8 个单位'}
+        </h3>
+        <p className="text-ink-secondary font-mono text-xs">
+          种子 {result.seed} · {result.revision}
+        </p>
+      </header>
+      {result.kind === 'sampling' ? (
+        <SamplingOverview
+          result={result}
+          skillName={(id) => skillLabels.get(id) ?? id}
+        />
+      ) : (
+        <InvasionOverview result={result} onSelect={setIndex} />
+      )}
+      <section
+        className="border-ink/15 min-w-0 space-y-4 border p-4 sm:p-5"
+        aria-label="实例详情"
+      >
+        <div className="grid items-center gap-3 sm:grid-cols-2">
+          <h4 className="font-heading text-lg">实例详情</h4>
+          <InkSelect
+            label={result.kind === 'sampling' ? '查看样本' : '查看站位'}
+            value={String(index)}
+            onChange={(value) => setIndex(Number(value))}
+          >
+            {result.entries.map((entry, i) => (
+              <option value={i} key={entry.unit.id}>
+                {i + 1} · {entry.unit.name} · {entry.unit.level} 级
+                {entry.source.kind === 'template' && entry.source.variantId
+                  ? ` · ${entry.source.variantId}`
+                  : ''}
+              </option>
+            ))}
+          </InkSelect>
+        </div>
+        <ExampleDetails
+          entry={selected}
+          skills={result.skills}
+          statuses={result.statuses}
+          statTraits={result.statTraits}
+        />
+      </section>
+      {result.kind === 'sampling' && result.skills.length ? (
+        <details className="border-ink/15 border-t pt-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            模板可用的技能定义（{result.skills.length}）
+          </summary>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {result.skills.map((skill) => (
+              <SkillCard
+                key={skill.id}
+                skill={skill}
+                passive={skill.tags.includes('passive')}
+              />
+            ))}
+          </div>
+        </details>
+      ) : null}
+      {result.statuses.length ? (
+        <details className="border-ink/15 border-t pt-3">
+          <summary className="cursor-pointer text-sm font-semibold">
+            状态与效果定义（{result.statuses.length}）
+          </summary>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {result.statuses.map((status) => (
+              <details
+                key={status.id}
+                className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
+              >
+                <summary className="cursor-pointer break-words">
+                  {status.name}
+                </summary>
+                {status.description ? (
+                  <p className="text-ink-secondary mt-1 text-xs">
+                    {status.description}
+                  </p>
+                ) : null}
+                <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
+                  {JSON.stringify(status, null, 2)}
+                </pre>
+              </details>
+            ))}
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}

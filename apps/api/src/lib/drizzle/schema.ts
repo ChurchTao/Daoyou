@@ -3037,6 +3037,7 @@ export const baixiaoEntries = pgTable('wanjiedaoyou_baixiao_entries', {
 export const invasionWeeks = pgTable('wanjiedaoyou_invasion_weeks', {
   week: date('week').primaryKey(),
   closesAt: timestamp('closes_at', { withTimezone: true }).notNull(),
+  enemyContentRevision: text('enemy_content_revision'),
   materials: jsonb('materials').$type<ItemGrant[]>().notNull(),
   announcedAt: timestamp('announced_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),

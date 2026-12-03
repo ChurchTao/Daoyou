@@ -32,6 +32,7 @@
     "./combat/breakthrough": "./dist/combat/breakthrough.js",
     "./combat/dungeon": "./dist/combat/dungeon.js",
     "./combat/early-baselines": "./dist/combat/early-baselines.js",
+    "./combat/enemies": "./dist/public/combat/enemies.js",
     "./combat/sect-npc": "./dist/combat/sect-npc.js",
     "./combat/training": "./dist/combat/training/content.js",
     "./combat/tuning": "./dist/combat/tuning.js",

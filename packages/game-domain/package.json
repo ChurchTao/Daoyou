@@ -22,6 +22,7 @@
     "./combat/arena": "./dist/combat/arena.js",
     "./combat/auto": "./dist/public/combat/auto.js",
     "./combat/challenges": "./dist/public/combat/challenges.js",
+    "./combat/enemies": "./dist/combat/enemies.js",
     "./combat/replay": "./dist/public/combat/replay.js",
     "./condition": "./dist/condition.js",
     "./consumables": "./dist/public/consumables.js",

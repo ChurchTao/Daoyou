@@ -76,6 +76,11 @@ export const adminNavItems: AdminNavItem[] = [
     href: '/admin/online-users',
   },
   {
+    title: '敌人生成模拟器',
+    description: '查看生成范围、样本技能与古魔敌阵',
+    href: '/admin/enemy-simulator',
+  },
+  {
     title: '蜃楼敌人',
     description: '查看每周阵容、机制与战斗属性',
     href: '/admin/tower-enemy-sets',

@@ -58,6 +58,7 @@ import {
 import { readPersistentCharacterVitals } from '@server/combat/application/CombatV6PersistentCondition.js';
 import {
   announceInvasion,
+  invasionEnemyRevision,
   invasionIdentity,
   prepareInvasionWeek,
   publishInvasionWeeks,
@@ -696,6 +697,7 @@ export class InvasionService {
                   realm: run.realm,
                   week: run.week,
                   formation: invasionFormation(run.week, run.wave),
+                  enemyContentRevision: await invasionEnemyRevision(run.week),
                   cards: run.selectedCards,
                 },
               );

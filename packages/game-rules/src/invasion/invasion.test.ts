@@ -2,34 +2,40 @@ import { evalExpr } from '@daoyou/combat-core/expr';
 import type { LineupUnit } from '@daoyou/combat-core/types';
 import { effectiveSpeed } from '@daoyou/combat-core/units';
 import {
-  INVASION_SKILLS,
-  INVASION_STATUSES,
-  INVASION_WAVE_SKILLS,
-  INVASION_WAVE_STATUSES,
+  INVASION_CARD_SKILLS,
+  INVASION_CARD_STATUSES,
 } from '@daoyou/game-content/invasion';
 import { INVASION_CARDS } from '@daoyou/game-domain/invasion';
 import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { arenaBattle } from '../combat/arena.js';
+import { chooseEnemyCommand } from '../combat/enemies/commands.js';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { exorcismGradeExperience } from '../dungeon/exorcism/rewards.js';
 import { huntEnemyAttrs } from '../hunts/balance.js';
 import { invasionAttackMultiplier, invasionHpMultiplier } from './encounter.js';
 import {
+  compileInvasionEncounter,
   invasionBossRewardGrade,
   invasionBossWave,
   invasionCardDrop,
   invasionDifficulty,
-  invasionEnemies,
   invasionFirstClear,
   invasionFormation,
   invasionNextWave,
-  invasionNpcCommand,
   invasionRewardThrough,
   invasionWaveName,
   invasionWeek,
   planInvasionReward,
 } from './index.js';
+
+function invasionEnemies(
+  realm: Parameters<typeof compileInvasionEncounter>[0],
+  wave: number,
+  formation: number,
+) {
+  return compileInvasionEncounter(realm, wave, formation, 1).units;
+}
 
 describe('古魔入侵', () => {
   it('以北京时间周一 00:00 开启新一期', () => {
@@ -89,10 +95,10 @@ describe('古魔入侵', () => {
     }).units;
     expect(roster[7].attrs.hp).toBe(source.attrs.hp);
     expect(roster[0].attrs.hp).toBe(Math.round((source.attrs.hp * 4) / 3));
-    // 法系精英的进攻系数为 1，首波完整使用底板攻击。
+    // 法系精英的物攻沿用底板，法攻应用对应特色。
     expect(roster[4].attrs).toMatchObject({
       physicalAtk: source.attrs.physicalAtk,
-      magicAtk: source.attrs.magicAtk,
+      magicAtk: Math.round((source.attrs.magicAtk ?? 0) * 1.08),
       hp: Math.round(source.attrs.hp * 1.2),
     });
     expect(invasionEnemies('筑基', 4, 0)[7].attrs.hp).toBe(
@@ -110,7 +116,7 @@ describe('古魔入侵', () => {
     const later = invasionEnemies('金丹', 33, 2);
     expect(sixth[4].attrs).toMatchObject({
       physicalAtk: Math.round(430 + (elite.physicalAtk - 430) * 1.15),
-      magicAtk: Math.round(510 + (elite.magicAtk! - 510) * 1.15),
+      magicAtk: Math.round((510 + (elite.magicAtk! - 510) * 1.15) * 1.08),
       physicalDef: elite.physicalDef,
       magicDef: elite.magicDef,
       sealResist: elite.sealResist,
@@ -120,8 +126,97 @@ describe('古魔入侵', () => {
     expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(3.56, 3);
   });
 
+  it('主怪与随从共用面板特色倍率，攻防方向分别计算', () => {
+    const reference = huntEnemyAttrs(50, 'elite', 3);
+    const first = compileInvasionEncounter('金丹', 1, 2, 1);
+    expect(first.units[0].attrs).toMatchObject({
+      physicalDef: reference.physicalDef,
+      magicDef: Math.round(reference.magicDef * 1.3),
+    });
+    expect(first.units[2].attrs).toMatchObject({
+      physicalDef: Math.round(reference.physicalDef * 1.3),
+      magicDef: reference.magicDef,
+    });
+    expect(first.sources[first.units[0].id]).toMatchObject({
+      traits: ['physical-striker', 'spell-resistant'],
+    });
+    const second = compileInvasionEncounter('金丹', 2, 2, 1);
+    expect(second.units[0].attrs).toMatchObject({
+      physicalDef: Math.round(reference.physicalDef * 1.2),
+      magicDef: Math.round(reference.magicDef * 1.2),
+      speed: Math.round(reference.speed * 1.2),
+    });
+    expect(second.units[3].attrs.physicalAtk).toBe(
+      Math.round(
+        (430 + ((reference.physicalAtk - 430) * 1.15) / 1.08 ** 4) * 1.16,
+      ),
+    );
+    expect(second.units[3].attrs.magicAtk).toBe(
+      Math.round(510 + ((reference.magicAtk! - 510) * 1.15) / 1.08 ** 4),
+    );
+    expect(first.skills.filter(({ id }) => id.includes('.ward.'))).toEqual([]);
+  });
+
+  it('防御特色改变对应伤害结算', () => {
+    const encounter = compileInvasionEncounter('金丹', 1, 2, 1);
+    const damage = (channel: 'physical' | 'spell', boosted: boolean) => {
+      const target = encounter.units[channel === 'physical' ? 2 : 0];
+      const reference = huntEnemyAttrs(50, 'elite', 3);
+      const battle = arenaBattle({
+        seed: 5,
+        skills: encounter.skills,
+        statusDefs: encounter.statusDefs,
+        units: [
+          {
+            ...target,
+            side: 0,
+            slot: 0,
+            id: 'attacker',
+            kind: 'player',
+            attrs: {
+              ...target.attrs,
+              hit: 10_000,
+              physicalAtk: 750,
+              magicAtk: 750,
+            },
+            skills: ['hunt.bolt'],
+            passives: [],
+          },
+          boosted
+            ? target
+            : {
+                ...target,
+                attrs: {
+                  ...target.attrs,
+                  physicalDef: reference.physicalDef,
+                  magicDef: reference.magicDef,
+                },
+              },
+        ],
+      });
+      battle.submit(target.id, { type: 'defend' });
+      battle.submit(
+        'attacker',
+        channel === 'physical'
+          ? { type: 'attack', target: target.id }
+          : { type: 'skill', skillId: 'hunt.bolt', targets: [target.id] },
+      );
+      battle.lockAndResolve();
+      const hit = battle
+        .log()
+        .find(
+          (event) => event.type === 'damage' && event.targetId === target.id,
+        );
+      if (hit?.type !== 'damage') throw new Error('预期伤害命中');
+      return hit.amount;
+    };
+    expect(damage('physical', true)).toBeLessThan(damage('physical', false));
+    expect(damage('spell', true)).toBeLessThan(damage('spell', false));
+  });
+
   it('古魔第 24 回合预警、第 25 回合起逐回合增伤、第 30 回合终局，其他战局继续收令', () => {
-    const mob = invasionEnemies('金丹', 1, 0)[0];
+    const encounter = compileInvasionEncounter('金丹', 1, 0, 1);
+    const mob = encounter.units[0];
     const units = [
       { ...mob, id: 'ally', side: 0 as const, skills: [], passives: [] },
       mob,
@@ -129,16 +224,16 @@ describe('古魔入侵', () => {
     const input = {
       seed: 1,
       units,
-      skills: INVASION_WAVE_SKILLS,
-      statusDefs: INVASION_WAVE_STATUSES,
+      skills: encounter.skills,
+      statusDefs: encounter.statusDefs,
     };
     const ordinary = arenaBattle(input);
     const current = arenaBattle({
       ...input,
       invasion: { teamId: 'team', wave: 1, endsAt: 0 },
     });
-    const pressure = INVASION_WAVE_SKILLS.find(
-      ({ id }) => id === 'invasion.v2.pressure',
+    const pressure = encounter.skills.find(
+      ({ id }) => id === 'invasion.pressure',
     );
     const damageFactor = pressure?.modifiers?.[0].damageResultFactor;
     for (let round = 1; round <= 30; round++) {
@@ -149,7 +244,7 @@ describe('古魔入侵', () => {
         .some(
           (event) =>
             event.type === 'statusApplied' &&
-            event.statusId === 'invasion.v2.pressure-warning',
+            event.statusId === 'invasion.pressure.warning',
         );
       expect(warned).toBe(round >= 24);
       const factor = evalExpr(damageFactor, {
@@ -170,7 +265,8 @@ describe('古魔入侵', () => {
   });
 
   it('群封按冷却选取不同目标，明心只抵消首次命中，禁术下仍可普攻', () => {
-    const [sealer] = invasionEnemies('金丹', 2, 1);
+    const encounter = compileInvasionEncounter('金丹', 2, 1, 1);
+    const [sealer] = encounter.units;
     const allies = ['clear', 'ally', 'pet'].map((id, slot): LineupUnit => ({
       ...sealer,
       side: 0,
@@ -179,7 +275,7 @@ describe('古魔入侵', () => {
       kind: id === 'pet' ? 'pet' : 'player',
       ownerId: id === 'pet' ? 'ally' : undefined,
       attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, speed: 30 },
-      skills: ['invasion.v2.volley'],
+      skills: ['enemy.volley'],
       passives: id === 'clear' ? ['invasion.card.clarity'] : [],
     }));
     const battle = arenaBattle({
@@ -191,21 +287,22 @@ describe('古魔入侵', () => {
           attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, sealHit: 10000 },
         },
       ],
-      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
-      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+      skills: encounter.skills,
+      statusDefs: encounter.statusDefs,
     });
     const enemy = sealer.id!;
     const npc = () =>
-      invasionNpcCommand(
-        { state: battle.state, events: battle.log() },
-        enemy,
-        2,
-      );
-    const group = 'invasion.v2.triple-seal';
+      chooseEnemyCommand(
+        battle.state,
+        battle.unit(enemy),
+        encounter.plans[enemy],
+        battle.queryCommands(enemy),
+      )!;
+    const group = 'enemy.triple-seal';
     const isSealed = (id: string) =>
       battle.state.units
         .find((u) => u.id === id)!
-        .statuses.some((s) => s.id === 'invasion.v2.seal');
+        .statuses.some((s) => s.id === 'enemy.seal');
     expect(npc()).toEqual({
       type: 'skill',
       skillId: group,
@@ -215,7 +312,7 @@ describe('古魔入侵', () => {
     for (const ally of allies)
       battle.submit(ally.id!, {
         type: 'skill',
-        skillId: 'invasion.v2.volley',
+        skillId: 'enemy.volley',
         targets: [enemy],
       });
     battle.lockAndResolve();
@@ -241,7 +338,7 @@ describe('古魔入侵', () => {
     ).toBe(2);
     expect(npc()).toEqual({
       type: 'skill',
-      skillId: 'invasion.v2.seal',
+      skillId: 'enemy.seal',
       targets: ['clear'],
     });
     battle.submit(enemy, npc());
@@ -254,15 +351,16 @@ describe('古魔入侵', () => {
   });
 
   it('疾行只加速前三回合', () => {
-    const [unit] = invasionEnemies('金丹', 1, 0);
+    const encounter = compileInvasionEncounter('金丹', 1, 0, 1);
+    const [unit] = encounter.units;
     const battle = arenaBattle({
       seed: 1,
       units: [
         unit,
         { ...unit, side: 0, id: 'ally', passives: ['invasion.card.haste'] },
       ],
-      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
-      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+      skills: encounter.skills,
+      statusDefs: encounter.statusDefs,
     });
     for (let round = 1; round <= 4; round++) {
       const ally = battle.state.units.find((u) => u.id === 'ally')!;
@@ -305,8 +403,8 @@ describe('古魔入侵', () => {
       const battle = arenaBattle({
         seed: 1,
         units,
-        skills: INVASION_SKILLS,
-        statusDefs: INVASION_STATUSES,
+        skills: INVASION_CARD_SKILLS,
+        statusDefs: INVASION_CARD_STATUSES,
       });
       for (let turn = 1; turn <= round; turn++) {
         for (const unit of units)

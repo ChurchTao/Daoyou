@@ -6,13 +6,10 @@ import {
 } from '@daoyou/game-domain/invasion';
 import { planExorcismGradeReward } from '../dungeon/exorcism/rewards.js';
 
-import {
-  ACTIVITY_WEEK_MS,
-  naturalActivityWeek,
-} from '../weekly-activity/calendar.js';
-
 export const INVASION_REST_MS = 30_000;
-export { invasionEnemies, invasionNpcCommand } from './encounter.js';
+export { invasionFormation, invasionWeek } from './calendar.js';
+export { compileInvasionEncounter } from './encounter.js';
+export { restoreInvasionNpcPlans } from './restore-npc-plans.js';
 
 export const INVASION_WAVES_PER_REWARD = INVASION_WAVE_NAMES.length;
 export const invasionNextWave = (completedWave: number) => completedWave + 1;
@@ -41,8 +38,6 @@ export function invasionRewardThrough(completedWave: number) {
   return completedWave - (completedWave % INVASION_WAVES_PER_REWARD);
 }
 
-export const invasionWeek = naturalActivityWeek;
-
 export function invasionCardDrop(roll: number, cardRoll: number, wave: number) {
   if (!invasionBossWave(wave) && roll >= 0.5) return undefined;
   return INVASION_CARDS[Math.floor(cardRoll * INVASION_CARDS.length)];
@@ -58,11 +53,4 @@ export function planInvasionReward(
     playerRealm: realm,
     difficultyTier: 'normal',
   });
-}
-
-export function invasionFormation(week: string, wave: number) {
-  const weekNumber = Math.floor(Date.parse(week) / ACTIVITY_WEEK_MS);
-  const group = Math.floor((wave - 1) / INVASION_WAVES_PER_REWARD);
-  const offset = group === 9 ? 2 : group + Math.floor(group / 3);
-  return (((weekNumber + offset) % 3) + 3) % 3;
 }

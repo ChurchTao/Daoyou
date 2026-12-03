@@ -1,9 +1,8 @@
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
-import { EXORCISM_SKILLS, EXORCISM_STATUS_DEFS } from '@daoyou/game-content/dungeon/exorcism';
-import { INVASION_SKILLS, INVASION_STATUSES, INVASION_WAVE_SKILLS, INVASION_WAVE_STATUSES } from '@daoyou/game-content/invasion';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
-import { invasionEnemies, invasionNpcCommand } from '@daoyou/game-rules/invasion';
+import { compileInvasionEncounter, restoreInvasionNpcPlans } from '@daoyou/game-rules/invasion';
+import { chooseEnemyCommand } from '@daoyou/game-rules/combat/enemies';
 import { recordInvasionTerminal } from '@server/invasion/invasion-terminal.js';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -104,6 +103,7 @@ function mergeDefinitions<T extends SkillDef | StatusDef>(
 type InvasionLaunch = InvasionBattle & {
   realm: RealmType;
   formation: number;
+  enemyContentRevision: string;
   week: string;
   cards: Record<string, InvasionCard | undefined>;
 };
@@ -248,6 +248,7 @@ export async function createArenaV6(
               icon: huntEnemyIcon(huntEvent.bossId, unit.slot!),
             };
         }
+        let invasionEncounter: ReturnType<typeof compileInvasionEncounter> | undefined;
         if (invasion) {
           if (highestInvasionRealm !== REALM_VALUES.indexOf(invasion.realm))
             throw new ArenaV6Error('队伍的最高境界已变化，请重新开阵');
@@ -256,18 +257,16 @@ export async function createArenaV6(
             const card = invasion.cards[unit.id!];
             if (card) unit.passives = [...(unit.passives ?? []), `invasion.card.${card}`];
           }
-          const enemies = invasionEnemies(
-            invasion.realm,
-            invasion.wave,
-            invasion.formation,
+          const enemySeed = createHash('sha256')
+            .update(`invasion:enemies:${invasion.week}:${invasion.realm}:${invasion.wave}`)
+            .digest().readUInt32LE();
+          invasionEncounter = compileInvasionEncounter(
+            invasion.realm, invasion.wave, invasion.formation, enemySeed, invasion.enemyContentRevision,
           );
-          units.push(...enemies);
-          mergeDefinitions(skills, [...HUNT_SKILLS, ...EXORCISM_SKILLS, ...INVASION_SKILLS]);
-          mergeDefinitions(statuses, [...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS, ...INVASION_STATUSES]);
-          mergeDefinitions(skills, INVASION_WAVE_SKILLS);
-          mergeDefinitions(statuses, INVASION_WAVE_STATUSES);
-          for (const unit of enemies)
-            unitAppearances[unit.id!] = { icon: unit.slot === 0 ? 'icon:portrait-manifest-demonic' : 'icon:portrait-yaoguai' };
+          units.push(...invasionEncounter.units);
+          mergeDefinitions(skills, invasionEncounter.skills);
+          mergeDefinitions(statuses, invasionEncounter.statusDefs);
+          Object.assign(unitAppearances, invasionEncounter.appearances);
         }
         units.sort((a, b) => a.side - b.side || (a.slot ?? 0) - (b.slot ?? 0));
         const now = Date.now();
@@ -290,6 +289,8 @@ export async function createArenaV6(
           ...input,
           hunt: huntEvent,
           invasion: invasionBattle,
+          npcPlans: invasionEncounter?.plans,
+          npcSources: invasionEncounter?.sources,
           huntResourcePolicy: huntEvent ? 'persistent' : undefined,
           huntRewards: huntEvent ? huntRewards : undefined,
           protocol: ARENA_V6_PROTOCOL,
@@ -682,10 +683,19 @@ export async function stopArenaV6Coordinator() {
 }
 
 function fillPveCommands(runtime: ArenaRuntime) {
+  const battle = runtime.invasion ? arenaBattle(runtime) : undefined;
+  if (runtime.invasion && !runtime.npcPlans) {
+    runtime.npcPlans = restoreInvasionNpcPlans(runtime.invasion.wave, runtime.createdAt, runtime.units);
+  }
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
+    const plan = runtime.npcPlans?.[unit.id];
+    const command = battle && plan
+      ? chooseEnemyCommand(runtime.state, unit, plan, battle.queryCommands(unit.id))
+      : runtime.hunt ? huntNpcCommand(runtime, unit.id) : undefined;
+    if (!command) continue;
     runtime.commands[unit.id] = {
       requestId: `npc:${runtime.state.round}:${unit.id}`,
-      command: runtime.invasion ? invasionNpcCommand(runtime, unit.id, runtime.invasion.wave) : huntNpcCommand(runtime, unit.id),
+      command,
       automatic: true,
     };
   }

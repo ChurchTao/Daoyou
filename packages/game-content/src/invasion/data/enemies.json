@@ -1,0 +1,302 @@
+{
+  "formatVersion": 1,
+  "revision": "invasion-enemies.v1",
+  "statProfiles": {
+    "demonic-soldier": {
+      "referenceLevel": 50,
+      "attackReference": {
+        "physical": 430,
+        "magic": 510
+      },
+      "base": {
+        "maxHp": 2100,
+        "maxMp": 600,
+        "physicalAtk": 571,
+        "magicAtk": 669,
+        "physicalDef": 230,
+        "magicDef": 300,
+        "hit": 200,
+        "dodge": 50,
+        "speed": 135,
+        "sealHit": 50,
+        "sealResist": 50,
+        "attackCultivate": 15,
+        "defenseCultivate": 15,
+        "spellCultivate": 15,
+        "resistSpellCultivate": 15
+      }
+    }
+  },
+  "kits": [
+    {
+      "id": "invasion-pressure",
+      "passives": ["invasion.pressure"],
+      "statuses": ["invasion.pressure.warning"]
+    }
+  ],
+  "templates": [
+    {
+      "id": "physical",
+      "name": "裂锋魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "loadout": {
+        "fixed": ["cleave"]
+      },
+      "traits": ["physical-striker"]
+    },
+    {
+      "id": "spell",
+      "name": "焚魂魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "maxHp": 1.2,
+        "speed": 0.95
+      },
+      "loadout": {
+        "fixed": ["volley"]
+      },
+      "traits": ["spell-striker"]
+    },
+    {
+      "id": "seal",
+      "name": "封咒魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "maxHp": 0.9,
+        "physicalAttackMargin": 0.65,
+        "magicAttackMargin": 0.65
+      },
+      "loadout": {
+        "fixed": ["seal"]
+      },
+      "traits": ["swift"]
+    },
+    {
+      "id": "heal",
+      "name": "回元魔侍",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.65,
+        "magicAttackMargin": 0.65,
+        "speed": 0.95
+      },
+      "loadout": {
+        "fixed": ["restoration"]
+      }
+    },
+    {
+      "id": "boost",
+      "name": "助焰魔侍",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.65,
+        "magicAttackMargin": 0.65
+      },
+      "loadout": {
+        "fixed": ["damage-boost"]
+      },
+      "traits": ["swift"]
+    },
+    {
+      "id": "borrow",
+      "name": "借甲魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.8,
+        "magicAttackMargin": 0.8
+      },
+      "loadout": {
+        "fixed": ["bodyguard"]
+      }
+    },
+    {
+      "id": "armor",
+      "name": "裂甲魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.85,
+        "magicAttackMargin": 0.85
+      },
+      "loadout": {
+        "fixed": ["armor-break"]
+      },
+      "traits": ["swift"]
+    },
+    {
+      "id": "slow",
+      "name": "缚足魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.85,
+        "magicAttackMargin": 0.85
+      },
+      "loadout": {
+        "fixed": ["slow-strike"]
+      },
+      "traits": ["swift"]
+    },
+    {
+      "id": "drain",
+      "name": "噬法魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.85,
+        "magicAttackMargin": 0.85
+      },
+      "loadout": {
+        "fixed": ["mana-drain"]
+      }
+    },
+    {
+      "id": "ward-physical",
+      "name": "卸锋魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.9,
+        "magicAttackMargin": 0.9,
+        "speed": 0.95
+      },
+      "traits": ["physical-resistant"]
+    },
+    {
+      "id": "ward-spell",
+      "name": "避法魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.9,
+        "magicAttackMargin": 0.9,
+        "speed": 0.95
+      },
+      "traits": ["spell-resistant"]
+    },
+    {
+      "id": "ward-dual",
+      "name": "两仪魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "maxHp": 0.75,
+        "physicalAttackMargin": 0.85,
+        "magicAttackMargin": 0.85,
+        "speed": 0.95
+      },
+      "traits": ["dual-resistant"]
+    },
+    {
+      "id": "thick",
+      "name": "血囊魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.8,
+        "magicAttackMargin": 0.8,
+        "speed": 0.9
+      },
+      "traits": ["stout"]
+    },
+    {
+      "id": "brute",
+      "name": "蛮力魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "maxHp": 0.95,
+        "speed": 0.95
+      },
+      "loadout": {
+        "fixed": ["pursue-armor-break"]
+      },
+      "traits": ["heavy-hitter"]
+    },
+    {
+      "id": "minion-physical",
+      "name": "凶爪喽啰",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.55,
+        "magicAttackMargin": 0.55,
+        "speed": 0.9
+      },
+      "loadout": {
+        "fixed": ["claw"]
+      }
+    },
+    {
+      "id": "minion-spell",
+      "name": "妖火喽啰",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic-soldier",
+      "scale": {
+        "physicalAttackMargin": 0.55,
+        "magicAttackMargin": 0.55,
+        "speed": 0.9
+      },
+      "loadout": {
+        "fixed": ["fire-bolt"]
+      }
+    }
+  ],
+  "statTraits": {
+    "physical-resistant": {
+      "name": "高物防",
+      "scale": {
+        "physicalDef": 1.3
+      }
+    },
+    "spell-resistant": {
+      "name": "高法防",
+      "scale": {
+        "magicDef": 1.3
+      }
+    },
+    "dual-resistant": {
+      "name": "高双防",
+      "scale": {
+        "physicalDef": 1.2,
+        "magicDef": 1.2
+      }
+    },
+    "swift": {
+      "name": "高速",
+      "scale": {
+        "speed": 1.2
+      }
+    },
+    "physical-striker": {
+      "name": "高物攻",
+      "scale": {
+        "physicalAtk": 1.08
+      }
+    },
+    "spell-striker": {
+      "name": "高法攻",
+      "scale": {
+        "magicAtk": 1.08
+      }
+    },
+    "heavy-hitter": {
+      "name": "强物攻",
+      "scale": {
+        "physicalAtk": 1.16
+      }
+    },
+    "stout": {
+      "name": "厚血",
+      "scale": {
+        "maxHp": 1.6
+      }
+    }
+  }
+}

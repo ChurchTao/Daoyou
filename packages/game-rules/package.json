@@ -33,6 +33,7 @@
     "./combat/auto": "./dist/public/combat/auto.js",
     "./combat/breakthrough/host": "./dist/combat/breakthrough/host.js",
     "./combat/dungeon/host": "./dist/combat/dungeon/host.js",
+    "./combat/enemies": "./dist/public/combat/enemies.js",
     "./combat/encounter/host": "./dist/combat/encounter/host.js",
     "./combat/log": "./dist/combat/battle-log.js",
     "./combat/playback": "./dist/public/combat/playback.js",
