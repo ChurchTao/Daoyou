@@ -1,127 +1,472 @@
+import { InkModal } from '@app/components/layout/InkModal';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton } from '@app/components/ui/InkButton';
-import { apiFetch } from '@app/lib/api/fetch';
-import { PreviewCard, type Preview } from '@app/routes/transfer/preview';
-import { useCallback, useEffect, useState } from 'react';
+import { InkInput } from '@app/components/ui/InkInput';
+import { InkTabs } from '@app/components/ui/InkTabs';
+import { cn } from '@app/lib/cn';
+import { useRef, useState } from 'react';
+import { AdminPageHeader } from '../_components/AdminPage';
+import { ReviewPreview } from './ReviewPreview';
+import { TransferSettings } from './TransferSettings';
+import {
+  adminTransferApi,
+  errorMessage,
+  useTransferData,
+  type LocalIdentity,
+  type TransferReview,
+  type TrustedServer,
+} from './transfer-api';
 
-type TransferReview = {
-  id: string;
-  userId: string;
-  sourceServerId: string;
-  sourceCultivatorId: string;
-  submittedAt: string;
-  packageHash: string;
-  preview: Preview;
-};
-type TrustedServer = { serverId: string; signingPublicKey: string; enabled: boolean };
-type LocalIdentity = { enabled: true; serverId: string; signingPublicKey: string } | { enabled: false };
+const submittedFormat = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
-async function adminTransferApi<T>(path: string, body?: object): Promise<T> {
-  const response = await apiFetch(`/api/admin/transfers${path}`, {
-    method: body ? 'POST' : 'GET',
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-    cache: 'no-store',
-  });
-  const payload = await response.json().catch(() => ({})) as T & { error?: string };
-  if (!response.ok) throw new Error(payload.error || '操作失败');
-  return payload;
+function SubmittedTime({ value }: { value: string }) {
+  return (
+    <time dateTime={value}>{submittedFormat.format(new Date(value))}</time>
+  );
+}
+
+function ApplicationProof({ review }: { review: TransferReview }) {
+  const facts = [
+    { label: '申请 ID', value: review.id },
+    { label: '来源角色 ID', value: review.sourceCultivatorId },
+    { label: '目标账号 ID', value: review.userId },
+    { label: '存档 SHA-256', value: review.packageHash },
+  ];
+  return (
+    <details className="border-ink/10 rounded-md border text-sm">
+      <summary className="text-ink-secondary cursor-pointer px-3 py-2.5">
+        申请标识与存档指纹
+      </summary>
+      <dl className="border-ink/10 grid gap-3 border-t p-3 sm:grid-cols-2">
+        {facts.map(({ label, value }) => (
+          <div
+            key={label}
+            className={label === '存档 SHA-256' ? 'sm:col-span-2' : undefined}
+          >
+            <dt className="text-ink-secondary text-xs">{label}</dt>
+            <dd className="mt-1 font-mono text-xs wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
 }
 
 export default function AdminTransfersPage() {
   const { pushToast } = useInkUI();
-  const [reviews, setReviews] = useState<TransferReview[]>([]);
-  const [trusted, setTrusted] = useState<TrustedServer[]>([]);
-  const [identity, setIdentity] = useState<LocalIdentity | null>(null);
-  const [serverId, setServerId] = useState('');
-  const [publicKey, setPublicKey] = useState('');
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const queue = useTransferData<TransferReview[]>('');
+  const trusted = useTransferData<TrustedServer[]>('/trusted-servers');
+  const identity = useTransferData<LocalIdentity>('/identity');
+  const [mode, setMode] = useState('queue');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [decision, setDecision] = useState<{
+    review: TransferReview;
+    action: 'approve' | 'reject';
+  } | null>(null);
+  const [note, setNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [decisionError, setDecisionError] = useState('');
+  const [result, setResult] = useState('');
+  const queueHeading = useRef<HTMLHeadingElement>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const queueOpener = useRef<HTMLButtonElement | null>(null);
 
-  const refresh = useCallback(async () => {
-    const [nextReviews, nextTrusted, nextIdentity] = await Promise.all([
-      adminTransferApi<TransferReview[]>(''),
-      adminTransferApi<TrustedServer[]>('/trusted-servers'),
-      adminTransferApi<LocalIdentity>('/identity'),
-    ]);
-    setReviews(nextReviews);
-    setTrusted(nextTrusted);
-    setIdentity(nextIdentity);
-  }, []);
-  useEffect(() => {
-    const timer = window.setTimeout(() => { void refresh().catch((cause) => setError(String(cause))); }, 0);
-    return () => window.clearTimeout(timer);
-  }, [refresh]);
+  const term = query.trim().toLowerCase();
+  const visible = (queue.data ?? []).filter(
+    (review) =>
+      !term ||
+      [
+        review.preview.name,
+        review.sourceServerId,
+        review.userId,
+        review.sourceCultivatorId,
+        review.id,
+      ].some((value) => value.toLowerCase().includes(term)),
+  );
+  const explicitSelection = visible.find(({ id }) => id === selectedId);
+  const review = explicitSelection ?? visible[0];
+  const source = trusted.data?.find(
+    (server) => server.serverId === review?.sourceServerId,
+  );
+  const trustKnown = Boolean(
+    trusted.data && !trusted.loading && !trusted.error,
+  );
+  const sourceBlocked = trustKnown && !source?.enabled;
+  const identityBlocked = identity.data?.enabled === false && !identity.error;
+  const approvalBlock = identityBlocked
+    ? '本服未配置转服签名身份。'
+    : sourceBlocked
+      ? source
+        ? '来源服务器已停用。'
+        : '来源服务器未登记在白名单。'
+      : '';
+  const refreshing = queue.loading || trusted.loading || identity.loading;
+  const isApproval = decision?.action === 'approve';
 
-  const run = async (action: () => Promise<void>) => {
-    setBusy(true);
-    setError('');
-    try { await action(); await refresh(); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : '操作失败'); }
-    finally { setBusy(false); }
-  };
-
-  const copyText = async (value: string, label: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      pushToast({ message: `${label}已复制`, tone: 'success' });
-    } catch {
-      pushToast({ message: `复制失败，请手动选择${label}`, tone: 'warning' });
+  function selectReview(id: string, opener: HTMLButtonElement) {
+    setSelectedId(id);
+    queueOpener.current = opener;
+    if (window.matchMedia('(width < 80rem)').matches) {
+      window.requestAnimationFrame(() => {
+        const heading = reviewHeading.current;
+        heading?.closest('article')?.scrollIntoView({ block: 'start' });
+        heading?.focus({ preventScroll: true });
+      });
     }
-  };
+  }
 
-  return <div className="space-y-6">
-    <header className="border-ink/15 bg-paper border border-dashed p-6">
-      <h2 className="font-heading text-ink text-3xl">跨服转入审核</h2>
-      <p className="text-ink-secondary mt-2 text-sm">仅接收白名单服务器签发的存档。来源服签名公钥可在该服本页复制，核对后录入。</p>
-    </header>
-    <section className="border-ink/15 bg-paper space-y-3 border border-dashed p-6">
-      <h3 className="text-xl font-semibold">本服签名身份</h3>
-      <p className="text-ink-secondary text-sm">其他服务器接收本服转出时，录入下面的服务器 ID 和 Ed25519 签名公钥。解密公钥随玩家凭证传递，不必手工登记。</p>
-      {identity?.enabled === false && <p className="text-ink-secondary text-sm">此服务器未启用转服，未配置签名身份。</p>}
-      {identity?.enabled && <>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm">服务器 ID：<span className="font-mono">{identity.serverId}</span></p>
-          <InkButton variant="secondary" onClick={() => void copyText(identity.serverId, '服务器 ID')}>复制服务器 ID</InkButton>
+  function backToQueue() {
+    setSelectedId(null);
+    window.requestAnimationFrame(() =>
+      (queueOpener.current ?? queueHeading.current)?.focus(),
+    );
+  }
+
+  async function refreshQueue() {
+    await Promise.all([queue.refresh(), trusted.refresh(), identity.refresh()]);
+  }
+
+  function openDecision(action: 'approve' | 'reject', target: TransferReview) {
+    setNote('');
+    setDecisionError('');
+    setDecision({ action, review: target });
+  }
+
+  async function submitDecision() {
+    if (!decision || submitting) return;
+    setSubmitting(true);
+    setDecisionError('');
+    const { review: target, action } = decision;
+    try {
+      await adminTransferApi(
+        `/${target.id}/${action}`,
+        action === 'reject' ? { note: note.trim() } : {},
+      );
+      const message =
+        action === 'approve'
+          ? `已通过审核，角色「${target.preview.name}」已转入。`
+          : `已驳回「${target.preview.name}」的转入申请。`;
+      queue.setData((current) => current?.filter(({ id }) => id !== target.id));
+      setSelectedId(null);
+      setResult(message);
+      setDecision(null);
+      window.requestAnimationFrame(() => queueHeading.current?.focus());
+      pushToast({ message, tone: 'success' });
+      void queue.refresh();
+    } catch (cause) {
+      setDecisionError(errorMessage(cause));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <AdminPageHeader title="跨服转入审核" />
+      <InkTabs
+        items={[
+          {
+            value: 'queue',
+            label: (
+              <>
+                待审核申请
+                {queue.data && (
+                  <span className="bg-ink/6 ml-2 rounded-full px-2 py-0.5 font-mono text-xs">
+                    {queue.data.length}
+                  </span>
+                )}
+              </>
+            ),
+          },
+          { value: 'settings', label: '服务器配置' },
+        ]}
+        activeValue={mode}
+        onChange={setMode}
+      />
+
+      <div hidden={mode !== 'queue'} className="space-y-3">
+        {result && (
+          <p
+            role="status"
+            className="border-wood/25 bg-wood/8 text-wood rounded-md border px-3 py-2 text-sm"
+          >
+            {result}
+          </p>
+        )}
+        {queue.error && (
+          <p
+            role="alert"
+            className="border-crimson/25 bg-crimson/5 text-crimson rounded-md border px-3 py-2 text-sm"
+          >
+            申请列表读取失败。{queue.error}
+            {queue.data ? ' 当前显示上次读取的申请。' : ''}
+          </p>
+        )}
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+          <section
+            className={cn(
+              'border-ink/15 bg-bgpaper/50 min-w-0 rounded-lg border',
+              explicitSelection && 'hidden xl:block',
+            )}
+            aria-labelledby="transfer-queue"
+          >
+            <div className="border-ink/10 space-y-2 border-b p-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <h3
+                  id="transfer-queue"
+                  ref={queueHeading}
+                  tabIndex={-1}
+                  className="font-semibold"
+                >
+                  申请队列
+                </h3>
+                <InkButton
+                  variant="secondary"
+                  pending={refreshing}
+                  pendingLabel="刷新中…"
+                  onClick={() => void refreshQueue()}
+                >
+                  刷新
+                </InkButton>
+              </div>
+              <InkInput
+                type="search"
+                size="sm"
+                variant="outlined"
+                label="搜索待审核申请"
+                labelClassName="sr-only"
+                placeholder="搜索角色、来源服或 ID"
+                value={query}
+                onChange={(value) => {
+                  setQuery(value);
+                  setSelectedId(null);
+                }}
+              />
+            </div>
+            {visible.length ? (
+              <ul className="divide-ink/10 divide-y xl:max-h-[calc(100dvh-17rem)] xl:overflow-y-auto">
+                {visible.map((entry) => (
+                  <li key={entry.id}>
+                    <button
+                      type="button"
+                      onClick={(event) =>
+                        selectReview(entry.id, event.currentTarget)
+                      }
+                      aria-current={
+                        review?.id === entry.id ? 'true' : undefined
+                      }
+                      className="hover:bg-ink/4 aria-[current=true]:border-crimson aria-[current=true]:bg-crimson/6 w-full cursor-pointer border-l-2 border-transparent px-3 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]"
+                    >
+                      <span className="block font-semibold wrap-anywhere">
+                        {entry.preview.name}
+                      </span>
+                      <span className="text-ink-secondary mt-1 block text-sm wrap-anywhere">
+                        {entry.preview.realm}
+                        {entry.preview.realmStage} · {entry.sourceServerId}
+                      </span>
+                      <span className="text-ink-secondary mt-1 block font-mono text-xs">
+                        <SubmittedTime value={entry.submittedAt} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p
+                className="text-ink-secondary px-3 py-6 text-center text-sm"
+                role="status"
+              >
+                {queue.data === undefined
+                  ? queue.loading
+                    ? '正在读取申请…'
+                    : '请刷新以重新读取申请。'
+                  : term && queue.data.length
+                    ? '没有符合搜索条件的申请。'
+                    : '暂无待审核申请。'}
+              </p>
+            )}
+          </section>
+
+          {review ? (
+            <article
+              key={review.id}
+              className={cn(
+                'border-ink/15 bg-bgpaper/60 flex max-h-[max(29rem,calc(100dvh-1.5rem))] min-w-0 scroll-mt-3 flex-col rounded-lg border xl:flex xl:max-h-[max(31rem,calc(100dvh-12rem))]',
+                !explicitSelection && 'hidden',
+              )}
+            >
+              <header className="border-ink/10 shrink-0 space-y-3 border-b px-4 py-4 sm:px-5">
+                <div className="xl:hidden">
+                  <InkButton
+                    variant="secondary"
+                    className="min-h-11"
+                    onClick={backToQueue}
+                  >
+                    ← 返回申请队列
+                  </InkButton>
+                </div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-ink-secondary text-sm">
+                      {review.preview.realm} · {review.preview.realmStage}
+                    </p>
+                    <h3
+                      ref={reviewHeading}
+                      tabIndex={-1}
+                      className="font-heading mt-0.5 text-2xl wrap-anywhere sm:text-3xl"
+                    >
+                      {review.preview.name}
+                    </h3>
+                  </div>
+                  <span className="bg-crimson/8 text-crimson shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+                    待审核
+                  </span>
+                </div>
+                <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="text-ink-secondary text-xs">来源服务器</dt>
+                    <dd className="mt-0.5 font-mono wrap-anywhere">
+                      {review.sourceServerId}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-secondary text-xs">提交时间</dt>
+                    <dd className="mt-0.5 font-mono">
+                      <SubmittedTime value={review.submittedAt} />
+                    </dd>
+                  </div>
+                </dl>
+              </header>
+              <div
+                className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"
+                tabIndex={0}
+                role="region"
+                aria-label="转入数据审核预览"
+              >
+                <div
+                  className={cn(
+                    'space-y-1 rounded-md px-3 py-2.5 text-sm',
+                    approvalBlock ? 'bg-crimson/6' : 'bg-ink/4',
+                  )}
+                >
+                  <p className="font-semibold">
+                    提交时已完成验签与存档规则校验
+                  </p>
+                  {approvalBlock ? (
+                    <p className="text-crimson">
+                      {approvalBlock} 请在服务器配置中核对，或驳回申请。
+                    </p>
+                  ) : (
+                    <p className="text-ink-secondary">
+                      {trustKnown
+                        ? '来源服当前已启用。'
+                        : trusted.error
+                          ? '当前白名单状态读取失败。'
+                          : '正在核对来源服状态。'}
+                      审核时请核对异常属性和高价值资产，签名只能确认存档来源。
+                    </p>
+                  )}
+                </div>
+                <ReviewPreview preview={review.preview} />
+                <ApplicationProof review={review} />
+              </div>
+              <footer className="border-ink/10 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-b-lg border-t px-4 py-3 sm:px-5">
+                <p className="text-ink-secondary max-w-72 text-xs">
+                  通过后会在目标账号创建角色并写入转入资产。
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <InkButton
+                    variant="secondary"
+                    className="min-h-11"
+                    disabled={queue.loading}
+                    onClick={() => openDecision('reject', review)}
+                  >
+                    驳回
+                  </InkButton>
+                  <InkButton
+                    variant="primary"
+                    className="border-crimson/30 bg-crimson/8 min-h-11 rounded-md border px-3"
+                    disabled={Boolean(approvalBlock) || queue.loading}
+                    onClick={() => openDecision('approve', review)}
+                  >
+                    通过并转入
+                  </InkButton>
+                </div>
+              </footer>
+            </article>
+          ) : (
+            <div className="border-ink/15 bg-bgpaper/35 text-ink-secondary hidden min-h-48 place-items-center rounded-lg border border-dashed p-5 text-sm xl:grid">
+              有待审核申请时，可在此核对角色与资产。
+            </div>
+          )}
         </div>
-        <pre className="border-ink/15 bg-paper text-ink overflow-x-auto border p-3 font-mono text-xs break-all whitespace-pre-wrap">{identity.signingPublicKey}</pre>
-        <InkButton variant="secondary" onClick={() => void copyText(identity.signingPublicKey, '签名公钥')}>复制签名公钥</InkButton>
-      </>}
-    </section>
-    {error && <p className="border-crimson/30 text-crimson border p-3 text-sm">{error}</p>}
-    <section className="border-ink/15 bg-paper space-y-4 border border-dashed p-6">
-      <h3 className="text-xl font-semibold">待审核申请</h3>
-      <InkButton variant="secondary" disabled={busy} onClick={() => void run(async () => {})}>刷新</InkButton>
-      {reviews.length === 0 && <p className="text-ink-secondary text-sm">暂无待审核申请</p>}
-      {reviews.map((review) => <article key={review.id} className="border-ink/15 space-y-2 border-t pt-4 text-sm">
-        <p>来源：{review.sourceServerId} · 来源角色：{review.sourceCultivatorId}</p>
-        <p>目标账号：{review.userId} · 提交：{new Date(review.submittedAt).toLocaleString()}</p>
-        <PreviewCard preview={review.preview} detailed />
-        <p className="text-ink-secondary font-mono text-xs break-all">SHA-256: {review.packageHash}</p>
-        <input className="border-ink/20 bg-paper w-full border p-2" value={notes[review.id] ?? ''} onChange={(event) => setNotes((current) => ({ ...current, [review.id]: event.target.value }))} placeholder="驳回理由（选填）" maxLength={1000} />
-        <div className="flex gap-2">
-          <InkButton disabled={busy} onClick={() => {
-            if (window.confirm(`确认转入 ${review.preview.name}？此操作会创建真实角色。`)) void run(async () => { await adminTransferApi(`/${review.id}/approve`, {}); });
-          }}>审核通过并转入</InkButton>
-          <InkButton variant="secondary" disabled={busy} onClick={() => {
-            if (window.confirm(`确认驳回 ${review.preview.name} 的申请？`)) void run(async () => { await adminTransferApi(`/${review.id}/reject`, { note: notes[review.id] ?? '' }); });
-          }}>驳回</InkButton>
-        </div>
-      </article>)}
-    </section>
-    <section className="border-ink/15 bg-paper space-y-4 border border-dashed p-6">
-      <h3 className="text-xl font-semibold">来源服务器白名单</h3>
-      <input className="border-ink/20 bg-paper w-full border p-2 text-sm" value={serverId} onChange={(event) => setServerId(event.target.value)} placeholder="来源服务器 ID" />
-      <textarea className="border-ink/20 bg-paper w-full border p-2 font-mono text-xs" rows={5} value={publicKey} onChange={(event) => setPublicKey(event.target.value)} placeholder="Ed25519 PEM 公钥" />
-      <InkButton disabled={busy || !serverId.trim() || !publicKey.trim()} onClick={() => void run(async () => {
-        await adminTransferApi('/trusted-servers', { serverId: serverId.trim(), signingPublicKey: publicKey.trim() });
-        setServerId(''); setPublicKey('');
-      })}>添加或更新来源服</InkButton>
-      {trusted.map((server) => <div key={server.serverId} className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-3 text-sm">
-        <div><p className="font-semibold">{server.serverId} · {server.enabled ? '已启用' : '已停用'}</p><p className="text-ink-secondary max-w-xl font-mono text-xs break-all">{server.signingPublicKey}</p></div>
-        <InkButton variant="secondary" disabled={busy} onClick={() => void run(async () => { await adminTransferApi(`/trusted-servers/${encodeURIComponent(server.serverId)}/enabled`, { enabled: !server.enabled }); })}>{server.enabled ? '停用' : '启用'}</InkButton>
-      </div>)}
-    </section>
-  </div>;
+      </div>
+
+      <div hidden={mode !== 'settings'}>
+        <TransferSettings identity={identity} trusted={trusted} />
+      </div>
+
+      <InkModal
+        isOpen={Boolean(decision)}
+        onClose={() => {
+          if (!submitting) setDecision(null);
+        }}
+        manageFocus
+        title={isApproval ? '确认通过并转入' : '驳回转入申请'}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <InkButton disabled={submitting} onClick={() => setDecision(null)}>
+              返回审核
+            </InkButton>
+            <InkButton
+              variant="primary"
+              pending={submitting}
+              onClick={() => void submitDecision()}
+            >
+              {isApproval ? '确认通过并转入' : '确认驳回'}
+            </InkButton>
+          </div>
+        }
+      >
+        {decision && (
+          <div className="space-y-3 text-sm">
+            <p className="font-semibold wrap-anywhere">
+              {decision.review.preview.name} · {decision.review.sourceServerId}
+            </p>
+            <dl className="bg-ink/4 rounded-md px-3 py-2">
+              <dt className="text-ink-secondary text-xs">目标账号 ID</dt>
+              <dd className="mt-1 font-mono text-xs wrap-anywhere">
+                {decision.review.userId}
+              </dd>
+            </dl>
+            <p>
+              {isApproval
+                ? '确认后将重新校验存档与目标账号。通过后立即创建角色和资产，本页无法撤销。'
+                : '驳回后，玩家可使用回执回到原服解冻角色。'}
+            </p>
+            {!isApproval && (
+              <InkInput
+                label="驳回理由（选填，玩家可见）"
+                multiline
+                rows={3}
+                maxLength={1000}
+                value={note}
+                onChange={setNote}
+                disabled={submitting}
+              />
+            )}
+            {decisionError && (
+              <p className="text-crimson" role="alert">
+                {decisionError} 可返回审核并刷新申请队列。
+              </p>
+            )}
+          </div>
+        )}
+      </InkModal>
+    </div>
+  );
 }
