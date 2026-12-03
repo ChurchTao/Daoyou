@@ -1,3 +1,4 @@
+import { FormationSelectionSchema, type FormationId, type FormationSelection } from '@daoyou/game-domain/formations';
 import { HuntEventIdSchema } from '@daoyou/game-domain/hunts';
 import { z } from 'zod';
 
@@ -40,6 +41,12 @@ export type PartyRecruitmentNotice = {
 };
 
 export const PartyCommandSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('set_formation'),
+    partyId: z.uuid(),
+    expectedRevision: z.number().int().positive(),
+    selection: FormationSelectionSchema,
+  }),
   z.strictObject({ type: z.literal('create') }),
   z.strictObject({
     type: z.literal('recruit'),
@@ -73,6 +80,8 @@ export type PartyView = {
   id: string;
   leaderId: string;
   revision: number;
+  formation?: FormationSelection | null;
+  availableFormations?: FormationId[];
   members: Array<{
     userId: string;
     cultivatorId: string;

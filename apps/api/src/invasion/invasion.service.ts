@@ -1,3 +1,4 @@
+import { freezePartyFormation } from '@server/parties/party.service.js';
 import { type RealmStage, type RealmType } from '@daoyou/constants/realms';
 import type {
   InvasionCommand,
@@ -397,6 +398,7 @@ export class InvasionService {
       members: members.map(invasionIdentity),
       ready,
       recruiting: advertised,
+      formationName: freezePartyFormation(party)?.name,
       leader: party.leaderId === actor.userId,
       captainId: members.find(({ userId }) => userId === party.leaderId)!
         .cultivatorId,
@@ -605,6 +607,7 @@ export class InvasionService {
             entries.find(({ userId }) => userId === actor.userId)!
               .completedWave,
           ),
+          playerFormation: freezePartyFormation(party),
           selectedCards: waveSelections(entries),
           startedAt: now,
           phase: 'launching',
@@ -677,6 +680,7 @@ export class InvasionService {
                     version: 'arena_frozen_roster_v1',
                     startRequestId: run.launchId,
                     frozenAt: run.startedAt,
+                    playerFormation: run.playerFormation ?? undefined,
                     seats: run.members.map(
                       ({ userId, cultivatorId, name }, slot) => ({
                         slot,

@@ -1,3 +1,5 @@
+import { FormationSnapshotSchema } from '@daoyou/game-domain/formations';
+import { compileFormation } from '@daoyou/game-rules/formations';
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
@@ -129,6 +131,10 @@ export async function createArenaV6(
   if (hunt && !huntEvent) throw new ArenaV6Error('讨伐已到期或阵容无效');
   if (invasion && (frozen.seats.length < 2 || frozen.seats.length > 4))
     throw new ArenaV6Error('古魔入侵需要两至四名队员');
+  const playerFormation = frozen.playerFormation && FormationSnapshotSchema.parse(frozen.playerFormation);
+  if (playerFormation && (frozen.seats.length !== 4 || frozen.seats.some(seat =>
+    seat.teamId !== 'alpha' || !playerFormation.seats.some(member => member.cultivatorId === seat.cultivatorId)
+  ))) throw new ArenaV6Error('冻结阵位与实际参战名单不一致');
   const seats = [...frozen.seats].sort((a, b) =>
     a.cultivatorId.localeCompare(b.cultivatorId),
   );
@@ -269,13 +275,15 @@ export async function createArenaV6(
           Object.assign(unitAppearances, invasionEncounter.appearances);
         }
         units.sort((a, b) => a.side - b.side || (a.slot ?? 0) - (b.slot ?? 0));
+        const formed = playerFormation && compileFormation(playerFormation, units, 0);
+        if (formed) mergeDefinitions(skills, formed.skills);
         const now = Date.now();
         const battleId = crypto.randomUUID();
         const input = {
           seed: invasion
             ? createHash('sha256').update(`invasion:battle:${invasion.week}:${invasion.wave}`).digest().readUInt32LE()
             : crypto.getRandomValues(new Uint32Array(1))[0],
-          units,
+          units: formed ? formed.units : units,
           skills: [...skills.values()],
           statusDefs: [...statuses.values()],
           autoStrategies,
@@ -288,6 +296,7 @@ export async function createArenaV6(
         const runtime: ArenaRuntime = {
           ...input,
           hunt: huntEvent,
+          playerFormation,
           invasion: invasionBattle,
           npcPlans: invasionEncounter?.plans,
           npcSources: invasionEncounter?.sources,

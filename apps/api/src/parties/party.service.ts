@@ -1,4 +1,6 @@
-import { PARTY_CAPACITY, type PartyView } from '@daoyou/contracts/party';
+import { canEditFormation, freezeFormation, orderedFormationMembers, validateFormationSelection } from '@daoyou/game-rules/formations';
+import type { FormationId } from '@daoyou/game-domain/formations';
+import { PARTY_CAPACITY, type PartyCommand, type PartyView } from '@daoyou/contracts/party';
 import {
   BadRequestException,
   ConflictException,
@@ -12,6 +14,7 @@ import {
 } from '@server/lib/drizzle/db.js';
 import {
   cultivators,
+  cultivatorFormations,
   parties,
   partyMembers,
 } from '@server/lib/drizzle/schema.js';
@@ -27,6 +30,11 @@ function partyRoster(executor: DbExecutor) {
   return executor
     .select({
       party: parties,
+      learned: sql<FormationId[]>`coalesce((
+        select jsonb_agg(${cultivatorFormations.formationId})
+        from ${cultivatorFormations}
+        where ${cultivatorFormations.cultivatorId} = ${partyMembers.cultivatorId}
+      ), '[]'::jsonb)`,
       member: {
         userId: partyMembers.userId,
         cultivatorId: partyMembers.cultivatorId,
@@ -49,10 +57,20 @@ function collectParties(
   rows: Awaited<ReturnType<typeof partyRoster>>,
 ): Party[] {
   const grouped = new Map<string, Party>();
-  for (const { party, member } of rows) {
+  for (const { party, member, learned } of rows) {
     const current = grouped.get(party.id);
-    if (current) current.members.push(member);
-    else grouped.set(party.id, { ...party, members: [member] });
+    if (current) {
+      current.members.push(member);
+      current.availableFormations = [...new Set([...current.availableFormations ?? [], ...learned])];
+    } else grouped.set(party.id, { ...party, members: [member], availableFormations: learned });
+  }
+  for (const party of grouped.values()) {
+    if (!party.formation) continue;
+    const memberIds = party.members.map(member => member.cultivatorId);
+    const seats = orderedFormationMembers(memberIds, party.formation.seats);
+    party.formation = seats.length === PARTY_CAPACITY
+      ? { seats, formationId: party.availableFormations?.includes(party.formation.formationId!) ? party.formation.formationId : null }
+      : null;
   }
   return [...grouped.values()];
 }
@@ -124,6 +142,9 @@ export async function addPartyMember(
     .onConflictDoNothing()
     .returning({ userId: partyMembers.userId });
   if (!inserted.length) throw new ConflictException('请先退出当前队伍');
+  const party = await readParty(partyId, tx);
+  if (party?.formation) await tx.update(parties).set({ formation: party.formation })
+    .where(eq(parties.id, partyId));
 }
 
 export function lockPartyApplicant(tx: DbTransaction, userId: string) {
@@ -146,6 +167,32 @@ export async function createParty(
     return (await readParty(party.id, executor))!;
   };
   return tx ? mutate(tx) : db.transaction(mutate);
+}
+
+export function freezePartyFormation(party: Party) {
+  return freezeFormation(
+    party.formation ?? null,
+    party.members.map(member => member.cultivatorId),
+    party.availableFormations ?? [],
+  );
+}
+
+export async function setPartyFormation(actor: Identity, input: Extract<PartyCommand, { type: 'set_formation' }>) {
+  return db.transaction(async tx => {
+    const party = await readParty(input.partyId, tx, 'update');
+    if (!party || !canEditFormation(party.leaderId, actor, party.members))
+      throw new ForbiddenException('只有队长可以布阵');
+    if (party.revision !== input.expectedRevision)
+      throw new ConflictException('队伍名单已变化，请重新核对');
+    if (!validateFormationSelection(
+      input.selection, party.members.map(member => member.cultivatorId), party.availableFormations ?? [],
+    )) throw new BadRequestException('需四名队员各占一席，且队中有人已学会所选阵法');
+    if (party.formation?.formationId === input.selection.formationId &&
+      party.formation.seats.every((id, index) => input.selection.seats[index] === id)) return party;
+    await tx.update(parties).set({ formation: input.selection })
+      .where(eq(parties.id, party.id));
+    return party;
+  });
 }
 
 export async function changeParty(

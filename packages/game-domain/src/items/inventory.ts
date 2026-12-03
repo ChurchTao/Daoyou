@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FORMATION_MANUAL_ID, FormationManualFactsSchema } from '../formations/index.js';
 import type {
   createInventoryEquipmentSchema,
   InventoryEquipment,
@@ -66,6 +67,9 @@ export function createInventorySchemas({
       } else if (item.definitionId === 'consumable.v1') {
         if (!ConsumableFactsSchema.safeParse(item.instanceData).success)
           ctx.addIssue({ code: 'custom', message: '消耗品事实无效' });
+      } else if (item.definitionId === FORMATION_MANUAL_ID) {
+        if (!FormationManualFactsSchema.safeParse(item.instanceData).success)
+          ctx.addIssue({ code: 'custom', message: '阵法秘籍所载阵法无效' });
       } else if (item.instanceData !== null)
         ctx.addIssue({ code: 'custom', message: '固定物品不能附带个体属性' });
     },
@@ -81,10 +85,16 @@ export function createInventorySchemas({
           SeedFactsSchema,
           MaterialFactsSchema,
           ConsumableFactsSchema,
+          FormationManualFactsSchema,
         ])
         .optional(),
     })
-    .strict();
+    .strict()
+    .superRefine((grant, ctx) => {
+      const hasFormation = FormationManualFactsSchema.safeParse(grant.instanceData).success;
+      if ((grant.definitionId === FORMATION_MANUAL_ID) !== hasFormation)
+        ctx.addIssue({ code: 'custom', message: '阵法秘籍与所载阵法不匹配', path: ['instanceData'] });
+    });
   return { itemDefinition, InventoryItemSchema, ItemGrantSchema };
 }
 
@@ -99,5 +109,6 @@ export type ItemGrant = {
     | InventoryEquipment
     | z.infer<typeof SeedFactsSchema>
     | z.infer<typeof MaterialFactsSchema>
-    | z.infer<typeof ConsumableFactsSchema>;
+    | z.infer<typeof ConsumableFactsSchema>
+    | z.infer<typeof FormationManualFactsSchema>;
 };

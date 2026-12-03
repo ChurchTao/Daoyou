@@ -268,6 +268,7 @@ export function arenaView(
   return {
     hunt: runtime.hunt,
     invasion: runtime.invasion,
+    playerFormation: runtime.playerFormation,
     sessionId: runtime.battleId,
     revision: runtime.revision,
     expiresAt: new Date(runtime.expiresAt).toISOString(),

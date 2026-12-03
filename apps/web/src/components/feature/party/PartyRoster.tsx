@@ -11,6 +11,7 @@ import {
   type PartyView,
 } from '@daoyou/contracts/party';
 import { useEffect, useRef, useState } from 'react';
+import { PartyFormation } from './PartyFormation';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
 import { partyInviteHref } from './partyWorkspaceApi';
@@ -166,6 +167,7 @@ export function PartyRoster({
             {note}
           </p>
         )}
+        {activeView === 'members' && !roleMismatch ? <PartyFormation party={party} editable={captain} /> : null}
         {activeView === 'members' ? (
           <ul className="grid gap-2 sm:grid-cols-2">
             {members.map((member) => (

@@ -1,3 +1,4 @@
+import { FORMATION_MANUAL_ID, FormationManualFactsSchema } from '@daoyou/game-domain/formations';
 import {
   ConsumableFactsSchema,
   MaterialFactsSchema,
@@ -12,6 +13,8 @@ export function inventoryStackIdentity(
 ): string | null {
   if (definitionId === 'seed.v1')
     return `seed.v1:${JSON.stringify(SeedFactsSchema.parse(data).seedSpec)}`;
+  if (definitionId === FORMATION_MANUAL_ID)
+    return `${FORMATION_MANUAL_ID}:${FormationManualFactsSchema.parse(data).formationId}`;
   if (definitionId === 'equipment.v6') return null;
   if (definitionId === 'consumable.v1') {
     const facts = ConsumableFactsSchema.parse(data);

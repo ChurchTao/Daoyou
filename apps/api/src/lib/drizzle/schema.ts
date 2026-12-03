@@ -1,3 +1,4 @@
+import type { FormationId, FormationSelection, FormationSnapshot } from '@daoyou/game-domain/formations';
 import type { InvasionCard, InvasionCards, InvasionMember, InvasionPhase, InvasionRewardSummary } from '@daoyou/game-domain/invasion';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type {
@@ -2879,6 +2880,7 @@ export const invasionRuns = pgTable('wanjiedaoyou_invasion_runs', {
   battleId: uuid('battle_id'),
   launchId: uuid('launch_id').notNull(),
   ready: uuid('ready').array().notNull().default(sql`'{}'::uuid[]`),
+  playerFormation: jsonb('player_formation').$type<FormationSnapshot>(),
   selectedCards: jsonb('selected_cards').$type<Record<string, InvasionCard>>().notNull().default({}),
 }, (table) => [
   index('invasion_runs_due_idx').on(table.dueAt).where(sql`${table.dueAt} is not null`),
@@ -2909,10 +2911,16 @@ export const invasionProgress = pgTable('wanjiedaoyou_invasion_progress', {
   check('invasion_progress_score_valid', sql`(${table.completedWave} = 0 and ${table.lastRunId} is null) or (${table.completedWave} > 0 and ${table.lastRunId} is not null)`),
 ]);
 
+export const cultivatorFormations = pgTable('wanjiedaoyou_cultivator_formations', {
+  cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+  formationId: text('formation_id').$type<FormationId>().notNull(),
+}, (table) => [primaryKey({ columns: [table.cultivatorId, table.formationId] })]);
+
 export const parties = pgTable('wanjiedaoyou_parties', {
   id: uuid('id').primaryKey().defaultRandom(),
   leaderId: uuid('leader_id').notNull(),
   revision: integer('revision').notNull().default(1),
+  formation: jsonb('formation').$type<FormationSelection>(),
 });
 
 export const partyMembers = pgTable('wanjiedaoyou_party_members', {

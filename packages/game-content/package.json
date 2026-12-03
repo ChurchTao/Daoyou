@@ -54,6 +54,7 @@
     "./hunts": "./dist/public/hunts.js",
     "./identity-reshape": "./dist/identity-reshape.js",
     "./inscriptions/config": "./dist/inscriptions/config.js",
+    "./formations": "./dist/formations/index.js",
     "./items": "./dist/items/registry.js",
     "./items/beasts": "./dist/public/items/beasts.js",
     "./items/consumables": "./dist/items/consumables.js",

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ItemGrantSchema } from '../inventory/index.js';
 import { findItemDefinition } from '@daoyou/game-content/items';
 
-export const MailInventoryGrantSchema = ItemGrantSchema.extend({
+export const MailInventoryGrantSchema = ItemGrantSchema.safeExtend({
   quantity: z.number().int().positive().max(2147483647),
 });
 

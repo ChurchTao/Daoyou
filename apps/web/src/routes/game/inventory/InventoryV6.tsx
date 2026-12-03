@@ -162,6 +162,9 @@ export default function InventoryV6() {
               ? '，部分已放入洞府储藏室'
               : '';
         message = `获得 ${reward.name} × ${formatFullGameNumber(reward.quantity)}${destination}。`;
+      } else if (action.action === 'study_formation') {
+        const result = await consumeResourceMutation<{ name: string }>(await apiFetch(endpoint, mutationBody(action)));
+        message = `已学会${result.name}。`;
       } else if (action.action === 'use') {
         const result = await consumeInventoryItem(
           action,
@@ -618,6 +621,13 @@ function ItemActions({
         pending={pending}
         onUse={(quantity) => void act({ action: 'use', ...ref, quantity })}
       />
+      {item.location === 'bag' && definition.kind === 'formation_manual' ? (
+        <InkButton variant="primary" disabled={pending || item.formationLearned} onClick={() => void act({
+          action: 'study_formation', ...ref, requestId: crypto.randomUUID(),
+        })}>
+          {item.formationLearned ? '已学会' : '消耗 1 本研习'}
+        </InkButton>
+      ) : null}
       {item.location === 'bag' && definition.kind === 'mystery_bag' ? (
         <InkButton
           variant="primary"

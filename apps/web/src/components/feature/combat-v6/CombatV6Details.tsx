@@ -1,3 +1,4 @@
+import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { StatusMention } from '@app/components/feature/skills/SkillDescription';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { CombatV6Portrait } from './CombatV6Portrait';
@@ -14,13 +15,16 @@ export function CombatV6Details({
   detailUnit,
   label,
   display,
+  formation,
   onClose,
 }: {
   detailUnit: CombatV6Unit;
   label: string;
   display: CombatV6Session['display'];
+  formation?: CombatV6Session['playerFormation'];
   onClose: () => void;
 }) {
+  const seat = formation?.seats.find(seat => seat.cultivatorId === (detailUnit.ownerId ?? detailUnit.id));
   const appearance = display?.unitAppearances?.[detailUnit.id];
   return (
     <InkDetailDrawer isOpen title={label} size="sm" onClose={onClose}>
@@ -36,6 +40,12 @@ export function CombatV6Details({
       {detailUnit && (
         <div className="cv6-detail-body">
           <dl>
+            {seat ? (
+              <>
+                <dt>{detailUnit.ownerId ? '继承阵位' : '阵位'}</dt>
+                <dd>{seat.name} · {formationEffectLabels(seat.effects).join(' · ')}</dd>
+              </>
+            ) : null}
             <dt>气血</dt>
             <dd className="font-mono">
               {detailUnit.publicBars

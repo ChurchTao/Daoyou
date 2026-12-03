@@ -42,6 +42,7 @@
     "./hunts": "./dist/public/hunts.js",
     "./identity-reshape": "./dist/identity-reshape.js",
     "./inscriptions": "./dist/inscriptions/types.js",
+    "./formations": "./dist/formations/index.js",
     "./inventory": "./dist/public/inventory.js",
     "./items/catalog": "./dist/public/items/catalog.js",
     "./journal/changes": "./dist/journal/changes.js",

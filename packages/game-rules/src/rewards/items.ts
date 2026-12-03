@@ -1,3 +1,5 @@
+import { FORMATION_MANUAL_ID } from '@daoyou/game-domain/formations';
+import { formationManualName } from '../formations/index.js';
 import type { RewardDisplayItem } from '@daoyou/game-domain/rewards';
 import {
   createRewardSchemas,
@@ -35,8 +37,10 @@ import { findItemDefinition } from '@daoyou/game-content/items';
 import type { MailAttachment } from '@daoyou/game-domain/mail';
 
 export function rewardItemName(grant: ItemGrant): string {
+  if (grant.definitionId === FORMATION_MANUAL_ID) return formationManualName(grant.instanceData);
+  const facts = grant.instanceData;
   return (
-    grant.instanceData?.name ??
+    (facts && 'name' in facts ? facts.name : undefined) ??
     findItemDefinition(grant.definitionId)?.name ??
     grant.definitionId
   );

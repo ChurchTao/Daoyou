@@ -1,5 +1,6 @@
 import { beastTradePreview } from '@daoyou/game-domain/beasts';
 import type { Consumable, Material } from '@daoyou/game-domain/character';
+import { FORMATION_MANUAL_ID } from '@daoyou/game-domain/formations';
 import {
   consumableFactsOf,
   INVENTORY_MATERIAL_TYPES,
@@ -9,6 +10,7 @@ import {
 } from '@daoyou/game-domain/inventory';
 import type { MailAttachment } from '@daoyou/game-domain/mail';
 import { BeastTransferSchema } from '@daoyou/game-rules/beasts/trade';
+import { formationManualName } from '@daoyou/game-rules/formations';
 import { assertCurrentRewardItem } from '@daoyou/game-rules/legacy/retired-draw';
 import { MailInventoryGrantSchema } from '@daoyou/game-rules/mail';
 import { isSpiritGardenSeed } from '@daoyou/game-rules/spirit-field';
@@ -76,6 +78,11 @@ export function publicMailAttachment(item: MailAttachment): MailAttachment {
     };
   if (item.type === 'material' && item.data)
     return { ...item, data: sanitizeMaterialForClient(item.data as Material) };
+  if (
+    item.type === 'inventory_v1' &&
+    item.inventory?.definitionId === FORMATION_MANUAL_ID
+  )
+    return { ...item, name: formationManualName(item.inventory.instanceData) };
   if (
     item.type === 'inventory_v1' &&
     item.inventory?.definitionId === 'seed.v1'

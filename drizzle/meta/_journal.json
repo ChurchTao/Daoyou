@@ -659,6 +659,13 @@
       "when": 1796299596282,
       "tag": "0094_history_retention_and_legacy_retirement",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796312256151,
+      "tag": "0095_party_formations",
+      "breakpoints": true
     }
   ]
 }

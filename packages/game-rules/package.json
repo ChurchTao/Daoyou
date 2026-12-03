@@ -64,6 +64,7 @@
     "./hunts": "./dist/public/hunts.js",
     "./identity-reshape": "./dist/identity-reshape.js",
     "./inscriptions/rules": "./dist/inscriptions/rules.js",
+    "./formations": "./dist/formations/index.js",
     "./inventory": "./dist/public/inventory.js",
     "./inventory/alchemy": "./dist/inventory/alchemy.js",
     "./inventory/equipment": "./dist/inventory/equipment.js",

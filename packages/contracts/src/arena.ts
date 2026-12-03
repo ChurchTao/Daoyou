@@ -1,3 +1,4 @@
+import type { FormationSnapshot } from '@daoyou/game-domain/formations';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import { z } from 'zod';
 
@@ -56,6 +57,7 @@ export interface ArenaFrozenRosterV1 {
   readonly startRequestId: string;
   readonly frozenAt: number;
   readonly seats: readonly ArenaFrozenRosterSeatV1[];
+  readonly playerFormation?: FormationSnapshot;
 }
 
 export interface ArenaRoomV1 {

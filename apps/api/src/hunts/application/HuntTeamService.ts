@@ -1,3 +1,4 @@
+import type { FormationSnapshot } from '@daoyou/game-domain/formations';
 import { partyChatKey } from '@server/parties/party-chat.js';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import {
@@ -32,6 +33,7 @@ import { checkAndAcquireCooldown } from '@server/lib/redis/worldChatLimiter.js';
 import { journalOperationKey } from '@server/lib/repositories/playerJournalRepository.js';
 import {
   importParty,
+  freezePartyFormation,
   partyForUser,
   partyOwns,
   readParty,
@@ -58,7 +60,10 @@ const lock = <T>(task: (lease: RedisLeaseContext) => Promise<T>) =>
     task,
   );
 
-type StoredHuntTeam = HuntTeam & { partyRevision?: number };
+type StoredHuntTeam = HuntTeam & {
+  partyRevision?: number;
+  playerFormation?: FormationSnapshot;
+};
 async function readStoredTeam(id: string): Promise<StoredHuntTeam | null> {
   const raw = await redis.get(teamKey(id));
   return raw ? (JSON.parse(raw) as StoredHuntTeam) : null;
@@ -98,6 +103,7 @@ function huntParty(
       members.find(({ userId }) => userId === party.leaderId)?.cultivatorId ??
       '',
     partyRevision: party.revision,
+    playerFormation: undefined,
     revision:
       (saved?.revision ?? 0) +
       (synchronized ? 0 : party.revision - (saved?.partyRevision ?? 0)),
@@ -383,7 +389,7 @@ export async function huntRecruitmentFor(party: Party, eventId: string | null, r
 
 export { eventTeams as huntRecruitingTeams };
 
-function arenaRoom(team: HuntTeam): ArenaRoomV1 {
+function arenaRoom(team: StoredHuntTeam): ArenaRoomV1 {
   const event = team.event;
   if (!event) throw new ArenaV6Error('请先选定讨伐目标');
   const seats = team.members.map((m, slot) => ({
@@ -415,6 +421,7 @@ function arenaRoom(team: HuntTeam): ArenaRoomV1 {
       version: 'arena_frozen_roster_v1',
       startRequestId: team.startRequestId!,
       frozenAt: Date.now(),
+      playerFormation: team.playerFormation,
       seats: seats.map((s) => ({ ...s, teamId: 'alpha' })),
     },
   };
@@ -562,6 +569,7 @@ export async function commandHuntTeam(
           !partyOwns(party, actor)
         )
           throw new ArenaV6Error('队员有变，请确认名单后再试');
+        starting.playerFormation = freezePartyFormation(party);
         await saveTeam(starting, team, lease);
       });
     } else await saveTeam(starting, team, lease);

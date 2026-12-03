@@ -6,7 +6,8 @@ import {
   getRealmStageNaturalAttributeValue,
   readAttributePointBudget,
 } from '@daoyou/game-rules/progression/attributes';
-import { TRANSFER_ATTRIBUTE_PLANS_VERSION, TransferPackageHeaderSchema } from '@daoyou/contracts/transfer';
+import { FORMATION_MANUAL_ID, FormationIdSchema } from '@daoyou/game-domain/formations';
+import { TRANSFER_ATTRIBUTE_PLANS_VERSION, TRANSFER_FORMATIONS_VERSION, TransferPackageHeaderSchema } from '@daoyou/contracts/transfer';
 import { BeastLineupSchema } from '@daoyou/game-domain/beasts';
 import { DAO_EQUIPMENT_SLOTS } from '@daoyou/game-domain/equipment';
 import { InventoryItemStructureSchema } from '@daoyou/game-domain/inventory';
@@ -75,6 +76,7 @@ export const TransferSnapshotSchema = z.strictObject({
   }),
   roots: z.array(z.strictObject({ element: z.string().max(10), strength: nonnegative.max(100), marrowWashBonus: nonnegative.max(100), grade: z.string().max(20).nullable() })).max(9),
   fates: z.array(z.strictObject({ name: z.string().min(1).max(100), quality: z.string().max(10).nullable(), details: z.unknown(), description: z.string().nullable() })).max(20),
+  formations: z.array(FormationIdSchema).max(10).refine(ids => new Set(ids).size === ids.length).optional(),
   manuals: z.strictObject({ learned: z.array(z.strictObject({ manualId: z.string().max(160), level: nonnegative, unlockedLevel: nonnegative, slot: manualSlot.optional() })).max(100), slots: z.array(z.strictObject({ slot: manualSlot, manualId: z.string().max(160) })).max(6) }),
   sect: z.strictObject({ sectId: z.string().max(64), methods: z.record(z.string(), nonnegative), activePathId: z.string().max(160), meridianDepth: z.number().int().min(0).max(7), loadouts: z.array(z.strictObject({ pathId: z.string().max(160), nodeIds: z.array(z.string().max(160)).max(7) })).max(2) }).nullable(),
   items: z.array(InventoryItemStructureSchema).max(14),
@@ -90,6 +92,9 @@ export type TransferSnapshot = z.infer<typeof TransferSnapshotSchema>;
 export function validateTransferSnapshot(input: unknown): TransferSnapshot {
   const snapshot = TransferSnapshotSchema.parse(input);
   assertBoundedNumbers(snapshot.role.condition);
+  if (snapshot.header.version < TRANSFER_FORMATIONS_VERSION &&
+    (snapshot.formations !== undefined || snapshot.items.some(item => item.definitionId === FORMATION_MANUAL_ID)))
+    throw new Error('转服凭证版本不支持阵法');
   const { attributePlans, realm, realmStage, attributes, unallocatedAttributePoints } = snapshot.role;
   if (attributePlans) {
     const natural = getRealmStageNaturalAttributeValue(realm, realmStage);

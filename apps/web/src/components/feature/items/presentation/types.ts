@@ -5,7 +5,7 @@ import type { ItemDefinition } from '@daoyou/game-domain/inventory';
 
 export type DisplayItem = Pick<
   InventoryView['items'][number],
-  'name' | 'definitionId' | 'instanceData' | 'quantity'
+  'name' | 'definitionId' | 'instanceData' | 'quantity' | 'formationLearned'
 > & { equipped?: boolean };
 export type PreviewTone =
   'normal' | 'accent' | 'positive' | 'warning' | 'muted';

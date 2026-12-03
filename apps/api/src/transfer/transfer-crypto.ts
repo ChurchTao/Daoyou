@@ -9,7 +9,7 @@ const textDecoder = new TextDecoder();
 const challengeTyp = (version: TransferFormatVersion) => `daoyou-transfer-challenge-v${version}`;
 const packageTyp = (version: TransferFormatVersion) => `daoyou-transfer-v${version}`;
 const receiptTyp = (version: TransferFormatVersion) => `daoyou-transfer-receipt-v${version}`;
-const supportedPackageTypes = new Set([packageTyp(2), packageTyp(TRANSFER_FORMAT_VERSION)]);
+const supportedPackageTypes = new Set([packageTyp(2), packageTyp(3), packageTyp(TRANSFER_FORMAT_VERSION)]);
 
 @Injectable()
 export class TransferCrypto {

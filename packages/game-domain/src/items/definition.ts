@@ -13,6 +13,7 @@ export interface ItemDefinition {
     | 'blueprint'
     | 'material'
     | 'manual_jade'
+    | 'formation_manual'
     | 'inscription'
     | 'consumable'
     | 'seed';

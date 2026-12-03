@@ -242,7 +242,7 @@ export function CombatV6Battle({
       aria-label={title}
     >
       <header className="cv6-header">
-        <h1>{title}</h1>
+        <h1>{title}{session.playerFormation ? ` · ${session.playerFormation.name}` : ''}</h1>
         <div className="cv6-header-status">
           <CombatV6Status
             round={shown.round}
@@ -401,6 +401,7 @@ export function CombatV6Battle({
           detailUnit={detailUnit}
           label={labels.get(detailUnit.id) ?? detailUnit.name}
           display={session.display}
+          formation={session.playerFormation}
           onClose={closeDetails}
         />
       ) : null}

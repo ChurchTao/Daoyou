@@ -324,7 +324,7 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                         item={{
                           ...g,
                           name:
-                            g.instanceData?.name ??
+                            (g.instanceData && 'name' in g.instanceData ? g.instanceData.name : undefined) ??
                             BLUEPRINTS.find((b) => b.id === g.definitionId)
                               ?.name ??
                             g.definitionId,

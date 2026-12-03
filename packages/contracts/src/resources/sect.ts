@@ -122,10 +122,13 @@ export function createSectResourceSchemas({
       sortOrder: z.number().int(),
       purchasedCount: z.number().int().nonnegative(),
       remainingPurchases: z.number().int().nonnegative().nullable(),
-      item: ItemGrantSchema.extend({
+      item: z.strictObject({
+        ...ItemGrantSchema.shape,
         name: z.string(),
         instanceData: ItemGrantSchema.shape.instanceData.unwrap().nullable(),
-      }).nullable(),
+      }).refine(({ definitionId, quantity, instanceData }) => ItemGrantSchema.safeParse({
+        definitionId, quantity, instanceData: instanceData ?? undefined,
+      }).success, '商店物品事实无效').nullable(),
       createdAt: z.string(),
       updatedAt: z.string(),
     })

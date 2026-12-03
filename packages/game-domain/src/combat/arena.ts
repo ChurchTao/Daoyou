@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { HuntEvent } from '../hunts/event.js';
 import type { HuntRewardSnapshot } from '../hunts/reward.js';
 import type { InvasionBattle } from '../invasion/index.js';
+import type { FormationSnapshot } from '../formations/index.js';
 import type { AutoStrategy } from './auto-strategy.js';
 import type { CombatV6CommandGroupSchema } from './commands.js';
 import type { CompiledEnemy, EnemyPlan } from './enemies.js';
@@ -25,6 +26,7 @@ export type ArenaParticipant = {
 };
 export type ArenaState<TView = ArenaSnapshot> = {
   hunt?: HuntEvent;
+  playerFormation?: FormationSnapshot;
   invasion?: InvasionBattle;
   /** Absent on legacy, isolated full-resource hunts. */
   huntResourcePolicy?: 'persistent';
@@ -75,6 +77,7 @@ export type ArenaState<TView = ArenaSnapshot> = {
   lastResults: Record<string, TView>;
 };
 export type ArenaSnapshot = CombatV6SessionSnapshot & {
+  playerFormation?: FormationSnapshot;
   hunt?: HuntEvent;
   invasion?: InvasionBattle;
   roomId: string;

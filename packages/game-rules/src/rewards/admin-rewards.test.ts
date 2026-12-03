@@ -1,12 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { generateForgedEquipment } from '../equipment/forging.js';
-import { buildSpiritFruitSpec } from '../spirit-field/spiritFruit.js';
-import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
-import { libraryMaterialGrant } from './library-material-grant.js';
+import { formationManual } from '@daoyou/game-content/formations';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
-import { resolveAlchemyEffects } from '../alchemy/alchemyEffectResolver.js';
-import { MailAttachmentsSchema } from '../mail/attachments.js';
+import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import { ItemLibraryEntrySchema } from '@daoyou/game-domain/items/catalog';
+import { describe, expect, it } from 'vitest';
+import { resolveAlchemyEffects } from '../alchemy/alchemyEffectResolver.js';
+import { generateForgedEquipment } from '../equipment/forging.js';
+import { MailAttachmentsSchema } from '../mail/attachments.js';
+import { buildSpiritFruitSpec } from '../spirit-field/spiritFruit.js';
 import {
   RewardItemSchema,
   RewardSelectionsSchema,
@@ -14,6 +14,7 @@ import {
   materializeRewardItem,
   rewardAttachments,
 } from './items.js';
+import { libraryMaterialGrant } from './library-material-grant.js';
 
 const fixed = ITEM_DEFINITIONS.find((d) => d.kind === 'beast_refinement')!;
 const equipment = generateForgedEquipment({
@@ -42,12 +43,27 @@ const fruit = {
 describe('current admin rewards', () => {
   it('accepts all fixed inventory definitions without another catalogue', () => {
     for (const d of ITEM_DEFINITIONS.filter(
-      (d) => !['equipment', 'material', 'consumable', 'seed'].includes(d.kind),
+      (d) =>
+        ![
+          'equipment',
+          'material',
+          'consumable',
+          'seed',
+          'formation_manual',
+        ].includes(d.kind),
     ))
       expect(
         RewardItemSchema.safeParse({ definitionId: d.id, quantity: 2 }).success,
         d.id,
       ).toBe(true);
+  });
+  it('requires and preserves the formation recorded by a reward manual', () => {
+    const manual = formationManual('qixing');
+    expect(RewardItemSchema.parse(manual)).toEqual(manual);
+    expect(
+      RewardItemSchema.safeParse({ ...manual, instanceData: undefined })
+        .success,
+    ).toBe(false);
   });
   it('rejects unknown definitions, mismatched facts, fixed-item facts and equipment stacks', () => {
     for (const input of [
