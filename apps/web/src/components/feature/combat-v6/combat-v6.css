@@ -90,28 +90,6 @@
   flex: 1;
   padding: 0.9rem 0;
 }
-.cv6-field[data-floating-docks] {
-  --cv6-dock-clearance: calc(var(--game-floating-dock-width) + 0.25rem);
-  --cv6-outer-margin: calc((100vw - var(--cv6-battle-width)) / 2);
-}
-.cv6-field[data-floating-docks~='left'] {
-  padding-left: max(
-    0px,
-    calc(
-      var(--cv6-dock-clearance) + env(safe-area-inset-left, 0px) -
-        max(0.65rem, env(safe-area-inset-left, 0px), var(--cv6-outer-margin))
-    )
-  );
-}
-.cv6-field[data-floating-docks~='right'] {
-  padding-right: max(
-    0px,
-    calc(
-      var(--cv6-dock-clearance) + env(safe-area-inset-right, 0px) -
-        max(0.65rem, env(safe-area-inset-right, 0px), var(--cv6-outer-margin))
-    )
-  );
-}
 .cv6-side-0 {
   grid-column: 1;
   grid-row: 1;

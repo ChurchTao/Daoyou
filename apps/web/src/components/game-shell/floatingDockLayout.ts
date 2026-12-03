@@ -1,9 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  type RefObject,
-} from 'react';
+import { createContext } from 'react';
 
 export type Edge = 'left' | 'right';
 type Position = { edge: Edge; ratio: number };
@@ -69,7 +64,6 @@ export function createDockLayout(storageScope: string) {
   const storageKey = (id: string) =>
     `daoyou.floating-dock.v1:${storageScope}:${id}`;
   let track: HTMLDivElement | null = null;
-  let bounds: HTMLElement | null = null;
   let observer: ResizeObserver | undefined;
   let preview: { id: string; position: Position } | undefined;
 
@@ -78,17 +72,8 @@ export function createDockLayout(storageScope: string) {
     if (!track || !first) return null;
     const rect = track.getBoundingClientRect();
     const height = first.node.offsetHeight;
-    const band = bounds?.getBoundingClientRect();
-    const min = Math.ceil(
-      Math.max(0, band ? band.top - rect.top : rect.height * 0.17),
-    );
-    const max =
-      Math.floor(
-        Math.min(
-          rect.height,
-          band ? band.bottom - rect.top : rect.height * 0.74,
-        ),
-      ) - height;
+    const min = Math.ceil(rect.height * 0.17);
+    const max = Math.floor(rect.height * 0.74) - height;
     return {
       rect,
       height,
@@ -100,10 +85,7 @@ export function createDockLayout(storageScope: string) {
 
   function arrange(box?: ReturnType<typeof measure>) {
     box ??= measure();
-    if (!box) {
-      bounds?.removeAttribute('data-floating-docks');
-      return;
-    }
+    if (!box) return;
     const { min, max, height, separateEdges } = box;
     placements.clear();
     const occupied: Record<Edge, number[]> = { left: [], right: [] };
@@ -130,14 +112,6 @@ export function createDockLayout(storageScope: string) {
         break;
       }
       node.style.visibility = placements.has(id) ? '' : 'hidden';
-    }
-    if (bounds) {
-      const sides = (['left', 'right'] as const)
-        .filter((edge) => occupied[edge].length)
-        .join(' ');
-      if (!sides) bounds.removeAttribute('data-floating-docks');
-      else if (bounds.getAttribute('data-floating-docks') !== sides)
-        bounds.setAttribute('data-floating-docks', sides);
     }
   }
 
@@ -166,24 +140,12 @@ export function createDockLayout(storageScope: string) {
       track = node;
       observer = new ResizeObserver(() => arrange());
       observer.observe(node);
-      if (bounds) observer.observe(bounds);
       for (const entry of entries.values()) observer.observe(entry.node);
       arrange();
       return () => {
         observer?.disconnect();
         observer = undefined;
         track = null;
-      };
-    },
-    constrain(node: HTMLElement) {
-      bounds = node;
-      observer?.observe(node);
-      arrange();
-      return () => {
-        observer?.unobserve(node);
-        node.removeAttribute('data-floating-docks');
-        if (bounds === node) bounds = null;
-        arrange();
       };
     },
     register(id: string, node: HTMLButtonElement, initial: Position) {
@@ -257,12 +219,3 @@ export const DockContext = createContext<{
   track: HTMLDivElement | null;
   layout: ReturnType<typeof createDockLayout>;
 } | null>(null);
-
-/** Optionally keep the group's vertical travel within a scene's reserved field. */
-export function useFloatingDockBounds(ref: RefObject<HTMLElement | null>) {
-  const layout = useContext(DockContext)?.layout;
-  useLayoutEffect(() => {
-    const node = ref.current;
-    if (layout && node) return layout.constrain(node);
-  }, [layout, ref]);
-}

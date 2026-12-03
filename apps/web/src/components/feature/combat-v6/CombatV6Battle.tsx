@@ -1,4 +1,3 @@
-import { useFloatingDockBounds } from '@app/components/game-shell/floatingDockLayout';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import type { ArenaSessionView } from '@daoyou/contracts/combat/arena';
 import type { CombatV6TrainingCommandV1 } from '@daoyou/game-domain/combat';
@@ -73,8 +72,6 @@ export function CombatV6Battle({
   back,
   backLabel,
 }: Props) {
-  const field = useRef<HTMLDivElement>(null);
-  useFloatingDockBounds(field);
   const { keepCombatAuto, combatAutoHeld } = useGameSettings();
   const rememberedAuto = keepCombatAuto && combatAutoHeld;
   const [autoChoice, setAutoChoice] = useState({
@@ -290,7 +287,7 @@ export function CombatV6Battle({
           <Link to={back}>{backLabel}</Link>
         )}
       </header>
-      <div ref={field} className="cv6-field" data-guide="combat.field">
+      <div className="cv6-field" data-guide="combat.field">
         <CombatV6Roster
           spectator={online?.spectator}
           units={shown.units}
