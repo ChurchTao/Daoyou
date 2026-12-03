@@ -138,7 +138,9 @@ export default function AuctionPage() {
       ? 'latest'
       : orders || rawSort === 'price_desc'
         ? 'price_desc'
-        : 'price_asc';
+        : rawSort === 'price_asc'
+          ? 'price_asc'
+          : 'latest';
   const rawPage = Number(searchParams.get('page'));
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const searchValue = searchParams.get('itemName') ?? '';
