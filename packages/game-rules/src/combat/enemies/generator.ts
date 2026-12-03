@@ -2,6 +2,7 @@ import { SeededRng } from '@daoyou/combat-core/rng';
 import type { Attrs, SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { DEFAULT_ATTRS } from '@daoyou/combat-core/units';
 import {
+  ENEMY_TRAINING_STATS,
   enemyActionSchema,
   enemyPortraitSchema,
   enemySpawnScale,
@@ -260,13 +261,14 @@ export function generateEnemy(
       ...draw(pool.entries, pool.pick, rng('loadout')).map(({ id }) => id),
     );
 
-  const { values, statsTrace, traits } = calculateStats(
+  const { values, statsTrace, traits, trainingProfile } = calculateStats(
     catalog,
     template,
     input,
     level,
     variant,
     (stat, spread) => rng(`stat:${stat}`).range(1 - spread, 1 + spread),
+    (spread) => Math.floor(rng('training').range(-spread, spread + 1)),
   );
   const result = compileUnit(
     catalog,
@@ -286,6 +288,7 @@ export function generateEnemy(
       spawnKey: input.spawnKey,
       ...(variant && { variantId: variant.id }),
       ...(traits.length && { traits }),
+      ...(trainingProfile && { trainingProfile }),
     },
     input,
   );
@@ -293,16 +296,46 @@ export function generateEnemy(
   return result;
 }
 
+function trainingAtLevel(
+  catalog: EnemyCatalog,
+  id: string | undefined,
+  level: number,
+) {
+  if (id === undefined) return;
+  const profiles = catalog.trainingProfiles ?? {};
+  if (!Object.hasOwn(profiles, id)) throw new Error(`未知修炼档位：${id}`);
+  const profile = profiles[id];
+  const curves = catalog.trainingCurves ?? {};
+  if (!Object.hasOwn(curves, profile.curve))
+    throw new Error(`未知修炼曲线：${profile.curve}`);
+  const { points, cap } = curves[profile.curve];
+  const index = points.findIndex(([anchor]) => anchor >= level);
+  const [highLevel, high] = points[index] ?? points.at(-1)!;
+  const [lowLevel, low] = index > 0 ? points[index - 1] : [highLevel, high];
+  const baseline =
+    index > 0
+      ? low + ((high - low) * (level - lowLevel)) / (highLevel - lowLevel)
+      : high;
+  return { profile, baseline, cap };
+}
+
 function calculateStats(
   catalog: EnemyCatalog,
   template: EnemyTemplate,
   input: Pick<
     EnemySpawn,
-    'basis' | 'attackReference' | 'scale' | 'set' | 'explain' | 'addTraits'
+    | 'basis'
+    | 'attackReference'
+    | 'scale'
+    | 'set'
+    | 'explain'
+    | 'addTraits'
+    | 'trainingProfile'
   >,
   level: number,
   variant: EnemyVariant | undefined,
   variationFactor: (stat: keyof EnemyStatValues, spread: number) => number,
+  trainingOffset: (spread: number) => number,
 ) {
   const profile =
     typeof template.stats === 'string'
@@ -318,6 +351,12 @@ function calculateStats(
     );
   }
   Object.assign(values, enemyStatValues.parse(input.basis ?? {}));
+  const trainingProfile = input.trainingProfile ?? template.trainingProfile;
+  const training = trainingAtLevel(catalog, trainingProfile, level);
+  if (training) {
+    for (const stat of ENEMY_TRAINING_STATS)
+      values[stat] = training.baseline * training.profile.scale;
+  }
   const grown = input.explain ? { ...values } : undefined;
   const traits = [
     ...new Set([
@@ -338,13 +377,18 @@ function calculateStats(
     enemySpawnScale.parse(input.scale ?? {}),
   ];
   // Combine factors before applying them so a single final rounding defines the resulting panel.
-  const keys = new Set(scales.flatMap((scale) => Object.keys(scale ?? {})));
-  for (const key of keys) {
-    const stat = key as keyof NonNullable<EnemySpawn['scale']>;
-    const multiplier = scales.reduce(
-      (factor, scale) => factor * (scale?.[stat] ?? 1),
-      1,
-    );
+  const keys = new Set(
+    scales.flatMap((scale) => Object.keys(scale ?? {})) as Array<
+      keyof EnemyStatScale
+    >,
+  );
+  const multipliers = Object.fromEntries(
+    [...keys].map((stat) => [
+      stat,
+      scales.reduce((factor, scale) => factor * (scale?.[stat] ?? 1), 1),
+    ]),
+  );
+  for (const [stat, multiplier] of Object.entries(multipliers)) {
     if (stat === 'physicalAttackMargin' || stat === 'magicAttackMargin') {
       const physical = stat === 'physicalAttackMargin';
       const attack = physical ? 'physicalAtk' : 'magicAtk';
@@ -363,13 +407,9 @@ function calculateStats(
         ((values[attack] ?? DEFAULT_ATTRS[attack]) - reference) * multiplier;
     }
   }
-  for (const key of keys) {
+  for (const [key, multiplier] of Object.entries(multipliers)) {
     if (key === 'physicalAttackMargin' || key === 'magicAttackMargin') continue;
     const stat = key as keyof EnemyStatValues;
-    const multiplier = scales.reduce(
-      (factor, scale) => factor * (scale?.[stat] ?? 1),
-      1,
-    );
     values[stat] = (values[stat] ?? DEFAULT_ATTRS[stat]) * multiplier;
   }
   const scaled = grown && { ...values };
@@ -381,7 +421,18 @@ function calculateStats(
         (values[stat] ?? DEFAULT_ATTRS[stat]) * variationFactor(stat, spread);
     }
   }
+  const spread = training?.profile.variation ?? 0;
+  const offset = spread > 0 ? trainingOffset(spread) : 0;
+  if (training && offset) {
+    for (const stat of ENEMY_TRAINING_STATS) values[stat]! += offset;
+  }
   const sampled = grown && { ...values };
+  if (training) {
+    for (const stat of ENEMY_TRAINING_STATS)
+      values[stat] = Math.round(
+        Math.min(training.cap, Math.max(0, values[stat]!)),
+      );
+  }
   Object.assign(values, locked);
   for (const stat of [
     'maxHp',
@@ -397,9 +448,34 @@ function calculateStats(
   return {
     values,
     traits,
+    trainingProfile,
     statsTrace:
       grown && scaled && sampled
-        ? { reference: { ...profile.base }, grown, scaled, sampled, locked }
+        ? {
+            reference: { ...profile.base },
+            grown,
+            scaled,
+            sampled,
+            locked,
+            ...(training &&
+              trainingProfile && {
+                training: {
+                  profile: trainingProfile,
+                  name: training.profile.name,
+                  curve: training.profile.curve,
+                  baseline: training.baseline,
+                  rankScale: training.profile.scale,
+                  multipliers: Object.fromEntries(
+                    ENEMY_TRAINING_STATS.map((stat) => [
+                      stat,
+                      multipliers[stat] ?? 1,
+                    ]),
+                  ),
+                  offset,
+                  cap: training.cap,
+                },
+              }),
+          }
         : undefined,
   };
 }
@@ -415,6 +491,7 @@ export function enemyStatBounds(
     | 'basis'
     | 'attackReference'
     | 'addTraits'
+    | 'trainingProfile'
     | 'scale'
     | 'set'
   >,
@@ -433,6 +510,7 @@ export function enemyStatBounds(
               level,
               variant,
               (_stat, spread) => 1 + side * spread,
+              (spread) => side * spread,
             ).values,
           ),
         ),

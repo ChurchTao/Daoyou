@@ -23,6 +23,12 @@ const ids = z
 const level = z.number().int().min(0).max(180);
 const ratio = z.number().min(0).max(1);
 const count = z.number().int().min(1).max(8);
+export const ENEMY_TRAINING_STATS = [
+  'attackCultivate',
+  'defenseCultivate',
+  'spellCultivate',
+  'resistSpellCultivate',
+] as const;
 const statKey = z.enum([
   'maxHp',
   'maxMp',
@@ -39,10 +45,7 @@ const statKey = z.enum([
   'physicalFuryRate',
   'sealHit',
   'sealResist',
-  'attackCultivate',
-  'defenseCultivate',
-  'spellCultivate',
-  'resistSpellCultivate',
+  ...ENEMY_TRAINING_STATS,
 ]);
 
 const statValue = z.number().min(0).max(Number.MAX_SAFE_INTEGER);
@@ -69,6 +72,27 @@ const enemyStats = z.strictObject({
   base: enemyStatValues,
   growth: z.partialRecord(statKey, z.number().min(0).max(100_000)).optional(),
   attackReference: attackReference.optional(),
+});
+const trainingCurve = z.strictObject({
+  cap: level,
+  points: z
+    .array(z.tuple([level, z.number().min(0).max(180)]))
+    .min(1)
+    .max(181)
+    .refine(
+      (points) =>
+        points.every(
+          ([level, value], i) =>
+            i === 0 || (level > points[i - 1][0] && value >= points[i - 1][1]),
+        ),
+      '修炼曲线的等级须递增，修炼值不得下降',
+    ),
+});
+const trainingProfile = z.strictObject({
+  name,
+  curve: id,
+  scale: z.number().positive().max(100).default(1),
+  variation: level.optional(),
 });
 export const enemyPortraitSchema = portrait;
 
@@ -163,6 +187,7 @@ const appearance = { id, name, portrait };
 const template = z.strictObject({
   ...appearance,
   stats: z.union([id, enemyStats]),
+  trainingProfile: id.optional(),
   traits: ids.optional(),
   scale: enemyStatScale.optional(),
   loadout: loadout.optional(),
@@ -190,6 +215,8 @@ export const enemyPackSchema = z.strictObject({
   formatVersion: z.literal(1),
   revision: id,
   statProfiles: z.record(id, enemyStats).optional(),
+  trainingCurves: z.record(id, trainingCurve).optional(),
+  trainingProfiles: z.record(id, trainingProfile).optional(),
   statTraits: z
     .record(
       id,
@@ -237,6 +264,7 @@ export type EnemySpawn = EnemyPlacement & {
   addTraits?: readonly string[];
   tactics?: EnemyTactics;
   variantId?: string;
+  trainingProfile?: string;
   scale?: EnemyStatScale;
   set?: EnemyStatValues;
   /** Calibrated by the owning scene at the selected level and step. */
@@ -265,6 +293,7 @@ export type CompiledEnemy = {
         spawnKey: string;
         variantId?: string;
         traits?: string[];
+        trainingProfile?: string;
       };
   appliedKits: string[];
   statsTrace?: {
@@ -273,5 +302,17 @@ export type CompiledEnemy = {
     scaled: EnemyStatValues;
     sampled: EnemyStatValues;
     locked: EnemyStatValues;
+    training?: {
+      profile: string;
+      name: string;
+      curve: string;
+      baseline: number;
+      rankScale: number;
+      multipliers: Partial<
+        Record<(typeof ENEMY_TRAINING_STATS)[number], number>
+      >;
+      offset: number;
+      cap: number;
+    };
   };
 };

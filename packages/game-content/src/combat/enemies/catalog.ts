@@ -97,6 +97,13 @@ export function loadEnemyCatalog(
   for (const [id, profile] of Object.entries(pack.statProfiles ?? {})) {
     baseStats(profile.base, `statProfiles.${id}`);
   }
+  for (const [id, profile] of Object.entries(pack.trainingProfiles ?? {})) {
+    check(
+      Object.hasOwn(pack.trainingCurves ?? {}, profile.curve),
+      `trainingProfiles.${id}`,
+      `未知修炼曲线 ${profile.curve}`,
+    );
+  }
   const kitStatusIds = new Map<string, readonly string[]>();
   for (const entry of pack.kits) {
     const path = `kits.${entry.id}`;
@@ -159,6 +166,12 @@ export function loadEnemyCatalog(
   }
   for (const entry of pack.templates) {
     const path = `templates.${entry.id}`;
+    if (entry.trainingProfile)
+      check(
+        Object.hasOwn(pack.trainingProfiles ?? {}, entry.trainingProfile),
+        path,
+        `未知修炼档位 ${entry.trainingProfile}`,
+      );
     if (typeof entry.stats === 'string') {
       check(
         Object.hasOwn(pack.statProfiles ?? {}, entry.stats),

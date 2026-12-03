@@ -23,6 +23,7 @@ const sampling = {
   maxLevel: level,
   samples: z.number().int().min(1).max(ADMIN_ENEMY_SAMPLE_LIMIT),
   variantId: id.optional(),
+  trainingProfile: id.optional(),
   scale: enemyStatScale.optional(),
   set: enemyStatValues.optional(),
 };
@@ -68,6 +69,7 @@ export type AdminEnemySimulatorCatalog = {
   >;
   kits: EnemyPack['kits'];
   statTraits: NonNullable<EnemyPack['statTraits']>;
+  trainingProfiles: NonNullable<EnemyPack['trainingProfiles']>;
   formations: Array<{ id: 0 | 1 | 2; label: string }>;
 };
 

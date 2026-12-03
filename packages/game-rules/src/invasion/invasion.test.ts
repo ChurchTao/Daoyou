@@ -4,7 +4,9 @@ import { effectiveSpeed } from '@daoyou/combat-core/units';
 import {
   INVASION_CARD_SKILLS,
   INVASION_CARD_STATUSES,
+  INVASION_ENEMY_REVISION,
 } from '@daoyou/game-content/invasion';
+import { ENEMY_TRAINING_STATS } from '@daoyou/game-domain/combat/enemies';
 import { INVASION_CARDS } from '@daoyou/game-domain/invasion';
 import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
@@ -138,7 +140,7 @@ describe('古魔入侵', () => {
       magicDef: reference.magicDef,
     });
     expect(first.sources[first.units[0].id]).toMatchObject({
-      traits: ['physical-striker', 'spell-resistant'],
+      traits: ['physical-striker', 'physical-training', 'spell-resistant'],
     });
     const second = compileInvasionEncounter('金丹', 2, 2, 1);
     expect(second.units[0].attrs).toMatchObject({
@@ -155,6 +157,49 @@ describe('古魔入侵', () => {
       Math.round(510 + ((reference.magicAtk! - 510) * 1.15) / 1.08 ** 4),
     );
     expect(first.skills.filter(({ id }) => id.includes('.ward.'))).toEqual([]);
+  });
+
+  it('新版按站位与专精生成修炼，旧内容版本保留原修炼底板', () => {
+    const current = compileInvasionEncounter(
+      '金丹',
+      1,
+      2,
+      1,
+      INVASION_ENEMY_REVISION,
+      { explain: true },
+    );
+    const legacy = compileInvasionEncounter(
+      '金丹',
+      1,
+      2,
+      1,
+      'invasion-enemies.v1',
+    );
+    expect(current.units.map(({ attrs }) => attrs.defenseCultivate)).toEqual([
+      17, 16, 16, 15, 15, 13, 13, 13,
+    ]);
+    expect(current.units[0].attrs).toMatchObject({
+      attackCultivate: 18,
+      spellCultivate: 15,
+    });
+    expect(current.units[7].attrs).toMatchObject({
+      attackCultivate: 12,
+      spellCultivate: 15,
+    });
+    expect(current.statsTraces?.[current.units[0].id]?.training).toMatchObject({
+      profile: 'leader',
+      baseline: 15,
+      offset: 0,
+    });
+    expect(legacy.statsTraces).toBeUndefined();
+    for (const { attrs, slot } of legacy.units) {
+      for (const stat of ENEMY_TRAINING_STATS) expect(attrs[stat]).toBe(15);
+      for (const [stat, value] of Object.entries(attrs)) {
+        const key = stat as keyof typeof attrs;
+        if (ENEMY_TRAINING_STATS.some((training) => training === key)) continue;
+        expect(current.units[slot!].attrs[key]).toBe(value);
+      }
+    }
   });
 
   it('防御特色改变对应伤害结算', () => {

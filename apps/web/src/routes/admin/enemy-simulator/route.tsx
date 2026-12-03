@@ -24,6 +24,7 @@ const draftExample = JSON.stringify(
     id: 'rockback-lizard',
     name: '岩甲蜥',
     portrait: 'icon:portrait-yaoguai',
+    trainingProfile: 'elite',
     stats: {
       referenceLevel: 30,
       base: {
@@ -105,6 +106,7 @@ export default function EnemySimulatorRoute() {
   const [samples, setSamples] = useState('24');
   const [seed, setSeed] = useState('2026');
   const [variantId, setVariantId] = useState('');
+  const [trainingProfile, setTrainingProfile] = useState('');
   const [attributeOverrides, setAttributeOverrides] = useState('');
   const [templateJson, setTemplateJson] = useState(draftExample);
   const [realm, setRealm] = useState<RealmType>('金丹');
@@ -143,6 +145,7 @@ export default function EnemySimulatorRoute() {
     setMode(next);
     setError('');
     setVariantId('');
+    setTrainingProfile('');
     setMinLevel('');
     setMaxLevel('');
     setResult(undefined);
@@ -172,6 +175,7 @@ export default function EnemySimulatorRoute() {
               maxLevel: Number(maxLevel || startLevel),
               samples: Number(samples),
               variantId: variantId.trim() || undefined,
+              trainingProfile: trainingProfile || undefined,
               ...overrides(attributeOverrides),
             };
       setResult(
@@ -319,6 +323,20 @@ export default function EnemySimulatorRoute() {
                     max={ADMIN_ENEMY_SAMPLE_LIMIT}
                     step={1}
                   />
+                  <InkSelect
+                    label="修炼档位"
+                    value={trainingProfile}
+                    onChange={setTrainingProfile}
+                  >
+                    <option value="">按模板配置</option>
+                    {Object.entries(catalog.trainingProfiles).map(
+                      ([id, profile]) => (
+                        <option key={id} value={id}>
+                          {profile.name} · {id}
+                        </option>
+                      ),
+                    )}
+                  </InkSelect>
                 </>
               )}
             </div>

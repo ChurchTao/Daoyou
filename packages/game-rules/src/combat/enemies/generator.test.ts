@@ -86,6 +86,35 @@ const pack = {
   ],
 };
 const catalog = loadEnemyCatalog(pack, STANDARD_ENEMY_DEFINITIONS);
+const trainingPack = {
+  ...pack,
+  trainingCurves: {
+    standard: {
+      cap: 40,
+      points: [
+        [10, 4],
+        [30, 14],
+        [90, 35],
+      ],
+    },
+  },
+  trainingProfiles: {
+    elite: { name: '精英', curve: 'standard' },
+    leader: { name: '主怪', curve: 'standard', scale: 1.25, variation: 2 },
+  },
+  statTraits: {
+    ...pack.statTraits,
+    fighter: {
+      name: '偏修攻法',
+      scale: { attackCultivate: 1.2, spellCultivate: 0.8 },
+    },
+  },
+  templates: [{ ...template, trainingProfile: 'elite', traits: ['fighter'] }],
+};
+const trainingCatalog = loadEnemyCatalog(
+  trainingPack,
+  STANDARD_ENEMY_DEFINITIONS,
+);
 const spawn: EnemySpawn = {
   templateId: 'lizard',
   seed: 12,
@@ -97,6 +126,126 @@ const spawn: EnemySpawn = {
 };
 
 describe('通用战斗单位生成', () => {
+  it('插值后应用修炼档位和单项倍率，场景可换档或锁定单项', () => {
+    const input = {
+      ...spawn,
+      level: 20,
+      explain: true,
+      basis: { attackCultivate: 99, maxHp: 999 },
+      set: { resistSpellCultivate: 6 },
+    };
+    const elite = generateEnemy(trainingCatalog, input);
+    expect(elite.unit.attrs).toMatchObject({
+      attackCultivate: 11,
+      defenseCultivate: 9,
+      spellCultivate: 7,
+      resistSpellCultivate: 6,
+    });
+    expect(elite.statsTrace?.grown.maxHp).toBe(999);
+    expect(elite.statsTrace?.training).toMatchObject({
+      profile: 'elite',
+      baseline: 9,
+      rankScale: 1,
+      multipliers: { attackCultivate: 1.2, spellCultivate: 0.8 },
+    });
+    const leader = generateEnemy(trainingCatalog, {
+      ...input,
+      trainingProfile: 'leader',
+    });
+    expect(leader.source).toMatchObject({ trainingProfile: 'leader' });
+    expect(leader.statsTrace?.grown.defenseCultivate).toBe(11.25);
+    expect(leader.unit.attrs.resistSpellCultivate).toBe(6);
+  });
+
+  it('修炼共同浮动可复现，理论边界包含等级端点、浮动和封顶', () => {
+    const input = {
+      ...spawn,
+      level: { min: 0, max: 180 },
+      basis: { maxHp: 100 },
+      trainingProfile: 'leader',
+      explain: true,
+    };
+    const bounds = enemyStatBounds(trainingCatalog, input);
+    expect(bounds.min).toMatchObject({
+      attackCultivate: 4,
+      defenseCultivate: 3,
+      spellCultivate: 2,
+      resistSpellCultivate: 3,
+    });
+    expect(bounds.max).toMatchObject({
+      attackCultivate: 40,
+      defenseCultivate: 40,
+      spellCultivate: 37,
+      resistSpellCultivate: 40,
+    });
+    const offsets = new Set<number>();
+    for (let index = 0; index < 32; index++) {
+      const sample = { ...input, spawnKey: String(index) };
+      const result = generateEnemy(trainingCatalog, sample);
+      expect(generateEnemy(trainingCatalog, sample)).toEqual(result);
+      const { sampled, scaled, training } = result.statsTrace!;
+      const offset = training!.offset;
+      offsets.add(offset);
+      for (const stat of [
+        'attackCultivate',
+        'defenseCultivate',
+        'spellCultivate',
+        'resistSpellCultivate',
+      ] as const) {
+        expect(sampled[stat]).toBeCloseTo(scaled[stat]! + offset);
+        expect(result.unit.attrs[stat]).toBeGreaterThanOrEqual(
+          bounds.min[stat],
+        );
+        expect(result.unit.attrs[stat]).toBeLessThanOrEqual(bounds.max[stat]);
+      }
+    }
+    expect(offsets.size).toBeGreaterThan(1);
+  });
+
+  it('校验修炼曲线的顺序和档位引用', () => {
+    expect(() =>
+      loadEnemyCatalog(
+        {
+          ...trainingPack,
+          trainingCurves: {
+            standard: {
+              cap: 40,
+              points: [
+                [10, 8],
+                [10, 2],
+              ],
+            },
+          },
+        },
+        STANDARD_ENEMY_DEFINITIONS,
+      ),
+    ).toThrow('修炼曲线的等级须递增');
+    expect(() =>
+      loadEnemyCatalog(
+        {
+          ...trainingPack,
+          trainingProfiles: { elite: { name: '精英', curve: 'missing' } },
+        },
+        STANDARD_ENEMY_DEFINITIONS,
+      ),
+    ).toThrow('未知修炼曲线 missing');
+    expect(() =>
+      loadEnemyCatalog(
+        {
+          ...trainingPack,
+          templates: [{ ...template, trainingProfile: 'missing' }],
+        },
+        STANDARD_ENEMY_DEFINITIONS,
+      ),
+    ).toThrow('未知修炼档位 missing');
+    expect(() =>
+      enemyStatBounds(trainingCatalog, {
+        ...spawn,
+        trainingProfile: 'missing',
+      }),
+    ).toThrow('未知修炼档位：missing');
+  });
+
   it('确定性抽样，候选顺序和新增属性浮动不影响既有抽样', () => {
     const make = (input: EnemySpawn) => generateEnemy(catalog, input);
     const first = make(spawn);

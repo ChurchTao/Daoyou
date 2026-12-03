@@ -1,0 +1,31 @@
+{
+  "trainingCurves": {
+    "standard": {
+      "cap": 60,
+      "points": [
+        [10, 0],
+        [30, 4],
+        [50, 15],
+        [90, 30],
+        [130, 45],
+        [170, 54]
+      ]
+    }
+  },
+  "trainingProfiles": {
+    "leader": { "name": "主怪", "curve": "standard", "scale": 1.12 },
+    "guard": { "name": "护法", "curve": "standard", "scale": 1.06 },
+    "elite": { "name": "精英", "curve": "standard", "scale": 1 },
+    "minion": { "name": "喽啰", "curve": "standard", "scale": 0.88 }
+  },
+  "statTraits": {
+    "physical-training": {
+      "name": "偏修攻法",
+      "scale": { "attackCultivate": 1.1, "spellCultivate": 0.9 }
+    },
+    "spell-training": {
+      "name": "偏修法术",
+      "scale": { "attackCultivate": 0.9, "spellCultivate": 1.1 }
+    }
+  }
+}

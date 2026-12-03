@@ -41,6 +41,7 @@ export function readEnemySimulatorCatalog(): AdminEnemySimulatorCatalog {
     ),
     kits: registered.kits,
     statTraits: registered.statTraits ?? {},
+    trainingProfiles: registered.trainingProfiles ?? {},
     formations: [
       { id: 0, label: '裂阵' },
       { id: 1, label: '蚀灵' },
@@ -79,6 +80,8 @@ function sampleEnemies(
             revision: 'admin-draft',
             statProfiles: registered.statProfiles,
             statTraits: registered.statTraits,
+            trainingCurves: registered.trainingCurves,
+            trainingProfiles: registered.trainingProfiles,
             kits: registered.kits,
             templates: [JSON.parse(input.templateJson)],
           },
@@ -104,6 +107,7 @@ function sampleEnemies(
     seed: input.seed,
     explain: true,
     variantId: input.variantId,
+    trainingProfile: input.trainingProfile,
     scale: input.scale,
     set: input.set,
     bindings: { protected: 'simulation.ally' },
@@ -182,6 +186,8 @@ export function simulateEnemies(
     input.wave,
     input.formation,
     input.seed,
+    INVASION_ENEMY_REVISION,
+    { explain: true },
   );
   const units = encounter.units;
   const skillIds = new Set(
@@ -201,6 +207,7 @@ export function simulateEnemies(
       appearance: encounter.appearances[unit.id],
       plan: encounter.plans[unit.id],
       source: encounter.sources[unit.id],
+      statsTrace: encounter.statsTraces?.[unit.id],
     })),
     skills: encounter.skills.filter(({ id }) => skillIds.has(id)),
     statuses: encounter.statusDefs.filter(

@@ -5,6 +5,7 @@ import type {
   AdminEnemyFrequency,
   AdminEnemySimulationResult,
 } from '@daoyou/contracts/admin/enemy-simulator';
+import { ENEMY_TRAINING_STATS } from '@daoyou/game-domain/combat/enemies';
 import { useState } from 'react';
 
 type Attrs = AdminEnemyExample['unit']['attrs'];
@@ -68,12 +69,12 @@ function range(stat: Stat, min: Attrs, max: Attrs) {
     : `${formatStat(stat, min[stat])}–${formatStat(stat, max[stat])}`;
 }
 
-function StatTable({
+function StatTable<T extends Stat>({
   ids,
   columns,
 }: {
-  ids: readonly Stat[];
-  columns: Array<{ label: string; cell: (id: Stat) => string }>;
+  ids: readonly T[];
+  columns: Array<{ label: string; cell: (id: T) => string }>;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -261,52 +262,77 @@ function InvasionOverview({
   result: Extract<AdminEnemySimulationResult, { kind: 'invasion' }>;
   onSelect: (index: number) => void;
 }) {
+  const [view, setView] = useState('panel');
+  const ids = view === 'training' ? ENEMY_TRAINING_STATS : mainStats;
   return (
-    <div className="border-ink/15 overflow-x-auto border">
-      <table className="w-full text-sm">
-        <caption className="border-ink/15 border-b px-4 py-3 text-left">
-          {result.realm} · {phaseNames[result.formation]} · 第 {result.wave} 波
-          · 整阵气血{' '}
-          <span className="font-mono">
-            {formatNumber.format(result.totalHp)}
-          </span>
-        </caption>
-        <thead className="text-ink-secondary border-ink/15 border-b text-right">
-          <tr>
-            <th scope="col" className="px-3 py-2 text-left">
-              站位与敌人
-            </th>
-            {mainStats.map((id) => (
-              <th key={id} scope="col" className="px-3 py-2 whitespace-nowrap">
-                {names[id]}
+    <div className="space-y-2">
+      <InkSelect
+        label="对照属性"
+        value={view}
+        onChange={setView}
+        className="max-w-48"
+      >
+        <option value="panel">主要面板</option>
+        <option value="training">四项修炼</option>
+      </InkSelect>
+      <div className="border-ink/15 overflow-x-auto border">
+        <table className="w-full text-sm">
+          <caption className="border-ink/15 border-b px-4 py-3 text-left">
+            {result.realm} · {phaseNames[result.formation]} · 第 {result.wave}{' '}
+            波 · 整阵气血{' '}
+            <span className="font-mono">
+              {formatNumber.format(result.totalHp)}
+            </span>
+          </caption>
+          <thead className="text-ink-secondary border-ink/15 border-b text-right">
+            <tr>
+              <th scope="col" className="px-3 py-2 text-left">
+                站位与敌人
               </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-ink/10 divide-y text-right">
-          {result.entries.map((entry, index) => (
-            <tr key={entry.unit.id}>
-              <th scope="row" className="px-3 py-2 text-left whitespace-nowrap">
-                <button
-                  type="button"
-                  className="hover:text-crimson cursor-pointer text-left underline underline-offset-4"
-                  onClick={() => onSelect(index)}
+              {ids.map((id) => (
+                <th
+                  key={id}
+                  scope="col"
+                  className="px-3 py-2 whitespace-nowrap"
                 >
-                  <span className="text-ink-secondary font-mono">
-                    {index + 1}
-                  </span>{' '}
-                  {entry.unit.name}
-                </button>
-              </th>
-              {mainStats.map((id) => (
-                <td key={id} className="px-3 py-2 font-mono tabular-nums">
-                  {formatStat(id, entry.unit.attrs[id])}
-                </td>
+                  {names[id]}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-ink/10 divide-y text-right">
+            {result.entries.map((entry, index) => (
+              <tr key={entry.unit.id}>
+                <th
+                  scope="row"
+                  className="px-3 py-2 text-left whitespace-nowrap"
+                >
+                  <button
+                    type="button"
+                    className="hover:text-crimson cursor-pointer text-left underline underline-offset-4"
+                    onClick={() => onSelect(index)}
+                  >
+                    <span className="text-ink-secondary font-mono">
+                      {index + 1}
+                    </span>{' '}
+                    {entry.unit.name}
+                  </button>
+                  {view === 'training' && entry.statsTrace?.training ? (
+                    <span className="text-ink-secondary ml-2 text-xs">
+                      {entry.statsTrace.training.name}
+                    </span>
+                  ) : null}
+                </th>
+                {ids.map((id) => (
+                  <td key={id} className="px-3 py-2 font-mono tabular-nums">
+                    {formatStat(id, entry.unit.attrs[id])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -404,6 +430,7 @@ function ExampleDetails({
   statTraits: AdminEnemySimulationResult['statTraits'];
 }) {
   const detail = entry.statsTrace;
+  const training = detail?.training;
   const skillById = new Map(skills.map((skill) => [skill.id, skill]));
   const statusById = new Map(statuses.map((status) => [status.id, status]));
   const skillName = (id: string) => skillById.get(id)?.name ?? id;
@@ -462,6 +489,55 @@ function ExampleDetails({
           { label: '最终面板', cell: (id) => formatStat(id, attrs[id]) },
         ]}
       />
+      {training ? (
+        <section
+          className="border-ink/15 space-y-2 border-t pt-3"
+          aria-label="修炼等级"
+        >
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h5 className="text-sm font-semibold">
+              修炼等级 · {training.name}
+            </h5>
+            <p className="text-ink-secondary text-sm">
+              曲线 <span className="font-mono">{training.curve}</span>
+              {' · 档位 × '}
+              <span className="font-mono">
+                {formatNumber.format(training.rankScale)}
+              </span>
+              {' · 生成上限 '}
+              <span className="font-mono">{training.cap}</span>
+              {training.offset ? (
+                <>
+                  {' · 共同浮动 '}
+                  <span className="font-mono">
+                    {training.offset > 0 ? '+' : ''}
+                    {training.offset}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </div>
+          <StatTable
+            ids={ENEMY_TRAINING_STATS}
+            columns={[
+              {
+                label: '曲线基准',
+                cell: () => formatNumber.format(training.baseline),
+              },
+              {
+                label: '档位后',
+                cell: (id) => formatStat(id, detail?.grown[id]),
+              },
+              {
+                label: '单项倍率',
+                cell: (id) =>
+                  `× ${formatNumber.format(training.multipliers[id] ?? 1)}`,
+              },
+              { label: '最终等级', cell: (id) => formatStat(id, attrs[id]) },
+            ]}
+          />
+        </section>
+      ) : null}
       <details className="border-ink/15 border-t py-2">
         <summary className="cursor-pointer text-sm">完整面板与计算明细</summary>
         <StatTable

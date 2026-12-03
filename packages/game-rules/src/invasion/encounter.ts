@@ -7,7 +7,10 @@ import {
   invasionEnemyCatalog,
 } from '@daoyou/game-content/invasion';
 import { TOWER_ENCOUNTER_PACK } from '@daoyou/game-content/tower';
-import type { EnemyTactics } from '@daoyou/game-domain/combat/enemies';
+import {
+  ENEMY_TRAINING_STATS,
+  type EnemyTactics,
+} from '@daoyou/game-domain/combat/enemies';
 import { INVASION_WAVE_NAMES } from '@daoyou/game-domain/invasion';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { assembleEnemies, generateEnemy } from '../combat/enemies/generator.js';
@@ -41,6 +44,7 @@ export function compileInvasionEncounter(
   formation: number,
   seed: number,
   revision = INVASION_ENEMY_REVISION,
+  options?: { explain: boolean },
 ) {
   const { catalog, formations } = invasionEnemyCatalog(revision);
   if (
@@ -68,6 +72,9 @@ export function compileInvasionEncounter(
     : huntEnemyAttrs(level, 'elite', HUNT_REFERENCE_PARTY_SIZE);
   const { hp, ...base } = reference;
   delete base.mp;
+  if (catalog.trainingProfiles) {
+    for (const stat of ENEMY_TRAINING_STATS) delete base[stat];
+  }
   const baseHp = earlyRealm
     ? hp
     : (hp * HUNT_ELITE_HP_FACTOR) / invasionHpMultiplier(HUNT_REFERENCE_WAVE);
@@ -99,45 +106,60 @@ export function compileInvasionEncounter(
       ? 1
       : feature.hp / (mainTemplate.scale?.maxHp ?? 1);
 
-  const encounter = assembleEnemies(
-    templates.map((templateId, slot) => {
-      const leader = slot === 0;
-      const scale = attackGrowth * (leader ? 1.25 : 1);
-      return generateEnemy(catalog, {
-        templateId,
-        unitId: `invasion.enemy.${slot}`,
-        spawnKey: String(slot),
-        side: 1,
-        slot,
-        level,
-        seed,
-        name: leader ? INVASION_WAVE_NAMES[phase] : undefined,
-        portrait: leader ? 'icon:portrait-manifest-demonic' : undefined,
-        basis: { ...base, maxHp: baseHp, maxMp: 100 + level * 10 },
-        attackReference: {
-          physical: baseline.referencePhysicalDef,
-          magic: baseline.referenceMagicDef,
-        },
-        scale: {
-          maxHp:
-            invasionHpMultiplier(wave) * (leader ? (4 / 3) * overrideHp : 1),
-          physicalAttackMargin: scale,
-          magicAttackMargin: scale,
-        },
-        bindings: { protected: 'invasion.enemy.0' },
-        addTraits: leader ? feature.traits : undefined,
-        addKits: [
-          'invasion-pressure',
-          ...(leader && feature.kit ? [feature.kit] : []),
-          ...(slot < 5 ? ['focus-players'] : []),
-        ],
-        tactics: leader ? leaderTactics : formationTactics,
-      });
-    }),
-    { size: 8, maxWithSkillTag: { seal: 1 }, maxWithEffect: { heal: 1 } },
-  );
+  const entries = templates.map((templateId, slot) => {
+    const leader = slot === 0;
+    const scale = attackGrowth * (leader ? 1.25 : 1);
+    const trainingProfile = catalog.trainingProfiles
+      ? leader
+        ? 'leader'
+        : slot <= guards.length
+          ? 'guard'
+          : undefined
+      : undefined;
+    return generateEnemy(catalog, {
+      templateId,
+      unitId: `invasion.enemy.${slot}`,
+      spawnKey: String(slot),
+      side: 1,
+      slot,
+      level,
+      seed,
+      explain: options?.explain,
+      trainingProfile,
+      name: leader ? INVASION_WAVE_NAMES[phase] : undefined,
+      portrait: leader ? 'icon:portrait-manifest-demonic' : undefined,
+      basis: { ...base, maxHp: baseHp, maxMp: 100 + level * 10 },
+      attackReference: {
+        physical: baseline.referencePhysicalDef,
+        magic: baseline.referenceMagicDef,
+      },
+      scale: {
+        maxHp: invasionHpMultiplier(wave) * (leader ? (4 / 3) * overrideHp : 1),
+        physicalAttackMargin: scale,
+        magicAttackMargin: scale,
+      },
+      bindings: { protected: 'invasion.enemy.0' },
+      addTraits: leader ? feature.traits : undefined,
+      addKits: [
+        'invasion-pressure',
+        ...(leader && feature.kit ? [feature.kit] : []),
+        ...(slot < 5 ? ['focus-players'] : []),
+      ],
+      tactics: leader ? leaderTactics : formationTactics,
+    });
+  });
+  const encounter = assembleEnemies(entries, {
+    size: 8,
+    maxWithSkillTag: { seal: 1 },
+    maxWithEffect: { heal: 1 },
+  });
   return {
     ...encounter,
+    ...(options?.explain && {
+      statsTraces: Object.fromEntries(
+        entries.map(({ unit, statsTrace }) => [unit.id, statsTrace]),
+      ),
+    }),
     skills: [...encounter.skills, ...INVASION_CARD_SKILLS],
     statusDefs: [...encounter.statusDefs, ...INVASION_CARD_STATUSES],
   };
