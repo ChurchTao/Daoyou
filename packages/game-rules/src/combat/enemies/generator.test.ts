@@ -13,6 +13,7 @@ import {
   generateEnemy,
   resolveCharacter,
 } from './generator.js';
+import { generateEnemyRoster } from './roster.js';
 
 const appearance = { portrait: 'icon:portrait-yaoguai' };
 const base = {
@@ -126,6 +127,108 @@ const spawn: EnemySpawn = {
 };
 
 describe('通用战斗单位生成', () => {
+  it('编队只统计启用行动，并在约束冲突时尝试候选变体', () => {
+    const withControl = {
+      id: 'tagged-seal',
+      actions: [
+        {
+          skill: 'enemy.seal',
+          priority: 60,
+          tags: ['control'],
+          target: { side: 'enemy' },
+        },
+      ],
+    };
+    const restricted = loadEnemyCatalog(
+      {
+        ...pack,
+        ranks: { ordinary: { name: '普通' } },
+        kits: [...pack.kits, withControl],
+        templates: [
+          {
+            ...template,
+            loadout: { fixed: ['claw'] },
+            variants: [
+              { id: 'caster', weight: 100, addKits: ['tagged-seal'] },
+              { id: 'ordinary', weight: 1 },
+            ],
+          },
+        ],
+      },
+      STANDARD_ENEMY_DEFINITIONS,
+    );
+    const config = {
+      groups: [
+        { rank: 'ordinary', count: 2, pool: [{ id: 'lizard', weight: 1 }] },
+      ],
+      maxWithActionTag: { control: 1 },
+    };
+    const input = {
+      side: 1 as const,
+      level: 10,
+      seed: 2,
+      unitIdPrefix: 'test',
+    };
+    const roster = generateEnemyRoster(restricted, config, input);
+    expect(generateEnemyRoster(restricted, config, input)).toEqual(roster);
+    expect(roster.units).toHaveLength(2);
+    expect(
+      Object.values(roster.plans).filter(({ actions }) =>
+        actions.some((action) => action.tags?.includes('control')),
+      ),
+    ).toHaveLength(1);
+    expect(() =>
+      generateEnemyRoster(restricted, { ...config, maxCopies: 1 }, input),
+    ).toThrow('候选池无法组成满足约束的敌阵');
+    const inactive = generateEnemy(restricted, {
+      ...spawn,
+      variantId: 'caster',
+      tactics: { 'tagged-seal': { 'enemy.seal': { enabled: false } } },
+    });
+    expect(
+      assembleEnemies([inactive], { maxWithSkillTag: { seal: 0 } }).units,
+    ).toHaveLength(1);
+  });
+
+  it('理论面板范围包含成长曲线中攻差回落的中间等级', () => {
+    const curved = loadEnemyCatalog(
+      {
+        ...pack,
+        templates: [
+          {
+            ...template,
+            stats: {
+              referenceLevel: 10,
+              base,
+              curves: {
+                physicalAtk: [
+                  [10, 75],
+                  [20, 125],
+                  [30, 125],
+                ],
+              },
+              attackReferenceCurves: {
+                physical: [
+                  [10, 50],
+                  [20, 50],
+                  [30, 120],
+                ],
+                magic: [[10, 50]],
+              },
+            },
+          },
+        ],
+      },
+      STANDARD_ENEMY_DEFINITIONS,
+    );
+    const bounds = enemyStatBounds(curved, {
+      templateId: 'lizard',
+      level: { min: 10, max: 30 },
+      scale: { physicalAttackMargin: 4 },
+    });
+    expect(bounds.max.physicalAtk).toBe(350);
+  });
+
   it('插值后应用修炼档位和单项倍率，场景可换档或锁定单项', () => {
     const input = {
       ...spawn,

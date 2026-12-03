@@ -102,7 +102,6 @@ function mergeDefinitions<T extends SkillDef | StatusDef>(
 
 type InvasionLaunch = InvasionBattle & {
   realm: RealmType;
-  formation: number;
   enemyContentRevision: string;
   week: string;
   cards: Record<string, InvasionCard | undefined>;
@@ -261,7 +260,8 @@ export async function createArenaV6(
             .update(`invasion:enemies:${invasion.week}:${invasion.realm}:${invasion.wave}`)
             .digest().readUInt32LE();
           invasionEncounter = compileInvasionEncounter(
-            invasion.realm, invasion.wave, invasion.formation, enemySeed, invasion.enemyContentRevision,
+            invasion.realm, invasion.wave, enemySeed,
+            { week: invasion.week, revision: invasion.enemyContentRevision },
           );
           units.push(...invasionEncounter.units);
           mergeDefinitions(skills, invasionEncounter.skills);

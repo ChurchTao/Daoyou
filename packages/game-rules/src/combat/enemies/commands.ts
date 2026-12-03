@@ -26,6 +26,7 @@ function targetsFor(
     (target) =>
       legal.has(target.id) &&
       isStanding(target) &&
+      (!selector.excludeSelf || target.id !== unit.id) &&
       (selector.side === 'self'
         ? target.id === unit.id
         : (selector.side === 'ally') === (target.side === unit.side)) &&
@@ -46,6 +47,10 @@ function targetsFor(
     eligible.push(...eligible.splice(0, offset));
   } else if (selector.order === 'lowest-hp') {
     eligible.sort((a, b) => hpRatio(a) - hpRatio(b));
+  } else if (selector.order === 'highest-attack') {
+    const attack = (target: Unit) =>
+      Math.max(target.attrs.physicalAtk, target.attrs.magicAtk);
+    eligible.sort((a, b) => attack(b) - attack(a));
   }
   if (selector.preferKind) {
     eligible.sort(
@@ -73,6 +78,7 @@ export function chooseEnemyCommand(
   if (!options.canSubmit) return undefined;
   for (const action of plan.actions) {
     if (
+      (action.fromRound !== undefined && state.round < action.fromRound) ||
       (action.selfHpAtMost !== undefined &&
         hpRatio(unit) > action.selfHpAtMost) ||
       (action.selfHas && !hasStatus(unit, action.selfHas)) ||

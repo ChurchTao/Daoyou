@@ -17,7 +17,11 @@ import {
 
 type Weighted = { id: string; weight: number };
 
-function randomFor(seed: number, spawnKey: string, purpose: string): SeededRng {
+export function randomFor(
+  seed: number,
+  spawnKey: string,
+  purpose: string,
+): SeededRng {
   let hash = seed ^ 0x811c9dc5;
   for (const char of JSON.stringify([spawnKey, purpose])) {
     hash = Math.imul(hash ^ char.charCodeAt(0), 0x01000193);
@@ -25,7 +29,7 @@ function randomFor(seed: number, spawnKey: string, purpose: string): SeededRng {
   return new SeededRng(hash);
 }
 
-function draw<T extends Weighted>(
+export function draw<T extends Weighted>(
   entries: readonly T[],
   count: number,
   rng: SeededRng,
@@ -199,7 +203,7 @@ export function resolveCharacter(
 type EnemyTemplate = EnemyCatalog['templates'][number];
 type EnemyVariant = NonNullable<EnemyTemplate['variants']>[number];
 
-function findTemplate(catalog: EnemyCatalog, id: string): EnemyTemplate {
+export function findTemplate(catalog: EnemyCatalog, id: string): EnemyTemplate {
   const template = catalog.templates.find((entry) => entry.id === id);
   if (!template) throw new Error(`未知怪物模板：${id}`);
   return template;
@@ -219,12 +223,30 @@ function levelRange(input: EnemySpawn['level']) {
   return range;
 }
 
-function eligibleVariants(template: EnemyTemplate, variantId?: string) {
+export function eligibleVariants(
+  template: EnemyTemplate,
+  input: Pick<EnemySpawn, 'variantId' | 'rank' | 'variantWeights'>,
+) {
   const variants = template.variants ?? [];
-  if (variantId === undefined) return variants.length ? variants : [undefined];
-  const variant = variants.find(({ id }) => id === variantId);
-  if (!variant) throw new Error(`未知怪物变体：${variantId}`);
+  if (!variants.length && input.variantId === undefined) return [undefined];
+  const eligible = variants.flatMap((variant) => {
+    const factor = input.variantWeights?.[variant.grade ?? 0] ?? 1;
+    return factor > 0 &&
+      (!variant.ranks || (input.rank && variant.ranks.includes(input.rank)))
+      ? [{ ...variant, weight: variant.weight * factor }]
+      : [];
+  });
+  if (input.variantId === undefined) return eligible;
+  const variant = eligible.find(({ id }) => id === input.variantId);
+  if (!variant) throw new Error(`未知怪物变体或当前不可用：${input.variantId}`);
   return [variant];
+}
+
+function rankOf(catalog: EnemyCatalog, id: string | undefined) {
+  if (id === undefined) return;
+  const ranks = catalog.ranks ?? {};
+  if (!Object.hasOwn(ranks, id)) throw new Error(`未知敌人身份：${id}`);
+  return ranks[id];
 }
 
 export function generateEnemy(
@@ -245,17 +267,28 @@ export function generateEnemy(
     randomFor(input.seed, input.spawnKey, purpose);
   const level =
     min === max ? min : Math.floor(rng('level').range(min, max + 1));
-  const variants = eligibleVariants(template, input.variantId);
+  const variants = eligibleVariants(template, input);
+  if (!variants.length)
+    throw new Error(`怪物模板没有可抽取的变体：${template.id}`);
   const variant =
     variants.length === 1
       ? variants[0]
-      : draw(template.variants!, 1, rng('variant'))[0];
+      : draw(
+          variants.filter((entry) => entry !== undefined),
+          1,
+          rng('variant'),
+        )[0];
+  const rankLoadouts = template.rankLoadouts ?? {};
+  const loadout =
+    input.rank && Object.hasOwn(rankLoadouts, input.rank)
+      ? rankLoadouts[input.rank]
+      : template.loadout;
   const kitIds = [
-    ...(template.loadout?.fixed ?? []),
+    ...(loadout?.fixed ?? []),
     ...(variant?.addKits ?? []),
     ...(input.addKits ?? []),
   ];
-  const pool = template.loadout?.pool;
+  const pool = loadout?.pool;
   if (pool)
     kitIds.push(
       ...draw(pool.entries, pool.pick, rng('loadout')).map(({ id }) => id),
@@ -275,7 +308,9 @@ export function generateEnemy(
     {
       ...input,
       level,
-      name: input.name ?? template.name,
+      name:
+        input.name ??
+        (variant?.name ? `${variant.name}·${template.name}` : template.name),
       portrait: input.portrait ?? template.portrait,
     },
     values,
@@ -287,6 +322,7 @@ export function generateEnemy(
       seed: input.seed,
       spawnKey: input.spawnKey,
       ...(variant && { variantId: variant.id }),
+      ...(input.rank && { rank: input.rank }),
       ...(traits.length && { traits }),
       ...(trainingProfile && { trainingProfile }),
     },
@@ -294,6 +330,17 @@ export function generateEnemy(
   );
   if (statsTrace) result.statsTrace = statsTrace;
   return result;
+}
+
+function interpolate(
+  points: readonly (readonly [number, number])[],
+  level: number,
+) {
+  const index = points.findIndex(([anchor]) => anchor >= level);
+  const [highLevel, high] = points[index] ?? points.at(-1)!;
+  if (index <= 0) return high;
+  const [lowLevel, low] = points[index - 1];
+  return low + ((high - low) * (level - lowLevel)) / (highLevel - lowLevel);
 }
 
 function trainingAtLevel(
@@ -309,13 +356,7 @@ function trainingAtLevel(
   if (!Object.hasOwn(curves, profile.curve))
     throw new Error(`未知修炼曲线：${profile.curve}`);
   const { points, cap } = curves[profile.curve];
-  const index = points.findIndex(([anchor]) => anchor >= level);
-  const [highLevel, high] = points[index] ?? points.at(-1)!;
-  const [lowLevel, low] = index > 0 ? points[index - 1] : [highLevel, high];
-  const baseline =
-    index > 0
-      ? low + ((high - low) * (level - lowLevel)) / (highLevel - lowLevel)
-      : high;
+  const baseline = interpolate(points, level);
   return { profile, baseline, cap };
 }
 
@@ -331,6 +372,8 @@ function calculateStats(
     | 'explain'
     | 'addTraits'
     | 'trainingProfile'
+    | 'rank'
+    | 'positiveAttackMargins'
   >,
   level: number,
   variant: EnemyVariant | undefined,
@@ -350,8 +393,12 @@ function calculateStats(
         amount * (level - profile.referenceLevel),
     );
   }
+  for (const [key, curve] of Object.entries(profile.curves ?? {}))
+    values[key as keyof EnemyStatValues] = interpolate(curve, level);
   Object.assign(values, enemyStatValues.parse(input.basis ?? {}));
-  const trainingProfile = input.trainingProfile ?? template.trainingProfile;
+  const rank = rankOf(catalog, input.rank);
+  const trainingProfile =
+    input.trainingProfile ?? rank?.trainingProfile ?? template.trainingProfile;
   const training = trainingAtLevel(catalog, trainingProfile, level);
   if (training) {
     for (const stat of ENEMY_TRAINING_STATS)
@@ -372,6 +419,7 @@ function calculateStats(
   });
   const scales: Array<EnemyStatScale | undefined> = [
     ...traitScales,
+    rank?.scale,
     template.scale,
     variant?.scale,
     enemySpawnScale.parse(input.scale ?? {}),
@@ -392,9 +440,11 @@ function calculateStats(
     if (stat === 'physicalAttackMargin' || stat === 'magicAttackMargin') {
       const physical = stat === 'physicalAttackMargin';
       const attack = physical ? 'physicalAtk' : 'magicAtk';
-      const reference = (input.attackReference ?? profile.attackReference)?.[
-        physical ? 'physical' : 'magic'
-      ];
+      const axis = physical ? 'physical' : 'magic';
+      const curve = profile.attackReferenceCurves?.[axis];
+      const reference =
+        input.attackReference?.[axis] ??
+        (curve ? interpolate(curve, level) : profile.attackReference?.[axis]);
       if (
         reference === undefined ||
         !Number.isFinite(reference) ||
@@ -402,9 +452,9 @@ function calculateStats(
       ) {
         throw new Error(`缺少有效的参考防御：${stat}`);
       }
-      values[attack] =
-        reference +
-        ((values[attack] ?? DEFAULT_ATTRS[attack]) - reference) * multiplier;
+      const base = values[attack] ?? DEFAULT_ATTRS[attack];
+      if (!input.positiveAttackMargins || base > reference)
+        values[attack] = reference + (base - reference) * multiplier;
     }
   }
   for (const [key, multiplier] of Object.entries(multipliers)) {
@@ -480,7 +530,6 @@ function calculateStats(
   };
 }
 
-/** Growth and positive scaling are monotone per attribute once a variant is fixed. */
 export function enemyStatBounds(
   catalog: EnemyCatalog,
   input: Pick<
@@ -492,29 +541,44 @@ export function enemyStatBounds(
     | 'attackReference'
     | 'addTraits'
     | 'trainingProfile'
+    | 'rank'
+    | 'variantWeights'
+    | 'positiveAttackMargins'
     | 'scale'
     | 'set'
   >,
 ) {
   const template = findTemplate(catalog, input.templateId);
   const { min, max } = levelRange(input.level);
-  const panels = eligibleVariants(template, input.variantId).flatMap(
-    (variant) =>
-      [...new Set([min, max])].flatMap((level) =>
-        [-1, 1].map((side) =>
-          panel(
-            calculateStats(
-              catalog,
-              template,
-              input,
-              level,
-              variant,
-              (_stat, spread) => 1 + side * spread,
-              (spread) => side * spread,
-            ).values,
-          ),
+  const profile =
+    typeof template.stats === 'string'
+      ? catalog.statProfiles![template.stats]
+      : template.stats;
+  // Both terms in an attack margin can grow at different rates. Check every
+  // integer level when the reference itself has a curve.
+  const levels =
+    profile.attackReferenceCurves && !input.attackReference
+      ? Array.from({ length: max - min + 1 }, (_, index) => min + index)
+      : [...new Set([min, max])];
+  const variants = eligibleVariants(template, input);
+  if (!variants.length)
+    throw new Error(`怪物模板没有可抽取的变体：${template.id}`);
+  const panels = variants.flatMap((variant) =>
+    levels.flatMap((level) =>
+      [-1, 1].map((side) =>
+        panel(
+          calculateStats(
+            catalog,
+            template,
+            input,
+            level,
+            variant,
+            (_stat, spread) => 1 + side * spread,
+            (spread) => side * spread,
+          ).values,
         ),
       ),
+    ),
   );
   const minAttrs = { ...panels[0] };
   const maxAttrs = { ...panels[0] };
@@ -531,6 +595,7 @@ type EnemyRosterLimits = {
   size?: number;
   maxWithSkillTag?: Partial<Record<SkillDef['tags'][number], number>>;
   maxWithEffect?: Partial<Record<SkillDef['effects'][number]['type'], number>>;
+  maxWithActionTag?: Readonly<Record<string, number>>;
 };
 
 export function assembleEnemies(
@@ -539,19 +604,32 @@ export function assembleEnemies(
 ) {
   if (limits.size !== undefined && entries.length !== limits.size)
     throw new Error('遭遇编组数量无效');
+  const activeSkills = entries.map(({ unit, plan, skills }) => {
+    const active = new Set([
+      ...plan.actions.map(({ skill }) => skill),
+      ...(unit.passives ?? []),
+    ]);
+    return skills.filter(({ id }) => active.has(id));
+  });
   for (const [tag, limit] of Object.entries(limits.maxWithSkillTag ?? {})) {
-    const count = entries.filter(({ skills }) =>
+    const count = activeSkills.filter((skills) =>
       skills.some((skill) => skill.tags.some((value) => value === tag)),
     ).length;
     if (count > limit) throw new Error(`遭遇超过技能标签人数上限：${tag}`);
   }
   for (const [type, limit] of Object.entries(limits.maxWithEffect ?? {})) {
-    const count = entries.filter(({ skills }) =>
+    const count = activeSkills.filter((skills) =>
       skills.some((skill) =>
         skill.effects.some((effect) => effect.type === type),
       ),
     ).length;
     if (count > limit) throw new Error(`遭遇超过技能效果人数上限：${type}`);
+  }
+  for (const [tag, limit] of Object.entries(limits.maxWithActionTag ?? {})) {
+    const count = entries.filter(({ plan }) =>
+      plan.actions.some((action) => action.tags?.includes(tag)),
+    ).length;
+    if (count > limit) throw new Error(`遭遇超过行动标签人数上限：${tag}`);
   }
   const positions = new Set<string>();
   const units = new Map<string, CompiledEnemy['unit']>();

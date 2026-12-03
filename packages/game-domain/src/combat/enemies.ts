@@ -67,11 +67,28 @@ const attackReference = z.strictObject({
   physical: statValue,
   magic: statValue,
 });
+const statCurve = z
+  .array(z.tuple([level, statValue]))
+  .min(1)
+  .max(181)
+  .refine(
+    (points) =>
+      points.every(
+        ([level, value], index) =>
+          index === 0 ||
+          (level > points[index - 1][0] && value >= points[index - 1][1]),
+      ),
+    '属性曲线的等级须递增，属性值不得下降',
+  );
 const enemyStats = z.strictObject({
   referenceLevel: level,
   base: enemyStatValues,
   growth: z.partialRecord(statKey, z.number().min(0).max(100_000)).optional(),
+  curves: z.partialRecord(statKey, statCurve).optional(),
   attackReference: attackReference.optional(),
+  attackReferenceCurves: z
+    .strictObject({ physical: statCurve, magic: statCurve })
+    .optional(),
 });
 const trainingCurve = z.strictObject({
   cap: level,
@@ -100,7 +117,8 @@ const selector = z
   .strictObject({
     side: z.enum(['self', 'ally', 'enemy']),
     binding: id.optional(),
-    order: z.enum(['slot', 'rotate', 'lowest-hp']).optional(),
+    order: z.enum(['slot', 'rotate', 'lowest-hp', 'highest-attack']).optional(),
+    excludeSelf: z.literal(true).optional(),
     preferKind: z.enum(['player', 'pet', 'npc']).optional(),
     onlyPreferredWhenPresent: z.boolean().optional(),
     hpAtMost: ratio.optional(),
@@ -148,6 +166,8 @@ export const enemyActionSchema = z
     selfHas: id.optional(),
     selfLacks: id.optional(),
     maxUses: z.number().int().positive().max(30).optional(),
+    fromRound: z.number().int().min(1).max(30).optional(),
+    tags: ids.optional(),
     round: cadence.optional(),
   })
   .refine(
@@ -179,6 +199,9 @@ const loadout = z.strictObject({
     .optional(),
 });
 const variant = weightedId.extend({
+  name: name.optional(),
+  grade: z.union([z.literal(0), z.literal(1), z.literal(2)]).optional(),
+  ranks: ids.optional(),
   traits: ids.optional(),
   scale: enemyStatScale.optional(),
   addKits: ids.optional(),
@@ -191,6 +214,7 @@ const template = z.strictObject({
   traits: ids.optional(),
   scale: enemyStatScale.optional(),
   loadout: loadout.optional(),
+  rankLoadouts: z.record(id, loadout).optional(),
   variance: z.partialRecord(statKey, z.number().min(0).max(0.5)).optional(),
   variants: z.array(variant).max(24).optional(),
 });
@@ -217,6 +241,16 @@ export const enemyPackSchema = z.strictObject({
   statProfiles: z.record(id, enemyStats).optional(),
   trainingCurves: z.record(id, trainingCurve).optional(),
   trainingProfiles: z.record(id, trainingProfile).optional(),
+  ranks: z
+    .record(
+      id,
+      z.strictObject({
+        name,
+        trainingProfile: id.optional(),
+        scale: enemyStatScale.optional(),
+      }),
+    )
+    .optional(),
   statTraits: z
     .record(
       id,
@@ -246,6 +280,42 @@ export type EnemyCatalog = EnemyPack & {
   kitStatusIds: ReadonlyMap<string, readonly string[]>;
 };
 
+export const enemyVariantWeights = z.tuple([
+  z.number().min(0).max(100),
+  z.number().min(0).max(100),
+  z.number().min(0).max(100),
+]);
+export const enemyRosterSchema = z.strictObject({
+  groups: z
+    .array(
+      z.strictObject({
+        rank: id,
+        count,
+        pool: z
+          .array(weightedId)
+          .min(1)
+          .max(24)
+          .refine(
+            (entries) =>
+              new Set(entries.map(({ id }) => id)).size === entries.length,
+            '编队候选模板重复',
+          ),
+      }),
+    )
+    .min(1)
+    .max(8)
+    .refine(
+      (groups) =>
+        groups.reduce((size, group) => size + group.count, 0) <= 8 &&
+        new Set(groups.map(({ rank }) => rank)).size === groups.length,
+      '编队须使用不同身份组，且至多八个位置',
+    ),
+  variantWeights: enemyVariantWeights.optional(),
+  maxCopies: count.optional(),
+  maxWithActionTag: z.record(id, z.number().int().min(0).max(8)).optional(),
+});
+export type EnemyRoster = z.infer<typeof enemyRosterSchema>;
+
 export type EnemyPlacement = {
   unitId: string;
   slot: number;
@@ -264,12 +334,16 @@ export type EnemySpawn = EnemyPlacement & {
   addTraits?: readonly string[];
   tactics?: EnemyTactics;
   variantId?: string;
+  rank?: string;
+  variantWeights?: readonly [number, number, number];
   trainingProfile?: string;
   scale?: EnemyStatScale;
   set?: EnemyStatValues;
   /** Calibrated by the owning scene at the selected level and step. */
   basis?: EnemyStatValues;
   attackReference?: { physical: number; magic: number };
+  /** Wave scales raise positive attack margins without weakening low-output roles. */
+  positiveAttackMargins?: boolean;
 };
 
 export type EnemyPlan = {
@@ -292,6 +366,7 @@ export type CompiledEnemy = {
         seed: number;
         spawnKey: string;
         variantId?: string;
+        rank?: string;
         traits?: string[];
         trainingProfile?: string;
       };

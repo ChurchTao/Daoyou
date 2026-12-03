@@ -4,6 +4,7 @@ import type {
   AdminEnemyExample,
   AdminEnemyFrequency,
   AdminEnemySimulationResult,
+  AdminEnemySimulatorCatalog,
 } from '@daoyou/contracts/admin/enemy-simulator';
 import { ENEMY_TRAINING_STATS } from '@daoyou/game-domain/combat/enemies';
 import { useState } from 'react';
@@ -152,8 +153,6 @@ function Frequencies({
   );
 }
 
-const phaseNames = ['裂阵', '蚀灵', '混编'];
-
 function SamplingOverview({
   result,
   skillName,
@@ -176,6 +175,9 @@ function SamplingOverview({
     },
   ];
   const { template, entries } = result;
+  const source = entries[0]?.source;
+  const rank = source?.kind === 'template' ? source.rank : undefined;
+  const loadout = (rank && template.rankLoadouts?.[rank]) || template.loadout;
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <section
@@ -220,16 +222,16 @@ function SamplingOverview({
             <div>
               <dt className="font-semibold">固定技能包</dt>
               <dd className="text-ink-secondary break-all">
-                {template.loadout?.fixed?.join('、') || '无'}
+                {loadout?.fixed?.join('、') || '无'}
               </dd>
             </div>
-            {template.loadout?.pool ? (
+            {loadout?.pool ? (
               <div>
                 <dt className="font-semibold">
-                  候选技能包 · 无放回抽取 {template.loadout.pool.pick} 项
+                  候选技能包 · 无放回抽取 {loadout.pool.pick} 项
                 </dt>
                 <dd className="text-ink-secondary break-all">
-                  {template.loadout.pool.entries
+                  {loadout.pool.entries
                     .map(({ id, weight }) => `${id}（${weight}）`)
                     .join('、')}
                 </dd>
@@ -258,14 +260,38 @@ function SamplingOverview({
 function InvasionOverview({
   result,
   onSelect,
+  catalog,
 }: {
   result: Extract<AdminEnemySimulationResult, { kind: 'invasion' }>;
   onSelect: (index: number) => void;
+  catalog?: AdminEnemySimulatorCatalog;
 }) {
   const [view, setView] = useState('panel');
   const ids = view === 'training' ? ENEMY_TRAINING_STATS : mainStats;
+  const sample = result.rosterSamples;
+  const sk = result.waveScale;
+  const templateNames = new Map(
+    catalog?.templates.map(({ id, name }) => [id, name]),
+  );
+  const threatNames: Record<string, string> = {
+    burst: '高爆发',
+    control: '封印',
+    'wide-control': '群封',
+    healing: '治疗',
+    'repeated-heal': '额外回元',
+    amplify: '增伤辅助',
+  };
   return (
     <div className="space-y-2">
+      {sk && (
+        <p className="text-ink-secondary text-sm">
+          第 {result.stageFrom} 波起的编队池 ·{' '}
+          <span className="font-mono">
+            气血 ×{sk.hp.toFixed(2)} · 攻击差额 ×{sk.attack.toFixed(2)} · 速度 ×
+            {sk.speed.toFixed(2)} · 双防 ×{sk.defense.toFixed(2)}
+          </span>
+        </p>
+      )}
       <InkSelect
         label="对照属性"
         value={view}
@@ -278,8 +304,7 @@ function InvasionOverview({
       <div className="border-ink/15 overflow-x-auto border">
         <table className="w-full text-sm">
           <caption className="border-ink/15 border-b px-4 py-3 text-left">
-            {result.realm} · {phaseNames[result.formation]} · 第 {result.wave}{' '}
-            波 · 整阵气血{' '}
+            {result.realm} · 第 {result.wave} 波 · 整阵气血{' '}
             <span className="font-mono">
               {formatNumber.format(result.totalHp)}
             </span>
@@ -317,9 +342,10 @@ function InvasionOverview({
                     </span>{' '}
                     {entry.unit.name}
                   </button>
-                  {view === 'training' && entry.statsTrace?.training ? (
+                  {entry.source.kind === 'template' && entry.source.rank ? (
                     <span className="text-ink-secondary ml-2 text-xs">
-                      {entry.statsTrace.training.name}
+                      {catalog?.ranks[entry.source.rank]?.name ??
+                        entry.source.rank}
                     </span>
                   ) : null}
                 </th>
@@ -333,6 +359,43 @@ function InvasionOverview({
           </tbody>
         </table>
       </div>
+      <details className="border-ink/15 border-t pt-2">
+        <summary className="cursor-pointer text-sm font-semibold">
+          敌阵抽样分布
+        </summary>
+        <p className="text-ink-secondary mt-2 text-sm">
+          {sample.count} 个样本 · {sample.distinct} 种编队 · 整阵气血{' '}
+          <span className="font-mono">
+            {formatNumber.format(sample.hpMin)}–
+            {formatNumber.format(sample.hpMax)}
+          </span>
+          {' · '}编队约束跳过候选 {sample.rejected} 次
+        </p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div>
+            <h4 className="text-sm">模板占比</h4>
+            <Frequencies
+              values={sample.templates}
+              total={sample.count * result.entries.length}
+              skillName={(id) => templateNames.get(id) ?? id}
+            />
+          </div>
+          <div>
+            <h4 className="text-sm">含该威胁的阵容</h4>
+            {sample.threats.length ? (
+              <Frequencies
+                values={sample.threats}
+                total={sample.count}
+                skillName={(id) => threatNames[id] ?? id}
+              />
+            ) : (
+              <p className="text-ink-secondary mt-2 text-sm">
+                本批样本无已登记威胁。
+              </p>
+            )}
+          </div>
+        </div>
+      </details>
     </div>
   );
 }
@@ -344,11 +407,14 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
     slot: '按站位',
     rotate: '轮换选取',
     'lowest-hp': '气血比例最低优先',
+    'highest-attack': '攻击最高优先',
   } as const;
   const kinds = { player: '人物', pet: '灵兽', npc: 'NPC' } as const;
   return [
     `${targetSide[target.side]}${target.binding ? `绑定 ${target.binding}` : ''}`,
     target.order && targetOrder[target.order],
+    target.excludeSelf && '排除自身',
+    action.fromRound && `第 ${action.fromRound} 回合起`,
     target.preferKind &&
       (target.onlyPreferredWhenPresent
         ? `有${kinds[target.preferKind]}时仅选该类`
@@ -423,11 +489,13 @@ function ExampleDetails({
   skills,
   statuses,
   statTraits,
+  rankName,
 }: {
   entry: AdminEnemyExample;
   skills: Skill[];
   statuses: Status[];
   statTraits: AdminEnemySimulationResult['statTraits'];
+  rankName?: string;
 }) {
   const detail = entry.statsTrace;
   const training = detail?.training;
@@ -453,6 +521,7 @@ function ExampleDetails({
             </span>
           </div>
           <div className="text-ink-secondary font-mono text-xs break-all">
+            {rankName ? `${rankName} · ` : ''}
             {entry.source.id}
             {entry.source.kind === 'template' && entry.source.variantId
               ? ` · ${entry.source.variantId}`
@@ -637,8 +706,10 @@ function ExampleDetails({
 
 export function EnemySimulationResults({
   result,
+  catalog,
 }: {
   result: AdminEnemySimulationResult;
+  catalog?: AdminEnemySimulatorCatalog;
 }) {
   const [index, setIndex] = useState(0);
   const selected = result.entries[index] ?? result.entries[0];
@@ -662,7 +733,11 @@ export function EnemySimulationResults({
           skillName={(id) => skillLabels.get(id) ?? id}
         />
       ) : (
-        <InvasionOverview result={result} onSelect={setIndex} />
+        <InvasionOverview
+          result={result}
+          onSelect={setIndex}
+          catalog={catalog}
+        />
       )}
       <section
         className="border-ink/15 min-w-0 space-y-4 border p-4 sm:p-5"
@@ -690,6 +765,12 @@ export function EnemySimulationResults({
           skills={result.skills}
           statuses={result.statuses}
           statTraits={result.statTraits}
+          rankName={
+            selected.source.kind === 'template' && selected.source.rank
+              ? (catalog?.ranks[selected.source.rank]?.name ??
+                selected.source.rank)
+              : undefined
+          }
         />
       </section>
       {result.kind === 'sampling' && result.skills.length ? (

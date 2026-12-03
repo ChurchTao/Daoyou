@@ -9,8 +9,11 @@ import {
   STANDARD_ENEMY_DEFINITIONS,
   STANDARD_ENEMY_KITS,
 } from '../combat/enemies/kits.js';
+import { RANDOM_ENEMY_KITS } from '../combat/enemies/random-kits.js';
 import raw from './data/enemies.json' with { type: 'json' };
+import random from './data/enemies.v3.json' with { type: 'json' };
 import { loadInvasionFormations } from './formation.js';
+import { loadInvasionRoster } from './roster.js';
 
 const pressure = roundEscalation(
   'invasion.pressure',
@@ -74,8 +77,24 @@ const revisions = new Map(
   ]),
 );
 
-export const INVASION_ENEMY_REVISION = catalog.revision;
+const randomCatalog = loadEnemyCatalog(
+  {
+    ...training,
+    ...random,
+    kits: [...basePack.kits, ...RANDOM_ENEMY_KITS],
+    statTraits: { ...training.statTraits, ...random.statTraits },
+  },
+  definitions,
+  'invasion/data/enemies.v3.json',
+);
+const randomContent = {
+  catalog: randomCatalog,
+  roster: loadInvasionRoster(randomCatalog),
+};
+
+export const INVASION_ENEMY_REVISION = randomCatalog.revision;
 export function invasionEnemyCatalog(revision: string) {
+  if (revision === INVASION_ENEMY_REVISION) return randomContent;
   const content = revisions.get(revision);
   if (!content) throw new Error(`未知古魔敌人内容版本：${revision}`);
   return content;

@@ -106,12 +106,12 @@ export default function EnemySimulatorRoute() {
   const [samples, setSamples] = useState('24');
   const [seed, setSeed] = useState('2026');
   const [variantId, setVariantId] = useState('');
+  const [rank, setRank] = useState('');
   const [trainingProfile, setTrainingProfile] = useState('');
   const [attributeOverrides, setAttributeOverrides] = useState('');
   const [templateJson, setTemplateJson] = useState(draftExample);
   const [realm, setRealm] = useState<RealmType>('金丹');
   const [wave, setWave] = useState('6');
-  const [formation, setFormation] = useState<0 | 1 | 2>(0);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<AdminEnemySimulationResult>();
@@ -145,6 +145,7 @@ export default function EnemySimulatorRoute() {
     setMode(next);
     setError('');
     setVariantId('');
+    setRank('');
     setTrainingProfile('');
     setMinLevel('');
     setMaxLevel('');
@@ -162,9 +163,9 @@ export default function EnemySimulatorRoute() {
           ? {
               kind: mode,
               realm,
-              formation,
               wave: Number(wave),
               seed: Number(seed),
+              samples: Number(samples),
             }
           : {
               ...(mode === 'template'
@@ -175,6 +176,7 @@ export default function EnemySimulatorRoute() {
               maxLevel: Number(maxLevel || startLevel),
               samples: Number(samples),
               variantId: variantId.trim() || undefined,
+              rank: rank || undefined,
               trainingProfile: trainingProfile || undefined,
               ...overrides(attributeOverrides),
             };
@@ -277,19 +279,16 @@ export default function EnemySimulatorRoute() {
                     min={1}
                     step={1}
                   />
-                  <InkSelect
-                    label="阵容主题"
-                    value={String(formation)}
-                    onChange={(value) =>
-                      setFormation(Number(value) as typeof formation)
-                    }
-                  >
-                    {catalog.formations.map((entry) => (
-                      <option key={entry.id} value={entry.id}>
-                        {entry.label}
-                      </option>
-                    ))}
-                  </InkSelect>
+                  <InkInput
+                    label="敌阵样本数"
+                    value={samples}
+                    onChange={setSamples}
+                    type="number"
+                    required
+                    min={1}
+                    max={ADMIN_ENEMY_SAMPLE_LIMIT}
+                    step={1}
+                  />
                 </>
               ) : (
                 <>
@@ -324,11 +323,26 @@ export default function EnemySimulatorRoute() {
                     step={1}
                   />
                   <InkSelect
+                    label="敌人身份"
+                    value={rank}
+                    onChange={(value) => {
+                      setRank(value);
+                      setVariantId('');
+                    }}
+                  >
+                    <option value="">模板基础强度</option>
+                    {Object.entries(catalog.ranks).map(([id, profile]) => (
+                      <option key={id} value={id}>
+                        {profile.name}
+                      </option>
+                    ))}
+                  </InkSelect>
+                  <InkSelect
                     label="修炼档位"
                     value={trainingProfile}
                     onChange={setTrainingProfile}
                   >
-                    <option value="">按模板配置</option>
+                    <option value="">按身份或模板配置</option>
                     {Object.entries(catalog.trainingProfiles).map(
                       ([id, profile]) => (
                         <option key={id} value={id}>
@@ -367,11 +381,15 @@ export default function EnemySimulatorRoute() {
                       onChange={setVariantId}
                     >
                       <option value="">按模板权重抽取</option>
-                      {template?.variants?.map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                          {entry.id} · 权重 {entry.weight}
-                        </option>
-                      ))}
+                      {template?.variants
+                        ?.filter(
+                          (entry) => !entry.ranks || entry.ranks.includes(rank),
+                        )
+                        .map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.id} · 权重 {entry.weight}
+                          </option>
+                        ))}
                     </InkSelect>
                   ) : (
                     <InkInput
@@ -438,6 +456,7 @@ export default function EnemySimulatorRoute() {
             JSON.stringify(result.entries[0]?.source) + result.entries.length
           }
           result={result}
+          catalog={catalog}
         />
       ) : null}
       {catalog && Object.keys(catalog.statTraits).length ? (

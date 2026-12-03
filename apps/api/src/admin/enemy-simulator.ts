@@ -42,11 +42,7 @@ export function readEnemySimulatorCatalog(): AdminEnemySimulatorCatalog {
     kits: registered.kits,
     statTraits: registered.statTraits ?? {},
     trainingProfiles: registered.trainingProfiles ?? {},
-    formations: [
-      { id: 0, label: '裂阵' },
-      { id: 1, label: '蚀灵' },
-      { id: 2, label: '混编' },
-    ],
+    ranks: registered.ranks ?? {},
   };
 }
 
@@ -82,6 +78,7 @@ function sampleEnemies(
             statTraits: registered.statTraits,
             trainingCurves: registered.trainingCurves,
             trainingProfiles: registered.trainingProfiles,
+            ranks: registered.ranks,
             kits: registered.kits,
             templates: [JSON.parse(input.templateJson)],
           },
@@ -108,17 +105,25 @@ function sampleEnemies(
     explain: true,
     variantId: input.variantId,
     trainingProfile: input.trainingProfile,
+    rank: input.rank,
     scale: input.scale,
     set: input.set,
     bindings: { protected: 'simulation.ally' },
   };
   const bounds = enemyStatBounds(catalog, spawn);
   const variants = (template.variants ?? []).filter(
-    ({ id }) => !input.variantId || input.variantId === id,
+    ({ id, ranks }) =>
+      (!input.variantId || input.variantId === id) &&
+      (!ranks || (input.rank && ranks.includes(input.rank))),
   );
+  const rankLoadouts = template.rankLoadouts ?? {};
+  const loadout =
+    input.rank && Object.hasOwn(rankLoadouts, input.rank)
+      ? rankLoadouts[input.rank]
+      : template.loadout;
   const kitIds = new Set([
-    ...(template.loadout?.fixed ?? []),
-    ...(template.loadout?.pool?.entries.map(({ id }) => id) ?? []),
+    ...(loadout?.fixed ?? []),
+    ...(loadout?.pool?.entries.map(({ id }) => id) ?? []),
     ...variants.flatMap(({ addKits }) => addKits ?? []),
   ]);
   const skillCounts = new Map<string, number>();
@@ -184,15 +189,57 @@ export function simulateEnemies(
   const encounter = compileInvasionEncounter(
     input.realm,
     input.wave,
-    input.formation,
     input.seed,
-    INVASION_ENEMY_REVISION,
     { explain: true },
   );
   const units = encounter.units;
   const skillIds = new Set(
     units.flatMap((unit) => [...(unit.skills ?? []), ...(unit.passives ?? [])]),
   );
+  const totalHp = units.reduce((total, unit) => total + unit.attrs.maxHp, 0);
+  const templateCounts = new Map<string, number>();
+  const threatCounts = new Map<string, number>();
+  const distinct = new Set<string>();
+  const count = input.samples ?? 1;
+  let hpMin = totalHp;
+  let hpMax = totalHp;
+  let rejected = 0;
+  for (let index = 0; index < count; index++) {
+    const sample =
+      index === 0
+        ? encounter
+        : compileInvasionEncounter(
+            input.realm,
+            input.wave,
+            (input.seed + index) >>> 0,
+          );
+    const hp = sample.units.reduce(
+      (total, unit) => total + unit.attrs.maxHp,
+      0,
+    );
+    hpMin = Math.min(hpMin, hp);
+    hpMax = Math.max(hpMax, hp);
+    rejected += sample.rejected;
+    const roster = sample.units.map(({ id }) => {
+      const source = sample.sources[id];
+      templateCounts.set(source.id, (templateCounts.get(source.id) ?? 0) + 1);
+      return source.kind === 'template'
+        ? [source.rank, source.id, source.variantId]
+        : [source.id];
+    });
+    distinct.add(JSON.stringify(roster));
+    const tags = new Set(
+      Object.values(sample.plans).flatMap(({ actions }) =>
+        actions.flatMap(({ tags }) => tags ?? []),
+      ),
+    );
+    for (const tag of tags)
+      threatCounts.set(tag, (threatCounts.get(tag) ?? 0) + 1);
+  }
+  const frequency = (tally: Map<string, number>) =>
+    Array.from(tally, ([id, count]) => ({ id, count })).sort(
+      (a, b) => b.count - a.count,
+    );
   return {
     kind: 'invasion',
     revision: registered.revision,
@@ -200,8 +247,18 @@ export function simulateEnemies(
     seed: input.seed,
     realm: input.realm,
     wave: input.wave,
-    formation: input.formation,
-    totalHp: units.reduce((total, unit) => total + unit.attrs.maxHp, 0),
+    totalHp,
+    waveScale: encounter.waveScale,
+    stageFrom: encounter.stageFrom,
+    rosterSamples: {
+      count,
+      distinct: distinct.size,
+      hpMin,
+      hpMax,
+      rejected,
+      templates: frequency(templateCounts),
+      threats: frequency(threatCounts),
+    },
     entries: units.map((unit) => ({
       unit,
       appearance: encounter.appearances[unit.id],

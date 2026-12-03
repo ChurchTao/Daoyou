@@ -1,6 +1,6 @@
 import type { LineupUnit } from '@daoyou/combat-core/types';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
-import { invasionFormation, invasionWeek } from './calendar.js';
+import { invasionWeek } from './calendar.js';
 import { compileInvasionEncounter } from './encounter.js';
 
 // A battle created before NPC plans were stored already owns the old skill definitions.
@@ -33,13 +33,10 @@ export function restoreInvasionNpcPlans(
   if (!leader?.level) throw new Error('古魔战局缺少主怪等级');
   const { week } = invasionWeek(createdAt);
   const { realm } = getLevelRealmStage(leader.level);
-  const { plans } = compileInvasionEncounter(
-    realm,
-    wave,
-    invasionFormation(week, wave),
-    0,
-    'invasion-enemies.v1',
-  );
+  const { plans } = compileInvasionEncounter(realm, wave, 0, {
+    week,
+    revision: 'invasion-enemies.v1',
+  });
   const legacy = (id: string | undefined) =>
     id === undefined ? undefined : (legacyIds.get(id) ?? id);
   return Object.fromEntries(

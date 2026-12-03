@@ -5,6 +5,7 @@ import {
   INVASION_CARD_SKILLS,
   INVASION_CARD_STATUSES,
   INVASION_ENEMY_REVISION,
+  invasionEnemyCatalog,
 } from '@daoyou/game-content/invasion';
 import { ENEMY_TRAINING_STATS } from '@daoyou/game-domain/combat/enemies';
 import { INVASION_CARDS } from '@daoyou/game-domain/invasion';
@@ -12,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { arenaBattle } from '../combat/arena.js';
 import { chooseEnemyCommand } from '../combat/enemies/commands.js';
+import { generateEnemy } from '../combat/enemies/generator.js';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { exorcismGradeExperience } from '../dungeon/exorcism/rewards.js';
 import { huntEnemyAttrs } from '../hunts/balance.js';
@@ -31,15 +33,173 @@ import {
   planInvasionReward,
 } from './index.js';
 
+const PREVIOUS_REVISION = 'invasion-enemies.v2';
+
 function invasionEnemies(
   realm: Parameters<typeof compileInvasionEncounter>[0],
   wave: number,
   formation: number,
 ) {
-  return compileInvasionEncounter(realm, wave, formation, 1).units;
+  return compileInvasionEncounter(realm, wave, 1, {
+    legacyFormation: formation,
+    revision: PREVIOUS_REVISION,
+  }).units;
 }
 
 describe('古魔入侵', () => {
+  it('新版独立生成同一模板的身份与变体，保留技能档及面板特色', () => {
+    const { catalog } = invasionEnemyCatalog(INVASION_ENEMY_REVISION);
+    const spawn = {
+      templateId: 'seal',
+      seed: 51,
+      spawnKey: 'test',
+      unitId: 'test',
+      side: 1 as const,
+      slot: 0,
+      level: 50,
+    };
+    const ordinary = generateEnemy(catalog, {
+      ...spawn,
+      rank: 'ordinary',
+      variantId: 'fleet',
+    });
+    const leader = generateEnemy(catalog, {
+      ...spawn,
+      rank: 'leader',
+      variantId: 'stout',
+    });
+    expect(ordinary.source).toMatchObject({
+      rank: 'ordinary',
+      variantId: 'fleet',
+    });
+    expect(leader.source).toMatchObject({ rank: 'leader', variantId: 'stout' });
+    expect(ordinary.unit.name).toBe('高速·封咒魔卒');
+    expect(leader.unit.name).toBe('厚血·封咒魔卒');
+    expect(ordinary.unit.attrs.speed).toBeGreaterThan(leader.unit.attrs.speed);
+    expect(leader.unit.attrs.maxHp).toBeGreaterThan(ordinary.unit.attrs.maxHp);
+    expect(leader.unit.attrs.spellCultivate).toBeGreaterThan(
+      ordinary.unit.attrs.spellCultivate,
+    );
+    expect(() =>
+      generateEnemy(catalog, {
+        ...spawn,
+        rank: 'ordinary',
+        variantId: 'wide-seal',
+      }),
+    ).toThrow('不可用');
+    expect(
+      generateEnemy(catalog, {
+        ...spawn,
+        rank: 'leader',
+        variantId: 'wide-seal',
+      }).unit.skills,
+    ).toContain('enemy.triple-seal');
+    const guard = generateEnemy(catalog, {
+      ...spawn,
+      templateId: 'guard',
+      rank: 'elite',
+    });
+    expect(
+      guard.plan.actions.find(({ skill }) => skill === 'enemy.damage-share')
+        ?.target,
+    ).toMatchObject({ side: 'ally', excludeSelf: true, order: 'lowest-hp' });
+    expect(guard.plan.bindings).toEqual({});
+  });
+
+  it('随机编队按阶段增加精英和强行动，并保留攻血速防的波次锚点', () => {
+    const bounds = [
+      [1, 1, 0],
+      [6, 1, 0],
+      [7, 2, 0],
+      [15, 2, 0],
+      [16, 3, 2],
+      [30, 3, 2],
+      [31, 3, 2],
+    ] as const;
+    for (const [wave, elites, bursts] of bounds) {
+      const distinct = new Set<string>();
+      for (let seed = 1; seed <= 24; seed++) {
+        const encounter = compileInvasionEncounter('金丹', wave, seed);
+        expect(encounter.units).toHaveLength(8);
+        const sources = Object.values(encounter.sources);
+        expect(
+          sources.filter(
+            (source) => source.kind === 'template' && source.rank === 'elite',
+          ),
+        ).toHaveLength(elites);
+        expect(
+          sources.filter(
+            (source) => source.kind === 'template' && source.rank === 'leader',
+          ),
+        ).toHaveLength(1);
+        const withTag = (tag: string) =>
+          Object.values(encounter.plans).filter((plan) =>
+            plan.actions.some((action) => action.tags?.includes(tag)),
+          ).length;
+        expect(withTag('burst')).toBeLessThanOrEqual(bursts);
+        expect(withTag('control')).toBeLessThanOrEqual(1);
+        expect(withTag('healing')).toBeLessThanOrEqual(wave < 16 ? 1 : 2);
+        expect(
+          Object.values(encounter.plans).every(
+            (plan) => !Object.keys(plan.bindings).length,
+          ),
+        ).toBe(true);
+        distinct.add(
+          JSON.stringify(
+            sources.map(
+              (source) =>
+                source.kind === 'template' && [source.id, source.variantId],
+            ),
+          ),
+        );
+      }
+      expect(distinct.size).toBeGreaterThan(18);
+    }
+    const w1 = compileInvasionEncounter('金丹', 1, 7);
+    for (const week of ['2026-11-30', '2026-12-07', '2026-12-14'])
+      expect(
+        compileInvasionEncounter('金丹', 1, 7, {
+          week,
+          revision: INVASION_ENEMY_REVISION,
+        }),
+      ).toEqual(w1);
+    expect(w1).toMatchObject({
+      waveScale: { hp: 1, attack: 1, speed: 1, defense: 1 },
+    });
+    for (const wave of [30, 31, 60])
+      expect(compileInvasionEncounter('金丹', wave, 7)).toMatchObject({
+        waveScale: { hp: 6, attack: 4, speed: 1.24, defense: 1.26 },
+      });
+    const w30 = compileInvasionEncounter('金丹', 30, 7);
+    const main = w30.units[0];
+    const source = w30.sources[main.id];
+    if (source.kind !== 'template') throw new Error('主怪应来自模板');
+    const { catalog } = invasionEnemyCatalog(INVASION_ENEMY_REVISION);
+    const base = generateEnemy(catalog, {
+      templateId: source.id,
+      rank: source.rank,
+      variantId: source.variantId,
+      level: 50,
+      seed: 7,
+      unitId: main.id,
+      spawnKey: source.spawnKey,
+      side: 1,
+      slot: 0,
+      explain: true,
+    });
+    const panel = base.statsTrace!.sampled;
+    expect(main.attrs.maxHp).toBe(Math.round(panel.maxHp! * 6));
+    expect(main.attrs.physicalAtk).toBe(
+      Math.round(430 + (panel.physicalAtk! - 430) * 4),
+    );
+    expect(main.attrs.magicAtk).toBe(
+      Math.round(510 + (panel.magicAtk! - 510) * 4),
+    );
+    expect(main.attrs.speed).toBe(Math.round(panel.speed! * 1.24));
+    expect(main.attrs.physicalDef).toBe(Math.round(panel.physicalDef! * 1.26));
+    expect(main.attrs.magicDef).toBe(Math.round(panel.magicDef! * 1.26));
+  });
+
   it('以北京时间周一 00:00 开启新一期', () => {
     const boundary = Date.parse('2026-11-30T00:00:00+08:00');
     expect(invasionWeek(boundary - 1)).toMatchObject({
@@ -54,7 +214,7 @@ describe('古魔入侵', () => {
     expect(invasionWeek(boundary, -1).week).toBe('2026-11-23');
   });
 
-  it('同组三波共用主题并依次使用先锋、头目和大王', () => {
+  it('同组三波依次使用先锋、头目和大王，旧版按期次恢复编排', () => {
     for (const week of ['2026-11-23', '2026-11-30', '2026-12-07']) {
       for (const first of [1, 4, 7, 13, 19, 28, 31]) {
         const waves = [first, first + 1, first + 2];
@@ -74,8 +234,16 @@ describe('古魔入侵', () => {
           false,
           true,
         ]);
-        for (const wave of waves)
-          expect(invasionEnemies('金丹', wave, formation)).toHaveLength(8);
+        for (const wave of waves) {
+          const units = invasionEnemies('金丹', wave, formation);
+          expect(units).toHaveLength(8);
+          expect(
+            compileInvasionEncounter('金丹', wave, 1, {
+              week,
+              revision: PREVIOUS_REVISION,
+            }).units,
+          ).toEqual(units);
+        }
       }
     }
   });
@@ -130,7 +298,10 @@ describe('古魔入侵', () => {
 
   it('主怪与随从共用面板特色倍率，攻防方向分别计算', () => {
     const reference = huntEnemyAttrs(50, 'elite', 3);
-    const first = compileInvasionEncounter('金丹', 1, 2, 1);
+    const first = compileInvasionEncounter('金丹', 1, 1, {
+      legacyFormation: 2,
+      revision: PREVIOUS_REVISION,
+    });
     expect(first.units[0].attrs).toMatchObject({
       physicalDef: reference.physicalDef,
       magicDef: Math.round(reference.magicDef * 1.3),
@@ -142,7 +313,10 @@ describe('古魔入侵', () => {
     expect(first.sources[first.units[0].id]).toMatchObject({
       traits: ['physical-striker', 'physical-training', 'spell-resistant'],
     });
-    const second = compileInvasionEncounter('金丹', 2, 2, 1);
+    const second = compileInvasionEncounter('金丹', 2, 1, {
+      legacyFormation: 2,
+      revision: PREVIOUS_REVISION,
+    });
     expect(second.units[0].attrs).toMatchObject({
       physicalDef: Math.round(reference.physicalDef * 1.2),
       magicDef: Math.round(reference.magicDef * 1.2),
@@ -160,21 +334,15 @@ describe('古魔入侵', () => {
   });
 
   it('新版按站位与专精生成修炼，旧内容版本保留原修炼底板', () => {
-    const current = compileInvasionEncounter(
-      '金丹',
-      1,
-      2,
-      1,
-      INVASION_ENEMY_REVISION,
-      { explain: true },
-    );
-    const legacy = compileInvasionEncounter(
-      '金丹',
-      1,
-      2,
-      1,
-      'invasion-enemies.v1',
-    );
+    const current = compileInvasionEncounter('金丹', 1, 1, {
+      legacyFormation: 2,
+      revision: PREVIOUS_REVISION,
+      explain: true,
+    });
+    const legacy = compileInvasionEncounter('金丹', 1, 1, {
+      legacyFormation: 2,
+      revision: 'invasion-enemies.v1',
+    });
     expect(current.units.map(({ attrs }) => attrs.defenseCultivate)).toEqual([
       17, 16, 16, 15, 15, 13, 13, 13,
     ]);
@@ -203,7 +371,10 @@ describe('古魔入侵', () => {
   });
 
   it('防御特色改变对应伤害结算', () => {
-    const encounter = compileInvasionEncounter('金丹', 1, 2, 1);
+    const encounter = compileInvasionEncounter('金丹', 1, 1, {
+      legacyFormation: 2,
+      revision: PREVIOUS_REVISION,
+    });
     const damage = (channel: 'physical' | 'spell', boosted: boolean) => {
       const target = encounter.units[channel === 'physical' ? 2 : 0];
       const reference = huntEnemyAttrs(50, 'elite', 3);
@@ -260,7 +431,7 @@ describe('古魔入侵', () => {
   });
 
   it('古魔第 24 回合预警、第 25 回合起逐回合增伤、第 30 回合终局，其他战局继续收令', () => {
-    const encounter = compileInvasionEncounter('金丹', 1, 0, 1);
+    const encounter = compileInvasionEncounter('金丹', 1, 1);
     const mob = encounter.units[0];
     const units = [
       { ...mob, id: 'ally', side: 0 as const, skills: [], passives: [] },
@@ -310,7 +481,10 @@ describe('古魔入侵', () => {
   });
 
   it('群封按冷却选取不同目标，明心只抵消首次命中，禁术下仍可普攻', () => {
-    const encounter = compileInvasionEncounter('金丹', 2, 1, 1);
+    const encounter = compileInvasionEncounter('金丹', 2, 1, {
+      legacyFormation: 1,
+      revision: PREVIOUS_REVISION,
+    });
     const [sealer] = encounter.units;
     const allies = ['clear', 'ally', 'pet'].map((id, slot): LineupUnit => ({
       ...sealer,
@@ -396,7 +570,7 @@ describe('古魔入侵', () => {
   });
 
   it('疾行只加速前三回合', () => {
-    const encounter = compileInvasionEncounter('金丹', 1, 0, 1);
+    const encounter = compileInvasionEncounter('金丹', 1, 1);
     const [unit] = encounter.units;
     const battle = arenaBattle({
       seed: 1,

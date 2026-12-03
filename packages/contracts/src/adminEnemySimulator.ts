@@ -24,6 +24,7 @@ const sampling = {
   samples: z.number().int().min(1).max(ADMIN_ENEMY_SAMPLE_LIMIT),
   variantId: id.optional(),
   trainingProfile: id.optional(),
+  rank: id.optional(),
   scale: enemyStatScale.optional(),
   set: enemyStatValues.optional(),
 };
@@ -44,7 +45,7 @@ export const adminEnemySimulationSchema = z
       seed,
       realm: z.enum(REALM_VALUES),
       wave: z.number().int().min(1),
-      formation: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+      samples: z.number().int().min(1).max(ADMIN_ENEMY_SAMPLE_LIMIT).optional(),
     }),
   ])
   .refine(
@@ -70,7 +71,7 @@ export type AdminEnemySimulatorCatalog = {
   kits: EnemyPack['kits'];
   statTraits: NonNullable<EnemyPack['statTraits']>;
   trainingProfiles: NonNullable<EnemyPack['trainingProfiles']>;
-  formations: Array<{ id: 0 | 1 | 2; label: string }>;
+  ranks: NonNullable<EnemyPack['ranks']>;
 };
 
 export type AdminEnemyExample = Pick<
@@ -100,7 +101,22 @@ export type AdminEnemySimulationResult = {
       kind: 'invasion';
       realm: (typeof REALM_VALUES)[number];
       wave: number;
-      formation: 0 | 1 | 2;
       totalHp: number;
+      waveScale?: {
+        hp: number;
+        attack: number;
+        speed: number;
+        defense: number;
+      };
+      stageFrom?: number;
+      rosterSamples: {
+        count: number;
+        distinct: number;
+        hpMin: number;
+        hpMax: number;
+        rejected: number;
+        templates: AdminEnemyFrequency[];
+        threats: AdminEnemyFrequency[];
+      };
     }
 );

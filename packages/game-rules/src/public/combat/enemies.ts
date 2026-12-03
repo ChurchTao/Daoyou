@@ -5,3 +5,4 @@ export {
   generateEnemy,
   resolveCharacter,
 } from '../../combat/enemies/generator.js';
+export { generateEnemyRoster } from '../../combat/enemies/roster.js';

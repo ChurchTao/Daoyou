@@ -104,6 +104,14 @@ export function loadEnemyCatalog(
       `未知修炼曲线 ${profile.curve}`,
     );
   }
+  for (const [id, rank] of Object.entries(pack.ranks ?? {})) {
+    if (rank.trainingProfile)
+      check(
+        Object.hasOwn(pack.trainingProfiles ?? {}, rank.trainingProfile),
+        `ranks.${id}`,
+        `未知修炼档位 ${rank.trainingProfile}`,
+      );
+  }
   const kitStatusIds = new Map<string, readonly string[]>();
   for (const entry of pack.kits) {
     const path = `kits.${entry.id}`;
@@ -179,17 +187,26 @@ export function loadEnemyCatalog(
         `未知面板 ${entry.stats}`,
       );
     } else baseStats(entry.stats.base, path);
-    const fixed = entry.loadout?.fixed ?? [];
-    const candidates = entry.loadout?.pool?.entries.map(({ id }) => id) ?? [];
-    check(
-      candidates.every((ref) => !fixed.includes(ref)),
-      path,
-      '固定技能包和候选重复',
-    );
-    kitRefs([...fixed, ...candidates], path);
+    for (const [rank, loadout] of [
+      [undefined, entry.loadout] as const,
+      ...Object.entries(entry.rankLoadouts ?? {}),
+    ]) {
+      if (rank)
+        check(Object.hasOwn(pack.ranks ?? {}, rank), path, `未知身份 ${rank}`);
+      const fixed = loadout?.fixed ?? [];
+      const candidates = loadout?.pool?.entries.map(({ id }) => id) ?? [];
+      check(
+        candidates.every((ref) => !fixed.includes(ref)),
+        path,
+        '固定技能包和候选重复',
+      );
+      kitRefs([...fixed, ...candidates], path);
+    }
     traitRefs(entry.traits ?? [], path);
     registry(entry.variants ?? [], `${path} 变体`);
     for (const variant of entry.variants ?? []) {
+      for (const rank of variant.ranks ?? [])
+        check(Object.hasOwn(pack.ranks ?? {}, rank), path, `未知身份 ${rank}`);
       kitRefs(variant.addKits ?? [], `${path}.${variant.id}`);
       traitRefs(variant.traits ?? [], `${path}.${variant.id}`);
     }

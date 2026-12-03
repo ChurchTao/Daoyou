@@ -14,8 +14,10 @@ import {
 import { INVASION_WAVE_NAMES } from '@daoyou/game-domain/invasion';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { assembleEnemies, generateEnemy } from '../combat/enemies/generator.js';
+import { generateEnemyRoster } from '../combat/enemies/roster.js';
 import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 import { huntEnemyAttrs } from '../hunts/balance.js';
+import { invasionFormation } from './calendar.js';
 
 export const invasionHpMultiplier = (wave: number) => 1 + (wave - 1) * 0.08;
 export const invasionAttackMultiplier = (wave: number) => 1.08 ** (wave - 1);
@@ -41,26 +43,115 @@ function mergeTactics(adjustments: readonly EnemyTactics[]): EnemyTactics {
 export function compileInvasionEncounter(
   realm: RealmType,
   wave: number,
-  formation: number,
   seed: number,
-  revision = INVASION_ENEMY_REVISION,
-  options?: { explain: boolean },
+  options?: {
+    revision?: string;
+    week?: string;
+    legacyFormation?: number;
+    explain?: boolean;
+  },
 ) {
-  const { catalog, formations } = invasionEnemyCatalog(revision);
+  if (!Number.isSafeInteger(wave) || wave < 1) throw new Error('古魔波次无效');
+  const content = invasionEnemyCatalog(
+    options?.revision ?? INVASION_ENEMY_REVISION,
+  );
+  const level = getRealmStageLevel(realm, '中期');
+  const encounter =
+    'roster' in content
+      ? compileRandomInvasion(content, wave, seed, level, options?.explain)
+      : compileFixedInvasion(
+          content,
+          realm,
+          wave,
+          options?.legacyFormation ??
+            (options?.week ? invasionFormation(options.week, wave) : undefined),
+          seed,
+          level,
+          options?.explain,
+        );
+  return {
+    ...encounter,
+    skills: [...encounter.skills, ...INVASION_CARD_SKILLS],
+    statusDefs: [...encounter.statusDefs, ...INVASION_CARD_STATUSES],
+  };
+}
+
+type InvasionContent = ReturnType<typeof invasionEnemyCatalog>;
+type AttackReference = { physical: number; magic: number };
+
+function compileRandomInvasion(
+  { catalog, roster }: Extract<InvasionContent, { roster: unknown }>,
+  wave: number,
+  seed: number,
+  level: number,
+  explain?: boolean,
+) {
+  const stage = roster.stages.findLast(({ fromWave }) => fromWave <= wave)!;
+  const end = roster.growth.findIndex((point) => point.wave >= wave);
+  const high = roster.growth[end] ?? roster.growth.at(-1)!;
+  const low = end > 0 ? roster.growth[end - 1] : high;
+  const fraction = end > 0 ? (wave - low.wave) / (high.wave - low.wave) : 1;
+  const growth = (stat: 'hp' | 'attack' | 'speed' | 'defense') =>
+    low[stat] + (high[stat] - low[stat]) * fraction;
+  const waveScale = {
+    hp: growth('hp'),
+    attack: growth('attack'),
+    speed: growth('speed'),
+    defense: growth('defense'),
+  };
+  const encounter = generateEnemyRoster(
+    catalog,
+    {
+      groups: stage.groups,
+      maxCopies: stage.maxCopies,
+      variantWeights: stage.variantWeights,
+      maxWithActionTag: stage.maxWithActionTag,
+    },
+    {
+      side: 1,
+      level,
+      seed,
+      explain,
+      unitIdPrefix: 'invasion.enemy',
+      positiveAttackMargins: true,
+      scale: {
+        maxHp: waveScale.hp,
+        physicalAttackMargin: waveScale.attack,
+        magicAttackMargin: waveScale.attack,
+        speed: waveScale.speed,
+        physicalDef: waveScale.defense,
+        magicDef: waveScale.defense,
+      },
+      addKits: ['invasion-pressure'],
+    },
+  );
+  return { ...encounter, waveScale, stageFrom: stage.fromWave };
+}
+
+function compileFixedInvasion(
+  { catalog, formations }: Extract<InvasionContent, { formations: unknown }>,
+  realm: RealmType,
+  wave: number,
+  formation: number | undefined,
+  seed: number,
+  level: number,
+  explain?: boolean,
+) {
   if (
-    !Number.isSafeInteger(wave) ||
-    wave < 1 ||
+    formation === undefined ||
     !Number.isInteger(formation) ||
     formation < 0 ||
     formation >= formations.groups.length
-  ) {
-    throw new Error('古魔波次或编排无效');
-  }
-  const level = getRealmStageLevel(realm, '中期');
+  )
+    throw new Error('古魔旧版编排无效');
   const earlyRealm = realm === '炼气' || realm === '筑基';
   const baseline = earlyRealm
     ? earlyBaselines[realm]
     : TOWER_ENCOUNTER_PACK.baselines[realm];
+  const attackReference: AttackReference = {
+    physical: baseline.referencePhysicalDef,
+    magic: baseline.referenceMagicDef,
+  };
   const reference = earlyRealm
     ? compileExorcismEncounter({
         realm,
@@ -124,15 +215,12 @@ export function compileInvasionEncounter(
       slot,
       level,
       seed,
-      explain: options?.explain,
+      explain,
       trainingProfile,
       name: leader ? INVASION_WAVE_NAMES[phase] : undefined,
       portrait: leader ? 'icon:portrait-manifest-demonic' : undefined,
       basis: { ...base, maxHp: baseHp, maxMp: 100 + level * 10 },
-      attackReference: {
-        physical: baseline.referencePhysicalDef,
-        magic: baseline.referenceMagicDef,
-      },
+      attackReference,
       scale: {
         maxHp: invasionHpMultiplier(wave) * (leader ? (4 / 3) * overrideHp : 1),
         physicalAttackMargin: scale,
@@ -155,12 +243,13 @@ export function compileInvasionEncounter(
   });
   return {
     ...encounter,
-    ...(options?.explain && {
+    waveScale: undefined,
+    stageFrom: undefined,
+    rejected: 0,
+    ...(explain && {
       statsTraces: Object.fromEntries(
         entries.map(({ unit, statsTrace }) => [unit.id, statsTrace]),
       ),
     }),
-    skills: [...encounter.skills, ...INVASION_CARD_SKILLS],
-    statusDefs: [...encounter.statusDefs, ...INVASION_CARD_STATUSES],
   };
 }
