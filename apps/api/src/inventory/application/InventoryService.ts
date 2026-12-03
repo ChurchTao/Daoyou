@@ -157,9 +157,7 @@ export async function readInventory(
     when ${inventoryItems.definitionId} = 'seed.v1' then ${inventoryItems.instanceData}->'seedSpec'->'plant'->>'quality'
     when ${inventoryItems.definitionId} = 'consumable.v1' then ${inventoryItems.instanceData}->>'quality'
     else null end`;
-  const filter = and(
-    ownerFilter,
-    eq(inventoryItems.location, query.location),
+  const itemFilters = [
     query.kind === 'all'
       ? undefined
       : inArray(
@@ -222,7 +220,14 @@ export async function readInventory(
       (query.recycleMinQuality || query.recycleMaxQuality)
       ? inArray(recycleQuality, recycleRanks)
       : undefined,
+  ];
+  const filter = and(
+    ownerFilter,
+    eq(inventoryItems.location, query.location),
+    ...itemFilters,
   );
+  const unfilteredBag =
+    query.location === 'bag' && itemFilters.every((condition) => !condition);
   const recentOrder = [desc(inventoryItems.updatedAt), desc(inventoryItems.id)];
   const kindOrder = sql`case ${sql.join(
     INVENTORY_KINDS.filter(([kind]) => kind !== 'all').map(
@@ -253,18 +258,21 @@ export async function readInventory(
         .orderBy(...order)
         .limit(query.location === 'bag' ? BAG_CAPACITY : 40)
         .offset(query.location === 'bag' ? 0 : query.page * 40),
-    () =>
-      executor.select({ value: count() }).from(inventoryItems).where(filter),
+    async () =>
+      unfilteredBag
+        ? null
+        : executor.select({ value: count() }).from(inventoryItems).where(filter),
     () =>
       executor
         .select({ value: count() })
         .from(inventoryItems)
         .where(and(ownerFilter, eq(inventoryItems.location, 'bag'))),
   ]);
+  const total = totals?.[0].value ?? usage[0].value;
   const page =
     query.location === 'bag'
       ? 0
-      : Math.min(query.page, Math.max(0, Math.ceil(totals[0].value / 40) - 1));
+      : Math.min(query.page, Math.max(0, Math.ceil(total / 40) - 1));
   const rows =
     page === query.page || query.location === 'bag'
       ? requestedRows
@@ -296,7 +304,7 @@ export async function readInventory(
       name: (row.instanceData as DaoEquipmentInstanceV1).name,
       equipped: true,
     })),
-    total: totals[0].value,
+    total,
     used: usage[0].value,
     capacity: BAG_CAPACITY,
     page,

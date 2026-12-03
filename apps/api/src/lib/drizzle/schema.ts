@@ -659,6 +659,10 @@ export const sectTaskRecords = pgTable(
       table.kind,
       table.periodKey,
     ),
+    index('sect_task_unsettled_battle_idx')
+      .on(table.membershipId)
+      .where(sql`${table.payload}->'executorData'->>'activeBattleId' IS NOT NULL
+        AND ${table.payload}->'executorData'->>'battleSettled' = 'false'`),
   ],
 );
 
@@ -2128,6 +2132,12 @@ export const dungeonRuns = pgTable(
       table.updatedAt,
     ),
     index('dungeon_runs_status_updated_idx').on(table.status, table.updatedAt),
+    index('dungeon_runs_unfinished_cultivator_idx')
+      .on(table.cultivatorId)
+      .where(sql`${table.status} <> 'FINISHED'`),
+    index('dungeon_runs_open_cultivator_updated_idx')
+      .on(table.cultivatorId, table.updatedAt)
+      .where(sql`${table.endedAt} IS NULL`),
   ],
 );
 

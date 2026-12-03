@@ -645,6 +645,13 @@
       "when": 1796290068662,
       "tag": "0092_invasion_enemy_content_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796294603754,
+      "tag": "0093_combat_activity_indexes",
+      "breakpoints": true
     }
   ]
 }

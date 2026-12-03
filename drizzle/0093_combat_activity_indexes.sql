@@ -1,0 +1,4 @@
+CREATE INDEX "dungeon_runs_unfinished_cultivator_idx" ON "wanjiedaoyou_dungeon_runs" USING btree ("cultivator_id") WHERE "wanjiedaoyou_dungeon_runs"."status" <> 'FINISHED';--> statement-breakpoint
+CREATE INDEX "dungeon_runs_open_cultivator_updated_idx" ON "wanjiedaoyou_dungeon_runs" USING btree ("cultivator_id","updated_at") WHERE "wanjiedaoyou_dungeon_runs"."ended_at" IS NULL;--> statement-breakpoint
+CREATE INDEX "sect_task_unsettled_battle_idx" ON "wanjiedaoyou_sect_task_records" USING btree ("membership_id") WHERE "wanjiedaoyou_sect_task_records"."payload"->'executorData'->>'activeBattleId' IS NOT NULL
+        AND "wanjiedaoyou_sect_task_records"."payload"->'executorData'->>'battleSettled' = 'false';
