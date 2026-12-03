@@ -3,6 +3,7 @@ import { getExecutor } from '@server/lib/drizzle/db.js';
 import {
   auctionBuyOrders,
   auctionListings,
+  combatReplayArchives,
   dungeonHistories,
   dungeonRuns,
   mails,
@@ -10,8 +11,22 @@ import {
   reputationShopPurchases,
   sectShopPurchases,
   sectStipendClaims,
+  sectTaskRecords,
 } from '@server/lib/drizzle/schema.js';
-import { and, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { getSectDateKey } from '@server/sects/organization/SectOrganizationClock.js';
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  ne,
+  sql,
+} from 'drizzle-orm';
+
+const HISTORY_CLEANUP_BATCH_SIZE = 1000;
 
 export type ExpiredDataCleanupCutoffs = {
   mails: Date;
@@ -23,6 +38,8 @@ export type ExpiredDataCleanupCutoffs = {
   sectStipendClaims: Date;
   auctionListings: Date;
   auctionBuyOrders: Date;
+  sectTaskHistory: Date;
+  combatReplayBodies: Date;
 };
 
 export type ExpiredDataCleanupResult = {
@@ -35,6 +52,9 @@ export type ExpiredDataCleanupResult = {
   sectStipendClaims: number;
   auctionListings: number;
   auctionBuyOrders: number;
+  sectTaskHistoryRows: number;
+  sectTaskHistoryDetails: number;
+  combatReplayBodies: number;
 };
 
 async function deleteExpiredRows(
@@ -44,6 +64,66 @@ async function deleteExpiredRows(
   ) => Promise<Array<{ id: unknown }>>,
 ): Promise<number> {
   const rows = await buildDelete(q);
+  return rows.length;
+}
+
+async function pruneSectTaskHistory(q: DbExecutor, cutoff: Date) {
+  const t = sectTaskRecords;
+  const eligible = and(
+    sql`NOT ${t.detailsExpired} AND ${t.kind} IN ('daily', 'weekly')
+      AND (${t.status} = 'abandoned' OR (${t.status} = 'completed' AND ${t.claimedAt} IS NOT NULL))`,
+    lt(t.updatedAt, cutoff),
+    lt(t.periodKey, getSectDateKey(cutoff)),
+    sql`(${t.payload}->'executorData'->>'battleSettled') IS DISTINCT FROM 'false'
+      AND ((${t.payload}->'executorData'->>'activeBattleId') IS NULL
+        OR (${t.payload}->'executorData'->>'battleSettled') = 'true')`,
+  );
+  const candidates = (status: 'abandoned' | 'completed') =>
+    q
+      .select({ id: t.id })
+      .from(t)
+      .where(
+        and(
+          eligible,
+          eq(t.status, status),
+          status === 'completed' ? lt(t.claimedAt, cutoff) : undefined,
+        ),
+      )
+      .orderBy(asc(t.updatedAt), asc(t.id))
+      .limit(HISTORY_CLEANUP_BATCH_SIZE)
+      .for('update', { skipLocked: true });
+  const removed = await q
+    .delete(t)
+    .where(inArray(t.id, candidates('abandoned')))
+    .returning({ id: t.id });
+  // Completed rows remain the source for lifetime counts and completion requirements.
+  const compacted = await q
+    .update(t)
+    .set({ payload: {}, detailsExpired: true, updatedAt: t.updatedAt })
+    .where(inArray(t.id, candidates('completed')))
+    .returning({ id: t.id });
+  return {
+    sectTaskHistoryRows: removed.length,
+    sectTaskHistoryDetails: compacted.length,
+  };
+}
+
+async function pruneCombatReplayBodies(q: DbExecutor, cutoff: Date) {
+  const a = combatReplayArchives;
+  const candidates = q
+    .select({ id: a.battleId })
+    .from(a)
+    .where(
+      and(lt(a.finishedAt, cutoff), isNull(a.shareCode), isNotNull(a.replay)),
+    )
+    .orderBy(asc(a.finishedAt), asc(a.battleId))
+    .limit(HISTORY_CLEANUP_BATCH_SIZE)
+    .for('update', { skipLocked: true });
+  const rows = await q
+    .update(a)
+    .set({ replay: null })
+    .where(and(isNull(a.shareCode), inArray(a.battleId, candidates)))
+    .returning({ id: a.battleId });
   return rows.length;
 }
 
@@ -132,11 +212,7 @@ export async function pruneExpiredData(
       .delete(auctionBuyOrders)
       .where(
         and(
-          inArray(auctionBuyOrders.status, [
-            'filled',
-            'expired',
-            'cancelled',
-          ]),
+          inArray(auctionBuyOrders.status, ['filled', 'expired', 'cancelled']),
           lt(auctionBuyOrders.createdAt, cutoffs.auctionBuyOrders),
         ),
       )
@@ -153,5 +229,10 @@ export async function pruneExpiredData(
     sectStipendClaims: sectStipendClaimsDeleted,
     auctionListings: auctionListingsDeleted,
     auctionBuyOrders: auctionBuyOrdersDeleted,
+    ...(await pruneSectTaskHistory(q, cutoffs.sectTaskHistory)),
+    combatReplayBodies: await pruneCombatReplayBodies(
+      q,
+      cutoffs.combatReplayBodies,
+    ),
   };
 }

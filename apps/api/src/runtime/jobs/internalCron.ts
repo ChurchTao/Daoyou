@@ -20,6 +20,7 @@ import {
   withRedisLock,
 } from '@server/lib/redis/lock.js';
 import { getTopRankingCultivatorIds } from '@server/lib/redis/rankings.js';
+import { COMBAT_V6_REPLAY_RETENTION_MS } from '@server/lib/repositories/combatV6ReplayRepository.js';
 import { getItemLibraryDailyMaterialGenerationSettings } from '@server/lib/repositories/appSettingsRepository.js';
 import { pruneMessageConsumptions } from '@server/lib/repositories/messageConsumptionRepository.js';
 import {
@@ -59,6 +60,7 @@ const SECT_STIPEND_CLAIM_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;
 const AUCTION_LISTING_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const TRANSACTIONAL_MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MESSAGE_CONSUMPTION_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const SECT_TASK_HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type CronJobResult = {
   success: true;
@@ -418,6 +420,8 @@ export async function runExpiredDataCleanupJob(): Promise<
           sectStipendClaims: new Date(now - SECT_STIPEND_CLAIM_RETENTION_MS),
           auctionListings: new Date(now - AUCTION_LISTING_RETENTION_MS),
           auctionBuyOrders: new Date(now - AUCTION_LISTING_RETENTION_MS),
+          sectTaskHistory: new Date(now - SECT_TASK_HISTORY_RETENTION_MS),
+          combatReplayBodies: new Date(now - COMBAT_V6_REPLAY_RETENTION_MS),
         },
         tx,
       )),

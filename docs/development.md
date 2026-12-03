@@ -398,6 +398,13 @@ ENV_FILE=/root/daoyou/.env.production \
 */5 * * * * curl -fsS -H "Authorization: Bearer ${CRON_SECRET}" https://your-domain/internal/cron/market-refresh
 ```
 
+### 宗门任务与回放保留期
+
+每日 `expired-data.cleanup` 处理以下数据，每类每次至多 1,000 条，优先处理最早过期的记录。
+
+- 日常和周常的已放弃记录，在周期和最后更新时间均超过 30 天且无待结算战斗时删除。已领奖的完成记录在同一条件下清空任务详情，保留宗门晋升和主线累计所需的完成与领奖事实。晋升任务、进行中任务、待领奖及待结算记录继续保留。
+- 未分享的竞技回放正文从完赛起保留 30 天。到期后战绩仍可查阅，正文不再播放或新建分享。已分享的回放、战绩摘要、参战关系和结算去重凭据继续保留。
+
 ## CI / 镜像发布
 
 当前仓库的 [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) 会在推送任意Git标签时：

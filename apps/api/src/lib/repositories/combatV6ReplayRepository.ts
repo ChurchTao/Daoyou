@@ -1,16 +1,40 @@
-import { db, type DbExecutor } from '@server/lib/drizzle/db.js';
-import {
-  combatReplayArchives,
-  combatReplayParticipants,
-} from '@server/lib/drizzle/schema.js';
 import {
   COMBAT_V6_REPLAY_SOURCES,
   type CombatV6HistoryPage,
   type CombatV6HistoryQuery,
 } from '@daoyou/contracts/combat/replays';
 import type { CombatV6ReplayV1 } from '@daoyou/game-domain/combat/replay';
-import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { db, type DbExecutor } from '@server/lib/drizzle/db.js';
+import {
+  combatReplayArchives,
+  combatReplayParticipants,
+} from '@server/lib/drizzle/schema.js';
 import { randomUUID } from 'crypto';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
+
+export const COMBAT_V6_REPLAY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+function replayCutoff() {
+  return new Date(Date.now() - COMBAT_V6_REPLAY_RETENTION_MS);
+}
+
+function availableReplay() {
+  const a = combatReplayArchives;
+  return and(
+    isNotNull(a.replay),
+    or(isNotNull(a.shareCode), gte(a.finishedAt, replayCutoff())),
+  );
+}
 
 async function archive(
   values: typeof combatReplayArchives.$inferInsert,
@@ -18,10 +42,7 @@ async function archive(
   executor: DbExecutor,
 ) {
   await executor.transaction(async (tx) => {
-    await tx
-      .insert(combatReplayArchives)
-      .values(values)
-      .onConflictDoNothing();
+    await tx.insert(combatReplayArchives).values(values).onConflictDoNothing();
     const existing = await tx.query.combatReplayArchives.findFirst({
       columns: { battleId: true },
       where: and(
@@ -120,7 +141,7 @@ export async function findOwnedCombatV6Replay(
       and(
         eq(combatReplayArchives.battleId, battleId),
         inArray(combatReplayArchives.sourceType, [...COMBAT_V6_REPLAY_SOURCES]),
-        isNotNull(combatReplayArchives.replay),
+        availableReplay(),
         eq(combatReplayParticipants.cultivatorId, cultivatorId),
       ),
     )
@@ -134,18 +155,38 @@ export async function createCombatV6ReplayShare(
   userId: string,
   executor: DbExecutor = db,
 ) {
-  const archive = await findOwnedCombatV6Replay(battleId, cultivatorId, executor);
-  if (!archive?.replay?.participants.some(
-    (participant) => participant.cultivatorId === cultivatorId && participant.userId === userId,
-  )) return null;
+  const archive = await findOwnedCombatV6Replay(
+    battleId,
+    cultivatorId,
+    executor,
+  );
+  if (
+    !archive?.replay?.participants.some(
+      (participant) =>
+        participant.cultivatorId === cultivatorId &&
+        participant.userId === userId,
+    )
+  )
+    return null;
   if (archive.shareCode) return archive.shareCode;
-  const [created] = await executor.update(combatReplayArchives)
+  const [created] = await executor
+    .update(combatReplayArchives)
     .set({ shareCode: randomUUID(), shareViewerCultivatorId: cultivatorId })
-    .where(and(eq(combatReplayArchives.battleId, battleId), isNull(combatReplayArchives.shareCode)))
+    .where(
+      and(
+        eq(combatReplayArchives.battleId, battleId),
+        isNull(combatReplayArchives.shareCode),
+        isNotNull(combatReplayArchives.replay),
+        gte(combatReplayArchives.finishedAt, replayCutoff()),
+      ),
+    )
     .returning({ shareCode: combatReplayArchives.shareCode });
   if (created?.shareCode) return created.shareCode;
-  const [existing] = await executor.select({ shareCode: combatReplayArchives.shareCode })
-    .from(combatReplayArchives).where(eq(combatReplayArchives.battleId, battleId)).limit(1);
+  const [existing] = await executor
+    .select({ shareCode: combatReplayArchives.shareCode })
+    .from(combatReplayArchives)
+    .where(eq(combatReplayArchives.battleId, battleId))
+    .limit(1);
   return existing?.shareCode ?? null;
 }
 
@@ -153,8 +194,15 @@ export async function findSharedCombatV6Replay(
   shareCode: string,
   executor: DbExecutor = db,
 ) {
-  const [archive] = await executor.select().from(combatReplayArchives)
-    .where(and(eq(combatReplayArchives.shareCode, shareCode), isNotNull(combatReplayArchives.replay)))
+  const [archive] = await executor
+    .select()
+    .from(combatReplayArchives)
+    .where(
+      and(
+        eq(combatReplayArchives.shareCode, shareCode),
+        isNotNull(combatReplayArchives.replay),
+      ),
+    )
     .limit(1);
   return archive;
 }
@@ -177,6 +225,7 @@ export async function listOwnedCombatV6Replays(
       sides: a.sides,
       outcome: a.outcome,
       side: p.side,
+      replayAvailable: sql<boolean>`(${availableReplay()})`,
     })
     .from(p)
     .innerJoin(a, eq(p.battleId, a.battleId))
@@ -184,7 +233,6 @@ export async function listOwnedCombatV6Replays(
       and(
         eq(p.cultivatorId, cultivatorId),
         inArray(a.sourceType, [...COMBAT_V6_REPLAY_SOURCES]),
-        isNotNull(a.replay),
         query.source ? eq(a.sourceType, query.source) : undefined,
       ),
     )

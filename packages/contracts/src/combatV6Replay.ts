@@ -25,6 +25,7 @@ export type CombatV6HistoryItem = {
   roundCount: number;
   sides: [string[], string[]];
   outcome: 'victory' | 'defeat' | 'draw' | 'aborted';
+  replayAvailable?: boolean;
 };
 
 export type CombatV6HistoryPage = {
