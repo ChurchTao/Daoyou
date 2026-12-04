@@ -1,12 +1,5 @@
 import { apiFetch } from '@app/lib/api/fetch';
-import type { AuctionBuyOrderView } from '@daoyou/contracts/auction';
 import { useEffect, useState } from 'react';
-
-export type BuyOrdersPayload = {
-  orders: AuctionBuyOrderView[];
-  pagination: { page: number; total: number; totalPages: number };
-  slots?: { used: number; limit: number };
-};
 
 export function useAuctionResults<T>(
   url: string | null,

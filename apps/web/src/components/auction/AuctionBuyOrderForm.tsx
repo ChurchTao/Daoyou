@@ -78,7 +78,14 @@ export function AuctionBuyOrderForm({
   onSuccess: () => void;
 }) {
   const isListingSource = Boolean(listingSource);
-  const [mode, setMode] = useState<BuyMode>('exact');
+  const listingItem =
+    listingSource && listingSource.itemType !== 'beast'
+      ? listingSource.item
+      : undefined;
+  const listedMaterial = materialFactsOf(listingItem);
+  const [mode, setMode] = useState<BuyMode>(
+    listingItem?.definitionId === 'material.v1' ? 'condition' : 'exact',
+  );
   const bagQuery = useInventoryBag(!isListingSource && mode === 'exact');
   const bag = bagQuery.data;
   const bagUnavailable = !bag || bagQuery.isRefreshing || !!bagQuery.error;
@@ -94,7 +101,9 @@ export function AuctionBuyOrderForm({
     : undefined;
   const [quantity, setQuantity] = useState('1');
   const [price, setPrice] = useState(() =>
-    listingSource && listingSource.itemType !== 'beast'
+    listingSource &&
+    listingItem?.definitionId !== 'material.v1' &&
+    listingSource.itemType !== 'beast'
       ? String(listingSource.price)
       : '',
   );
@@ -102,18 +111,15 @@ export function AuctionBuyOrderForm({
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const attempt = useRef<{ key: string; id: string }>(undefined);
-  const listingItem =
-    listingSource && listingSource.itemType !== 'beast'
-      ? listingSource.item
-      : undefined;
   const [conditionType, setConditionType] = useState<
     InventoryMaterialType | 'any'
-  >(() => materialFactsOf(listingItem)?.type ?? 'any');
-  const [conditionQuality, setConditionQuality] = useState<Quality>(() =>
-    conditionDefaultQuality(materialFactsOf(listingItem)?.rank),
+  >(listedMaterial?.type ?? 'any');
+  const [conditionQuality, setConditionQuality] = useState<Quality>(
+    conditionDefaultQuality(listedMaterial?.rank),
   );
-  const [conditionElement, setConditionElement] =
-    useState<AuctionMaterialCondition['element']>('any');
+  const [conditionElement, setConditionElement] = useState<
+    AuctionMaterialCondition['element']
+  >(listedMaterial ? (listedMaterial.element ?? 'none') : 'any');
 
   const useCondition = mode === 'condition';
   const conditionValue: AuctionMaterialCondition | null = useCondition
@@ -129,17 +135,9 @@ export function AuctionBuyOrderForm({
   const conditionBlockReason = conditionValue
     ? auctionMaterialConditionBlockReason(conditionValue)
     : null;
-  const conditionAvailable =
-    !listingSource ||
-    (listingSource.itemType !== 'beast' &&
-      listingSource.item.definitionId === 'material.v1');
-
-  const targetDefinitionId =
-    mode === 'condition'
-      ? 'material.v1'
-      : mode === 'exact'
-        ? (listingItem?.definitionId ?? selected?.definitionId)
-        : undefined;
+  const targetDefinitionId = useCondition
+    ? 'material.v1'
+    : (listingItem?.definitionId ?? selected?.definitionId);
   const targetReason =
     mode === 'exact' && !listingSource && selected
       ? auctionBuyOrderTargetBlockReason(selected)
@@ -187,22 +185,6 @@ export function AuctionBuyOrderForm({
     withinTotal &&
     receiptAllowed;
 
-  function seedCondition(
-    item?: Pick<BagItem, 'definitionId' | 'instanceData'>,
-  ) {
-    const facts = materialFactsOf(item);
-    if (!facts) return;
-    setConditionType(facts.type);
-    setConditionQuality(conditionDefaultQuality(facts.rank));
-    setConditionElement('any');
-  }
-
-  function chooseMode(next: BuyMode) {
-    if (busy) return;
-    if (next === 'condition') seedCondition(listingItem ?? selected);
-    setMode(next);
-  }
-
   function choose(item: BagItem) {
     if (pending.current || bagUnavailable) return;
     const reason = auctionBuyOrderTargetBlockReason(item);
@@ -210,8 +192,15 @@ export function AuctionBuyOrderForm({
       pushToast({ message: reason, tone: 'warning' });
       return;
     }
-    seedCondition(item);
-    setSelectedRef(item);
+    const material = materialFactsOf(item);
+    if (material) {
+      setConditionType(material.type);
+      setConditionQuality(material.rank);
+      setConditionElement(material.element ?? 'none');
+      setMode('condition');
+    } else {
+      setSelectedRef(item);
+    }
     setQuantity('1');
     setPrice('');
     setBagOpen(false);
@@ -477,24 +466,32 @@ export function AuctionBuyOrderForm({
   return (
     <section className="min-w-0 space-y-4" aria-label="发布收购">
       <h2 className="font-semibold">发布收购</h2>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="收购方式">
-        <InkChoiceButton
-          selected={!useCondition}
-          disabled={busy}
-          onClick={() => chooseMode('exact')}
+      {!isListingSource && (
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="收购方式"
         >
-          按物品收购
-        </InkChoiceButton>
-        <InkChoiceButton
-          selected={useCondition}
-          disabled={busy || !conditionAvailable}
-          onClick={() => chooseMode('condition')}
-        >
-          按条件收购
-        </InkChoiceButton>
-      </div>
-      {!conditionAvailable && (
-        <p className="text-ink-secondary text-xs">仅材料支持条件收购。</p>
+          <InkChoiceButton
+            selected={!useCondition}
+            disabled={busy}
+            onClick={() => setMode('exact')}
+          >
+            按物品收购
+          </InkChoiceButton>
+          <InkChoiceButton
+            selected={useCondition}
+            disabled={busy}
+            onClick={() => setMode('condition')}
+          >
+            按条件收购
+          </InkChoiceButton>
+        </div>
+      )}
+      {isListingSource && useCondition && (
+        <InkButton disabled={busy} onClick={onClearSource}>
+          更换目标
+        </InkButton>
       )}
       {useCondition ? conditionTarget : exactTarget}
       {targetDefinitionId && (

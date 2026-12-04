@@ -1,8 +1,8 @@
 import type {
   AuctionBeastListRequest,
   AuctionBuyOrderCreateRequest,
-  AuctionBuyOrderSupplyRequest,
   AuctionListRequest,
+  AuctionSupplyRequest,
 } from '@daoyou/contracts/auction';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type { CultivatorQueriesService } from '@server/cultivator/cultivator-queries.service.js';
@@ -317,55 +317,35 @@ export class AuctionApplicationService {
   }
 
   async supplyAuctionBuyOrder(
-    args: AuctionBuyOrderSupplyRequest & {
-      actor: AuctionActor;
-      buyOrderId: string;
-    },
+    args: AuctionSupplyRequest & { actor: AuctionActor },
   ) {
-    return this.withLock(
-      {
-        keys: [
-          redisLockKeys.auctionBuyOrder(args.buyOrderId),
-          redisLockKeys.cultivatorMutation(args.actor.cultivatorId),
-        ],
-        context: 'auction-buy-order-supply',
-        timeoutMs: 10_000,
-        retries: 0,
+    const { actor, ...input } = args;
+    return this.commands.executeWithLock({
+      userId: actor.userId,
+      cultivatorId: actor.cultivatorId,
+      source: 'auction_buy_order_supply',
+      requestId: input.requestId,
+      idempotency: {
+        key: `auction-supply:${actor.cultivatorId}:${input.requestId}`,
+        fingerprint: JSON.stringify([
+          input.itemId,
+          input.revision,
+          input.quantity,
+          input.minNetAmount,
+        ]),
       },
-      (lease) =>
-        this.commands.execute({
-          coordination: { mode: 'redis', lease },
-          userId: args.actor.userId,
-          cultivatorId: args.actor.cultivatorId,
-          source: 'auction_buy_order_supply',
-          idempotency: {
-            key: `auction-buy-order-supply:${args.buyOrderId}:${args.requestId}`,
-            fingerprint: `${args.actor.cultivatorId}:${args.buyOrderId}:${args.itemId}:${args.quantity}`,
+      lock: { context: 'auction-buy-order-supply', timeoutMs: 10_000 },
+      command: async (tx) => ({
+        result: await this.buyOrders.supply(actor, input, tx),
+        resourceChanges: [
+          {
+            resourceTopic: 'inventory.bag',
+            eventType: 'inventory.auction.supplied',
+            operation: 'invalidate',
           },
-          command: async (tx) => {
-            const result = await this.buyOrders.supplyBuyOrder(
-              {
-                buyOrderId: args.buyOrderId,
-                sellerCultivatorId: args.actor.cultivatorId,
-                itemId: args.itemId,
-                revision: args.revision,
-                quantity: args.quantity,
-              },
-              { tx },
-            );
-            return {
-              result,
-              resourceChanges: [
-                {
-                  resourceTopic: 'inventory.bag',
-                  eventType: 'inventory.auction.supplied',
-                  operation: 'invalidate',
-                },
-              ] satisfies ResourceChangeDescriptor[],
-            };
-          },
-        }),
-    );
+        ],
+      }),
+    });
   }
 
   async cancelAuctionBuyOrder(args: {
@@ -374,10 +354,7 @@ export class AuctionApplicationService {
   }) {
     return this.withLock(
       {
-        keys: [
-          redisLockKeys.auctionBuyOrder(args.buyOrderId),
-          redisLockKeys.cultivatorMutation(args.actor.cultivatorId),
-        ],
+        keys: [redisLockKeys.cultivatorMutation(args.actor.cultivatorId)],
         context: 'auction-buy-order-cancel',
         timeoutMs: 10_000,
         retries: 0,
@@ -399,7 +376,7 @@ export class AuctionApplicationService {
                 buyOrderId: args.buyOrderId,
                 buyerCultivatorId: args.actor.cultivatorId,
               },
-              { tx },
+              tx,
             ),
             resourceChanges: [],
           }),

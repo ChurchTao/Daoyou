@@ -12,7 +12,7 @@ import { AUCTION_MAX_ACTIVE_BUY_ORDERS } from '@daoyou/game-domain/auction';
 import { useRef, useState } from 'react';
 import { AuctionBuyOrderForm } from './AuctionBuyOrderForm';
 import { AuctionBuyOrders } from './AuctionBuyOrders';
-import { useAuctionResults, type BuyOrdersPayload } from './useAuctionResults';
+import { useAuctionResults } from './useAuctionResults';
 
 export function AuctionMyBuyOrders({
   ownerId,
@@ -26,8 +26,11 @@ export function AuctionMyBuyOrders({
   onClearSource: () => void;
 }) {
   const [refresh, setRefresh] = useState(0);
-  const result = useAuctionResults<BuyOrdersPayload>(
-    `/api/auction/buy-orders?scope=mine&sortBy=latest&limit=${AUCTION_MAX_ACTIVE_BUY_ORDERS}`,
+  const result = useAuctionResults<{
+    orders: AuctionBuyOrderView[];
+    slots: { used: number; limit: number };
+  }>(
+    `/api/auction/buy-orders?scope=mine&sortBy=latest&limit=${AUCTION_MAX_ACTIVE_BUY_ORDERS * 2}`,
     ownerId,
     refresh,
   );
@@ -90,7 +93,6 @@ export function AuctionMyBuyOrders({
           <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
             <AuctionBuyOrders
               orders={result.data.orders}
-              ownerId={ownerId}
               now={now}
               actions={(order, close) => (
                 <>

@@ -666,6 +666,13 @@
       "when": 1796312256151,
       "tag": "0095_party_formations",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796363572164,
+      "tag": "0096_auction_matching",
+      "breakpoints": true
     }
   ]
 }

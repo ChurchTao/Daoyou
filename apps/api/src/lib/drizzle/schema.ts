@@ -51,6 +51,7 @@ import type {
 import { sql, type SQLWrapper } from 'drizzle-orm';
 import {
   bigint,
+  bigserial,
   boolean,
   check,
   date,
@@ -2252,11 +2253,15 @@ export const auctionListings = pgTable(
   ],
 );
 
-// 拍卖行收购单表：买家冻结灵石，卖家从背包交付同款物品
+// 拍卖行收购单表：买家冻结灵石，卖家从背包供货
 export const auctionBuyOrders = pgTable(
   'wanjiedaoyou_auction_buy_orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+
+    // 1 为旧定向供货订单，2 由新版撮合入口显式写入。
+    bookVersion: integer('book_version').notNull().default(1),
+    priority: bigserial('priority', { mode: 'number' }).notNull(),
 
     buyerId: uuid('buyer_id')
       .references(() => cultivators.id, { onDelete: 'cascade' })
@@ -2291,6 +2296,25 @@ export const auctionBuyOrders = pgTable(
     filledAt: timestamp('filled_at'),
   },
   (table) => [
+    index('auction_buy_order_exact_match_idx')
+      .on(
+        table.bookVersion,
+        table.status,
+        table.targetDefinitionId,
+        table.targetStackKey,
+        table.price.desc(),
+        table.priority,
+      )
+      .where(sql`${table.targetMode} = 'exact'`),
+    index('auction_buy_order_condition_match_idx')
+      .on(
+        table.bookVersion,
+        table.status,
+        table.itemQuality,
+        table.price.desc(),
+        table.priority,
+      )
+      .where(sql`${table.targetMode} = 'condition'`),
     index('auction_buy_order_status_expires_price_idx').on(
       table.status,
       table.expiresAt,
@@ -2317,6 +2341,32 @@ export const auctionBuyOrders = pgTable(
       table.buyerId,
       table.status,
     ),
+  ],
+);
+
+// 成交明细保留双方和实物快照，角色删除后仍可复核市场交易。
+export const auctionBuyOrderFills = pgTable(
+  'wanjiedaoyou_auction_buy_order_fills',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    requestId: uuid('request_id').notNull(),
+    buyOrderId: uuid('buy_order_id').notNull(),
+    buyerId: uuid('buyer_id').notNull(),
+    sellerId: uuid('seller_id').notNull(),
+    item: jsonb('item').$type<ItemGrant>().notNull(),
+    unitPrice: integer('unit_price').notNull(),
+    feeAmount: integer('fee_amount').notNull(),
+    sellerAmount: integer('seller_amount').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('auction_buy_order_fill_request_idx').on(
+      table.sellerId,
+      table.requestId,
+      table.buyOrderId,
+    ),
+    index('auction_buy_order_fill_order_idx').on(table.buyOrderId),
+    index('auction_buy_order_fill_time_idx').on(table.createdAt),
   ],
 );
 

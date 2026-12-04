@@ -20,7 +20,11 @@ import {
   auctionShelfButtonClass,
 } from './AuctionShelfItem';
 
-type Actions = (order: AuctionBuyOrderView, close: () => void) => ReactNode;
+type Actions = (
+  order: AuctionBuyOrderView,
+  close: () => void,
+  focusTrigger: () => void,
+) => ReactNode;
 
 const MATERIAL_TYPE_ICONS: Record<MaterialType, string> = {
   seed: '🌱',
@@ -71,25 +75,22 @@ function conditionPreviewModel(
         ],
       },
     ],
-    description: '背包中符合条件、名称与描述不限的材料均可供货。',
+    description: '材料名称与描述不限。',
   };
 }
 
 function OrderCard({
   order,
-  ownerId,
   now,
   actions,
 }: {
   order: AuctionBuyOrderView;
-  ownerId?: string;
   now: number;
   actions: Actions;
 }) {
-  const own = order.buyerId === ownerId;
-  const expired = new Date(order.expiresAt).getTime() <= now;
-  const available = Math.min(order.supplyableQuantity, order.remainingQuantity);
-  const label = `查看收购单：${order.itemName}，单价${order.price}灵石`;
+  const filled = order.status === 'filled';
+  const expired = !filled && new Date(order.expiresAt).getTime() <= now;
+  const label = `查看收购单：${order.itemName}，单价${order.price}灵石，剩余${order.remainingQuantity}件`;
   const trigger = {
     label,
     render: (item: SlotItem) => (
@@ -97,46 +98,61 @@ function OrderCard({
         item={item}
         price={order.price}
         badge={
-          expired
-            ? '已过期'
-            : own
-              ? '我'
-              : order.targetMode === 'condition'
-                ? '条件'
-                : '同款'
+          filled
+            ? '已成交'
+            : expired
+              ? '已过期'
+              : order.owned
+                ? '我'
+                : order.targetMode === 'condition'
+                  ? '条件'
+                  : '同款'
         }
       />
     ),
   };
-  function orderDetails(close: () => void) {
+  function orderDetails(close: () => void, focusTrigger: () => void) {
     const minutes = Math.max(
       0,
       Math.ceil((new Date(order.expiresAt).getTime() - now) / 60_000),
     );
     return (
       <div className="space-y-3 text-sm">
-        <div className="text-ink-secondary flex flex-wrap gap-x-3">
-          <span>
-            求购者：{order.buyerName}
-            {own ? '（我）' : ''}
-          </span>
-          <span className={expired ? 'text-crimson' : undefined}>
-            {expired
-              ? '已过期'
-              : `剩余 ${Math.floor(minutes / 60)}时${minutes % 60}分`}
-          </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <p>
+            收购单价 <SpiritStones amount={order.price} />
+            ／件
+          </p>
+          <p className={expired ? 'text-crimson' : 'text-ink-secondary'}>
+            {filled
+              ? '已成交'
+              : expired
+                ? '已过期'
+                : `距结束 ${Math.floor(minutes / 60)}时${minutes % 60}分`}
+          </p>
         </div>
-        <p>
-          收购单价 <SpiritStones amount={order.price} />
-          ／件 · 剩余{' '}
-          <span className="font-mono">{order.remainingQuantity}</span> 件
-        </p>
-        {!own && !expired && available > 0 && (
-          <p className="text-teal">
-            背包可供 <span className="font-mono">{available}</span> 件
+        {order.owned && (
+          <p>
+            已成交{' '}
+            <span className="font-mono">
+              {order.initialQuantity - order.remainingQuantity}
+            </span>{' '}
+            件
+            {order.targetMode === 'exact' && (
+              <>
+                {' '}
+                · 剩余{' '}
+                <span className="font-mono">{order.remainingQuantity}</span> 件
+              </>
+            )}
           </p>
         )}
-        {actions(order, close)}
+        {!order.owned && order.targetMode === 'exact' && (
+          <p>
+            剩余 <span className="font-mono">{order.remainingQuantity}</span> 件
+          </p>
+        )}
+        {!filled && !expired && actions(order, close, focusTrigger)}
       </div>
     );
   }
@@ -163,11 +179,11 @@ function OrderCard({
       }}
       className={auctionShelfButtonClass}
       customTrigger={trigger}
-      renderPreview={(close) => (
+      renderPreview={(close, focusTrigger) => (
         <ItemPreviewView
           model={model}
           close={close}
-          actions={orderDetails(close)}
+          actions={orderDetails(close, focusTrigger)}
         />
       )}
     />
@@ -175,25 +191,17 @@ function OrderCard({
 }
 export function AuctionBuyOrders({
   orders,
-  ownerId,
   now,
   actions,
 }: {
   orders: AuctionBuyOrderView[];
-  ownerId?: string;
   now: number;
   actions: Actions;
 }) {
   return (
     <AuctionShelfGrid>
       {orders.map((order) => (
-        <OrderCard
-          key={order.id}
-          order={order}
-          ownerId={ownerId}
-          now={now}
-          actions={actions}
-        />
+        <OrderCard key={order.id} order={order} now={now} actions={actions} />
       ))}
     </AuctionShelfGrid>
   );
