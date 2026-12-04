@@ -422,10 +422,10 @@
       "description": "无法行动，期间不会被封印。",
       "kind": "lingxiao.rest",
       "category": "control",
-      "blocksAction": true,
       "immuneToSeal": true,
       "dispellable": false,
-      "extendable": false
+      "extendable": false,
+      "selfRestriction": "rest"
     },
     {
       "id": "lingxiao.status.preparing",

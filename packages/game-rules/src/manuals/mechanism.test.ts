@@ -18,7 +18,7 @@ const statuses: StatusDef[] = [
     name: '封法',
     kind: 'control',
     category: 'control',
-    blocksSpell: true,
+    sealScope: 'skills',
   },
   {
     id: 'revive',

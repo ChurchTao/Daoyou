@@ -42,8 +42,7 @@ export const TOWER_STATUS_DEFS: StatusDef[] = [
     name: '缚梦',
     kind: 'tower.bound',
     category: 'control',
-    blocksSpell: true,
-    blocksPhysical: true,
+    sealScope: 'attackAndSkills',
   },
 ];
 export const TOWER_SKILLS: SkillDef[] = [

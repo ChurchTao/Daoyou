@@ -15,6 +15,7 @@ import {
   type BattleState,
   type Command,
 } from '@daoyou/combat-core/types';
+import { statusCommandRestriction } from '@daoyou/combat-core/seal';
 import { canCollectCommand } from '@daoyou/combat-core/units';
 import { INVASION_ROUND_LIMIT } from '@daoyou/game-domain/invasion';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
@@ -70,11 +71,20 @@ export function arenaWaitingUnits(runtime: ArenaState) {
   return runtime.state.units.filter((unit) => canCollectCommand(unit, true));
 }
 
+/** Sealed participants can submit until the same deadline as their teammates. */
+export function arenaCommandsReady(runtime: ArenaState): boolean {
+  return arenaWaitingUnits(runtime).every(unit => !!runtime.commands[unit.id]);
+}
+
 export function arenaDefaultCommand(
   runtime: ArenaState,
   unitId: string,
 ): Command {
   const unit = runtime.state.units.find((u) => u.id === unitId)!;
+  if (unit.statuses.some(instance => {
+    const def = runtime.statusDefs.find(status => status.id === instance.id);
+    return def && statusCommandRestriction(def, 'attack');
+  })) return { type: 'defend' };
   const target = runtime.state.units
     .filter(
       (u) =>
@@ -93,7 +103,7 @@ export function validateArenaCommand(
   unitId: string,
   command: Command,
 ) {
-  const options = arenaBattle(runtime).queryCommands(unitId);
+  const options = arenaBattle(runtime).queryCommands(unitId, 'preselect');
   if (!options.canSubmit) throw new Error('当前单位不能下令');
   validatePetCommand(options, command);
   if (
@@ -262,7 +272,7 @@ export function arenaView(
         state,
         runtime.skills,
         runtime.statusDefs,
-        battle.queryCommands(viewerId),
+        battle.queryCommands(viewerId, 'preselect'),
       )
     : undefined;
   return {
@@ -289,7 +299,7 @@ export function arenaView(
       ? controlledUnits(state, viewerId).map((unit) =>
           unit.id === viewerId && commandOptions
             ? commandOptions
-            : battle.queryCommands(unit.id),
+            : battle.queryCommands(unit.id, 'preselect'),
         )
       : undefined,
     display: {

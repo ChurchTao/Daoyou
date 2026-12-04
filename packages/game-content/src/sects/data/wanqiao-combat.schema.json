@@ -1005,6 +1005,9 @@
             "dot"
           ]
         },
+        "isSeal": {
+          "type": "boolean"
+        },
         "dispellable": {
           "type": "boolean"
         },
@@ -1032,18 +1035,19 @@
         "snapshotModifiers": {
           "type": "boolean"
         },
-        "blocksAction": {
-          "type": "boolean"
+        "sealScope": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "attack",
+            "attackAndSkills",
+            "arts",
+            "all"
+          ]
         },
-        "isSeal": {
-          "type": "boolean"
-        },
-        "blockedSkillSchools": {
-          "minItems": 1,
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema14"
-          }
+        "selfRestriction": {
+          "type": "string",
+          "const": "schoolSkills"
         },
         "mpShieldRatio": {
           "type": "number",
@@ -1134,10 +1138,6 @@
         "category"
       ],
       "additionalProperties": false
-    },
-    "__schema14": {
-      "type": "string",
-      "const": "wanqiao"
     }
   }
 }

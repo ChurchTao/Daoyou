@@ -30,6 +30,7 @@ import {
   arenaBattle,
   arenaDefaultCommand,
   arenaWaitingUnits,
+  arenaCommandsReady,
   validateArenaCommand,
 } from '@daoyou/game-rules/combat/arena';
 import {
@@ -434,7 +435,7 @@ export async function submitArenaV6(
       commands: input.commands,
     };
     next.revision++;
-    if (arenaWaitingUnits(next).every((u) => next.commands[u.id]))
+    if (arenaCommandsReady(next))
       next.deadlineAt = Date.now();
     if (!(await store.save(next, runtime.revision, true))) continue;
     await broadcastArenaV6(next);
@@ -513,7 +514,7 @@ export async function advanceArenaV6(id: string) {
           automatic: true,
         };
     }
-    if (arenaWaitingUnits(next).every((u) => next.commands[u.id]))
+    if (arenaCommandsReady(next))
       next.deadlineAt = now;
     if (!(await store.save(next, runtime.revision))) return;
     await broadcastArenaV6(next);

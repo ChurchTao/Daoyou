@@ -230,6 +230,7 @@ export function compileBeastSkill(entry: BeastSkillContent): SkillDef {
         hooks: [
           {
             on: HookName.AfterAction,
+            followUpCommand: 'attack',
             sourceIsSelf: true,
             when: {
               skillIds: [BUILTIN_SKILL_ID.Attack],
@@ -643,6 +644,7 @@ export function compileBeastSkill(entry: BeastSkillContent): SkillDef {
         hooks: [
           {
             on: HookName.AfterHit,
+            followUpCommand: 'attack',
             sourceIsSelf: true,
             when: {
               skillIds: [BUILTIN_SKILL_ID.Attack],

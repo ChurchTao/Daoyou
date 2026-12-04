@@ -73,7 +73,7 @@ export const YouduCombatPackShape = z.strictObject({
         sealHitTakenFactor: ratio.optional(),
         revealStealth: z.boolean().optional(),
         untargetable: z.boolean().optional(),
-        blocksSpell: z.boolean().optional(),
+        selfRestriction: z.literal('spells').optional(),
         upkeepMp: z
           .strictObject({
             self: scalar.nonnegative(),
@@ -97,7 +97,6 @@ export const YouduCombatPackShape = z.strictObject({
         attrMods: z.partialRecord(z.enum(ATTR_NAMES), expression).optional(),
         blocksRevive: z.boolean().optional(),
         persistWhenDowned: z.boolean().optional(),
-        blocksAction: z.boolean().optional(),
       }),
     )
     .min(1),

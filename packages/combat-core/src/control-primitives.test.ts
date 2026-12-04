@@ -5,7 +5,7 @@ import {
 } from './enums.js';
 import { createBattle, restoreBattle } from './session.js';
 import { SeededRng } from './rng.js';
-import type { CreateBattleInput, Ruleset, SkillDef, StatusDef } from './types.js';
+import type { Command, CreateBattleInput, Ruleset, SkillDef, StatusDef } from './types.js';
 
 const rules: Ruleset = {
   name: 'control-primitives', maxRounds: 30,
@@ -32,11 +32,11 @@ function passive(id: string, hooks: SkillDef['hooks']): SkillDef {
 }
 
 const statuses: StatusDef[] = [
-  { id: 'seal', name: 'seal', kind: 'control', category: StatusCategory.Control, blocksSpell: true },
-  { id: 'strong', name: 'strong', kind: 'control', category: StatusCategory.Control, blocksSpell: true, priority: 2 },
-  { id: 'weak', name: 'weak', kind: 'control', category: StatusCategory.Control, blocksSpell: true, priority: 1 },
+  { id: 'seal', name: 'seal', kind: 'control', category: StatusCategory.Control, sealScope: 'skills' },
+  { id: 'strong', name: 'strong', kind: 'control', category: StatusCategory.Control, sealScope: 'skills', priority: 2 },
+  { id: 'weak', name: 'weak', kind: 'control', category: StatusCategory.Control, sealScope: 'skills', priority: 1 },
   { id: 'guard', name: 'guard', kind: 'guard', category: StatusCategory.Buff, interceptHostileAction: true },
-  { id: 'sleep', name: 'sleep', kind: 'sleep', category: StatusCategory.Control, blocksAction: true, breakOnDamage: true, breakOnDamageAbove: 30 },
+  { id: 'sleep', name: 'sleep', kind: 'sleep', category: StatusCategory.Control, sealScope: 'all', breakOnDamage: true, breakOnDamageAbove: 30 },
   { id: 'buff', name: 'buff', kind: 'buff', category: StatusCategory.Buff },
   { id: 'immune', name: 'immune', kind: 'immune', category: StatusCategory.Buff, immuneToSeal: true },
   { id: 'harmful', name: 'harmful', kind: 'harmful', category: StatusCategory.Debuff },
@@ -70,7 +70,7 @@ describe('status outcomes', () => {
     other.school = 'tianyan';
     const input = setup([restricted, other]);
     input.statusDefs!.push({ id: 'school-rest', name: 'school-rest', kind: 'school-rest',
-      category: StatusCategory.Buff, blockedSkillSchools: ['wanqiao'] });
+      category: StatusCategory.Buff, school: 'wanqiao', selfRestriction: 'schoolSkills' });
     const battle = createBattle(input);
     battle.applyStatus('a', 'school-rest', 2, 'a');
     const options = battle.queryCommands('a');
@@ -313,23 +313,140 @@ describe('sleep and attack restrictions', () => {
     expect(battle.unit('b').statuses.some(status => status.id === 'sleep')).toBe(!awake);
   });
 
-  it('blocks attack spells and fixed spells while allowing support and physical school skills', () => {
-    const support = active('support', [{ type: EffectType.ApplyStatus, statusId: 'buff', duration: 3, self: true }]);
-    support.targeting.side = TargetSide.Self;
-    const magic = active('magic', [{ type: EffectType.SpellHit }]);
-    const fixed = active('fixed', [{ type: EffectType.FixedHit, power: 10 }]);
-    const physical = active('physical', [{ type: EffectType.PhysicalHit }]);
-    physical.tags.push(SkillTag.Physical);
-    const input = setup([support, magic, fixed, physical]);
-    input.statusDefs!.push({ id: 'attack-block', name: 'attack-block', kind: 'attack-block', category: StatusCategory.Control, blocksDamagingSpells: true });
+  it('distinguishes an explicit attack without a target from the timeout choice when attacks are sealed', () => {
+    for (const manual of [true, false]) {
+      const input = setup();
+      input.ruleset = { ...rules, decideCommand: () => ({ type: 'attack', target: 'b' }) };
+      input.statusDefs!.push({ id: 'block', name: 'block', kind: 'block', sealScope: 'attack' });
+      const battle = createBattle(input);
+      battle.applyStatus('a', 'block', 3, 'b');
+      if (manual) battle.submit('a', { type: 'attack', target: '' });
+      battle.lockAndResolve();
+      const started = battle.log().filter(event => event.type === 'actionStart' && event.unitId === 'a');
+      expect(started).toHaveLength(manual ? 0 : 1);
+      if (!manual) expect(started[0]).toMatchObject({ command: { type: 'defend' } });
+    }
+  });
+
+  it.each([true, false])('定身时预选普攻，到速度位按解封结果行动（解封 %s）', cleanseFirst => {
+    const cleanse = { ...active('cleanse', [{ type: 'dispel', categories: ['control'] }]), targeting: { side: TargetSide.Ally } };
+    const input = setup([cleanse]);
+    input.ruleset = { ...rules, deferredPlayerCommands: true };
+    input.statusDefs!.push({ id: 'bind', kind: 'bind', name: '定身', category: 'control', sealScope: 'attackAndSkills' });
+    input.units.push({ ...input.units[0]!, id: 'ally', slot: 1, skills: [cleanse.id], attrs: { ...input.units[0]!.attrs, speed: 100 } });
     const battle = createBattle(input);
-    battle.applyStatus('a', 'attack-block', 4, 'b');
-    const options = battle.queryCommands('a');
-    expect(options.skills.filter(option => option.ready).map(option => option.skillId)).toEqual(['support', 'physical']);
-    cast(battle, support.id, ['a']);
-    expect(battle.unit('a').statuses.some(status => status.id === 'buff')).toBe(true);
-    cast(battle, physical.id);
-    expect(battle.unit('b').attrs.hp).toBe(900);
+    battle.applyStatus('a', 'bind', 3, 'b');
+    expect(battle.queryCommands('a', 'preselect').attackTargetIds).toContain('b');
+    expect(battle.queryCommands('a').attackTargetIds).toEqual([]);
+    if (cleanseFirst) battle.submit('ally', { type: 'skill', skillId: cleanse.id, targets: ['a'] });
+    battle.submit('a', { type: 'attack', target: 'b' });
+    battle.lockAndResolve();
+    expect(battle.unit('b').attrs.hp < 1000).toBe(cleanseFirst);
+    if (!cleanseFirst) expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'a', reason: 'seal-attackAndSkills' }));
+  });
+
+  it('全封时保留所有合法预选项，实际生效时逐类跳过', () => {
+    const moves: SkillDef[] = [
+      active('move', []),
+      { ...active('art', []), tags: ['art'] },
+      { ...active('capture', []), capture: { asCommand: true, capacity: 1, chance: 1, targetMpCosts: { b: 0 } } },
+    ];
+    const input = setup(moves);
+    input.ruleset = { ...rules, deferredPlayerCommands: true };
+    const pet = { ...input.units[0]!, kind: 'pet' as const, ownerId: 'a', skills: [] };
+    input.units.push({ ...pet, id: 'pet', slot: 1 }, { ...pet, id: 'reserve', slot: 2, benched: true });
+    const commands: Command[] = [
+      { type: 'attack', target: 'b' }, { type: 'defend' }, { type: 'protect', target: 'pet' },
+      { type: 'summon', petId: 'reserve' }, { type: 'recall' }, { type: 'flee' },
+      ...moves.map(move => ({ type: 'skill' as const, skillId: move.id, targets: ['b'] })),
+    ];
+    for (const command of commands) {
+      const battle = createBattle(input);
+      battle.applyStatus('a', 'sleep', 3, 'b');
+      const options = battle.queryCommands('a', 'preselect');
+      expect(options).toMatchObject({
+        activeSeals: ['all'], canSubmit: true, attackTargetIds: ['b'], protectTargetIds: ['pet'],
+        canDefend: true, canRecall: true, canFlee: true, summonablePets: [{ id: 'reserve' }],
+      });
+      expect(options.skills.map(move => [move.ready, move.reasons])).toEqual(moves.map(() => [true, ['seal-all']]));
+      battle.submit('a', command);
+      battle.lockAndResolve();
+      expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'a', reason: 'seal-all' }));
+      expect(battle.log()).not.toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'a' }));
+    }
+  });
+
+  it('预选忽略封印时仍保留冷却和单独的宗门施术限制', () => {
+    const restricted = { ...active('restricted', []), school: 'wanqiao' };
+    const input = setup([restricted, active('cooling', []), active('available', [])]);
+    input.ruleset = { ...rules, deferredPlayerCommands: true };
+    input.statusDefs!.push({ id: 'rest', name: 'rest', kind: 'rest', school: 'wanqiao', selfRestriction: 'schoolSkills' });
+    const battle = createBattle(input);
+    battle.applyStatus('a', 'seal', 3, 'b');
+    battle.applyStatus('a', 'rest', 3, 'a');
+    battle.unit('a').cooldowns = { cooling: 4 };
+    const options = battle.queryCommands('a', 'preselect');
+    expect(options.skills.map(move => move.ready)).toEqual([false, false, true]);
+    expect(options.skills[0]?.reasons).toContain('command-restricted');
+    expect(options.skills[1]?.reasons).toContain('cooldown');
+  });
+
+  it('preselected skill resolves after a faster ally removes its seal while a separate attack seal persists', () => {
+    const move = { ...active('move', [{ type: 'fixedHit', power: 55 }]), costMp: 30 };
+    const cleanse: SkillDef = { ...active('cleanse', [{ type: 'dispel', categories: ['control'], maxCount: 1 }]),
+      targeting: { side: 'ally' } };
+    const input = setup([move, cleanse]);
+    input.ruleset = { ...rules, deferredPlayerCommands: true };
+    input.statusDefs!.push({ id: 'block-attack', name: '禁普攻', kind: 'block-attack', category: 'debuff', sealScope: 'attack' });
+    input.units.push({ ...input.units[0]!, id: 'ally', slot: 1, skills: [cleanse.id], attrs: { ...input.units[0]!.attrs, speed: 100 } });
+    const battle = createBattle(input);
+    battle.applyStatus('a', 'seal', 3, 'b');
+    battle.applyStatus('a', 'block-attack', 3, 'b');
+    const before = battle.queryCommands('a');
+    expect(before.skills.find(option => option.skillId === move.id)).toMatchObject({ ready: true, reasons: ['seal-skills'] });
+    expect(before.attackTargetIds).toEqual([]);
+    battle.submit('ally', { type: 'skill', skillId: cleanse.id, targets: ['a'] });
+    cast(battle, move.id);
+    expect(battle.unit('b').attrs.hp).toBe(945);
+    expect(battle.unit('a').attrs.mp).toBe(270);
+    expect(battle.queryCommands('a').activeSeals).toEqual(['attack']);
+  });
+
+  it.each([
+    ['skills', true, false, true, true],
+    ['attack', false, true, true, true],
+    ['attackAndSkills', false, false, true, true],
+    ['arts', true, true, false, true],
+    ['all', false, false, false, false],
+  ] as const)('%s seals command domains independently of damage tags', (scope, attack, skill, art, other) => {
+    const moves: SkillDef[] = [
+      { ...active('untagged', []), tags: [] },
+      { ...active('physical', [{ type: 'physicalHit' }]), tags: ['physical'] },
+      active('fixed', [{ type: 'fixedHit', power: 10 }]),
+      { ...active('support', []), tags: ['support'] },
+      { ...active('weapon', [{ type: 'physicalHit' }]), tags: ['physical', 'art'] },
+      { ...active('capture', []), capture: { asCommand: true, capacity: 1, chance: 1, targetMpCosts: { b: 0 } } },
+      { ...active('capture-skill', []), capture: { capacity: 1, chance: 1, targetMpCosts: { b: 0 } } },
+      { ...active('capture-art', []), tags: ['art'], capture: { capacity: 1, chance: 1, targetMpCosts: { b: 0 } } },
+    ];
+    const input = setup(moves);
+    input.statusDefs!.push({ id: 'restriction', name: scope, kind: scope, sealScope: scope });
+    for (const move of moves) {
+      const battle = createBattle(input);
+      battle.applyStatus('a', 'restriction', 2, 'b');
+      const options = battle.queryCommands('a');
+      const allowed = move.id === 'capture' ? other : move.tags.includes('art') ? art : skill;
+      expect(options.attackTargetIds.includes('b')).toBe(attack);
+      expect(options.canDefend).toBe(other);
+      expect(options.canFlee).toBe(other);
+      expect(options.skills.find(option => option.skillId === move.id)?.ready).toBe(allowed);
+      cast(battle, move.id);
+      if (!move.capture) expect(Boolean(battle.unit('a').skillUses?.[move.id])).toBe(allowed);
+      if (!allowed) {
+        expect(battle.log().some(event => event.type === 'actionStart' && event.unitId === 'a')).toBe(false);
+        expect(battle.unit('b').attrs.hp).toBe(1000);
+      }
+    }
   });
 });
 
@@ -371,6 +488,23 @@ describe('triggered actors, paid casts and source history', () => {
     expect(battle.unit('a').statuses.some(status => status.id === 'buff')).toBe(mode === 'paid');
     expect(battle.unit('a').attrs.mp).toBe(mode === 'paid' ? 250 : mode === 'insufficient' ? 40 : 300);
     expect(battle.unit('b').attrs.hp).toBe(900);
+  });
+
+  it.each([
+    ['skills', false, 1], ['arts', false, 2], ['all', false, 1],
+    ['attackAndSkills', true, 2], ['arts', true, 1], ['all', true, 1],
+  ] as const)('checks a newly applied %s seal before a repeat (art %s)', (scope, art, hits) => {
+    const spell = active('spell', [{ type: 'spellHit' }]);
+    if (art) spell.tags.push(SkillTag.Art);
+    const repeat = { ...passive('repeat', []), innate: { spellRepeat: { chance: 1, factor: 1 } } };
+    const input = setup([spell, repeat]);
+    input.statusDefs!.push({ id: 'midcast', name: 'midcast', kind: 'midcast', sealScope: scope });
+    const battle = createBattle(input);
+    battle.hooks.on(HookName.AfterHit, hook => {
+      if (hook.source?.id === 'a') battle.applyStatus('a', 'midcast', 3, 'b');
+    });
+    cast(battle, spell.id);
+    expect(battle.log().filter(event => event.type === 'damage' && event.sourceId === 'a')).toHaveLength(hits);
   });
 
   it('records attack and successful-hit source facts before death and distinguishes blocked attacks', () => {

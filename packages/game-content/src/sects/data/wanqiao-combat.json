@@ -3552,7 +3552,7 @@
       "isSeal": true,
       "sourceBound": true,
       "expireSameRound": true,
-      "blocksAction": true
+      "sealScope": "all"
     },
     {
       "id": "wanqiao.status.spell_rest_pending",
@@ -3577,9 +3577,7 @@
       "category": "buff",
       "dispellable": false,
       "expireSameRound": true,
-      "blockedSkillSchools": [
-        "wanqiao"
-      ]
+      "selfRestriction": "schoolSkills"
     }
   ]
 }

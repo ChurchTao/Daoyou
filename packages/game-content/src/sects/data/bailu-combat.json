@@ -10,8 +10,6 @@
     "bailu.skill.shihun",
     "bailu.skill.dingshen",
     "bailu.skill.luanshen",
-    "bailu.skill.shicuo",
-    "bailu.skill.babing",
     "bailu.skill.jinqi",
     "bailu.skill.fuyuan",
     "bailu.skill.juqi",
@@ -138,7 +136,7 @@
       "id": "bailu.skill.jinfa",
       "name": "禁法！",
       "school": "bailu",
-      "description": "一言封喉，法术难出。\n使目标陷入[[bailu.status.law]]，无法使用法术，法术防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "一言封喉，法术难出。\n使目标陷入[[bailu.status.law]]，无法使用技能，仍可使用器诀，法术防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -165,7 +163,7 @@
       "id": "bailu.skill.shihun",
       "name": "失魂！",
       "school": "bailu",
-      "description": "神魂一滞，攻术散乱。\n使目标陷入[[bailu.status.soul]]，无法使用造成伤害的法术，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "神魂一滞，攻术散乱。\n使目标陷入[[bailu.status.soul]]，无法使用技能，仍可使用器诀，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -192,7 +190,7 @@
       "id": "bailu.skill.dingshen",
       "name": "定身！",
       "school": "bailu",
-      "description": "正气定身，兵刃难举。\n使目标陷入[[bailu.status.still]]，无法使用普通攻击和物理技能，物理防御和法术防御各降低5%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "正气定身，兵刃难举。\n使目标陷入[[bailu.status.still]]，无法普通攻击或使用技能，仍可使用器诀，物理防御和法术防御各降低5%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -219,7 +217,7 @@
       "id": "bailu.skill.luanshen",
       "name": "乱神！",
       "school": "bailu",
-      "description": "诘问乱神，攻向无定。\n使目标陷入[[bailu.status.confusion]]，无法使用法术，普通攻击会随机选择目标。持续回合随《春秋笔法》等级提高。选择辩锋后，若护身！获得的[[bailu.status.guard]]本回合还未触发，还会使目标的物理防御和法术防御各降低10%。\n施放消耗80点法力。",
+      "description": "诘问乱神，攻向无定。\n使目标陷入[[bailu.status.confusion]]，无法使用技能，仍可使用器诀，普通攻击会随机选择目标。持续回合随《春秋笔法》等级提高。选择辩锋后，若护身！获得的[[bailu.status.guard]]本回合还未触发，还会使目标的物理防御和法术防御各降低10%。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -248,60 +246,6 @@
           "when": {
             "expression": "known.bailu.passive.bianfeng*(1-guardUsedThisRound)*(statusRounds.bailu.guard>0)"
           }
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.shicuo",
-      "name": "失措！",
-      "school": "bailu",
-      "description": "正名失措，身法散乱。\n使目标陷入[[bailu.status.disarray]]，无法使用法术，躲避降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.disarray",
-          "duration": "1+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.babing",
-      "name": "罢兵！",
-      "school": "bailu",
-      "description": "罢兵止戈，锋芒收敛。\n使目标陷入[[bailu.status.peace]]，无法使用普通攻击和物理技能，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.peace",
-          "duration": "2+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
         }
       ],
       "costMp": 80,
@@ -507,7 +451,7 @@
       "id": "bailu.skill.jinsheng",
       "name": "噤声！",
       "school": "bailu",
-      "description": "战意化言，一语封喉。\n消耗70战意，必定使目标陷入[[bailu.status.law]]，持续2回合。自身无法使用法术时不能施放。冷却6回合。",
+      "description": "战意化言，一语封喉。\n消耗70战意，必定使目标陷入[[bailu.status.law]]，持续2回合。冷却6回合。",
       "tags": [
         "spell",
         "seal"
@@ -638,8 +582,8 @@
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
-      "blocksAction": true,
-      "breakOnDamage": true
+      "breakOnDamage": true,
+      "sealScope": "all"
     },
     {
       "id": "bailu.status.sleep_deep",
@@ -648,19 +592,18 @@
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
-      "blocksAction": true,
       "breakOnDamage": true,
-      "breakOnDamageAbove": 30
+      "breakOnDamageAbove": 30,
+      "sealScope": "all"
     },
     {
       "id": "bailu.status.law",
       "name": "禁言",
-      "description": "无法使用法术。法术防御降低10%。",
+      "description": "无法使用技能，仍可使用器诀。法术防御降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "blocksSpell": true,
       "attrMods": {
         "magicDef": "-target.magicDef*0.1"
       },
@@ -672,17 +615,17 @@
           },
           "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
         }
-      ]
+      ],
+      "sealScope": "skills"
     },
     {
       "id": "bailu.status.soul",
       "name": "折辩",
-      "description": "无法使用造成伤害的法术。物理防御降低10%。",
+      "description": "无法使用技能，仍可使用器诀。物理防御降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "blocksDamagingSpells": true,
       "attrMods": {
         "physicalDef": "-target.physicalDef*0.1"
       },
@@ -694,40 +637,40 @@
           },
           "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
         }
-      ]
+      ],
+      "sealScope": "skills"
     },
     {
       "id": "bailu.status.still",
       "name": "肃立",
-      "description": "无法使用普通攻击和物理技能。物理防御和法术防御各降低5%。",
+      "description": "无法普通攻击或使用技能，仍可使用器诀。物理防御和法术防御各降低5%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "blocksPhysical": true,
       "attrMods": {
         "physicalDef": "-target.physicalDef*0.05",
         "magicDef": "-target.magicDef*0.05"
-      }
+      },
+      "sealScope": "attackAndSkills"
     },
     {
       "id": "bailu.status.confusion",
       "name": "诘问",
-      "description": "无法使用法术。普通攻击会随机选择目标。",
+      "description": "无法使用技能，仍可使用器诀。普通攻击会随机选择目标。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
-      "blocksSpell": true,
-      "commandPolicy": "randomNormalAttackTarget"
+      "commandPolicy": "randomNormalAttackTarget",
+      "sealScope": "skills"
     },
     {
       "id": "bailu.status.confusion_full",
       "name": "诘问",
-      "description": "无法使用法术。普通攻击会随机选择目标。物理防御和法术防御各降低10%。",
+      "description": "无法使用技能，仍可使用器诀。普通攻击会随机选择目标。物理防御和法术防御各降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
-      "blocksSpell": true,
       "commandPolicy": "randomNormalAttackTarget",
       "attrMods": {
         "physicalDef": "-target.physicalDef*0.1",
@@ -747,33 +690,8 @@
           },
           "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
         }
-      ]
-    },
-    {
-      "id": "bailu.status.disarray",
-      "name": "正名",
-      "description": "无法使用法术。躲避降低10%。",
-      "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "isSeal": true,
-      "blocksSpell": true,
-      "attrMods": {
-        "dodge": "-target.dodge*0.1"
-      }
-    },
-    {
-      "id": "bailu.status.peace",
-      "name": "罢兵",
-      "description": "无法使用普通攻击和物理技能。物理防御降低10%。",
-      "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "isSeal": true,
-      "blocksPhysical": true,
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.1"
-      }
+      ],
+      "sealScope": "skills"
     },
     {
       "id": "bailu.status.device",
@@ -783,17 +701,17 @@
       "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "blocksArts": true
+      "sealScope": "arts"
     },
     {
       "id": "bailu.status.restrain",
-      "description": "选择授业后，自家出战灵兽施放的法术有机会使敌人陷入此状态。无法使用普通攻击和物理技能。",
+      "description": "选择授业后，自家出战灵兽施放的法术有机会使敌人陷入此状态。无法普通攻击。",
       "name": "敛锋",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "blocksPhysical": true
+      "sealScope": "attack"
     },
     {
       "id": "bailu.status.stern",
@@ -917,7 +835,7 @@
     },
     {
       "id": "bailu.status.echo",
-      "description": "选择余论节点后，击倒带有你用点名！留下的朱批的敌方修士，会将朱批换为余论。只要你仍存活，目标每回合首次可被攻击时受到你的一次法术追击。目标倒地时印记仍会保留。",
+      "description": "选择余论节点后，击倒带有你用点名！留下的朱批的敌方修士，会将朱批换为余论。你存活且技能可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。目标倒地时印记仍会保留。",
       "name": "余论",
       "kind": "bailu.echo",
       "school": "bailu",

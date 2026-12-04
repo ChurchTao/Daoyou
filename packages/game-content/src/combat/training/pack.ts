@@ -1,3 +1,4 @@
+import { SealScope } from '@daoyou/combat-core/enums';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -34,7 +35,7 @@ export const TrainingPackShape = z.strictObject({
     ])),
   })).min(1),
   statusDefs: z.array(z.strictObject({
-    id, name: text, kind: id, category: z.enum(StatusCategory), blocksSpell: z.boolean().optional(),
+    id, name: text, kind: id, category: z.enum(StatusCategory), sealScope: z.enum(SealScope).optional(),
     attrMods: z.partialRecord(z.enum(ATTR_NAMES), z.number().min(-1000000).max(1000000)).optional(),
     ticks: z.literal(StatusTick.RoundEnd).optional(),
     onTick: z.strictObject({ type: z.literal(TickKind.Dot), ratioOfMaxHp: number.max(1) }).optional(),

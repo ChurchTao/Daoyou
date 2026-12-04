@@ -134,7 +134,7 @@ const preparationDefs: StatusDef[] = [
   { id: 'counter.ready', kind: 'counter.ready', name: '待发', category: 'buff' },
   { id: 'counter.weaken', kind: 'counter.weaken', name: '折锋', category: 'debuff',
     damageDealtPhysical: 0.75, damageDealtSpell: 0.75, consumeAfterDamagingAction: true },
-  { id: 'sealed', kind: 'sealed', name: '封术', category: 'control', blocksPhysical: true, blocksSpell: true },
+  { id: 'sealed', kind: 'sealed', name: '封术', category: 'control', sealScope: 'attackAndSkills' },
 ];
 function status(unit: Unit, id: string) {
   unit.statuses.push({ id, kind: id, sourceId: unit.id, remainingRounds: 2, appliedRound: 1, stacks: 1,
@@ -232,7 +232,7 @@ describe('automatic defense preparation estimate', () => {
 describe('automatic sleep coordination', () => {
   const sleep: StatusDef = {
     id: 'sleep', kind: 'sleep', name: '睡眠', category: 'control',
-    blocksAction: true, breakOnDamage: true,
+    sealScope: 'all', breakOnDamage: true,
   };
   const single: SkillDef = {
     id: 'single', name: '单法', tags: ['spell'], targeting: { side: 'enemy' },
@@ -342,7 +342,7 @@ describe('automatic sleep coordination', () => {
 
   it('discounts a planned control of the same kind and does not reward an existing one', () => {
     const { source, enemy, options } = setup();
-    const ordinary: StatusDef = { ...sleep, blocksAction: false, breakOnDamage: false, blocksSpell: true };
+    const ordinary: StatusDef = { ...sleep, breakOnDamage: false, sealScope: 'skills' };
     const other: StatusDef = { ...ordinary, id: 'other-seal' };
     const control: SkillDef = { id: 'control', name: '催眠', tags: ['support'], targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: other.id, duration: 2 }] };
     options.skills = [{ skillId: control.id, name: control.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
@@ -385,7 +385,7 @@ describe('automatic hostile-action protection and seal estimates', () => {
 
   it('uses only the actor seal points and local ceiling modifiers', () => {
     const { source, enemy, options } = fixture([]);
-    const seal: StatusDef = { id: 'sealed', kind: 'control', name: '封印', category: 'control', blocksSpell: true };
+    const seal: StatusDef = { id: 'sealed', kind: 'control', name: '封印', category: 'control', sealScope: 'skills' };
     const focus: StatusDef = { id: 'focus', kind: 'focus', name: '凝神', category: 'buff', modifiers: [{ sealChanceCeilAdd: 0.1, sealHitAdd: 10000 }] };
     const skill: SkillDef = { id: 'seal', name: '封', tags: ['support'], sealBase: 55, targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: seal.id, duration: 2, hit: 'seal' }] };
     options.skills = [{ skillId: skill.id, name: skill.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];

@@ -7,6 +7,7 @@ import { applyEffect, makeEnv } from "./effects.js"
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, TargetMode } from "./enums.js"
 import { evalExpr, skillLevelOf } from "./expr.js"
 import type { HookContext } from "./hooks.js"
+import { commandBlockReason } from './status.js'
 import { skillOf } from "./skills.js"
 import { enemiesOf } from './unit-query.js';
 import { isUntargetableBy, resolveSkillTargets } from "./targeting.js"
@@ -62,6 +63,14 @@ export function bindDataHooks(ctx: BattleContext): void {
           const skillId = hctx.skillId ?? ctx.currentAction?.skillId
           const actor = hctx.source ?? unit
           const actionSkill = skillId ? skillOf(ctx.skills, actor, skillId) : undefined
+          const effectSource = hook.effectSource === 'eventSource' ? hctx.source : unit;
+          const effectSkill = hook.effectSkill === 'eventSkill' ? actionSkill : skill;
+          if (!effectSource || !effectSkill) return;
+          const onlyEffect = hook.effects.length === 1 ? hook.effects[0] : undefined;
+          if (onlyEffect?.type === EffectType.InvokeSkill || hook.followUpCommand === 'skill') {
+            const skillId = onlyEffect?.type === EffectType.InvokeSkill ? onlyEffect.skillId : effectSkill.id;
+            if (commandBlockReason(ctx, effectSource, { type: 'skill', skillId, targets: [] })) return;
+          } else if (hook.followUpCommand === 'attack' && commandBlockReason(ctx, effectSource, { type: 'attack', target: hctx.target?.id ?? '' })) return;
           const costEnv = actionSkill ? makeEnv(unit, actionSkill, []) : undefined
           const originalResourceCost = (actionSkill?.originalResourceCosts ?? actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
           const resourceCost = (actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
@@ -125,10 +134,6 @@ export function bindDataHooks(ctx: BattleContext): void {
           if (hook.chance !== undefined && !ctx.rng.chance(evalExpr(hook.chance, env))) return
 
           const targets = resolveHookTargets(ctx, hook, unit, hctx, skill)
-          const effectSource = hook.effectSource === 'eventSource' ? hctx.source : unit;
-          if (!effectSource) return;
-          const effectSkill = hook.effectSkill === 'eventSkill' ? actionSkill : skill;
-          if (!effectSkill) return;
           const effectEnv = hook.effectSource === 'eventSource' || hook.effectSkill === 'eventSkill'
             ? { ...env, source: effectSource, skillLevel: skillLevelOf(effectSource, hook.effectSkill === 'eventSkill' ? effectSkill.id : hctx.skillId ?? skill.id) }
             : env;

@@ -307,11 +307,18 @@ export const TickKind = {
 } as const;
 export type TickKind = (typeof TickKind)[keyof typeof TickKind];
 
+export const SealScope = {
+  Skills: 'skills',
+  Attack: 'attack',
+  AttackAndSkills: 'attackAndSkills',
+  Arts: 'arts',
+  All: 'all',
+} as const;
+export type SealScope = (typeof SealScope)[keyof typeof SealScope];
+
 export const StatusFlag = {
-  BlocksDamagingSpells: 'blocksDamagingSpells',
-  BlocksAction: 'blocksAction',
-  BlocksSpell: 'blocksSpell',
-  BlocksPhysical: 'blocksPhysical',
+  SealScope: 'sealScope',
+  SelfRestriction: 'selfRestriction',
   BlocksRevive: 'blocksRevive',
   ActFirst: 'actFirst',
   Untargetable: 'untargetable',

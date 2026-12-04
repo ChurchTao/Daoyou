@@ -19,6 +19,7 @@ import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { huntEventsAt } from '../hunts/config.js';
 import {
   arenaBattle,
+  arenaCommandsReady,
   arenaDefaultCommand,
   arenaEvents,
   arenaUnits,
@@ -92,6 +93,23 @@ function fixture(count = 8): ArenaRuntime {
 }
 
 describe('arena public host', () => {
+  it('全封单位有完整收令窗口，可以提交普通攻击', () => {
+    const runtime = fixture(2);
+    runtime.statusDefs.push({ id: 'full', name: '全封', kind: 'full', sealScope: 'all' });
+    const battle = arenaBattle(runtime);
+    battle.applyStatus('u0', 'full', 3, 'u1');
+    runtime.state = battle.snapshot();
+    expect(arenaWaitingUnits(runtime).map(unit => unit.id)).toContain('u0');
+    expect(arenaCommandsReady(runtime)).toBe(false);
+    runtime.commands.u1 = { requestId: 'ready', command: { type: 'defend' } };
+    expect(arenaCommandsReady(runtime)).toBe(false);
+    const attack = { type: 'attack', target: 'u1' } as const;
+    expect(() => validateArenaCommand(runtime, 'u0', attack)).not.toThrow();
+    expect(() => validateArenaCommand(runtime, 'u0', { ...attack, target: 'u0' })).toThrow();
+    runtime.commands.u0 = { requestId: 'sealed', command: attack };
+    expect(arenaCommandsReady(runtime)).toBe(true);
+  });
+
   it('只向控令者投影当前法印神通预览', () => {
     const runtime = fixture(2);
     const fire = TIANYAN_V6_DEFINITION.skills.find(
@@ -610,6 +628,15 @@ describe('arena public host', () => {
     ).toThrow();
     runtime.state.units[0].flags.escaped = true;
     expect(arenaWaitingUnits(runtime).map((u) => u.id)).not.toContain('u0');
+  });
+
+  it('超时补令在普通攻击受封时选择防御', () => {
+    const runtime = fixture(2);
+    runtime.statusDefs.push({ id: 'attack-seal', kind: 'attack-seal', name: '封普攻', sealScope: 'attack' });
+    const battle = arenaBattle(runtime);
+    battle.applyStatus('u0', 'attack-seal', 3, 'u1');
+    runtime.state = battle.snapshot();
+    expect(arenaDefaultCommand(runtime, 'u0')).toEqual({ type: 'defend' });
   });
 
   it('defaults explicitly to stable basic attack instead of reusing previous skills', () => {

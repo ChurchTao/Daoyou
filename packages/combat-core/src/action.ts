@@ -37,8 +37,8 @@ import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
 import { standingUnits } from './unit-query.js';
 import { checkSkillRequirements } from './requirements.js';
-import { invokesAttackSkills, isActiveAttackSkill, isDamagingSpellSkill, skillOf } from './skills.js';
-import { commandBlockReason, commandPolicyOf, hasBlock, hasStatusFlag } from './status.js';
+import { invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
+import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
 import { removeStatus } from './status-removal.js';
 import { costTargets, poolFor, resolveSkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
@@ -106,7 +106,7 @@ export function lockCommands(ctx: BattleContext): void {
       ctx.emit({ type: EventType.CommandDefaulted, unitId: unit.id, command });
     }
     if (isActionable(unit) && !unit.flags.skipNextAction &&
-      !hasBlock(ctx, unit, StatusFlag.BlocksAction) && !forcesAttack(ctx, unit) &&
+      !forcesAttack(ctx, unit) &&
       !commandBlockReason(ctx, unit, command)) applyRoundFlags(unit, command);
     else clearDefensiveFlags(unit);
   }
@@ -135,8 +135,9 @@ export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afte
     if (!isActionable(unit)) {
       clearDefensiveFlags(unit);
       prepared.set(unit.id, 'completed');
-    } else if (isDefensiveCommand(unit.command)) {
-      resolveStartedAction(ctx, unit);
+    } else if (isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit)) {
+      // Earlier defensive effects can change eligibility after the batched preflight.
+      if (beginAction(ctx, unit, true)) resolveStartedAction(ctx, unit);
       prepared.set(unit.id, 'completed');
     } else {
       // A hook may rewrite a command. Never promote that attack to this phase.
@@ -182,12 +183,13 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     return false;
   }
 
-  if (hasBlock(ctx, unit, StatusFlag.BlocksAction)) {
+  const skipReason = actionSkipReason(ctx, unit);
+  if (skipReason) {
     clearDefensiveFlags(unit);
     ctx.emit({
       type: EventType.ActionSkip,
       unitId: unit.id,
-      reason: SkipReason.Status,
+      reason: skipReason,
     });
     return false;
   }
@@ -219,7 +221,8 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   const restriction = commandBlockReason(ctx, unit, command);
   if (restriction) {
     clearDefensiveFlags(unit);
-    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: restriction });
+    if (restriction === 'stealth-spell') fallbackToAttack(ctx, unit, [unit.lastTargetId ?? ''], restriction);
+    else ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: restriction });
     return false;
   }
   applyRoundFlags(unit, command);
@@ -294,14 +297,6 @@ const commandHandlers: Partial<
   },
   attack: (ctx, unit, command) => {
     if (command.type !== CommandType.Attack) return;
-    if (hasBlock(ctx, unit, StatusFlag.BlocksPhysical)) {
-      ctx.emit({
-        type: EventType.ActionFailed,
-        unitId: unit.id,
-        reason: FailReason.Rooted,
-      });
-      return;
-    }
     resolvePhysicalAttack(
       ctx,
       unit,
@@ -549,50 +544,6 @@ function resolveSkillCommand(
     });
     return;
   }
-  // 失心等封法：法术失败，未同时封物则转普通攻击。
-  if (
-    (isDamagingSpellSkill(skill) && hasBlock(ctx, unit, StatusFlag.BlocksDamagingSpells)) ||
-    (skill.tags.includes(SkillTag.Spell) &&
-    !skill.tags.includes(SkillTag.Art) &&
-    hasBlock(ctx, unit, StatusFlag.BlocksSpell))
-  ) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.Sealed,
-    });
-    if (!hasBlock(ctx, unit, StatusFlag.BlocksPhysical) && !commandBlockReason(ctx, unit, { type: CommandType.Attack, target: targets[0] ?? "" })) {
-      const randomTarget =
-        commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomNormalAttackTarget
-          ? pickRandomAttackTarget(ctx, unit)
-          : commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomAttackTarget
-          ? skill.tags.includes(SkillTag.Physical)
-            ? ctx.state.units.find(
-                (candidate) =>
-                  candidate.id === unit.lastTargetId &&
-                  candidate.id !== unit.id &&
-                  isStanding(candidate),
-              )
-            : pickRandomAttackTarget(ctx, unit)
-          : undefined;
-      const fallback =
-        randomTarget ?? resolveAliveTarget(ctx, unit, unit.lastTargetId);
-      if (fallback)
-        resolvePhysicalAttack(ctx, unit, fallback.id, Boolean(randomTarget));
-    }
-    return;
-  }
-  if (
-    skill.tags.includes(SkillTag.Physical) &&
-    hasBlock(ctx, unit, StatusFlag.BlocksPhysical)
-  ) {
-    ctx.emit({
-      type: EventType.ActionFailed,
-      unitId: unit.id,
-      reason: FailReason.Rooted,
-    });
-    return;
-  }
   resolveSkill(
     ctx,
     unit,
@@ -640,7 +591,7 @@ export function invokeAttackSkills(ctx: BattleContext, unit: Unit, parent: Skill
   if (ctx.invokingAttackSkills) return;
   const skills = [...new Set(unit.skills)].flatMap(id => {
     const skill = skillOf(ctx.skills, unit, id);
-    return skill && skill.id !== parent.id && isActiveAttackSkill(skill) ? [skill] : [];
+    return skill && skill.id !== parent.id && isInvokableAttackSkill(skill) ? [skill] : [];
   });
   for (let i = skills.length - 1; i > 0; i--) {
     const j = Math.floor(ctx.rng.next() * (i + 1));
@@ -957,7 +908,8 @@ function resolveSkillAction(
   }
   // Repeat only a direct damaging spell; do not repeat utility effects or costs.
   if (!ctx.currentAction.failed && isStanding(unit) && !ctx.state.result &&
-      skill.tags.includes(SkillTag.Spell) && skill.effects.length > 0 &&
+      skill.tags.includes(SkillTag.Spell) &&
+      !commandBlockReason(ctx, unit, actionCommand) && skill.effects.length > 0 &&
       skill.effects.every(effect => effect.type === EffectType.SpellHit && !effect.targeting)) {
     for (const passiveId of unit.passives) {
       const passive = skillOf(ctx.skills, unit, passiveId);

@@ -23,30 +23,36 @@ export function materializeCommand(ctx: BattleContext, unit: Unit, command: Comm
     return defaultAttack(ctx, unit)
   }
   if (command.type === CommandType.Attack && !command.target) {
-    return defaultAttack(ctx, unit)
+    return attackWithDefaultTarget(ctx, unit)
   }
   return command
 }
 
 /** 优先打上回合目标，否则按敌方站位取第一个存活者。 */
-export function defaultAttack(ctx: BattleContext, unit: Unit): Command {
+function attackWithDefaultTarget(ctx: BattleContext, unit: Unit): Command {
   const last = unit.lastTargetId
   const still = last ? enemiesOf(ctx.state, unit).find((e) => e.id === last) : undefined
   const target = still ?? firstEnemy(ctx.state, unit)
-  if (!target || commandBlockReason(ctx, unit, { type: CommandType.Attack, target: target.id })) return { type: CommandType.Defend }
+  if (!target) return { type: CommandType.Defend }
   return { type: CommandType.Attack, target: target.id }
+}
+
+export function defaultAttack(ctx: BattleContext, unit: Unit): Command {
+  const attack = attackWithDefaultTarget(ctx, unit)
+  return commandBlockReason(ctx, unit, attack) ? { type: CommandType.Defend } : attack
 }
 
 export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
   if (unit.flags.auto && unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
     return commandBlockReason(ctx, unit, unit.lastCommand) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, unit.lastCommand)
   }
-  return ctx.rules.decideCommand({
+  const chosen = ctx.rules.decideCommand({
     unit,
     state: ctx.state,
     enemies: enemiesOf(ctx.state, unit),
     allies: ctx.state.units.filter((u) => u.side === unit.side && u.id !== unit.id),
   })
+  return commandBlockReason(ctx, unit, chosen) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, chosen)
 }
 
 export function rememberCommand(unit: Unit, command: Command): void {

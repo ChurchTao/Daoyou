@@ -233,10 +233,7 @@ export async function changeSectTaskBattle(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
-            (unitId) =>
-              host
-                .controlledCommandOptions()
-                .find((option) => option.unitId === unitId)!,
+            (unitId) => host.queryCommands(unitId, 'current'),
             {
               statusDefs: runtime.snapshot.input.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

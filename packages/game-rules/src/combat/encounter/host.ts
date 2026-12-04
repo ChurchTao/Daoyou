@@ -10,6 +10,7 @@ import type {
   TrainingEncounterOutcome,
 } from '@daoyou/game-domain/combat';
 
+import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 
 import { automaticCommands } from '../auto.js';
@@ -33,7 +34,7 @@ import { createBattle, restoreBattle, type BattleSession } from '@daoyou/combat-
 
 import { isStanding, canCollectCommand } from '@daoyou/combat-core/units';
 
-import { type BattleEvent, type Command, type SkillDef, type Unit } from '@daoyou/combat-core/types';
+import { type BattleEvent, type Command, type CommandQueryMode, type SkillDef, type Unit } from '@daoyou/combat-core/types';
 
 
 import { compileCombatV6TrainingEncounterV1 } from './compiler.js';
@@ -86,6 +87,13 @@ export function createCombatV6TrainingHostV1(
 export function restoreCombatV6TrainingHostV1(
   runtime: CombatV6TrainingRuntimeSnapshotV1,
 ): CreateCombatV6TrainingHostV1Result {
+  if (runtime.state.versions.engineVersion !== COMBAT_V6_CHARACTER_BUILD_VERSIONS.engineVersion) {
+    return {
+      ok: false,
+      diagnostics: [{ severity: 'error', code: 'PVE_ENGINE_VERSION_MISMATCH', message: '训练战局属于旧版战斗规则' }],
+      versions: runtime.state.versions,
+    };
+  }
   const result = compileCombatV6TrainingEncounterV1(runtime.input);
   if (!result.ok) return result;
   return {
@@ -115,6 +123,8 @@ export class CombatV6PveHostSession {
     unitAppearances?: CombatV6ReplayTimeline['unitAppearances'],
   ) {
     const compiled = encounter;
+    if (restored && restored.state.versions.engineVersion !== COMBAT_V6_CHARACTER_BUILD_VERSIONS.engineVersion)
+      throw new Error('PVE_ENGINE_VERSION_MISMATCH');
     this.playerId = compiled.playerId;
     this.playerAutoStrategy =
       restored &&
@@ -145,8 +155,8 @@ export class CombatV6PveHostSession {
     return this.battle.snapshot();
   }
 
-  queryCommands(unitId = this.playerId) {
-    const options = this.battle.queryCommands(unitId);
+  queryCommands(unitId = this.playerId, mode: CommandQueryMode = 'preselect') {
+    const options = this.battle.queryCommands(unitId, mode);
     return unitId === this.playerId
       ? withCombatV6SkillPreviews(this.battle.state, this.skills, this.statusDefs, options)
       : options;

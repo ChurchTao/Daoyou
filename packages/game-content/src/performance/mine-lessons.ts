@@ -107,7 +107,7 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
     moves: '破邪、复元',
     demo: [
       describe('你绕过松庭的长案时，一个少年正朝木人喊停。他退到案边，撞歪了案子。你扶住砚台，站在案旁的师兄也朝木人转过身。'),
-      say('senior', '罢兵！'),
+      say('senior', '定身！'),
       describe('木拳停在少年头顶，教习叫他从底下出来。下一位师兄朝右边的木人一点，它胸前便多了一道朱批。等他喊出「破邪」，右边挨了一记，左边的也跟着晃了晃。'),
       say('teacher', '刚才喊停那位学的是正言执律。浩气文章还可以点名，先找准要对付的那个，再开口。'),
     ],

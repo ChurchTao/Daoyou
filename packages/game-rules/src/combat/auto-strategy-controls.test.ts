@@ -32,7 +32,7 @@ const statusDefs: StatusDef[] = [
   { id: 'mark', name: '印记', kind: 'mark', sourceBound: true },
   { id: 'permanent', name: '常驻印记', kind: 'permanent', untilBattleEnd: true },
   { id: 'hidden', name: '隐身', kind: 'hidden', untargetable: true },
-  { id: 'no-summon', name: '禁召', kind: 'no-summon', blockedCommands: ['summon'] },
+  { id: 'no-summon', name: '禁召', kind: 'no-summon', selfRestriction: 'defendOnly' },
 ];
 
 function fixture(skillIds = ['strike', 'heal', 'revive']) {

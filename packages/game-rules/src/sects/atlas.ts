@@ -1,3 +1,4 @@
+import { describeSeal } from '../combat/seal-description.js';
 import { evalExpr } from '@daoyou/combat-core/expr';
 import { createUnit } from '@daoyou/combat-core/units';
 import type { CombatResourceState, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
@@ -220,13 +221,11 @@ function numericFields(value: unknown, skillLevel?: number, path = '', parent = 
 function statusDescription(status: StatusDef, fields: SectAtlasNumericField[]): string {
   if (status.description) return status.description;
   const flags: Array<[boolean | undefined, string]> = [
-    [status.blocksAction, '无法行动'], [status.blocksSpell, '无法使用法术'], [status.blocksDamagingSpells, '无法使用伤害法术'],
-    [status.blocksPhysical, '无法普通攻击或使用物理技能'], [status.blocksArts, '无法使用器诀'], [status.blocksNonArtSkills, '无法使用非器诀技能'],
     [status.blocksRevive, '无法复活'], [status.immuneToSeal, '免疫封印'], [status.untilBattleEnd, '持续至战斗结束'], [status.dispellable === false, '不可被普通驱散移除'],
     [status.persistWhenDowned, '倒地后保留'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
   ];
   const rules = fields.map(field => `${field.label}：${field.display}`);
-  return [...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录技能的触发、消耗或后续变化；具体条件见关联技能。';
+  return [...(status.sealScope ? [describeSeal(status.sealScope)] : []), ...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录技能的触发、消耗或后续变化；具体条件见关联技能。';
 }
 
 function authoredSkills(definition: SectDefinitionV6): Array<{ skill: SectSkillDefV6; source: SectAtlasSource }> {

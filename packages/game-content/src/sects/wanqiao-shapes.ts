@@ -1,3 +1,4 @@
+import { SealScope } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, StatusCategory, StatusHit, StatusTick, TickKind, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
@@ -52,7 +53,7 @@ export const wqStatus = z.strictObject({
   dispellable: z.boolean().optional(), untilBattleEnd: z.boolean().optional(), sourceBound: z.boolean().optional(),
   maxStacks: z.number().int().positive().optional(), ticks: z.enum(StatusTick).optional(),
   expireSameRound: z.boolean().optional(), snapshotModifiers: z.boolean().optional(),
-  blocksAction: z.boolean().optional(), blockedSkillSchools: z.array(z.literal('wanqiao')).min(1).optional(),
+  sealScope: z.enum(SealScope).optional(), selfRestriction: z.literal('schoolSkills').optional(),
   mpShieldRatio: z.number().min(0).max(1).optional(),
   attrMods: z.partialRecord(z.enum(ATTR_NAMES), wqExpr).optional(), modifiers: z.array(wqModifier).optional(),
   onTick: z.strictObject({ type: z.enum(TickKind), hpPower: wqExpr }).optional(),

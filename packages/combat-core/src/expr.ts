@@ -188,10 +188,6 @@ class Parser {
     if (name === 'removedStatusRounds') return this.env.removedStatusRounds ?? 0
     if (name === 'removedStatusSkillLevel') return this.env.removedStatusSkillLevel ?? 0
     if (name === 'reviveBlocked') return this.env.source.statuses.some(s => this.env.statusDefs?.get(s.id)?.blocksRevive) ? 1 : 0
-    if (name === 'sourceSpellBlocked') return this.env.source.statuses.some(s => {
-      const def = this.env.statusDefs?.get(s.id)
-      return def?.blocksAction || def?.blocksSpell || def?.blocksNonArtSkills || def?.blockedCommands?.includes('skill')
-    }) ? 1 : 0
     if (name === 'targetDelayedRevival') return this.env.target?.passives.some(id => (this.env.target?.skillOverrides[id] ?? this.env.skills?.get(id))?.innate?.delayedRevivalRounds) ? 1 : 0
     if (name.startsWith('knownSkillLevel.')) {
       const id = name.slice('knownSkillLevel.'.length)

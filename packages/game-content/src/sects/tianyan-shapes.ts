@@ -1,3 +1,4 @@
+import { SealScope } from '@daoyou/combat-core/enums';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import {
   DamageKind,
@@ -113,7 +114,7 @@ export const tyStatus = z.strictObject({
   persistWhenDowned: z.boolean().optional(),
   dispellable: z.boolean().optional(),
   extendable: z.boolean().optional(),
-  blocksSpell: z.boolean().optional(),
+  sealScope: z.enum(SealScope).optional(),
   consumeAfterDamagingAction: z.boolean().optional(),
   expireSameRound: z.boolean().optional(),
   priority: tyExpr.optional(),

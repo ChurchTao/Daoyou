@@ -717,7 +717,7 @@ describe('later realm manual battle contracts', () => {
     rest.lockAndResolve();
     rest.lockAndResolve();
     expect(rest.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
-    // Confusion is a removable control via commandPolicy, without blocksSpell.
+    // Confusion is a removable control via commandPolicy alone.
     const confused = setup({ names: ['炼神术'] }).battle;
     confused.applyStatus('a', 'lingxiao.status.confuse', 1, 'b');
     confused.lockAndResolve();
@@ -773,7 +773,7 @@ describe('later realm manual battle contracts', () => {
   it('无始 protection closes when a controlled action window is skipped', () => {
     const source = projection(['无始经']);
     const { battle } = setup({ names: ['无始经'], sourceSpeed: 20, targetSpeed: 1 });
-    const control = sectStatuses.find(status => status.blocksAction)!;
+    const control = sectStatuses.find(status => status.sealScope === 'all')!;
     battle.applyStatus('a', control.id, 2, 'b');
     battle.submit('b', { type: CommandType.Skill, skillId: strikeId, targets: ['a'] });
     battle.lockAndResolve();

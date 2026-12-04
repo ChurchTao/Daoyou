@@ -31,7 +31,7 @@ describe('combat skill previews', () => {
         id: 'sleep',
         kind: 'control',
         name: '梦',
-        blocksAction: true,
+        sealScope: 'all',
         breakOnDamage: true,
         breakOnDamageAbove: 30,
       },
@@ -46,7 +46,7 @@ describe('combat skill previews', () => {
         id: 'spell-only',
         kind: 'control',
         name: '禁攻法',
-        blocksDamagingSpells: true,
+        sealScope: 'skills',
       },
       {
         id: 'focus',
@@ -87,7 +87,7 @@ describe('combat skill previews', () => {
       statuses,
     );
     expect(generated['bare-seal'].description).toContain(
-      '无法使用造成伤害的法术',
+      '无法使用技能',
     );
     expect(generated['bare-seal'].description).not.toContain('不受此项限制');
     expect(generated['bare-seal'].description).toContain('封印命中率上限 +10%');

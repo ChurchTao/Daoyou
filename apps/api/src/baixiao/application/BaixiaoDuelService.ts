@@ -188,10 +188,7 @@ export class BaixiaoDuelService {
             host.state,
             host.playerId,
             trace.skills,
-            (id) =>
-              host
-                .controlledCommandOptions()
-                .find((option) => option.unitId === id)!,
+            (id) => host.queryCommands(id, 'current'),
             {
               statusDefs: trace.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

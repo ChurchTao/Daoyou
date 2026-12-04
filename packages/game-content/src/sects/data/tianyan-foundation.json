@@ -140,11 +140,11 @@
       "id": "tianyan.status.seal",
       "kind": "tianyan.status.seal",
       "name": "截流",
-      "description": "相克反应「截流」封法命中后施加。持续期间无法使用法术。",
+      "description": "相克反应「截流」封技命中后施加。持续期间无法使用技能，仍可使用器诀。",
       "school": "tianyan",
       "category": "control",
       "isSeal": true,
-      "blocksSpell": true
+      "sealScope": "skills"
     },
     {
       "id": "tianyan.status.spell_dull",

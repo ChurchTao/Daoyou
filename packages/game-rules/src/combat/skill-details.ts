@@ -1,3 +1,4 @@
+import { describeSeal } from './seal-description.js';
 import { EffectType, HookName } from '@daoyou/combat-core/enums';
 import type {
   SkillDef,
@@ -180,11 +181,7 @@ export function combatV6SkillDetails(
   const statusTraits = (status: StatusDef | undefined): string[] => {
     if (!status) return [];
     const traits: string[] = [];
-    if (status.blocksAction) traits.push('无法行动');
-    if (status.blocksSpell) traits.push('无法使用法术');
-    if (status.blocksDamagingSpells) traits.push('无法使用造成伤害的法术');
-    if (status.blocksPhysical) traits.push('无法使用普通攻击和物理技能');
-    if (status.blocksArts) traits.push('无法使用装备器诀');
+    if (status.sealScope) traits.push(describeSeal(status.sealScope));
     if (status.blocksRevive) traits.push('无法被复活');
     if (status.interceptHostileAction)
       traits.push('每回合抵挡敌方第一次攻击的第一下');

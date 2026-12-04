@@ -67,6 +67,12 @@ export function CombatV6Commands({
 }) {
   const { openDialog } = useInkUI();
   const options = session.commandOptions;
+  const activeSeals = options?.activeSeals ?? [];
+  const sealHint = [
+    ...(activeSeals.includes('all') ? [reasonText('seal-all')] : activeSeals.map(scope => reasonText(`seal-${scope}`))),
+    ...(activeSeals.length ? ['可预选指令，生效时仍被封印限制的指令会跳过'] : []),
+    ...(options?.forcedAttack ? [reasonText('forced-attack')] : []),
+  ].join('；');
   const capture = options?.skills.find(
     (skill) => skill.skillId === CAPTURE_SKILL_ID,
   );
@@ -294,12 +300,13 @@ export function CombatV6Commands({
                 >
                   取消
                 </button>
+                {sealHint && <span>{sealHint}</span>}
               </>
             ) : online ? (
               online.submittedUnitIds.includes(online.controlledUnitId) ? (
                 '已提交，等待其他人物下令'
               ) : online.stage === 'collecting' && options?.canSubmit ? (
-                ''
+                sealHint
               ) : (
                 '等待战斗推进'
               )
@@ -315,7 +322,7 @@ export function CombatV6Commands({
                 </button>
               </>
             ) : (
-              ''
+              sealHint
             )}
           </div>
         </>

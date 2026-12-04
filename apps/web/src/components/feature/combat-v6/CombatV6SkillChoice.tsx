@@ -212,7 +212,9 @@ export function CombatV6SkillChoice({
                       : reasonText(reason),
                   )
                   .join('；')}
-                {selected.ready ? '（行动时判定）' : ''}
+                {selected.ready && (selected.reasons.some(reason => reason.startsWith('seal-'))
+                  ? '。可预选，出手前解封才会施放。'
+                  : '（行动时判定）')}
               </p>
             ) : null}
           </section>

@@ -509,7 +509,7 @@ export async function changeTowerBattle(
         host.state,
         host.playerId,
         battle.snapshot.input.skills ?? [],
-        (id) => host.controlledCommandOptions().find((o) => o.unitId === id)!,
+        (id) => host.queryCommands(id, 'current'),
         { statusDefs: battle.snapshot.input.statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } },
       );
       if (commands.length) host.submitGroup(commands);

@@ -60,6 +60,19 @@ describe('白鹿倒地与资源交换', () => {
     }
   });
 
+  it.each([
+    ['law', false], ['still', false], ['sleep', false], ['device', true], ['restrain', true],
+  ] as const)('余论在回合开始及行动窗口按施术者的 %s 封印复核', (seal, allowed) => {
+    const { b } = setup(['yulun']);
+    b.unit('t').attrs.hp = 10000;
+    b.applyStatus('t', T('echo'), 5, 's');
+    b.applyStatus('s', T(seal), 4, 'e');
+    round(b);
+    const hits = b.log().filter(event => event.type === 'damage' && event.sourceId === 's');
+    expect(hits).toHaveLength(allowed ? 2 : 0);
+    expect(has(b, 't', 'echo_spent')).toBe(allowed);
+  });
+
   it('余论复活后每目标每轮只追击一次，快照恢复不重新发放机会', () => {
     const { b, input } = setup(['yulun']);
     b.applyStatus('t', T('mark'), 99, 's');

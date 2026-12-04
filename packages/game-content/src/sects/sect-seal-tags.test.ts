@@ -7,9 +7,7 @@ it('仅将现有宗门的真实行动封印标为封印目标', () => {
   );
   expect(statuses.filter((status) => status.isSeal).map((status) => status.id).sort()).toEqual([
     'bailu.status.device',
-    'bailu.status.disarray',
     'bailu.status.law',
-    'bailu.status.peace',
     'bailu.status.restrain',
     'bailu.status.soul',
     'bailu.status.still',

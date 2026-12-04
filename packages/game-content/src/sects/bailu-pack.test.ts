@@ -17,6 +17,11 @@ describe('白鹿内容契约', () => {
     const unknown = structuredClone(rawCombat);
     Reflect.set(unknown.skills[0], 'uncheckedDamage', 9999);
     expect(() => loadBailuCombatPack(unknown)).toThrow('uncheckedDamage');
+    for (const [field, value] of [['blocksSpell', true], ['blockedCommands', ['attack']], ['sealScope', 'spellDamage']] as const) {
+      const invalid = structuredClone(rawCombat);
+      Reflect.set(invalid.statuses[0], field, value);
+      expect(() => loadBailuCombatPack(invalid)).toThrow();
+    }
     const missing = structuredClone(rawCombat);
     missing.baseSkillIds.push('bailu.skill.missing');
     expect(() => loadBailuCombatPack(missing)).toThrow('技能引用不存在');
@@ -36,8 +41,7 @@ describe('白鹿内容契约', () => {
 
   it('封印分工与必中作用域不会泄漏到所有技能', () => {
     const soul = BAILU_COMBAT.statuses.find(status => status.id === 'bailu.status.soul');
-    expect(soul?.blocksDamagingSpells).toBe(true);
-    expect(soul?.blocksSpell).toBeUndefined();
+    expect(soul?.sealScope).toBe('skills');
     const sureSeal = BAILU_COMBAT.skill('bailu.skill.jinsheng').definition;
     expect(sureSeal.modifiers?.filter(modifier => modifier.sealAlwaysHit).every(modifier => modifier.when?.skillIds?.includes(sureSeal.id))).toBe(true);
     expect(BAILU_COMBAT.statuses.find(status => status.id === 'bailu.status.sleep_deep')?.breakOnDamageAbove).toBe(30);

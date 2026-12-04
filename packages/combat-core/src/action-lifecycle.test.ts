@@ -35,7 +35,7 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
     versions: { engineVersion: 'combat-v6', rulesetVersion: 'test', contentVersion: 'test', projectionVersion: 'test' },
     ruleset,
     skills,
-    statusDefs: [{ id: 'stun', name: 'stun', kind: 'stun', category: StatusCategory.Control, blocksAction: true }],
+    statusDefs: [{ id: 'stun', name: 'stun', kind: 'stun', category: StatusCategory.Control, sealScope: 'all' }],
     units: [
       { id: 'a', name: 'a', side: 0, kind: 'player', skills: skills.filter(s => !s.tags.includes(SkillTag.Passive)).map(s => s.id),
         passives: skills.filter(s => s.tags.includes(SkillTag.Passive)).map(s => s.id),
@@ -205,7 +205,7 @@ describe('generic action lifecycle and damage facts', () => {
     const protection: SkillDef = { id: 'protection', name: 'protection', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [
       { on: HookName.OnStatusRemoved, targetIsSelf: true, aim: HookAim.Self, when: {
         removedStatusCategory: StatusCategory.Control, removedStatusDispellable: true,
-        removedStatusFlags: [StatusFlag.BlocksSpell, StatusFlag.BlocksAction],
+        removedStatusFlags: [StatusFlag.SealScope],
         excludedRemovedStatusFlags: [StatusFlag.BlocksRevive], statusRemovedByAlly: true,
       }, effects: [{ type: EffectType.ModifyFact, key: 'protected', value: 1 }] },
     ] };

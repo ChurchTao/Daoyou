@@ -602,7 +602,7 @@
       "description": "被镇形或兽威封印后，于下一回合生效。本回合无法行动，回合结束时解除。",
       "dispellable": true,
       "isSeal": true,
-      "blocksAction": true,
+      "sealScope": "all",
       "expireSameRound": true
     },
     {
@@ -627,9 +627,7 @@
       "category": "control",
       "description": "施放镇形后的下回合生效。本回合无法使用百兽崖神通，仍可普通攻击、使用道装器诀或其他来源的技能。",
       "dispellable": false,
-      "blockedSkillSchools": [
-        "xiaoyue"
-      ],
+      "selfRestriction": "schoolSkills",
       "expireSameRound": true
     },
     {
@@ -905,7 +903,7 @@
       "category": "control",
       "description": "由威压待生效转成。目标无法行动，持续两个回合。",
       "isSeal": true,
-      "blocksAction": true,
+      "sealScope": "all",
       "expireSameRound": true,
       "dispellable": true
     },

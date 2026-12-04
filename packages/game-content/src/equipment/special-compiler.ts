@@ -155,6 +155,7 @@ export function compileEquipmentEssence(
           hooks: [
             {
               on: HookName.AfterHit,
+              followUpCommand: 'attack',
               sourceIsSelf: true,
               requireKind: DamageKind.Physical,
               chance: effect.chance,

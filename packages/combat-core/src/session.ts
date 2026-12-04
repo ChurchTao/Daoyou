@@ -20,6 +20,7 @@ import type {
   BattleResult,
   BattleState,
   CombatV6CommandOptions,
+  CommandQueryMode,
   Command,
   CreateBattleInput,
   SkillDef,
@@ -151,8 +152,8 @@ export class BattleSession {
     return unitById(this.ctx.state, id)
   }
 
-  queryCommands(unitId: UnitId): CombatV6CommandOptions {
-    return commandOptions(this.ctx, unitId)
+  queryCommands(unitId: UnitId, mode: CommandQueryMode = 'current'): CombatV6CommandOptions {
+    return commandOptions(this.ctx, unitId, mode)
   }
 
   /** 仅指令阶段可调用；锁指令后不可再改。超时未提交的单位由 lockAndResolve 补默认普攻。 */

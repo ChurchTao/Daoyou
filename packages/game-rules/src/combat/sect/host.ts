@@ -49,7 +49,7 @@ export function freezeSectNpcOpponent(
   );
   const id = `sect.enemy.${template}`;
   return {
-    version: 'sect-v6-opponent-v1',
+    version: 'sect-v6-opponent-v3',
     unitAppearances: { [id]: { icon: spec.icon } },
     units: [
       {
@@ -84,7 +84,7 @@ export function freezeSectBattleOpponent(
   if (!projected.ok) throw new Error('宗门战斗目标缺少有效的新版构筑');
   return structuredClone({
     unitAppearances: playerAppearances(player),
-    version: 'sect-v6-opponent-v1',
+    version: 'sect-v6-opponent-v3',
     units: [
       projected.unit,
       ...projectBeastRoster(
@@ -150,7 +150,7 @@ export function createSectBattleHost(
   resourcePolicy: SectBattleResourcePolicy,
   seed: number,
 ): SectBattleHost {
-  if (opponent.version !== 'sect-v6-opponent-v1')
+  if (opponent.version !== 'sect-v6-opponent-v3')
     throw new Error('宗门战斗目标版本无效');
   const projected = projectCharacterToCombatV6({
     ...player,

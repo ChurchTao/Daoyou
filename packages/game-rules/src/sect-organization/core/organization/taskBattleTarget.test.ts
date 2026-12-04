@@ -39,7 +39,7 @@ describe('sect battle target snapshot', () => {
       contentVersion: 'combat-v6-sect-task-v1',
       resourcePolicy: 'full',
       opponent: {
-        version: 'sect-v6-opponent-v1',
+        version: 'sect-v6-opponent-v3',
         units: [{ id: 'opponent', side: 1 }],
         skills: [],
         statusDefs: [],

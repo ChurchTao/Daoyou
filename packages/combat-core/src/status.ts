@@ -1,3 +1,4 @@
+import { statusCommandRestriction } from './seal.js';
 import { removeStatus } from './status-removal.js';
 import { reportStatusResult, type StatusResolutionOptions } from './status-result.js';
 export { removeStatus, breakStatusesOnDamage, clearCombatStatuses } from './status-removal.js';
@@ -24,7 +25,7 @@ import {
 import { evalExpr, skillLevelOf } from "./expr.js"
 import { skillOf, passiveSkills } from "./skills.js"
 import { standingUnits } from "./unit-query.js"
-import type { Attrs, Command, ExprEnv, StatusApplyResult, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
+import type { Attrs, Command, CommandQueryMode, ExprEnv, StatusApplyResult, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
 import type { CommandPolicy as CommandPolicyType } from './enums.js';
 import { effectiveAttrs, isStanding } from "./units.js"
 import { combatModifiers } from "./modifiers.js"
@@ -38,25 +39,27 @@ export function hasStatusKind(unit: Unit, kind: string): boolean {
   return unit.statuses.some((s) => s.kind === kind)
 }
 
-export function hasBlock(
-  ctx: BattleContext,
-  unit: Unit,
-  key: typeof StatusFlag.BlocksAction | typeof StatusFlag.BlocksSpell | typeof StatusFlag.BlocksPhysical | typeof StatusFlag.BlocksDamagingSpells,
-): boolean {
-  return unit.statuses.some((s) => statusDef(ctx, s.id)?.[key])
-}
-
-/** Fine-grained restrictions; ordinary seal fallback behavior remains separate. */
-export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command): string | undefined {
-  const skill = command.type === 'skill' ? skillOf(ctx.skills, unit, command.skillId) : undefined
+export function actionSkipReason(ctx: BattleContext, unit: Unit): string | undefined {
+  let reason: string | undefined
   for (const instance of unit.statuses) {
     const def = statusDef(ctx, instance.id)
-    if (def?.blockedCommands?.includes(command.type) ||
-        (skill?.school && def?.blockedSkillSchools?.includes(skill.school)) ||
-        (skill && def?.blocksNonArtSkills && !skill.tags.includes('art')) ||
-        (skill && def?.blocksArts && skill.tags.includes('art'))) return 'command-restricted'
+    if (def?.sealScope === 'all') return 'seal-all'
+    if (def?.selfRestriction === 'rest') reason = 'rest'
   }
-  return undefined
+  return reason
+}
+
+export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command, mode: CommandQueryMode = 'current'): string | undefined {
+  const skill = command.type === 'skill' ? skillOf(ctx.skills, unit, command.skillId) : undefined
+  let costRestriction: string | undefined
+  for (const instance of unit.statuses) {
+    const def = statusDef(ctx, instance.id)
+    if (!def) continue
+    const reason = statusCommandRestriction(def, command.type, skill, mode)
+    if (reason && def.sealScope) return reason
+    costRestriction ??= reason
+  }
+  return costRestriction
 }
 
 export function hasStatusFlag(
@@ -100,11 +103,11 @@ export function applyStatus(
   }
 
   const source = options.env?.source ?? ctx.state.units.find(u => u.id === sourceId)
-  if (isStatusImmune(ctx, unit, def, source))
+  if ((def.selfRestriction && source && source.side !== unit.side) || isStatusImmune(ctx, unit, def, source))
     return reportStatusResult(ctx, unit, statusId, sourceId, 'immune', { ...options.resolution, duration })
   // Only ordinary classified buffs may be extended; entry and special effects opt out.
   if (def.category === StatusCategory.Buff && def.extendable !== false && !def.untargetable &&
-      !def.blocksRevive && !def.ticks && !def.blocksAction && !def.blocksSpell && !def.blocksPhysical && !def.actFirst) {
+      !def.blocksRevive && !def.ticks && !def.sealScope && !def.selfRestriction && !def.actFirst) {
     for (const id of unit.passives) {
       const extension = skillOf(ctx.skills, unit, id)?.innate?.buffDuration
       if (extension) { duration += Math.min(extension.maxExtra, Math.floor(duration * (extension.factor - 1))); break }
@@ -218,7 +221,7 @@ export function copyStatusInstance(
   durationAdd = 0,
 ): void {
   const def = statusDef(ctx, instance.id)
-  if (!def || isStatusImmune(ctx, target, def)) {
+  if (!def || (def.selfRestriction && source.side !== target.side) || isStatusImmune(ctx, target, def)) {
     reportStatusResult(ctx, target, instance.id, source.id, def ? 'immune' : 'rejected', {
       skillId: ctx.currentAction?.skillId, duration: instance.remainingRounds,
     });

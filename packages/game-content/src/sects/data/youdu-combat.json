@@ -603,11 +603,11 @@
       "kind": "youdu.stealth",
       "category": "buff",
       "untargetable": true,
-      "blocksSpell": true,
       "upkeepMp": {
         "self": 50,
         "other": 50
-      }
+      },
+      "selfRestriction": "spells"
     },
     {
       "id": "youdu.status.siphon",

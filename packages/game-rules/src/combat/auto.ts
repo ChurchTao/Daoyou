@@ -180,7 +180,7 @@ function chooseBeastCandidate(
     if (!buffs.length || unit.statuses.some(status => buffs.some(buff => status.kind === buff.kind))) return false;
     return options.skills.some(option => {
       const attackSkill = overrides[option.skillId] ?? skills.find(item => item.id === option.skillId);
-      return option.ready && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&
+      return option.ready && !option.reasons.length && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&
         cost.costs.mp + option.costs.mp <= unit.attrs.mp;
     });
   });

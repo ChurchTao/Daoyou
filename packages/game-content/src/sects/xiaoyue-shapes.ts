@@ -1,3 +1,4 @@
+import { SealScope } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, StatusCategory, StatusFlag, StatusHit, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
@@ -71,8 +72,8 @@ export const xyHook = z.strictObject({
 export const xyStatus = z.strictObject({
   id: xyId, kind: xyId, name: ref, school: z.literal('xiaoyue'), category: z.enum(StatusCategory),
   description: ref, dispellable: z.boolean().optional(), sourceBound: z.boolean().optional(),
-  maxStacks: z.number().int().positive().optional(), isSeal: z.boolean().optional(), blocksAction: z.boolean().optional(),
-  blockedSkillSchools: z.array(z.literal('xiaoyue')).optional(), expireSameRound: z.boolean().optional(),
+  maxStacks: z.number().int().positive().optional(), isSeal: z.boolean().optional(), sealScope: z.enum(SealScope).optional(),
+  selfRestriction: z.literal('schoolSkills').optional(), expireSameRound: z.boolean().optional(),
   onExpire: z.strictObject({ statusId: xyId, duration: z.number().int().positive() }).optional(),
   attrMods: z.partialRecord(z.enum(ATTR_NAMES), xyExpr).optional(), modifiers: z.array(xyModifier).optional(),
   persistWhenBenched: z.boolean().optional(), persistWhenDowned: z.boolean().optional(), untilBattleEnd: z.boolean().optional(),

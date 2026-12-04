@@ -442,8 +442,7 @@ export async function changeDungeonBattle(
             host.state,
             host.playerId,
             payload.snapshot.input.skills ?? [],
-            (id) =>
-              host.controlledCommandOptions().find((o) => o.unitId === id)!,
+            (id) => host.queryCommands(id, 'current'),
             {
               statusDefs: payload.snapshot.input.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

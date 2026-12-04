@@ -210,7 +210,7 @@ export class CombatV6TrainingSessionService {
         host.state,
         host.playerId,
         host.trace().skills,
-        (id) => host.controlledCommandOptions().find((o) => o.unitId === id)!,
+        (id) => host.queryCommands(id, 'current'),
         { statusDefs: host.trace().statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } },
       );
       if (commands.length) host.submitGroup(commands);
