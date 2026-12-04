@@ -39,7 +39,7 @@ export function BeastActionDrawer({
         <p>
           <span className="font-mono">{beast.level}</span> 级 · 成长{' '}
           <span className="font-mono">{beast.growth.toFixed(3)}</span> ·{' '}
-          <span className="font-mono">{beast.skillSlotCapacity}</span> 项神通
+          <span className="font-mono">{beast.skillSlotCapacity}</span> 项技能
         </p>
         <p>放生没有收益，无法找回。该灵兽会同时取消携带。</p>
       </div>

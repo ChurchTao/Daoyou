@@ -13,6 +13,7 @@ import type {
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 
+import { combatSkillLabel } from '../seal-description.js';
 import { automaticCommands } from '../auto.js';
 
 import {
@@ -344,7 +345,7 @@ export class CombatV6PveHostSession {
     )
       throw new TrainingHostError(
         TrainingHostErrorCode.UnknownSkill,
-        `未拥有神通 ${command.skillId}`,
+        `未拥有${combatSkillLabel(unit.kind)} ${command.skillId}`,
       );
     const ids =
       command.type === CommandType.Skill

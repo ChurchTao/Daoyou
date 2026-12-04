@@ -123,7 +123,7 @@ export async function projectWorldRumorDomainEvent(
     const { beast, cultivatorName, source } = event.data;
     const text =
       source === 'fusion'
-        ? `${cultivatorName}融合出身怀${beast.skills.length}项神通的灵兽，奇缘传遍诸界。`
+        ? `${cultivatorName}融合出身怀${beast.skills.length}项技能的灵兽，奇缘传遍诸界。`
         : `${cultivatorName}捕获变异灵兽，异相惊动诸界。`;
     return createRumor(event, event.data.userId, 'beast_showcase', text, {
       version: 1,

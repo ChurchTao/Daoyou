@@ -135,7 +135,7 @@ function CoreSkillMark() {
     <div className="text-ink-secondary mt-1 flex items-center justify-center text-xs">
       <span>必带</span>
       <InkTooltip label="必带说明">
-        必带神通每次融合、洗炼、捕捉时都必定会出现。
+        必带技能每次融合、洗炼、捕捉时都必定会出现。
       </InkTooltip>
     </div>
   );
@@ -214,11 +214,11 @@ function CodexDetail({
         </dl>
       </section>
       <section>
-        <h3 className="text-teal mb-2 text-sm">神通</h3>
+        <h3 className="text-teal mb-2 text-sm">技能</h3>
         <BeastSkillGrid
           skills={entry.skills.map((skill) => skill.id)}
           slots={entry.skills.length}
-          label={`${entry.name}的神通`}
+          label={`${entry.name}的技能`}
           captions={Object.fromEntries(
             entry.skills
               .filter((skill) => skill.innate === 'core')

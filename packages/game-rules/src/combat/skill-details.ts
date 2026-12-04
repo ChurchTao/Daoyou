@@ -13,7 +13,7 @@ import { DAO_EQUIPMENT_ARTS_V1 } from '@daoyou/game-content/equipment/special';
 import { formatRatioPercent } from '../presentation/numbers.js';
 
 const arts = new Map(DAO_EQUIPMENT_ARTS_V1.map((art) => [art.skill.id, art]));
-const beastPhysicalPenaltyRule = '多项灵兽神通的自身物伤代价同时生效时，只取最大降幅。';
+const beastPhysicalPenaltyRule = '多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。';
 
 function beastPassiveDescription(skill: SkillDef): string | undefined {
   const effect = BEAST_SKILL_CONTENT.find(
@@ -33,15 +33,15 @@ function beastPassiveDescription(skill: SkillDef): string | undefined {
     case 'spiritSurge':
       return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，用一次行动激发灵息；法攻增加完整魔力属性 ÷ ${effect.magicDivisor}，向下取整，持续 ${effect.duration} 回合，施放回合计入。不叠层，重施刷新，可被驱散并受灵效绵长影响；不纳入观照万象攻击组合。`;
     case 'spiritConversion':
-      return `法防额外增加完整魔力属性 × max(0, 成长 − ${effect.growthSubtract})；魔力不再提供基础法攻，对法力上限的贡献降为 ${percent(effect.manaContributionFactor)}%。保留等级、资质及其他神通的独立贡献，不改变永久属性。`;
+      return `法防额外增加完整魔力属性 × max(0, 成长 − ${effect.growthSubtract})；魔力不再提供基础法攻，对法力上限的贡献降为 ${percent(effect.manaContributionFactor)}%。保留等级、资质及其他技能的独立贡献，不改变永久属性。`;
     case 'windPursuit':
       return `当前有效速度高于目标时，物理、法术与主动固定伤害提高 ${percent(effect.factor - 1)}%，群攻逐目标判断；速度相同不触发，无物种限制。连击、反击等派生打击适用，反震与周期伤害不再次增幅。`;
     case 'goldenStrike':
       return `普攻或直接主动物理命中时，有 ${percent(effect.chance)}% 概率造成普通非暴击伤害的 ${effect.factor} 倍，并跳过必杀判定；未触发则正常判定必杀。普攻连击追加可独立触发，反击、追击、反震和善报治疗不触发，不使用元宝特效。`;
     case 'eightfoldFlame':
-      return `消耗 ${effect.costMp} 法力，法术系数 ${effect.coefficient}，附加威力 ${effect.powerBase} + 神通等级 × ${effect.powerPerLevel}，0级即可攻击至多 ${effect.maxTargets} 名敌人。每个直接命中后有 ${percent(effect.weakenChance)}% 概率随机降低一种属性 ${percent(effect.weakenRatio)}%：物攻、物防、速度或法攻与法防，持续 ${effect.duration} 回合。再次削弱替换类型并刷新，不叠层；可驱散，法术连击追加不再次削弱。`;
+      return `消耗 ${effect.costMp} 法力，法术系数 ${effect.coefficient}，附加威力 ${effect.powerBase} + 技能等级 × ${effect.powerPerLevel}，0级即可攻击至多 ${effect.maxTargets} 名敌人。每个直接命中后有 ${percent(effect.weakenChance)}% 概率随机降低一种属性 ${percent(effect.weakenRatio)}%：物攻、物防、速度或法攻与法防，持续 ${effect.duration} 回合。再次削弱替换类型并刷新，不叠层；可驱散，法术连击追加不再次削弱。`;
     case 'allSeeing':
-      return `依随机顺序施展自身已学会的主动攻击神通，不包含观照万象本身。观照万象本身不另耗法力，所调用神通各自按原规则选择目标、消耗法力并结算；法力不足时停止后续施展。冷却 ${effect.cooldownRounds} 回合，无物种或战斗回合门槛。`;
+      return `依随机顺序施展自身已学会的主动攻击技能，不包含观照万象本身。观照万象本身不另耗法力，所调用技能各自按原规则选择目标、消耗法力并结算；法力不足时停止后续施展。冷却 ${effect.cooldownRounds} 回合，无物种或战斗回合门槛。`;
     case 'mountainBreaker':
       return `消耗自身等级 + ${effect.costMpBase} 法力，攻击 1 个目标。伤害按双方物理攻击之差计算，正差增益上限为自身等级 × 8。`;
     case 'karmicRetribution':
@@ -67,7 +67,7 @@ function beastPassiveDescription(skill: SkillDef): string | undefined {
     case 'mindShatter':
       return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，必中攻击 1 个目标，造成普通物理伤害的 ${percent(effect.physicalFactor)}%。目标同时损失（本次实际气血损失 ÷ ${effect.mpDamageDivisor} + 自身等级 ÷ ${effect.mpLevelDivisor}）× ${effect.mpDamageFactor} 法力，向下取整；下一回合再损失完整力量属性 ÷ ${effect.periodicStrengthDivisor} + ${effect.periodicBase} 法力，向下取整。持续损耗不叠加，保留较高值。`;
     case 'unanticipated':
-      return `使用本回合己方灵兽尚未施展过的神通时，伤害结果提高 ${percent(effect.factor - 1)}%；同一次群体攻击与灵法连击均获得加成，每回合重新判定。不限物种，不限入场回合。`;
+      return `使用本回合己方灵兽尚未施展过的技能时，伤害结果提高 ${percent(effect.factor - 1)}%；同一次群体攻击与灵法连击均获得加成，每回合重新判定。不限物种，不限入场回合。`;
     case 'ghost':
       return `死亡后第 ${effect.delay} 个回合开始复活，气血恢复至可恢复上限。无法接受普通气血恢复，免疫控制、减益和持续伤害；涅槃重生失效。被镇魂击杀后无法复活，等待期间不计存活。`;
     case 'exorcism':
@@ -101,7 +101,7 @@ function beastPassiveDescription(skill: SkillDef): string | undefined {
     case 'strengthTraining':
       return `物理攻击提高自身等级 × ${effect.perLevel}，向下取整；忽略招架减伤，攻击拥有铁骨或高级铁骨的目标时物理伤害降低 ${percent(1 - effect.versusDefenseFactor)}%。${beastPhysicalPenaltyRule}`;
     case 'wisdom':
-      return `法术神通的法力消耗降低 ${percent(1 - effect.factor)}%，与其他减耗倍率相乘后向下取整；不影响物理神通和捕捉。`;
+      return `法术技能的法力消耗降低 ${percent(1 - effect.factor)}%，与其他减耗倍率相乘后向下取整；不影响物理技能和捕捉。`;
     case 'sneakAttack':
       return `物理伤害提高 ${percent(effect.factor - 1)}%，物理攻击不触发目标的反击与反震。`;
     case 'spellResistance':
@@ -136,7 +136,7 @@ function beastComboDescription(skill: SkillDef): string | undefined {
 }
 const effectLabels: Record<SkillEffect['type'], string> = {
   invokeSkill: '依规则施展指定神通',
-  invokeAttackSkills: '依次施展已学主动攻击神通',
+  invokeAttackSkills: '依次施展已学主动攻击技能',
   repeat: '连续触发效果',
   modifyFact: '心念流转',
   modifyStatusDuration: '调整状态持续',
@@ -152,7 +152,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   applyStatus: '施加状态',
   removeStatus: '移除状态',
   copyStatus: '复制状态',
-  emitMechanic: '触发神通机制',
+  emitMechanic: '触发附加效果',
   dispel: '驱散状态',
   skipNextAction: '下一次行动休息',
   damageMp: '削减法力',
@@ -255,7 +255,7 @@ export function combatV6SkillDetails(
                       ),
                     ]),
                   ].join('；') ||
-                    '被动能力，依神通条件触发。'),
+                    '被动能力，满足条件时触发。'),
               ]
                 .filter(Boolean)
                 .join('\n')),

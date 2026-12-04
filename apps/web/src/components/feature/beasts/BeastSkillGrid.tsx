@@ -3,7 +3,7 @@ import { BeastSkillTile } from './BeastSkillTile';
 
 export function BeastSkillGrid({
   skills,
-  label = '灵兽神通',
+  label = '灵兽技能',
   captions,
   slots = 16,
 }: {

@@ -5,7 +5,7 @@ import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { isDeferredControlReason } from '@daoyou/combat-core/seal';
 import type { CombatV6SkillCommandOption } from '@daoyou/combat-core/types';
 import { findBeastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
-import { reasonText } from '@daoyou/game-rules/combat/log';
+import { combatSkillLabel, reasonText } from '@daoyou/game-rules/combat/log';
 import { useState, type ReactNode } from 'react';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import { skillNeedsTarget } from './presentation';
@@ -41,7 +41,7 @@ export function CombatV6SkillChoice({
   const actor = session.units.find(
     (unit) => unit.id === session.commandOptions?.unitId,
   );
-  const title = category === 'spell' ? '神通' : '器诀';
+  const title = category === 'spell' ? combatSkillLabel(actor?.kind) : '器诀';
   const costItems = (skill: CombatV6SkillCommandOption) => [
     ...(skill.costs.mp
       ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
@@ -213,7 +213,7 @@ export function CombatV6SkillChoice({
                   .map((reason) =>
                     reason === 'cooldown'
                       ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
-                      : reasonText(reason),
+                      : reasonText(reason, actor?.kind),
                   )
                   .join('；')}
               </p>
@@ -226,7 +226,7 @@ export function CombatV6SkillChoice({
           <p>
             {category === 'art'
               ? '装备带有器诀的道装后，可在此选择。'
-              : '掌握的主动神通会显示在这里。'}
+              : `掌握的主动${title}会显示在这里。`}
           </p>
         </div>
       )}

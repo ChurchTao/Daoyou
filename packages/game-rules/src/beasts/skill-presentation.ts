@@ -32,8 +32,8 @@ const presentations = new Map<string, BeastSkillPresentation>([
           details:
             effectDescriptions[s.id]?.description === s.flavorText
               ? ''
-              : (effectDescriptions[s.id]?.description ?? '暂无神通效果。'),
-          description: descriptions[s.id]?.description ?? '暂无神通说明。',
+              : (effectDescriptions[s.id]?.description ?? '暂无技能效果。'),
+          description: descriptions[s.id]?.description ?? '暂无技能说明。',
         },
       ] as [string, BeastSkillPresentation],
   ),
@@ -45,12 +45,12 @@ export function findBeastSkillPresentation(id: string) {
 export function beastSkillPresentation(id: string): BeastSkillPresentation {
   return (
     findBeastSkillPresentation(id) ?? {
-      name: '未知神通',
+      name: '未知技能',
       icon: '❔',
       style: 'unavailable',
-      summary: '神通信息暂不可用。',
+      summary: '技能信息暂不可用。',
       details: '',
-      description: '神通信息暂不可用。',
+      description: '技能信息暂不可用。',
     }
   );
 }

@@ -258,7 +258,7 @@ export function WorldChatShowcaseDialog({
                   onClick={() => setSelectedBeast(beast)}
                 >
                   <span className="font-semibold">{beast.name}</span> ·{' '}
-                  {beast.skills.length}神通{beast.isMutant ? ' · 变异' : ''}
+                  {beast.skills.length}技能{beast.isMutant ? ' · 变异' : ''}
                 </button>
               ))}
               {beastPicker.data && !beastPicker.data.total ? (

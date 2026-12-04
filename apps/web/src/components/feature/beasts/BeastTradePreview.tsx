@@ -81,7 +81,7 @@ export function BeastTradeDetails({
       </dl>
       <div>
         <p className="mb-2">
-          神通{' '}
+          技能{' '}
           <span className="font-mono">
             {beast.skills.length}/{beast.skillSlotCapacity}
           </span>
@@ -89,7 +89,7 @@ export function BeastTradeDetails({
         <div
           className="grid grid-cols-[repeat(auto-fill,4rem)] gap-2"
           role="group"
-          aria-label="灵兽神通"
+          aria-label="灵兽技能"
         >
           {beast.skills.map((id) => (
             <BeastSkillTile key={id} skillId={id} />

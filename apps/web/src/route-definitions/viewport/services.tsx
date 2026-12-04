@@ -127,7 +127,7 @@ export const servicesRoutes = [
       {
         id: 'beast-codex',
         presentation: 'workflow',
-        summary: '查阅资质、神通与出没之地。',
+        summary: '查阅资质、技能与出没之地。',
       },
       '灵兽图鉴',
     )}

@@ -422,7 +422,7 @@ export function BeastPanel({
             <BeastOption
               icon="📜"
               label="领悟传承"
-              description="使用传承灵印学习神通，可能替换已有神通"
+              description="使用传承灵印学习技能，可能替换已有技能"
               disabled={pending}
               locked={beast.isLocked}
               onClick={() => choose(learn)}
@@ -430,7 +430,7 @@ export function BeastPanel({
             <BeastOption
               icon="💧"
               label="洗炼"
-              description="重新生成资质、成长与神通，等级和修为归零"
+              description="重新生成资质、成长与技能，等级和修为归零"
               disabled={pending}
               locked={beast.isLocked}
               onClick={() => choose(refine)}
@@ -556,7 +556,7 @@ export function BeastPanel({
         </dl>
       </InkModal>
       <section className="border-ink/15 border-t pt-4">
-        <h3 className="text-teal mb-3 text-sm">神通</h3>
+        <h3 className="text-teal mb-3 text-sm">技能</h3>
         <BeastSkillGrid skills={beast.skills} />
       </section>
       {reason ? <p className="text-crimson text-xs">{reason}</p> : null}

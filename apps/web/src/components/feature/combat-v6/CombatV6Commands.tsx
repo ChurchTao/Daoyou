@@ -6,7 +6,7 @@ import {
   BEAST_BAG_FULL_CAPTURE_MESSAGE,
   CAPTURE_SKILL_ID,
 } from '@daoyou/game-rules/beasts/growth';
-import { reasonText } from '@daoyou/game-rules/combat/log';
+import { combatSkillLabel, reasonText } from '@daoyou/game-rules/combat/log';
 import { useState, type ReactNode } from 'react';
 import { CombatV6PetChoice } from './CombatV6PetChoice';
 import { CombatV6SkillChoice } from './CombatV6SkillChoice';
@@ -67,6 +67,7 @@ export function CombatV6Commands({
 }) {
   const { openDialog } = useInkUI();
   const options = session.commandOptions;
+  const actorKind = session.units.find(unit => unit.id === options?.unitId)?.kind;
   const capture = options?.skills.find(
     (skill) => skill.skillId === CAPTURE_SKILL_ID,
   );
@@ -174,7 +175,7 @@ export function CombatV6Commands({
                   setCategory(group);
                 }}
               >
-                {group === 'spell' ? '神通' : '器诀'}
+                {group === 'spell' ? combatSkillLabel(actorKind) : '器诀'}
               </button>
             ))}
             <button
@@ -307,7 +308,7 @@ export function CombatV6Commands({
               </button>
             ) : options && !options.canSubmit ? (
               <>
-                {options.reasons.map(reasonText).join('；')}
+                {options.reasons.map(reason => reasonText(reason, actorKind)).join('；')}
                 <button disabled={disabled} onClick={() => void onResolve()}>
                   继续战斗
                 </button>

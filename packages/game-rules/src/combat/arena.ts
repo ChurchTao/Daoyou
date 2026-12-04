@@ -1,3 +1,4 @@
+import { combatSkillLabel } from './seal-description.js';
 import { publicUnitAppearances } from './unit-appearance.js';
 import {
   type CombatV6DisplayEvent,
@@ -103,7 +104,8 @@ export function validateArenaCommand(
   unitId: string,
   command: Command,
 ) {
-  const options = arenaBattle(runtime).queryCommands(unitId, 'preselect');
+  const battle = arenaBattle(runtime);
+  const options = battle.queryCommands(unitId, 'preselect');
   if (!options.canSubmit) throw new Error('当前单位不能下令');
   validatePetCommand(options, command);
   if (
@@ -126,7 +128,7 @@ export function validateArenaCommand(
       command.targets.some((id) => !skill.selectableTargetIds.includes(id)) ||
       command.targets.length > skill.targetCount
     )
-      throw new Error('神通或目标无效');
+      throw new Error(`${combatSkillLabel(battle.unit(unitId).kind)}或目标无效`);
   }
 }
 

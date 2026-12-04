@@ -1,13 +1,13 @@
-import { sealRestrictions } from './seal-description.js';
+import { SealScope, type UnitKind } from '@daoyou/combat-core/enums';
+import { combatSkillLabel, describeSeal } from './seal-description.js';
+export { combatSkillLabel } from './seal-description.js';
 import type {
   CombatV6DisplayCatalog,
   CombatV6DisplayEvent,
   CombatV6TrainingUnitViewV1,
   SequencedCombatV6Event,
 } from '@daoyou/game-domain/combat';
-const sealReasons: Record<string, string> = Object.fromEntries(
-  Object.entries(sealRestrictions).map(([scope, description]) => [`seal-${scope}`, description]),
-);
+const sealReasons = new Map<string, SealScope>(Object.values(SealScope).map(scope => [`seal-${scope}`, scope]));
 
 type CombatV6Unit = CombatV6TrainingUnitViewV1;
 type SequencedEvent = SequencedCombatV6Event;
@@ -34,7 +34,10 @@ export function unitLabels(units: CombatV6Unit[], spectator = false) {
     }),
   );
 }
-export function reasonText(reason: string) {
+export function reasonText(reason: string, kind?: UnitKind) {
+  const seal = sealReasons.get(reason);
+  if (seal) return describeSeal(seal, kind);
+  const skill = combatSkillLabel(kind);
   const labels: Record<string, string> = {
     'not-command-phase': '当前不能下令',
     'unit-cannot-act': '当前无法行动',
@@ -47,7 +50,7 @@ export function reasonText(reason: string) {
     'no-target': '没有合法目标',
     'revived-this-round': '复活当回合无法施展',
     'skill-condition': '当前状态不满足施放条件',
-    cooldown: '神通尚在冷却中',
+    cooldown: `${skill}尚在冷却中`,
     'hp-requirement': '气血未达到施展要求',
     'insufficient-mp': '法力不足',
     'resource-requirement': '战斗资源不足',
@@ -58,13 +61,13 @@ export function reasonText(reason: string) {
     'capture-failed': '捕捉失败',
     'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
     'revive-blocked': '当前无法复活',
-    'skill-not-known': '尚未掌握此神通',
-    'passive-not-castable': '被动神通无法主动施展',
+    'skill-not-known': `尚未掌握此${skill}`,
+    'passive-not-castable': `被动${skill}无法主动施展`,
     'summon-invalid': '无法召出该灵兽',
     'summon-dead': '灵兽已死亡',
     'summon-already-out': '灵兽已在场',
   };
-  return sealReasons[reason] ?? labels[reason] ?? labels[reason.split(':')[0]] ?? '当前条件不满足';
+  return labels[reason] ?? labels[reason.split(':')[0]] ?? '当前条件不满足';
 }
 export type LogLine = {
   seq: number;
@@ -112,6 +115,7 @@ export function appendBattleEntries(
   const names = unitLabels(session.units, session.spectator);
   const name = (id?: string) =>
     names.get(id ?? '') ?? session.display?.unitNames?.[id ?? ''] ?? '未知单位';
+  const unitKinds = new Map(session.units.map(unit => [unit.id, unit.kind]));
   const resources = new Map(
     session.units.flatMap((u) =>
       u.resources.map((r) => [r.id, r.name] as const),
@@ -147,7 +151,7 @@ export function appendBattleEntries(
       const c = e.command;
       const verb =
         c.type === 'skill'
-          ? `施展「${session.display?.skills[c.skillId] ?? '神通'}」`
+          ? `施展「${session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
           : c.type === 'attack'
             ? `攻击${name(c.target)}`
             : c.type === 'protect'
@@ -178,7 +182,7 @@ export function appendBattleEntries(
         endSeq: seq,
         round,
         title: `${name(e.unitId)}无法行动`,
-        lines: [{ seq, text: reasonText(e.reason) }],
+        lines: [{ seq, text: reasonText(e.reason, unitKinds.get(e.unitId)) }],
       };
       result.push(entry);
       continue;
@@ -234,7 +238,7 @@ export function appendBattleEntries(
           targetId: e.protectorId,
         };
       case 'actionFailed':
-        return { text: `${name(e.unitId)}行动失败：${reasonText(e.reason)}` };
+        return { text: `${name(e.unitId)}行动失败：${reasonText(e.reason, unitKinds.get(e.unitId))}` };
       case 'retarget':
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':

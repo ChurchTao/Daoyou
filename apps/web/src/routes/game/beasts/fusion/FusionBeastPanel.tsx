@@ -101,11 +101,11 @@ export function FusionBeastPanel({
           </dl>
           <div className="mt-5">
             <p className="text-ink-secondary mb-2 text-xs">
-              神通 <span className="font-mono">{beast.skills.length}</span>
+              技能 <span className="font-mono">{beast.skills.length}</span>
             </p>
             <div
               role="group"
-              aria-label={`${beast.name}的神通`}
+              aria-label={`${beast.name}的技能`}
               className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
             >
               {beast.skills.map((id) => (
@@ -113,7 +113,7 @@ export function FusionBeastPanel({
               ))}
             </div>
             {beast.skills.length === 0 && (
-              <p className="text-ink-secondary text-xs">暂无神通</p>
+              <p className="text-ink-secondary text-xs">暂无技能</p>
             )}
           </div>
         </>
@@ -132,7 +132,7 @@ export function FusionBeastPanel({
             ＋
           </span>
           <span className="text-sm">选择灵兽</span>
-          <span className="text-ink-secondary text-xs">查看资质与神通</span>
+          <span className="text-ink-secondary text-xs">查看资质与技能</span>
         </button>
       )}
     </section>
