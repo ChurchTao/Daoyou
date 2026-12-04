@@ -82,6 +82,17 @@ export class DirectMessagesController {
     return this.messages.send(actor, params.id, body);
   }
 
+  @Post(':id/messages/:messageId/accept-party-invite')
+  @HttpCode(200)
+  @Access('active')
+  acceptPartyInvite(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param(new ZodPipe(IdSchema.extend({ messageId: z.uuid() })))
+    params: { id: string; messageId: string },
+  ) {
+    return this.messages.acceptPartyInvite(actor, params.id, params.messageId);
+  }
+
   @Put(':id/read')
   read(
     @CurrentUser() user: AuthUser,

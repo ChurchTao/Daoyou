@@ -1,5 +1,5 @@
 {
-  "id": "bddc8dff-c22a-4c91-87a0-90dbe903c1ed",
+  "id": "e842f3fe-05ce-4b96-a8f5-578f55455000",
   "prevId": "5b414271-a411-4c77-8e91-e862b46249b1",
   "version": "7",
   "dialect": "postgresql",
@@ -5622,6 +5622,12 @@
         "text_content": {
           "name": "text_content",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ext": {
+          "name": "ext",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

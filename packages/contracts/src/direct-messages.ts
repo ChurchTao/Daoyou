@@ -6,6 +6,8 @@ import {
   WorldChatItemShowcaseMessageSchema,
 } from './world-chat.js';
 
+export const DIRECT_MESSAGE_COOLDOWN_MS = 1000;
+
 export const OpenDirectConversationSchema = z
   .object({ cultivatorId: z.string().uuid() })
   .strict();
@@ -29,7 +31,20 @@ const showcaseMeta = {
     .refine((text) => Array.from(text).length <= 100, '附言限 100 字')
     .optional(),
 };
+export type DirectPartyInvite = {
+  partyId: string;
+  expiresAt: number;
+  accepted: boolean;
+};
+export type DirectMessageExt =
+  ChatShowcase | { messageType: 'party_invite'; payload: DirectPartyInvite };
+
 export const SendDirectMessageSchema = z.union([
+  z.strictObject({
+    messageType: z.literal('party_invite'),
+    clientMessageId: z.uuid(),
+    partyId: z.uuid(),
+  }),
   DirectTextMessageSchema,
   WorldChatItemShowcaseMessageSchema.omit({ replyToMessageId: true }).extend(
     showcaseMeta,
@@ -102,6 +117,7 @@ export interface DirectMessageDTO {
   sequence: number;
   clientMessageId: string;
   showcase?: ChatShowcase | null;
+  partyInvite?: DirectPartyInvite | null;
   senderName: string;
   senderCultivatorId: string | null;
   mine: boolean;

@@ -6,6 +6,7 @@ import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMe
 import { ChatTextComposer } from '@app/components/feature/chat/ChatTextComposer';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
+import { PartyInviteMessage } from '@app/components/feature/party/PartyInviteMessage';
 import { GameLoadingState } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -672,6 +673,15 @@ export function DirectChatPanel({
                   <span className="text-ink-secondary italic">
                     此条消息正文已过保留期
                   </span>
+                ) : message.partyInvite ? (
+                  <PartyInviteMessage
+                    message={message}
+                    invite={message.partyInvite}
+                    canAccept={!!conversation?.canSend}
+                    onAccepted={(updated) =>
+                      setMessages((previous) => merge(previous, [updated]))
+                    }
+                  />
                 ) : message.showcase ? (
                   <ChatShowcaseMessage
                     {...message.showcase}
@@ -692,14 +702,16 @@ export function DirectChatPanel({
             <p className="break-words whitespace-pre-wrap">
               {'text' in message
                 ? message.text
-                : [
-                    message.messageType === 'item_showcase'
-                      ? '道具展示'
-                      : '灵兽展示',
-                    message.textContent,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+                : message.messageType === 'party_invite'
+                  ? '组队邀请'
+                  : [
+                      message.messageType === 'item_showcase'
+                        ? '道具展示'
+                        : '灵兽展示',
+                      message.textContent,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
             </p>
             <div className="text-ink-secondary mt-1 flex flex-wrap items-center gap-2 text-sm">
               {sending === message.clientMessageId ? (

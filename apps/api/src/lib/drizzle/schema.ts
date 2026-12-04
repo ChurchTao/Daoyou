@@ -1,4 +1,4 @@
-import type { ChatShowcase } from '@daoyou/contracts/world-chat';
+import type { DirectMessageExt } from '@daoyou/contracts/direct-messages';
 import type { FormationId, FormationSelection, FormationSnapshot } from '@daoyou/game-domain/formations';
 import type { InvasionCard, InvasionCards, InvasionMember, InvasionPhase, InvasionRewardSummary } from '@daoyou/game-domain/invasion';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
@@ -2608,7 +2608,7 @@ export const directMessages = pgTable(
     senderName: varchar('sender_name', { length: 100 }).notNull(),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     textContent: text('text_content'),
-    showcase: jsonb('showcase').$type<ChatShowcase>(),
+    ext: jsonb('ext').$type<DirectMessageExt>(),
     clientMessageId: uuid('client_message_id').notNull(),
     requestFingerprint: varchar('request_fingerprint', {
       length: 64,

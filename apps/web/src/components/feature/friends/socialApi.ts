@@ -29,10 +29,10 @@ export async function socialRequest<T>(
   const result = await response.json();
   if (!response.ok) {
     throw new Error(
-      typeof result.error === 'string'
-        ? result.error
-        : typeof result.message === 'string'
-          ? result.message
+      typeof result.message === 'string'
+        ? result.message
+        : typeof result.error === 'string'
+          ? result.error
           : '操作未完成，请稍后重试',
     );
   }

@@ -7,6 +7,7 @@ import type {
   DirectMessagesQuery,
   SendDirectMessageRequest,
 } from '@daoyou/contracts/direct-messages';
+import { DIRECT_MESSAGE_COOLDOWN_MS } from '@daoyou/contracts/direct-messages';
 import { HttpException, Injectable } from '@nestjs/common';
 import { publicCultivatorPortrait } from '@server/cultivator/facts.js';
 import { authUsers } from '@server/lib/auth/schema.js';
@@ -21,6 +22,12 @@ import {
   socialBlocks,
 } from '@server/lib/drizzle/schema.js';
 import { redis } from '@server/lib/redis/index.js';
+import { expireApplicationsAfterJoiningParty } from '@server/parties/party-applications.js';
+import {
+  createPartyInvite,
+  joinInvitedParty,
+} from '@server/parties/party-invitations.js';
+import { publishPartyChanges } from '@server/realtime/infrastructure/partyBroadcaster.js';
 import {
   and,
   asc,
@@ -67,7 +74,7 @@ local cooldown = redis.call('pttl', KEYS[1])
 if cooldown > 0 then return 0 end
 local count = tonumber(redis.call('get', KEYS[2]) or '0')
 if count >= 30 then return 0 end
-redis.call('set', KEYS[1], '1', 'PX', 1000)
+redis.call('set', KEYS[1], '1', 'PX', ${DIRECT_MESSAGE_COOLDOWN_MS})
 if redis.call('incr', KEYS[2]) == 1 then redis.call('expire', KEYS[2], 60) end
 return 1
 `;
@@ -102,13 +109,19 @@ function messageDTO(
   mine: Member,
 ): DirectMessageDTO {
   const expired = isExpired(row);
+  const ext = expired ? null : row.ext;
   return {
     id: row.id,
     conversationId: row.conversationId,
     sequence: row.sequence,
     clientMessageId: row.clientMessageId,
     senderName: row.senderName,
-    showcase: expired ? null : row.showcase,
+    showcase:
+      ext?.messageType === 'item_showcase' ||
+      ext?.messageType === 'beast_showcase'
+        ? ext
+        : null,
+    partyInvite: ext?.messageType === 'party_invite' ? ext.payload : null,
     senderCultivatorId: sender.originalCultivatorId,
     mine: sender.id === mine.id,
     text: expired ? null : row.textContent,
@@ -650,19 +663,26 @@ export class DirectMessagesService {
         `social:direct:minute:${actor.userId}`,
       );
       if (Number(allowed) !== 1) socialError('发送过于频繁，请稍后再试', 429);
-      let showcase: Message['showcase'] = null;
+      let ext: Message['ext'] = null;
       let textContent: string;
       if ('text' in request) {
         textContent = textFilter.mask(request.text).text;
+      } else if (request.messageType === 'party_invite') {
+        const invite = await createPartyInvite(
+          tx,
+          request.partyId,
+          actor,
+          loaded.peer.userId!,
+        );
+        ext = { messageType: 'party_invite', payload: invite };
+        textContent = '邀请加入队伍';
       } else {
-        showcase = await buildChatShowcase(actor.cultivatorId, request, tx);
+        ext = await buildChatShowcase(actor.cultivatorId, request, tx);
         const label =
-          showcase.messageType === 'item_showcase'
-            ? `展示道具「${showcase.payload.snapshot.name}」`
-            : `展示灵兽「${showcase.payload.beast.name}」`;
-        textContent = showcase.payload.text
-          ? `${label} ${showcase.payload.text}`
-          : label;
+          ext.messageType === 'item_showcase'
+            ? `展示道具「${ext.payload.snapshot.name}」`
+            : `展示灵兽「${ext.payload.beast.name}」`;
+        textContent = ext.payload.text ? `${label} ${ext.payload.text}` : label;
       }
       const [conversation] = await tx
         .update(directConversations)
@@ -682,7 +702,7 @@ export class DirectMessagesService {
           clientMessageId: request.clientMessageId,
           requestFingerprint: fingerprint,
           textContent,
-          showcase,
+          ext,
         })
         .returning();
       for (const member of loaded.members)
@@ -695,6 +715,74 @@ export class DirectMessagesService {
           });
       return { message: messageDTO(row!, loaded.mine, loaded.mine) };
     });
+  }
+
+  async acceptPartyInvite(actor: SocialActor, id: string, messageId: string) {
+    const initial = await loadConversation(db, actor.userId, id);
+    if (!initial.peer.userId) socialError('邀请已失效', 409);
+    const result = await db.transaction(async (tx) => {
+      await lockSocialAccounts(tx, [actor.userId, initial.peer.userId!]);
+      const { mine, peer } = await loadConversation(tx, actor.userId, id);
+      if (mine.originalCultivatorId !== actor.cultivatorId)
+        socialError('请使用收到邀请的角色入队', 403);
+      const [row] = await tx
+        .select()
+        .from(directMessages)
+        .where(
+          and(
+            eq(directMessages.id, messageId),
+            eq(directMessages.conversationId, id),
+            eq(directMessages.senderMemberId, peer.id),
+          ),
+        );
+      if (row?.ext?.messageType !== 'party_invite' || isExpired(row))
+        socialError('未找到有效的组队邀请', 404);
+      const invite = row.ext.payload;
+      if (invite.accepted)
+        return { message: messageDTO(row, peer, mine), audience: [] };
+      const reason = await sendBlockReason(tx, mine, peer, actor);
+      if (reason) socialError(reason, 403);
+      // A newer invitation from this captain supersedes earlier messages for this party.
+      const [newer] = await tx
+        .select({ id: directMessages.id })
+        .from(directMessages)
+        .where(
+          and(
+            eq(directMessages.conversationId, id),
+            eq(directMessages.senderMemberId, peer.id),
+            gt(directMessages.sequence, row.sequence),
+            sql`${directMessages.ext}->>'messageType' = 'party_invite'`,
+            sql`${directMessages.ext}->'payload'->>'partyId' = ${invite.partyId}`,
+          ),
+        )
+        .limit(1);
+      if (newer) socialError('请使用最新的组队邀请', 409);
+      const audience = await joinInvitedParty(
+        tx,
+        invite,
+        {
+          userId: peer.userId!,
+          cultivatorId: peer.originalCultivatorId!,
+        },
+        actor,
+      );
+      const [updated] = await tx
+        .update(directMessages)
+        .set({
+          ext: {
+            messageType: 'party_invite',
+            payload: { ...invite, accepted: true },
+          },
+        })
+        .where(eq(directMessages.id, row.id))
+        .returning();
+      return { message: messageDTO(updated!, peer, mine), audience };
+    });
+    if (result.audience.length) {
+      await expireApplicationsAfterJoiningParty(actor);
+      publishPartyChanges(result.audience);
+    }
+    return { message: result.message };
   }
 
   async read(userId: string, id: string, messageId: string) {
@@ -733,7 +821,11 @@ export class DirectMessagesService {
 export async function pruneDirectMessageBodies() {
   const rows = await db
     .update(directMessages)
-    .set({ textContent: null, showcase: null, expiredAt: new Date() })
+    .set({
+      textContent: null,
+      ext: null,
+      expiredAt: new Date(),
+    })
     .where(
       and(
         sql`${directMessages.textContent} is not null`,

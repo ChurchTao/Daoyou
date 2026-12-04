@@ -677,15 +677,8 @@
     {
       "idx": 97,
       "version": "7",
-      "when": 1796396287156,
-      "tag": "0097_friend_trades",
-      "breakpoints": true
-    },
-    {
-      "idx": 98,
-      "version": "7",
-      "when": 1796396739111,
-      "tag": "0098_direct_message_showcases",
+      "when": 1796398472007,
+      "tag": "0097_friend_trades_and_message_ext",
       "breakpoints": true
     }
   ]

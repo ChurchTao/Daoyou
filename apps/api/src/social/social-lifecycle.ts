@@ -100,7 +100,7 @@ async function eraseSocialAccount(
       .update(s.directMessages)
       .set({
         textContent: null,
-        showcase: null,
+        ext: null,
         senderName: '已注销道友',
         expiredAt: new Date(),
       })
