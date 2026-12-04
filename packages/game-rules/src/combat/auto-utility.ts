@@ -264,7 +264,7 @@ export function rankAutoActions(
             benefits.economy += probability * (result.benefits.economy + option.costs.mp / Math.max(1, source.attrs.maxMp) * 40 * (2 - source.attrs.mp / Math.max(1, source.attrs.maxMp)));
             intentions.push(...result.intentions.map(intent => ({ ...intent, damage: intent.damage * probability, healing: intent.healing * probability })));
           }
-          notes.add('连续施法按当前技能及法力估算；实际顺序随机');
+          notes.add('连续施法按当前神通及法力估算；实际顺序随机');
           continue;
         }
         if (effect.type === 'repeat') {

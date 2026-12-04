@@ -99,7 +99,7 @@ const sealId = 'enemy.seal';
 const sealStatus: StatusDef = {
   id: sealId,
   kind: sealId,
-  name: '禁术·封印技能并强制普攻',
+  name: '禁术·封印神通并强制普攻',
   category: 'control',
   isSeal: true,
   commandPolicy: 'storedAttack',

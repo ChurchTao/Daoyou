@@ -87,9 +87,9 @@ describe('combat skill previews', () => {
       statuses,
     );
     expect(generated['bare-seal'].description).toContain(
-      '无法使用技能',
+      '无法施展神通',
     );
-    expect(generated['bare-seal'].description).not.toContain('不受此项限制');
+    expect(generated['bare-seal'].description).not.toMatch(/仍可|不受此项限制|器诀/);
     expect(generated['bare-seal'].description).toContain('封印命中率上限 +10%');
   });
   it('shows combo chances from the authoritative hooks', () => {

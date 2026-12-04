@@ -206,7 +206,7 @@
     {
       "id": "jiujie.skill.confuse",
       "name": "乱神雷咒",
-      "description": "雷咒乱神，攻向无定。\n使目标陷入[[jiujie.status.confuse]]，无法使用技能，仍可使用器诀，普通攻击会随机指向其他在场单位，持续3回合。\n施放消耗80点法力。",
+      "description": "雷咒乱神，攻向无定。\n使目标陷入[[jiujie.status.confuse]]，无法施展神通，普通攻击会随机指向其他在场单位，持续3回合。\n施放消耗80点法力。",
       "school": "jiujie",
       "tags": [
         "spell",
@@ -2050,7 +2050,7 @@
       "id": "jiujie.status.rest_minor",
       "kind": "jiujie.status.rest_minor",
       "name": "雷息·二重",
-      "description": "震岳、掠霆或九劫归一达到二重时，有机会进入此状态。下回合仍可普通攻击、使用器诀或防御，无法使用其他技能。",
+      "description": "震岳、掠霆或九劫归一达到二重时，有机会进入此状态。下回合无法施展神通。",
       "category": "debuff",
       "school": "jiujie",
       "dispellable": false,
@@ -2082,7 +2082,7 @@
       "id": "jiujie.status.confuse",
       "kind": "jiujie.status.confuse",
       "name": "乱神雷咒",
-      "description": "无法使用技能，仍可使用器诀。普通攻击会随机指向其他在场单位。倒地后仍然保留。",
+      "description": "无法施展神通。普通攻击会随机指向其他在场单位。倒地后仍然保留。",
       "category": "control",
       "school": "jiujie",
       "commandPolicy": "randomNormalAttackTarget",

@@ -126,7 +126,7 @@ export function validateArenaCommand(
       command.targets.some((id) => !skill.selectableTargetIds.includes(id)) ||
       command.targets.length > skill.targetCount
     )
-      throw new Error('技能或目标无效');
+      throw new Error('神通或目标无效');
   }
 }
 

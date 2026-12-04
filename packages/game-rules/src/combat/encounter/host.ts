@@ -344,7 +344,7 @@ export class CombatV6PveHostSession {
     )
       throw new TrainingHostError(
         TrainingHostErrorCode.UnknownSkill,
-        `未拥有技能 ${command.skillId}`,
+        `未拥有神通 ${command.skillId}`,
       );
     const ids =
       command.type === CommandType.Skill

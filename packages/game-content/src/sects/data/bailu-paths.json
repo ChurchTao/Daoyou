@@ -193,7 +193,7 @@
     {
       "id": "bailu.passive.xiansheng",
       "name": "先声",
-      "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的技能，这次封印必中。",
+      "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
       "modifiers": [
         {
           "when": {
@@ -241,7 +241,7 @@
     {
       "id": "bailu.passive.shouzhi",
       "name": "守志",
-      "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该技能，消耗60点法力并获得[[bailu.status.focus]]。",
+      "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
       "hooks": [
         {
           "on": "onRoundStart",
@@ -1183,7 +1183,7 @@
     {
       "id": "bailu.passive.yulun",
       "name": "余论",
-      "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且技能可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
+      "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
       "hooks": [
         {
           "on": "onDeath",
@@ -1388,7 +1388,7 @@
     {
       "id": "bailu.path.edict",
       "name": "正言执律",
-      "description": "以白鹿言令封住敌人的法术或物理攻击，并用护身！每回合挡下敌方对你的首次直接伤害或负面状态。选择授业后，出战灵兽也有机会封住敌人的物理攻击。",
+      "description": "以白鹿言令封住敌人的神通或普通攻击，并用护身！每回合挡下敌方对你的首次直接伤害或负面状态。选择授业后，出战灵兽也有机会封住敌人的普通攻击。",
       "requiresConnectedNodes": true,
       "foundationPassives": [
         "bailu.passive.rectification"
@@ -1452,7 +1452,7 @@
           "name": "先声",
           "layer": 2,
           "slot": 3,
-          "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的技能，这次封印必中。",
+          "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
           "passives": [
             "bailu.passive.xiansheng"
           ]
@@ -1462,7 +1462,7 @@
           "name": "守志",
           "layer": 3,
           "slot": 1,
-          "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该技能，消耗60点法力并获得[[bailu.status.focus]]。",
+          "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
           "passives": [
             "bailu.passive.shouzhi"
           ]
@@ -1784,7 +1784,7 @@
           "name": "余论",
           "layer": 5,
           "slot": 2,
-          "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且技能可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
+          "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
           "passives": [
             "bailu.passive.yulun"
           ]

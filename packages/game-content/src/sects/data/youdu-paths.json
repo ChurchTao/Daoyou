@@ -1217,7 +1217,7 @@
           "name": "透魂",
           "layer": 4,
           "slot": 3,
-          "description": "你施加的[[youdu.status.poison]]可作用于带有灵兽技能「高级毒性」的目标。",
+          "description": "你施加的[[youdu.status.poison]]可作用于带有灵兽神通「高级毒性」的目标。",
           "passives": [
             "youdu.passive.nether_poison"
           ]

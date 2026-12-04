@@ -2,6 +2,7 @@ import { SkillDescription } from '@app/components/feature/skills/SkillDescriptio
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkButton } from '@app/components/ui/InkButton';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { isDeferredControlReason } from '@daoyou/combat-core/seal';
 import type { CombatV6SkillCommandOption } from '@daoyou/combat-core/types';
 import { findBeastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
 import { reasonText } from '@daoyou/game-rules/combat/log';
@@ -31,6 +32,9 @@ export function CombatV6SkillChoice({
     skills.find((skill) => skill.skillId === selectedId) ??
     skills.find((skill) => skill.ready) ??
     skills[0];
+  const unavailableReasons = selected && !selected.ready
+    ? selected.reasons.filter((reason) => !isDeferredControlReason(reason))
+    : [];
   const preview = selected
     ? session.commandOptions?.skillPreviews?.[selected.skillId]
     : undefined;
@@ -203,18 +207,15 @@ export function CombatV6SkillChoice({
                 </div>
               ))}
             </dl>
-            {selected.reasons.length ? (
+            {unavailableReasons.length ? (
               <p className="cv6-choice-warning">
-                {selected.reasons
+                {unavailableReasons
                   .map((reason) =>
                     reason === 'cooldown'
                       ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
                       : reasonText(reason),
                   )
                   .join('；')}
-                {selected.ready && (selected.reasons.some(reason => reason.startsWith('seal-'))
-                  ? '。可预选，出手前解封才会施放。'
-                  : '（行动时判定）')}
               </p>
             ) : null}
           </section>

@@ -58,8 +58,8 @@ export function reasonText(reason: string) {
     'capture-failed': '捕捉失败',
     'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
     'revive-blocked': '当前无法复活',
-    'skill-not-known': '尚未掌握此技能',
-    'passive-not-castable': '被动技能无法主动施展',
+    'skill-not-known': '尚未掌握此神通',
+    'passive-not-castable': '被动神通无法主动施展',
     'summon-invalid': '无法召出该灵兽',
     'summon-dead': '灵兽已死亡',
     'summon-already-out': '灵兽已在场',
@@ -147,7 +147,7 @@ export function appendBattleEntries(
       const c = e.command;
       const verb =
         c.type === 'skill'
-          ? `施展「${session.display?.skills[c.skillId] ?? '技能'}」`
+          ? `施展「${session.display?.skills[c.skillId] ?? '神通'}」`
           : c.type === 'attack'
             ? `攻击${name(c.target)}`
             : c.type === 'protect'

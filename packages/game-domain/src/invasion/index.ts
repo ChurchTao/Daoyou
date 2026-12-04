@@ -27,7 +27,7 @@ export const INVASION_CARD_COPY: Record<
   assault: { name: '破军', effect: '自身物理、法术伤害提高 12%' },
   guard: { name: '镇岳', effect: '自身受到的物理、法术伤害降低 12%' },
   healing: { name: '回春', effect: '自身施放的治疗效果提高 20%' },
-  focus: { name: '凝神', effect: '自身技能法力消耗降低 20%' },
+  focus: { name: '凝神', effect: '自身神通法力消耗降低 20%' },
   shield: { name: '护心', effect: '开场获得气血上限 18% 的护盾，持续 3 回合' },
   haste: { name: '疾行', effect: '前 3 回合自身速度提高 20%' },
   execution: {

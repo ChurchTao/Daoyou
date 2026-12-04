@@ -520,7 +520,7 @@
     {
       "id": "lingxiao.status.pursuit",
       "name": "乘胜追击",
-      "description": "由同名技能施加。断尘对敌方人物造成物理伤害时，也会对其出战灵兽造成同等伤害。断尘成功施放后消耗此状态，若击倒目标则保留。",
+      "description": "由同名神通施加。断尘对敌方人物造成物理伤害时，也会对其出战灵兽造成同等伤害。断尘成功施放后消耗此状态，若击倒目标则保留。",
       "kind": "lingxiao.pursuit",
       "category": "buff",
       "untilBattleEnd": true,

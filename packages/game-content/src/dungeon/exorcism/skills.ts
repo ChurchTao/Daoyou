@@ -127,7 +127,7 @@ export const EXORCISM_STATUS_DEFS: StatusDef[] = [
   {
     id: 'exorcism.bound',
     name: '缚梦',
-    description: '无法使用技能，仍可普攻或使用器诀。',
+    description: '无法施展神通。',
     kind: 'exorcism.bound',
     category: 'control',
     isSeal: true,

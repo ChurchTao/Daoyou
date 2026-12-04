@@ -73,7 +73,7 @@ export function sectSkillCatalog(
           : requirement ||
             (progress.methods[method.id] < skill.unlockMethodLevel
               ? `心法${skill.unlockMethodLevel}级解锁`
-              : '当前流派或节点替换了此技能'),
+              : '当前流派或节点替换了此神通'),
         description: combatV6SkillDetails([actual], definition.statuses)[
           actual.id
         ].description,

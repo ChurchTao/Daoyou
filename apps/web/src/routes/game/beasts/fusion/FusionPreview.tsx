@@ -88,9 +88,9 @@ export function FusionPreview({
           </div>
         </section>
         <section className="border-ink/10 space-y-2 border-t pt-4 leading-7">
-          <h3 className="font-semibold">技能和资质会怎么变？</h3>
+          <h3 className="font-semibold">神通和资质会怎么变？</h3>
           <p>
-            新灵兽必定带有自己的必带技能。两只灵兽的其他技能有机会留下；两只都会的技能，只留一次。
+            新灵兽必定带有自己的必带神通。两只灵兽的其他神通有机会留下；两只都会的神通，只留一次。
           </p>
           <p className="text-ink-secondary">
             资质和成长会参考两只灵兽重新生成，可能变好，也可能变差，不保证比原来更强。

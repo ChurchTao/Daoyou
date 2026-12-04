@@ -593,7 +593,7 @@ export const FATE_TEXT_PRESETS: FateTextPresetRegistry = {
   'natural-recovery-drag': {
     凡品: { name: '慢热血条', descriptionTemplate: '气血表面像覆着薄霜，伤后能回暖，只是读条慢得让人想刷新。' },
     灵品: { name: '睡醒仍残', descriptionTemplate: '睡前说醒来就好，醒来却发现恢复还在半路。' },
-    玄品: { name: '冷却中', descriptionTemplate: '恢复像技能冷却，明明会好，却总要多等一会儿。' },
+    玄品: { name: '冷却中', descriptionTemplate: '恢复像神通冷却，明明会好，却总要多等一会儿。' },
     真品: { name: '冰封王体', descriptionTemplate: '冰封之力镇住气血，也镇住生机，伤势恢复往往比旁人迟缓。' },
     地品: { name: '寂灭寒身', descriptionTemplate: '寂灭气息压住复苏之机，越是伤重，越难立刻唤醒生机。' },
     天品: { name: '冥王冻体', descriptionTemplate: '此体近死而不死，却也常在冥寂中久留，恢复活来并不轻快。' },

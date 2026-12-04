@@ -150,7 +150,7 @@ export const JIUJIE_DEFINITION: SectDefinition = {
       kind: 'passive',
       baseName: '天威裁决',
       description:
-        '天宫弟子受到敌方主动法术或负面技能时，有20%的几率免疫整个技能。',
+        '天宫弟子受到敌方主动法术或负面神通时，有20%的几率免疫整项神通。',
       role: 'defensive',
       unlock: {
         type: 'always',

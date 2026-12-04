@@ -136,7 +136,7 @@
       "id": "bailu.skill.jinfa",
       "name": "禁法！",
       "school": "bailu",
-      "description": "一言封喉，法术难出。\n使目标陷入[[bailu.status.law]]，无法使用技能，仍可使用器诀，法术防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "一言封喉，法术难出。\n使目标陷入[[bailu.status.law]]，无法施展神通，法术防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -163,7 +163,7 @@
       "id": "bailu.skill.shihun",
       "name": "失魂！",
       "school": "bailu",
-      "description": "神魂一滞，攻术散乱。\n使目标陷入[[bailu.status.soul]]，无法使用技能，仍可使用器诀，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "神魂一滞，攻术散乱。\n使目标陷入[[bailu.status.soul]]，无法施展神通，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -190,7 +190,7 @@
       "id": "bailu.skill.dingshen",
       "name": "定身！",
       "school": "bailu",
-      "description": "正气定身，兵刃难举。\n使目标陷入[[bailu.status.still]]，无法普通攻击或使用技能，仍可使用器诀，物理防御和法术防御各降低5%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
+      "description": "正气定身，兵刃难举。\n使目标陷入[[bailu.status.still]]，无法普通攻击或施展神通，物理防御和法术防御各降低5%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -217,7 +217,7 @@
       "id": "bailu.skill.luanshen",
       "name": "乱神！",
       "school": "bailu",
-      "description": "诘问乱神，攻向无定。\n使目标陷入[[bailu.status.confusion]]，无法使用技能，仍可使用器诀，普通攻击会随机选择目标。持续回合随《春秋笔法》等级提高。选择辩锋后，若护身！获得的[[bailu.status.guard]]本回合还未触发，还会使目标的物理防御和法术防御各降低10%。\n施放消耗80点法力。",
+      "description": "诘问乱神，攻向无定。\n使目标陷入[[bailu.status.confusion]]，无法施展神通，普通攻击会随机选择目标。持续回合随《春秋笔法》等级提高。选择辩锋后，若护身！获得的[[bailu.status.guard]]本回合还未触发，还会使目标的物理防御和法术防御各降低10%。\n施放消耗80点法力。",
       "tags": [
         "spell",
         "seal"
@@ -599,7 +599,7 @@
     {
       "id": "bailu.status.law",
       "name": "禁言",
-      "description": "无法使用技能，仍可使用器诀。法术防御降低10%。",
+      "description": "无法施展神通。法术防御降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
@@ -621,7 +621,7 @@
     {
       "id": "bailu.status.soul",
       "name": "折辩",
-      "description": "无法使用技能，仍可使用器诀。物理防御降低10%。",
+      "description": "无法施展神通。物理防御降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
@@ -643,7 +643,7 @@
     {
       "id": "bailu.status.still",
       "name": "肃立",
-      "description": "无法普通攻击或使用技能，仍可使用器诀。物理防御和法术防御各降低5%。",
+      "description": "无法普通攻击或施展神通。物理防御和法术防御各降低5%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
@@ -657,7 +657,7 @@
     {
       "id": "bailu.status.confusion",
       "name": "诘问",
-      "description": "无法使用技能，仍可使用器诀。普通攻击会随机选择目标。",
+      "description": "无法施展神通。普通攻击会随机选择目标。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
@@ -667,7 +667,7 @@
     {
       "id": "bailu.status.confusion_full",
       "name": "诘问",
-      "description": "无法使用技能，仍可使用器诀。普通攻击会随机选择目标。物理防御和法术防御各降低10%。",
+      "description": "无法施展神通。普通攻击会随机选择目标。物理防御和法术防御各降低10%。",
       "kind": "bailu.seal",
       "school": "bailu",
       "category": "control",
@@ -835,7 +835,7 @@
     },
     {
       "id": "bailu.status.echo",
-      "description": "选择余论节点后，击倒带有你用点名！留下的朱批的敌方修士，会将朱批换为余论。你存活且技能可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。目标倒地时印记仍会保留。",
+      "description": "选择余论节点后，击倒带有你用点名！留下的朱批的敌方修士，会将朱批换为余论。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。目标倒地时印记仍会保留。",
       "name": "余论",
       "kind": "bailu.echo",
       "school": "bailu",

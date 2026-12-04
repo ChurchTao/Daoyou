@@ -23,7 +23,7 @@ export function BeastTradeCard({
     <button
       type="button"
       disabled={disabled}
-      aria-label={`查看${beast.isMutant ? '变异' : ''}${species?.name ?? '灵兽'}，${beast.level}级，${beast.skills.length}技能${species ? `，携带境界${getLevelRealmStage(species.carryLevel).label}` : ''}${price === undefined ? '' : `，${price.toLocaleString()}灵石`}`}
+      aria-label={`查看${beast.isMutant ? '变异' : ''}${species?.name ?? '灵兽'}，${beast.level}级，${beast.skills.length}神通${species ? `，携带境界${getLevelRealmStage(species.carryLevel).label}` : ''}${price === undefined ? '' : `，${price.toLocaleString()}灵石`}`}
       onClick={onClick}
       className="bg-paper border-ink/20 hover:border-crimson/50 focus-visible:outline-crimson flex w-full min-w-0 items-start gap-1.5 border p-1.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
     >
@@ -40,7 +40,7 @@ export function BeastTradeCard({
         <span className="text-ink-secondary block">
           {beast.isMutant ? null : <>{beastOriginName(beast)} · </>}
           <span className="font-mono">{beast.level}</span>级 ·{' '}
-          <span className="font-mono">{beast.skills.length}</span>技能
+          <span className="font-mono">{beast.skills.length}</span>神通
         </span>
         {species && (
           <span className="text-ink-secondary block">

@@ -308,7 +308,7 @@
   "statusDefs": [
     {
       "id": "combat.training.status.control",
-      "name": "训练封技",
+      "name": "训练·封印神通",
       "kind": "combat.training.status.control",
       "category": "control",
       "sealScope": "skills"

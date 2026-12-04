@@ -291,7 +291,7 @@
     {
       "id": "tianyan.passive.mountain",
       "name": "镇岳",
-      "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。"
+      "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该神通法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。"
     },
     {
       "id": "tianyan.passive.prune",
@@ -316,7 +316,7 @@
     {
       "id": "tianyan.passive.gap",
       "name": "留隙",
-      "description": "「截流」的封技改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
+      "description": "「截流」的封印效果改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
       "modifiers": [
         {
           "damageBonus": -0.08,
@@ -363,7 +363,7 @@
     {
       "id": "tianyan.passive.ban",
       "name": "禁流",
-      "description": "「截流」的封技命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
+      "description": "「截流」的封印命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
       "modifiers": [
         {
           "damageBonus": -0.1,
@@ -759,7 +759,7 @@
         {
           "id": "tianyan.node.luoshu.1.3",
           "name": "镇岳",
-          "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该技能法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。",
+          "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该神通法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。",
           "layer": 1,
           "slot": 3,
           "passives": [
@@ -812,7 +812,7 @@
         {
           "id": "tianyan.node.luoshu.3.2",
           "name": "留隙",
-          "description": "「截流」的封技改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
+          "description": "「截流」的封印效果改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -852,7 +852,7 @@
         {
           "id": "tianyan.node.luoshu.4.3",
           "name": "禁流",
-          "description": "「截流」的封技命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
+          "description": "「截流」的封印命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
           "layer": 4,
           "slot": 3,
           "passives": [

@@ -365,7 +365,7 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
     portrait: 'noble-f',
     counters: ['spell'],
     mechanic:
-      '周期性封住术法，封住时只能普攻、物理技能或防御。定力高的不容易中招。',
+      '周期性封印神通。定力高的不容易中招。',
     counterLine: '此祟专克靠术法吃饭的构筑。',
     guardian: {
       enemies: [

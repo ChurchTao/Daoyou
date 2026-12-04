@@ -182,7 +182,7 @@ export function BeastBookDrawer({
     if (!definition.skillId) return '此灵印已无法用于领悟传承。';
     if (!beast || ownerLevel === undefined) return '正在核对灵兽状态。';
     if (beast.level > ownerLevel) return '灵兽等级超过人物等级上限。';
-    if (beast.skills.includes(definition.skillId!)) return '灵兽已拥有此技能。';
+    if (beast.skills.includes(definition.skillId!)) return '灵兽已拥有此神通。';
     return '';
   }
   const candidates =
@@ -204,7 +204,7 @@ export function BeastBookDrawer({
     ? itemDefinition(selected.definitionId).skillId
     : undefined;
   const learningEffect =
-    beast?.skills.length === 0 ? '学会第一项技能' : '随机换掉一项已有技能';
+    beast?.skills.length === 0 ? '学会第一项神通' : '随机换掉一项已有神通';
   const selectedSkillName = selectedSkillId
     ? beastSkillPresentation(selectedSkillId).name
     : undefined;
@@ -286,7 +286,7 @@ export function BeastBookDrawer({
           message: feeding
             ? `喂养完成，${formatFeedingGains(result).join('，')}${result.gained ? `，当前${result.level}级` : ''}。`
             : refining
-              ? `已重归初生，技能 ${result.oldSkillCount} → ${result.newSkillCount} 项。`
+              ? `已重归初生，神通 ${result.oldSkillCount} → ${result.newSkillCount} 项。`
               : rejuvenating
                 ? '洗点完成，属性点已重置。'
                 : result.oldSkill
@@ -339,7 +339,7 @@ export function BeastBookDrawer({
                 {feeding
                   ? '。'
                   : refining
-                    ? '，重归0级，重新孕育资质、成长与技能。'
+                    ? '，重归0级，重新孕育资质、成长与神通。'
                     : rejuvenating
                       ? '，已分配属性点退回待分配，等级与修为不变。'
                       : `，领悟「${selectedSkillName}」，${learningEffect}，结果不可撤销。`}
@@ -441,7 +441,7 @@ export function BeastBookDrawer({
                 ))}
               </dl>
               <p className="mt-2 text-xs">
-                技能 {refinementBefore.skillSlotCapacity} →{' '}
+                神通 {refinementBefore.skillSlotCapacity} →{' '}
                 {beast.skillSlotCapacity} 项
               </p>
             </section>
@@ -575,14 +575,14 @@ export function BeastBookDrawer({
               {beast?.isMutant
                 ? '洗炼后回到0级，仍是变异。每项基础属性20点，另有50点可分配。'
                 : '洗炼后成为0级宝宝。每项基础属性10点，另有50点可分配。'}
-              修为与已加的点清零，资质、成长和技能都会重来，原先融合或领悟的技能不会留下，技能也可能变少。
+              修为与已加的点清零，资质、成长和神通都会重来，原先融合或领悟的神通不会留下，神通也可能变少。
               用掉的传承灵印不退还，不能反悔。
             </>
           ) : rejuvenating ? (
             <>
               为{beast?.name}使用{BEAST_REJUVENATION.name}将消耗1颗。
               等级与修为不变，已分配属性点全部退回待分配。捕获时已有等级的野生，原有点数亏损保留。
-              资质、成长、技能、身份、寿元和编组不变。确定洗点吗？
+              资质、成长、神通、身份、寿元和编组不变。确定洗点吗？
             </>
           ) : (
             <>

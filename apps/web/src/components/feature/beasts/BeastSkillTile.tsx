@@ -20,7 +20,7 @@ export function BeastSkillTile({ skillId }: { skillId: string }) {
           <>
             <p className="font-medium">{skill.name}</p>
             <p className="text-ink whitespace-pre-line">{skill.details}</p>
-            <p className="text-teal mt-2 text-xs">点击技能格返回简述</p>
+            <p className="text-teal mt-2 text-xs">点击神通格返回简述</p>
           </>
         ) : undefined
       }
@@ -55,7 +55,7 @@ export function BeastSkillTile({ skillId }: { skillId: string }) {
         {skill.summary}
       </p>
       {skill.details ? (
-        <p className="text-teal mt-2 text-xs">点击技能格查看具体效果</p>
+        <p className="text-teal mt-2 text-xs">点击神通格查看具体效果</p>
       ) : null}
     </InkTooltip>
   );

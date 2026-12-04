@@ -82,7 +82,7 @@ export function BeastPickerDrawer({
                   <span className="text-ink-secondary mt-1 block text-xs">
                     <span className="font-mono">{beast.level}</span> 级 ·{' '}
                     <span className="font-mono">{beast.skills.length}</span>{' '}
-                    技能 · 成长{' '}
+                    神通 · 成长{' '}
                     <span className="font-mono">{beast.growth.toFixed(3)}</span>
                   </span>
                   {blocked ? (

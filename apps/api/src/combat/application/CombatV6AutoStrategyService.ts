@@ -116,7 +116,7 @@ function assertStrategyAllowed(
         rule.action.type === 'skill' && !allowed.has(rule.action.skillId),
     )
   )
-    throw new AutoStrategyError('策略包含未掌握的技能');
+    throw new AutoStrategyError('策略包含未掌握的神通');
   const resources = new Set(
     view.availableResources.map((resource) => resource.id),
   );

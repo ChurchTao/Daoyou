@@ -255,7 +255,7 @@
     "seal": {
       "archetypes": ["binder"],
       "cycle": ["tower.seal", "tower.bolt", "tower.bolt"],
-      "tip": "封印持续当回合及下一回合，利用空档施放技能。",
+      "tip": "封印持续当回合及下一回合，利用空档施放神通。",
       "requires": [],
       "forbids": ["limited_healing"],
       "fallback": "attack"
@@ -263,7 +263,7 @@
     "seal_late": {
       "archetypes": ["binder"],
       "cycle": ["tower.bolt", "tower.seal", "tower.bolt", "tower.bolt"],
-      "tip": "先单法再封印，利用周期末的技能空档。",
+      "tip": "先单法再封印，利用周期末的神通空档。",
       "requires": [],
       "forbids": ["limited_healing"],
       "fallback": "attack"
@@ -301,6 +301,6 @@
     "tower.heal": "每次回复自身气血上限的 {healRatio:percent}%。",
     "tower.heavy": "重击可被控制跳过，施放后至下一回合结束物理与法术承伤提高 {exposedFactor:increase}%。",
     "tower.wave": "群法后至下一回合结束物理与法术承伤提高 {exposedFactor:increase}%。",
-    "tower.seal": "禁止目标普攻和使用技能，仍可使用器诀，持续当回合及之后 {sealDuration:number} 回合；防御、保护仍可使用。"
+    "tower.seal": "目标无法普通攻击或施展神通，持续当回合及之后 {sealDuration:number} 回合。"
   }
 }
