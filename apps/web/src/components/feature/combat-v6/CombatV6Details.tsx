@@ -1,6 +1,7 @@
-import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { StatusMention } from '@app/components/feature/skills/SkillDescription';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkTooltip } from '@app/components/ui/InkTooltip';
+import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import type { CombatV6Session, CombatV6Unit } from './session';
 const attributeLabels: Record<string, string> = {
@@ -24,10 +25,33 @@ export function CombatV6Details({
   formation?: CombatV6Session['playerFormation'];
   onClose: () => void;
 }) {
-  const seat = formation?.seats.find(seat => seat.cultivatorId === (detailUnit.ownerId ?? detailUnit.id));
+  const seat = formation?.seats.find(
+    (seat) => seat.cultivatorId === (detailUnit.ownerId ?? detailUnit.id),
+  );
   const appearance = display?.unitAppearances?.[detailUnit.id];
   return (
-    <InkDetailDrawer isOpen title={label} size="sm" onClose={onClose}>
+    <InkDetailDrawer
+      isOpen
+      title={label}
+      size="sm"
+      onClose={onClose}
+      headerContent={
+        seat ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span aria-hidden="true" className="min-w-0 text-lg font-semibold">
+              {label}
+            </span>
+            <InkTooltip
+              label={`阵位：${seat.name}`}
+              triggerClassName="cv6-info-tooltip shrink-0"
+              triggerContent={seat.name}
+            >
+              <p>{formationEffectLabels(seat.effects).join(' · ')}</p>
+            </InkTooltip>
+          </div>
+        ) : undefined
+      }
+    >
       <div className="cv6-detail-identity">
         <span className="cv6-portrait">
           <CombatV6Portrait unit={detailUnit} appearance={appearance} />
@@ -40,12 +64,6 @@ export function CombatV6Details({
       {detailUnit && (
         <div className="cv6-detail-body">
           <dl>
-            {seat ? (
-              <>
-                <dt>{detailUnit.ownerId ? '继承阵位' : '阵位'}</dt>
-                <dd>{seat.name} · {formationEffectLabels(seat.effects).join(' · ')}</dd>
-              </>
-            ) : null}
             <dt>气血</dt>
             <dd className="font-mono">
               {detailUnit.publicBars

@@ -1,220 +1,219 @@
-import { InkButton, InkSelect } from '@app/components/ui';
+import { InkButton } from '@app/components/ui/InkButton';
+import { InkDropdownSelect } from '@app/components/ui/InkDropdownSelect';
 import type { PartyView } from '@daoyou/contracts/party';
+import { FORMATIONS } from '@daoyou/game-content/formations';
 import {
-  FORMATION_DIAGRAMS,
-  FORMATIONS,
-} from '@daoyou/game-content/formations';
-import { FormationIdSchema } from '@daoyou/game-domain/formations';
+  FormationIdSchema,
+  type FormationEffects,
+} from '@daoyou/game-domain/formations';
 import { formationEffectLabels } from '@daoyou/game-rules/formations';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { FormationDiagram } from './FormationDiagram';
 import { useParty } from './useParty';
+
+const normalSeats = ['前左', '前右', '后左', '后右'];
+const reducedEffects: ReadonlySet<keyof FormationEffects> = new Set([
+  'physicalTaken',
+  'spellTaken',
+  'sealTaken',
+]);
+
+function SeatEffects({ effects }: { effects?: FormationEffects }) {
+  if (!effects)
+    return <p className="text-ink-secondary text-sm">此阵位无增益</p>;
+
+  return (
+    <ul className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm font-semibold">
+      {(Object.entries(effects) as [keyof FormationEffects, number][]).map(
+        ([key, value]) => {
+          const [label] = formationEffectLabels({ [key]: value });
+          if (!label) return null;
+          const split = label.lastIndexOf(' ');
+          const beneficial = reducedEffects.has(key) ? value < 0 : value > 0;
+          return (
+            <li key={key} className={beneficial ? 'text-teal' : 'text-crimson'}>
+              {label.slice(0, split)}{' '}
+              <span className="font-mono">{label.slice(split + 1)}</span>
+            </li>
+          );
+        },
+      )}
+    </ul>
+  );
+}
 
 export function PartyFormation({
   party,
   editable,
+  visible,
 }: {
   party: PartyView;
   editable: boolean;
+  visible: boolean;
 }) {
-  const { actorId } = useParty();
-  const formation = party.formation?.formationId
-    ? FORMATIONS[party.formation.formationId]
-    : undefined;
-  const seat = formation?.seats[party.formation?.seats.indexOf(actorId) ?? -1];
-  return (
-    <section className="border-ink-border border-t pt-3">
-      <p className="text-sm font-semibold">
-        {formation?.name ?? '普通阵'}
-        {seat ? ` · ${seat.name}` : ''}
-      </p>
-      {seat ? (
-        <p className="text-ink-secondary text-sm">
-          {formationEffectLabels(seat.effects).join(' · ')}
-        </p>
-      ) : null}
-      {party.members.length < 4 ? (
-        <p className="text-ink-secondary text-sm">需要 4 名修士参战。</p>
-      ) : (
-        <details className="mt-2">
-          <summary className="text-teal cursor-pointer text-sm">
-            {editable ? '布阵' : '查看阵位'}
-          </summary>
-          <FormationSeats
-            key={JSON.stringify([party.id, party.revision, party.formation])}
-            party={party}
-            editable={editable}
-          />
-        </details>
-      )}
-    </section>
+  const { actorId, busy, send } = useParty();
+  const publishedId = party.formation?.formationId ?? null;
+  const publishedSeats =
+    party.formation?.seats ??
+    party.members.map((member) => member.cultivatorId);
+  const [draft, setDraft] = useState(() => ({
+    formationId: publishedId,
+    seats: publishedSeats,
+  }));
+  const [selected, setSelected] = useState(() =>
+    Math.max(0, publishedSeats.indexOf(actorId)),
   );
-}
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-function FormationSeats({
-  party,
-  editable,
-}: {
-  party: PartyView;
-  editable: boolean;
-}) {
-  const { busy, send } = useParty();
-  const [formationId, setFormationId] = useState(
-    party.formation?.formationId ?? null,
-  );
-  const [seats, setSeats] = useState(
-    () =>
-      party.formation?.seats ??
-      party.members.map((member) => member.cultivatorId),
-  );
-  const [selected, setSelected] = useState<number | null>(null);
-  const available = party.availableFormations ?? [];
+  useEffect(() => {
+    if (visible) headingRef.current?.focus({ preventScroll: true });
+  }, [visible]);
+
+  const formationId = editable ? draft.formationId : publishedId;
   const formation = formationId ? FORMATIONS[formationId] : undefined;
-  const diagram = formationId ? FORMATION_DIAGRAMS[formationId] : undefined;
-  const maySave = formationId === null || available.includes(formationId);
+  const available = party.availableFormations ?? [];
+  const name = formation?.name ?? '普通阵';
+  const ids = editable ? draft.seats : publishedSeats;
+  const seats = ids.map((id, index) => ({
+    name: formation?.seats[index].name ?? normalSeats[index],
+    member:
+      party.members.find((member) => member.cultivatorId === id) ??
+      party.members[index],
+  }));
+  const selectedSeat = seats[selected];
   const changed =
-    formationId !== (party.formation?.formationId ?? null) ||
-    seats.some(
-      (id, index) =>
-        id !==
-        (party.formation?.seats ??
-          party.members.map((member) => member.cultivatorId))[index],
-    );
+    draft.formationId !== publishedId ||
+    draft.seats.some((id, index) => id !== publishedSeats[index]);
 
-  function swap(index: number) {
-    if (selected === null) {
-      setSelected(index);
+  function chooseFormation(value: string) {
+    const parsed = FormationIdSchema.safeParse(value);
+    if (value !== '' && (!parsed.success || !available.includes(parsed.data)))
       return;
-    }
-    setSelected(null);
-    if (selected === index) return;
-    setSeats(
-      seats.map((id, at) =>
-        at === selected ? seats[index] : at === index ? seats[selected] : id,
-      ),
-    );
+    setDraft((current) => ({
+      ...current,
+      formationId: parsed.success ? parsed.data : null,
+    }));
+  }
+
+  function swapSeats(from: number, to: number) {
+    const next = [...draft.seats];
+    [next[to], next[from]] = [next[from], next[to]];
+    setDraft({ ...draft, seats: next });
+    setSelected(to);
+  }
+
+  function resetDraft() {
+    headingRef.current?.focus({ preventScroll: true });
+    setDraft({ formationId: publishedId, seats: publishedSeats });
+    setSelected(Math.max(0, publishedSeats.indexOf(actorId)));
   }
 
   return (
-    <div className="mt-2 space-y-3">
-      {editable ? (
-        <InkSelect
-          aria-label="阵法"
-          value={formationId ?? ''}
-          onChange={(value) => {
-            const next = FormationIdSchema.safeParse(value);
-            setFormationId(next.success ? next.data : null);
-            setSelected(null);
-          }}
-        >
-          <option value="">普通阵</option>
-          {FormationIdSchema.options.map((id) => (
-            <option key={id} value={id}>
-              {FORMATIONS[id].name} ·{' '}
-              {available.includes(id) ? FORMATIONS[id].purpose : '队伍未学'}
-            </option>
-          ))}
-        </InkSelect>
-      ) : null}
-      {formation && !maySave ? (
-        <p className="text-ink-secondary text-sm">
-          研习记载此阵的阵法秘籍后可启用。
-        </p>
-      ) : null}
-      {editable || formation ? (
-        <p className="text-ink-secondary text-xs">
-          {editable ? '点选两席互换。' : ''}
-          {formation ? '灵兽随主人继承本席效果。' : ''}
-        </p>
-      ) : null}
-      <ul
-        className={
-          diagram
-            ? 'grid grid-cols-3 items-center gap-1.5'
-            : 'grid grid-cols-2 gap-2'
-        }
-      >
-        {diagram?.marks
-          ? Object.entries(diagram.marks).map(([key, mark]) => {
-              const position = Number(key) - 1;
-              return (
-                <li
-                  key={key}
-                  aria-hidden="true"
-                  className="text-ink-secondary/60 text-center text-xs"
-                  style={{
-                    gridColumn: (position % 3) + 1,
-                    gridRow: Math.floor(position / 3) + 1,
-                  }}
-                >
-                  {mark}
-                </li>
-              );
-            })
-          : null}
-        {seats.map((id, index) => {
-          const seat = formation?.seats[index];
-          const memberName = party.members.find(
-            (member) => member.cultivatorId === id,
-          )?.name;
-          const position = diagram ? diagram.positions[index] - 1 : index;
-          const name = seat ? (
-            <>
-              <span className="block">{seat.name}</span>
-              <span className="block break-all">{memberName}</span>
-            </>
-          ) : (
-            memberName
-          );
-          return (
-            <li
-              key={id}
-              className="min-w-0"
-              style={
-                diagram
-                  ? {
-                      gridColumn: (position % 3) + 1,
-                      gridRow: Math.floor(position / 3) + 1,
-                    }
-                  : undefined
+    <section className="flex min-h-0 flex-1 flex-col" aria-label="阵法视图">
+      <div className="battle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-1 pt-2 pb-4">
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h3
+              ref={headingRef}
+              tabIndex={-1}
+              className="font-heading text-ink text-3xl leading-tight outline-none sm:text-4xl"
+            >
+              {name}
+            </h3>
+            <p className="text-ink-secondary mt-1 text-sm">
+              {formation?.purpose ?? '无阵位增益'}
+            </p>
+          </div>
+          {editable && (
+            <InkDropdownSelect
+              label="切换阵法"
+              mode="native"
+              value={formationId ?? ''}
+              options={[
+                { value: '', label: '普通阵' },
+                ...FormationIdSchema.options.map((id) => ({
+                  value: id,
+                  label: FORMATIONS[id].name,
+                  disabled: !available.includes(id),
+                })),
+              ]}
+              onChange={chooseFormation}
+              disabled={busy}
+            />
+          )}
+        </div>
+        <FormationDiagram
+          id={formationId}
+          label={`${name}阵位`}
+          seats={seats}
+          actorId={actorId}
+          leaderId={party.leaderId}
+          selected={selected}
+          canReorder={editable && !busy}
+          onSelect={setSelected}
+          onSwap={swapSeats}
+        />
+        <div className="border-ink/15 bg-paper-2/70 rounded-sm border px-3 py-2.5 sm:px-4">
+          <div className="min-w-0" aria-live="polite">
+            <div className="mb-1 flex flex-wrap items-baseline gap-x-2">
+              <h4 className="text-ink text-lg font-semibold">
+                {selectedSeat.name}
+              </h4>
+              <span className="text-ink-secondary text-sm wrap-anywhere">
+                {selectedSeat.member.name}
+              </span>
+            </div>
+            <SeatEffects effects={formation?.seats[selected].effects} />
+          </div>
+          {formation && (
+            <p className="text-ink-secondary mt-2 text-xs">
+              灵兽随主人继承本席效果。
+            </p>
+          )}
+        </div>
+        {formation && (
+          <details className="text-ink-secondary text-sm">
+            <summary className="cursor-pointer">阵法来历</summary>
+            <p className="mt-2 leading-6">{formation.description}</p>
+          </details>
+        )}
+      </div>
+      {editable && (
+        <footer className="border-ink/15 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t pt-2 pb-1">
+          <span className="text-ink-secondary text-sm">
+            {changed ? '布阵草稿未保存' : '拖动头像换位'}
+          </span>
+          <div className="ml-auto flex items-center gap-x-1">
+            {changed && (
+              <InkButton
+                variant="secondary"
+                className="min-h-11"
+                onClick={resetDraft}
+                disabled={busy}
+              >
+                重置
+              </InkButton>
+            )}
+            <InkButton
+              variant="primary"
+              className="min-h-11"
+              disabled={!changed}
+              pending={busy}
+              pendingLabel="保存中……"
+              onClick={() =>
+                void send({
+                  type: 'set_formation',
+                  partyId: party.id,
+                  expectedRevision: party.revision,
+                  selection: draft,
+                })
               }
             >
-              {editable ? (
-                <InkButton
-                  variant={selected === index ? 'primary' : 'secondary'}
-                  className="h-auto min-h-11 w-full px-1 py-1.5 text-center leading-tight whitespace-normal"
-                  aria-pressed={selected === index}
-                  onClick={() => swap(index)}
-                >
-                  {name}
-                </InkButton>
-              ) : (
-                <p className="text-sm font-semibold">{name}</p>
-              )}
-              {seat ? (
-                <p className="text-ink-secondary mt-1 text-center text-xs">
-                  {formationEffectLabels(seat.effects).join(' · ')}
-                </p>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      {editable ? (
-        <InkButton
-          variant="primary"
-          disabled={!changed || !maySave || busy}
-          onClick={() => {
-            void send({
-              type: 'set_formation',
-              partyId: party.id,
-              expectedRevision: party.revision,
-              selection: { formationId, seats },
-            });
-          }}
-        >
-          保存阵位
-        </InkButton>
-      ) : null}
-    </div>
+              保存阵位
+            </InkButton>
+          </div>
+        </footer>
+      )}
+    </section>
   );
 }

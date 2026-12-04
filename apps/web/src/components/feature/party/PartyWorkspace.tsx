@@ -3,9 +3,11 @@ import { CharacterCardDialog } from '@app/components/feature/character-card/Char
 import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import type { PartyView } from '@daoyou/contracts/party';
-import { useEffect, useState } from 'react';
+import { cn } from '@app/lib/cn';
+import { PARTY_CAPACITY, type PartyView } from '@daoyou/contracts/party';
+import { useEffect, useRef, useState } from 'react';
 import { PartyChat } from './PartyChat';
+import { PartyFormation } from './PartyFormation';
 import { PartyRecruitmentBoard } from './PartyRecruitmentBoard';
 import { PartyRoster } from './PartyRoster';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
@@ -51,13 +53,35 @@ export function PartyWorkspace({
   inHuntOverlay: boolean;
   onClose: () => void;
 }) {
-  const { value, error, unread, refresh } = useParty();
+  const { actorId, value, error, unread, refresh } = useParty();
   const [tab, setTab] = useState(initialTab);
   const [applications, showApplications] = useState(false);
   const [card, setCard] = useState<{ id: string; path: string } | null>(null);
+  const [formationView, setFormationView] = useState<{
+    partyId: string;
+    open: boolean;
+  }>();
+  const formationTrigger = useRef<HTMLElement>(null);
   const party = value?.party;
   const hasTabs = !!party && !value.roleMismatch;
   const chat = hasTabs && tab === 'chat';
+  const hasFormationView =
+    hasTabs &&
+    party.members.length === PARTY_CAPACITY &&
+    formationView?.partyId === party.id;
+  const showingFormation = hasFormationView && formationView.open;
+  const captain =
+    party?.members.some(
+      (member) =>
+        member.cultivatorId === actorId && member.userId === party.leaderId,
+    ) ?? false;
+
+  function returnToRoster() {
+    setFormationView((view) => (view ? { ...view, open: false } : view));
+    requestAnimationFrame(() =>
+      formationTrigger.current?.focus({ preventScroll: true }),
+    );
+  }
 
   const closeLabel =
     focus?.kind === 'hunt'
@@ -71,23 +95,32 @@ export function PartyWorkspace({
   return (
     <InkDetailDrawer
       isOpen
-      onClose={onClose}
+      onClose={showingFormation ? returnToRoster : onClose}
       title={
-        !value || party
-          ? '队伍'
-          : applications
-            ? '我的申请'
-            : invite
-              ? '入队邀请'
-              : '队伍'
+        showingFormation
+          ? captain
+            ? '布阵'
+            : '阵图'
+          : !value || party
+            ? '队伍'
+            : applications
+              ? '我的申请'
+              : invite
+                ? '入队邀请'
+                : '队伍'
       }
-      closeLabel={closeLabel}
-      size="md"
-      className="party-drawer max-h-[calc(var(--overlay-viewport-height,100dvh)*0.86)] min-h-[min(26rem,calc(var(--overlay-viewport-height,100dvh)*0.86))] md:h-full md:max-h-full"
+      closeLabel={showingFormation ? '返回队伍' : closeLabel}
+      size={showingFormation ? 'lg' : 'md'}
+      className={cn(
+        'party-drawer min-h-[min(26rem,calc(var(--overlay-viewport-height,100dvh)*0.86))] md:h-full md:max-h-full',
+        showingFormation
+          ? 'party-formation-modal h-[calc(var(--overlay-viewport-height,100dvh)*0.94)] max-h-[calc(var(--overlay-viewport-height,100dvh)*0.94)]'
+          : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.86)]',
+      )}
       bodyClassName="flex flex-col overflow-hidden pt-2"
       overlayClassName={inHuntOverlay ? 'bg-transparent' : undefined}
       headerContent={
-        hasTabs ? (
+        hasTabs && !showingFormation ? (
           <GameSceneTabs
             className="[&_button]:min-h-11 [&_button]:pb-0"
             activeValue={tab}
@@ -129,13 +162,48 @@ export function PartyWorkspace({
         ) : chat && party ? (
           <PartyConversation key={party.id} party={party} />
         ) : party ? (
-          <PartyRoster
-            key={party.id}
-            party={party}
-            current={value}
-            focus={focus}
-            onInspect={(id, path) => setCard({ id, path })}
-          />
+          <>
+            <div
+              className={cn(
+                'min-h-0 flex-1 flex-col',
+                showingFormation ? 'hidden' : 'flex',
+              )}
+            >
+              <PartyRoster
+                key={party.id}
+                party={party}
+                current={value}
+                focus={focus}
+                onInspect={(id, path) => setCard({ id, path })}
+                onOpenFormation={() => {
+                  formationTrigger.current =
+                    document.activeElement instanceof HTMLElement
+                      ? document.activeElement
+                      : null;
+                  setFormationView({ partyId: party.id, open: true });
+                }}
+              />
+            </div>
+            {hasFormationView && (
+              <div
+                className={cn(
+                  'min-h-0 flex-1 flex-col',
+                  showingFormation ? 'flex' : 'hidden',
+                )}
+              >
+                <PartyFormation
+                  key={JSON.stringify([
+                    party.id,
+                    party.revision,
+                    party.formation,
+                  ])}
+                  party={party}
+                  editable={captain}
+                  visible={showingFormation}
+                />
+              </div>
+            )}
+          </>
         ) : (
           <PartyRecruitmentBoard
             focus={focus}

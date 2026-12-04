@@ -19,7 +19,7 @@ export function CombatV6Fatigue({
   return (
     <InkTooltip
       label={active ? `久战衰减说明：气血恢复保留${percent}%` : '久战衰减说明'}
-      triggerClassName={`cv6-fatigue ${active ? 'is-active' : ''}`}
+      triggerClassName={`cv6-info-tooltip ${active ? 'is-active' : ''}`}
       triggerContent={
         active ? (
           <span role="status">
