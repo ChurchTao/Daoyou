@@ -73,6 +73,7 @@ function BeastOption({
   label,
   description,
   disabled,
+  locked,
   onClick,
   danger,
 }: {
@@ -80,15 +81,16 @@ function BeastOption({
   label: string;
   description: string;
   disabled?: boolean;
+  locked?: boolean;
   onClick: () => void;
   danger?: boolean;
 }) {
   return (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled || locked}
       onClick={onClick}
-      className="hover:bg-ink/5 focus-visible:outline-teal flex min-h-12 w-full items-center justify-between gap-3 px-2 py-3 text-left transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50"
+      className="enabled:hover:bg-ink/5 focus-visible:outline-teal flex min-h-12 w-full items-center justify-between gap-3 px-2 py-3 text-left transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <GameIcon value={icon} className="text-2xl" />
       <span className="min-w-0 flex-1">
@@ -97,6 +99,7 @@ function BeastOption({
         </span>
         <span className="text-ink-secondary mt-1 block text-xs leading-5">
           {description}
+          {locked ? '，当前已锁定，请先解锁' : null}
         </span>
       </span>
       <span aria-hidden className="text-ink-secondary shrink-0">
@@ -421,6 +424,7 @@ export function BeastPanel({
               label="领悟传承"
               description="使用传承灵印学习技能，可能替换已有技能"
               disabled={pending}
+              locked={beast.isLocked}
               onClick={() => choose(learn)}
             />
             <BeastOption
@@ -428,6 +432,7 @@ export function BeastPanel({
               label="洗炼"
               description="重新生成资质、成长与技能，等级和修为归零"
               disabled={pending}
+              locked={beast.isLocked}
               onClick={() => choose(refine)}
             />
             <BeastOption
@@ -435,6 +440,7 @@ export function BeastPanel({
               label="洗点"
               description="使用化生果退回已分配属性点，重新安排加点"
               disabled={pending}
+              locked={beast.isLocked}
               onClick={() => choose(rejuvenate)}
             />
           </div>
@@ -477,10 +483,11 @@ export function BeastPanel({
                 label="融合"
                 description={
                   beast.isLocked
-                    ? '两只灵兽融合为新个体，当前已锁定，请先解锁'
+                    ? '两只灵兽融合为新个体'
                     : '消耗两只灵兽，融合成一只新的灵兽'
                 }
-                disabled={pending || beast.isLocked}
+                disabled={pending}
+                locked={beast.isLocked}
                 onClick={() => choose(fuse)}
               />
             ) : null}
@@ -489,12 +496,13 @@ export function BeastPanel({
               label="放生"
               description={
                 beast.isLocked
-                  ? '放生后无法找回，当前已锁定，请先解锁'
+                  ? '放生后无法找回'
                   : isLead
                     ? '放生后无法找回，请先取消首发'
                     : '放生没有收益，无法找回'
               }
-              disabled={pending || isLead || beast.isLocked}
+              disabled={pending || isLead}
+              locked={beast.isLocked}
               danger
               onClick={() => choose(() => act('release'))}
             />
