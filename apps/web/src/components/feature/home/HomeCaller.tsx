@@ -25,8 +25,10 @@ export function HomeCaller({
     : undefined;
   const act = story.actionLabel ?? story.prompt.replace(/[。！]$/, '');
   const place = storyMapPlaceName(story.location, sectId);
-  const restingHere = story.kind === 'life' &&
-    story.location?.kind === 'cave' && story.href === '/game';
+  const restingHere =
+    story.kind === 'life' &&
+    story.location?.kind === 'cave' &&
+    story.href === '/game';
 
   return (
     <div className="mb-3" data-guide="home.story">
@@ -81,9 +83,11 @@ export function HomeCaller({
           ))}
         </ul>
       ) : null}
-      <p className="text-wood mt-1 pl-7 text-sm tracking-[0.12em]">
-        主线 · {story.chapterTitle}
-      </p>
+      {!restingHere ? (
+        <p className="text-wood mt-1 pl-7 text-sm tracking-[0.12em]">
+          主线 · {story.chapterTitle}
+        </p>
+      ) : null}
     </div>
   );
 }

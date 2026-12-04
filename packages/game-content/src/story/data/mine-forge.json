@@ -1,0 +1,39 @@
+{
+  "id": "mine-forge",
+  "track": "main",
+  "title": "炉门初开",
+  "deferredUnlocks": ["refine", "sect-refinery"],
+  "beats": [
+    {
+      "id": "register",
+      "kind": "performance",
+      "arrival": "location",
+      "script": "mine-forge-register",
+      "outcome": "done",
+      "scene": "sect",
+      "prompt": "到器坊找管炉的执事，问问怎么借炉。",
+      "actionLabel": "向执事问借炉",
+      "finishLabel": "回洞府看炼器室",
+      "href": "/game/story",
+      "location": {
+        "kind": "sect",
+        "spotId": "refinery"
+      },
+      "entry": {
+        "kind": "npc",
+        "id": "keeper"
+      }
+    },
+    {
+      "id": "rest",
+      "kind": "life",
+      "scene": "cave",
+      "prompt": "当前主线已完成",
+      "href": "/game",
+      "location": {
+        "kind": "cave"
+      },
+      "unlocks": ["refine", "sect-refinery"]
+    }
+  ]
+}

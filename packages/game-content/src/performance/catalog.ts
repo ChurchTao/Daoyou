@@ -45,6 +45,7 @@ import mineBaishuiReturn from './data/mine-baishui-return.json' with { type: 'js
 import mineCrossing from './data/mine-crossing.json' with { type: 'json' };
 import mineDeparture from './data/mine-departure.json' with { type: 'json' };
 import mineErrand from './data/mine-errand.json' with { type: 'json' };
+import mineForge from './data/mine-forge.json' with { type: 'json' };
 import mineGateSchools from './data/mine-gate-schools.json' with { type: 'json' };
 import mineGate from './data/mine-gate.json' with { type: 'json' };
 import mineShift from './data/mine-shift.json' with { type: 'json' };
@@ -104,6 +105,7 @@ const scripts = new Map<string, PerformanceScript>([
     ...mineBaishui,
     ...mineBaishuiNight,
     ...mineBaishuiReturn,
+    ...mineForge,
     ...mineGate,
     ...mineGateSchools,
   ].map((entry): [string, PerformanceScript] => [

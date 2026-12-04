@@ -2,6 +2,7 @@
   "id": "mine-foundation-pill",
   "track": "main",
   "title": "筑基丹",
+  "next": "mine-forge",
   "deferredUnlocks": ["alchemy", "refine", "sect-alchemy", "sect-refinery"],
   "beats": [
     {
@@ -73,11 +74,14 @@
     },
     {
       "id": "prepared",
-      "kind": "life",
+      "kind": "performance",
+      "script": "mine-forge-invitation",
+      "outcome": "done",
       "scene": "cave",
-      "prompt": "筑基丹已经炼成。等炼气圆满，再准备冲关。",
-      "actionLabel": "回洞府",
-      "href": "/game",
+      "prompt": "隔壁同门来敲门。",
+      "actionLabel": "给同门开门",
+      "finishLabel": "去宗门器坊",
+      "href": "/game/story",
       "location": {
         "kind": "cave"
       }

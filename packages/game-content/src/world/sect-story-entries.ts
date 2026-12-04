@@ -25,6 +25,7 @@ const entries: Readonly<Record<string, readonly SectStoryEntry[]>> = {
     { kind: 'npc', id: 'dispensary-steward', name: '丹房值事' },
     { kind: 'facility', id: 'furnace', name: '宗门丹炉' },
   ],
+  refinery: [{ kind: 'npc', id: 'keeper', name: '器坊执事' }],
   cave: [
     { kind: 'facility', id: 'home-door', name: '自己的洞府' },
     { kind: 'npc', id: 'neighbor', name: '隔壁同门' },
