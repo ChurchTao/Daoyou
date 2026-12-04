@@ -364,6 +364,7 @@ describe('通用战斗单位生成', () => {
           {
             ...template,
             variance: { ...template.variance, physicalDef: 0.1 },
+            optionalKits: [{ id: 'slow-strike', chance: 1 }],
             variants: template.variants.toReversed(),
             loadout: {
               ...template.loadout,
@@ -379,7 +380,10 @@ describe('通用战斗单位生成', () => {
     );
     const generated = generateEnemy(alternative, spawn);
     expect(generated.source).toEqual(first.source);
-    expect(generated.appliedKits).toEqual(first.appliedKits);
+    expect(generated.appliedKits).toEqual([
+      ...first.appliedKits,
+      'slow-strike',
+    ]);
     expect(generated.unit.attrs.maxHp).toBe(first.unit.attrs.maxHp);
     expect(generated.unit.attrs.speed).toBe(first.unit.attrs.speed);
     const health = Array.from(
@@ -611,6 +615,17 @@ describe('通用战斗单位生成', () => {
         STANDARD_ENEMY_DEFINITIONS,
       ),
     ).toThrow('未知技能包 missing');
+    expect(() =>
+      loadEnemyCatalog(
+        {
+          ...pack,
+          templates: [
+            { ...template, optionalKits: [{ id: 'missing', chance: 0.5 }] },
+          ],
+        },
+        STANDARD_ENEMY_DEFINITIONS,
+      ),
+    ).toThrow('optionalKits: 未知技能包 missing');
     expect(() =>
       loadEnemyCatalog(pack, { ...STANDARD_ENEMY_DEFINITIONS, statuses: [] }),
     ).toThrow('未知状态');

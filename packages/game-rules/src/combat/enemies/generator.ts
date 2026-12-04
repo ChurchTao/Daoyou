@@ -130,6 +130,9 @@ function compileLoadout(
     ),
   ];
   const passives = [...new Set(kits.flatMap((kit) => kit.passives ?? []))];
+  const passiveHints = kits.flatMap(({ passives, hint }) =>
+    passives?.length && hint ? [hint] : [],
+  );
   const statuses = [
     ...new Set(kits.flatMap((kit) => catalog.kitStatusIds.get(kit.id) ?? [])),
   ];
@@ -137,11 +140,12 @@ function compileLoadout(
     skills,
     passives,
     actionHints: [
-      ...new Set(
-        [...actionHints.values()]
+      ...new Set([
+        ...passiveHints,
+        ...[...actionHints.values()]
           .sort((a, b) => b.priority - a.priority)
           .map(({ text }) => text),
-      ),
+      ]),
     ].slice(0, 3),
     plan: { version: 1 as const, actions, bindings: { ...placement.bindings } },
     skillDefs: [...skills, ...passives].map((id) => catalog.skillDefs.get(id)!),
@@ -315,6 +319,9 @@ export function generateEnemy(
     kitIds.push(
       ...draw(pool.entries, pool.pick, rng('loadout')).map(({ id }) => id),
     );
+  for (const { id, chance } of template.optionalKits ?? []) {
+    if (rng(`optional-kit:${id}`).chance(chance)) kitIds.push(id);
+  }
 
   const { values, statsTrace, traits, trainingProfile } = calculateStats(
     catalog,

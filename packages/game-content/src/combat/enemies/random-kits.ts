@@ -1,6 +1,7 @@
 import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import type { SkillDef } from '@daoyou/combat-core/types';
 import { z } from 'zod';
+import { BEAST_SKILLS } from '../../beasts/content.js';
 import panelHealing from './data/panel-healing.v1.json' with { type: 'json' };
 import randomKits from './data/random-kits.v1.json' with { type: 'json' };
 import staggeredOffense from './data/staggered-offense.v1.json' with { type: 'json' };
@@ -30,6 +31,12 @@ const activeSkill = z.strictObject({
 });
 
 export const RANDOM_ENEMY_KITS = randomKits;
+const sharedPassiveIds = new Set(
+  randomKits.flatMap(({ passives }) => passives ?? []),
+);
+export const RANDOM_ENEMY_PASSIVES = BEAST_SKILLS.filter(({ id }) =>
+  sharedPassiveIds.has(id),
+);
 export const PANEL_HEALING_KITS = panelHealing.kits;
 export const PANEL_HEALING_SKILLS: SkillDef[] = z
   .array(activeSkill)

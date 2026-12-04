@@ -10,6 +10,7 @@ import {
   PANEL_HEALING_KITS,
   PANEL_HEALING_SKILLS,
   RANDOM_ENEMY_KITS,
+  RANDOM_ENEMY_PASSIVES,
   STAGGERED_OFFENSE_KITS,
   STAGGERED_OFFENSE_SKILLS,
 } from '../combat/enemies/random-kits.js';
@@ -42,6 +43,7 @@ const catalog = loadEnemyCatalog(
     skills: [
       ...STANDARD_ENEMY_DEFINITIONS.skills,
       ...pressure.skills,
+      ...RANDOM_ENEMY_PASSIVES,
       ...PANEL_HEALING_SKILLS,
       ...STAGGERED_OFFENSE_SKILLS,
     ],

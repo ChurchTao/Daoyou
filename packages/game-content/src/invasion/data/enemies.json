@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "revision": "invasion-enemies.v6",
+  "revision": "invasion-enemies.v7",
   "statProfiles": {
     "demonic": {
       "referenceLevel": 50,
@@ -375,6 +375,7 @@
   "templates": [
     {
       "id": "claw",
+      "optionalKits": [{ "id": "perception", "chance": 0.15 }],
       "name": "凶爪魔卒",
       "portrait": "icon:portrait-yaoguai",
       "stats": "demonic",
@@ -475,6 +476,7 @@
     },
     {
       "id": "cleaver",
+      "optionalKits": [{ "id": "perception", "chance": 0.45 }],
       "name": "裂锋魔卒",
       "portrait": "icon:portrait-yaoguai",
       "stats": "demonic",
@@ -659,6 +661,7 @@
     },
     {
       "id": "hunter",
+      "optionalKits": [{ "id": "perception", "chance": 0.65 }],
       "name": "逐血魔将",
       "portrait": "icon:portrait-yaoguai",
       "stats": "demonic",
@@ -867,6 +870,7 @@
     },
     {
       "id": "guard",
+      "optionalKits": [{ "id": "perception", "chance": 0.25 }],
       "name": "借甲魔卫",
       "portrait": "icon:portrait-yaoguai",
       "stats": "demonic",
@@ -960,6 +964,7 @@
     },
     {
       "id": "brute",
+      "optionalKits": [{ "id": "perception", "chance": 0.2 }],
       "name": "血囊魔卒",
       "portrait": "icon:portrait-yaoguai",
       "stats": "demonic",
