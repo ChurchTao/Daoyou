@@ -1,0 +1,67 @@
+{
+  "skills": [
+    {
+      "id": "enemy.panel-restoration",
+      "name": "回元",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "heal",
+          "power": "target.maxHp * 0.065"
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "panel-limited-heal",
+      "actions": [
+        {
+          "skill": "enemy.panel-restoration",
+          "priority": 80,
+          "tags": [
+            "healing"
+          ],
+          "maxUses": 1,
+          "round": {
+            "every": 3,
+            "offset": 2
+          },
+          "target": {
+            "side": "ally",
+            "order": "lowest-hp",
+            "hpAtMost": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "panel-repeated-heal",
+      "actions": [
+        {
+          "skill": "enemy.panel-restoration",
+          "priority": 85,
+          "tags": [
+            "healing",
+            "repeated-heal"
+          ],
+          "maxUses": 2,
+          "round": {
+            "every": 3,
+            "offset": 2
+          },
+          "target": {
+            "side": "ally",
+            "order": "lowest-hp",
+            "hpAtMost": 0.8
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "skills": [
+    {
+      "id": "enemy.staggered-sweep",
+      "name": "连刃",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 2
+      },
+      "effects": [
+        {
+          "type": "physicalHit",
+          "coeff": 1.02
+        }
+      ]
+    },
+    {
+      "id": "enemy.staggered-volley",
+      "name": "流火",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 3
+      },
+      "effects": [
+        {
+          "type": "spellHit",
+          "coeff": 0.94
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "staggered-sweep",
+      "actions": [
+        {
+          "skill": "enemy.staggered-sweep",
+          "priority": 45,
+          "fromRound": 2,
+          "round": {
+            "every": 3,
+            "offset": 2,
+            "includeSlot": true
+          },
+          "tags": [
+            "offensive-tempo",
+            "physical-tempo"
+          ],
+          "target": {
+            "side": "enemy",
+            "order": "lowest-hp",
+            "preferKind": "player",
+            "onlyPreferredWhenPresent": true,
+            "count": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "staggered-volley",
+      "actions": [
+        {
+          "skill": "enemy.staggered-volley",
+          "priority": 45,
+          "fromRound": 2,
+          "round": {
+            "every": 3,
+            "offset": 2,
+            "includeSlot": true
+          },
+          "tags": [
+            "offensive-tempo",
+            "spell-tempo"
+          ],
+          "target": {
+            "side": "enemy",
+            "order": "rotate",
+            "preferKind": "player",
+            "onlyPreferredWhenPresent": true,
+            "count": 3
+          }
+        }
+      ]
+    }
+  ]
+}

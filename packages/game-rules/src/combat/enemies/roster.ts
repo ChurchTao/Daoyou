@@ -4,6 +4,7 @@ import {
   type EnemyCatalog,
   type EnemyRoster,
   type EnemySpawn,
+  type EnemyStatScale,
 } from '@daoyou/game-domain/combat/enemies';
 import {
   assembleEnemies,
@@ -34,26 +35,60 @@ export function generateEnemyRoster(
   input: RosterInput,
 ) {
   const roster = enemyRosterSchema.parse(config);
+  const minima = Object.entries(roster.minWithActionTag ?? {});
+  const kitTags = new Map(
+    minima.length
+      ? catalog.kits.map(
+          ({ id, actions }) =>
+            [id, actions?.flatMap(({ tags }) => tags ?? []) ?? []] as const,
+        )
+      : [],
+  );
   const groups = roster.groups.map((group) => {
     if (!Object.hasOwn(catalog.ranks ?? {}, group.rank))
       throw new Error(`未知编队身份：${group.rank}`);
+    const possible = new Set<string>();
     const pool = group.pool.map(({ id, weight }) => {
-      const variants = eligibleVariants(findTemplate(catalog, id), {
+      const template = findTemplate(catalog, id);
+      const variants = eligibleVariants(template, {
         rank: group.rank,
         variantWeights: roster.variantWeights,
       });
       if (!variants.length)
         throw new Error(`编队候选没有可用变体：${group.rank}/${id}`);
+      if (minima.length) {
+        const loadout = Object.hasOwn(template.rankLoadouts ?? {}, group.rank)
+          ? template.rankLoadouts?.[group.rank]
+          : template.loadout;
+        for (const kit of [
+          ...(input.addKits ?? []),
+          ...(loadout?.fixed ?? []),
+          ...(loadout?.pool?.entries.map((entry) => entry.id) ?? []),
+          ...variants.flatMap((variant) => variant?.addKits ?? []),
+        ]) {
+          for (const tag of kitTags.get(kit) ?? []) possible.add(tag);
+        }
+      }
       return { id, weight, variants };
     });
-    return { ...group, pool };
+    return { ...group, pool, possible };
   });
 
   const positions = groups
-    .flatMap(({ rank, count, pool }) =>
-      Array.from({ length: count }, () => ({ rank, pool })),
-    )
-    .map(({ rank, pool }, slot) => {
+    .flatMap(({ rank, count, pool, scale, possible }) => {
+      const selectedScale = { ...input.scale };
+      for (const [key, factor] of Object.entries(scale ?? {})) {
+        const stat = key as keyof EnemyStatScale;
+        selectedScale[stat] = (selectedScale[stat] ?? 1) * factor;
+      }
+      return Array.from({ length: count }, () => ({
+        rank,
+        pool,
+        scale: selectedScale,
+        possible,
+      }));
+    })
+    .map(({ rank, pool, scale, possible }, slot) => {
       const spawnKey = `${input.unitIdPrefix}.${slot}`;
       const ordered = draw(
         pool,
@@ -76,6 +111,8 @@ export function generateEnemyRoster(
       });
       return {
         rank,
+        scale,
+        possible,
         spawnKey,
         candidates,
         sampled: new Map<string, { entry: CompiledEnemy; tags: string[] }>(),
@@ -84,13 +121,32 @@ export function generateEnemyRoster(
   const copies = new Map<string, number>();
   const tagCounts = new Map<string, number>();
   const limits = Object.entries(roster.maxWithActionTag ?? {});
+  const requirements = minima.map(([tag, minimum]) => {
+    let remaining = 0;
+    const suffix = positions
+      .map(({ possible }) => possible.has(tag))
+      .reverse()
+      .map((canProvide) => {
+        remaining += Number(canProvide);
+        return remaining;
+      })
+      .reverse();
+    return { tag, minimum, suffix };
+  });
   const entries: CompiledEnemy[] = [];
   let attempts = 0;
   let rejected = 0;
 
   function fill(slot: number): boolean {
+    if (
+      requirements.some(
+        ({ tag, minimum, suffix }) =>
+          (tagCounts.get(tag) ?? 0) + (suffix[slot] ?? 0) < minimum,
+      )
+    )
+      return false;
     if (slot === positions.length) return true;
-    const { rank, spawnKey, candidates, sampled } = positions[slot];
+    const { rank, scale, spawnKey, candidates, sampled } = positions[slot];
     for (const { id, variantId } of candidates) {
       if (++attempts > SEARCH_LIMIT) throw new Error('编队候选搜索超出上限');
       const count = copies.get(id) ?? 0;
@@ -103,6 +159,7 @@ export function generateEnemyRoster(
       if (!sample) {
         const entry = generateEnemy(catalog, {
           ...input,
+          scale,
           unitId: spawnKey,
           spawnKey,
           slot,

@@ -1,28 +1,41 @@
 import {
+  enemyPackSchema,
   enemyRosterSchema,
   type EnemyCatalog,
 } from '@daoyou/game-domain/combat/enemies';
 import { z } from 'zod';
-import raw from './data/roster.v3.json' with { type: 'json' };
 
 const wave = z.number().int().positive();
 const multiplier = z.number().positive().max(100);
-const scale = z.strictObject({
-  wave,
+const scales = z.strictObject({
   hp: multiplier,
   attack: multiplier,
   speed: multiplier,
   defense: multiplier,
 });
 const schema = z.strictObject({
-  growth: z.array(scale).min(2),
+  addKits: z
+    .array(enemyPackSchema.shape.kits.element.shape.id)
+    .max(24)
+    .optional(),
+  actionTagNames: z
+    .record(
+      enemyPackSchema.shape.kits.element.shape.id,
+      z.string().trim().min(1).max(80),
+    )
+    .optional(),
+  growth: z.array(scales.extend({ wave })).min(2),
+  tailGrowth: scales.extend({ interval: wave }).optional(),
   stages: z.array(enemyRosterSchema.safeExtend({ fromWave: wave })).min(1),
 });
 
-export function loadInvasionRoster(catalog: EnemyCatalog) {
+export function loadInvasionRoster(catalog: EnemyCatalog, raw: unknown) {
   const roster = schema.parse(raw);
   if (roster.growth[0].wave !== 1 || roster.stages[0].fromWave !== 1)
     throw new Error('古魔成长与编队必须从首波开始');
+  for (const id of roster.addKits ?? [])
+    if (!catalog.kits.some((kit) => kit.id === id))
+      throw new Error(`古魔全阵技能包不存在：${id}`);
   for (const [index, point] of roster.growth.entries()) {
     const previous = roster.growth[index - 1];
     if (

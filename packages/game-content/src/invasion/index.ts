@@ -124,4 +124,4 @@ export const INVASION_CARD_STATUSES: StatusDef[] = [
   },
 ];
 
-export { INVASION_ENEMY_REVISION, invasionEnemyCatalog } from './enemies.js';
+export { INVASION_ENEMY_CONTENT } from './enemies.js';

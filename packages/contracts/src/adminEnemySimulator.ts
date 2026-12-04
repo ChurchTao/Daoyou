@@ -63,6 +63,7 @@ export type AdminEnemyTemplate = EnemyPack['templates'][number];
 
 export type AdminEnemySimulatorCatalog = {
   revision: string;
+  invasionActionTagNames?: Record<string, string>;
   templates: Array<
     AdminEnemyTemplate & {
       stats: NonNullable<EnemyPack['statProfiles']>[string];

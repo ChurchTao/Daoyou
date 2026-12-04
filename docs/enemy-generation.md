@@ -87,7 +87,9 @@
 
 生成种子由场景选择。同一个种子和位置键对等级、变体、技能池和单项属性使用独立抽样，战斗命中等随机另用战斗种子。开战时将面板、技能、状态和行动方案存入现有战局快照。重连读取该快照。
 
-古魔 `invasion-enemies.v4` 继承 `invasion/data/enemies.v3.json` 的模板和 `invasion/data/roster.v3.json` 的波段规则，通过 `invasion/data/panel-variants.v4.json` 按模板挂载新增特色。可复用的特色倍率在 `combat/enemies/data/panel-traits.v1.json`。每周锁定内容版本，按期次、境界与波次复现编队，已锁定的 `v1`、`v2` 和 `v3` 期次继续读取对应内容。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
+古魔 `invasion/data/enemies.json` 直接配置模板、面板、变体与身份档位。`rankLoadouts` 按身份指定技能包。通用的面板特色在 `combat/enemies/data/panel-traits.v1.json`，连刃和流火的技能效果、目标与出手轮次在 `combat/enemies/data/staggered-offense.v1.json`。加载时校验身份、技能包、技能及行动目标的引用。
+
+`invasion/data/roster.json` 配置成长锚点、分段敌阵、全阵技能包和模拟器威胁名称。最后一个成长锚点之后，`tailGrowth` 的四项增量分别乘以 `log₂(1 + 超出波数 / interval)`，再加回末端值。遗漏该字段时沿用末端值。`groups[].scale` 乘到对应身份的生成面板上。`minWithActionTag` 和 `maxWithActionTag` 分别约束实际拥有指定行动标签的单位数。古魔按期次、境界与波次确定抽样种子，战斗开始时将生成结果和行动方案存入战局快照。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
 
 ## 管理后台模拟器
 

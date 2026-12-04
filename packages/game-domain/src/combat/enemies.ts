@@ -283,35 +283,45 @@ export const enemyVariantWeights = z.tuple([
   z.number().min(0).max(100),
   z.number().min(0).max(100),
 ]);
-export const enemyRosterSchema = z.strictObject({
-  groups: z
-    .array(
-      z.strictObject({
-        rank: id,
-        count,
-        pool: z
-          .array(weightedId)
-          .min(1)
-          .max(24)
-          .refine(
-            (entries) =>
-              new Set(entries.map(({ id }) => id)).size === entries.length,
-            '编队候选模板重复',
-          ),
-      }),
-    )
-    .min(1)
-    .max(8)
-    .refine(
-      (groups) =>
-        groups.reduce((size, group) => size + group.count, 0) <= 8 &&
-        new Set(groups.map(({ rank }) => rank)).size === groups.length,
-      '编队须使用不同身份组，且至多八个位置',
-    ),
-  variantWeights: enemyVariantWeights.optional(),
-  maxCopies: count.optional(),
-  maxWithActionTag: z.record(id, z.number().int().min(0).max(8)).optional(),
-});
+export const enemyRosterSchema = z
+  .strictObject({
+    groups: z
+      .array(
+        z.strictObject({
+          rank: id,
+          count,
+          scale: enemyStatScale.optional(),
+          pool: z
+            .array(weightedId)
+            .min(1)
+            .max(24)
+            .refine(
+              (entries) =>
+                new Set(entries.map(({ id }) => id)).size === entries.length,
+              '编队候选模板重复',
+            ),
+        }),
+      )
+      .min(1)
+      .max(8)
+      .refine(
+        (groups) =>
+          groups.reduce((size, group) => size + group.count, 0) <= 8 &&
+          new Set(groups.map(({ rank }) => rank)).size === groups.length,
+        '编队须使用不同身份组，且至多八个位置',
+      ),
+    variantWeights: enemyVariantWeights.optional(),
+    maxCopies: count.optional(),
+    maxWithActionTag: z.record(id, z.number().int().min(0).max(8)).optional(),
+    minWithActionTag: z.record(id, count).optional(),
+  })
+  .refine(({ groups, minWithActionTag, maxWithActionTag }) => {
+    const size = groups.reduce((total, group) => total + group.count, 0);
+    return Object.entries(minWithActionTag ?? {}).every(
+      ([tag, minimum]) =>
+        minimum <= Math.min(size, maxWithActionTag?.[tag] ?? size),
+    );
+  }, '行动标签下限不能超过阵容容量或行动标签上限');
 export type EnemyRoster = z.infer<typeof enemyRosterSchema>;
 
 export type EnemyPlacement = {

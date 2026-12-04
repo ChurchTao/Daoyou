@@ -6,7 +6,6 @@ import type {
 import {
   enemyPackSchema,
   type EnemyCatalog,
-  type EnemyTactics,
 } from '@daoyou/game-domain/combat/enemies';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 
@@ -224,26 +223,4 @@ export function loadEnemyCatalog(
     }
   }
   return { ...pack, skillDefs, statusDefs, kitStatusIds };
-}
-
-export function validateEnemyTactics(
-  catalog: EnemyCatalog,
-  tactics: EnemyTactics,
-  path: string,
-) {
-  for (const [kitId, rules] of Object.entries(tactics)) {
-    const kit = catalog.kits.find(({ id }) => id === kitId);
-    if (!kit) throw new Error(`${path} 未知技能包 ${kitId}`);
-    for (const [actionId, adjustment] of Object.entries(rules)) {
-      if (
-        !kit.actions?.some((action) => (action.id ?? action.skill) === actionId)
-      ) {
-        throw new Error(`${path} 未知行动 ${kitId}.${actionId}`);
-      }
-      for (const id of adjustment.targetStatuses ?? []) {
-        if (!catalog.statusDefs.has(id))
-          throw new Error(`${path} 未知目标状态 ${id}`);
-      }
-    }
-  }
 }

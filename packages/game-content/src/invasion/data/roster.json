@@ -1,0 +1,935 @@
+{
+  "addKits": ["invasion-pressure"],
+  "actionTagNames": {
+    "burst": "高爆发",
+    "control": "封印",
+    "wide-control": "群封",
+    "offensive-tempo": "连轮强攻",
+    "physical-tempo": "物理强攻",
+    "spell-tempo": "法术强攻",
+    "healing": "治疗",
+    "repeated-heal": "额外回元",
+    "amplify": "增伤辅助"
+  },
+  "growth": [
+    {
+      "wave": 1,
+      "hp": 1,
+      "attack": 1,
+      "speed": 1,
+      "defense": 1
+    },
+    {
+      "wave": 6,
+      "hp": 1.45,
+      "attack": 1.48,
+      "speed": 1.035,
+      "defense": 1.04
+    },
+    {
+      "wave": 9,
+      "hp": 2.05,
+      "attack": 1.95,
+      "speed": 1.065,
+      "defense": 1.075
+    },
+    {
+      "wave": 13,
+      "hp": 2.85,
+      "attack": 2.38,
+      "speed": 1.1,
+      "defense": 1.11
+    },
+    {
+      "wave": 18,
+      "hp": 3.85,
+      "attack": 2.92,
+      "speed": 1.16,
+      "defense": 1.16
+    },
+    {
+      "wave": 23,
+      "hp": 4.8,
+      "attack": 3.48,
+      "speed": 1.2,
+      "defense": 1.21
+    },
+    {
+      "wave": 27,
+      "hp": 5.6,
+      "attack": 3.83,
+      "speed": 1.225,
+      "defense": 1.24
+    },
+    {
+      "wave": 30,
+      "hp": 6,
+      "attack": 4,
+      "speed": 1.24,
+      "defense": 1.26
+    },
+    {
+      "wave": 34,
+      "hp": 6.55,
+      "attack": 4.164,
+      "speed": 1.259,
+      "defense": 1.297
+    },
+    {
+      "wave": 37,
+      "hp": 6.95,
+      "attack": 4.287,
+      "speed": 1.274,
+      "defense": 1.325
+    },
+    {
+      "wave": 40,
+      "hp": 7.35,
+      "attack": 4.41,
+      "speed": 1.288,
+      "defense": 1.353
+    },
+    {
+      "wave": 41,
+      "hp": 10.5,
+      "attack": 6.45,
+      "speed": 1.53,
+      "defense": 1.55
+    },
+    {
+      "wave": 43,
+      "hp": 11.9,
+      "attack": 7.4,
+      "speed": 1.6,
+      "defense": 1.68
+    },
+    {
+      "wave": 46,
+      "hp": 13.7,
+      "attack": 8.55,
+      "speed": 1.71,
+      "defense": 1.81
+    },
+    {
+      "wave": 50,
+      "hp": 16.2,
+      "attack": 9.8,
+      "speed": 1.82,
+      "defense": 1.95
+    }
+  ],
+  "tailGrowth": {
+    "interval": 10,
+    "hp": 4.5,
+    "attack": 2.1,
+    "speed": 0.19,
+    "defense": 0.27
+  },
+  "stages": [
+    {
+      "fromWave": 1,
+      "variantWeights": [1, 0, 0],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 0,
+        "healing": 1,
+        "repeated-heal": 0,
+        "burst": 0,
+        "amplify": 0
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 2
+            }
+          ]
+        },
+        {
+          "rank": "elite",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 2
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "healer",
+              "weight": 1
+            }
+          ]
+        },
+        {
+          "rank": "ordinary",
+          "count": 6,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 8
+            },
+            {
+              "id": "flame",
+              "weight": 8
+            },
+            {
+              "id": "guard",
+              "weight": 3
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 2
+            },
+            {
+              "id": "seal",
+              "weight": 1
+            },
+            {
+              "id": "healer",
+              "weight": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fromWave": 10,
+      "variantWeights": [0.8, 1.25, 0],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 0,
+        "healing": 2,
+        "repeated-heal": 0,
+        "burst": 0,
+        "amplify": 0
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 4
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.77,
+            "magicAttackMargin": 1.77,
+            "speed": 1.4384,
+            "maxHp": 1.4652
+          }
+        },
+        {
+          "rank": "elite",
+          "count": 2,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 2
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "hunter",
+              "weight": 2
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 2
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.652,
+            "magicAttackMargin": 1.652,
+            "speed": 1.3688,
+            "maxHp": 1.4256
+          }
+        },
+        {
+          "rank": "ordinary",
+          "count": 5,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 7
+            },
+            {
+              "id": "flame",
+              "weight": 7
+            },
+            {
+              "id": "guard",
+              "weight": 3
+            },
+            {
+              "id": "brute",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 3
+            },
+            {
+              "id": "healer",
+              "weight": 1
+            },
+            {
+              "id": "seal",
+              "weight": 1
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            }
+          ]
+        }
+      ],
+      "minWithActionTag": {
+        "offensive-tempo": 1
+      }
+    },
+    {
+      "fromWave": 19,
+      "variantWeights": [0.57, 1.13, 1.45],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 1,
+        "healing": 2,
+        "repeated-heal": 1,
+        "burst": 2,
+        "amplify": 1
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 4
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 1.5
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.958,
+            "magicAttackMargin": 1.958,
+            "speed": 1.7804,
+            "maxHp": 1.8908
+          }
+        },
+        {
+          "rank": "elite",
+          "count": 3,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 1.6
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "hunter",
+              "weight": 3
+            },
+            {
+              "id": "healer",
+              "weight": 2.25
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 1.6
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.782,
+            "magicAttackMargin": 1.782,
+            "speed": 1.6434,
+            "maxHp": 1.8256
+          }
+        },
+        {
+          "rank": "ordinary",
+          "count": 4,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 5
+            },
+            {
+              "id": "flame",
+              "weight": 5
+            },
+            {
+              "id": "guard",
+              "weight": 4
+            },
+            {
+              "id": "brute",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 4
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            }
+          ]
+        }
+      ],
+      "minWithActionTag": {
+        "offensive-tempo": 2
+      }
+    },
+    {
+      "fromWave": 28,
+      "variantWeights": [0.6, 1.1, 1.48],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 1,
+        "healing": 2,
+        "repeated-heal": 1,
+        "burst": 2,
+        "amplify": 1,
+        "offensive-tempo": 3,
+        "physical-tempo": 2,
+        "spell-tempo": 2
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 4
+            },
+            {
+              "id": "seal",
+              "weight": 3
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 1.5
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.5971,
+            "magicAttackMargin": 1.5971,
+            "speed": 1.488,
+            "maxHp": 1.5744
+          }
+        },
+        {
+          "rank": "elite",
+          "count": 3,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 1.6
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "hunter",
+              "weight": 3
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 2.4
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.4742,
+            "magicAttackMargin": 1.4742,
+            "speed": 1.3824,
+            "maxHp": 1.4976
+          }
+        },
+        {
+          "rank": "ordinary",
+          "count": 4,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 5
+            },
+            {
+              "id": "flame",
+              "weight": 5
+            },
+            {
+              "id": "guard",
+              "weight": 4
+            },
+            {
+              "id": "brute",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 4
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fromWave": 34,
+      "variantWeights": [0.58, 1.07, 1.65],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 1,
+        "healing": 2,
+        "repeated-heal": 1,
+        "burst": 2,
+        "amplify": 1,
+        "offensive-tempo": 3,
+        "physical-tempo": 2,
+        "spell-tempo": 2
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 4
+            },
+            {
+              "id": "seal",
+              "weight": 3
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 1.5
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.6556,
+            "magicAttackMargin": 1.6556,
+            "speed": 1.4596,
+            "maxHp": 1.4848
+          }
+        },
+        {
+          "rank": "elite",
+          "count": 4,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 1.6
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "hunter",
+              "weight": 3
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 2.4
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.498,
+            "magicAttackMargin": 1.498,
+            "speed": 1.335,
+            "maxHp": 1.392
+          }
+        },
+        {
+          "rank": "ordinary",
+          "count": 3,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 5
+            },
+            {
+              "id": "flame",
+              "weight": 5
+            },
+            {
+              "id": "guard",
+              "weight": 4
+            },
+            {
+              "id": "brute",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 4
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fromWave": 40,
+      "variantWeights": [0.5, 1.02, 1.9],
+      "maxWithActionTag": {
+        "control": 1,
+        "wide-control": 1,
+        "healing": 2,
+        "repeated-heal": 1,
+        "burst": 2,
+        "amplify": 1,
+        "offensive-tempo": 4,
+        "physical-tempo": 2,
+        "spell-tempo": 2
+      },
+      "maxCopies": 2,
+      "groups": [
+        {
+          "rank": "leader",
+          "count": 1,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 4
+            },
+            {
+              "id": "caster",
+              "weight": 4
+            },
+            {
+              "id": "hunter",
+              "weight": 4
+            },
+            {
+              "id": "seal",
+              "weight": 3
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 2
+            },
+            {
+              "id": "ward",
+              "weight": 1.5
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.7547,
+            "magicAttackMargin": 1.7547,
+            "speed": 1.5136,
+            "maxHp": 1.573
+          }
+        },
+        {
+          "rank": "elite",
+          "count": 4,
+          "pool": [
+            {
+              "id": "cleaver",
+              "weight": 3
+            },
+            {
+              "id": "caster",
+              "weight": 3
+            },
+            {
+              "id": "guard",
+              "weight": 1.6
+            },
+            {
+              "id": "brute",
+              "weight": 2
+            },
+            {
+              "id": "hunter",
+              "weight": 3
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 2.4
+            }
+          ],
+          "scale": {
+            "physicalAttackMargin": 1.5808,
+            "magicAttackMargin": 1.5808,
+            "speed": 1.364,
+            "maxHp": 1.4762
+          }
+        },
+        {
+          "rank": "ordinary",
+          "count": 3,
+          "pool": [
+            {
+              "id": "claw",
+              "weight": 5
+            },
+            {
+              "id": "flame",
+              "weight": 5
+            },
+            {
+              "id": "guard",
+              "weight": 4
+            },
+            {
+              "id": "brute",
+              "weight": 3
+            },
+            {
+              "id": "ward",
+              "weight": 4
+            },
+            {
+              "id": "healer",
+              "weight": 3
+            },
+            {
+              "id": "seal",
+              "weight": 2
+            },
+            {
+              "id": "drain",
+              "weight": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

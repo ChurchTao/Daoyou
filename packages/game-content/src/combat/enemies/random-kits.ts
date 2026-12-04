@@ -1,155 +1,40 @@
+import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import type { SkillDef } from '@daoyou/combat-core/types';
-import type { EnemyPack } from '@daoyou/game-domain/combat/enemies';
-import { STANDARD_ENEMY_KITS } from './kits.js';
+import { z } from 'zod';
+import panelHealing from './data/panel-healing.v1.json' with { type: 'json' };
+import randomKits from './data/random-kits.v1.json' with { type: 'json' };
+import staggeredOffense from './data/staggered-offense.v1.json' with { type: 'json' };
 
-const foe = { side: 'enemy', order: 'rotate', preferKind: 'player' } as const;
-const vulnerableFoe = { ...foe, order: 'lowest-hp' } as const;
-const ally = { side: 'ally', order: 'lowest-hp', hpAtMost: 0.8 } as const;
-const cycle = (every: number, offset: number) => ({ every, offset });
+const activeSkill = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z0-9.-]*$/),
+  name: z.string().min(1),
+  tags: z.array(z.enum(SkillTag)).min(1),
+  targeting: z.strictObject({
+    side: z.enum(TargetSide),
+    count: z.number().int().min(1).max(8).optional(),
+  }),
+  effects: z
+    .array(
+      z.discriminatedUnion('type', [
+        z.strictObject({
+          type: z.enum(['physicalHit', 'spellHit']),
+          coeff: z.number().positive(),
+        }),
+        z.strictObject({
+          type: z.literal('heal'),
+          power: z.union([z.number().positive(), z.string().min(1)]),
+        }),
+      ]),
+    )
+    .min(1),
+});
 
-const bursts = ['mark-and-strike', 'charged-spell', 'charged-sweep'].map(
-  (id) => {
-    const kit = STANDARD_ENEMY_KITS.find((entry) => entry.id === id)!;
-    return {
-      ...kit,
-      id: `independent-${id}`,
-      actions: kit.actions?.map((action) => ({ ...action, tags: ['burst'] })),
-    };
-  },
-);
-
-export const RANDOM_ENEMY_KITS: EnemyPack['kits'] = [
-  ...bursts,
-  {
-    id: 'single-seal',
-    actions: [
-      {
-        skill: 'enemy.seal',
-        priority: 59,
-        tags: ['control'],
-        fromRound: 2,
-        round: cycle(3, 2),
-        target: { ...foe, withoutStatus: 'enemy.seal' },
-      },
-    ],
-  },
-  {
-    id: 'wide-seal',
-    actions: [
-      {
-        skill: 'enemy.triple-seal',
-        priority: 60,
-        tags: ['control', 'wide-control'],
-        fromRound: 3,
-        round: cycle(4, 3),
-        target: { ...foe, withoutStatus: 'enemy.seal', min: 2, count: 3 },
-      },
-    ],
-  },
-  {
-    id: 'limited-heal',
-    actions: [
-      {
-        skill: 'enemy.restoration',
-        priority: 80,
-        tags: ['healing'],
-        maxUses: 1,
-        round: cycle(3, 2),
-        target: ally,
-      },
-    ],
-  },
-  {
-    id: 'repeated-heal',
-    actions: [
-      {
-        skill: 'enemy.restoration',
-        priority: 85,
-        tags: ['healing', 'repeated-heal'],
-        maxUses: 2,
-        round: cycle(3, 2),
-        target: ally,
-      },
-    ],
-  },
-  {
-    id: 'protect-wounded-ally',
-    actions: [
-      {
-        skill: 'enemy.damage-share',
-        priority: 70,
-        round: cycle(3, 1),
-        target: {
-          ...ally,
-          excludeSelf: true,
-          withoutStatus: 'enemy.damage-share',
-        },
-      },
-    ],
-  },
-  {
-    id: 'empower-attacking-ally',
-    actions: [
-      {
-        skill: 'enemy.damage-boost',
-        priority: 68,
-        tags: ['amplify'],
-        fromRound: 2,
-        round: cycle(3, 2),
-        target: {
-          side: 'ally',
-          order: 'highest-attack',
-          excludeSelf: true,
-          withoutStatus: 'enemy.damage-boost',
-        },
-      },
-    ],
-  },
-  {
-    id: 'pressure-wounded-enemy',
-    actions: [
-      {
-        skill: 'enemy.armor-break',
-        priority: 40,
-        fromRound: 2,
-        round: cycle(3, 2),
-        target: { ...vulnerableFoe, hpAtMost: 0.75 },
-      },
-    ],
-  },
-  {
-    id: 'draining-strike',
-    actions: [
-      {
-        skill: 'exorcism.demonic.drain',
-        priority: 40,
-        fromRound: 2,
-        round: cycle(3, 2),
-        target: foe,
-      },
-    ],
-  },
-];
-
-export const PANEL_HEALING_SKILL: SkillDef = {
-  id: 'enemy.panel-restoration',
-  name: '回元',
-  tags: ['support'],
-  targeting: { side: 'ally' },
-  effects: [{ type: 'heal', power: 'target.maxHp * 0.065' }],
-};
-
-export const PANEL_HEALING_KITS: EnemyPack['kits'] = RANDOM_ENEMY_KITS.flatMap(
-  ({ id, actions }) =>
-    id === 'limited-heal' || id === 'repeated-heal'
-      ? [
-          {
-            id: `panel-${id}`,
-            actions: actions?.map((action) => ({
-              ...action,
-              skill: PANEL_HEALING_SKILL.id,
-            })),
-          },
-        ]
-      : [],
-);
+export const RANDOM_ENEMY_KITS = randomKits;
+export const PANEL_HEALING_KITS = panelHealing.kits;
+export const PANEL_HEALING_SKILLS: SkillDef[] = z
+  .array(activeSkill)
+  .parse(panelHealing.skills);
+export const STAGGERED_OFFENSE_KITS = staggeredOffense.kits;
+export const STAGGERED_OFFENSE_SKILLS: SkillDef[] = z
+  .array(activeSkill)
+  .parse(staggeredOffense.skills);

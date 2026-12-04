@@ -1,0 +1,284 @@
+[
+  {
+    "id": "independent-mark-and-strike",
+    "statuses": [
+      "hunt.demon.mark"
+    ],
+    "actions": [
+      {
+        "priority": 88,
+        "skill": "hunt.slam",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "anyStatus": [
+            "hunt.demon.mark"
+          ]
+        },
+        "tags": [
+          "burst"
+        ]
+      },
+      {
+        "priority": 87,
+        "skill": "hunt.mark",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        },
+        "round": {
+          "every": 3,
+          "offset": 1
+        },
+        "tags": [
+          "burst"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "independent-charged-spell",
+    "statuses": [
+      "enemy.charged-spell.ready",
+      "enemy.charged-spell.spent"
+    ],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-spell",
+        "selfHas": "enemy.charged-spell.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        },
+        "tags": [
+          "burst"
+        ]
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-spell.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-spell.spent",
+        "target": {
+          "side": "self"
+        },
+        "tags": [
+          "burst"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "independent-charged-sweep",
+    "statuses": [
+      "enemy.charged-sweep.ready",
+      "enemy.charged-sweep.spent"
+    ],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-sweep",
+        "selfHas": "enemy.charged-sweep.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        },
+        "tags": [
+          "burst"
+        ]
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-sweep.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-sweep.spent",
+        "target": {
+          "side": "self"
+        },
+        "tags": [
+          "burst"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "single-seal",
+    "actions": [
+      {
+        "skill": "enemy.seal",
+        "priority": 59,
+        "tags": [
+          "control"
+        ],
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal"
+        }
+      }
+    ]
+  },
+  {
+    "id": "wide-seal",
+    "actions": [
+      {
+        "skill": "enemy.triple-seal",
+        "priority": 60,
+        "tags": [
+          "control",
+          "wide-control"
+        ],
+        "fromRound": 3,
+        "round": {
+          "every": 4,
+          "offset": 3
+        },
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal",
+          "min": 2,
+          "count": 3
+        }
+      }
+    ]
+  },
+  {
+    "id": "limited-heal",
+    "actions": [
+      {
+        "skill": "enemy.restoration",
+        "priority": 80,
+        "tags": [
+          "healing"
+        ],
+        "maxUses": 1,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "repeated-heal",
+    "actions": [
+      {
+        "skill": "enemy.restoration",
+        "priority": 85,
+        "tags": [
+          "healing",
+          "repeated-heal"
+        ],
+        "maxUses": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "protect-wounded-ally",
+    "actions": [
+      {
+        "skill": "enemy.damage-share",
+        "priority": 70,
+        "round": {
+          "every": 3,
+          "offset": 1
+        },
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8,
+          "excludeSelf": true,
+          "withoutStatus": "enemy.damage-share"
+        }
+      }
+    ]
+  },
+  {
+    "id": "empower-attacking-ally",
+    "actions": [
+      {
+        "skill": "enemy.damage-boost",
+        "priority": 68,
+        "tags": [
+          "amplify"
+        ],
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "highest-attack",
+          "excludeSelf": true,
+          "withoutStatus": "enemy.damage-boost"
+        }
+      }
+    ]
+  },
+  {
+    "id": "pressure-wounded-enemy",
+    "actions": [
+      {
+        "skill": "enemy.armor-break",
+        "priority": 40,
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "lowest-hp",
+          "preferKind": "player",
+          "hpAtMost": 0.75
+        }
+      }
+    ]
+  },
+  {
+    "id": "draining-strike",
+    "actions": [
+      {
+        "skill": "exorcism.demonic.drain",
+        "priority": 40,
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        }
+      }
+    ]
+  }
+]

@@ -3,7 +3,7 @@ import { compileFormation } from '@daoyou/game-rules/formations';
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
-import { compileInvasionEncounter, restoreInvasionNpcPlans } from '@daoyou/game-rules/invasion';
+import { compileInvasionEncounter } from '@daoyou/game-rules/invasion';
 import { chooseEnemyCommand } from '@daoyou/game-rules/combat/enemies';
 import { recordInvasionTerminal } from '@server/invasion/invasion-terminal.js';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
@@ -104,7 +104,6 @@ function mergeDefinitions<T extends SkillDef | StatusDef>(
 
 type InvasionLaunch = InvasionBattle & {
   realm: RealmType;
-  enemyContentRevision: string;
   week: string;
   cards: Record<string, InvasionCard | undefined>;
 };
@@ -267,7 +266,6 @@ export async function createArenaV6(
             .digest().readUInt32LE();
           invasionEncounter = compileInvasionEncounter(
             invasion.realm, invasion.wave, enemySeed,
-            { week: invasion.week, revision: invasion.enemyContentRevision },
           );
           units.push(...invasionEncounter.units);
           mergeDefinitions(skills, invasionEncounter.skills);
@@ -693,9 +691,6 @@ export async function stopArenaV6Coordinator() {
 
 function fillPveCommands(runtime: ArenaRuntime) {
   const battle = runtime.invasion ? arenaBattle(runtime) : undefined;
-  if (runtime.invasion && !runtime.npcPlans) {
-    runtime.npcPlans = restoreInvasionNpcPlans(runtime.invasion.wave, runtime.createdAt, runtime.units);
-  }
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
     const plan = runtime.npcPlans?.[unit.id];
     const command = battle && plan

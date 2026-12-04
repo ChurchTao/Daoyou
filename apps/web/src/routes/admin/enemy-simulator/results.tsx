@@ -278,14 +278,9 @@ function InvasionOverview({
   const templateNames = new Map(
     catalog?.templates.map(({ id, name }) => [id, name]),
   );
-  const threatNames: Record<string, string> = {
-    burst: '高爆发',
-    control: '封印',
-    'wide-control': '群封',
-    healing: '治疗',
-    'repeated-heal': '额外回元',
-    amplify: '增伤辅助',
-  };
+  const threatNames = new Map(
+    Object.entries(catalog?.invasionActionTagNames ?? {}),
+  );
   return (
     <div className="space-y-2">
       {sk && (
@@ -391,7 +386,7 @@ function InvasionOverview({
               <Frequencies
                 values={sample.threats}
                 total={sample.count}
-                skillName={(id) => threatNames[id] ?? id}
+                skillName={(id) => threatNames.get(id) ?? id}
               />
             ) : (
               <p className="text-ink-secondary mt-2 text-sm">

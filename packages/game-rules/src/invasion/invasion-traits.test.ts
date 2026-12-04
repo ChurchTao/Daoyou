@@ -1,16 +1,13 @@
 import { DamageKind, FormulaFamily } from '@daoyou/combat-core/enums';
 import { createUnit } from '@daoyou/combat-core/units';
-import {
-  INVASION_ENEMY_REVISION,
-  invasionEnemyCatalog,
-} from '@daoyou/game-content/invasion';
+import { INVASION_ENEMY_CONTENT } from '@daoyou/game-content/invasion';
 import { describe, expect, it } from 'vitest';
 import { arenaBattle } from '../combat/arena.js';
 import { daoyouFormulas } from '../combat/daoyou/formulas.js';
 import { generateEnemy } from '../combat/enemies/generator.js';
 import { compileInvasionEncounter } from './encounter.js';
 
-const { catalog } = invasionEnemyCatalog(INVASION_ENEMY_REVISION);
+const { catalog } = INVASION_ENEMY_CONTENT;
 
 function generate(templateId: string, variantId: string) {
   return generateEnemy(catalog, {
@@ -31,7 +28,7 @@ function unit(templateId: string, variantId: string) {
   return createUnit(generate(templateId, variantId).unit, 0);
 }
 
-describe('古魔 v4 面板特色', () => {
+describe('古魔面板特色', () => {
   it('速度、厚血与攻防方向在同模板上拉开差异，并留下明确弱点', () => {
     const base = unit('claw', 'standard');
     const armor = unit('claw', 'armored');
@@ -173,9 +170,9 @@ describe('古魔 v4 面板特色', () => {
     );
   });
 
-  it('实际编队能抽到全部面板特色，已锁定 v3 的期次仍使用旧特色', () => {
+  it('实际编队能抽到全部面板特色', () => {
     const seen = new Set<string>();
-    for (const wave of [1, 7, 16, 30]) {
+    for (const wave of [1, 10, 19, 30, 40]) {
       for (let seed = 1; seed <= 72; seed++) {
         for (const source of Object.values(
           compileInvasionEncounter('金丹', wave, seed).sources,
@@ -188,9 +185,5 @@ describe('古魔 v4 面板特色', () => {
     expect(
       [...Object.keys(catalog.statTraits ?? {})].every((id) => seen.has(id)),
     ).toBe(true);
-    const legacy = invasionEnemyCatalog('invasion-enemies.v3').catalog;
-    expect(legacy.statTraits?.swift.scale.speed).toBe(1.2);
-    expect(legacy.statTraits?.['heavy-strike']).toBeUndefined();
-    expect(legacy.skillDefs.has('enemy.panel-restoration')).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { INVASION_ENEMY_REVISION } from '@daoyou/game-content/invasion';
+import { INVASION_ENEMY_CONTENT } from '@daoyou/game-content/invasion';
 import type { InvasionRanking } from '@daoyou/contracts/invasion';
 import {
   INVASION_NODE_ID,
@@ -43,7 +43,7 @@ export async function prepareInvasionWeek(
       week: clock.week,
       closesAt: new Date(clock.closesAt),
       materials: [],
-      enemyContentRevision: INVASION_ENEMY_REVISION,
+      enemyContentRevision: INVASION_ENEMY_CONTENT.catalog.revision,
     })
     .onConflictDoNothing()
     .returning(columns);
@@ -53,24 +53,6 @@ export async function prepareInvasionWeek(
     .from(invasionWeeks)
     .where(eq(invasionWeeks.week, clock.week));
   return week;
-}
-
-export async function invasionEnemyRevision(week: string) {
-  const columns = { revision: invasionWeeks.enemyContentRevision };
-  const read = async () => {
-    const [period] = await db.select(columns).from(invasionWeeks).where(eq(invasionWeeks.week, week));
-    return period?.revision;
-  };
-  const existing = await read();
-  if (existing) return existing;
-  const [pinned] = await db
-    .update(invasionWeeks)
-    .set({ enemyContentRevision: INVASION_ENEMY_REVISION })
-    .where(and(eq(invasionWeeks.week, week), isNull(invasionWeeks.enemyContentRevision)))
-    .returning(columns);
-  const revision = pinned?.revision ?? await read();
-  if (!revision) throw new Error(`Missing invasion enemy revision for ${week}`);
-  return revision;
 }
 
 export async function announceInvasion(clock: ReturnType<typeof invasionWeek>) {

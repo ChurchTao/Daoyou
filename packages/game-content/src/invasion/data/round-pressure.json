@@ -1,0 +1,7 @@
+{
+  "id": "invasion.pressure",
+  "name": "魔势",
+  "warningName": "魔势将至·第 25 回合起每回合增伤 15%",
+  "warningRound": 24,
+  "increment": 0.15
+}

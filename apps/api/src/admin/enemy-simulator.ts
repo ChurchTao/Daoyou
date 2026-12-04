@@ -7,10 +7,7 @@ import type {
   AdminEnemyTemplate,
 } from '@daoyou/contracts/admin/enemy-simulator';
 import { loadEnemyCatalog } from '@daoyou/game-content/combat/enemies';
-import {
-  INVASION_ENEMY_REVISION,
-  invasionEnemyCatalog,
-} from '@daoyou/game-content/invasion';
+import { INVASION_ENEMY_CONTENT } from '@daoyou/game-content/invasion';
 import type {
   EnemyCatalog,
   EnemySpawn,
@@ -21,7 +18,7 @@ import {
 } from '@daoyou/game-rules/combat/enemies';
 import { compileInvasionEncounter } from '@daoyou/game-rules/invasion';
 
-const { catalog: registered } = invasionEnemyCatalog(INVASION_ENEMY_REVISION);
+const { catalog: registered, roster } = INVASION_ENEMY_CONTENT;
 
 function expandTemplate(catalog: EnemyCatalog, template: AdminEnemyTemplate) {
   return {
@@ -36,6 +33,7 @@ function expandTemplate(catalog: EnemyCatalog, template: AdminEnemyTemplate) {
 export function readEnemySimulatorCatalog(): AdminEnemySimulatorCatalog {
   return {
     revision: registered.revision,
+    invasionActionTagNames: roster.actionTagNames,
     templates: registered.templates.map((template) =>
       expandTemplate(registered, template),
     ),

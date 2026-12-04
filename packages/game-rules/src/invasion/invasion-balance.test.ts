@@ -14,12 +14,10 @@ import {
 import { HUNT_SKILLS, HUNT_STATUSES } from '@daoyou/game-content/hunts';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
-import type { HuntEvent } from '@daoyou/game-domain/hunts';
 import {
   INVASION_ROUND_LIMIT,
   type InvasionCard,
 } from '@daoyou/game-domain/invasion';
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { projectBeastRoster } from '../beasts/projection.js';
@@ -31,8 +29,6 @@ import { projectCharacterToCombatV6 } from '../combat/projection/project-charact
 import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
 import { generateDaoEquipmentV1 } from '../equipment/generator.js';
 import { equipmentRealm } from '../equipment/realm.js';
-import { HUNT_REALMS } from '../hunts/config.js';
-import { huntEnemies, huntNpcCommand } from '../hunts/content.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
 import { compileInvasionEncounter, invasionCardDrop } from './index.js';
 
@@ -44,7 +40,6 @@ const teams = [
 
 const weeks = ['2026-11-30', '2026-12-07', '2026-12-14'] as const;
 const realms = ['筑基', '金丹', '化神', '渡劫'] as const;
-const PREVIOUS_REVISION = 'invasion-enemies.v2';
 
 function sampleTeam(
   realm: RealmType,
@@ -275,9 +270,7 @@ function simulateRun(
       .update(`invasion:enemies:${week}:${realm}:${wave}`)
       .digest()
       .readUInt32LE();
-    const encounter = compileInvasionEncounter(realm, wave, generationSeed, {
-      week,
-    });
+    const encounter = compileInvasionEncounter(realm, wave, generationSeed);
     const battleSkills = withDefinitions(skills, encounter.skills);
     const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
     const battle = arenaBattle({
@@ -384,13 +377,11 @@ function median(samples: number[]) {
   );
 }
 
-function simulateComparison(
+function simulateWave(
   realm: RealmType,
   style: number,
-  formation: number,
-  invasionWave?: number,
+  wave: number,
   options: {
-    revision?: string;
     members?: number;
     high?: boolean;
     defend?: boolean;
@@ -407,52 +398,30 @@ function simulateComparison(
     options.high ?? false,
     options.lineup,
   );
-  const hunt: HuntEvent = {
-    id: 'comparison',
-    realm,
-    level: getRealmStageLevel(realm, '中期'),
-    bossId: (['demon', 'heretic', 'beast'] as const)[formation],
-    nodeId: '',
-    locationName: '',
-    startsAt: 0,
-    expiresAt: 0,
-  };
-  const invasion =
-    invasionWave === undefined
-      ? undefined
-      : { teamId: 'comparison', wave: invasionWave, endsAt: 0 };
-  const seed = options.seed ?? 913 + style * 3 + formation;
-  const encounter =
-    invasion &&
-    compileInvasionEncounter(realm, invasion.wave, seed, {
-      legacyFormation: options.revision ? formation : undefined,
-      revision: options.revision,
-    });
-  const enemies = encounter ? encounter.units : huntEnemies(hunt, members);
-  const battleSkills = withDefinitions(skills, encounter?.skills);
-  const battleStatuses = withDefinitions(statusDefs, encounter?.statusDefs);
+  const invasion = { teamId: 'comparison', wave, endsAt: 0 };
+  const seed = options.seed ?? 913 + style * 4;
+  const encounter = compileInvasionEncounter(realm, wave, seed);
+  const battleSkills = withDefinitions(skills, encounter.skills);
+  const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
   const battle = arenaBattle({
     seed,
     invasion,
     skills: battleSkills,
     statusDefs: battleStatuses,
-    units: [...allies, ...enemies],
+    units: [...allies, ...encounter.units],
   });
   let firstDown: number | undefined;
   while (!battle.finished) {
     const state = battle.snapshot();
-    const runtime = { state, events: battle.log() };
     for (const unit of state.units.filter(
       (unit) => unit.side === 1 && canCollectCommand(unit, true),
     )) {
-      const command = encounter
-        ? chooseEnemyCommand(
-            state,
-            unit,
-            encounter.plans[unit.id],
-            battle.queryCommands(unit.id),
-          )
-        : huntNpcCommand(runtime, unit.id);
+      const command = chooseEnemyCommand(
+        state,
+        unit,
+        encounter.plans[unit.id],
+        battle.queryCommands(unit.id),
+      );
       if (command) battle.submit(unit.id, command);
     }
     submitReferenceCommands(
@@ -460,7 +429,7 @@ function simulateComparison(
       state,
       battleSkills,
       battleStatuses,
-      encounter || undefined,
+      encounter,
       options.defend ? 'defend' : options.deliberate ? 'deliberate' : 'auto',
     );
     battle.lockAndResolve();
@@ -487,54 +456,19 @@ function simulateComparison(
   };
 }
 
-describe('古魔第六波的讨伐对标', () => {
-  it.each(HUNT_REALMS)(
-    '%s 三人队面对两种敌阵',
-    (realm) => {
-      const summarize = (wave?: number) => {
-        const fights = teams.flatMap((_, style) =>
-          [0, 1, 2].map((formation) =>
-            simulateComparison(realm, style, formation, wave, {
-              revision: PREVIOUS_REVISION,
-            }),
-          ),
-        );
-        return {
-          victories: fights.filter(({ won }) => won).length,
-          rounds: median(fights.map(({ rounds }) => rounds)),
-          hpLoss: median(fights.map(({ hpLoss }) => hpLoss)),
-          mpLoss: median(fights.map(({ mpLoss }) => mpLoss)),
-        };
-      };
-      const hunt = summarize();
-      const sixthWave = summarize(6);
-      console.log(realm, { hunt, sixthWave });
-      expect(
-        Math.abs(sixthWave.victories - hunt.victories),
-      ).toBeLessThanOrEqual(1);
-      expect(Math.abs(sixthWave.rounds - hunt.rounds)).toBeLessThanOrEqual(2);
-      expect(Math.abs(sixthWave.hpLoss - hunt.hpLoss)).toBeLessThanOrEqual(0.1);
-      expect(Math.abs(sixthWave.mpLoss - hunt.mpLoss)).toBeLessThanOrEqual(
-        0.08,
-      );
-    },
-    30_000,
-  );
-});
-
-describe('新版古魔的入门与后段威胁', () => {
+describe('古魔的入门与后段威胁', () => {
   it('后段受到持续伤害与失守压力，满状态队伍仍有第一轮的应对机会', () => {
     const waves = [6, 16, 30].map((wave) => {
       const fights = [2, 3, 4].flatMap((members) =>
         teams.map((_, style) =>
-          simulateComparison('金丹', style, style, wave, {
+          simulateWave('金丹', style, wave, {
             members,
             high: members === 4,
           }),
         ),
       );
       const defending = teams.map((_, style) =>
-        simulateComparison('金丹', style, style, wave, {
+        simulateWave('金丹', style, wave, {
           members: 4,
           high: true,
           defend: true,
@@ -576,7 +510,7 @@ describe('新版古魔的入门与后段威胁', () => {
         school,
         roster,
         outcomes: samples.map(({ wave, seed }) =>
-          simulateComparison('金丹', 0, 0, wave, {
+          simulateWave('金丹', 0, wave, {
             members: 4,
             high: true,
             deliberate: true,
@@ -601,49 +535,18 @@ describe('新版古魔的入门与后段威胁', () => {
       results.filter(({ outcomes }) => outcomes.some(({ won }) => won)).length,
     ).toBeGreaterThan(1);
     expect(
+      results.some(
+        ({ school, outcomes }) =>
+          school !== 'youdu' && outcomes.some(({ won }) => won),
+      ),
+    ).toBe(true);
+    expect(
       new Set(
         results.map(({ outcomes }) =>
           outcomes.map(({ won }) => Number(won)).join(''),
         ),
       ).size,
     ).toBeGreaterThan(1);
-  }, 30_000);
-
-  it('第 30 波对照不同角色分工的参考队', () => {
-    const lineups = [
-      ['xiaoyue', 'jiujie', 'wuxiang', 'tianyan'],
-      ['jiujie', 'tianyan', 'wanqiao', 'bailu'],
-      ['lingxiao', 'xiaoyue', 'jiujie', 'wuxiang'],
-      ['youdu', 'tianyan', 'bailu', 'wuxiang'],
-    ] as const;
-    const results = lineups.map((lineup) => ({
-      lineup,
-      wins: Array.from({ length: 12 }, (_, index) => {
-        const seed = 1061 + index;
-        return simulateComparison('金丹', 0, 0, 30, {
-          members: 4,
-          high: true,
-          deliberate: true,
-          lineup,
-          seed,
-        }).won;
-      }),
-    }));
-    console.log(
-      '古魔第 30 波配队',
-      JSON.stringify(
-        results.map(({ lineup, wins }) => ({
-          lineup,
-          wins: wins.map(Number).join(''),
-        })),
-      ),
-    );
-    expect(
-      results.some(
-        ({ lineup, wins }) =>
-          !lineup.some((school) => school === 'youdu') && wins.some(Boolean),
-      ),
-    ).toBe(true);
   }, 30_000);
 });
 
