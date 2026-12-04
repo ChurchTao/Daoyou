@@ -132,7 +132,7 @@ describe('自动战术的候选目标与回退限制', () => {
     battle.unit('player').attrs.hp = 400;
     battle.unit('ally').attrs.hp = 0;
     battle.unit('ally').flags.downed = true;
-    expect(battle.queryCommands('player').skills.find(skill => skill.skillId === 'heal')?.selectableTargetIds).toContain('ally');
+    expect(battle.queryCommands('player', 'preselect').skills.find(skill => skill.skillId === 'heal')?.selectableTargetIds).toContain('ally');
     expect(choose(battle, {
       version: 1,
       fallback: 'defend',

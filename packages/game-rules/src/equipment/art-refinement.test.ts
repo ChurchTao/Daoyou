@@ -231,7 +231,7 @@ describe('refined equipment arts', () => {
       expect(
         b
           .queryCommands('source')
-          .skills.find((s) => s.skillId === art(id).skill.id)?.ready,
+          .skills.find((s) => s.skillId === art(id).skill.id)?.canExecuteNow,
       ).toBe(true);
       round(
         b,
@@ -497,7 +497,7 @@ describe('refined equipment arts', () => {
       expect(
         b
           .queryCommands('source')
-          .skills.find((s) => s.skillId === art('due').skill.id)?.ready,
+          .skills.find((s) => s.skillId === art('due').skill.id)?.canExecuteNow,
       ).toBe(false);
       round(b, 'source', art('due').skill.id, 'ally');
       expect(b.unit('source').resources[0].current).toBe(150);
@@ -611,7 +611,7 @@ describe('refined equipment arts', () => {
     expect(
       b
         .queryCommands('source')
-        .skills.find((s) => s.skillId === art('due').skill.id)?.ready,
+        .skills.find((s) => s.skillId === art('due').skill.id)?.canExecuteNow,
     ).toBe(true);
     for (const u of b.state.units) {
       if (u.flags.benched || u.flags.downed) continue;

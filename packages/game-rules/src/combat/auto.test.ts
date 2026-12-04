@@ -2096,7 +2096,7 @@ for (const definition of Object.values(COMBAT_V6_SECT_DEFINITIONS)) {
               const option = battle
                 .queryCommands(unitId)
                 .skills.find((s) => s.skillId === command.skillId)!;
-              expect(option.reasons).toEqual([]);
+              expect(option.executionReasons).toEqual([]);
               expect(
                 command.targets.every((target) =>
                   option.selectableTargetIds.includes(target),

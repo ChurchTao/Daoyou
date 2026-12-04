@@ -74,8 +74,8 @@ describe('status outcomes', () => {
     const battle = createBattle(input);
     battle.applyStatus('a', 'school-rest', 2, 'a');
     const options = battle.queryCommands('a');
-    expect(options.skills.find(skill => skill.skillId === restricted.id)?.ready).toBe(false);
-    expect(options.skills.find(skill => skill.skillId === other.id)?.ready).toBe(true);
+    expect(options.skills.find(skill => skill.skillId === restricted.id)?.canExecuteNow).toBe(false);
+    expect(options.skills.find(skill => skill.skillId === other.id)?.canExecuteNow).toBe(true);
     expect(options.attackTargetIds).toContain('b');
     expect(options.canDefend).toBe(true);
     cast(battle, other.id);
@@ -381,10 +381,10 @@ describe('sleep and attack restrictions', () => {
       battle.applyStatus('a', 'sleep', 3, 'b');
       const options = battle.queryCommands('a', 'preselect');
       expect(options).toMatchObject({
-        activeSeals: ['all'], canSubmit: true, attackTargetIds: ['b'], protectTargetIds: ['pet'],
+        canSubmit: true, attackTargetIds: ['b'], protectTargetIds: ['pet'],
         canDefend: true, canRecall: true, canFlee: true, summonablePets: [{ id: 'reserve' }],
       });
-      expect(options.skills.map(move => [move.ready, move.reasons])).toEqual(moves.map(() => [true, ['seal-all']]));
+      expect(options.skills.map(move => [move.canPreselect, move.canExecuteNow, move.executionReasons])).toEqual(moves.map(() => [true, false, ['seal-all']]));
       battle.submit('a', command);
       battle.lockAndResolve();
       expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'a', reason: 'seal-all' }));
@@ -396,15 +396,19 @@ describe('sleep and attack restrictions', () => {
     const restricted = { ...active('restricted', []), school: 'wanqiao' };
     const input = setup([restricted, active('cooling', []), active('available', [])]);
     input.ruleset = { ...rules, deferredPlayerCommands: true };
-    input.statusDefs!.push({ id: 'rest', name: 'rest', kind: 'rest', school: 'wanqiao', selfRestriction: 'schoolSkills' });
+    input.statusDefs!.push(
+      { id: 'rest', name: 'rest', kind: 'rest', school: 'wanqiao', selfRestriction: 'schoolSkills' },
+      { id: 'recovering', name: 'recovering', kind: 'recovering', selfRestriction: 'rest' },
+    );
     const battle = createBattle(input);
+    battle.applyStatus('a', 'recovering', 3, 'a');
     battle.applyStatus('a', 'seal', 3, 'b');
     battle.applyStatus('a', 'rest', 3, 'a');
     battle.unit('a').cooldowns = { cooling: 4 };
     const options = battle.queryCommands('a', 'preselect');
-    expect(options.skills.map(move => move.ready)).toEqual([false, false, true]);
-    expect(options.skills[0]?.reasons).toContain('command-restricted');
-    expect(options.skills[1]?.reasons).toContain('cooldown');
+    expect(options.skills.map(move => move.canPreselect)).toEqual([false, false, true]);
+    expect(options.skills[0]?.preselectionReasons).toContain('command-restricted');
+    expect(options.skills[1]?.preselectionReasons).toContain('cooldown');
   });
 
   it('preselected skill resolves after a faster ally removes its seal while a separate attack seal persists', () => {
@@ -419,13 +423,13 @@ describe('sleep and attack restrictions', () => {
     battle.applyStatus('a', 'seal', 3, 'b');
     battle.applyStatus('a', 'block-attack', 3, 'b');
     const before = battle.queryCommands('a');
-    expect(before.skills.find(option => option.skillId === move.id)).toMatchObject({ ready: true, reasons: ['seal-skills'] });
+    expect(before.skills.find(option => option.skillId === move.id)).toMatchObject({ canPreselect: true, canExecuteNow: false, executionReasons: ['seal-skills'] });
     expect(before.attackTargetIds).toEqual([]);
     battle.submit('ally', { type: 'skill', skillId: cleanse.id, targets: ['a'] });
     cast(battle, move.id);
     expect(battle.unit('b').attrs.hp).toBe(945);
     expect(battle.unit('a').attrs.mp).toBe(270);
-    expect(battle.queryCommands('a').activeSeals).toEqual(['attack']);
+    expect(battle.queryCommands('a').attackTargetIds).toEqual([]);
   });
 
   it.each([
@@ -452,10 +456,11 @@ describe('sleep and attack restrictions', () => {
       battle.applyStatus('a', 'restriction', 2, 'b');
       const options = battle.queryCommands('a');
       const allowed = move.id === 'capture' ? other : move.tags.includes('art') ? art : skill;
+      expect(options.skills.find(option => option.skillId === move.id)?.domain).toBe(move.id === 'capture' ? 'other' : move.tags.includes('art') ? 'art' : 'skill');
       expect(options.attackTargetIds.includes('b')).toBe(attack);
       expect(options.canDefend).toBe(other);
       expect(options.canFlee).toBe(other);
-      expect(options.skills.find(option => option.skillId === move.id)?.ready).toBe(allowed);
+      expect(options.skills.find(option => option.skillId === move.id)?.canExecuteNow).toBe(allowed);
       cast(battle, move.id);
       if (!move.capture) expect(Boolean(battle.unit('a').skillUses?.[move.id])).toBe(allowed);
       if (!allowed) {
@@ -488,6 +493,36 @@ describe('triggered actors, paid casts and source history', () => {
     expect(seal.attrMods.physicalDef).toBe(17);
     expect(battle.unit('a').marks.filter(mark => mark.includes('teach'))).toHaveLength(1);
     expect(battle.unit('own-pet').marks).not.toContain('round:1:teach:0');
+  });
+
+  it.each([
+    ['skills', false, false], ['skills', true, true],
+    ['arts', false, true], ['arts', true, false],
+  ] as const)('gates the declared cast and its attached effects before spending the hook budget (%s, art %s)', (scope, art, allowed) => {
+    const cast = active('follow-up', [{ type: EffectType.ModifyFact, key: 'cast', value: 1 }]);
+    cast.targeting.side = TargetSide.Self;
+    if (art) cast.tags.push(SkillTag.Art);
+    const trigger = passive('trigger', [
+      { on: HookName.BeforeActionWindow, sourceIsSelf: true, followUpCommand: 'invokedSkill', when: { oncePerBattle: true },
+        effects: [{ type: EffectType.ModifyFact, key: 'attached', value: 1 }, { type: EffectType.InvokeSkill, skillId: cast.id }] },
+      { on: HookName.BeforeActionWindow, sourceIsSelf: true,
+        effects: [{ type: EffectType.ModifyFact, key: 'independent', value: 1 }] },
+    ]);
+    const input = setup([cast, trigger]);
+    input.statusDefs!.push({ id: 'restriction', name: scope, kind: scope, sealScope: scope });
+    const battle = createBattle(input);
+    battle.applyStatus('a', 'restriction', 1, 'b');
+    battle.submit('a', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('a').combatFacts!.independent).toBe(1);
+    expect(battle.unit('a').combatFacts!.attached).toBe(allowed ? 1 : undefined);
+    expect(battle.unit('a').skillUses?.[cast.id] ?? 0).toBe(Number(allowed));
+    expect(battle.unit('a').marks.includes('battle:trigger:0')).toBe(allowed);
+    battle.lockAndResolve(); // The application round does not count against the seal duration.
+    expect(battle.unit('a').statuses.some(status => status.id === 'restriction')).toBe(false);
+    battle.submit('a', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('a').skillUses?.[cast.id]).toBe(1);
   });
 
   it.each(['paid', 'insufficient', 'sealed'] as const)('triggered casts respect %s eligibility without replacing the normal action', mode => {

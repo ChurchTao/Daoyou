@@ -157,7 +157,7 @@ describe('invoking learned attack skills', () => {
     invoke(battle);
     expect(casts(battle)).toEqual([invocation.id, ordinary.id]);
     const onlyArt = createBattle(input([art]));
-    expect(onlyArt.queryCommands('source').skills.find(option => option.skillId === invocation.id)?.reasons).toContain('skill-condition');
+    expect(onlyArt.queryCommands('source').skills.find(option => option.skillId === invocation.id)?.executionReasons).toContain('skill-condition');
   });
 
   it('casts on round 1 for any unit, excludes utility/passives/recursive invocations, and uses normal costs/cooldowns', () => {
@@ -270,8 +270,8 @@ describe('invoking learned attack skills', () => {
     const option = battle
       .queryCommands('source')
       .skills.find((skill) => skill.skillId === invocation.id);
-    expect(option?.ready).toBe(false);
-    expect(option?.reasons).toContain('skill-condition');
+    expect(option?.canExecuteNow).toBe(false);
+    expect(option?.executionReasons).toContain('skill-condition');
     invoke(battle);
     expect(casts(battle)).toEqual([]);
     expect(battle.unit('source').attrs.mp).toBe(100);
@@ -290,8 +290,8 @@ describe('invoking learned attack skills', () => {
     const option = battle
       .queryCommands('source')
       .skills.find((skill) => skill.skillId === invocation.id);
-    expect(option?.ready).toBe(false);
-    expect(option?.reasons).toContain('seal-skills');
+    expect(option?.canExecuteNow).toBe(false);
+    expect(option?.executionReasons).toContain('seal-skills');
     invoke(battle);
     expect(casts(battle)).toEqual([]);
     expect(battle.unit('source').cooldowns?.invocation).toBeUndefined();

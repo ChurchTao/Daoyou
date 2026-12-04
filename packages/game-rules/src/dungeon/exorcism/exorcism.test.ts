@@ -325,7 +325,7 @@ function fight(host: ExorcismHost, maxRounds = 60) {
         host.state,
         host.playerId,
         input.skills ?? [],
-        (id) => host.queryCommands(id),
+        (id) => host.currentCommands(id),
         {
           statusDefs: input.statusDefs,
         },

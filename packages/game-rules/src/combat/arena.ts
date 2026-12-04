@@ -16,7 +16,7 @@ import {
   type BattleState,
   type Command,
 } from '@daoyou/combat-core/types';
-import { statusCommandRestriction } from '@daoyou/combat-core/seal';
+import { selfRestriction } from '@daoyou/combat-core/seal';
 import { canCollectCommand } from '@daoyou/combat-core/units';
 import { INVASION_ROUND_LIMIT } from '@daoyou/game-domain/invasion';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
@@ -84,7 +84,7 @@ export function arenaDefaultCommand(
   const unit = runtime.state.units.find((u) => u.id === unitId)!;
   if (unit.statuses.some(instance => {
     const def = runtime.statusDefs.find(status => status.id === instance.id);
-    return def && statusCommandRestriction(def, 'attack', undefined, 'preselect');
+    return def && selfRestriction(def, 'attack');
   })) return { type: 'defend' };
   const target = runtime.state.units
     .filter(

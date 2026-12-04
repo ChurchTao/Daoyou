@@ -1,3 +1,4 @@
+import type { SkillHook } from '@daoyou/combat-core/types';
 import { z } from 'zod';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
@@ -25,6 +26,13 @@ export const BailuCombatPackShape = z.strictObject({
   statuses: z.array(blStatus).min(1),
 });
 
+export function validateBailuHookCasts(hooks: readonly SkillHook[] | undefined, issue: (index: number) => void) {
+  hooks?.forEach((hook, index) => {
+    const casts = hook.effects.filter(effect => effect.type === 'invokeSkill');
+    if (hook.followUpCommand === 'invokedSkill' ? casts.length !== 1 : casts.length > 0) issue(index);
+  });
+}
+
 export function validateBailuReferences(data: unknown, ids: Set<string>, issue: (path: (string | number)[], message: string) => void, path: (string | number)[] = []) {
   if (Array.isArray(data)) { data.forEach((value, i) => validateBailuReferences(value, ids, issue, [...path, i])); return; }
   if (!data || typeof data !== 'object') return;
@@ -43,6 +51,7 @@ export function loadBailuCombatPack(data: unknown) {
     for (const id of pack.baseSkillIds) if (!pack.skills.some(skill => skill.id === id)) issue(['baseSkillIds'], '技能引用不存在：' + id);
     if (new Set(pack.baseSkillIds).size !== pack.baseSkillIds.length) issue(['baseSkillIds'], '重复技能引用');
     for (const skill of pack.skills) {
+      validateBailuHookCasts(skill.hooks, index => issue(['skills', skill.id, 'hooks', index], '追加施法须声明 invokedSkill 并指定一个顶层 invokeSkill 效果'));
       try { sectSkillLearning(skill.id); } catch { issue(['skills', skill.id], '缺少技能学习关系'); }
       if (!skill.effects.length && !skill.modifiers?.length && !skill.hooks?.length) issue(['skills', skill.id], '技能缺少实际效果');
     }

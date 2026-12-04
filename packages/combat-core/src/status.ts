@@ -1,4 +1,4 @@
-import { statusCommandRestriction } from './seal.js';
+import { sealRestriction, selfRestriction } from './seal.js';
 import { removeStatus } from './status-removal.js';
 import { reportStatusResult, type StatusResolutionOptions } from './status-result.js';
 export { removeStatus, breakStatusesOnDamage, clearCombatStatuses } from './status-removal.js';
@@ -25,7 +25,7 @@ import {
 import { evalExpr, skillLevelOf } from "./expr.js"
 import { skillOf, passiveSkills } from "./skills.js"
 import { standingUnits } from "./unit-query.js"
-import type { Attrs, Command, CommandQueryMode, ExprEnv, StatusApplyResult, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
+import type { Attrs, Command, CommandQueryMode, ExprEnv, SkillDef, StatusApplyResult, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
 import type { CommandPolicy as CommandPolicyType } from './enums.js';
 import { effectiveAttrs, isStanding } from "./units.js"
 import { combatModifiers } from "./modifiers.js"
@@ -45,17 +45,25 @@ export function actionSkipReason(ctx: BattleContext, unit: Unit): string | undef
   return reason
 }
 
-export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command, mode: CommandQueryMode = 'current'): string | undefined {
-  const skill = command.type === 'skill' ? skillOf(ctx.skills, unit, command.skillId) : undefined
-  let costRestriction: string | undefined
+export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Command['type'], skill?: SkillDef) {
+  let seal: string | undefined;
+  let independent: string | undefined;
+  let preselect: string | undefined;
   for (const instance of unit.statuses) {
-    const def = statusDef(ctx, instance.id)
-    if (!def) continue
-    const reason = statusCommandRestriction(def, command.type, skill, mode)
-    if (reason && def.sealScope) return reason
-    costRestriction ??= reason
+    const def = statusDef(ctx, instance.id);
+    if (!def) continue;
+    seal ??= sealRestriction(def, type, skill);
+    const reason = selfRestriction(def, type, skill);
+    independent ??= reason;
+    // A cost or rest that may be deferred must not hide a school/command prohibition.
+    if (reason === 'command-restricted' || !preselect) preselect = reason;
   }
-  return costRestriction
+  return { current: seal ?? independent, preselect };
+}
+
+export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command, mode: CommandQueryMode = 'current'): string | undefined {
+  const skill = command.type === 'skill' ? skillOf(ctx.skills, unit, command.skillId) : undefined;
+  return commandRestrictions(ctx, unit, command.type, skill)[mode];
 }
 
 export function hasStatusFlag(

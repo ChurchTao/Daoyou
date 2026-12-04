@@ -193,6 +193,6 @@ it('tells the command query when the beast bag has no capture room', () => {
   const option = battle
     .queryCommands('player')
     .skills.find((skill) => skill.skillId === capture.id);
-  expect(option?.ready).toBe(false);
-  expect(option?.reasons).toContain('capture-capacity');
+  expect(option?.canExecuteNow).toBe(false);
+  expect(option?.executionReasons).toContain('capture-capacity');
 });

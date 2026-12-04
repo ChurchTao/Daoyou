@@ -201,7 +201,8 @@
                 "type": "string",
                 "enum": [
                   "attack",
-                  "skill"
+                  "skill",
+                  "invokedSkill"
                 ]
               },
               "on": {

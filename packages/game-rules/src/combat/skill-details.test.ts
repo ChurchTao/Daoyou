@@ -105,6 +105,11 @@ describe('combat skill previews', () => {
       combatV6SkillDetails([adjusted], [])[combo.id].description,
     ).toContain('30%');
   });
+  it('classifies a newly defined art by its combat tag', () => {
+    const art = { ...DAO_EQUIPMENT_ARTS_V1[0]!.skill, id: 'new-art' };
+    expect(combatV6SkillDetails([art], [])[art.id].category).toBe('art');
+  });
+
   it('classifies all registered equipment arts without relying on skill names', () => {
     const skills = DAO_EQUIPMENT_ARTS_V1.map((art) => art.skill);
     const details = combatV6SkillDetails(skills, []);

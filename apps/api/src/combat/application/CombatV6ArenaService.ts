@@ -403,7 +403,7 @@ export async function submitArenaV6(
             runtime.state,
             participant.unitId,
             runtime.skills,
-            (unitId) => arenaBattle(runtime).queryCommands(unitId),
+            (unitId) => arenaBattle(runtime).queryCommands(unitId, 'current'),
             {
               statusDefs: runtime.statusDefs,
               strategies:

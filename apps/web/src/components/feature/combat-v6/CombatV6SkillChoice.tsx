@@ -2,10 +2,9 @@ import { SkillDescription } from '@app/components/feature/skills/SkillDescriptio
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkButton } from '@app/components/ui/InkButton';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { isDeferredControlReason } from '@daoyou/combat-core/seal';
 import type { CombatV6SkillCommandOption } from '@daoyou/combat-core/types';
 import { findBeastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
-import { combatSkillLabel, reasonText } from '@daoyou/game-rules/combat/log';
+import { combatSkillLabel, preselectionReasonText } from '@daoyou/game-rules/combat/log';
 import { useState, type ReactNode } from 'react';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import { skillNeedsTarget } from './presentation';
@@ -20,7 +19,7 @@ export function CombatV6SkillChoice({
   onSelect,
 }: {
   timing?: ReactNode;
-  category: 'spell' | 'art';
+  category: 'skill' | 'art';
   skills: CombatV6SkillCommandOption[];
   session: CombatV6Session;
   onClose: () => void;
@@ -30,18 +29,16 @@ export function CombatV6SkillChoice({
   const [selectedId, setSelectedId] = useState<string>();
   const selected =
     skills.find((skill) => skill.skillId === selectedId) ??
-    skills.find((skill) => skill.ready) ??
+    skills.find((skill) => skill.canPreselect) ??
     skills[0];
-  const unavailableReasons = selected && !selected.ready
-    ? selected.reasons.filter((reason) => !isDeferredControlReason(reason))
-    : [];
+  const unavailableReasons = selected?.preselectionReasons ?? [];
   const preview = selected
     ? session.commandOptions?.skillPreviews?.[selected.skillId]
     : undefined;
   const actor = session.units.find(
     (unit) => unit.id === session.commandOptions?.unitId,
   );
-  const title = category === 'spell' ? combatSkillLabel(actor?.kind) : '器诀';
+  const title = category === 'skill' ? combatSkillLabel(actor?.kind) : '器诀';
   const costItems = (skill: CombatV6SkillCommandOption) => [
     ...(skill.costs.mp
       ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
@@ -98,7 +95,7 @@ export function CombatV6SkillChoice({
             <span>{selected.name}</span>
             <InkButton
               variant="primary"
-              disabled={!selected.ready}
+              disabled={!selected.canPreselect}
               onClick={() => onSelect(selected)}
             >
               {skillNeedsTarget(selected, actor?.id) ? '选择目标 →' : '施放'}
@@ -112,12 +109,12 @@ export function CombatV6SkillChoice({
           <div className="cv6-choice-list" aria-label={`${title}选择`}>
             {skills.map((skill) => {
               const icon = findBeastSkillPresentation(skill.skillId)?.icon;
-              const quickConfirm = selectedId === skill.skillId && skill.ready;
+              const quickConfirm = selectedId === skill.skillId && skill.canPreselect;
               return (
                 <button
                   key={skill.skillId}
                   type="button"
-                  className={`cv6-choice-option ${!skill.ready ? 'is-unavailable' : ''}`}
+                  className={`cv6-choice-option ${!skill.canPreselect ? 'is-unavailable' : ''}`}
                   aria-pressed={selected.skillId === skill.skillId}
                   onClick={() => {
                     if (quickConfirm) onSelect(skill);
@@ -148,7 +145,7 @@ export function CombatV6SkillChoice({
                         ? skillNeedsTarget(skill, actor?.id)
                           ? '再次点击施放 →'
                           : '再次点击施放 →'
-                        : skill.ready
+                        : skill.canPreselect
                           ? scope(skill)
                           : '暂不可用'}
                     </span>
@@ -213,7 +210,7 @@ export function CombatV6SkillChoice({
                   .map((reason) =>
                     reason === 'cooldown'
                       ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
-                      : reasonText(reason, actor?.kind),
+                      : preselectionReasonText(reason),
                   )
                   .join('；')}
               </p>

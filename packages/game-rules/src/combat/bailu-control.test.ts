@@ -83,7 +83,7 @@ describe('白鹿书院封印与贤影纵切', () => {
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 't', reason: 'seal-attackAndSkills' }));
     const options = battle.queryCommands('t');
     expect(options.attackTargetIds).toEqual([]);
-    expect(options.skills.find(option => option.skillId === art.id)?.reasons).toEqual([]);
+    expect(options.skills.find(option => option.skillId === art.id)?.executionReasons).toEqual([]);
     round(battle, { t: cast(art.id, ['s']) });
     expect(target.skillUses?.[art.id]).toBe(1);
   });
@@ -94,16 +94,16 @@ describe('白鹿书院封印与贤影纵切', () => {
     battle.unit('s').attrs.mp = mp;
     const rage = battle.unit('s').resources.find(resource => resource.id === DAO_RAGE_RESOURCE_ID)!;
     rage.current = 69;
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.ready).toBe(false);
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.canExecuteNow).toBe(false);
     rage.current = 70;
     const option = battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)!;
     expect(option.costs.mp).toBe(0);
-    expect(option.ready).toBe(true);
+    expect(option.canExecuteNow).toBe(true);
     round(battle, { s: cast(skillId.Jinsheng) });
     expect(has(battle, 't', statusId.Law)).toBe(true);
     expect(rage.current).toBe(0);
     expect(battle.unit('s').attrs.mp).toBe(mp);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.reasons).toContain('cooldown');
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.executionReasons).toContain('cooldown');
   });
 
   it.each([59, 60])('守志按凝神的60点费用判断并扣款：%i 法力', mp => {

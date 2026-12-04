@@ -125,7 +125,7 @@ describe('arena public host', () => {
     battle.applyStatus('pet', 'bind', 3, 'u1');
     runtime.state = battle.snapshot();
     const petOptions = arenaView(runtime, 'u0', 0).controlledCommandOptions?.find(option => option.unitId === 'pet');
-    expect(petOptions?.skills[0]).toMatchObject({ ready: true, reasons: ['seal-attackAndSkills'], selectableTargetIds: ['u1'] });
+    expect(petOptions?.skills[0]).toMatchObject({ canPreselect: true, canExecuteNow: false, executionReasons: ['seal-attackAndSkills'], selectableTargetIds: ['u1'] });
     const petCommand = { type: 'skill' as const, skillId: 'bite', targets: ['u1'] };
     const commands = [
       { unitId: 'u0', command: cleanseFirst ? { type: 'skill' as const, skillId: 'cleanse', targets: ['pet'] } : { type: 'defend' as const } },

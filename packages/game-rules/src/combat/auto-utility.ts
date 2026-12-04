@@ -1,5 +1,4 @@
 import { combatSkillLabel } from './seal-description.js';
-import { statusCommandRestriction } from '@daoyou/combat-core/seal';
 import type { CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
 import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, selectableAllyTargets } from '@daoyou/combat-core';
@@ -244,12 +243,12 @@ export function rankAutoActions(
             const child = source.skillOverrides[id] ?? skills.find(entry => entry.id === id);
             const option = options.skills.find(entry => entry.skillId === id);
             if (!child || !isInvokableAttackSkill(child) || !option) return [];
-            if (option.reasons.length && option.reasons.every(reason => reason === 'cooldown' || reason === 'skill-condition')) return [];
+            if (option.executionReasons.length && option.executionReasons.every(reason => reason === 'cooldown' || reason === 'skill-condition')) return [];
             return [{ child, option }];
           });
           const parentMp = options.skills.find(option => option.skillId === skill.id)?.costs.mp ?? 0;
           // Any unaffordable child can be shuffled first and stop the entire sequence.
-          if (children.some(({ option }) => option.reasons.some(reason => reason !== FailReason.InsufficientMp)) ||
+          if (children.some(({ option }) => option.executionReasons.some(reason => reason !== FailReason.InsufficientMp)) ||
             parentMp + children.reduce((sum, { option }) => sum + option.costs.mp, 0) > source.attrs.mp) {
             notes.add('连续施法可能因资源不足或控制中断，优先可靠的单项攻击');
             continue;
@@ -731,7 +730,7 @@ export function rankAutoActions(
     const skill =
       source.skillOverrides[option.skillId] ??
       skills.find((s) => s.id === option.skillId);
-    if (!skill || skill.capture || !option.ready || option.reasons.length)
+    if (!skill || skill.capture || !option.canExecuteNow)
       continue;
     const pool = option.selectableTargetIds
       .flatMap((id) => observation.units.filter((u) => u.id === id))
@@ -864,14 +863,10 @@ export function rankAutoActions(
             let value = 0;
             for (const followupOption of options.skills) {
               const followup = source.skillOverrides[followupOption.skillId] ?? skills.find(entry => entry.id === followupOption.skillId);
-              if (!followup || !followupOption.ready || followupOption.reasons.length || followup.preparation || !isActiveAttackSkill(followup)) continue;
+              if (!followup || !followupOption.canExecuteNow || followup.preparation || !isActiveAttackSkill(followup)) continue;
               const hit = followup.effects.find(entry => entry.type === 'spellHit' || (entry.type === 'physicalHit' && !entry.healInstead));
               if (!hit) continue;
               const kind = hit.type === 'physicalHit' ? 'physical' : 'spell';
-              if (source.statuses.some(status => {
-                const def = definitions.get(status.id);
-                return def && statusCommandRestriction(def, 'skill', followup);
-              })) continue;
               for (const targetId of followupOption.selectableTargetIds) {
                 const target = observation.units.find(unit => unit.id === targetId);
                 if (!target || target.side === source.side || !alive(target) || !evaluate(followup, [target]).intentions.some(intent => intent.targetId === target.id && intent.damage > 0)) continue;

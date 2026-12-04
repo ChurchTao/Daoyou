@@ -205,7 +205,7 @@ export const blEffect: z.ZodType<SkillEffect> = z.lazy(() =>
   ]),
 );
 export const blHook = z.strictObject({
-  followUpCommand: z.enum(['attack', 'skill']).optional(),
+  followUpCommand: z.enum(['attack', 'skill', 'invokedSkill']).optional(),
   on: z.enum(HookName),
   sourceIsSelf: z.boolean().optional(),
   targetIsSelf: z.boolean().optional(),

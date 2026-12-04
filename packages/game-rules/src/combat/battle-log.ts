@@ -1,5 +1,4 @@
-import { SealScope, type UnitKind } from '@daoyou/combat-core/enums';
-import { combatSkillLabel, describeSeal } from './seal-description.js';
+import { combatSkillLabel } from './seal-description.js';
 export { combatSkillLabel } from './seal-description.js';
 import type {
   CombatV6DisplayCatalog,
@@ -7,8 +6,6 @@ import type {
   CombatV6TrainingUnitViewV1,
   SequencedCombatV6Event,
 } from '@daoyou/game-domain/combat';
-const sealReasons = new Map<string, SealScope>(Object.values(SealScope).map(scope => [`seal-${scope}`, scope]));
-
 type CombatV6Unit = CombatV6TrainingUnitViewV1;
 type SequencedEvent = SequencedCombatV6Event;
 type LogSession = {
@@ -34,40 +31,23 @@ export function unitLabels(units: CombatV6Unit[], spectator = false) {
     }),
   );
 }
-export function reasonText(reason: string, kind?: UnitKind) {
-  const seal = sealReasons.get(reason);
-  if (seal) return describeSeal(seal, kind);
-  const skill = combatSkillLabel(kind);
-  const labels: Record<string, string> = {
-    'not-command-phase': '当前不能下令',
-    'unit-cannot-act': '当前无法行动',
-    'command-restricted': '当前状态禁止此行动',
-    'forced-attack': '当前行动被强制改为普通攻击',
-    'stealth-spell': '隐身期间无法使用法术',
-    'blocks-action': '受控制，无法行动',
-    sealed: '受封术影响',
-    rooted: '物理行动受限',
-    'no-target': '没有合法目标',
-    'revived-this-round': '复活当回合无法施展',
-    'skill-condition': '当前状态不满足施放条件',
-    cooldown: `${skill}尚在冷却中`,
-    'hp-requirement': '气血未达到施展要求',
-    'insufficient-mp': '法力不足',
-    'resource-requirement': '战斗资源不足',
-    rest: '本次行动休息',
-    'skip-next-action': '本次行动休息',
-    'not-standing': '当前无法行动',
-    'flee-failed': '逃离失败',
-    'capture-failed': '捕捉失败',
-    'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
-    'revive-blocked': '当前无法复活',
-    'skill-not-known': `尚未掌握此${skill}`,
-    'passive-not-castable': `被动${skill}无法主动施展`,
-    'summon-invalid': '无法召出该灵兽',
-    'summon-dead': '灵兽已死亡',
-    'summon-already-out': '灵兽已在场',
-  };
-  return labels[reason] ?? labels[reason.split(':')[0]] ?? '当前条件不满足';
+const preselectionMessages: Record<string, string> = {
+  'not-command-phase': '当前不能下令',
+  'unit-cannot-act': '当前无法行动',
+  'command-restricted': '当前状态禁止此行动',
+  'stealth-spell': '隐身期间无法使用法术',
+  'blocks-action': '当前无法行动',
+  'no-target': '没有合法目标',
+  'revived-this-round': '复活当回合无法施展',
+  'skill-condition': '当前状态不满足施放条件',
+  'hp-requirement': '气血未达到施展要求',
+  'insufficient-mp': '法力不足',
+  'resource-requirement': '战斗资源不足',
+  'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
+};
+
+export function preselectionReasonText(reason: string) {
+  return preselectionMessages[reason.split(':')[0]] ?? '当前条件不满足';
 }
 export type LogLine = {
   seq: number;

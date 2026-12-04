@@ -1,6 +1,6 @@
 import type { CombatV6ReplayTimeline } from './replay.js';
 import type { AutoStrategy } from './auto-strategy.js';
-import type { Attrs, BattleEvent, BattleState, CombatV6CommandOptions, CombatV6VersionStamp, Command, CommandQueryMode, CreateBattleInput, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import type { Attrs, BattleEvent, BattleState, CombatV6CommandOptions, CombatV6VersionStamp, Command, CreateBattleInput, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { UnitKind } from '@daoyou/combat-core/enums';
 import type { CharacterCombatInput } from './projection.js';
 
@@ -146,7 +146,8 @@ export interface CombatV6TrainingHostV1 {
   readonly playerAutoStrategy?: AutoStrategy;
   readonly finished: boolean;
   readonly state: BattleState;
-  queryCommands(unitId?: string, mode?: CommandQueryMode): CombatV6CommandOptions;
+  currentCommands(unitId: string): CombatV6CommandOptions;
+  preselectCommands(unitId?: string): CombatV6CommandOptions;
   submit(unitId: string, command: Command): void;
   submitGroup(entries: Array<{ unitId: string; command: Command }>): void;
   controlledCommandOptions(): CombatV6CommandOptions[];

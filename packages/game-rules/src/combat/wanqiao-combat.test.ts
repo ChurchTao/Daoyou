@@ -422,7 +422,7 @@ describe('万窍山真实技能与经脉战斗组合', () => {
   it('万窍齐鸣开场冷却后一次消耗全部窍息，按覆盖人数支付法力且不触发复响', () => {
     everyProc();
     const battle = createBattle(setup('resonance', ['7.2']).input);
-    const ready = () => battle.queryCommands('s').skills.find(s => s.skillId === skillId.Resonate)?.ready;
+    const ready = () => battle.queryCommands('s').skills.find(s => s.skillId === skillId.Resonate)?.canExecuteNow;
     expect(ready()).toBe(false);
     for (let i = 0; i < 2; i++) { round(battle); expect(ready()).toBe(false); }
     round(battle);
@@ -500,12 +500,12 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     battle.unit('s').attrs.mp = mp;
     const option = battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Blood)!;
     expect(option.costs.mp).toBe(0);
-    expect(option.ready).toBe(true);
+    expect(option.canExecuteNow).toBe(true);
     round(battle, { s: cast(skillId.Blood) });
     expect(battle.unit('t0').attrs.hp).toBeLessThan(100000);
     expect(battle.unit('s').attrs.hp).toBe(8000);
     expect(battle.unit('s').attrs.mp).toBe(mp);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Blood)?.ready).toBe(false);
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Blood)?.canExecuteNow).toBe(false);
   });
 
   it('泣血吟只支付一次气血且次轮仅禁法，仍可普攻防御', () => {
@@ -513,12 +513,12 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     const battle = createBattle(setup().input);
     round(battle, { s: cast(skillId.Blood) });
     expect(battle.unit('s').attrs.hp).toBe(8000);
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.ready).toBe(false);
+    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(false);
     expect(battle.queryCommands('s').canDefend).toBe(true);
     const before = battle.unit('t0').attrs.hp;
     round(battle, { s: { type: 'attack', target: 't0' } });
     expect(battle.unit('t0').attrs.hp).toBeLessThan(before);
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.ready).toBe(true);
+    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(true);
     expect(battle.unit('s').attrs.hp).toBe(8000);
   });
 
@@ -533,14 +533,14 @@ describe('万窍山真实技能与经脉战斗组合', () => {
     const battle = createBattle(input);
     round(battle, { s: cast(skillId.Blood) });
     const options = battle.queryCommands('s');
-    expect(options.skills.find(s => s.skillId === skillId.Chorus)?.ready).toBe(false);
-    expect(options.skills.find(s => s.skillId === otherSpell.id)?.ready).toBe(true);
+    expect(options.skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(false);
+    expect(options.skills.find(s => s.skillId === otherSpell.id)?.canExecuteNow).toBe(true);
     expect(options.attackTargetIds).toContain('t0');
     expect(options.canDefend).toBe(true);
     const before = battle.unit('t0').attrs.hp;
     round(battle, { s: cast(otherSpell.id) });
     expect(battle.unit('t0').attrs.hp).toBe(before - 17);
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.ready).toBe(true);
+    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(true);
   });
 
   it('无声之章以seed处理半层预算，逐层跳过满层者且不吞其他来源层数', () => {

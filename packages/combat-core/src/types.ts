@@ -295,7 +295,10 @@ export type BattleState = {
   versions: CombatV6VersionStamp;
 };
 
+export type SkillDomain = 'skill' | 'art' | 'other';
+
 export type CombatV6SkillCommandOption = {
+  domain: SkillDomain;
   cooldownRemaining?: number;
   skillId: SkillId;
   name: string;
@@ -304,8 +307,10 @@ export type CombatV6SkillCommandOption = {
     hp: number;
     resources: Array<{ resourceId: string; amount: number }>;
   };
-  ready: boolean;
-  reasons: string[];
+  canPreselect: boolean;
+  preselectionReasons: string[];
+  canExecuteNow: boolean;
+  executionReasons: string[];
   selectableTargetIds: UnitId[];
   targetMode: TargetMode;
   targetCount: number;
@@ -314,8 +319,6 @@ export type CombatV6SkillCommandOption = {
 export type CommandQueryMode = 'current' | 'preselect';
 
 export type CombatV6CommandOptions = {
-  activeSeals?: SealScope[];
-  forcedAttack?: boolean;
   unitId: UnitId;
   canSubmit: boolean;
   reasons: string[];
@@ -707,7 +710,7 @@ export type RandomBranchEffect = Extract<
 
 export type SkillHook = {
   /** This hook initiates an additional attack or skill. Passive reactions need no command. */
-  followUpCommand?: 'attack' | 'skill';
+  followUpCommand?: 'attack' | 'skill' | 'invokedSkill';
   /** Reuse the triggering skill's level, identity and seal parameters. */
   effectSkill?: 'eventSkill';
   /** Keep trigger budgets on the owner, but apply effects as the triggering actor. */

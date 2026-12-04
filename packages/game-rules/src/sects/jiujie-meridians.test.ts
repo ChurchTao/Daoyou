@@ -112,7 +112,7 @@ describe('九劫还原修正回归', () => {
     res(b).current = 2;
     b.unit('s').attrs.mp = 559;
     const rngBefore = b.snapshot().rngState;
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.ready).toBe(false);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.canExecuteNow).toBe(false);
     expect(b.snapshot().rngState).toBe(rngBefore);
     round(b, { s: cmd('tribulation') });
     expect(b.unit('s').attrs.hp).toBe(100000);
@@ -199,15 +199,15 @@ describe('九劫基础循环与指令',()=>{
     round(b,{s:cmd('strike_2')}); expect(st(b,'s','rest_minor')).toBeDefined();
     const o=b.queryCommands('s');
     expect(o.attackTargetIds.length).toBeGreaterThan(0);
-    expect(o.skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(false);
-    expect(o.skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.ready).toBe(true);
+    expect(o.skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(false);
+    expect(o.skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.canExecuteNow).toBe(true);
     const mp=b.unit('s').attrs.mp;round(b,{s:cmd('strike_1')});expect(b.unit('s').attrs.mp).toBe(mp);
     expect(b.log().some(e=>e.type==='actionFailed'&&e.reason==='command-restricted')).toBe(true);
   });
   it('三重休息只有防御；净化不能解除休息',()=>{
     restProc();const {b}=setup();round(b,{s:cmd('strike_3')});
     expect(st(b,'s','rest_major')).toBeDefined();
-    const o=b.queryCommands('s');expect(o.canDefend).toBe(true);expect(o.attackTargetIds).toEqual([]);expect(o.canFlee).toBe(false);expect(o.skills.every(s=>!s.ready)).toBe(true);
+    const o=b.queryCommands('s');expect(o.canDefend).toBe(true);expect(o.attackTargetIds).toEqual([]);expect(o.canFlee).toBe(false);expect(o.skills.every(s=>!s.canExecuteNow)).toBe(true);
     const calm=JIUJIE_COMBAT.skill(S('calm')).definition; b.unit('a').skills.push(calm.id);b.unit('a').skillOverrides[calm.id]=calm;
     b.unit('a').attrs.speed=2000;
     round(b,{a:{type:'skill',skillId:calm.id,targets:['s']},s:cmd('strike_1')});
@@ -234,11 +234,11 @@ describe('九劫基础循环与指令',()=>{
       b.unit('t').skills.push(cast.id);b.unit('t').skillOverrides[cast.id]=cast;
     }
     round(b,{t:{type:'skill',skillId:'test.suppress',targets:['s']}});
-    expect(b.queryCommands('s').skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.ready).toBe(false);
-    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.canExecuteNow).toBe(false);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(true);
     round(b,{t:{type:'skill',skillId:'test.million_weapons',targets:['s']}});
     expect(b.queryCommands('s').attackTargetIds).toEqual([]);
-    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(true);
     round(b,{t:{type:'skill',skillId:'test.confuse',targets:['s']}});
     const physical:SkillDef={id:'test.physical',name:'物理技能',tags:['physical'],targeting:{side:'enemy'},effects:[{type:'physicalHit',coeff:1}]};
     b.unit('s').skills.push(physical.id);b.unit('s').skillOverrides[physical.id]=physical;
@@ -314,7 +314,7 @@ describe('九劫灌注与霹雳经脉',()=>{
     round(b,{t:{type:'attack',target:'s'}});expect(b.unit('s').flags.downed).toBe(true);
   });
   it('九劫归一自损可致死、中断输出，且入场4回合冷却',()=>{
-    noProc();const {b}=setup('law',['7.2']);expect(b.queryCommands('s').skills.find(s=>s.skillId===S('tribulation'))?.ready).toBe(false);
+    noProc();const {b}=setup('law',['7.2']);expect(b.queryCommands('s').skills.find(s=>s.skillId===S('tribulation'))?.canExecuteNow).toBe(false);
     b.unit('s').cooldowns![S('tribulation')]=0;b.unit('s').attrs.hp=1;
     round(b,{s:cmd('tribulation')});expect(b.unit('s').flags.downed).toBe(true);expect(hits(b)).toHaveLength(0);
   });

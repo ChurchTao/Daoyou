@@ -89,7 +89,7 @@ describe('幽都基础模组还原', () => {
   it('隐身阻止单体选取和施法；鬼眼恢复可选目标，不增加普通命中', () => {
     const { b } = setup(); round(b, cast('stealth', 's'));
     expect(b.queryCommands('t').attackTargetIds).not.toContain('s');
-    expect(b.queryCommands('s').skills.find(skill => skill.skillId === S('insight'))?.ready).toBe(false);
+    expect(b.queryCommands('s').skills.find(skill => skill.skillId === S('insight'))?.canExecuteNow).toBe(false);
     b.unit('t').skills = [S('insight')]; b.unit('t').attrs.mp = 100;
     b.applyStatus('t', T('insight'), 5, 's');
     expect(b.queryCommands('t').attackTargetIds).toContain('s');

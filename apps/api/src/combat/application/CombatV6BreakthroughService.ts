@@ -100,7 +100,7 @@ function view(
       ),
       unitNames: visibleUnitNames(host.state, snapshot.events, host.playerId),
     },
-    commandOptions: host.finished ? undefined : host.queryCommands(),
+    commandOptions: host.finished ? undefined : host.preselectCommands(),
     controlledCommandOptions: host.finished
       ? undefined
       : host.controlledCommandOptions(),
@@ -295,7 +295,7 @@ export async function changeBreakthroughBattle(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
-            (unitId) => host.queryCommands(unitId, 'current'),
+            (unitId) => host.currentCommands(unitId),
             { statusDefs: runtime.snapshot.input.statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } },
           );
           if (commands.length) host.submitGroup(commands);

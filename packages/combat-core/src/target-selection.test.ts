@@ -181,7 +181,7 @@ describe('probabilistic target-count cost preflight', () => {
     const before = b.state.rngState;
     const option = b.queryCommands('source').skills[0];
     expect(option.costs.mp).toBe(150);
-    expect(option.reasons).toContain('insufficient-mp');
+    expect(option.executionReasons).toContain('insufficient-mp');
     expect(b.state.rngState).toBe(before);
     cast();
     expect(b.state.units[0].attrs.mp).toBe(149);

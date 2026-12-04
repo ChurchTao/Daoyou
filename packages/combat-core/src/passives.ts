@@ -7,7 +7,7 @@ import { applyEffect, makeEnv } from "./effects.js"
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, TargetMode } from "./enums.js"
 import { evalExpr, skillLevelOf } from "./expr.js"
 import type { HookContext } from "./hooks.js"
-import { commandBlockReason } from './status.js'
+import { commandRestrictions } from './status.js'
 import { skillOf } from "./skills.js"
 import { enemiesOf } from './unit-query.js';
 import { isUntargetableBy, resolveSkillTargets } from "./targeting.js"
@@ -30,6 +30,8 @@ export function bindDataHooks(ctx: BattleContext): void {
         continue
       }
       skill.hooks.forEach((hook, hookIndex) => {
+        const invoked = hook.effects.find(effect => effect.type === EffectType.InvokeSkill);
+        const followUp = hook.followUpCommand;
         ctx.hooks.on(hook.on, (hctx) => {
           // A terminal battle may cancel an early-opened defensive window.
           // Its closure is bookkeeping, not an opportunity for further effects.
@@ -66,11 +68,17 @@ export function bindDataHooks(ctx: BattleContext): void {
           const effectSource = hook.effectSource === 'eventSource' ? hctx.source : unit;
           const effectSkill = hook.effectSkill === 'eventSkill' ? actionSkill : skill;
           if (!effectSource || !effectSkill) return;
-          const onlyEffect = hook.effects.length === 1 ? hook.effects[0] : undefined;
-          if (onlyEffect?.type === EffectType.InvokeSkill || hook.followUpCommand === 'skill') {
-            const skillId = onlyEffect?.type === EffectType.InvokeSkill ? onlyEffect.skillId : effectSkill.id;
-            if (commandBlockReason(ctx, effectSource, { type: 'skill', skillId, targets: [] })) return;
-          } else if (hook.followUpCommand === 'attack' && commandBlockReason(ctx, effectSource, { type: 'attack', target: hctx.target?.id ?? '' })) return;
+          if (followUp === 'attack' && commandRestrictions(ctx, effectSource, 'attack').current) return;
+          if (followUp === 'skill' && commandRestrictions(ctx, effectSource, 'skill', effectSkill).current) return;
+          if (invoked) {
+            const castBlocked = (skillId: string) => {
+              const child = skillOf(ctx.skills, effectSource, skillId);
+              return !child || commandRestrictions(ctx, effectSource, 'skill', child).current;
+            };
+            if (followUp === 'invokedSkill' && castBlocked(invoked.skillId)) return;
+            // An ungrouped hook (including frozen casts) spends no attempt if every effect is a blocked cast.
+            if (!followUp && hook.effects.every(effect => effect.type === EffectType.InvokeSkill && castBlocked(effect.skillId))) return;
+          } else if (followUp === 'invokedSkill') return;
           const costEnv = actionSkill ? makeEnv(unit, actionSkill, []) : undefined
           const originalResourceCost = (actionSkill?.originalResourceCosts ?? actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
           const resourceCost = (actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)

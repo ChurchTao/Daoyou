@@ -210,7 +210,7 @@ export class CombatV6TrainingSessionService {
         host.state,
         host.playerId,
         host.trace().skills,
-        (id) => host.queryCommands(id, 'current'),
+        (id) => host.currentCommands(id),
         { statusDefs: host.trace().statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } },
       );
       if (commands.length) host.submitGroup(commands);
@@ -441,7 +441,7 @@ export class CombatV6TrainingSessionService {
       },
       ...(!host.finished
         ? {
-            commandOptions: host.queryCommands(),
+            commandOptions: host.preselectCommands(),
             controlledCommandOptions: host.controlledCommandOptions(),
           }
         : {}),

@@ -245,6 +245,7 @@
       "hooks": [
         {
           "on": "onRoundStart",
+          "followUpCommand": "invokedSkill",
           "effects": [
             {
               "type": "invokeSkill",

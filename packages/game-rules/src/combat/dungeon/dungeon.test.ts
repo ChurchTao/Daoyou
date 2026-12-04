@@ -134,7 +134,7 @@ describe('秘境遭遇与收益', () => {
       );
       expect(host.state.units[0].attrs.hp).toBe(100);
       expect(
-        host.queryCommands().skills.some((s) => s.skillId.includes('capture')),
+        host.preselectCommands().skills.some((s) => s.skillId.includes('capture')),
       ).toBe(false);
       host.submit(host.playerId, { type: 'defend' });
       const snapshot = host.runtimeSnapshot();

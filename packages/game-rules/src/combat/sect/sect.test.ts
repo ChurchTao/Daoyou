@@ -201,7 +201,7 @@ describe('宗门任务原生 V6 Host', () => {
         host.state,
         npc.id,
         snapshot.input.skills ?? [],
-        (id) => host.queryCommands(id),
+        (id) => host.currentCommands(id),
         { statusDefs: snapshot.input.statusDefs },
       );
       host.resolveRound();
@@ -211,7 +211,7 @@ describe('宗门任务原生 V6 Host', () => {
         host.trace().rounds[0].commands.filter((c) => c.unitId === npc.id),
       ).toEqual(expected);
       expect(
-        host.queryCommands().skills.some((s) => s.skillId.includes('capture')),
+        host.preselectCommands().skills.some((s) => s.skillId.includes('capture')),
       ).toBe(false);
     });
   }

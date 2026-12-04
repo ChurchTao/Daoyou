@@ -33,7 +33,7 @@ describe('红尘剑宗经典基础模组', () => {
     '%s 在气血 %i 时产生 %i 次伤害', (name, hp, count) => {
       const b = setup(hp);
       const option = b.queryCommands('s').skills.find(s => s.skillId === skillId(name))!;
-      expect(option.reasons.includes('hp-requirement')).toBe(count === 0);
+      expect(option.executionReasons.includes('hp-requirement')).toBe(count === 0);
       round(b, name);
       expect(hits(b)).toHaveLength(count);
       expect(b.unit('s').attrs.hp).toBe(hp - (count ? 100 : 0));

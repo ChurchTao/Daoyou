@@ -75,7 +75,7 @@ describe('八宗门法力定价', () => {
       b.unit('s').attrs.mp = mp;
       const option = b.queryCommands('s').skills[0];
       expect(option.costs.mp).toBe(300);
-      expect(option.reasons.includes('insufficient-mp')).toBe(mp < 300);
+      expect(option.executionReasons.includes('insufficient-mp')).toBe(mp < 300);
       b.submit('s', { type: 'skill', skillId: 'wuxiang.skill.nectar', targets: ['s'] });
       for (const id of ['a', 'pet', 'enemy']) b.submit(id, { type: 'defend' });
       b.lockAndResolve();

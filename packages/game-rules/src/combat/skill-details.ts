@@ -1,3 +1,4 @@
+import { skillDomain } from '@daoyou/combat-core/seal';
 import { describeSeal } from './seal-description.js';
 import { EffectType, HookName } from '@daoyou/combat-core/enums';
 import type {
@@ -234,7 +235,7 @@ export function combatV6SkillDetails(
     skills.map((skill) => [
       skill.id,
       {
-        category: arts.has(skill.id) ? ('art' as const) : ('spell' as const),
+        category: skillDomain(skill) === 'art' ? ('art' as const) : ('spell' as const),
         description:
           authoredDescription(skill) ??
           arts.get(skill.id)?.description ??

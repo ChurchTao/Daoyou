@@ -4,7 +4,6 @@ import {
   appendBattleEntries,
   compactLogLines,
   frameFeedback,
-  reasonText,
 } from './battle-log.js';
 
 const view = {
@@ -57,12 +56,6 @@ describe('battle log presentation', () => {
     ]), view);
     expect(log.entries).toHaveLength(1);
     expect(log.entries[0].lines).toEqual([{ seq: 1, text: '甲行动失败' }]);
-  });
-  it('区分人物神通与灵兽技能的受封及冷却提示', () => {
-    expect(reasonText('seal-attackAndSkills', 'pet')).toBe('物法双封：无法普通攻击或施展技能');
-    expect(reasonText('seal-skills', 'pet')).toBe('封印技能：无法施展技能');
-    expect(reasonText('cooldown', 'pet')).toBe('技能尚在冷却中');
-    expect(reasonText('seal-skills', 'player')).toBe('封印神通：无法施展神通');
   });
   it('keeps battle-long status updates in details while preserving finite duration messages', () => {
     const log = appendBattleEntries(empty, events([

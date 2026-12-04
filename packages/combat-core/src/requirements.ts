@@ -3,7 +3,7 @@ import { FailReason, SkillTag, failDetail } from './enums.js';
 import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
 import { invokesAttackSkills, isInvokableAttackSkill, skillOf } from './skills.js';
-import { commandBlockReason } from './status.js';
+import { commandRestrictions } from './status.js';
 import type { SkillDef, Unit } from './types.js';
 import { combatModifiers } from './modifiers.js';
 import { resourceOf } from './units.js';
@@ -17,6 +17,18 @@ export type SkillRequirementCheck = {
 
 /** 只读技能预检；查询与实际执行共用，不消费 RNG，也不写事件。 */
 export function checkSkillRequirements(
+  ctx: BattleContext,
+  unit: Unit,
+  skill: SkillDef,
+  targets: Unit[],
+): SkillRequirementCheck {
+  const check = skillCostsAndConditions(ctx, unit, skill, targets);
+  const restriction = commandRestrictions(ctx, unit, 'skill', skill).current;
+  if (restriction) check.reasons.unshift(restriction);
+  return check;
+}
+
+export function skillCostsAndConditions(
   ctx: BattleContext,
   unit: Unit,
   skill: SkillDef,
@@ -41,8 +53,6 @@ export function checkSkillRequirements(
   const hpCost = waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env)));
   const resourceCosts = resolveResourceCosts(skill, env);
   const reasons: string[] = [];
-  const restriction = commandBlockReason(ctx, unit, { type: "skill", skillId: skill.id, targets: targets.map(t => t.id) });
-  if (restriction) reasons.push(restriction);
   if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push('skill-condition');
   if (invokesAttackSkills(skill) && !unit.skills.some(id => {
     const known = skillOf(ctx.skills, unit, id);

@@ -13,6 +13,15 @@ describe('白鹿内容契约', () => {
     expect(z.toJSONSchema(BailuPathsPackShape, { reused: 'ref' })).toEqual(pathsSchema);
   });
 
+  it('守志必须声明所追加的施法，附加其他效果不会改变封印领域', () => {
+    const pack = structuredClone(rawPaths);
+    const hook = pack.passives.flatMap(passive => passive.hooks ?? []).find(hook => hook.followUpCommand === 'invokedSkill')!;
+    hook.effects.push({ type: 'modifyFact', key: 'bailu_attached', value: 1 });
+    expect(() => loadBailuPathsPack(pack)).not.toThrow();
+    Reflect.deleteProperty(hook, 'followUpCommand');
+    expect(() => loadBailuPathsPack(pack)).toThrow('追加施法');
+  });
+
   it('拒绝未知字段、越宗引用、无效表达式和重复经脉槽位', () => {
     const unknown = structuredClone(rawCombat);
     Reflect.set(unknown.skills[0], 'uncheckedDamage', 9999);

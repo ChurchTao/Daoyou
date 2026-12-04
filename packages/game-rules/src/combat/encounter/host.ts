@@ -35,7 +35,7 @@ import { createBattle, restoreBattle, type BattleSession } from '@daoyou/combat-
 
 import { isStanding, canCollectCommand } from '@daoyou/combat-core/units';
 
-import { type BattleEvent, type Command, type CommandQueryMode, type SkillDef, type Unit } from '@daoyou/combat-core/types';
+import { type BattleEvent, type Command, type SkillDef, type Unit } from '@daoyou/combat-core/types';
 
 
 import { compileCombatV6TrainingEncounterV1 } from './compiler.js';
@@ -156,8 +156,12 @@ export class CombatV6PveHostSession {
     return this.battle.snapshot();
   }
 
-  queryCommands(unitId = this.playerId, mode: CommandQueryMode = 'preselect') {
-    const options = this.battle.queryCommands(unitId, mode);
+  currentCommands(unitId: string) {
+    return this.battle.queryCommands(unitId, 'current');
+  }
+
+  preselectCommands(unitId = this.playerId) {
+    const options = this.battle.queryCommands(unitId, 'preselect');
     return unitId === this.playerId
       ? withCombatV6SkillPreviews(this.battle.state, this.skills, this.statusDefs, options)
       : options;
@@ -165,7 +169,7 @@ export class CombatV6PveHostSession {
 
   controlledCommandOptions() {
     return controlledUnits(this.battle.state, this.playerId).map((unit) =>
-      this.queryCommands(unit.id),
+      this.preselectCommands(unit.id),
     );
   }
 
@@ -251,7 +255,7 @@ export class CombatV6PveHostSession {
         state,
         ownerId,
         this.skills,
-        (id) => this.battle.queryCommands(id),
+        (id) => this.currentCommands(id),
         { statusDefs: this.statusDefs },
       ),
     );
@@ -317,7 +321,7 @@ export class CombatV6PveHostSession {
 
   private validateCommand(unit: Unit, command: Command): void {
     try {
-      validatePetCommand(this.queryCommands(unit.id), command);
+      validatePetCommand(this.preselectCommands(unit.id), command);
     } catch (error) {
       throw new TrainingHostError(
         TrainingHostErrorCode.UnsupportedCommand,

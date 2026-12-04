@@ -65,7 +65,7 @@ describe('百兽崖首场狮搏化形', () => {
     const battle = setup(50, 1, false, enemyKind, { canonLevel: 75 });
     const before = structuredClone(battle.unit('s'));
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
     expect(battle.unit('s')).toEqual(before);
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(9860);
@@ -82,7 +82,7 @@ describe('百兽崖首场狮搏化形', () => {
   it('不足完整法力费用不化形也不消费额度，补足后仍能使用', () => {
     const battle = setup(75, 1);
     battle.unit('s').attrs.mp = 139;
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.executionReasons)
       .toContain('insufficient-mp');
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(139);
@@ -102,14 +102,14 @@ describe('百兽崖首场狮搏化形', () => {
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
     for (let i = 0; i < 4; i++) round(battle);
     expect(battle.unit('s').statuses).toHaveLength(0);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.executionReasons)
       .toContain('skill-condition');
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(9860);
     round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
     expect(battle.unit('s').attrs.mp).toBe(9800);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 80 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 80 }, executionReasons: [] });
   });
 
   it('跳过行动时不化形也不消费首次机会', () => {
@@ -120,7 +120,7 @@ describe('百兽崖首场狮搏化形', () => {
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(damage(battle, 's')).toHaveLength(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(9860);
     expect(damage(battle, 's')).toHaveLength(1);
@@ -133,7 +133,7 @@ describe('百兽崖首场狮搏化形', () => {
     for (let i = 0; i < 3; i++) round(battle);
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
     expect(battle.unit('s').attrs.mp).toBe(9720);
   });
@@ -172,7 +172,7 @@ describe('百兽崖迅捷入场兽形', () => {
     expect(battle.unit('pet').statuses).toHaveLength(0);
     for (const skillId of [XIAOYUE_SKILL_ID.LionStrike, XIAOYUE_SKILL_ID.EagleStrike,
       XIAOYUE_SKILL_ID.ChainStrike, XIAOYUE_SKILL_ID.ElephantSeal]) {
-      expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId)?.ready, skillId).toBe(true);
+      expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId)?.canExecuteNow, skillId).toBe(true);
     }
 
     round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
@@ -186,7 +186,7 @@ describe('百兽崖迅捷入场兽形', () => {
     expect(battle.unit('s').statuses).toHaveLength(0);
     expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000);
     expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 140 }, reasons: [] });
+      .toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
     round(battle);
     expect(battle.log().filter(event => event.type === 'statusApplied' && event.statusId === XIAOYUE_STATUS_ID.Transform))
       .toHaveLength(1);
@@ -235,13 +235,13 @@ describe('啸岳岭基础技能回合边界', () => {
     const battle = setup();
     for (const skillId of [XIAOYUE_SKILL_ID.EagleStrike,
       XIAOYUE_SKILL_ID.ChainStrike, XIAOYUE_SKILL_ID.ElephantSeal]) {
-      expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId)?.reasons, skillId)
+      expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId)?.executionReasons, skillId)
         .toContain('skill-condition');
     }
     round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
     expect(battle.unit('s').attrs.mp).toBe(9940);
     expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.reasons)
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.executionReasons)
       .not.toContain('skill-condition');
   });
 

@@ -127,7 +127,7 @@ describe('白鹿倒地与资源交换', () => {
     Object.assign(source.attrs, { hp, maxHp: 10001, mp, maxMp: 2001 });
     const option = b.queryCommands('s').skills.find(skill => skill.skillId === 'bailu.skill.juqi')!;
     expect(option.costs.hp).toBe(500);
-    expect(option.ready).toBe(hp > 500);
+    expect(option.canExecuteNow).toBe(hp > 500);
     round(b, { s: cast('bailu.skill.juqi', 's') });
     expect(source.attrs.hp).toBe(hpAfter);
     expect(source.attrs.mp).toBe(mpAfter);

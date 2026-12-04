@@ -4,7 +4,7 @@ import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { validateSectExpressions } from './authoring-expressions.js';
-import { BAILU_COMBAT, validateBailuReferences } from './bailu-pack.js';
+import { BAILU_COMBAT, validateBailuHookCasts, validateBailuReferences } from './bailu-pack.js';
 import { blHook, blId, blModifier } from './bailu-shapes.js';
 import { sectSkillLearning } from './skill-learning.js';
 import raw from './data/bailu-paths.json' with { type: 'json' };
@@ -33,6 +33,7 @@ export function loadBailuPathsPack(data: unknown) {
     validateBailuReferences(pack, all, issue);
     const used = new Set(pack.paths.flatMap(path => [...path.foundationPassives, ...path.nodes.flatMap(node => node.passives ?? [])]));
     for (const passive of pack.passives) {
+      validateBailuHookCasts(passive.hooks, index => issue(['passives', passive.id, 'hooks', index], '追加施法须声明 invokedSkill 并指定一个顶层 invokeSkill 效果'));
       if (!used.has(passive.id)) issue(['passives', passive.id], '被动未引用');
       try { sectSkillLearning(passive.id); } catch { issue(['passives', passive.id], '缺少技能学习关系'); }
       if (!passive.modifiers?.length && !passive.hooks?.length) issue(['passives', passive.id], '被动缺少实际效果');
