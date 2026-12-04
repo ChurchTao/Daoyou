@@ -13,6 +13,7 @@ const scales = z.strictObject({
   speed: multiplier,
   defense: multiplier,
 });
+const rankGrowth = scales.extend({ wave, defense: multiplier.default(1) });
 const schema = z.strictObject({
   addKits: z
     .array(enemyPackSchema.shape.kits.element.shape.id)
@@ -25,6 +26,12 @@ const schema = z.strictObject({
     )
     .optional(),
   growth: z.array(scales.extend({ wave })).min(2),
+  rankGrowth: z
+    .record(
+      enemyPackSchema.shape.kits.element.shape.id,
+      z.array(rankGrowth).min(2),
+    )
+    .optional(),
   tailGrowth: scales.extend({ interval: wave }).optional(),
   stages: z.array(enemyRosterSchema.safeExtend({ fromWave: wave })).min(1),
 });
@@ -47,6 +54,17 @@ export function loadInvasionRoster(catalog: EnemyCatalog, raw: unknown) {
         point.defense < previous.defense)
     )
       throw new Error(`古魔波次成长锚点逆序：${point.wave}`);
+  }
+  for (const [rank, points] of Object.entries(roster.rankGrowth ?? {})) {
+    if (!Object.hasOwn(catalog.ranks ?? {}, rank))
+      throw new Error(`古魔身份成长不存在：${rank}`);
+    if (
+      points[0].wave !== 1 ||
+      points.some(
+        (point, index) => index > 0 && point.wave <= points[index - 1].wave,
+      )
+    )
+      throw new Error(`古魔身份成长必须从首波开始并按波次升序：${rank}`);
   }
   for (const [index, stage] of roster.stages.entries()) {
     if (index && stage.fromWave <= roster.stages[index - 1].fromWave)

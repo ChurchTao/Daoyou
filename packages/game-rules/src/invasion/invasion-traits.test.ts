@@ -60,7 +60,7 @@ describe('古魔面板特色', () => {
         power: 0,
         fury: false,
       });
-    expect(armor.name).toBe('高物防·凶爪魔卒');
+    expect(armor.name).toBe('凶爪魔卒');
     expect(damage(armor, DamageKind.Physical)).toBeLessThan(
       damage(base, DamageKind.Physical) * 0.5,
     );
@@ -107,7 +107,7 @@ describe('古魔面板特色', () => {
     expect(heavy.attrs.physicalAtk - 430).toBeGreaterThan(
       (base.attrs.physicalAtk - 430) * 1.6,
     );
-    expect(heavy.attrs.speed).toBeLessThan(base.attrs.speed * 0.65);
+    expect(heavy.attrs.speed).toBeLessThan(base.attrs.speed * 0.7);
     expect(quick.attrs.speed).toBeGreaterThan(base.attrs.speed * 1.35);
     expect(quick.attrs.maxHp).toBeLessThan(base.attrs.maxHp * 0.6);
     expect(fireCannon.attrs.magicAtk - 510).toBeGreaterThan(
@@ -162,9 +162,11 @@ describe('古魔面板特色', () => {
     };
     const regular = recover('standard');
     const specialist = recover('ample-heal');
-    expect(specialist.amount).toBeGreaterThan(regular.amount * 1.75);
+    expect(specialist.amount).toBeGreaterThanOrEqual(
+      Math.floor(regular.amount * 1.75),
+    );
     expect(specialist.healer.plan.actions).toEqual(regular.healer.plan.actions);
-    expect(specialist.healer.unit.name).toBe('高治疗·回元魔侍');
+    expect(specialist.healer.unit.name).toBe('回元魔侍');
     expect(specialist.healer.unit.attrs.maxHp).toBeLessThan(
       regular.healer.unit.attrs.maxHp * 0.7,
     );

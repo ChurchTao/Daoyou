@@ -27,7 +27,7 @@ import {
   planInvasionReward,
 } from './index.js';
 
-const { catalog } = INVASION_ENEMY_CONTENT;
+const { catalog, roster } = INVASION_ENEMY_CONTENT;
 
 describe('古魔入侵', () => {
   it('新版独立生成同一模板的身份与变体，保留技能档及面板特色', () => {
@@ -55,8 +55,14 @@ describe('古魔入侵', () => {
       variantId: 'fleet',
     });
     expect(leader.source).toMatchObject({ rank: 'leader', variantId: 'stout' });
-    expect(ordinary.unit.name).toBe('高速·封咒魔卒');
-    expect(leader.unit.name).toBe('厚血·封咒魔卒');
+    expect(ordinary.unit.name).toBe('封咒魔卒');
+    expect(ordinary.appearance.enemyHints?.traits).toEqual([
+      { name: '高速', advantage: '容易先一步出手', weakness: '气血偏低' },
+    ]);
+    expect(ordinary.appearance.enemyHints?.actions).toContain(
+      '会寻找尚未被封印的目标',
+    );
+    expect(leader.unit.name).toBe('封咒魔卒');
     expect(ordinary.unit.attrs.speed).toBeGreaterThan(leader.unit.attrs.speed);
     expect(leader.unit.attrs.maxHp).toBeGreaterThan(ordinary.unit.attrs.maxHp);
     expect(leader.unit.attrs.spellCultivate).toBeGreaterThan(
@@ -92,18 +98,20 @@ describe('古魔入侵', () => {
     const encounterAt = (wave: number, seed: number) =>
       compileInvasionEncounter('金丹', wave, seed);
     const bounds = [
-      [1, 1, 0],
-      [9, 1, 0],
-      [10, 2, 0],
-      [18, 2, 0],
-      [19, 3, 2],
-      [30, 3, 2],
-      [34, 4, 2],
-      [41, 4, 2],
+      [1, 1],
+      [9, 1],
+      [10, 2],
+      [18, 2],
+      [19, 3],
+      [30, 3],
+      [34, 4],
+      [41, 4],
     ] as const;
-    for (const [wave, elites, bursts] of bounds) {
+    for (const [wave, elites] of bounds) {
+      const stage = roster.stages.findLast(({ fromWave }) => fromWave <= wave)!;
       const distinct = new Set<string>();
-      for (let seed = 1; seed <= 24; seed++) {
+      const threatKinds = new Set<number>();
+      for (let seed = 1; seed <= 48; seed++) {
         const encounter = encounterAt(wave, seed);
         expect(encounter.units).toHaveLength(8);
         const sources = Object.values(encounter.sources);
@@ -121,9 +129,13 @@ describe('古魔入侵', () => {
           Object.values(encounter.plans).filter((plan) =>
             plan.actions.some((action) => action.tags?.includes(tag)),
           ).length;
-        expect(withTag('burst')).toBeLessThanOrEqual(bursts);
-        expect(withTag('control')).toBeLessThanOrEqual(1);
-        expect(withTag('healing')).toBeLessThanOrEqual(wave < 10 ? 1 : 2);
+        for (const [tag, cap] of Object.entries(stage.maxWithActionTag ?? {}))
+          expect(withTag(tag)).toBeLessThanOrEqual(cap);
+        for (const [tag, minimum] of Object.entries(
+          stage.minWithActionTag ?? {},
+        ))
+          expect(withTag(tag)).toBeGreaterThanOrEqual(minimum);
+        threatKinds.add(withTag('offensive-tempo'));
         expect(
           Object.values(encounter.plans).every(
             (plan) => !Object.keys(plan.bindings).length,
@@ -138,7 +150,8 @@ describe('古魔入侵', () => {
           ),
         );
       }
-      expect(distinct.size).toBeGreaterThan(18);
+      expect(distinct.size).toBeGreaterThan(36);
+      if (wave === 19) expect(threatKinds.has(0)).toBe(true);
     }
     const w1 = encounterAt(1, 7);
     expect(encounterAt(1, 7)).toEqual(w1);
@@ -184,18 +197,14 @@ describe('古魔入侵', () => {
       speed: 1.24,
       defense: 1.26,
     });
-    expect(compileInvasionEncounter('渡劫', 40, 7).waveScale).toEqual({
-      hp: 7.35,
-      attack: 4.41,
-      speed: 1.288,
-      defense: 1.353,
-    });
-    expect(compileInvasionEncounter('渡劫', 41, 7).waveScale).toEqual({
-      hp: 10.5,
-      attack: 6.45,
-      speed: 1.53,
-      defense: 1.55,
-    });
+    for (let wave = 35; wave <= 45; wave++) {
+      const previous = compileInvasionEncounter('渡劫', wave - 1, 7).waveScale;
+      const current = compileInvasionEncounter('渡劫', wave, 7).waveScale;
+      for (const stat of ['hp', 'attack', 'speed', 'defense'] as const) {
+        expect(current[stat]).toBeGreaterThan(previous[stat]);
+        expect(current[stat] / previous[stat]).toBeLessThan(1.1);
+      }
+    }
     for (const [wave, stage, elites] of [
       [9, 1, 1],
       [10, 10, 2],

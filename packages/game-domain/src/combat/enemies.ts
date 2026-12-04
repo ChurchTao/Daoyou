@@ -6,6 +6,7 @@ import type {
 } from '@daoyou/combat-core/types';
 import { z } from 'zod';
 import type { CombatV6UnitAppearance } from './display.js';
+import { enemyTraitHintSchema } from './enemy-hints.js';
 
 const id = z
   .string()
@@ -117,7 +118,16 @@ const selector = z
   .strictObject({
     side: z.enum(['self', 'ally', 'enemy']),
     binding: id.optional(),
-    order: z.enum(['slot', 'rotate', 'lowest-hp', 'highest-attack']).optional(),
+    order: z
+      .enum([
+        'slot',
+        'rotate',
+        'lowest-hp',
+        'highest-attack',
+        'highest-speed',
+        'highest-mp',
+      ])
+      .optional(),
     excludeSelf: z.literal(true).optional(),
     preferKind: z.enum(['player', 'pet', 'npc']).optional(),
     onlyPreferredWhenPresent: z.boolean().optional(),
@@ -230,6 +240,7 @@ const character = z.strictObject({
 });
 const kit = z.strictObject({
   id,
+  hint: z.string().trim().min(1).max(80).optional(),
   actions: z.array(enemyActionSchema).max(24).optional(),
   passives: ids.optional(),
   statuses: ids.optional(),
@@ -256,6 +267,7 @@ export const enemyPackSchema = z.strictObject({
       id,
       z.strictObject({
         name,
+        hint: enemyTraitHintSchema.optional(),
         scale: enemyStatScale.refine(
           (values) => Object.keys(values).length > 0,
           '特色需要至少一个属性倍率',

@@ -43,6 +43,7 @@ const template = {
   variants: [
     {
       id: 'tough',
+      name: '高物防',
       weight: 1,
       scale: { maxHp: 1.5 },
       traits: ['armored'],
@@ -405,6 +406,14 @@ describe('通用战斗单位生成', () => {
     expect(output.unit.attrs.hp).toBe(output.unit.attrs.maxHp);
     expect(output.unit.attrs.speed).toBe(45);
     expect(output.unit.attrs.physicalDef).toBe(52);
+    expect(output.unit.name).toBe('岩甲蜥');
+    expect(
+      generateEnemy(catalog, {
+        ...spawn,
+        variantId: 'tough',
+        name: '守关岩甲蜥',
+      }).unit.name,
+    ).toBe('守关岩甲蜥');
     expect(output.source).toMatchObject({ traits: ['armored', 'swift'] });
     expect(output.unit.passives).toEqual([]);
     expect(() =>
@@ -552,6 +561,44 @@ describe('通用战斗单位生成', () => {
         battle.queryCommands(npc.unit.id),
       ),
     ).toEqual({ type: 'attack', target: 'foe' });
+  });
+
+  it('行动可以按速度和当前法力选择不同的目标', () => {
+    const npc = generateEnemy(catalog, spawn);
+    const fast = generateEnemy(catalog, {
+      ...spawn,
+      unitId: 'fast',
+      side: 0,
+      set: { speed: 120, maxMp: 10 },
+    });
+    const caster = generateEnemy(catalog, {
+      ...spawn,
+      unitId: 'caster',
+      side: 0,
+      slot: 1,
+      set: { speed: 20, maxMp: 200 },
+    });
+    const battle = arenaBattle({
+      seed: 5,
+      ...assembleEnemies([npc, fast, caster]),
+    });
+    for (const [order, target] of [
+      ['highest-speed', 'fast'],
+      ['highest-mp', 'caster'],
+    ] as const) {
+      const id = npc.unit.id;
+      expect(
+        chooseEnemyCommand(
+          battle.state,
+          battle.unit(id),
+          {
+            ...npc.plan,
+            actions: [{ priority: 1, target: { side: 'enemy', order } }],
+          },
+          battle.queryCommands(id),
+        ),
+      ).toEqual({ type: 'attack', target });
+    }
   });
 
   it('加载时拒绝未知引用、缺失状态和容量不合法的候选池', () => {

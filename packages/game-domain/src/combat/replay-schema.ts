@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { enemyCombatHintsSchema } from './enemy-hints.js';
 
 
 const unitSchema = z
@@ -64,6 +65,7 @@ export const CombatV6ReplayTimelineSchema = z
             avatarId: z.uuid().optional(),
             speciesName: z.string().optional(),
             isMutant: z.boolean().optional(),
+            enemyHints: enemyCombatHintsSchema.optional(),
           })
           .strict(),
       )

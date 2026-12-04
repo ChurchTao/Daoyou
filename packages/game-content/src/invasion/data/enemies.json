@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "revision": "invasion-enemies.v5",
+  "revision": "invasion-enemies.v6",
   "statProfiles": {
     "demonic": {
       "referenceLevel": 50,
@@ -489,14 +489,6 @@
       "loadout": {
         "fixed": ["claw"]
       },
-      "rankLoadouts": {
-        "elite": {
-          "fixed": ["claw", "staggered-sweep"]
-        },
-        "leader": {
-          "fixed": ["claw", "staggered-sweep"]
-        }
-      },
       "variants": [
         {
           "id": "standard",
@@ -537,7 +529,41 @@
           "grade": 1,
           "traits": ["swift-strike"]
         }
-      ]
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-sweep",
+                "weight": 5
+              },
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-sweep",
+                "weight": 5
+              },
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "caster",
@@ -554,14 +580,6 @@
       },
       "loadout": {
         "fixed": ["fire-bolt"]
-      },
-      "rankLoadouts": {
-        "elite": {
-          "fixed": ["fire-bolt", "staggered-volley"]
-        },
-        "leader": {
-          "fixed": ["fire-bolt", "staggered-volley"]
-        }
       },
       "variants": [
         {
@@ -603,7 +621,41 @@
           "grade": 1,
           "traits": ["sealed-mind"]
         }
-      ]
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-volley",
+                "weight": 5
+              },
+              {
+                "id": "draining-strike",
+                "weight": 2
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-volley",
+                "weight": 5
+              },
+              {
+                "id": "draining-strike",
+                "weight": 2
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "hunter",
@@ -621,14 +673,6 @@
       },
       "loadout": {
         "fixed": ["claw", "pressure-wounded-enemy"]
-      },
-      "rankLoadouts": {
-        "leader": {
-          "fixed": ["claw", "pressure-wounded-enemy", "staggered-sweep"]
-        },
-        "elite": {
-          "fixed": ["claw", "pressure-wounded-enemy", "staggered-sweep"]
-        }
       },
       "variants": [
         {
@@ -670,7 +714,41 @@
           "grade": 1,
           "traits": ["swift-strike"]
         }
-      ]
+      ],
+      "rankLoadouts": {
+        "elite": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 5
+              },
+              {
+                "id": "independent-mark-and-strike",
+                "weight": 2
+              }
+            ]
+          }
+        },
+        "leader": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 5
+              },
+              {
+                "id": "independent-mark-and-strike",
+                "weight": 2
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "id": "seal",
@@ -708,7 +786,7 @@
         },
         {
           "id": "wide-seal",
-          "weight": 6,
+          "weight": 7,
           "name": "群封",
           "grade": 2,
           "ranks": ["elite", "leader"],
@@ -802,14 +880,6 @@
       "loadout": {
         "fixed": ["protect-wounded-ally", "claw"]
       },
-      "rankLoadouts": {
-        "leader": {
-          "fixed": ["protect-wounded-ally", "claw", "staggered-sweep"]
-        },
-        "elite": {
-          "fixed": ["protect-wounded-ally", "claw", "staggered-sweep"]
-        }
-      },
       "variants": [
         {
           "id": "standard",
@@ -852,14 +922,6 @@
       },
       "loadout": {
         "fixed": ["draining-strike", "fire-bolt"]
-      },
-      "rankLoadouts": {
-        "leader": {
-          "fixed": ["draining-strike", "fire-bolt", "staggered-volley"]
-        },
-        "elite": {
-          "fixed": ["draining-strike", "fire-bolt", "staggered-volley"]
-        }
       },
       "variants": [
         {
@@ -912,14 +974,6 @@
       "loadout": {
         "fixed": ["claw"]
       },
-      "rankLoadouts": {
-        "leader": {
-          "fixed": ["claw", "staggered-sweep"]
-        },
-        "elite": {
-          "fixed": ["claw", "staggered-sweep"]
-        }
-      },
       "variants": [
         {
           "id": "standard",
@@ -961,14 +1015,6 @@
       "loadout": {
         "fixed": ["fire-bolt"]
       },
-      "rankLoadouts": {
-        "leader": {
-          "fixed": ["fire-bolt", "staggered-volley"]
-        },
-        "elite": {
-          "fixed": ["fire-bolt", "staggered-volley"]
-        }
-      },
       "variants": [
         {
           "id": "armored",
@@ -996,7 +1042,49 @@
           "grade": 1,
           "traits": ["sealed-mind"]
         }
-      ]
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "protect-wounded-ally",
+                "weight": 5
+              },
+              {
+                "id": "staggered-volley",
+                "weight": 2
+              },
+              {
+                "id": "hamper-fast-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "protect-wounded-ally",
+                "weight": 5
+              },
+              {
+                "id": "staggered-volley",
+                "weight": 2
+              },
+              {
+                "id": "hamper-fast-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }

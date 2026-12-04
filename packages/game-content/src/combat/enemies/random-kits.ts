@@ -21,7 +21,7 @@ const activeSkill = z.strictObject({
           coeff: z.number().positive(),
         }),
         z.strictObject({
-          type: z.literal('heal'),
+          type: z.enum(['heal', 'damageMp']),
           power: z.union([z.number().positive(), z.string().min(1)]),
         }),
       ]),

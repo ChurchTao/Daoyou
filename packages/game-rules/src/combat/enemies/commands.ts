@@ -4,7 +4,7 @@ import type {
   Command,
   Unit,
 } from '@daoyou/combat-core/types';
-import { isStanding } from '@daoyou/combat-core/units';
+import { effectiveSpeed, isStanding } from '@daoyou/combat-core/units';
 import type {
   EnemyAction,
   EnemyPlan,
@@ -51,6 +51,10 @@ function targetsFor(
     const attack = (target: Unit) =>
       Math.max(target.attrs.physicalAtk, target.attrs.magicAtk);
     eligible.sort((a, b) => attack(b) - attack(a));
+  } else if (selector.order === 'highest-speed') {
+    eligible.sort((a, b) => effectiveSpeed(b) - effectiveSpeed(a));
+  } else if (selector.order === 'highest-mp') {
+    eligible.sort((a, b) => b.attrs.mp - a.attrs.mp);
   }
   if (selector.preferKind) {
     eligible.sort(

@@ -63,6 +63,23 @@ export function CombatV6Details({
       </div>
       {detailUnit && (
         <div className="cv6-detail-body">
+          {appearance?.enemyHints && (
+            <section aria-label="敌人特色" className="mb-3 space-y-2 text-sm">
+              {appearance.enemyHints.traits.map(
+                ({ name, advantage, weakness }) => (
+                  <div key={name}>
+                    <h3 className="font-semibold">{name}</h3>
+                    <p>
+                      {advantage}，{weakness}。
+                    </p>
+                  </div>
+                ),
+              )}
+              {appearance.enemyHints.actions.map((hint) => (
+                <p key={hint}>{hint}。</p>
+              ))}
+            </section>
+          )}
           <dl>
             <dt>气血</dt>
             <dd className="font-mono">

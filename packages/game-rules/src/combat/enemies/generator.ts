@@ -75,6 +75,7 @@ function compileLoadout(
     if (!kit) throw new Error(`未知敌人技能包：${id}`);
     return kit;
   });
+  const actionHints = new Map<string, { text: string; priority: number }>();
   const actions = kits
     .flatMap((kit) =>
       (kit.actions ?? []).flatMap(({ optIn, ...action }) => {
@@ -90,6 +91,15 @@ function compileLoadout(
             `${placement.unitId} 缺少行动目标绑定：${action.target.binding}`,
           );
         }
+        const hintKey = action.skill ?? kit.id;
+        if (
+          kit.hint &&
+          action.priority > (actionHints.get(hintKey)?.priority ?? -1)
+        )
+          actionHints.set(hintKey, {
+            text: kit.hint,
+            priority: action.priority,
+          });
         if (!adjustment) return [action];
         for (const id of adjustment.targetStatuses ?? []) {
           if (!catalog.statusDefs.has(id))
@@ -126,6 +136,13 @@ function compileLoadout(
   return {
     skills,
     passives,
+    actionHints: [
+      ...new Set(
+        [...actionHints.values()]
+          .sort((a, b) => b.priority - a.priority)
+          .map(({ text }) => text),
+      ),
+    ].slice(0, 3),
     plan: { version: 1 as const, actions, bindings: { ...placement.bindings } },
     skillDefs: [...skills, ...passives].map((id) => catalog.skillDefs.get(id)!),
     statusDefs: statuses.map((id) => catalog.statusDefs.get(id)!),
@@ -160,7 +177,12 @@ function compileUnit(
       skills: compiled.skills,
       passives: compiled.passives,
     },
-    appearance: { icon: enemyPortraitSchema.parse(input.portrait) },
+    appearance: {
+      icon: enemyPortraitSchema.parse(input.portrait),
+      ...(compiled.actionHints.length && {
+        enemyHints: { traits: [], actions: compiled.actionHints },
+      }),
+    },
     plan: compiled.plan,
     skills: compiled.skillDefs,
     statusDefs: compiled.statusDefs,
@@ -308,9 +330,7 @@ export function generateEnemy(
     {
       ...input,
       level,
-      name:
-        input.name ??
-        (variant?.name ? `${variant.name}·${template.name}` : template.name),
+      name: input.name ?? template.name,
       portrait: input.portrait ?? template.portrait,
     },
     values,
@@ -328,6 +348,16 @@ export function generateEnemy(
     },
     input,
   );
+  const traitHints = traits.flatMap((id) => {
+    const trait = catalog.statTraits?.[id];
+    return trait?.hint ? [{ name: trait.name, ...trait.hint }] : [];
+  });
+  if (traitHints.length) {
+    result.appearance.enemyHints = {
+      traits: traitHints.slice(0, 3),
+      actions: result.appearance.enemyHints?.actions ?? [],
+    };
+  }
   if (statsTrace) result.statsTrace = statsTrace;
   return result;
 }

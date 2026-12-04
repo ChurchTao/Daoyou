@@ -9,7 +9,14 @@
     "spell-tempo": "法术强攻",
     "healing": "治疗",
     "repeated-heal": "额外回元",
-    "amplify": "增伤辅助"
+    "amplify": "增伤辅助",
+    "pressure": "关键手段",
+    "cover": "护持",
+    "pursuit": "追击弱点",
+    "drain": "压制法力",
+    "physical-burst": "物理蓄势",
+    "spell-burst": "法术蓄势",
+    "disrupt": "扰乱出手"
   },
   "growth": [
     {
@@ -49,15 +56,15 @@
     },
     {
       "wave": 23,
-      "hp": 4.8,
-      "attack": 3.48,
+      "hp": 4.83,
+      "attack": 3.62,
       "speed": 1.2,
-      "defense": 1.21
+      "defense": 1.215
     },
     {
       "wave": 27,
       "hp": 5.6,
-      "attack": 3.83,
+      "attack": 3.91,
       "speed": 1.225,
       "defense": 1.24
     },
@@ -69,51 +76,44 @@
       "defense": 1.26
     },
     {
-      "wave": 34,
-      "hp": 6.55,
-      "attack": 4.164,
-      "speed": 1.259,
-      "defense": 1.297
-    },
-    {
-      "wave": 37,
+      "wave": 33,
       "hp": 6.95,
-      "attack": 4.287,
-      "speed": 1.274,
-      "defense": 1.325
+      "attack": 4.56,
+      "speed": 1.31,
+      "defense": 1.36
     },
     {
-      "wave": 40,
-      "hp": 7.35,
-      "attack": 4.41,
-      "speed": 1.288,
-      "defense": 1.353
+      "wave": 36,
+      "hp": 8.2,
+      "attack": 5.22,
+      "speed": 1.42,
+      "defense": 1.47
     },
     {
-      "wave": 41,
-      "hp": 10.5,
-      "attack": 6.45,
-      "speed": 1.53,
-      "defense": 1.55
+      "wave": 39,
+      "hp": 9.55,
+      "attack": 6.12,
+      "speed": 1.5,
+      "defense": 1.56
     },
     {
-      "wave": 43,
-      "hp": 11.9,
-      "attack": 7.4,
-      "speed": 1.6,
-      "defense": 1.68
+      "wave": 42,
+      "hp": 10.78,
+      "attack": 6.87,
+      "speed": 1.58,
+      "defense": 1.67
     },
     {
       "wave": 46,
-      "hp": 13.7,
-      "attack": 8.55,
+      "hp": 13.2,
+      "attack": 8.3,
       "speed": 1.71,
-      "defense": 1.81
+      "defense": 1.82
     },
     {
       "wave": 50,
-      "hp": 16.2,
-      "attack": 9.8,
+      "hp": 15.65,
+      "attack": 9.6,
       "speed": 1.82,
       "defense": 1.95
     }
@@ -128,14 +128,21 @@
   "stages": [
     {
       "fromWave": 1,
-      "variantWeights": [1, 0, 0],
+      "variantWeights": [1.1, 0.22, 0],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 0,
         "healing": 1,
         "repeated-heal": 0,
         "burst": 0,
-        "amplify": 0
+        "amplify": 0,
+        "pressure": 3,
+        "cover": 1,
+        "offensive-tempo": 1,
+        "physical-tempo": 1,
+        "spell-tempo": 1,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -197,7 +204,7 @@
             },
             {
               "id": "guard",
-              "weight": 3
+              "weight": 2.28
             },
             {
               "id": "brute",
@@ -209,11 +216,11 @@
             },
             {
               "id": "seal",
-              "weight": 1
+              "weight": 0.76
             },
             {
               "id": "healer",
-              "weight": 1
+              "weight": 0.76
             }
           ]
         }
@@ -221,14 +228,21 @@
     },
     {
       "fromWave": 10,
-      "variantWeights": [0.8, 1.25, 0],
+      "variantWeights": [0.85, 1.18, 0.22],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 0,
         "healing": 2,
         "repeated-heal": 0,
-        "burst": 0,
-        "amplify": 0
+        "burst": 1,
+        "amplify": 0,
+        "pressure": 4,
+        "cover": 2,
+        "offensive-tempo": 1,
+        "physical-tempo": 1,
+        "spell-tempo": 1,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -256,13 +270,7 @@
               "id": "brute",
               "weight": 2
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.77,
-            "magicAttackMargin": 1.77,
-            "speed": 1.4384,
-            "maxHp": 1.4652
-          }
+          ]
         },
         {
           "rank": "elite",
@@ -304,13 +312,7 @@
               "id": "ward",
               "weight": 2
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.652,
-            "magicAttackMargin": 1.652,
-            "speed": 1.3688,
-            "maxHp": 1.4256
-          }
+          ]
         },
         {
           "rank": "ordinary",
@@ -326,7 +328,7 @@
             },
             {
               "id": "guard",
-              "weight": 3
+              "weight": 2.28
             },
             {
               "id": "brute",
@@ -338,11 +340,11 @@
             },
             {
               "id": "healer",
-              "weight": 1
+              "weight": 0.76
             },
             {
               "id": "seal",
-              "weight": 1
+              "weight": 0.76
             },
             {
               "id": "drain",
@@ -352,19 +354,26 @@
         }
       ],
       "minWithActionTag": {
-        "offensive-tempo": 1
+        "pressure": 1
       }
     },
     {
       "fromWave": 19,
-      "variantWeights": [0.57, 1.13, 1.45],
+      "variantWeights": [0.62, 1.14, 1.5],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 1,
         "healing": 2,
         "repeated-heal": 1,
         "burst": 2,
-        "amplify": 1
+        "amplify": 1,
+        "pressure": 5,
+        "cover": 2,
+        "offensive-tempo": 2,
+        "physical-tempo": 2,
+        "spell-tempo": 2,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -386,7 +395,7 @@
             },
             {
               "id": "seal",
-              "weight": 2
+              "weight": 2.36
             },
             {
               "id": "brute",
@@ -399,14 +408,16 @@
             {
               "id": "ward",
               "weight": 1.5
+            },
+            {
+              "id": "healer",
+              "weight": 1.89
+            },
+            {
+              "id": "guard",
+              "weight": 2.12
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.958,
-            "magicAttackMargin": 1.958,
-            "speed": 1.7804,
-            "maxHp": 1.8908
-          }
+          ]
         },
         {
           "rank": "elite",
@@ -422,7 +433,7 @@
             },
             {
               "id": "guard",
-              "weight": 1.6
+              "weight": 1.89
             },
             {
               "id": "brute",
@@ -434,11 +445,11 @@
             },
             {
               "id": "healer",
-              "weight": 2.25
+              "weight": 2.65
             },
             {
               "id": "seal",
-              "weight": 2
+              "weight": 2.36
             },
             {
               "id": "drain",
@@ -448,13 +459,7 @@
               "id": "ward",
               "weight": 1.6
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.782,
-            "magicAttackMargin": 1.782,
-            "speed": 1.6434,
-            "maxHp": 1.8256
-          }
+          ]
         },
         {
           "rank": "ordinary",
@@ -496,12 +501,12 @@
         }
       ],
       "minWithActionTag": {
-        "offensive-tempo": 2
+        "pressure": 3
       }
     },
     {
       "fromWave": 28,
-      "variantWeights": [0.6, 1.1, 1.48],
+      "variantWeights": [0.62, 1.12, 1.48],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 1,
@@ -509,9 +514,13 @@
         "repeated-heal": 1,
         "burst": 2,
         "amplify": 1,
-        "offensive-tempo": 3,
+        "offensive-tempo": 2,
         "physical-tempo": 2,
-        "spell-tempo": 2
+        "spell-tempo": 2,
+        "pressure": 6,
+        "cover": 2,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -546,14 +555,16 @@
             {
               "id": "ward",
               "weight": 1.5
+            },
+            {
+              "id": "healer",
+              "weight": 1.6
+            },
+            {
+              "id": "guard",
+              "weight": 1.8
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.5971,
-            "magicAttackMargin": 1.5971,
-            "speed": 1.488,
-            "maxHp": 1.5744
-          }
+          ]
         },
         {
           "rank": "elite",
@@ -595,13 +606,7 @@
               "id": "ward",
               "weight": 2.4
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.4742,
-            "magicAttackMargin": 1.4742,
-            "speed": 1.3824,
-            "maxHp": 1.4976
-          }
+          ]
         },
         {
           "rank": "ordinary",
@@ -641,11 +646,14 @@
             }
           ]
         }
-      ]
+      ],
+      "minWithActionTag": {
+        "pressure": 2
+      }
     },
     {
       "fromWave": 34,
-      "variantWeights": [0.58, 1.07, 1.65],
+      "variantWeights": [0.55, 1.08, 1.56],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 1,
@@ -653,9 +661,13 @@
         "repeated-heal": 1,
         "burst": 2,
         "amplify": 1,
-        "offensive-tempo": 3,
+        "offensive-tempo": 2,
         "physical-tempo": 2,
-        "spell-tempo": 2
+        "spell-tempo": 2,
+        "pressure": 6,
+        "cover": 2,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -690,14 +702,16 @@
             {
               "id": "ward",
               "weight": 1.5
+            },
+            {
+              "id": "healer",
+              "weight": 1.6
+            },
+            {
+              "id": "guard",
+              "weight": 1.8
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.6556,
-            "magicAttackMargin": 1.6556,
-            "speed": 1.4596,
-            "maxHp": 1.4848
-          }
+          ]
         },
         {
           "rank": "elite",
@@ -739,13 +753,7 @@
               "id": "ward",
               "weight": 2.4
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.498,
-            "magicAttackMargin": 1.498,
-            "speed": 1.335,
-            "maxHp": 1.392
-          }
+          ]
         },
         {
           "rank": "ordinary",
@@ -785,11 +793,14 @@
             }
           ]
         }
-      ]
+      ],
+      "minWithActionTag": {
+        "pressure": 3
+      }
     },
     {
       "fromWave": 40,
-      "variantWeights": [0.5, 1.02, 1.9],
+      "variantWeights": [0.5, 1.04, 1.69],
       "maxWithActionTag": {
         "control": 1,
         "wide-control": 1,
@@ -797,9 +808,13 @@
         "repeated-heal": 1,
         "burst": 2,
         "amplify": 1,
-        "offensive-tempo": 4,
+        "offensive-tempo": 2,
         "physical-tempo": 2,
-        "spell-tempo": 2
+        "spell-tempo": 2,
+        "pressure": 6,
+        "cover": 2,
+        "spell-burst": 1,
+        "physical-burst": 1
       },
       "maxCopies": 2,
       "groups": [
@@ -834,14 +849,16 @@
             {
               "id": "ward",
               "weight": 1.5
+            },
+            {
+              "id": "healer",
+              "weight": 1.6
+            },
+            {
+              "id": "guard",
+              "weight": 1.8
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.7547,
-            "magicAttackMargin": 1.7547,
-            "speed": 1.5136,
-            "maxHp": 1.573
-          }
+          ]
         },
         {
           "rank": "elite",
@@ -883,13 +900,7 @@
               "id": "ward",
               "weight": 2.4
             }
-          ],
-          "scale": {
-            "physicalAttackMargin": 1.5808,
-            "magicAttackMargin": 1.5808,
-            "speed": 1.364,
-            "maxHp": 1.4762
-          }
+          ]
         },
         {
           "rank": "ordinary",
@@ -929,7 +940,112 @@
             }
           ]
         }
-      ]
+      ],
+      "minWithActionTag": {
+        "pressure": 3
+      }
     }
-  ]
+  ],
+  "rankGrowth": {
+    "leader": [
+      {
+        "wave": 1,
+        "hp": 1,
+        "attack": 1,
+        "speed": 1
+      },
+      {
+        "wave": 9,
+        "hp": 1.11,
+        "attack": 1.18,
+        "speed": 1.13
+      },
+      {
+        "wave": 13,
+        "hp": 1.38,
+        "attack": 1.55,
+        "speed": 1.34
+      },
+      {
+        "wave": 18,
+        "hp": 1.67,
+        "attack": 1.82,
+        "speed": 1.49
+      },
+      {
+        "wave": 23,
+        "hp": 1.67,
+        "attack": 2.29,
+        "speed": 1.56
+      },
+      {
+        "wave": 28,
+        "hp": 1.6,
+        "attack": 2.07,
+        "speed": 1.44
+      },
+      {
+        "wave": 34,
+        "hp": 1.58,
+        "attack": 1.76,
+        "speed": 1.44
+      },
+      {
+        "wave": 40,
+        "hp": 1.68,
+        "attack": 1.82,
+        "speed": 1.47
+      }
+    ],
+    "elite": [
+      {
+        "wave": 1,
+        "hp": 1,
+        "attack": 1,
+        "speed": 1
+      },
+      {
+        "wave": 9,
+        "hp": 1.07,
+        "attack": 1.14,
+        "speed": 1.08
+      },
+      {
+        "wave": 13,
+        "hp": 1.33,
+        "attack": 1.45,
+        "speed": 1.28
+      },
+      {
+        "wave": 18,
+        "hp": 1.6,
+        "attack": 1.71,
+        "speed": 1.38
+      },
+      {
+        "wave": 23,
+        "hp": 1.61,
+        "attack": 2.18,
+        "speed": 1.48
+      },
+      {
+        "wave": 28,
+        "hp": 1.55,
+        "attack": 1.98,
+        "speed": 1.36
+      },
+      {
+        "wave": 34,
+        "hp": 1.5,
+        "attack": 1.64,
+        "speed": 1.35
+      },
+      {
+        "wave": 40,
+        "hp": 1.56,
+        "attack": 1.7,
+        "speed": 1.38
+      }
+    ]
+  }
 }

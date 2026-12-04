@@ -408,6 +408,8 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
     rotate: '轮换选取',
     'lowest-hp': '气血比例最低优先',
     'highest-attack': '攻击最高优先',
+    'highest-speed': '速度最高优先',
+    'highest-mp': '当前法力最高优先',
   } as const;
   const kinds = { player: '人物', pet: '灵兽', npc: 'NPC' } as const;
   return [

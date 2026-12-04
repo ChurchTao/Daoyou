@@ -1,4 +1,5 @@
 import type { BattleEvent } from '@daoyou/combat-core/types';
+import type { EnemyCombatHints } from './enemy-hints.js';
 
 
 export interface CombatV6UnitAppearance {
@@ -6,6 +7,7 @@ export interface CombatV6UnitAppearance {
   avatarId?: string;
   speciesName?: string;
   isMutant?: boolean;
+  enemyHints?: EnemyCombatHints;
 }
 
 
