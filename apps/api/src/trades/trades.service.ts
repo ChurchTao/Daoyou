@@ -2,10 +2,12 @@ import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type {
   CurrentTrades,
   TradeAction,
+  TradeDetails,
   TradeEdit,
   TradeSide,
   TradeView,
 } from '@daoyou/contracts/trades';
+import { DAILY_TRADE_LIMIT } from '@daoyou/contracts/trades';
 import { InventoryRuleError } from '@daoyou/game-domain/inventory';
 import {
   ConflictException,
@@ -46,13 +48,17 @@ import {
 import { socialNotificationSubject } from '@server/social/social-notifications.js';
 import {
   and,
+  count,
   desc,
   eq,
   getTableColumns,
   gt,
+  gte,
   inArray,
   isNull,
+  lt,
   or,
+  sql,
 } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
 import {
@@ -72,6 +78,35 @@ function liveTradesFor(owner: string) {
     inArray(trades.status, ['invited', 'open']),
     gt(trades.expiresAt, new Date()),
   );
+}
+async function dailyRemaining(q: DbExecutor, owner: string, at: Date) {
+  const start = sql`date_trunc('day', ${at.toISOString()}::timestamptz, 'Asia/Shanghai')`;
+  const [row] = await q
+    .select({ completed: count() })
+    .from(trades)
+    .where(
+      and(
+        eq(trades.status, 'completed'),
+        or(eq(trades.senderId, owner), eq(trades.recipientId, owner)),
+        gte(trades.completedAt, start),
+        lt(trades.completedAt, sql`${start} + interval '24 hours'`),
+      ),
+    );
+  return Math.max(0, DAILY_TRADE_LIMIT - row.completed);
+}
+
+// Call after parties() holds both account locks, including at final settlement.
+async function checkDailyLimit(
+  tx: DbTransaction,
+  parties: { id: string; name: string }[],
+  at: Date,
+) {
+  for (const member of parties) {
+    if ((await dailyRemaining(tx, member.id, at)) === 0)
+      throw new ConflictException(
+        `${member.name}今日已成交 ${DAILY_TRADE_LIMIT} 次，北京时间零点后可再交易`,
+      );
+  }
 }
 function view(row: Row): TradeView {
   return {
@@ -201,8 +236,16 @@ export class TradesService {
     if (!row) throw new NotFoundException('未找到这笔交易');
     return row;
   }
-  async read(actor: ActiveCultivatorRef, id: string) {
-    return view(await this.owned(this.db, actor, id));
+  async read(actor: ActiveCultivatorRef, id: string): Promise<TradeDetails> {
+    const row = await this.owned(this.db, actor, id);
+    return {
+      ...view(row),
+      dailyRemaining: await dailyRemaining(
+        this.db,
+        actor.cultivatorId,
+        new Date(),
+      ),
+    };
   }
   async current(actor: ActiveCultivatorRef): Promise<CurrentTrades> {
     const owner = actor.cultivatorId;
@@ -285,6 +328,7 @@ export class TradesService {
         !(await this.presence.getOnlineCultivatorIds([targetId])).has(targetId)
       )
         throw new ConflictException('道友当前离线');
+      await checkDailyLimit(tx, all, new Date());
       const sender = all.find((p) => p.id === actor.cultivatorId)!;
       const peer = all.find((p) => p.id === targetId)!;
       const [row] = await tx
@@ -348,6 +392,7 @@ export class TradesService {
           if (row.status !== 'invited' || mine !== row.recipient)
             throw new ConflictException('邀请状态已变化');
           if (action === 'accept') {
+            await checkDailyLimit(tx, all, new Date());
             const members = [row.senderId, row.recipientId];
             await expireFriendTrades(tx, members);
             if (row.expiresAt.getTime() <= Date.now())
@@ -395,13 +440,15 @@ export class TradesService {
             mine.confirmed = true;
             if (other.confirmed) {
               try {
+                const completedAt = new Date();
+                await checkDailyLimit(tx, all, completedAt);
                 resources.push(
                   ...(await tx.transaction((savepoint) =>
                     settleTrade(savepoint, [row.sender, row.recipient]),
                   )),
                 );
                 row.status = 'completed';
-                row.completedAt = new Date();
+                row.completedAt = completedAt;
               } catch (error) {
                 if (!(
                   error instanceof ConflictException ||

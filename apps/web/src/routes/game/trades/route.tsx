@@ -12,11 +12,13 @@ import {
 } from '@app/lib/resources/player';
 import type {
   TradeAction,
+  TradeDetails,
   TradeOffer,
   TradeSide,
   TradeView,
 } from '@daoyou/contracts/trades';
 import {
+  DAILY_TRADE_LIMIT,
   TRADE_BEAST_SLOTS,
   TRADE_ITEM_SLOTS,
   TRADE_STACK_LIMIT,
@@ -69,7 +71,7 @@ function usePeerChanges(side?: TradeSide) {
   return changes;
 }
 function TradePage({ id, owner }: { id: string; owner: string }) {
-  const query = useSocialQuery<TradeView>('/api/trades/' + id);
+  const query = useSocialQuery<TradeDetails>('/api/trades/' + id);
   const [ack, setAck] = useState<TradeView>();
   const trade =
     ack && (!query.data || ack.revision > query.data.revision)
@@ -323,6 +325,15 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
             </div>
             <footer className="trade-foot" aria-label="交易操作">
               <div className="min-w-0">
+                {query.data && (
+                  <p className="text-ink-secondary text-sm">
+                    今日可成交{' '}
+                    <span className="font-mono">
+                      {query.data.dailyRemaining}/{DAILY_TRADE_LIMIT}
+                    </span>{' '}
+                    次
+                  </p>
+                )}
                 {problem ? (
                   <p role="alert" className="text-crimson">
                     {problem}

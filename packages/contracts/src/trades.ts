@@ -6,6 +6,7 @@ import type { InventoryView } from './inventory.js';
 export const TRADE_ITEM_SLOTS = 3;
 export const TRADE_BEAST_SLOTS = 1;
 export const TRADE_STACK_LIMIT = 99;
+export const DAILY_TRADE_LIMIT = 5;
 
 const asset = z.strictObject({ id: z.uuid(), revision: z.int().nonnegative() });
 const unique = (rows: { id: string }[]) =>
@@ -62,6 +63,7 @@ export type TradeView = {
   sender: TradeSide;
   recipient: TradeSide;
 };
+export type TradeDetails = TradeView & { dailyRemaining: number };
 export type IncomingTradeInvite = {
   id: string;
   senderId: string;

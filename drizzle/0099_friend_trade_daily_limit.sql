@@ -1,0 +1,2 @@
+CREATE INDEX "friend_trades_sender_completed_idx" ON "wanjiedaoyou_friend_trades" USING btree ("sender_id","completed_at") WHERE "wanjiedaoyou_friend_trades"."completed_at" IS NOT NULL;--> statement-breakpoint
+CREATE INDEX "friend_trades_recipient_completed_idx" ON "wanjiedaoyou_friend_trades" USING btree ("recipient_id","completed_at") WHERE "wanjiedaoyou_friend_trades"."completed_at" IS NOT NULL;
