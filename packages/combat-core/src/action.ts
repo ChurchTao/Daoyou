@@ -112,38 +112,47 @@ export function lockCommands(ctx: BattleContext): void {
   }
 }
 
-export type DefensivePreparation = 'completed' | 'ready';
+export type DefensivePreparation = 'opened' | 'ready' | 'completed';
 
 /** Commit defensive effects before attacks; ordinary action-window tails keep their speed slots. */
 export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afterAction?: () => void): Map<string, DefensivePreparation> {
   const prepared = new Map<string, DefensivePreparation>();
   const defenders = order.filter(unit => isActionable(unit) && isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
-  const ready: Unit[] = [];
-  // Every command is already locked and every preliminary flag is set before
-  // any defensive passive runs. Complete eligibility checks as a separate batch.
+  // Set preliminary flags as a batch so cancelled protectors cannot intercept earlier effects.
   for (const unit of defenders) {
     if (ctx.state.result) break;
-    prepared.set(unit.id, 'completed');
+    prepared.set(unit.id, 'opened');
     ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
-    if (!ctx.state.result && beginAction(ctx, unit)) {
-      prepared.set(unit.id, 'ready');
-      ready.push(unit);
-    }
-  }
-  for (const unit of ready) {
     if (ctx.state.result) break;
+    if (!isActionable(unit) || unit.flags.skipNextAction || actionSkipReason(ctx, unit) || forcesAttack(ctx, unit)) {
+      clearDefensiveFlags(unit);
+      continue;
+    }
+    if (!runBeforeAction(ctx, unit)) {
+      prepared.set(unit.id, 'completed');
+      continue;
+    }
+    prepared.set(unit.id, 'ready');
+    const command = unit.command;
+    if (command && isDefensiveCommand(command) && !commandBlockReason(ctx, unit, command))
+      applyRoundFlags(unit, command);
+    else clearDefensiveFlags(unit);
+  }
+  for (const unit of defenders) {
+    if (ctx.state.result) break;
+    const preparation = prepared.get(unit.id);
+    if (preparation === 'completed') continue;
     if (!isActionable(unit)) {
       clearDefensiveFlags(unit);
       prepared.set(unit.id, 'completed');
     } else if (isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit)) {
-      // Earlier defensive effects can change eligibility after the batched preflight.
-      if (beginAction(ctx, unit, true)) resolveStartedAction(ctx, unit);
+      // Earlier defensive effects can both apply and remove seals.
       prepared.set(unit.id, 'completed');
-    } else {
-      // A hook may rewrite a command. Never promote that attack to this phase.
-      clearDefensiveFlags(unit);
-      prepared.set(unit.id, 'ready');
-    }
+      if (beginAction(ctx, unit, preparation === 'ready')) {
+        if (isDefensiveCommand(unit.command)) resolveStartedAction(ctx, unit);
+        else prepared.set(unit.id, 'ready'); // A rewritten attack belongs at its speed slot.
+      }
+    } else clearDefensiveFlags(unit);
     afterAction?.();
   }
   return prepared;
@@ -167,6 +176,20 @@ export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: Defensi
     ctx.checkEnd();
     ctx.hostileAction = previousHostileAction;
   }
+}
+
+function runBeforeAction(ctx: BattleContext, unit: Unit): boolean {
+  const skip = ctx.hooks.emit(HookName.BeforeAction, { source: unit });
+  if (skip?.cancelled) {
+    clearDefensiveFlags(unit);
+    ctx.emit({
+      type: EventType.ActionSkip,
+      unitId: unit.id,
+      reason: SkipReason.Hook,
+    });
+    return false;
+  }
+  return true;
 }
 
 function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = false): boolean {
@@ -196,16 +219,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
 
   applyCommandPolicy(ctx, unit);
 
-  const skip = beforeActionCompleted ? undefined : ctx.hooks.emit(HookName.BeforeAction, { source: unit });
-  if (skip?.cancelled) {
-    clearDefensiveFlags(unit);
-    ctx.emit({
-      type: EventType.ActionSkip,
-      unitId: unit.id,
-      reason: SkipReason.Hook,
-    });
-    return false;
-  }
+  if (!beforeActionCompleted && !runBeforeAction(ctx, unit)) return false;
 
   const command = unit.command;
   if (!command) {

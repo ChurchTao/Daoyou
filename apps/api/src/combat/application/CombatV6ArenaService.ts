@@ -695,7 +695,7 @@ function fillPveCommands(runtime: ArenaRuntime) {
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
     const plan = runtime.npcPlans?.[unit.id];
     const command = battle && plan
-      ? chooseEnemyCommand(runtime.state, unit, plan, battle.queryCommands(unit.id))
+      ? chooseEnemyCommand(runtime.state, unit, plan, battle.queryCommands(unit.id, 'preselect'))
       : runtime.hunt ? huntNpcCommand(runtime, unit.id) : undefined;
     if (!command) continue;
     runtime.commands[unit.id] = {

@@ -186,7 +186,7 @@ export class TowerHost extends CombatV6PveHostSession {
         const plan = this.source.npcPlans?.[unit.id];
         if (!plan) throw new Error('幻境缺少行动方案');
         let action = plan.cycle[(this.state.round - 1) % plan.cycle.length];
-        const options = this.battle.queryCommands(unit.id);
+        const options = this.battle.queryCommands(unit.id, 'preselect');
         const planned = options.skills.find((s) => s.skillId === action);
         if (planned && unit.attrs.mp < planned.costs.mp) action = plan.fallback;
         if (!options.canSubmit) continue;

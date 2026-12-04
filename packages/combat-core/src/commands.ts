@@ -18,7 +18,7 @@ export function materializeCommand(ctx: BattleContext, unit: Unit, command: Comm
   if (command.type === CommandType.Auto) {
     unit.flags.auto = true
     if (unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
-      return commandBlockReason(ctx, unit, unit.lastCommand) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, unit.lastCommand)
+      return preselectCommand(ctx, unit, unit.lastCommand)
     }
     return defaultAttack(ctx, unit)
   }
@@ -39,12 +39,19 @@ function attackWithDefaultTarget(ctx: BattleContext, unit: Unit): Command {
 
 export function defaultAttack(ctx: BattleContext, unit: Unit): Command {
   const attack = attackWithDefaultTarget(ctx, unit)
-  return commandBlockReason(ctx, unit, attack) ? { type: CommandType.Defend } : attack
+  return commandBlockReason(ctx, unit, attack, 'preselect') ? { type: CommandType.Defend } : attack
+}
+
+/** Frozen choices keep their command and targets across a seal; independent self restrictions still apply. */
+function preselectCommand(ctx: BattleContext, unit: Unit, command: Command): Command {
+  return commandBlockReason(ctx, unit, command, 'preselect')
+    ? defaultAttack(ctx, unit)
+    : materializeCommand(ctx, unit, command)
 }
 
 export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
   if (unit.flags.auto && unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
-    return commandBlockReason(ctx, unit, unit.lastCommand) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, unit.lastCommand)
+    return preselectCommand(ctx, unit, unit.lastCommand)
   }
   const chosen = ctx.rules.decideCommand({
     unit,
@@ -52,7 +59,7 @@ export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
     enemies: enemiesOf(ctx.state, unit),
     allies: ctx.state.units.filter((u) => u.side === unit.side && u.id !== unit.id),
   })
-  return commandBlockReason(ctx, unit, chosen) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, chosen)
+  return preselectCommand(ctx, unit, chosen)
 }
 
 export function rememberCommand(unit: Unit, command: Command): void {

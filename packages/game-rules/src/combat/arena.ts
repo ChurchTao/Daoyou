@@ -83,7 +83,7 @@ export function arenaDefaultCommand(
   const unit = runtime.state.units.find((u) => u.id === unitId)!;
   if (unit.statuses.some(instance => {
     const def = runtime.statusDefs.find(status => status.id === instance.id);
-    return def && statusCommandRestriction(def, 'attack');
+    return def && statusCommandRestriction(def, 'attack', undefined, 'preselect');
   })) return { type: 'defend' };
   const target = runtime.state.units
     .filter(

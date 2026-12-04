@@ -4,6 +4,7 @@
 import type { BattleContext } from './context.js';
 import { BattlePhase, TargetMode, TargetSide } from './enums.js';
 import { checkSkillRequirements } from './requirements.js';
+import { isDeferredControlReason } from './seal.js';
 import { skillOf } from './skills.js';
 import { commandBlockReason, commandPolicyOf } from './status.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
@@ -95,7 +96,7 @@ export function commandOptions(
             !forcedAtSelection && targets.length > 0 &&
             !skillReasons.includes('cooldown') &&
             !skillReasons.includes('command-restricted')
-          : commandReasons.every(reason => mode === 'preselect' && (reason.startsWith('seal-') || reason === 'forced-attack')),
+          : commandReasons.length === 0 || (mode === 'preselect' && commandReasons.every(isDeferredControlReason)),
         reasons: [...new Set(commandReasons)],
         selectableTargetIds: targets.map((target) => target.id),
         targetMode: skill.targeting.mode ?? TargetMode.Explicit,

@@ -29,6 +29,7 @@ import {
   validateArenaCommand,
 } from './arena.js';
 import { automaticCommands } from './auto.js';
+import { validateCommandGroup } from './controlled-commands.js';
 import { applyUnitDelta, contiguousEvents } from './playback.js';
 import { startReplayTimeline } from './replay-timeline.js';
 import { combatV6ReplayView, createCombatV6Replay } from './replay.js';
@@ -108,6 +109,41 @@ describe('arena public host', () => {
     expect(() => validateArenaCommand(runtime, 'u0', { ...attack, target: 'u0' })).toThrow();
     runtime.commands.u0 = { requestId: 'sealed', command: attack };
     expect(arenaCommandsReady(runtime)).toBe(true);
+  });
+
+  it.each([true, false])('多人战保留受封灵兽的原技能和目标，按主人是否先解封结算（%s）', cleanseFirst => {
+    const runtime = fixture(2);
+    runtime.skills.push(
+      { id: 'cleanse', name: '解封', tags: ['support'], targeting: { side: 'ally' }, effects: [{ type: 'dispel', categories: ['control'] }] },
+      { id: 'bite', name: '灵兽技能', tags: [], costMp: 5, targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 55 }] },
+    );
+    runtime.units[0].skills = ['cleanse'];
+    runtime.units.push({ id: 'pet', ownerId: 'u0', kind: 'pet', name: '灵兽', side: 0, slot: 2,
+      attrs: { hp: 1000, mp: 50, speed: 1 }, skills: ['bite'] });
+    runtime.statusDefs.push({ id: 'bind', kind: 'bind', name: '定身', category: 'control', sealScope: 'attackAndSkills' });
+    const battle = arenaBattle({ ...runtime, state: undefined });
+    battle.applyStatus('pet', 'bind', 3, 'u1');
+    runtime.state = battle.snapshot();
+    const petOptions = arenaView(runtime, 'u0', 0).controlledCommandOptions?.find(option => option.unitId === 'pet');
+    expect(petOptions?.skills[0]).toMatchObject({ ready: true, reasons: ['seal-attackAndSkills'], selectableTargetIds: ['u1'] });
+    const petCommand = { type: 'skill' as const, skillId: 'bite', targets: ['u1'] };
+    const commands = [
+      { unitId: 'u0', command: cleanseFirst ? { type: 'skill' as const, skillId: 'cleanse', targets: ['pet'] } : { type: 'defend' as const } },
+      { unitId: 'pet', command: petCommand },
+    ];
+    validateCommandGroup(runtime.state, 'u0', commands);
+    for (const entry of commands) {
+      validateArenaCommand(runtime, entry.unitId, entry.command);
+      runtime.commands[entry.unitId] = { requestId: 'group', command: entry.command };
+    }
+    runtime.commands.u1 = { requestId: 'other', command: { type: 'defend' } };
+    expect(arenaCommandsReady(runtime)).toBe(true);
+    const next = resolveArena(runtime, 1000);
+    expect(next.rounds[0].commands).toContainEqual({ unitId: 'pet', command: petCommand });
+    expect(next.events).toContainEqual(expect.objectContaining(cleanseFirst
+      ? { type: 'actionStart', unitId: 'pet', command: petCommand }
+      : { type: 'actionFailed', unitId: 'pet', reason: 'seal-attackAndSkills' }));
+    expect(next.state.units.find(unit => unit.id === 'pet')?.attrs.mp).toBe(cleanseFirst ? 45 : 50);
   });
 
   it('只向控令者投影当前法印神通预览', () => {
@@ -230,6 +266,23 @@ describe('arena public host', () => {
       ).not.toThrow();
     expect(runtime).toEqual(before);
   });
+  it('自动补令只为尚未下令的单位选招，保留已提交的受封灵兽指令', () => {
+    const runtime = fixture(2);
+    runtime.units.push({ id: 'pet', kind: 'pet', ownerId: 'u0', side: 0, slot: 1, name: '灵兽', attrs: { hp: 100 } });
+    runtime.statusDefs.push({ id: 'full', kind: 'full', name: '全封', sealScope: 'all' });
+    const battle = arenaBattle({ ...runtime, state: undefined });
+    battle.applyStatus('pet', 'full', 3, 'u1');
+    const chosen = { type: 'attack' as const, target: 'u1' };
+    battle.submit('pet', chosen);
+    const queried: string[] = [];
+    const group = automaticCommands(battle.snapshot(), 'u0', runtime.skills, id => {
+      queried.push(id);
+      return battle.queryCommands(id);
+    });
+    expect(queried).toEqual(['u0']);
+    expect(group).toContainEqual({ unitId: 'pet', command: chosen });
+  });
+
   it.each(['combat_auto_rules_v3', 'combat_auto_rules_v6'])(
     '旧自动策略版本%s仍能恢复竞技场，其他战斗版本不匹配仍拒绝',
     (version) => {
@@ -630,13 +683,15 @@ describe('arena public host', () => {
     expect(arenaWaitingUnits(runtime).map((u) => u.id)).not.toContain('u0');
   });
 
-  it('超时补令在普通攻击受封时选择防御', () => {
+  it('超时补令保留默认普攻并在实际出手时受封', () => {
     const runtime = fixture(2);
     runtime.statusDefs.push({ id: 'attack-seal', kind: 'attack-seal', name: '封普攻', sealScope: 'attack' });
     const battle = arenaBattle(runtime);
     battle.applyStatus('u0', 'attack-seal', 3, 'u1');
     runtime.state = battle.snapshot();
-    expect(arenaDefaultCommand(runtime, 'u0')).toEqual({ type: 'defend' });
+    expect(arenaDefaultCommand(runtime, 'u0')).toEqual({ type: 'attack', target: 'u1' });
+    const next = resolveArena(runtime, 1000);
+    expect(next.events).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'u0', reason: 'seal-attack' }));
   });
 
   it('defaults explicitly to stable basic attack instead of reusing previous skills', () => {

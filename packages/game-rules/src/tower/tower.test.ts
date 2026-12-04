@@ -221,7 +221,7 @@ describe('幻境常驻状态与可恢复机制', () => {
       }
     });
   }
-  it('受控重击不延后到破绽回合', () => {
+  it.each(['skills', 'all'] as const)('连续两轮受封（%s）仍按原定回合选择重击和普攻', scope => {
     const custom = {
       ...week,
       floors: week.floors.map((r) =>
@@ -238,10 +238,12 @@ describe('幻境常驻状态与可恢复机制', () => {
     defendRound(host);
     const snap = host.runtimeSnapshot();
     const enemy = snap.state.units.find((u) => u.id === 'tower.enemy.0')!;
+    const bound = snap.input.statusDefs!.find(status => status.id === 'tower.bound')!;
+    bound.sealScope = scope;
     enemy.statuses.push({
       id: 'tower.bound',
       kind: 'tower.bound',
-      remainingRounds: 1,
+      remainingRounds: 2,
       sourceId: 'player',
       appliedRound: 1,
       speedMod: 0,
@@ -262,9 +264,12 @@ describe('幻境常驻状态与可恢复机制', () => {
     expect(
       rounds[2].commands.find((c) => c.unitId === enemy.id)?.command,
     ).toMatchObject({ type: 'attack' });
-    expect(restored.trace().events.some((e) => e.type === 'actionFailed')).toBe(
-      true,
-    );
+    const events = restored.trace().events;
+    if (scope === 'all') {
+      expect(events.filter(e => e.type === 'actionSkip' && e.unitId === enemy.id && e.reason === 'seal-all')).toHaveLength(2);
+    } else {
+      expect(events).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: enemy.id, reason: 'seal-skills' }));
+    }
   });
   it('首领低血阶段在回合边界触发一次，恢复后不重复', () => {
     const host = createTowerHost(durablePlayer(), '金丹', 10, {}, week, 42);

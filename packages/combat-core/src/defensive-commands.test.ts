@@ -97,6 +97,21 @@ describe('defensive commands at round lock', () => {
     },
   );
 
+  it('honors a queued defense when a faster defensive effect removes its full seal', () => {
+    const battle = setup();
+    battle.applyStatus('defender', 'stun', 3, 'enemy');
+    battle.hooks.on(HookName.AfterDefend, hook => {
+      if (hook.source?.id === 'ally') battle.unit('defender').statuses = [];
+    });
+    battle.submit('ally', { type: 'defend' });
+    battle.submit('defender', { type: 'defend' });
+    battle.submit('enemy', { type: 'attack', target: 'defender' });
+    battle.lockAndResolve();
+    expect(battle.unit('defender').combatFacts?.prepared).toBe(2);
+    expect(battle.unit('defender').attrs.hp).toBe(990);
+    expect(battle.log()).not.toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'defender' }));
+  });
+
   it('rechecks a slower defensive command if an earlier defense seals its actor', () => {
     const battle = setup();
     battle.hooks.on(HookName.AfterDefend, hook => {

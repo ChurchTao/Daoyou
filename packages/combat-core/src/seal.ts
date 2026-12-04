@@ -24,6 +24,10 @@ export function sealBlocks(scope: SealScope | undefined, domain: ActionDomain): 
   }
 }
 
+export function isDeferredControlReason(reason: string): boolean {
+  return reason.startsWith('seal-') || reason === 'forced-attack';
+}
+
 export function statusCommandRestriction(def: StatusDef, type: Command['type'], skill?: SkillDef, mode: CommandQueryMode = 'current'): string | undefined {
   const domain = type === 'skill' ? skillDomain(skill) : domains[type];
   if (mode === 'current' && sealBlocks(def.sealScope, domain)) return `seal-${def.sealScope}`;

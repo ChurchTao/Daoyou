@@ -313,19 +313,35 @@ describe('sleep and attack restrictions', () => {
     expect(battle.unit('b').statuses.some(status => status.id === 'sleep')).toBe(!awake);
   });
 
-  it('distinguishes an explicit attack without a target from the timeout choice when attacks are sealed', () => {
-    for (const manual of [true, false]) {
-      const input = setup();
-      input.ruleset = { ...rules, decideCommand: () => ({ type: 'attack', target: 'b' }) };
-      input.statusDefs!.push({ id: 'block', name: 'block', kind: 'block', sealScope: 'attack' });
-      const battle = createBattle(input);
-      battle.applyStatus('a', 'block', 3, 'b');
-      if (manual) battle.submit('a', { type: 'attack', target: '' });
-      battle.lockAndResolve();
-      const started = battle.log().filter(event => event.type === 'actionStart' && event.unitId === 'a');
-      expect(started).toHaveLength(manual ? 0 : 1);
-      if (!manual) expect(started[0]).toMatchObject({ command: { type: 'defend' } });
-    }
+  it.each(['explicit', 'timeout'] as const)('keeps a sealed %s attack until execution', mode => {
+    const input = setup();
+    input.ruleset = { ...rules, decideCommand: () => ({ type: 'attack', target: 'b' }) };
+    input.statusDefs!.push({ id: 'block', name: 'block', kind: 'block', sealScope: 'attack' });
+    const battle = createBattle(input);
+    battle.applyStatus('a', 'block', 3, 'b');
+    if (mode === 'explicit') battle.submit('a', { type: 'attack', target: '' });
+    battle.lockAndResolve();
+    expect(battle.unit('a').lastCommand).toEqual({ type: 'attack', target: 'b' });
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 'a', reason: 'seal-attack' }));
+  });
+
+  it.each(['auto', 'timeout'] as const)('preserves a pet’s remembered skill and target through %s and a faster cleanse', mode => {
+    const move = active('move', [{ type: 'fixedHit', power: 55 }]);
+    const cleanse: SkillDef = { ...active('cleanse', [{ type: 'dispel', categories: ['control'] }]), targeting: { side: 'ally' } };
+    const input = setup([move, cleanse]);
+    input.units.push({ ...input.units[0]!, id: 'pet', kind: 'pet', ownerId: 'a', skills: [move.id], attrs: { hp: 1000, speed: 1 } });
+    const battle = createBattle(input);
+    const chosen: Command = { type: 'skill', skillId: move.id, targets: ['b'] };
+    battle.submit('pet', chosen);
+    battle.lockAndResolve();
+    battle.applyStatus('pet', 'seal', 3, 'b');
+    if (mode === 'auto') battle.submit('pet', { type: 'auto' });
+    else battle.unit('pet').flags.auto = true;
+    battle.submit('a', { type: 'skill', skillId: cleanse.id, targets: ['pet'] });
+    battle.lockAndResolve();
+    expect(battle.unit('pet').lastCommand).toEqual(chosen);
+    expect(battle.unit('pet').skillUses?.move).toBe(2);
+    expect(battle.unit('b').attrs.hp).toBe(890);
   });
 
   it.each([true, false])('定身时预选普攻，到速度位按解封结果行动（解封 %s）', cleanseFirst => {

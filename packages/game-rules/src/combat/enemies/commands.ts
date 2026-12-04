@@ -1,3 +1,4 @@
+import { isDeferredControlReason } from '@daoyou/combat-core/seal';
 import type {
   BattleState,
   CombatV6CommandOptions,
@@ -100,7 +101,7 @@ export function chooseEnemyCommand(
     if (
       action.skill &&
       (!skill?.ready ||
-        skill.reasons.length > 0 ||
+        skill.reasons.some(reason => !isDeferredControlReason(reason)) ||
         (action.maxUses !== undefined &&
           (unit.skillUses?.[action.skill] ?? 0) >= action.maxUses))
     )
