@@ -1,4 +1,12 @@
 import {
+  AuctionBeastListSchema,
+  AuctionBuyOrderCreateSchema,
+  AuctionBuySchema,
+  AuctionListSchema,
+  AuctionSupplyQuoteSchema,
+  AuctionSupplySchema,
+} from '@daoyou/contracts/auction';
+import {
   Controller,
   Delete,
   Get,
@@ -10,18 +18,12 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import {
-  AuctionBeastListSchema,
-  AuctionBuyOrderCreateSchema,
-  AuctionBuyOrderSupplySchema,
-  AuctionBuySchema,
-  AuctionListSchema,
-} from '@daoyou/contracts/auction';
 import { z } from 'zod';
 import { Access, CurrentCultivator } from '../auth/access.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
+import { StoryGate } from '../story/story-gate.guard.js';
 import {
   AuctionBuyOrdersErrors,
   AuctionListingsErrors,
@@ -29,7 +31,6 @@ import {
 } from './auction-errors.js';
 import { BuyOrdersSchema, ListingsSchema } from './auction-input.js';
 import { AuctionService } from './auction.service.js';
-import { StoryGate } from '../story/story-gate.guard.js';
 
 @Controller('api/auction')
 @StoryGate('auction')
@@ -123,7 +124,7 @@ export class AuctionController {
       page: query.page ? Number(query.page) : undefined,
       limit: query.limit ? Number(query.limit) : undefined,
     });
-    return this.auction.buyOrders(actor.cultivatorId, params);
+    return this.auction.buyOrders(actor, params);
   }
 
   @Post('buy-orders')
@@ -142,24 +143,38 @@ export class AuctionController {
     return this.auction.createBuyOrder(actor, request.data);
   }
 
-  @Post('buy-orders/:id/supply')
+  @Get('buy-orders/:id/supply-items')
+  @UseFilters(auctionMutationErrors('buy-order-supply'))
+  supplyItems(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Param('id') id: string,
+  ) {
+    const orderId = z.uuid().safeParse(id);
+    if (!orderId.success)
+      throw new HttpException({ error: '收购单标识无效' }, 400);
+    return this.auction.supplyItems(actor, orderId.data);
+  }
+
+  @Post('supply/quote')
+  @HttpCode(200)
+  @UseFilters(auctionMutationErrors('buy-order-supply'))
+  quoteSupply(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @JsonBody(new ZodPipe(AuctionSupplyQuoteSchema))
+    input: z.infer<typeof AuctionSupplyQuoteSchema>,
+  ) {
+    return this.auction.quoteSupply(actor, input);
+  }
+
+  @Post('supply')
   @HttpCode(200)
   @UseFilters(auctionMutationErrors('buy-order-supply'))
   supplyBuyOrder(
     @CurrentCultivator() actor: ActiveCultivatorRef,
-    @Param('id') id: string,
-    @JsonBody({ fallback: undefined }) body: unknown,
+    @JsonBody(new ZodPipe(AuctionSupplySchema))
+    input: z.infer<typeof AuctionSupplySchema>,
   ) {
-    const parsedId = z.uuid().safeParse(id);
-    if (!parsedId.success)
-      throw new HttpException({ error: '收购单标识无效' }, 400);
-    const request = AuctionBuyOrderSupplySchema.safeParse(body);
-    if (!request.success)
-      throw new HttpException(
-        { error: '参数错误', details: request.error.issues },
-        400,
-      );
-    return this.auction.supplyBuyOrder(actor, parsedId.data, request.data);
+    return this.auction.supplyBuyOrder(actor, input);
   }
 
   @Delete('buy-orders/:id')

@@ -131,7 +131,7 @@ export function AuctionListingActions({
               close();
             }}
           >
-            求购同款
+            {listing.itemType === 'material' ? '按条件收购' : '求购同款'}
           </InkButton>
         )}
     </div>

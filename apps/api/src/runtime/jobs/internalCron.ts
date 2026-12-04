@@ -230,11 +230,18 @@ export async function runAuctionExpireJob(
   buyOrders: AuctionBuyOrderOperations,
 ): Promise<CronJobResult> {
   return withJobLock('auction-expire', async () => {
-    const listings = await auction.expireListings();
-    const orders = await buyOrders.expireBuyOrders();
+    const [listings, orders] = await Promise.allSettled([
+      auction.expireListings(),
+      buyOrders.expireBuyOrders(),
+    ]);
+    if (listings.status === 'rejected' && orders.status === 'rejected') {
+      throw new AggregateError([listings.reason, orders.reason], '拍卖行寄售和收购过期结算失败');
+    }
+    if (listings.status === 'rejected') throw listings.reason;
+    if (orders.status === 'rejected') throw orders.reason;
     return {
       success: true,
-      processed: listings + orders,
+      processed: listings.value + orders.value,
       skipped: false,
     };
   });

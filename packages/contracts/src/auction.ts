@@ -6,8 +6,9 @@ import type {
 import { z } from 'zod';
 
 import {
-  AuctionMaterialConditionSchema,
+  AUCTION_MAX_SELLER_RECEIPT,
   AUCTION_MAX_UNIT_PRICE,
+  AuctionMaterialConditionSchema,
   type AuctionMaterialCondition,
 } from '@daoyou/game-domain/auction';
 
@@ -120,16 +121,31 @@ export type AuctionBuyOrderCreateRequest = z.infer<
   typeof AuctionBuyOrderCreateSchema
 >;
 
-export const AuctionBuyOrderSupplySchema = z.strictObject({
-  requestId: z.uuid(),
+export const AuctionSupplyQuoteSchema = z.strictObject({
   itemId: z.uuid(),
   revision: z.number().int().nonnegative(),
   quantity: z.number().int().min(1).max(2_147_483_647),
 });
 
-export type AuctionBuyOrderSupplyRequest = z.infer<
-  typeof AuctionBuyOrderSupplySchema
+export const AuctionSupplySchema = AuctionSupplyQuoteSchema.extend({
+  requestId: z.uuid(),
+  minNetAmount: z.number().int().positive().max(AUCTION_MAX_SELLER_RECEIPT),
+});
+
+export type AuctionSupplyQuoteRequest = z.infer<
+  typeof AuctionSupplyQuoteSchema
 >;
+export type AuctionSupplyRequest = z.infer<typeof AuctionSupplySchema>;
+
+export type AuctionSupplyQuote = {
+  quantity: number;
+  grossAmount: number;
+  feeAmount: number;
+  netAmount: number;
+  levels: { unitPrice: number; quantity: number }[];
+};
+
+export type AuctionSupplyItems = { items: { id: string; revision: number }[] };
 
 type AuctionListingBase = {
   id: string;
@@ -162,8 +178,7 @@ export type AuctionListingView = AuctionListingBase &
 
 type AuctionBuyOrderBase = {
   id: string;
-  buyerId: string;
-  buyerName: string;
+  owned: boolean;
   itemType: AuctionBuyOrderItemType;
   itemName: string;
   itemQuality: string;
@@ -173,13 +188,7 @@ type AuctionBuyOrderBase = {
   remainingQuantity: number;
   expiresAt: string;
   createdAt: string;
-  /** 当前查看者背包中可满足该收购单的堆叠，仅列表接口计算。 */
-  supplyableQuantity: number;
-  supplyableItems: Array<{
-    id: string;
-    quantity: number;
-    revision: number;
-  }>;
+  status: 'active' | 'filled';
 };
 
 export type AuctionBuyOrderView = AuctionBuyOrderBase &

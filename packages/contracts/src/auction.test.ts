@@ -3,9 +3,10 @@ import { expect, it } from 'vitest';
 import {
   AuctionBeastListSchema,
   AuctionBuyOrderCreateSchema,
-  AuctionBuyOrderSupplySchema,
   AuctionBuySchema,
   AuctionListSchema,
+  AuctionSupplyQuoteSchema,
+  AuctionSupplySchema,
 } from './auction.js';
 it('上架仅接收版本引用，公开和专属对象不得混用', () => {
   const body = {
@@ -103,12 +104,18 @@ it('收购目标只能引用背包物品或在售货单', () => {
     { source: { kind: 'bag', itemId: base.requestId, revision: -1 } },
     { source: { kind: 'listing', listingId: base.requestId, extra: true } },
     { source: { kind: 'bag', itemId: base.requestId, revision: 0 }, price: 0 },
-    { source: { kind: 'bag', itemId: base.requestId, revision: 0 }, quantity: 0 },
-    { source: { kind: 'bag', itemId: base.requestId, revision: 0 }, target: {} },
+    {
+      source: { kind: 'bag', itemId: base.requestId, revision: 0 },
+      quantity: 0,
+    },
+    {
+      source: { kind: 'bag', itemId: base.requestId, revision: 0 },
+      target: {},
+    },
   ])
-    expect(AuctionBuyOrderCreateSchema.safeParse({ ...base, ...patch }).success).toBe(
-      false,
-    );
+    expect(
+      AuctionBuyOrderCreateSchema.safeParse({ ...base, ...patch }).success,
+    ).toBe(false);
 });
 
 it('条件收购必须携带材料条件且不绑定具体物品，精确收购必须指定目标', () => {
@@ -178,22 +185,31 @@ it('条件收购必须携带材料条件且不绑定具体物品，精确收购�
     ).toBe(false);
 });
 
-it('供货必须携带物品版本与重试标识', () => {
-  const body = {
-    requestId: '00000000-0000-4000-8000-000000000001',
+it('供货报价和确认根据物品版本计算，确认携带最低实得与重试标识', () => {
+  const quote = {
     itemId: '00000000-0000-4000-8000-000000000002',
     revision: 0,
     quantity: 10,
   };
-  expect(AuctionBuyOrderSupplySchema.safeParse(body).success).toBe(true);
+  const body = {
+    ...quote,
+    requestId: '00000000-0000-4000-8000-000000000001',
+    minNetAmount: 10,
+  };
+  expect(AuctionSupplyQuoteSchema.safeParse(quote).success).toBe(true);
+  expect(AuctionSupplySchema.safeParse(body).success).toBe(true);
   for (const patch of [
     { requestId: undefined },
     { itemId: undefined },
     { revision: undefined },
     { quantity: 0 },
     { quantity: 2_147_483_648 },
+    { minNetAmount: 0 },
+    { minNetAmount: undefined },
+    { minNetAmount: 99_990_001 },
+    { buyOrderId: body.requestId },
   ])
-    expect(AuctionBuyOrderSupplySchema.safeParse({ ...body, ...patch }).success).toBe(
+    expect(AuctionSupplySchema.safeParse({ ...body, ...patch }).success).toBe(
       false,
     );
 });

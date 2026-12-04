@@ -1,8 +1,8 @@
-import { redisLockErrorResponse } from '@server/lib/http/errors.js';
 import { AuctionServiceError } from '@server/auction/application/AuctionService.js';
 import { BeastError } from '@server/combat/application/BeastMutationGuard.js';
-import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
 import { InventoryError } from '@server/inventory/operations.js';
+import { redisLockErrorResponse } from '@server/lib/http/errors.js';
+import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
 import { z } from 'zod';
 import { apiErrorFilter } from '../http/error-filter.js';
 
@@ -27,8 +27,8 @@ const statusMap: Record<string, number> = {
   INVALID_TARGET: 400,
   MAX_BUY_ORDERS: 400,
   BUY_ORDER_NOT_FOUND: 404,
-  BUY_ORDER_EXPIRED: 400,
-  ITEM_MISMATCH: 400,
+  BOOK_BUSY: 429,
+  QUOTE_CHANGED: 409,
 };
 
 export const AuctionListingsErrors = apiErrorFilter((error) => {
@@ -64,7 +64,10 @@ export function auctionMutationErrors(
   return apiErrorFilter((error) => {
     const lock = redisLockErrorResponse(error);
     if (lock) return lock;
-    if (operation === 'buy' && error instanceof z.ZodError)
+    if (
+      (operation === 'buy' || operation === 'buy-order-supply') &&
+      error instanceof z.ZodError
+    )
       return Response.json(
         { error: '参数错误', details: error.issues },
         { status: 400 },
