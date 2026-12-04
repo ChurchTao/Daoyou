@@ -3,7 +3,7 @@ import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext } from "./context.js"
-import { BattlePhase, CommandType, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -167,7 +167,6 @@ export class BattleSession {
     }
     const resolved = materializeCommand(this.ctx, unit, command)
     rememberCommand(unit, resolved)
-    if (command.type === CommandType.Auto) unit.flags.auto = true
     this.ctx.emit({ type: EventType.CommandAccepted, unitId, command: resolved })
     this.syncRng()
   }

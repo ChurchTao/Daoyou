@@ -1,6 +1,6 @@
 /**
- * 指令规范化。超时/自动战斗在这里变成具体攻击，不进入结算层。
- * 药品、捕捉尚未实现，锁指令后会报 unsupported。
+ * 将自动复用和超时补令转换为具体指令。封印在行动生效时裁定。
+ * 独立捕捉通过带 capture 配置的技能执行，原始 catch 和 item 指令未实现。
  */
 import type { BattleContext } from "./context.js"
 import { CommandType } from "./enums.js"
@@ -37,7 +37,7 @@ function attackWithDefaultTarget(ctx: BattleContext, unit: Unit): Command {
   return { type: CommandType.Attack, target: target.id }
 }
 
-export function defaultAttack(ctx: BattleContext, unit: Unit): Command {
+function defaultAttack(ctx: BattleContext, unit: Unit): Command {
   const attack = attackWithDefaultTarget(ctx, unit)
   return commandBlockReason(ctx, unit, attack, 'preselect') ? { type: CommandType.Defend } : attack
 }

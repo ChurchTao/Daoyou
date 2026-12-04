@@ -35,10 +35,6 @@ export function statusDef(ctx: BattleContext, id: StatusId): StatusDef | undefin
   return ctx.statusDefs.get(id)
 }
 
-export function hasStatusKind(unit: Unit, kind: string): boolean {
-  return unit.statuses.some((s) => s.kind === kind)
-}
-
 export function actionSkipReason(ctx: BattleContext, unit: Unit): string | undefined {
   let reason: string | undefined
   for (const instance of unit.statuses) {

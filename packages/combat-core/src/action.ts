@@ -52,7 +52,7 @@ import {
 import { consumeWhen, matchesWhen, targetStatusStacks } from './when.js';
 
 /** 防御/保护在锁指令时立刻生效，不必等该单位出手（保护者比被保护者慢时仍能拦刀）。 */
-export function applyRoundFlags(unit: Unit, command: Command): void {
+function applyRoundFlags(unit: Unit, command: Command): void {
   unit.flags.defending = command.type === CommandType.Defend;
   unit.flags.protecting =
     command.type === CommandType.Protect ? command.target : undefined;
@@ -81,7 +81,6 @@ export function clearRoundFlags(unit: Unit): void {
 export function turnOrder(ctx: BattleContext): Unit[] {
   return ctx.state.units
     .filter((unit) => canCollectCommand(unit, ctx.rules.deferredPlayerCommands))
-    .slice()
     .sort((a, b) => {
       const first =
         Number(hasStatusFlag(ctx, a, StatusFlag.ActFirst)) -
