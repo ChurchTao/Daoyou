@@ -2,10 +2,7 @@ import type {
   FormationId,
   FormationSeat,
 } from '@daoyou/game-domain/formations';
-import {
-  FORMATION_MANUAL_ID,
-  FormationIdSchema,
-} from '@daoyou/game-domain/formations';
+import { FORMATION_MANUAL_ID } from '@daoyou/game-domain/formations';
 
 type Formation = {
   name: string;
@@ -145,11 +142,6 @@ export const FORMATIONS = {
     ],
   },
 } satisfies Record<FormationId, Formation>;
-
-export const HUNT_FORMATION_MANUAL_CHANCE = 0.1;
-export const HUNT_FORMATION_MANUALS = FormationIdSchema.options.filter(
-  (id) => id !== 'gaitian',
-);
 
 export function formationManual(formationId: FormationId) {
   return {
