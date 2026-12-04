@@ -3012,6 +3012,8 @@ export const friendTrades = pgTable('wanjiedaoyou_friend_trades', {
 }, t => [
   index('friend_trades_live_recipient_idx').on(t.recipientId, t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
   index('friend_trades_live_sender_idx').on(t.senderId, t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
+  index('friend_trades_sender_completed_idx').on(t.senderId, t.completedAt).where(sql`${t.completedAt} IS NOT NULL`),
+  index('friend_trades_recipient_completed_idx').on(t.recipientId, t.completedAt).where(sql`${t.completedAt} IS NOT NULL`),
   index('friend_trades_live_expiry_idx').on(t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
 ]);
 export const friendTradeSeats = pgTable('wanjiedaoyou_friend_trade_seats', {
