@@ -176,13 +176,18 @@ export function appendBattleEntries(
       result.push(entry);
       continue;
     }
-    if (e.type === 'actionSkip') {
+    if (e.type === 'actionSkip' || e.type === 'actionFailed') {
+      const title = `${name(e.unitId)}行动失败`;
+      if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
+        add(seq, { text: title });
+        continue;
+      }
       entry = {
         seq,
         endSeq: seq,
         round,
-        title: `${name(e.unitId)}无法行动`,
-        lines: [{ seq, text: reasonText(e.reason, unitKinds.get(e.unitId)) }],
+        title,
+        lines: [],
       };
       result.push(entry);
       continue;
@@ -237,8 +242,6 @@ export function appendBattleEntries(
           tone: 'critical',
           targetId: e.protectorId,
         };
-      case 'actionFailed':
-        return { text: `${name(e.unitId)}行动失败：${reasonText(e.reason, unitKinds.get(e.unitId))}` };
       case 'retarget':
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':
