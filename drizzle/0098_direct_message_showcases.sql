@@ -1,0 +1,1 @@
+ALTER TABLE "wanjiedaoyou_direct_messages" ADD COLUMN "showcase" jsonb;

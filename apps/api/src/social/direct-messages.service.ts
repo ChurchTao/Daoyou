@@ -44,6 +44,7 @@ import {
   type SocialActor,
 } from './application/SocialTransaction.js';
 import { chatRequestFingerprint } from './application/chatError.js';
+import { buildChatShowcase } from './application/chatShowcase.js';
 import { textFilter } from './application/textFilter.js';
 import { enqueueSocialNotification } from './social-notifications.js';
 
@@ -54,6 +55,13 @@ type MessagePreviewRow = Pick<
   Message,
   'textContent' | 'expiredAt' | 'createdAt' | 'senderMemberId'
 >;
+const previewColumns = {
+  conversationId: directMessages.conversationId,
+  textContent: directMessages.textContent,
+  expiredAt: directMessages.expiredAt,
+  createdAt: directMessages.createdAt,
+  senderMemberId: directMessages.senderMemberId,
+};
 const SEND_LIMIT_SCRIPT = `
 local cooldown = redis.call('pttl', KEYS[1])
 if cooldown > 0 then return 0 end
@@ -100,6 +108,7 @@ function messageDTO(
     sequence: row.sequence,
     clientMessageId: row.clientMessageId,
     senderName: row.senderName,
+    showcase: expired ? null : row.showcase,
     senderCultivatorId: sender.originalCultivatorId,
     mine: sender.id === mine.id,
     text: expired ? null : row.textContent,
@@ -195,7 +204,7 @@ async function conversationDTO(
     ? await readSocialActor(q, peer.originalCultivatorId)
     : null;
   const [lastMessage] = await q
-    .select()
+    .select(previewColumns)
     .from(directMessages)
     .where(
       and(
@@ -275,7 +284,7 @@ export class DirectMessagesService {
     // in one indexed query so concurrent sends cannot mix a newer preview with
     // an older conversation watermark.
     const lastMessages = await db
-      .select()
+      .select(previewColumns)
       .from(directMessages)
       .where(
         or(
@@ -605,7 +614,7 @@ export class DirectMessagesService {
     const fingerprint = chatRequestFingerprint({
       conversationId: id,
       cultivatorId: actor.cultivatorId,
-      text: request.text,
+      ...('text' in request ? { text: request.text } : { showcase: request }),
     });
     return db.transaction(async (tx) => {
       await lockSocialAccounts(tx, [actor.userId, initial.peer.userId!]);
@@ -641,6 +650,20 @@ export class DirectMessagesService {
         `social:direct:minute:${actor.userId}`,
       );
       if (Number(allowed) !== 1) socialError('发送过于频繁，请稍后再试', 429);
+      let showcase: Message['showcase'] = null;
+      let textContent: string;
+      if ('text' in request) {
+        textContent = textFilter.mask(request.text).text;
+      } else {
+        showcase = await buildChatShowcase(actor.cultivatorId, request, tx);
+        const label =
+          showcase.messageType === 'item_showcase'
+            ? `展示道具「${showcase.payload.snapshot.name}」`
+            : `展示灵兽「${showcase.payload.beast.name}」`;
+        textContent = showcase.payload.text
+          ? `${label} ${showcase.payload.text}`
+          : label;
+      }
       const [conversation] = await tx
         .update(directConversations)
         .set({
@@ -658,7 +681,8 @@ export class DirectMessagesService {
           sequence: conversation!.lastSequence,
           clientMessageId: request.clientMessageId,
           requestFingerprint: fingerprint,
-          textContent: textFilter.mask(request.text).text,
+          textContent,
+          showcase,
         })
         .returning();
       for (const member of loaded.members)
@@ -709,7 +733,7 @@ export class DirectMessagesService {
 export async function pruneDirectMessageBodies() {
   const rows = await db
     .update(directMessages)
-    .set({ textContent: null, expiredAt: new Date() })
+    .set({ textContent: null, showcase: null, expiredAt: new Date() })
     .where(
       and(
         sql`${directMessages.textContent} is not null`,

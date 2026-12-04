@@ -1,10 +1,15 @@
 import { z } from 'zod';
 import type { CultivatorPortraitRef } from './cultivatorAvatar.js';
+import type { ChatShowcase } from './world-chat-messages.js';
+import {
+  WorldChatBeastShowcaseMessageSchema,
+  WorldChatItemShowcaseMessageSchema,
+} from './world-chat.js';
 
 export const OpenDirectConversationSchema = z
   .object({ cultivatorId: z.string().uuid() })
   .strict();
-export const SendDirectMessageSchema = z
+const DirectTextMessageSchema = z
   .object({
     clientMessageId: z.string().uuid(),
     text: z
@@ -16,6 +21,23 @@ export const SendDirectMessageSchema = z
       }, '消息长度需在 1–500 字之间'),
   })
   .strict();
+const showcaseMeta = {
+  clientMessageId: z.uuid(),
+  textContent: z
+    .string()
+    .trim()
+    .refine((text) => Array.from(text).length <= 100, '附言限 100 字')
+    .optional(),
+};
+export const SendDirectMessageSchema = z.union([
+  DirectTextMessageSchema,
+  WorldChatItemShowcaseMessageSchema.omit({ replyToMessageId: true }).extend(
+    showcaseMeta,
+  ),
+  WorldChatBeastShowcaseMessageSchema.omit({ replyToMessageId: true }).extend(
+    showcaseMeta,
+  ),
+]);
 export type SendDirectMessageRequest = z.infer<typeof SendDirectMessageSchema>;
 export const ReadDirectMessagesSchema = z
   .object({ messageId: z.string().uuid() })
@@ -79,6 +101,7 @@ export interface DirectMessageDTO {
   conversationId: string;
   sequence: number;
   clientMessageId: string;
+  showcase?: ChatShowcase | null;
   senderName: string;
   senderCultivatorId: string | null;
   mine: boolean;
