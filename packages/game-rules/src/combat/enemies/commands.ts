@@ -99,8 +99,7 @@ export function chooseEnemyCommand(
       : undefined;
     if (
       action.skill &&
-      (!skill?.ready ||
-        skill.reasons.length > 0 ||
+      (!skill?.canPreselect ||
         (action.maxUses !== undefined &&
           (unit.skillUses?.[action.skill] ?? 0) >= action.maxUses))
     )

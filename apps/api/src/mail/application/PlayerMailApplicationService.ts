@@ -1,7 +1,6 @@
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type { ResourceOperationSettlement } from '@daoyou/game-domain/resources';
 import { attachmentsToResourceOperations } from '@daoyou/game-rules/mail';
-import type { CultivatorQueriesService } from '@server/cultivator/cultivator-queries.service.js';
 import { sanitizeMaterialForClient } from '@server/inventory/presentation.js';
 import type { DbClient } from '@server/lib/drizzle/db.js';
 import { mails } from '@server/lib/drizzle/schema.js';
@@ -13,13 +12,11 @@ import {
 } from '@server/mail/application/MailBeastDelivery.js';
 import { deliverMailInventory } from '@server/mail/application/MailInventory.js';
 import type { MailAttachment } from '@server/mail/application/MailService.js';
-import { sendPlayerMail } from '@server/mail/application/PlayerMailService.js';
 import { describeJournal } from '@server/player/application/JournalSettlement.js';
 import { readPlayerMailSummary } from '@server/player/application/PlayerResourceReaderService.js';
 import type { PlayerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
 import type { ResourceEngine } from '@server/player/application/state/ResourceEngine.js';
 import { and, eq, inArray } from 'drizzle-orm';
-import type { MailDeliveryService } from '../mail-delivery.service.js';
 
 type MailActor = {
   userId: string;
@@ -114,67 +111,8 @@ export class PlayerMailApplicationService {
     private readonly database: DbClient,
     private readonly commands: PlayerCommandExecutor,
     private readonly resources: ResourceEngine,
-    private readonly facts: CultivatorQueriesService,
-    private readonly delivery: MailDeliveryService,
     private readonly withLock: typeof withRedisLock,
   ) {}
-
-  sendCultivatorMail(args: {
-    actor: MailActor;
-    recipientCultivatorId: string;
-    content: string;
-    requestId: string;
-    attachment?: Parameters<typeof sendPlayerMail>[1]['attachment'];
-  }) {
-    return this.commands.executeWithLock({
-      userId: args.actor.userId,
-      cultivatorId: args.actor.cultivatorId,
-      source: 'player_mail_send',
-      requestId: args.requestId,
-      idempotency: {
-        key: args.requestId,
-        fingerprint: JSON.stringify([
-          args.recipientCultivatorId,
-          args.content,
-          args.attachment,
-        ]),
-      },
-      allowEmpty: true,
-      command: async (tx) => {
-        const { name: senderName } = await this.facts.name(
-          args.actor.cultivatorId,
-          tx,
-        );
-        const result = await sendPlayerMail(this.delivery, {
-          senderCultivatorId: args.actor.cultivatorId,
-          senderName,
-          recipientCultivatorId: args.recipientCultivatorId,
-          content: args.content,
-          attachment: args.attachment,
-          tx,
-        });
-        describeJournal(
-          tx,
-          args.actor.cultivatorId,
-          `寄给${result.recipientName}`,
-        );
-        const resourceChanges: ResourceChangeDescriptor[] = [
-          {
-            resourceTopic: 'inventory.bag',
-            eventType: 'inventory.mail.sent',
-            operation: 'invalidate',
-          },
-        ];
-        return {
-          result: {
-            message: `已向${result.recipientName}发出传音`,
-            attachmentCount: result.attachmentCount,
-          },
-          resourceChanges,
-        };
-      },
-    });
-  }
 
   claimCultivatorMail(args: { actor: MailActor; mailId: string }) {
     return this.withLock(

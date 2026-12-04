@@ -1,6 +1,7 @@
 /** Public world-chat capabilities. Keep implementation files private. */
 export { WORLD_CHAT_MESSAGE_TYPES } from '../world-chat-messages.js';
 export type {
+  ChatShowcase,
   RedPacketClaim,
   RedPacketClaimDTO,
   RedPacketCreateInput,

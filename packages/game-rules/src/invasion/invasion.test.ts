@@ -399,7 +399,7 @@ describe('古魔入侵', () => {
       canDefend: false,
       canFlee: false,
       attackTargetIds: [enemy],
-      skills: [{ ready: false }],
+      skills: [{ canExecuteNow: false }],
     });
     expect(
       battle.queryCommands(enemy).skills.find((s) => s.skillId === group)

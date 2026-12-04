@@ -27,9 +27,17 @@ describe('retired draw production boundary', () => {
       { type: 'ore' },
       { type: 'gongfa_manual' },
       { type: 'skill_manual' },
-      { spec: { kind: 'talisman', scenario: 'friend_mail_send' } },
+      { spec: { kind: 'talisman', scenario: 'attribute_reset' } },
     ]) {
       expect(() => assertCurrentRewardItem(value)).not.toThrow();
+    }
+  });
+  it('retires friend mail and targeted auction talismans from new rewards', () => {
+    for (const scenario of ['friend_mail_send', 'auction_private_listing']) {
+      expect(isTalismanScenario(scenario)).toBe(false);
+      expect(() =>
+        assertCurrentRewardItem({ spec: { kind: 'talisman', scenario } }),
+      ).toThrow('旧交易符箓已停止发放');
     }
   });
   it('allows catalog seeds and rejects old seed production while preserving original facts', () => {

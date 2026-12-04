@@ -617,7 +617,7 @@ export class CombatV6WildSessionService {
         host.state,
         host.playerId,
         r.host.input.skills ?? [],
-        (id) => host.controlledCommandOptions().find((o) => o.unitId === id)!,
+        (id) => host.currentCommands(id),
         {
           statusDefs: r.host.input.statusDefs,
           strategies: { [host.playerId]: host.playerAutoStrategy },
@@ -710,7 +710,7 @@ export class CombatV6WildSessionService {
         ),
         unitNames: visibleUnitNames(state, r.host.events, host.playerId),
       },
-      commandOptions: host.finished ? undefined : host.queryCommands(),
+      commandOptions: host.finished ? undefined : host.preselectCommands(),
       controlledCommandOptions: host.finished
         ? undefined
         : host.controlledCommandOptions(),

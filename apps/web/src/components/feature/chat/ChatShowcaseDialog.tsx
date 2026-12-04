@@ -1,7 +1,7 @@
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
-import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
+import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
@@ -10,11 +10,16 @@ import { InkButton, InkInput, InkNotice } from '@app/components/ui';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
+import type { WorldChatCreateMessageRequest } from '@daoyou/contracts/world-chat';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
 import { useRef, useState } from 'react';
-import type { SendWorldChatShowcaseInput } from './worldChatFeedContext';
 
-export function WorldChatShowcaseDialog({
+type ShowcaseSelection = Extract<
+  WorldChatCreateMessageRequest,
+  { messageType: 'item_showcase' | 'beast_showcase' }
+>;
+
+export function ChatShowcaseDialog({
   channelName,
   posting,
   send,
@@ -22,7 +27,7 @@ export function WorldChatShowcaseDialog({
 }: {
   channelName: string;
   posting: boolean;
-  send(input: SendWorldChatShowcaseInput): Promise<boolean>;
+  send(input: ShowcaseSelection): Promise<boolean>;
   onClose(): void;
 }) {
   const bagQuery = useInventoryBag();
@@ -63,11 +68,13 @@ export function WorldChatShowcaseDialog({
     try {
       const sent = selectedBeast
         ? await send({
+            messageType: 'beast_showcase',
             beastId: selectedBeast.id,
             revision: selectedBeast.revision,
             textContent: text.trim() || undefined,
           })
         : await send({
+            messageType: 'item_showcase',
             itemId: selected!.id,
             revision: selected!.revision,
             textContent: text.trim() || undefined,
@@ -144,7 +151,7 @@ export function WorldChatShowcaseDialog({
   return (
     <InkModal
       isOpen
-      title={`展示物品 · ${channelName}`}
+      title={`展示给 ${channelName}`}
       className="max-w-5xl"
       onClose={() => {
         if (posting || pending.current) return;
@@ -200,7 +207,7 @@ export function WorldChatShowcaseDialog({
             <p className="text-sm">
               {selectedBeast?.name ??
                 selected?.name ??
-                '选择一件物品供道友鉴赏'}
+                (source === 'items' ? '选择一件道具' : '选择一只灵兽')}
             </p>
           </div>
           {source === 'beasts' && selectedBeast ? (
@@ -220,7 +227,7 @@ export function WorldChatShowcaseDialog({
             hint={`${Array.from(text).length}/100`}
           />
           <p className="text-ink-secondary text-sm">
-            展示发送时的物品状态，不消耗物品。
+            道友看到的是发送时的状态。
           </p>
           <div className="flex justify-end gap-3">
             <InkButton disabled={posting} onClick={onClose}>

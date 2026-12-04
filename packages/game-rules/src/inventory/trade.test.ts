@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
-import { mailGiftBlockReason } from './inventory.js';
+import { describe, expect, it } from 'vitest';
+import { tradeItemBlockReason } from './trade.js';
 
-describe('mail gifts', () => {
+describe('friend trade items', () => {
   it('accepts bag items across registered kinds without the old auction quality gate', () => {
     for (const definition of ITEM_DEFINITIONS) {
       if (definition.kind === 'consumable') continue;
       expect(
-        mailGiftBlockReason({
+        tradeItemBlockReason({
           definitionId: definition.id,
           location: 'bag',
           instanceData: null,
@@ -21,20 +21,20 @@ describe('mail gifts', () => {
       location: 'bag',
       instanceData: null,
     };
-    expect(mailGiftBlockReason({ ...item, equipped: true })).toBeTruthy();
-    expect(mailGiftBlockReason({ ...item, location: 'storage' })).toBeTruthy();
+    expect(tradeItemBlockReason({ ...item, equipped: true })).toBeTruthy();
+    expect(tradeItemBlockReason({ ...item, location: 'storage' })).toBeTruthy();
     expect(
-      mailGiftBlockReason({ ...item, definitionId: 'legacy.artifact' }),
+      tradeItemBlockReason({ ...item, definitionId: 'legacy.artifact' }),
     ).toBeTruthy();
   });
-  it('allows pills and fruit but keeps scenario talismans out of gift attachments', () => {
+  it('allows pills and fruit but keeps scenario talismans out of offers', () => {
     const item = { definitionId: 'consumable.v1', location: 'bag' };
     for (const kind of ['pill', 'spirit_fruit'])
       expect(
-        mailGiftBlockReason({ ...item, instanceData: { spec: { kind } } }),
+        tradeItemBlockReason({ ...item, instanceData: { spec: { kind } } }),
       ).toBeNull();
     expect(
-      mailGiftBlockReason({
+      tradeItemBlockReason({
         ...item,
         instanceData: { spec: { kind: 'talisman' } },
       }),

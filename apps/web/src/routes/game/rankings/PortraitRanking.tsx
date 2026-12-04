@@ -1,8 +1,8 @@
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import { useAvatarLikeRevision } from '@app/components/feature/avatar/avatarLikeState';
-import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
 import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
+import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import {
   AvatarArtwork,
   CultivatorAvatar,
@@ -324,9 +324,10 @@ export function PortraitRanking() {
         </section>
       )}
       {selection?.mode === 'card' && (
-        <CharacterCardDialog onClose={() => setSelection(undefined)}>
-          <CharacterCardContent id={selection.entry.cultivatorId} />
-        </CharacterCardDialog>
+        <PublicCharacterCardDialog
+          onClose={() => setSelection(undefined)}
+          id={selection.entry.cultivatorId}
+        />
       )}
       {selection?.mode === 'zoom' && (
         <CharacterCardDialog

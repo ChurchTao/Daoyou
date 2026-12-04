@@ -364,6 +364,7 @@ describe('通用战斗单位生成', () => {
           {
             ...template,
             variance: { ...template.variance, physicalDef: 0.1 },
+            optionalKits: [{ id: 'slow-strike', chance: 1 }],
             variants: template.variants.toReversed(),
             loadout: {
               ...template.loadout,
@@ -379,7 +380,10 @@ describe('通用战斗单位生成', () => {
     );
     const generated = generateEnemy(alternative, spawn);
     expect(generated.source).toEqual(first.source);
-    expect(generated.appliedKits).toEqual(first.appliedKits);
+    expect(generated.appliedKits).toEqual([
+      ...first.appliedKits,
+      'slow-strike',
+    ]);
     expect(generated.unit.attrs.maxHp).toBe(first.unit.attrs.maxHp);
     expect(generated.unit.attrs.speed).toBe(first.unit.attrs.speed);
     const health = Array.from(
@@ -540,6 +544,22 @@ describe('通用战斗单位生成', () => {
     );
   });
 
+  it('全封的护卫仍能按既定方案提交保护技能，交给实际行动窗口判定', () => {
+    const ally = resolveCharacter(catalog, { characterId: 'master', unitId: 'ally', side: 0, slot: 1 });
+    const guard = generateEnemy(catalog, { ...spawn, templateId: 'guardian', unitId: 'guard', side: 0,
+      bindings: { protected: 'ally' } });
+    const foe = generateEnemy(catalog, spawn);
+    const encounter = assembleEnemies([guard, ally, foe]);
+    const battle = arenaBattle({ ...encounter, seed: 5, statusDefs: [...encounter.statusDefs,
+      { id: 'sealed', name: '全封', kind: 'sealed', sealScope: 'all' }] });
+    battle.applyStatus('guard', 'sealed', 3, foe.unit.id);
+    const command = chooseEnemyCommand(battle.state, battle.unit('guard'), guard.plan, battle.queryCommands('guard', 'preselect'));
+    expect(command).toEqual({ type: 'skill', skillId: 'enemy.damage-share', targets: ['ally'] });
+    battle.submit('guard', command!);
+    battle.lockAndResolve();
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'guard', reason: 'seal-all' }));
+  });
+
   it('按引擎的施法限制回退普攻', () => {
     const npc = generateEnemy(catalog, {
       ...spawn,
@@ -611,6 +631,17 @@ describe('通用战斗单位生成', () => {
         STANDARD_ENEMY_DEFINITIONS,
       ),
     ).toThrow('未知技能包 missing');
+    expect(() =>
+      loadEnemyCatalog(
+        {
+          ...pack,
+          templates: [
+            { ...template, optionalKits: [{ id: 'missing', chance: 0.5 }] },
+          ],
+        },
+        STANDARD_ENEMY_DEFINITIONS,
+      ),
+    ).toThrow('optionalKits: 未知技能包 missing');
     expect(() =>
       loadEnemyCatalog(pack, { ...STANDARD_ENEMY_DEFINITIONS, statuses: [] }),
     ).toThrow('未知状态');

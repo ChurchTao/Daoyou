@@ -71,7 +71,7 @@ function view(duel: Duel, host: ExorcismHost, after = -1) {
     outcome,
     settlement: duel.outcome ? 'settled' : undefined,
     units: combatV6Units(host.state, snapshot.input.statusDefs ?? []),
-    commandOptions: outcome ? undefined : host.queryCommands(),
+    commandOptions: outcome ? undefined : host.preselectCommands(),
     controlledCommandOptions: outcome
       ? undefined
       : host.controlledCommandOptions(),
@@ -188,10 +188,7 @@ export class BaixiaoDuelService {
             host.state,
             host.playerId,
             trace.skills,
-            (id) =>
-              host
-                .controlledCommandOptions()
-                .find((option) => option.unitId === id)!,
+            (id) => host.currentCommands(id),
             {
               statusDefs: trace.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

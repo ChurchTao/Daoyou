@@ -6,7 +6,6 @@ export {
   appendBattleEntries,
   compactLogLines,
   frameFeedback,
-  reasonText,
   unitLabels,
 } from '@daoyou/game-rules/combat/log';
 export type {

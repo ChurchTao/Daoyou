@@ -1,6 +1,6 @@
 /**
- * 指令规范化。超时/自动战斗在这里变成具体攻击，不进入结算层。
- * 药品、捕捉尚未实现，锁指令后会报 unsupported。
+ * 将自动复用和超时补令转换为具体指令。封印在行动生效时裁定。
+ * 独立捕捉通过带 capture 配置的技能执行，原始 catch 和 item 指令未实现。
  */
 import type { BattleContext } from "./context.js"
 import { CommandType } from "./enums.js"
@@ -18,35 +18,48 @@ export function materializeCommand(ctx: BattleContext, unit: Unit, command: Comm
   if (command.type === CommandType.Auto) {
     unit.flags.auto = true
     if (unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
-      return commandBlockReason(ctx, unit, unit.lastCommand) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, unit.lastCommand)
+      return preselectCommand(ctx, unit, unit.lastCommand)
     }
     return defaultAttack(ctx, unit)
   }
   if (command.type === CommandType.Attack && !command.target) {
-    return defaultAttack(ctx, unit)
+    return attackWithDefaultTarget(ctx, unit)
   }
   return command
 }
 
 /** 优先打上回合目标，否则按敌方站位取第一个存活者。 */
-export function defaultAttack(ctx: BattleContext, unit: Unit): Command {
+function attackWithDefaultTarget(ctx: BattleContext, unit: Unit): Command {
   const last = unit.lastTargetId
   const still = last ? enemiesOf(ctx.state, unit).find((e) => e.id === last) : undefined
   const target = still ?? firstEnemy(ctx.state, unit)
-  if (!target || commandBlockReason(ctx, unit, { type: CommandType.Attack, target: target.id })) return { type: CommandType.Defend }
+  if (!target) return { type: CommandType.Defend }
   return { type: CommandType.Attack, target: target.id }
+}
+
+function defaultAttack(ctx: BattleContext, unit: Unit): Command {
+  const attack = attackWithDefaultTarget(ctx, unit)
+  return commandBlockReason(ctx, unit, attack, 'preselect') ? { type: CommandType.Defend } : attack
+}
+
+/** Frozen choices keep their command and targets across a seal; independent self restrictions still apply. */
+function preselectCommand(ctx: BattleContext, unit: Unit, command: Command): Command {
+  return commandBlockReason(ctx, unit, command, 'preselect')
+    ? defaultAttack(ctx, unit)
+    : materializeCommand(ctx, unit, command)
 }
 
 export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
   if (unit.flags.auto && unit.lastCommand && unit.lastCommand.type !== CommandType.Auto) {
-    return commandBlockReason(ctx, unit, unit.lastCommand) ? defaultAttack(ctx, unit) : materializeCommand(ctx, unit, unit.lastCommand)
+    return preselectCommand(ctx, unit, unit.lastCommand)
   }
-  return ctx.rules.decideCommand({
+  const chosen = ctx.rules.decideCommand({
     unit,
     state: ctx.state,
     enemies: enemiesOf(ctx.state, unit),
     allies: ctx.state.units.filter((u) => u.side === unit.side && u.id !== unit.id),
   })
+  return preselectCommand(ctx, unit, chosen)
 }
 
 export function rememberCommand(unit: Unit, command: Command): void {

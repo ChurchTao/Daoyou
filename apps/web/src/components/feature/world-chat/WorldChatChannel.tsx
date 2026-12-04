@@ -32,7 +32,7 @@ import {
   WorldChatRedPacketDialog,
   WorldChatRefundsDialog,
 } from './WorldChatRedPacketDialog';
-import { WorldChatShowcaseDialog } from './WorldChatShowcaseDialog';
+import { ChatShowcaseDialog } from '@app/components/feature/chat/ChatShowcaseDialog';
 import { WorldChatTextComposer } from './WorldChatTextComposer';
 import { useWorldChatFeedModel } from './useWorldChatFeedModel';
 import { useWorldChatViewport } from './useWorldChatViewport';
@@ -828,7 +828,7 @@ function WorldChatChannelBody({
         onClose={() => setFriendTargetId(null)}
       />
       {showcaseOpen && canSend ? (
-        <WorldChatShowcaseDialog
+        <ChatShowcaseDialog
           key={feed.activeChannel}
           channelName={feed.activeChannel === 'sect' ? '宗门' : '世界'}
           posting={feed.posting}

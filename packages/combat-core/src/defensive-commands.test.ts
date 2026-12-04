@@ -30,7 +30,7 @@ function setup(skills: SkillDef[] = [defense]) {
     },
     skills,
     statusDefs: [
-      { id: 'stun', name: 'stun', kind: 'stun', blocksAction: true },
+      { id: 'stun', name: 'stun', kind: 'stun', sealScope: 'all' },
       { id: 'forced', name: 'forced', kind: 'forced', commandPolicy: 'storedAttack', storedTargetId: 'enemy' },
     ],
     units: [
@@ -96,6 +96,33 @@ describe('defensive commands at round lock', () => {
       expect(battle.log().filter(event => event.type === EventType.ActionSkip && event.unitId === 'defender')).toHaveLength(1);
     },
   );
+
+  it('honors a queued defense when a faster defensive effect removes its full seal', () => {
+    const battle = setup();
+    battle.applyStatus('defender', 'stun', 3, 'enemy');
+    battle.hooks.on(HookName.AfterDefend, hook => {
+      if (hook.source?.id === 'ally') battle.unit('defender').statuses = [];
+    });
+    battle.submit('ally', { type: 'defend' });
+    battle.submit('defender', { type: 'defend' });
+    battle.submit('enemy', { type: 'attack', target: 'defender' });
+    battle.lockAndResolve();
+    expect(battle.unit('defender').combatFacts?.prepared).toBe(2);
+    expect(battle.unit('defender').attrs.hp).toBe(990);
+    expect(battle.log()).not.toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'defender' }));
+  });
+
+  it('rechecks a slower defensive command if an earlier defense seals its actor', () => {
+    const battle = setup();
+    battle.hooks.on(HookName.AfterDefend, hook => {
+      if (hook.source?.id === 'enemy') battle.applyStatus('defender', 'stun', 3, 'enemy');
+    });
+    battle.submit('defender', { type: 'defend' });
+    battle.submit('enemy', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(battle.unit('defender').barriers).toEqual([]);
+    expect(battle.log()).not.toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'defender' }));
+  });
 
   it('keeps a forced attack at the original speed and does not grant a defensive shield', () => {
     const battle = setup();

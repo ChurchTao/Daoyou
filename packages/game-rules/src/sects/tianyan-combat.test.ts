@@ -186,7 +186,7 @@ describe('天衍基础法术人数与法力', () => {
     b.unit('t1').flags.downed = true;
     seal(b, 'metal');
     b.unit('s').attrs.mp = 159;
-    const option = b.queryCommands('s').skills.find(option => option.skillId === S(spell))!;
+    const option = b.queryCommands('s', 'preselect').skills.find(option => option.skillId === S(spell))!;
     expect(option.selectableTargetIds).toContain('t1'); // 可对本回合有机会复起的敌人预下指令
     expect(option.costs.mp).toBe(160);
     round(b, { s: cmd(spell) });
@@ -471,12 +471,12 @@ describe('天衍经脉机制分化', () => {
     const withoutMark = createBattle(input);
     expect(
       withoutMark.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))
-        ?.reasons,
+        ?.executionReasons,
     ).toContain('skill-condition');
     round(withoutMark, { s: cmd('borrow') });
     expect(withoutMark.unit('s').attrs.mp).toBe(10000);
     expect(withoutMark.unit('s').barriers).toEqual([]);
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('borrow'))?.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('borrow'))?.canExecuteNow).toBe(true);
     seal(b, 'wood');
     round(b, { s: cmd('borrow') });
     expect(st(b, 's', 'mark.fire')).toBeDefined();
@@ -486,7 +486,7 @@ describe('天衍经脉机制分化', () => {
     expect(damage(b)).toBe(1580);
     expect(b.log().filter((e) => e.type === 'mechanicTriggered')).toEqual([]);
     expect(
-      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.ready,
+      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.canExecuteNow,
     ).toBe(false);
     expect(
       b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))
@@ -494,11 +494,11 @@ describe('天衍经脉机制分化', () => {
     ).toBe(2);
     round(b);
     expect(
-      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.ready,
+      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.canExecuteNow,
     ).toBe(false);
     round(b);
     expect(
-      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.ready,
+      b.queryCommands('s').skills.find((s) => s.skillId === S('borrow'))?.canExecuteNow,
     ).toBe(true);
     const { b: truce } = setup('luoshu', ['3.1']);
     seal(truce, 'wood');
@@ -514,12 +514,12 @@ describe('天衍经脉机制分化', () => {
     round(truce);
     expect(
       truce.queryCommands('s').skills.find((s) => s.skillId === S('truce'))
-        ?.ready,
+        ?.canExecuteNow,
     ).toBe(false);
     round(truce);
     expect(
       truce.queryCommands('s').skills.find((s) => s.skillId === S('truce'))
-        ?.ready,
+        ?.canExecuteNow,
     ).toBe(true);
   });
   it('斩蔓驱散两项，蚀基逐目标减防两回合，钝兵覆盖五个火法目标', () => {
@@ -631,7 +631,7 @@ describe('天衍节点组合收益回归', () => {
       round(b);
       expect(
         b.queryCommands('s').skills.find((s) => s.skillId === S('clarity'))
-          ?.ready,
+          ?.canExecuteNow,
       ).toBe(true);
     },
   );

@@ -776,10 +776,8 @@
               "items": {
                 "type": "string",
                 "enum": [
-                  "blocksDamagingSpells",
-                  "blocksAction",
-                  "blocksSpell",
-                  "blocksPhysical",
+                  "sealScope",
+                  "selfRestriction",
                   "blocksRevive",
                   "actFirst",
                   "untargetable",
@@ -1341,6 +1339,9 @@
             "dot"
           ]
         },
+        "isSeal": {
+          "type": "boolean"
+        },
         "dispellable": {
           "type": "boolean"
         },
@@ -1362,35 +1363,22 @@
         "snapshotModifiers": {
           "type": "boolean"
         },
-        "blockedCommands": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "attack",
-              "skill",
-              "defend",
-              "protect",
-              "item",
-              "summon",
-              "recall",
-              "catch",
-              "flee",
-              "auto"
-            ]
-          }
+        "selfRestriction": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "defendOnly"
+          ]
         },
-        "blocksNonArtSkills": {
-          "type": "boolean"
-        },
-        "isSeal": {
-          "type": "boolean"
-        },
-        "blocksArts": {
-          "type": "boolean"
-        },
-        "blocksSpell": {
-          "type": "boolean"
+        "sealScope": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "attack",
+            "attackAndSkills",
+            "arts",
+            "all"
+          ]
         },
         "commandPolicy": {
           "type": "string",

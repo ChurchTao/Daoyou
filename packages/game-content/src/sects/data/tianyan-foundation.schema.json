@@ -126,8 +126,15 @@
         "extendable": {
           "type": "boolean"
         },
-        "blocksSpell": {
-          "type": "boolean"
+        "sealScope": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "attack",
+            "attackAndSkills",
+            "arts",
+            "all"
+          ]
         },
         "consumeAfterDamagingAction": {
           "type": "boolean"
@@ -475,10 +482,8 @@
                     "items": {
                       "type": "string",
                       "enum": [
-                        "blocksDamagingSpells",
-                        "blocksAction",
-                        "blocksSpell",
-                        "blocksPhysical",
+                        "sealScope",
+                        "selfRestriction",
                         "blocksRevive",
                         "actFirst",
                         "untargetable",

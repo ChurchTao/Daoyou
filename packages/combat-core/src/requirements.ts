@@ -1,9 +1,9 @@
 import type { BattleContext } from './context.js';
-import { FailReason, SkillTag, StatusFlag, failDetail } from './enums.js';
+import { FailReason, SkillTag, failDetail } from './enums.js';
 import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
-import { invokesAttackSkills, isActiveAttackSkill, isDamagingSpellSkill, skillOf } from './skills.js';
-import { commandBlockReason, hasBlock } from './status.js';
+import { invokesAttackSkills, isInvokableAttackSkill, skillOf } from './skills.js';
+import { commandRestrictions } from './status.js';
 import type { SkillDef, Unit } from './types.js';
 import { combatModifiers } from './modifiers.js';
 import { resourceOf } from './units.js';
@@ -17,6 +17,18 @@ export type SkillRequirementCheck = {
 
 /** 只读技能预检；查询与实际执行共用，不消费 RNG，也不写事件。 */
 export function checkSkillRequirements(
+  ctx: BattleContext,
+  unit: Unit,
+  skill: SkillDef,
+  targets: Unit[],
+): SkillRequirementCheck {
+  const check = skillCostsAndConditions(ctx, unit, skill, targets);
+  const restriction = commandRestrictions(ctx, unit, 'skill', skill).current;
+  if (restriction) check.reasons.unshift(restriction);
+  return check;
+}
+
+export function skillCostsAndConditions(
   ctx: BattleContext,
   unit: Unit,
   skill: SkillDef,
@@ -41,29 +53,12 @@ export function checkSkillRequirements(
   const hpCost = waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env)));
   const resourceCosts = resolveResourceCosts(skill, env);
   const reasons: string[] = [];
-  const restriction = commandBlockReason(ctx, unit, { type: "skill", skillId: skill.id, targets: targets.map(t => t.id) });
-  if (restriction) reasons.push(restriction);
   if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push('skill-condition');
   if (invokesAttackSkills(skill) && !unit.skills.some(id => {
     const known = skillOf(ctx.skills, unit, id);
-    return known && isActiveAttackSkill(known);
+    return known && isInvokableAttackSkill(known);
   })) reasons.push('skill-condition');
 
-  if (hasBlock(ctx, unit, StatusFlag.BlocksAction))
-    reasons.push('blocks-action');
-  if (isDamagingSpellSkill(skill) && hasBlock(ctx, unit, StatusFlag.BlocksDamagingSpells))
-    reasons.push(FailReason.Sealed);
-  if (
-    skill.tags.includes(SkillTag.Spell) &&
-    !skill.tags.includes(SkillTag.Art) &&
-    hasBlock(ctx, unit, StatusFlag.BlocksSpell)
-  )
-    reasons.push(FailReason.Sealed);
-  if (
-    skill.tags.includes(SkillTag.Physical) &&
-    hasBlock(ctx, unit, StatusFlag.BlocksPhysical)
-  )
-    reasons.push(FailReason.Rooted);
   if (targets.length === 0) reasons.push(FailReason.NoTarget);
   if (!waivedHp && !hpRequirement && skill.requireHpAboveRatio !== undefined && unit.attrs.hp / unit.attrs.maxHp <= skill.requireHpAboveRatio)
     reasons.push(FailReason.HpRequirement);

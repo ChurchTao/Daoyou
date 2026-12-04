@@ -1,3 +1,5 @@
+import { automaticCommands } from '../combat/auto.js';
+import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 import { combatV6Units } from '../combat/presentation.js';
 import { describe, expect, it } from 'vitest';
 import { CommandType, EffectType, EventType, SkillTag, StatusCategory, TargetSide } from '@daoyou/combat-core/enums';
@@ -129,7 +131,7 @@ const suppress: StatusDef = {
   name: '封法',
   kind: 'tianyan.status.seal',
   category: StatusCategory.Control,
-  blocksSpell: true,
+  sealScope: 'skills',
 };
 const debuff: StatusDef = {
   id: 'test.debuff',
@@ -140,6 +142,32 @@ const debuff: StatusDef = {
 };
 
 describe('refined equipment arts', () => {
+  it.each([
+    ['skills', 'art'], ['attackAndSkills', 'art'], ['attack', 'skill'], ['arts', 'skill'], ['all', 'skip'],
+  ] as const)('自动战术在 %s 下选取合法的技能或双剑合璧，并在出手时复核', (scope, expected) => {
+    const seal: StatusDef = { id: 'seal', kind: 'seal', name: '封印', sealScope: scope };
+    const b = battle([seal]);
+    const sword = art('diefeng').skill;
+    const move = hit('physical');
+    b.unit('source').skills = [sword.id, move.id];
+    b.applyStatus('source', seal.id, 3, 'enemy');
+    const state = b.snapshot();
+    state.versions.autoPolicyVersion = AUTO_POLICY_VERSION;
+    const [entry] = automaticCommands(state, 'source', [move, sword], id => b.queryCommands(id), {
+      statusDefs: [seal],
+      strategies: { source: { version: 1, fallback: 'defend', rules: [move, sword].map(skill => ({
+        conditions: [], action: { type: 'skill', skillId: skill.id }, target: 'best',
+      })) } },
+    });
+    expect(entry.command).toMatchObject(expected === 'skip' ? { type: 'defend' }
+      : { type: 'skill', skillId: expected === 'art' ? sword.id : move.id });
+    b.submit('source', entry.command);
+    b.lockAndResolve();
+    expect(b.unit('source').skillUses?.[sword.id] ?? 0).toBe(expected === 'art' ? 1 : 0);
+    expect(b.unit('source').skillUses?.[move.id] ?? 0).toBe(expected === 'skill' ? 1 : 0);
+    if (expected === 'skip') expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'source', reason: 'seal-all' }));
+  });
+
   it('exposes permanent duration to battle and replay presentation', () => {
     const b = battle();
     round(b, 'source', art('hanyue').skill.id, 'ally');
@@ -203,7 +231,7 @@ describe('refined equipment arts', () => {
       expect(
         b
           .queryCommands('source')
-          .skills.find((s) => s.skillId === art(id).skill.id)?.ready,
+          .skills.find((s) => s.skillId === art(id).skill.id)?.canExecuteNow,
       ).toBe(true);
       round(
         b,
@@ -219,10 +247,10 @@ describe('refined equipment arts', () => {
       );
     },
   );
-  it.each(['blocksPhysical', 'blocksAction'] as const)(
+  it.each(['arts', 'all'] as const)(
     'blocks physical art under %s without paying rage',
     (flag) => {
-      const def = { ...suppress, blocksSpell: false, [flag]: true };
+      const def = { ...suppress, sealScope: flag };
       const b = battle([def]);
       seed(b, 'source', def);
       round(b, 'source', art('diefeng').skill.id, 'enemy');
@@ -264,7 +292,7 @@ describe('refined equipment arts', () => {
     const ban = {
       ...suppress,
       id: 'test.ban',
-      blocksSpell: false,
+      sealScope: undefined,
       blocksRevive: true,
       persistWhenDowned: true,
     };
@@ -469,7 +497,7 @@ describe('refined equipment arts', () => {
       expect(
         b
           .queryCommands('source')
-          .skills.find((s) => s.skillId === art('due').skill.id)?.ready,
+          .skills.find((s) => s.skillId === art('due').skill.id)?.canExecuteNow,
       ).toBe(false);
       round(b, 'source', art('due').skill.id, 'ally');
       expect(b.unit('source').resources[0].current).toBe(150);
@@ -583,7 +611,7 @@ describe('refined equipment arts', () => {
     expect(
       b
         .queryCommands('source')
-        .skills.find((s) => s.skillId === art('due').skill.id)?.ready,
+        .skills.find((s) => s.skillId === art('due').skill.id)?.canExecuteNow,
     ).toBe(true);
     for (const u of b.state.units) {
       if (u.flags.benched || u.flags.downed) continue;

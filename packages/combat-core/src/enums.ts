@@ -160,7 +160,6 @@ export type HpZeroOutcome = (typeof HpZeroOutcome)[keyof typeof HpZeroOutcome];
 
 export const SkipReason = {
   Rest: 'rest',
-  Status: 'status',
   Hook: 'hook',
   NoCommand: 'no-command',
 } as const;
@@ -169,8 +168,6 @@ export type SkipReason = (typeof SkipReason)[keyof typeof SkipReason];
 /** 固定失败码。带参数的写成 `${FailReason.UnknownSkill}:${id}` */
 export const FailReason = {
   NoTarget: 'no-target',
-  Sealed: 'sealed',
-  Rooted: 'rooted',
   InsufficientMp: 'insufficient-mp',
   HpRequirement: 'hp-requirement',
   RevivedThisRound: 'revived-this-round',
@@ -307,11 +304,18 @@ export const TickKind = {
 } as const;
 export type TickKind = (typeof TickKind)[keyof typeof TickKind];
 
+export const SealScope = {
+  Skills: 'skills',
+  Attack: 'attack',
+  AttackAndSkills: 'attackAndSkills',
+  Arts: 'arts',
+  All: 'all',
+} as const;
+export type SealScope = (typeof SealScope)[keyof typeof SealScope];
+
 export const StatusFlag = {
-  BlocksDamagingSpells: 'blocksDamagingSpells',
-  BlocksAction: 'blocksAction',
-  BlocksSpell: 'blocksSpell',
-  BlocksPhysical: 'blocksPhysical',
+  SealScope: 'sealScope',
+  SelfRestriction: 'selfRestriction',
   BlocksRevive: 'blocksRevive',
   ActFirst: 'actFirst',
   Untargetable: 'untargetable',

@@ -1,9 +1,12 @@
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
+import { ChatShowcaseDialog } from '@app/components/feature/chat/ChatShowcaseDialog';
+import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMessage';
 import { ChatTextComposer } from '@app/components/feature/chat/ChatTextComposer';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
+import { PartyInviteMessage } from '@app/components/feature/party/PartyInviteMessage';
 import { GameLoadingState } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -15,11 +18,11 @@ import {
   readDirectChatStorage,
   writeDirectChatStorage,
 } from '@app/lib/social/drafts';
-import { mailGiftHref } from '@app/lib/social/mailNavigation';
 import type {
   DirectConversationDTO,
   DirectMessageDTO,
   DirectMessagesPage,
+  SendDirectMessageRequest,
 } from '@daoyou/contracts/direct-messages';
 import { SendDirectMessageSchema } from '@daoyou/contracts/direct-messages';
 import {
@@ -31,7 +34,12 @@ import {
   useState,
 } from 'react';
 
-type PendingMessage = { clientMessageId: string; text: string; error?: string };
+type PendingMessage = SendDirectMessageRequest & { error?: string };
+function parsePendingMessage(item: PendingMessage) {
+  const body = { ...item };
+  delete body.error;
+  return SendDirectMessageSchema.safeParse(body);
+}
 const merge = (left: DirectMessageDTO[], right: DirectMessageDTO[]) =>
   [
     ...new Map(
@@ -90,6 +98,7 @@ export function DirectChatPanel({
   const [hasOlder, setHasOlder] = useState(false);
   const [hasNewer, setHasNewer] = useState(false);
   const [sending, setSending] = useState<string | null>(null);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
   const draftKey = `direct-draft:v1:${identity}:${conversationId}`;
   const pendingKey = `direct-pending:v1:${identity}:${conversationId}`;
   const [draft, setDraftState] = useState(
@@ -101,14 +110,13 @@ export function DirectChatPanel({
         readDirectChatStorage(pendingKey) ?? '[]',
       );
       return Array.isArray(stored)
-        ? stored
-            .filter(
-              (item): item is PendingMessage =>
-                item &&
-                typeof item.clientMessageId === 'string' &&
-                typeof item.text === 'string',
-            )
-            .map((item) => ({ ...item, error: '发送结果待确认，可重试' }))
+        ? stored.flatMap((item) => {
+            if (!item || typeof item !== 'object') return [];
+            const parsed = parsePendingMessage(item);
+            return parsed.success
+              ? [{ ...parsed.data, error: '发送结果待确认，可重试' }]
+              : [];
+          })
         : [];
     } catch {
       return [];
@@ -399,23 +407,22 @@ export function DirectChatPanel({
     }
   }
 
-  async function send(item?: PendingMessage) {
-    if ((!conversation?.canSend && !item) || sending) return;
-    if (!item && pending.length >= 10) return;
-    const next = item ?? {
-      clientMessageId: crypto.randomUUID(),
-      text: draft.trim(),
-    };
-    const parsed = SendDirectMessageSchema.safeParse({
-      clientMessageId: next.clientMessageId,
-      text: next.text,
-    });
-    if (!parsed.success) return;
-    if (!item) {
+  async function send(item: PendingMessage, retry = false): Promise<boolean> {
+    if (
+      (!conversation?.canSend && !retry) ||
+      sending ||
+      (!retry && pending.length >= 10)
+    )
+      return false;
+    const parsed = parsePendingMessage(item);
+    if (!parsed.success) return false;
+    const next = parsed.data;
+    if (!retry) {
       followingRef.current = true;
       setFollowing(true);
       setPending((previous) => [...previous, next]);
-      setDraft('');
+      if ('text' in next) setDraft('');
+      else setShowcaseOpen(false);
     }
     setSending(next.clientMessageId);
     setPending((previous) =>
@@ -437,6 +444,7 @@ export function DirectChatPanel({
         ),
       );
       await sync();
+      return true;
     } catch (error) {
       setPending((previous) =>
         previous.map((message) =>
@@ -452,6 +460,7 @@ export function DirectChatPanel({
         ),
       );
       void sync();
+      return false;
     } finally {
       setSending(null);
       if (!matchMedia('(pointer: coarse)').matches) inputRef.current?.focus();
@@ -663,6 +672,20 @@ export function DirectChatPanel({
                   <span className="text-ink-secondary italic">
                     此条消息正文已过保留期
                   </span>
+                ) : message.partyInvite ? (
+                  <PartyInviteMessage
+                    message={message}
+                    invite={message.partyInvite}
+                    canAccept={!!conversation?.canSend}
+                    onAccepted={(updated) =>
+                      setMessages((previous) => merge(previous, [updated]))
+                    }
+                  />
+                ) : message.showcase ? (
+                  <ChatShowcaseMessage
+                    {...message.showcase}
+                    fallback={message.text}
+                  />
                 ) : (
                   message.text
                 )}
@@ -675,7 +698,20 @@ export function DirectChatPanel({
             key={message.clientMessageId}
             className="bg-teal/5 my-1.5 ml-9 px-2.5 py-1.5 text-sm leading-6"
           >
-            <p className="break-words whitespace-pre-wrap">{message.text}</p>
+            <p className="break-words whitespace-pre-wrap">
+              {'text' in message
+                ? message.text
+                : message.messageType === 'party_invite'
+                  ? '组队邀请'
+                  : [
+                      message.messageType === 'item_showcase'
+                        ? '道具展示'
+                        : '灵兽展示',
+                      message.textContent,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+            </p>
             <div className="text-ink-secondary mt-1 flex flex-wrap items-center gap-2 text-sm">
               {sending === message.clientMessageId ? (
                 '发送中……'
@@ -686,10 +722,26 @@ export function DirectChatPanel({
                   </span>
                   <InkButton
                     disabled={!!sending || !conversation}
-                    onClick={() => void send(message)}
+                    onClick={() => void send(message, true)}
                   >
                     重试
                   </InkButton>
+                  {'messageType' in message && (
+                    <InkButton
+                      variant="secondary"
+                      disabled={!!sending}
+                      onClick={() =>
+                        setPending((previous) =>
+                          previous.filter(
+                            (entry) =>
+                              entry.clientMessageId !== message.clientMessageId,
+                          ),
+                        )
+                      }
+                    >
+                      移除
+                    </InkButton>
+                  )}
                 </>
               )}
             </div>
@@ -791,25 +843,38 @@ export function DirectChatPanel({
               posting={!!sending}
               sendDisabled={!conversation?.canSend || pending.length >= 10}
               onDraftChange={setDraft}
-              onSend={() => void send()}
               leading={
-                conversation?.canSend && conversation.peer.cultivatorId ? (
-                  <InkButton
-                    variant="secondary"
-                    className="min-h-11"
-                    href={mailGiftHref(
-                      conversation.peer.cultivatorId,
-                      conversationId,
-                    )}
-                  >
-                    传音赠物
-                  </InkButton>
-                ) : undefined
+                <InkButton
+                  variant="secondary"
+                  className="min-h-11"
+                  disabled={
+                    !!sending || !conversation?.canSend || pending.length >= 10
+                  }
+                  onClick={() => setShowcaseOpen(true)}
+                >
+                  展示道具 / 灵兽
+                </InkButton>
+              }
+              onSend={() =>
+                void send({
+                  clientMessageId: crypto.randomUUID(),
+                  text: draft.trim(),
+                })
               }
             />
           </>
         )}
       </div>
+      {showcaseOpen && conversation?.canSend && (
+        <ChatShowcaseDialog
+          channelName={conversation.peer.name}
+          posting={!!sending}
+          onClose={() => setShowcaseOpen(false)}
+          send={(input) =>
+            send({ ...input, clientMessageId: crypto.randomUUID() })
+          }
+        />
+      )}
     </>
   );
 }

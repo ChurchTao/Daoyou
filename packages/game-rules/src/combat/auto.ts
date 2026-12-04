@@ -173,14 +173,14 @@ function chooseBeastCandidate(
     const skillId = entry.command.skillId;
     const skill = overrides[skillId] ?? skills.find(item => item.id === skillId);
     const cost = options.skills.find(option => option.skillId === skillId);
-    if (!skill || skill.targeting.side !== 'self' || !cost?.ready) return false;
+    if (!skill || skill.targeting.side !== 'self' || !cost?.canExecuteNow) return false;
     const buffs = skill.effects.flatMap(effect => effect.type === 'applyStatus'
       ? statusDefs.filter(status => status.id === effect.statusId && status.category === 'buff' && status.attrMods?.magicAtk !== undefined)
       : []);
     if (!buffs.length || unit.statuses.some(status => buffs.some(buff => status.kind === buff.kind))) return false;
     return options.skills.some(option => {
       const attackSkill = overrides[option.skillId] ?? skills.find(item => item.id === option.skillId);
-      return option.ready && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&
+      return option.canExecuteNow && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&
         cost.costs.mp + option.costs.mp <= unit.attrs.mp;
     });
   });

@@ -267,7 +267,7 @@ describe('白鹿传承、人物投影与自动战斗接入', () => {
               battle
                 .queryCommands(unitId)
                 .skills.find((option) => option.skillId === command.skillId)
-                ?.ready,
+                ?.canExecuteNow,
             ).toBe(true);
           }
           expect(() => battle.submit(unitId, command)).not.toThrow();

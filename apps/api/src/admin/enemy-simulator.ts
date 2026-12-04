@@ -122,6 +122,7 @@ function sampleEnemies(
   const kitIds = new Set([
     ...(loadout?.fixed ?? []),
     ...(loadout?.pool?.entries.map(({ id }) => id) ?? []),
+    ...(template.optionalKits?.map(({ id }) => id) ?? []),
     ...variants.flatMap(({ addKits }) => addKits ?? []),
   ]);
   const skillCounts = new Map<string, number>();

@@ -67,7 +67,7 @@ function simulate(path: Path, scenario: Scenario, level: number, seed: number, l
   for (let turn = 0; turn < 6; turn++) {
     const owner = battle.unit('owner');
     const available = (skillId: string) => battle.queryCommands('owner').skills.some(skill =>
-      skill.skillId === skillId && skill.reasons.length === 0);
+      skill.skillId === skillId && skill.canExecuteNow);
     let command: Command;
     if (turn === 0 && opening === 'lion' && available(XIAOYUE_SKILL_ID.LionStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.LionStrike, targets: ['enemy0'] };

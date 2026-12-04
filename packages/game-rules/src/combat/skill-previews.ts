@@ -1,3 +1,4 @@
+import { describeSeal } from './seal-description.js';
 import {
   effectiveAttrs,
   injuredAllyTargets,
@@ -39,8 +40,7 @@ const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
 function statusDescription(status: StatusDef, env: ExprEnv): string {
   const changes = [];
-  if (status.blocksSpell) changes.push('无法使用法术');
-  else if (status.blocksDamagingSpells) changes.push('无法使用造成伤害的法术');
+  if (status.sealScope) changes.push(describeSeal(status.sealScope));
   for (const [label, physical, spell] of [
     [
       status.consumeAfterDamagingAction ? '下一次造成的' : '造成的',

@@ -55,12 +55,8 @@ export function combatV6Units(
   const importance = new Map(
     statuses.map((s) => [
       s.id,
-      s.blocksAction ||
-      s.blockedCommands?.length ||
-      s.blocksNonArtSkills ||
-      s.blocksArts ||
-      s.blocksSpell ||
-      s.blocksPhysical ||
+      s.sealScope ||
+      s.selfRestriction ||
       s.blocksRevive ||
       s.commandPolicy ||
       s.category === 'control'

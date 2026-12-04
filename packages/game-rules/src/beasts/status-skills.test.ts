@@ -11,7 +11,7 @@ const extra: StatusDef[] = [
     name: '控制',
     kind: 'control',
     category: StatusCategory.Control,
-    blocksSpell: true,
+    sealScope: 'skills',
   },
   {
     id: 'debuff',

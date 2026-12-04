@@ -22,6 +22,13 @@ export function assertCurrentRewardItem(value: unknown): void {
     seedSpec?: unknown;
     details?: unknown;
   };
+  const spec = (value as { spec?: { kind?: string; scenario?: string } }).spec;
+  if (
+    spec?.kind === 'talisman' &&
+    (spec.scenario === 'friend_mail_send' ||
+      spec.scenario === 'auction_private_listing')
+  )
+    throw new Error('旧交易符箓已停止发放');
   if (facts.type === 'seed' || 'seedSpec' in facts) {
     const spec = readSpiritGardenSeedSpec(
       'seedSpec' in facts ? facts : facts.details,

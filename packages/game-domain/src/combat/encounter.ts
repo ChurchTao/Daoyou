@@ -43,6 +43,7 @@ export type CombatV6TrainingContentV1 = {
 };
 
 export type CombatV6EncounterDiagnosticCode =
+  | 'PVE_ENGINE_VERSION_MISMATCH'
   | 'UNKNOWN_TRAINING_ENCOUNTER'
   | 'UNKNOWN_TRAINING_TIER'
   | 'UNKNOWN_PVE_COMBATANT'
@@ -145,7 +146,8 @@ export interface CombatV6TrainingHostV1 {
   readonly playerAutoStrategy?: AutoStrategy;
   readonly finished: boolean;
   readonly state: BattleState;
-  queryCommands(unitId?: string): CombatV6CommandOptions;
+  currentCommands(unitId: string): CombatV6CommandOptions;
+  preselectCommands(unitId?: string): CombatV6CommandOptions;
   submit(unitId: string, command: Command): void;
   submitGroup(entries: Array<{ unitId: string; command: Command }>): void;
   controlledCommandOptions(): CombatV6CommandOptions[];

@@ -212,7 +212,7 @@ describe('宗门离线图鉴与构筑预览', () => {
       for (const skill of sect.skills) {
         const result = previewSectAtlasSkill({ sectId: sect.id, skillId: skill.id, methodLevel: 75 });
         for (const field of result.numericFields) {
-          if (field.variables.some(variable => variable.name !== 'skillLevel' && variable.name !== `knownSkillLevel.${skill.id}`) || (field.variables.length && field.contextLabel.includes('按触发技能等级'))) {
+          if (field.variables.some(variable => variable.name !== 'skillLevel' && variable.name !== `knownSkillLevel.${skill.id}`) || (field.variables.length && field.contextLabel.includes('按触发神通等级'))) {
             contextualFields++;
             expect(field.resolved, `${skill.id}:${field.path}`).toBeNull();
             expect(field.resolvedDisplay).toBeNull();

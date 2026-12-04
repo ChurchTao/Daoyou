@@ -21,7 +21,7 @@ export const SectV6TargetSchema = z
     opponent: z.custom<SectBattleOpponent>((value) => {
       const opponent = value as SectBattleOpponent | undefined;
       return (
-        opponent?.version === 'sect-v6-opponent-v1' &&
+        opponent?.version === 'sect-v6-opponent-v3' &&
         Array.isArray(opponent.units) &&
         opponent.units.length > 0 &&
         opponent.units.every(

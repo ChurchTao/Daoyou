@@ -445,7 +445,7 @@ function battleView(run: Run, after = -1): TowerSessionView {
         host.playerId,
       ),
     },
-    commandOptions: host.finished ? undefined : host.queryCommands(),
+    commandOptions: host.finished ? undefined : host.preselectCommands(),
     controlledCommandOptions: host.finished
       ? undefined
       : host.controlledCommandOptions(),
@@ -509,7 +509,7 @@ export async function changeTowerBattle(
         host.state,
         host.playerId,
         battle.snapshot.input.skills ?? [],
-        (id) => host.controlledCommandOptions().find((o) => o.unitId === id)!,
+        (id) => host.currentCommands(id),
         { statusDefs: battle.snapshot.input.statusDefs, strategies: { [host.playerId]: host.playerAutoStrategy } },
       );
       if (commands.length) host.submitGroup(commands);

@@ -4,7 +4,7 @@ import { InkButton } from '@app/components/ui/InkButton';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import type { CombatV6SkillCommandOption } from '@daoyou/combat-core/types';
 import { findBeastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
-import { reasonText } from '@daoyou/game-rules/combat/log';
+import { combatSkillLabel, preselectionReasonText } from '@daoyou/game-rules/combat/log';
 import { useState, type ReactNode } from 'react';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import { skillNeedsTarget } from './presentation';
@@ -19,7 +19,7 @@ export function CombatV6SkillChoice({
   onSelect,
 }: {
   timing?: ReactNode;
-  category: 'spell' | 'art';
+  category: 'skill' | 'art';
   skills: CombatV6SkillCommandOption[];
   session: CombatV6Session;
   onClose: () => void;
@@ -29,15 +29,19 @@ export function CombatV6SkillChoice({
   const [selectedId, setSelectedId] = useState<string>();
   const selected =
     skills.find((skill) => skill.skillId === selectedId) ??
-    skills.find((skill) => skill.ready) ??
+    skills.find((skill) => skill.canPreselect) ??
     skills[0];
+  const unavailableReasons = selected?.preselectionReasons ?? [];
   const preview = selected
     ? session.commandOptions?.skillPreviews?.[selected.skillId]
     : undefined;
   const actor = session.units.find(
     (unit) => unit.id === session.commandOptions?.unitId,
   );
-  const title = category === 'spell' ? '神通' : '器诀';
+  const title = category === 'skill' ? combatSkillLabel(actor?.kind) : '器诀';
+  const selectionLabel = selected && skillNeedsTarget(selected, session.commandOptions?.unitId)
+    ? '选择目标 →'
+    : '施放';
   const costItems = (skill: CombatV6SkillCommandOption) => [
     ...(skill.costs.mp
       ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
@@ -94,10 +98,10 @@ export function CombatV6SkillChoice({
             <span>{selected.name}</span>
             <InkButton
               variant="primary"
-              disabled={!selected.ready}
+              disabled={!selected.canPreselect}
               onClick={() => onSelect(selected)}
             >
-              {skillNeedsTarget(selected, actor?.id) ? '选择目标 →' : '施放'}
+              {selectionLabel}
             </InkButton>
           </div>
         ) : undefined
@@ -108,12 +112,13 @@ export function CombatV6SkillChoice({
           <div className="cv6-choice-list" aria-label={`${title}选择`}>
             {skills.map((skill) => {
               const icon = findBeastSkillPresentation(skill.skillId)?.icon;
-              const quickConfirm = selectedId === skill.skillId && skill.ready;
+              const costs = costItems(skill);
+              const quickConfirm = selectedId === skill.skillId && skill.canPreselect;
               return (
                 <button
                   key={skill.skillId}
                   type="button"
-                  className={`cv6-choice-option ${!skill.ready ? 'is-unavailable' : ''}`}
+                  className={`cv6-choice-option ${!skill.canPreselect ? 'is-unavailable' : ''}`}
                   aria-pressed={selected.skillId === skill.skillId}
                   onClick={() => {
                     if (quickConfirm) onSelect(skill);
@@ -129,22 +134,20 @@ export function CombatV6SkillChoice({
                   </span>
                   <span className="cv6-choice-option-meta">
                     <span>
-                      {costItems(skill).map((cost) => (
+                      {costs.map((cost) => (
                         <span key={cost.name}>
                           <span className="font-mono">{cost.amount}</span>{' '}
                           {cost.name}{' '}
                         </span>
                       ))}
-                      {!costItems(skill).length ? '无消耗' : null}
+                      {!costs.length ? '无消耗' : null}
                     </span>
                     <span
                       className={quickConfirm ? 'cv6-choice-quick' : undefined}
                     >
                       {quickConfirm
-                        ? skillNeedsTarget(skill, actor?.id)
-                          ? '再次点击施放 →'
-                          : '再次点击施放 →'
-                        : skill.ready
+                        ? `再次点击${selectionLabel}`
+                        : skill.canPreselect
                           ? scope(skill)
                           : '暂不可用'}
                     </span>
@@ -203,16 +206,15 @@ export function CombatV6SkillChoice({
                 </div>
               ))}
             </dl>
-            {selected.reasons.length ? (
+            {unavailableReasons.length ? (
               <p className="cv6-choice-warning">
-                {selected.reasons
+                {unavailableReasons
                   .map((reason) =>
                     reason === 'cooldown'
                       ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
-                      : reasonText(reason),
+                      : preselectionReasonText(reason),
                   )
                   .join('；')}
-                {selected.ready ? '（行动时判定）' : ''}
               </p>
             ) : null}
           </section>
@@ -223,7 +225,7 @@ export function CombatV6SkillChoice({
           <p>
             {category === 'art'
               ? '装备带有器诀的道装后，可在此选择。'
-              : '掌握的主动神通会显示在这里。'}
+              : `掌握的主动${title}会显示在这里。`}
           </p>
         </div>
       )}

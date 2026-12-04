@@ -3552,7 +3552,7 @@
       "isSeal": true,
       "sourceBound": true,
       "expireSameRound": true,
-      "blocksAction": true
+      "sealScope": "all"
     },
     {
       "id": "wanqiao.status.spell_rest_pending",
@@ -3571,15 +3571,13 @@
     {
       "id": "wanqiao.status.spell_rest",
       "name": "禁法调息",
-      "description": "施放泣血吟后的下回合生效。本回合无法使用宗门神通，仍可普通攻击或防御。",
+      "description": "施放泣血吟后的下回合生效。本回合无法使用宗门神通。",
       "kind": "wanqiao.spell_rest",
       "school": "wanqiao",
       "category": "buff",
       "dispellable": false,
       "expireSameRound": true,
-      "blockedSkillSchools": [
-        "wanqiao"
-      ]
+      "selfRestriction": "schoolSkills"
     }
   ]
 }

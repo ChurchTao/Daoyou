@@ -64,6 +64,7 @@ export function generateEnemyRoster(
           ...(input.addKits ?? []),
           ...(loadout?.fixed ?? []),
           ...(loadout?.pool?.entries.map((entry) => entry.id) ?? []),
+          ...(template.optionalKits?.map(({ id }) => id) ?? []),
           ...variants.flatMap((variant) => variant?.addKits ?? []),
         ]) {
           for (const tag of kitTags.get(kit) ?? []) possible.add(tag);

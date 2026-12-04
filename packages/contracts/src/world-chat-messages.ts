@@ -125,6 +125,10 @@ export interface WorldChatPayloadMap {
   red_packet: { version: 1; packet: RedPacketSummary };
 }
 
+export type ChatShowcase =
+  | { messageType: 'item_showcase'; payload: WorldChatItemShowcasePayload }
+  | { messageType: 'beast_showcase'; payload: WorldChatBeastShowcasePayload };
+
 export type WorldChatPayload = WorldChatPayloadMap[WorldChatMessageType];
 
 export interface WorldChatMessageDTO {

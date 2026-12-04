@@ -1035,8 +1035,9 @@
         "untargetable": {
           "type": "boolean"
         },
-        "blocksSpell": {
-          "type": "boolean"
+        "selfRestriction": {
+          "type": "string",
+          "const": "spells"
         },
         "upkeepMp": {
           "type": "object",
@@ -1146,9 +1147,6 @@
           "type": "boolean"
         },
         "persistWhenDowned": {
-          "type": "boolean"
-        },
-        "blocksAction": {
           "type": "boolean"
         }
       },

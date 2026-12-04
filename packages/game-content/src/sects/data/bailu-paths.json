@@ -183,8 +183,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ]
           },
@@ -195,7 +193,7 @@
     {
       "id": "bailu.passive.xiansheng",
       "name": "先声",
-      "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的技能，这次封印必中。",
+      "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
       "modifiers": [
         {
           "when": {
@@ -205,8 +203,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "player",
@@ -235,8 +231,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "statusHit": "seal"
@@ -247,10 +241,11 @@
     {
       "id": "bailu.passive.shouzhi",
       "name": "守志",
-      "description": "回合开始时，若你仍存活、气血不足30%、法力足以施放凝神！且能施放法术，有35%概率自动施放凝神！并获得[[bailu.status.focus]]。",
+      "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
       "hooks": [
         {
           "on": "onRoundStart",
+          "followUpCommand": "invokedSkill",
           "effects": [
             {
               "type": "invokeSkill",
@@ -262,7 +257,7 @@
           "when": {
             "sourceStanding": true,
             "sourceHpRatioBelow": 0.3,
-            "expression": "(mp>=60)*(1-sourceSpellBlocked)"
+            "expression": "mp>=60"
           }
         }
       ]
@@ -355,8 +350,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -398,8 +391,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -441,8 +432,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -484,8 +473,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -527,8 +514,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -570,8 +555,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -613,100 +596,12 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
             "teamUniqueTag": "sect.bailu",
             "resolvedStatusIds": [
               "bailu.status.confusion_full"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.disarray",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.disarray"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.peace",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.peace"
             ],
             "statusResults": [
               "miss"
@@ -742,8 +637,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -778,8 +671,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "foeKind": "pet",
@@ -1033,8 +924,6 @@
               "bailu.skill.shihun",
               "bailu.skill.dingshen",
               "bailu.skill.luanshen",
-              "bailu.skill.shicuo",
-              "bailu.skill.babing",
               "bailu.skill.jinqi"
             ],
             "statusHit": "seal",
@@ -1295,7 +1184,7 @@
     {
       "id": "bailu.passive.yulun",
       "name": "余论",
-      "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。只要你仍存活，目标每回合首次可被攻击时受到你的一次法术追击。",
+      "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
       "hooks": [
         {
           "on": "onDeath",
@@ -1331,6 +1220,7 @@
         },
         {
           "on": "onRoundStart",
+          "followUpCommand": "skill",
           "effects": [
             {
               "type": "randomBranch",
@@ -1367,6 +1257,7 @@
         },
         {
           "on": "afterActionWindow",
+          "followUpCommand": "skill",
           "effects": [
             {
               "type": "randomBranch",
@@ -1498,7 +1389,7 @@
     {
       "id": "bailu.path.edict",
       "name": "正言执律",
-      "description": "以白鹿言令封住敌人的法术或物理攻击，并用护身！每回合挡下敌方对你的首次直接伤害或负面状态。选择授业后，出战灵兽也有机会封住敌人的物理攻击。",
+      "description": "以白鹿言令封住敌人的神通或普通攻击，并用护身！每回合挡下敌方对你的首次直接伤害或负面状态。选择授业后，出战灵兽也有机会封住敌人的普通攻击。",
       "requiresConnectedNodes": true,
       "foundationPassives": [
         "bailu.passive.rectification"
@@ -1562,7 +1453,7 @@
           "name": "先声",
           "layer": 2,
           "slot": 3,
-          "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的技能，这次封印必中。",
+          "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
           "passives": [
             "bailu.passive.xiansheng"
           ]
@@ -1572,7 +1463,7 @@
           "name": "守志",
           "layer": 3,
           "slot": 1,
-          "description": "回合开始时，若你仍存活、气血不足30%、法力足以施放凝神！且能施放法术，有35%概率自动施放凝神！并获得[[bailu.status.focus]]。",
+          "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
           "passives": [
             "bailu.passive.shouzhi"
           ]
@@ -1722,7 +1613,7 @@
           "name": "一言定局",
           "layer": 7,
           "slot": 2,
-          "description": "获得噤声！。消耗70战意，必定使目标陷入2回合[[bailu.status.law]]，冷却6回合。自身无法施放法术时不能使用。",
+          "description": "获得噤声！。消耗70战意，必定使目标陷入2回合[[bailu.status.law]]，冷却6回合。",
           "grantSkills": [
             "bailu.skill.jinsheng"
           ]
@@ -1894,7 +1785,7 @@
           "name": "余论",
           "layer": 5,
           "slot": 2,
-          "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。只要你仍存活，目标每回合首次可被攻击时受到你的一次法术追击。",
+          "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
           "passives": [
             "bailu.passive.yulun"
           ]

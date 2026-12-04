@@ -308,10 +308,10 @@
   "statusDefs": [
     {
       "id": "combat.training.status.control",
-      "name": "训练封法",
+      "name": "训练·封印神通",
       "kind": "combat.training.status.control",
       "category": "control",
-      "blocksSpell": true
+      "sealScope": "skills"
     },
     {
       "id": "combat.training.status.debuff",

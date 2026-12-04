@@ -135,7 +135,7 @@
       "skill": {
         "id": "tianyan.skill.earth",
         "name": "山河倾覆",
-        "description": "山河倾覆，压住来势。\n对敌人造成法术伤害，心法70／140级时目标上限由1人提高至2／3人。对每个目标施加[[tianyan.status.weaken]]，使其下一次行动造成的物理或法术伤害降低15%，效果在2回合内有效。持有火行法印时触发「烬垒」，为自身附加持续2回合的护盾。持有水行法印时，对每个目标独立判定是否陷入[[tianyan.status.seal]]，1回合内无法使用法术。施放成功后留下[[tianyan.status.mark.earth]]。\n每名实际目标消耗80点法力，计入经脉修正后向上取整。",
+        "description": "山河倾覆，压住来势。\n对敌人造成法术伤害，心法70／140级时目标上限由1人提高至2／3人。对每个目标施加[[tianyan.status.weaken]]，使其下一次行动造成的物理或法术伤害降低15%，效果在2回合内有效。持有火行法印时触发「烬垒」，为自身附加持续2回合的护盾。持有水行法印时，对每个目标独立判定是否陷入[[tianyan.status.seal]]，1回合内无法施展神通。施放成功后留下[[tianyan.status.mark.earth]]。\n每名实际目标消耗80点法力，计入经脉修正后向上取整。",
         "school": "tianyan",
         "costMp": "ceil(80*targets*(1-0.25*known.tianyan.passive.return*(hasStatus.tianyan.status.mark.fire+hasStatus.tianyan.status.mark.water))*(1-0.10*known.tianyan.passive.heng_root)*(1+known.tianyan.passive.mountain*(0.20-0.30*known.tianyan.passive.severance)))",
         "tags": [
@@ -363,7 +363,7 @@
     {
       "id": "tianyan.skill.clarity",
       "name": "澄灵诀",
-      "description": "澄灵一拂，浊气散去。\n为一名友方移除一个可驱散的持续伤害或普通减益。封印行动、物理攻击、施法或复活的状态仍会保留。法印保持原样。\n施放消耗80点法力，计入经脉修正后向上取整。",
+      "description": "澄灵一拂，浊气散去。\n为一名友方移除一个可驱散的持续伤害或普通减益。行动封印、自身调息限制和禁复活状态均会保留。法印保持原样。\n施放消耗80点法力，计入经脉修正后向上取整。",
       "school": "tianyan",
       "costMp": "ceil(80*(1+0.5*max(known.tianyan.passive.clear,known.tianyan.passive.mirror))*(1+0.2*known.tianyan.passive.springwater))",
       "cooldownRounds": 2,
@@ -382,9 +382,8 @@
             "debuff"
           ],
           "excludeStatusFlags": [
-            "blocksAction",
-            "blocksPhysical",
-            "blocksSpell",
+            "sealScope",
+            "selfRestriction",
             "blocksRevive"
           ],
           "maxCount": "1+max(known.tianyan.passive.clear,known.tianyan.passive.mirror)"

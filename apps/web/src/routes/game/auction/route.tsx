@@ -31,7 +31,6 @@ import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
   type AuctionBuyOrderView,
   type AuctionListingView,
-  type AuctionSupplyItems,
 } from '@daoyou/contracts/auction';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import {
@@ -167,7 +166,6 @@ export default function AuctionPage() {
   const buyAttempt = useRef<{ key: string; id: string }>(undefined);
   const [supply, setSupply] = useState<{
     order: AuctionBuyOrderView;
-    stock: AuctionSupplyItems;
     focusTrigger: () => void;
   } | null>(null);
   const [dialog, setDialog] = useState<InkDialogState | null>(null);
@@ -443,10 +441,9 @@ export default function AuctionPage() {
       actions={(order, close, focusTrigger) => (
         <AuctionBuyOrderActions
           order={order}
-          ownerId={ownerId}
-          onSupply={(stock) => {
+          onSupply={() => {
             close();
-            setSupply({ order, stock, focusTrigger });
+            setSupply({ order, focusTrigger });
           }}
         />
       )}
@@ -587,7 +584,6 @@ export default function AuctionPage() {
           key={supply.order.id}
           order={supply.order}
           ownerId={ownerId}
-          initialStock={supply.stock}
           onClose={() => {
             setSupply(null);
             requestAnimationFrame(supply.focusTrigger);

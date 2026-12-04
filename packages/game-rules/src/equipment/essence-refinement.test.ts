@@ -411,6 +411,20 @@ describe('新增器蕴', () => {
     expect(battle.unit('self').attrs.mp).toBe(mp);
   });
 
+  it.each([
+    ['attack', 1], ['attackAndSkills', 1], ['all', 1], ['skills', 2], ['arts', 2],
+  ] as const)('连珠按普攻域复核首击后新增的 %s 封印', (sealScope, hits) => {
+    const skill = passive('lianzhu', 1);
+    const battle = battleWith([skill], [skill.id], undefined, 5, [{ id: 'seal', kind: 'seal', name: '封印', sealScope }]);
+    battle.hooks.on(HookName.AfterStrike, hook => {
+      if (hook.source?.id === 'self') battle.applyStatus('self', 'seal', 2, 'foe');
+    });
+    battle.submit('self', { type: CommandType.Attack, target: 'foe' });
+    battle.submit('foe', { type: CommandType.Defend });
+    battle.lockAndResolve();
+    expect(hitsOf(battle)).toHaveLength(hits);
+  });
+
   it('连珠每回合至多追加一次50%强度的物理攻击', () => {
     const entry = structuredClone(pack.essences.find((item) => item.id === id('lianzhu'))!);
     if (entry.effect.type !== 'attackFollowUp') throw new Error('type');
@@ -446,7 +460,7 @@ describe('新增器蕴', () => {
       versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
       ruleset: createDaoyouRuleset(),
       skills: [skill],
-      statusDefs: [{ id: 'lock', name: '定身', kind: 'lock', category: StatusCategory.Control, blocksAction: true }],
+      statusDefs: [{ id: 'lock', name: '定身', kind: 'lock', category: StatusCategory.Control, sealScope: 'all' }],
       units: [{
         id: 'self', name: 'self', side: 0, kind: 'player', level: 10, passives: [skill.id],
         attrs: { hp: 100, maxHp: 100, speed: 10 },

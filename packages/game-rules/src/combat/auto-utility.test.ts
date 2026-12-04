@@ -134,7 +134,7 @@ const preparationDefs: StatusDef[] = [
   { id: 'counter.ready', kind: 'counter.ready', name: '待发', category: 'buff' },
   { id: 'counter.weaken', kind: 'counter.weaken', name: '折锋', category: 'debuff',
     damageDealtPhysical: 0.75, damageDealtSpell: 0.75, consumeAfterDamagingAction: true },
-  { id: 'sealed', kind: 'sealed', name: '封术', category: 'control', blocksPhysical: true, blocksSpell: true },
+  { id: 'sealed', kind: 'sealed', name: '封术', category: 'control', sealScope: 'attackAndSkills' },
 ];
 function status(unit: Unit, id: string) {
   unit.statuses.push({ id, kind: id, sourceId: unit.id, remainingRounds: 2, appliedRound: 1, stacks: 1,
@@ -145,7 +145,7 @@ function preparationFixture() {
   const attack: SkillDef = { id: 'followup-strike', name: '攻击', tags: ['physical'], targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', coeff: 1 }] };
   base.source.skills = [attack.id];
   base.source.hpDamageThisRound = { round: 0, amount: 500 };
-  base.options.skills.push({ skillId: attack.id, name: attack.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [base.enemy.id], targetMode: 'explicit', targetCount: 1 });
+  base.options.skills.push({ skillId: attack.id, name: attack.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [base.enemy.id], targetMode: 'explicit', targetCount: 1 });
   return { ...base, attack, rank: (passive = preparationPassive) => base.rank([passive, attack], preparationDefs) };
 }
 
@@ -205,8 +205,12 @@ describe('automatic defense preparation estimate', () => {
     for (const caseName of ['none', 'blocked', 'sealed', 'resting', 'healing', 'zero'] as const) {
       const { source, options, attack, rank } = preparationFixture();
       if (caseName === 'none') options.skills = [];
-      if (caseName === 'blocked') options.skills[0].ready = false;
-      if (caseName === 'sealed') status(source, 'sealed');
+      if (caseName === 'blocked') options.skills[0].canExecuteNow = false;
+      if (caseName === 'sealed') {
+        status(source, 'sealed');
+        options.skills[0].canExecuteNow = false;
+        options.skills[0].executionReasons = ['seal-skills'];
+      }
       if (caseName === 'resting') source.flags.skipNextAction = true;
       if (caseName === 'healing') attack.effects = [{ type: 'physicalHit', coeff: 1, healInstead: true }];
       if (caseName === 'zero') attack.effects[0].when = { expression: 0 };
@@ -232,7 +236,7 @@ describe('automatic defense preparation estimate', () => {
 describe('automatic sleep coordination', () => {
   const sleep: StatusDef = {
     id: 'sleep', kind: 'sleep', name: '睡眠', category: 'control',
-    blocksAction: true, breakOnDamage: true,
+    sealScope: 'all', breakOnDamage: true,
   };
   const single: SkillDef = {
     id: 'single', name: '单法', tags: ['spell'], targeting: { side: 'enemy' },
@@ -248,7 +252,7 @@ describe('automatic sleep coordination', () => {
     base.source.skills = [single.id, group.id];
     base.options.attackTargetIds.push(awake.id);
     for (const skill of [single, group]) base.options.skills.push({
-      skillId: skill.id, name: skill.name, ready: true, reasons: [],
+      skillId: skill.id, name: skill.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [],
       costs: { hp: 0, mp: 0, resources: [] },
       selectableTargetIds: [base.enemy.id, awake.id],
       targetMode: skill.id === group.id ? 'all' : 'explicit',
@@ -315,7 +319,7 @@ describe('automatic sleep coordination', () => {
     options.skills = [];
     const threshold = { ...sleep, breakOnDamageAbove: 30 };
     expect(rank([threshold]).find(candidate => candidate.command.type === 'attack' && candidate.command.target === enemy.id)!.benefits.control).toBe(0);
-    options.skills = [{ skillId: 'small-hits', name: '多段', ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
+    options.skills = [{ skillId: 'small-hits', name: '多段', domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
     const source = fixture([]).source;
     const smallHits: SkillDef = { id: 'small-hits', name: '多段', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', power: 20, hits: 3 }] };
     const candidates = rankAutoActions({ round: 1, units: [source, enemy, { ...structuredClone(enemy), id: 'other', slot: 2, statuses: [] }] }, source.id, [smallHits], [threshold], options);
@@ -342,10 +346,10 @@ describe('automatic sleep coordination', () => {
 
   it('discounts a planned control of the same kind and does not reward an existing one', () => {
     const { source, enemy, options } = setup();
-    const ordinary: StatusDef = { ...sleep, blocksAction: false, breakOnDamage: false, blocksSpell: true };
+    const ordinary: StatusDef = { ...sleep, breakOnDamage: false, sealScope: 'skills' };
     const other: StatusDef = { ...ordinary, id: 'other-seal' };
     const control: SkillDef = { id: 'control', name: '催眠', tags: ['support'], targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: other.id, duration: 2 }] };
-    options.skills = [{ skillId: control.id, name: control.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
+    options.skills = [{ skillId: control.id, name: control.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
     const candidates = rankAutoActions({ round: 1, units: [source, enemy] }, source.id, [control], [ordinary, other], options,
       [{ targetId: enemy.id, damage: 0, healing: 0, statuses: [sleep.id], revive: false }]);
     expect(candidates.find(candidate => candidate.command.type === 'skill')!.benefits.control).toBe(4);
@@ -360,7 +364,7 @@ describe('automatic hostile-action protection and seal estimates', () => {
     const base = fixture([]);
     const guard: StatusDef = { id: 'action-guard', kind: 'guard', name: '护身', category: 'buff', interceptHostileAction: true };
     const skill: SkillDef = { id: 'protect', name: '护身', tags: ['support'], targeting: { side: 'self' }, effects: [{ type: 'applyStatus', statusId: guard.id, duration: 1 }] };
-    base.options.skills.push({ skillId: skill.id, name: skill.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [base.source.id], targetMode: 'explicit', targetCount: 1 });
+    base.options.skills.push({ skillId: skill.id, name: skill.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [base.source.id], targetMode: 'explicit', targetCount: 1 });
     return { ...base, guard, skill, rank: () => base.rank([skill], [guard]) };
   }
 
@@ -385,10 +389,10 @@ describe('automatic hostile-action protection and seal estimates', () => {
 
   it('uses only the actor seal points and local ceiling modifiers', () => {
     const { source, enemy, options } = fixture([]);
-    const seal: StatusDef = { id: 'sealed', kind: 'control', name: '封印', category: 'control', blocksSpell: true };
+    const seal: StatusDef = { id: 'sealed', kind: 'control', name: '封印', category: 'control', sealScope: 'skills' };
     const focus: StatusDef = { id: 'focus', kind: 'focus', name: '凝神', category: 'buff', modifiers: [{ sealChanceCeilAdd: 0.1, sealHitAdd: 10000 }] };
     const skill: SkillDef = { id: 'seal', name: '封', tags: ['support'], sealBase: 55, targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: seal.id, duration: 2, hit: 'seal' }] };
-    options.skills = [{ skillId: skill.id, name: skill.name, ready: true, reasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
+    options.skills = [{ skillId: skill.id, name: skill.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
     const rank = () => rankAutoActions({ round: 1, units: [source, enemy] }, source.id, [skill], [seal, focus], options).find(candidate => candidate.command.type === 'skill')!;
     const ordinary = rank().benefits.control;
     status(source, focus.id);
@@ -413,7 +417,7 @@ describe('automatic action target context and attached recovery', () => {
     const options: CombatV6CommandOptions = { unitId: source.id, canSubmit: true, reasons: [],
       attackTargetIds: [], protectTargetIds: [], canDefend: false, canFlee: false, skills: [] };
     function rank(skill: SkillDef, definitions: StatusDef[] = [], targetCount = 4) {
-      options.skills = [{ skillId: skill.id, name: skill.name, ready: true, reasons: [],
+      options.skills = [{ skillId: skill.id, name: skill.name, domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [],
         costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: enemies.slice(0, selectableCount).map(unit => unit.id),
         targetMode: 'fill', targetCount }];
       return rankAutoActions({ round: 1, units }, source.id, [skill], definitions, options)

@@ -97,7 +97,7 @@ describe('灵兽特殊技能首轮战斗', () => {
     expect(
       session
         .queryCommands('source')
-        .skills.find((option) => option.skillId === 'beast.all-seeing')?.ready,
+        .skills.find((option) => option.skillId === 'beast.all-seeing')?.canExecuteNow,
     ).toBe(true);
     cast(session, 'beast.all-seeing');
     expect(damages(session)).toHaveLength(2);
@@ -106,7 +106,7 @@ describe('灵兽特殊技能首轮战斗', () => {
     expect(
       session
         .queryCommands('source')
-        .skills.find((option) => option.skillId === 'beast.all-seeing')?.ready,
+        .skills.find((option) => option.skillId === 'beast.all-seeing')?.canExecuteNow,
     ).toBe(false);
   });
 

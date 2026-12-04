@@ -1,3 +1,4 @@
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { BeastRestButton, BeastRestDialog } from '@app/components/feature/beasts/BeastRestButton';
 import { BeastRosterEntry } from '@app/components/feature/beasts/BeastRosterEntry';
 import {
@@ -71,8 +72,9 @@ export default function BeastsPage() {
     const reload = () => {
       if (!busy.current) setRefresh((value) => value + 1);
     };
+    const unsubscribe = realtimeClient.subscribe('social.changed', ({payload}) => { if (payload.kind === 'trade' && payload.beastsChanged) reload(); });
     window.addEventListener('focus', reload);
-    return () => window.removeEventListener('focus', reload);
+    return () => { unsubscribe(); window.removeEventListener('focus', reload); };
   }, []);
   useEffect(() => {
     if (!ownerId || busy.current) return;

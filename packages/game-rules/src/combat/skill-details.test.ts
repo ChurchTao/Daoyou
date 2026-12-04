@@ -31,7 +31,7 @@ describe('combat skill previews', () => {
         id: 'sleep',
         kind: 'control',
         name: '梦',
-        blocksAction: true,
+        sealScope: 'all',
         breakOnDamage: true,
         breakOnDamageAbove: 30,
       },
@@ -46,7 +46,7 @@ describe('combat skill previews', () => {
         id: 'spell-only',
         kind: 'control',
         name: '禁攻法',
-        blocksDamagingSpells: true,
+        sealScope: 'skills',
       },
       {
         id: 'focus',
@@ -87,9 +87,9 @@ describe('combat skill previews', () => {
       statuses,
     );
     expect(generated['bare-seal'].description).toContain(
-      '无法使用造成伤害的法术',
+      '无法施展神通',
     );
-    expect(generated['bare-seal'].description).not.toContain('不受此项限制');
+    expect(generated['bare-seal'].description).not.toMatch(/仍可|不受此项限制|器诀/);
     expect(generated['bare-seal'].description).toContain('封印命中率上限 +10%');
   });
   it('shows combo chances from the authoritative hooks', () => {
@@ -105,6 +105,11 @@ describe('combat skill previews', () => {
       combatV6SkillDetails([adjusted], [])[combo.id].description,
     ).toContain('30%');
   });
+  it('classifies a newly defined art by its combat tag', () => {
+    const art = { ...DAO_EQUIPMENT_ARTS_V1[0]!.skill, id: 'new-art' };
+    expect(combatV6SkillDetails([art], [])[art.id].category).toBe('art');
+  });
+
   it('classifies all registered equipment arts without relying on skill names', () => {
     const skills = DAO_EQUIPMENT_ARTS_V1.map((art) => art.skill);
     const details = combatV6SkillDetails(skills, []);

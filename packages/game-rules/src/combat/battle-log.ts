@@ -1,3 +1,5 @@
+import { combatSkillLabel } from './seal-description.js';
+export { combatSkillLabel } from './seal-description.js';
 import type {
   CombatV6DisplayCatalog,
   CombatV6DisplayEvent,
@@ -29,34 +31,23 @@ export function unitLabels(units: CombatV6Unit[], spectator = false) {
     }),
   );
 }
-export function reasonText(reason: string) {
-  const labels: Record<string, string> = {
-    'not-command-phase': '当前不能下令',
-    'unit-cannot-act': '当前无法行动',
-    'command-restricted': '当前状态禁止此行动',
-    'blocks-action': '受控制，无法行动',
-    sealed: '受封术影响',
-    rooted: '物理行动受限',
-    'no-target': '没有合法目标',
-    'revived-this-round': '复活当回合无法施展',
-    'skill-condition': '当前状态不满足施放条件',
-    cooldown: '神通尚在冷却中',
-    'hp-requirement': '气血未达到施展要求',
-    'insufficient-mp': '法力不足',
-    'resource-requirement': '战斗资源不足',
-    'skip-next-action': '本次行动休息',
-    'not-standing': '当前无法行动',
-    'flee-failed': '逃离失败',
-    'capture-failed': '捕捉失败',
-    'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
-    'revive-blocked': '当前无法复活',
-    'skill-not-known': '尚未掌握此技能',
-    'passive-not-castable': '被动技能无法主动施展',
-    'summon-invalid': '无法召出该灵兽',
-    'summon-dead': '灵兽已死亡',
-    'summon-already-out': '灵兽已在场',
-  };
-  return labels[reason] ?? labels[reason.split(':')[0]] ?? '当前条件不满足';
+const preselectionMessages: Record<string, string> = {
+  'not-command-phase': '当前不能下令',
+  'unit-cannot-act': '当前无法行动',
+  'command-restricted': '当前状态禁止此行动',
+  'stealth-spell': '隐身期间无法使用法术',
+  'blocks-action': '当前无法行动',
+  'no-target': '没有合法目标',
+  'revived-this-round': '复活当回合无法施展',
+  'skill-condition': '当前状态不满足施放条件',
+  'hp-requirement': '气血未达到施展要求',
+  'insufficient-mp': '法力不足',
+  'resource-requirement': '战斗资源不足',
+  'capture-capacity': '灵兽袋已满，请先空出空间，再继续捕捉。',
+};
+
+export function preselectionReasonText(reason: string) {
+  return preselectionMessages[reason.split(':')[0]] ?? '当前条件不满足';
 }
 export type LogLine = {
   seq: number;
@@ -104,6 +95,7 @@ export function appendBattleEntries(
   const names = unitLabels(session.units, session.spectator);
   const name = (id?: string) =>
     names.get(id ?? '') ?? session.display?.unitNames?.[id ?? ''] ?? '未知单位';
+  const unitKinds = new Map(session.units.map(unit => [unit.id, unit.kind]));
   const resources = new Map(
     session.units.flatMap((u) =>
       u.resources.map((r) => [r.id, r.name] as const),
@@ -139,7 +131,7 @@ export function appendBattleEntries(
       const c = e.command;
       const verb =
         c.type === 'skill'
-          ? `施展「${session.display?.skills[c.skillId] ?? '技能'}」`
+          ? `施展「${session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
           : c.type === 'attack'
             ? `攻击${name(c.target)}`
             : c.type === 'protect'
@@ -164,13 +156,18 @@ export function appendBattleEntries(
       result.push(entry);
       continue;
     }
-    if (e.type === 'actionSkip') {
+    if (e.type === 'actionSkip' || e.type === 'actionFailed') {
+      const title = `${name(e.unitId)}行动失败`;
+      if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
+        add(seq, { text: title });
+        continue;
+      }
       entry = {
         seq,
         endSeq: seq,
         round,
-        title: `${name(e.unitId)}无法行动`,
-        lines: [{ seq, text: reasonText(e.reason) }],
+        title,
+        lines: [],
       };
       result.push(entry);
       continue;
@@ -225,8 +222,6 @@ export function appendBattleEntries(
           tone: 'critical',
           targetId: e.protectorId,
         };
-      case 'actionFailed':
-        return { text: `${name(e.unitId)}行动失败：${reasonText(e.reason)}` };
       case 'retarget':
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':

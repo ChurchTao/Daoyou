@@ -1,3 +1,5 @@
+import type { DirectMessageExt } from '@daoyou/contracts/direct-messages';
+import type { TradeSide, TradeStatus } from '@daoyou/contracts/trades';
 import type { FormationId, FormationSelection, FormationSnapshot } from '@daoyou/game-domain/formations';
 import type { InvasionCard, InvasionCards, InvasionMember, InvasionPhase, InvasionRewardSummary } from '@daoyou/game-domain/invasion';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
@@ -2607,6 +2609,7 @@ export const directMessages = pgTable(
     senderName: varchar('sender_name', { length: 100 }).notNull(),
     sequence: bigint('sequence', { mode: 'number' }).notNull(),
     textContent: text('text_content'),
+    ext: jsonb('ext').$type<DirectMessageExt>(),
     clientMessageId: uuid('client_message_id').notNull(),
     requestFingerprint: varchar('request_fingerprint', {
       length: 64,
@@ -2992,3 +2995,26 @@ export const invasionRecruitments = pgTable('wanjiedaoyou_invasion_recruitments'
 }, (table) => [
   primaryKey({ columns: [table.week, table.partyId] }),
 ]);
+
+export const friendTrades = pgTable('wanjiedaoyou_friend_trades', {
+  id: uuid('id').primaryKey(),
+  senderId: uuid('sender_id').notNull(),
+  recipientId: uuid('recipient_id').notNull(),
+  sender: jsonb('sender').$type<TradeSide>().notNull(),
+  recipient: jsonb('recipient').$type<TradeSide>().notNull(),
+  status: text('status').$type<TradeStatus>().notNull(),
+  revision: integer('revision').notNull().default(0),
+  offerRevision: integer('offer_revision').notNull().default(0),
+  notice: text('notice'),
+  inviteReadAt: timestamp('invite_read_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+}, t => [
+  index('friend_trades_live_recipient_idx').on(t.recipientId, t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
+  index('friend_trades_live_sender_idx').on(t.senderId, t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
+  index('friend_trades_live_expiry_idx').on(t.expiresAt).where(sql`${t.status} IN ('invited', 'open')`),
+]);
+export const friendTradeSeats = pgTable('wanjiedaoyou_friend_trade_seats', {
+  cultivatorId: uuid('cultivator_id').primaryKey(),
+  tradeId: uuid('trade_id').notNull().references(() => friendTrades.id, { onDelete: 'cascade' }),
+}, t => [index('friend_trade_seats_trade_idx').on(t.tradeId)]);

@@ -59,8 +59,15 @@
               "dot"
             ]
           },
-          "blocksSpell": {
-            "type": "boolean"
+          "sealScope": {
+            "type": "string",
+            "enum": [
+              "skills",
+              "attack",
+              "attackAndSkills",
+              "arts",
+              "all"
+            ]
           },
           "attrMods": {
             "type": "object",

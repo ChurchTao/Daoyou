@@ -197,6 +197,14 @@
           "items": {
             "type": "object",
             "properties": {
+              "followUpCommand": {
+                "type": "string",
+                "enum": [
+                  "attack",
+                  "skill",
+                  "invokedSkill"
+                ]
+              },
               "on": {
                 "type": "string",
                 "enum": [
@@ -1197,44 +1205,18 @@
             "dot"
           ]
         },
-        "blocksAction": {
-          "type": "boolean"
-        },
         "isSeal": {
           "type": "boolean"
         },
-        "blocksSpell": {
-          "type": "boolean"
-        },
-        "blocksDamagingSpells": {
-          "type": "boolean"
-        },
-        "blocksPhysical": {
-          "type": "boolean"
-        },
-        "blocksArts": {
-          "type": "boolean"
-        },
-        "blocksNonArtSkills": {
-          "type": "boolean"
-        },
-        "blockedCommands": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "attack",
-              "skill",
-              "defend",
-              "protect",
-              "item",
-              "summon",
-              "recall",
-              "catch",
-              "flee",
-              "auto"
-            ]
-          }
+        "sealScope": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "attack",
+            "attackAndSkills",
+            "arts",
+            "all"
+          ]
         },
         "commandPolicy": {
           "type": "string",

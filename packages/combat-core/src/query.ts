@@ -3,11 +3,12 @@
  */
 import type { BattleContext } from './context.js';
 import { BattlePhase, TargetMode, TargetSide } from './enums.js';
-import { checkSkillRequirements } from './requirements.js';
+import { skillCostsAndConditions } from './requirements.js';
+import { skillDomain } from './seal.js';
 import { skillOf } from './skills.js';
-import { commandBlockReason } from './status.js';
+import { commandPolicyOf, commandRestrictions } from './status.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
-import type { CombatV6CommandOptions, Unit, UnitId } from './types.js';
+import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
 import { canCollectCommand, isStanding } from './units.js';
 
@@ -15,6 +16,7 @@ import { canCollectCommand, isStanding } from './units.js';
 export function commandOptions(
   ctx: BattleContext,
   unitId: UnitId,
+  mode: CommandQueryMode,
 ): CombatV6CommandOptions {
   const unit = unitById(ctx.state, unitId);
   const reasons: string[] = [];
@@ -27,67 +29,74 @@ export function commandOptions(
     .filter((candidate) => candidate.id !== unit.id)
     .sort(stableUnitOrder);
   const canSubmit = reasons.length === 0;
+  const canActNow = isStanding(unit) && !unit.flags.skipNextAction;
+  const offerCommands = canSubmit && (mode === 'preselect' || canActNow);
+  const policy = commandPolicyOf(ctx, unit).policy;
+  const forcedAttack = policy === 'storedAttack' || policy === 'random';
+  const forcedAtSelection = forcedAttack && mode === 'current';
+  const blocked = (type: Exclude<Command['type'], 'skill'>) => commandRestrictions(ctx, unit, type)[mode];
+  const deferred = ctx.rules.deferredPlayerCommands && unit.kind !== 'npc';
+  const prospective = ctx.rules.deferredPlayerCommands && (mode === 'preselect' || deferred)
+    ? afterPossibleRevivals(ctx, unitId)
+    : undefined;
   const skills = unit.skills.flatMap((skillId) => {
     const skill = skillOf(ctx.skills, unit, skillId);
     if (!skill) return [];
-    const currentTargets = poolFor(ctx, unit, skill);
-    const targets = [...currentTargets];
-    if (ctx.rules.deferredPlayerCommands) {
-      // A downed player may be revived before this action, including self buffs.
-      const units = ctx.state.units.map((candidate) =>
-        candidate.flags.downed && canCollectCommand(candidate, true)
-          ? { ...candidate, flags: { ...candidate.flags, downed: false } }
-          : candidate,
-      );
-      const prospective = { ...ctx, state: { ...ctx.state, units } };
-      const source = units.find((candidate) => candidate.id === unit.id)!;
-      for (const target of poolFor(prospective, source, skill)) {
-        if (!targets.some((candidate) => candidate.id === target.id))
-          targets.push(unitById(ctx.state, target.id));
-      }
+    const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
+    let targets = currentTargets;
+    // A current query still reports whether a skill with no live targets can be queued.
+    if (prospective && (mode === 'preselect' || !currentTargets.length)) {
+      const additional = poolFor(prospective.ctx, prospective.source, skill)
+        .filter(target => !currentTargets.some(current => current.id === target.id));
+      if (additional.length)
+        targets = [...currentTargets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
     }
-    targets.sort(stableUnitOrder);
-    // A prospective revival permits advance selection. Quote enemy fill skills
-    // against the current field; the action prices its resolved targets again.
-    const costPool = skill.targeting.side === TargetSide.Enemy &&
-      skill.targeting.mode === TargetMode.Fill ? currentTargets : targets;
-    const check = checkSkillRequirements(
-      ctx,
-      unit,
-      skill,
-      costTargets(ctx, unit, skill, costPool),
-    );
-    const skillReasons = canSubmit
-      ? check.reasons
-      : [...reasons, ...check.reasons];
-    const captureFull =
-      !!skill.capture &&
-      ctx.state.units.filter(
-        (candidate) => candidate.flags.capturedBy === unit.id,
-      ).length >= skill.capture.capacity;
-    const commandReasons = captureFull
-      ? [...skillReasons, 'capture-capacity']
-      : skillReasons;
+    const check = skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, currentTargets));
+    const quoteFutureTargets = mode === 'preselect' && targets.length !== currentTargets.length &&
+      !(skill.targeting.side === TargetSide.Enemy && skill.targeting.mode === TargetMode.Fill);
+    const quote = quoteFutureTargets
+      ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, targets))
+      : check;
+    const restriction = commandRestrictions(ctx, unit, 'skill', skill);
+    const executionReasons = [...reasons, ...check.reasons];
+    if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
+    if (unit.flags.skipNextAction) executionReasons.push('rest');
+    if (restriction.current) executionReasons.push(restriction.current);
+    if (forcedAttack) executionReasons.push('forced-attack');
+    const captureFull = skill.capture && ctx.state.units.filter(
+      candidate => candidate.flags.capturedBy === unit.id,
+    ).length >= skill.capture.capacity;
+    if (captureFull) executionReasons.push('capture-capacity');
+
+    // Players can queue through changes to targets or resources. Scripted NPCs still budget their moves.
+    const preselectionReasons = [...reasons];
+    if (deferred) {
+      if (!targets.length) preselectionReasons.push('no-target');
+      if (check.reasons.includes('cooldown')) preselectionReasons.push('cooldown');
+      if (restriction.preselect === 'command-restricted') preselectionReasons.push(restriction.preselect);
+    } else {
+      preselectionReasons.push(...check.reasons);
+      if (restriction.preselect) preselectionReasons.push(restriction.preselect);
+      if (captureFull) preselectionReasons.push('capture-capacity');
+    }
     return [
       {
         skillId,
+        domain: skillDomain(skill),
         ...((unit.cooldowns?.[skillId] ?? 0) > ctx.state.round
           ? { cooldownRemaining: unit.cooldowns![skillId] - ctx.state.round }
           : {}),
         name: skill.name,
         costs: {
-          mp: check.mpCost,
-          hp: check.hpCost,
-          resources: check.resourceCosts,
+          mp: quote.mpCost,
+          hp: quote.hpCost,
+          resources: quote.resourceCosts,
         },
-        ready: ctx.rules.deferredPlayerCommands
-          ? canSubmit &&
-            targets.length > 0 &&
-            !check.reasons.includes('cooldown') &&
-            !check.reasons.includes('command-restricted')
-          : commandReasons.length === 0,
-        reasons: [...new Set(commandReasons)],
-        selectableTargetIds: targets.map((target) => target.id),
+        canPreselect: !preselectionReasons.length,
+        preselectionReasons,
+        canExecuteNow: !executionReasons.length,
+        executionReasons,
+        selectableTargetIds: (mode === 'preselect' ? targets : currentTargets).map(target => target.id),
         targetMode: skill.targeting.mode ?? TargetMode.Explicit,
         targetCount: targetCount(unit, skill, 1, ctx),
       },
@@ -97,30 +106,24 @@ export function commandOptions(
     unitId,
     canSubmit,
     reasons,
-    attackTargetIds: (commandBlockReason(ctx, unit, {
-      type: 'attack',
-      target: '',
-    })
+    attackTargetIds: (!offerCommands || blocked('attack')
       ? []
       : enemies
     )
       .filter((target) => !isUntargetableBy(ctx, unit, target))
       .map((target) => target.id),
-    protectTargetIds: (commandBlockReason(ctx, unit, {
-      type: 'protect',
-      target: '',
-    })
+    protectTargetIds: (!offerCommands || forcedAtSelection || blocked('protect')
       ? []
       : allies
     ).map((target) => target.id),
-    canDefend: canSubmit && !commandBlockReason(ctx, unit, { type: 'defend' }),
+    canDefend: offerCommands && !forcedAtSelection && !blocked('defend'),
     canFlee:
-      canSubmit &&
-      enemies.length > 0 &&
-      !commandBlockReason(ctx, unit, { type: 'flee' }),
+      offerCommands &&
+      !forcedAtSelection && enemies.length > 0 &&
+      !blocked('flee'),
     summonablePets:
-      canSubmit &&
-      !commandBlockReason(ctx, unit, { type: 'summon', petId: '' }) &&
+      offerCommands &&
+      !forcedAtSelection && !blocked('summon') &&
       isStanding(unit) &&
       unit.kind === 'player'
         ? ctx.state.units
@@ -142,8 +145,8 @@ export function commandOptions(
             }))
         : [],
     canRecall:
-      canSubmit &&
-      !commandBlockReason(ctx, unit, { type: 'recall' }) &&
+      offerCommands &&
+      !forcedAtSelection && !blocked('recall') &&
       isStanding(unit) &&
       unit.kind === 'player' &&
       ctx.state.units.some(
@@ -152,6 +155,16 @@ export function commandOptions(
       ),
     skills,
   };
+}
+
+function afterPossibleRevivals(ctx: BattleContext, unitId: UnitId) {
+  const canReviveBeforeAction = (candidate: Unit) => candidate.flags.downed && canCollectCommand(candidate, true);
+  if (!ctx.state.units.some(canReviveBeforeAction)) return;
+  const units = ctx.state.units.map(candidate => canReviveBeforeAction(candidate)
+    ? { ...candidate, flags: { ...candidate.flags, downed: false } }
+    : candidate);
+  const state = { ...ctx.state, units };
+  return { ctx: { ...ctx, state }, source: unitById(state, unitId) };
 }
 
 function stableUnitOrder(a: Unit, b: Unit): number {

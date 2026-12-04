@@ -225,6 +225,14 @@ const template = z.strictObject({
   scale: enemyStatScale.optional(),
   loadout: loadout.optional(),
   rankLoadouts: z.record(id, loadout).optional(),
+  optionalKits: z
+    .array(z.strictObject({ id, chance: z.number().positive().max(1) }))
+    .max(24)
+    .refine(
+      (entries) => new Set(entries.map(({ id }) => id)).size === entries.length,
+      '额外技能包重复',
+    )
+    .optional(),
   variance: z.partialRecord(statKey, z.number().min(0).max(0.5)).optional(),
   variants: z.array(variant).max(24).optional(),
 });

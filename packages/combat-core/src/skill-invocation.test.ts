@@ -83,7 +83,7 @@ function input(skills: SkillDef[], seed = 1): CreateBattleInput {
         name: '封法',
         kind: 'seal',
         category: StatusCategory.Control,
-        blocksSpell: true,
+        sealScope: 'skills',
       },
     ],
     units: [
@@ -150,6 +150,16 @@ function casts(battle: BattleSession): string[] {
 }
 
 describe('invoking learned attack skills', () => {
+  it('only ordinary attacking skills enter the invocation pool, even when a damaging art is equipped', () => {
+    const art = attack('art', { tags: ['art', 'physical'] });
+    const ordinary = attack('ordinary');
+    const battle = createBattle(input([art, ordinary]));
+    invoke(battle);
+    expect(casts(battle)).toEqual([invocation.id, ordinary.id]);
+    const onlyArt = createBattle(input([art]));
+    expect(onlyArt.queryCommands('source').skills.find(option => option.skillId === invocation.id)?.executionReasons).toContain('skill-condition');
+  });
+
   it('casts on round 1 for any unit, excludes utility/passives/recursive invocations, and uses normal costs/cooldowns', () => {
     const first = attack('first', { costMp: 7, cooldownRounds: 3 });
     const branch = attack('branch', {
@@ -260,8 +270,8 @@ describe('invoking learned attack skills', () => {
     const option = battle
       .queryCommands('source')
       .skills.find((skill) => skill.skillId === invocation.id);
-    expect(option?.ready).toBe(false);
-    expect(option?.reasons).toContain('skill-condition');
+    expect(option?.canExecuteNow).toBe(false);
+    expect(option?.executionReasons).toContain('skill-condition');
     invoke(battle);
     expect(casts(battle)).toEqual([]);
     expect(battle.unit('source').attrs.mp).toBe(100);
@@ -280,8 +290,8 @@ describe('invoking learned attack skills', () => {
     const option = battle
       .queryCommands('source')
       .skills.find((skill) => skill.skillId === invocation.id);
-    expect(option?.ready).toBe(false);
-    expect(option?.reasons).toContain('sealed');
+    expect(option?.canExecuteNow).toBe(false);
+    expect(option?.executionReasons).toContain('seal-skills');
     invoke(battle);
     expect(casts(battle)).toEqual([]);
     expect(battle.unit('source').cooldowns?.invocation).toBeUndefined();
@@ -307,7 +317,7 @@ describe('invoking learned attack skills', () => {
         expect(battle.log()).toContainEqual({
           type: EventType.ActionFailed,
           unitId: 'source',
-          reason: 'sealed',
+          reason: 'seal-skills',
         });
     }
   });

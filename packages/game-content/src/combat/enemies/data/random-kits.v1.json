@@ -1,5 +1,10 @@
 [
   {
+    "id": "perception",
+    "passives": ["beast.perception"],
+    "hint": "灵觉：能看破并攻击隐身目标"
+  },
+  {
     "id": "independent-mark-and-strike",
     "statuses": ["hunt.demon.mark"],
     "actions": [

@@ -70,7 +70,7 @@ export const BAILU_DEFINITION: SectDefinition = {
       id: 'bailu.skill.jinfa',
       kind: 'active',
       baseName: '禁法！',
-      description: '以言令封住敌方法术，削弱其法术防御。',
+      description: '以言令封住敌方神通，削弱其法术防御。',
       role: 'utility',
       unlock: { type: 'method', methodId: 'bailu.method.edict', level: 40 },
     },

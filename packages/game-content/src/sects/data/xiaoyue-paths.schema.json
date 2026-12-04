@@ -839,10 +839,8 @@
           "items": {
             "type": "string",
             "enum": [
-              "blocksDamagingSpells",
-              "blocksAction",
-              "blocksSpell",
-              "blocksPhysical",
+              "sealScope",
+              "selfRestriction",
               "blocksRevive",
               "actFirst",
               "untargetable",

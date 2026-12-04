@@ -97,6 +97,7 @@ it('preserves capture identity, MP costs, formula and progression boundaries', (
     5,
     0,
   );
+  expect(skill.capture?.asCommand).toBe(true);
   expect(skill.capture?.targetMpCosts).toEqual({ fox: 15 });
   expect(skill.capture?.chance).toBe(
     'min(0.85, max(0.1, 0.35 + 0.4 * (1 - target.hp / target.maxHp) + 0.01 * (source.level - target.level)))',
@@ -192,6 +193,6 @@ it('tells the command query when the beast bag has no capture room', () => {
   const option = battle
     .queryCommands('player')
     .skills.find((skill) => skill.skillId === capture.id);
-  expect(option?.ready).toBe(false);
-  expect(option?.reasons).toContain('capture-capacity');
+  expect(option?.canExecuteNow).toBe(false);
+  expect(option?.executionReasons).toContain('capture-capacity');
 });

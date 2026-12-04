@@ -6,7 +6,7 @@ import {
   BEAST_BAG_FULL_CAPTURE_MESSAGE,
   CAPTURE_SKILL_ID,
 } from '@daoyou/game-rules/beasts/growth';
-import { reasonText } from '@daoyou/game-rules/combat/log';
+import { combatSkillLabel, preselectionReasonText } from '@daoyou/game-rules/combat/log';
 import { useState, type ReactNode } from 'react';
 import { CombatV6PetChoice } from './CombatV6PetChoice';
 import { CombatV6SkillChoice } from './CombatV6SkillChoice';
@@ -67,19 +67,14 @@ export function CombatV6Commands({
 }) {
   const { openDialog } = useInkUI();
   const options = session.commandOptions;
+  const actorKind = session.units.find(unit => unit.id === options?.unitId)?.kind;
   const capture = options?.skills.find(
     (skill) => skill.skillId === CAPTURE_SKILL_ID,
   );
-  const bagFull = capture?.reasons.includes('capture-capacity') ?? false;
-  const [category, setCategory] = useState<'spell' | 'art'>();
+  const bagFull = capture?.executionReasons.includes('capture-capacity') ?? false;
+  const [category, setCategory] = useState<'skill' | 'art'>();
   const [petsOpen, setPetsOpen] = useState(false);
-  const skills =
-    options?.skills.filter(
-      (skill) =>
-        skill.skillId !== CAPTURE_SKILL_ID &&
-        (session.display?.skillDetails?.[skill.skillId]?.category ??
-          'spell') === category,
-    ) ?? [];
+  const skills = options?.skills.filter(skill => skill.domain === category) ?? [];
   const disabled = pending || playing || !!blockedReason;
   const ended = !playing && session.outcome;
   const timing = online ? (
@@ -149,32 +144,25 @@ export function CombatV6Commands({
             >
               攻击
             </button>
-            {(['spell', 'art'] as const).map((group) => (
+            {(['skill', 'art'] as const).map((group) => (
               <button
                 key={group}
                 disabled={
                   disabled ||
                   !options?.canSubmit ||
-                  !options.skills.some(
-                    (skill) =>
-                      skill.skillId !== CAPTURE_SKILL_ID &&
-                      (session.display?.skillDetails?.[skill.skillId]
-                        ?.category ?? 'spell') === group,
-                  )
+                  !options.skills.some(skill => skill.domain === group)
                 }
                 aria-haspopup="dialog"
                 aria-pressed={
                   choice?.type === 'skill' &&
-                  choice.skillId !== CAPTURE_SKILL_ID &&
-                  (session.display?.skillDetails?.[choice.skillId!]?.category ??
-                    'spell') === group
+                  options?.skills.some(skill => skill.skillId === choice.skillId && skill.domain === group)
                 }
                 onClick={() => {
                   onCancel();
                   setCategory(group);
                 }}
               >
-                {group === 'spell' ? '神通' : '器诀'}
+                {group === 'skill' ? combatSkillLabel(actorKind) : '器诀'}
               </button>
             ))}
             <button
@@ -230,7 +218,7 @@ export function CombatV6Commands({
                 disabled={
                   disabled ||
                   !options?.canSubmit ||
-                  (!capture.ready && !bagFull)
+                  (!capture.canPreselect && !bagFull)
                 }
                 aria-pressed={choice?.skillId === CAPTURE_SKILL_ID}
                 onClick={() => {
@@ -298,25 +286,21 @@ export function CombatV6Commands({
             ) : online ? (
               online.submittedUnitIds.includes(online.controlledUnitId) ? (
                 '已提交，等待其他人物下令'
-              ) : online.stage === 'collecting' && options?.canSubmit ? (
-                ''
-              ) : (
+              ) : online.stage !== 'collecting' || !options?.canSubmit ? (
                 '等待战斗推进'
-              )
+              ) : null
             ) : session.pendingCommand ? (
               <button disabled={disabled} onClick={() => void onResolve()}>
                 继续执行已提交指令
               </button>
             ) : options && !options.canSubmit ? (
               <>
-                {options.reasons.map(reasonText).join('；')}
+                {options.reasons.map(preselectionReasonText).join('；')}
                 <button disabled={disabled} onClick={() => void onResolve()}>
                   继续战斗
                 </button>
               </>
-            ) : (
-              ''
-            )}
+            ) : null}
           </div>
         </>
       )}

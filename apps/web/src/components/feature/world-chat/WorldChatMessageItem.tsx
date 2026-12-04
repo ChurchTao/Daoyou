@@ -1,20 +1,15 @@
-import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
+import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMessage';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
 import { partyInviteHref } from '@app/components/feature/party/partyWorkspaceApi';
-import { itemPresentation } from '@app/components/feature/items/itemPresentation';
-import { ItemPreview } from '@app/components/feature/items/ItemPreview';
-import { InkModal } from '@app/components/layout';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkBadge } from '@app/components/ui/InkBadge';
 import { InkButton } from '@app/components/ui/InkButton';
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
-import { isInventoryShowcase } from '@daoyou/game-domain/items/catalog';
-import { BeastTradePreviewSchema } from '@daoyou/game-rules/beasts/trade';
 import { huntEventById, huntMapHref } from '@daoyou/game-rules/hunts';
-import { memo, useMemo, useState } from 'react';
+import { memo } from 'react';
 import { Link } from 'react-router';
 
 function renderTextMessage(message: WorldChatMessageDTO): string {
@@ -55,7 +50,6 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
   onModerateSender,
 }: WorldChatMessageItemProps) {
   const cultivator = useCultivatorIdentity(!readOnly).data?.cultivator;
-  const [detailOpen, setDetailOpen] = useState(false);
   const isSystemRumor =
     message.channel === 'system' ||
     (message.senderCultivatorId === null &&
@@ -67,20 +61,6 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
       ? message.payload.packet
       : null;
 
-  const showcaseData = useMemo(() => {
-    if (message.messageType !== 'item_showcase') return null;
-    if (!isInventoryShowcase(message.payload)) return null;
-    try {
-      const presentation = itemPresentation(message.payload.snapshot);
-      return {
-        ...message.payload.snapshot,
-        presentation,
-        text: message.payload.text,
-      };
-    } catch {
-      return null;
-    }
-  }, [message]);
   const huntEventId =
     message.messageType === 'hunt_rumor' &&
     'eventId' in message.payload &&
@@ -114,18 +94,6 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
             }
           : null
       : null;
-  const beastShowcase =
-    message.messageType === 'beast_showcase' &&
-    'version' in message.payload &&
-    message.payload.version === 1 &&
-    'beast' in message.payload &&
-    BeastTradePreviewSchema.safeParse(message.payload.beast).success
-      ? (message.payload as Extract<
-          WorldChatMessageDTO['payload'],
-          { beast: unknown }
-        >)
-      : null;
-
   return (
     <>
       <ChatMessageFrame
@@ -329,57 +297,17 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
               <p className="mt-1">{message.payload.text}</p>
             ) : null}
           </Link>
-        ) : beastShowcase ? (
-          <span>
-            <button
-              type="button"
-              className="text-teal cursor-pointer font-semibold hover:underline"
-              onClick={() => setDetailOpen(true)}
-            >
-              ［{beastShowcase.beast.name}］
-            </button>
-            {beastShowcase.text ? ` ${beastShowcase.text}` : ''}
-          </span>
-        ) : message.messageType === 'item_showcase' && showcaseData ? (
-          <span>
-            <button
-              type="button"
-              className={cn(
-                'cursor-pointer font-semibold underline-offset-2 hover:underline',
-                showcaseData.presentation.color,
-              )}
-              onClick={() => {
-                setDetailOpen(true);
-              }}
-            >
-              ［{showcaseData.name}］
-            </button>
-            {showcaseData.text ? ` ${showcaseData.text}` : ''}
-          </span>
-        ) : message.messageType === 'item_showcase' ? (
-          renderTextMessage(message) || '道具详情暂不可查看'
+        ) : message.messageType === 'beast_showcase' ||
+          message.messageType === 'item_showcase' ? (
+          <ChatShowcaseMessage
+            messageType={message.messageType}
+            payload={message.payload}
+            fallback={renderTextMessage(message)}
+          />
         ) : (
           renderTextMessage(message)
         )}
       </ChatMessageFrame>
-      {showcaseData ? (
-        <InkModal isOpen={detailOpen} onClose={() => setDetailOpen(false)}>
-          <ItemPreview
-            item={showcaseData}
-            close={() => setDetailOpen(false)}
-            context="发送时的物品状态"
-          />
-        </InkModal>
-      ) : null}
-      {beastShowcase ? (
-        <InkModal
-          isOpen={detailOpen}
-          title={beastShowcase.beast.name}
-          onClose={() => setDetailOpen(false)}
-        >
-          <BeastTradeDetails beast={beastShowcase.beast} tradeNotice={false} />
-        </InkModal>
-      ) : null}
     </>
   );
 });

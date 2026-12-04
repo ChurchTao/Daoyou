@@ -187,6 +187,7 @@ export function captureSkill(
     targeting: { side: TargetSide.Enemy, mode: TargetMode.Fill, count: 1 },
     effects: [],
     capture: {
+      asCommand: true,
       capacity: Math.max(0, BEAST_BAG_CAPACITY - bagCount),
       targetMpCosts: Object.fromEntries(
         targets.flatMap((target) => {

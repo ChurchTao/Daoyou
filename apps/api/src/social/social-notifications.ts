@@ -38,7 +38,23 @@ export function subscribeSocialNotifications(
       const value = payload as Partial<SocialChangedPayload>;
       if (value.cultivatorId !== null && typeof value.cultivatorId !== 'string')
         return;
-      if (!['friends', 'direct-chat', 'mentorship', 'achievements'].includes(value.kind ?? ''))
+      if (
+        ![
+          'friends',
+          'direct-chat',
+          'mentorship',
+          'achievements',
+          'trade',
+        ].includes(value.kind ?? '')
+      )
+        return;
+      if (
+        value.kind === 'trade' &&
+        (typeof value.tradeId !== 'string' ||
+          !Number.isSafeInteger(value.sequence) ||
+          (value.beastsChanged !== undefined &&
+            typeof value.beastsChanged !== 'boolean'))
+      )
         return;
       if (
         value.conversationId !== undefined &&

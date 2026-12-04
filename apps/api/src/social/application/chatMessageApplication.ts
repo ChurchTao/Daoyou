@@ -1,24 +1,20 @@
 import type {
   WorldChatCreateMessageRequest,
-  WorldChatItemShowcasePayload,
   WorldChatMessageChannel,
   WorldChatMessageDTO,
   WorldChatMessageType,
   WorldChatPayload,
 } from '@daoyou/contracts/world-chat';
-import { beastTradePreview } from '@daoyou/game-domain/beasts';
-import { inventoryShowcaseSnapshot } from '@daoyou/game-domain/items/catalog';
 import { readCultivatorPublicIdentity } from '@server/cultivator/facts.js';
-import { readInventory } from '@server/inventory/operations.js';
 import { type DbClient } from '@server/lib/drizzle/db.js';
 import { findChatMessageRequest } from '@server/lib/repositories/chatRepository.js';
-import { readBeastRoster } from '@server/lib/repositories/combatV6BeastRepository.js';
 import {
   createCombatV6ReplayShare,
   findOwnedCombatV6Replay,
 } from '@server/lib/repositories/combatV6ReplayRepository.js';
 import { textFilter } from '@server/social/application/textFilter.js';
 import { ChatError, chatRequestFingerprint } from './chatError.js';
+import { buildChatShowcase } from './chatShowcase.js';
 
 export class ChatMessageApplicationError extends ChatError {}
 
@@ -30,40 +26,6 @@ function normalizeText(
   payload: Extract<WorldChatCreateMessageRequest, { messageType: 'text' }>,
 ): string {
   return (payload.textContent ?? payload.payload?.text ?? '').trim();
-}
-
-async function buildItemShowcasePayload(params: {
-  cultivatorId: string;
-  itemId: string;
-  revision: number;
-  text?: string;
-  database: DbClient;
-}): Promise<WorldChatItemShowcasePayload> {
-  const bag = await readInventory(
-    params.cultivatorId,
-    {
-      location: 'bag',
-      page: 0,
-      search: '',
-      kind: 'all',
-    },
-    params.database,
-  );
-  const item = [...bag.items, ...bag.equippedItems].find(
-    (item) => item.id === params.itemId,
-  );
-  if (!item)
-    throw new ChatMessageApplicationError(
-      '道具不在当前角色背包或装备栏中',
-      404,
-    );
-  if (item.revision !== params.revision)
-    throw new ChatMessageApplicationError('物品已变化，请刷新后重新选择', 409);
-  return {
-    version: 1,
-    snapshot: inventoryShowcaseSnapshot(item),
-    text: params.text?.trim() || undefined,
-  };
 }
 
 export async function createCultivatorChatMessage(params: {
@@ -154,30 +116,6 @@ export async function createCultivatorChatMessage(params: {
     });
   }
 
-  if (params.request.messageType === 'beast_showcase') {
-    const request = params.request;
-    const text = (request.textContent ?? '').trim();
-    if (countChars(text) > 100)
-      throw new ChatMessageApplicationError('附言长度需在 100 字以内', 400);
-    const roster = await readBeastRoster(params.cultivatorId, params.database);
-    const beast = roster.beasts.find((entry) => entry.id === request.beastId);
-    if (!beast)
-      throw new ChatMessageApplicationError('灵兽不属于当前角色', 404);
-    if (beast.revision !== request.revision)
-      throw new ChatMessageApplicationError('灵兽已有变化，请重新选择', 409);
-    const payload = {
-      version: 1 as const,
-      beast: beastTradePreview(beast),
-      text: textFilter.mask(text).text || undefined,
-    };
-    return persist({
-      ...senderBase,
-      messageType: 'beast_showcase',
-      textContent: payload.text,
-      payload,
-    });
-  }
-
   if (params.request.messageType === 'combat_v6_replay') {
     if (params.channel !== 'world')
       throw new ChatMessageApplicationError('战绩只能分享到世界聊天', 400);
@@ -217,21 +155,14 @@ export async function createCultivatorChatMessage(params: {
     });
   }
 
-  const showcaseText = (params.request.textContent ?? '').trim();
-  if (countChars(showcaseText) > 100) {
-    throw new ChatMessageApplicationError('附言长度需在 100 字以内', 400);
-  }
-  const payload = await buildItemShowcasePayload({
-    database: params.database,
-    cultivatorId: params.cultivatorId,
-    revision: params.request.revision,
-    itemId: params.request.itemId,
-    text: textFilter.mask(showcaseText).text,
-  });
+  const showcase = await buildChatShowcase(
+    params.cultivatorId,
+    params.request,
+    params.database,
+  );
   return persist({
     ...senderBase,
-    messageType: 'item_showcase',
-    textContent: payload.text,
-    payload,
+    ...showcase,
+    textContent: showcase.payload.text,
   });
 }

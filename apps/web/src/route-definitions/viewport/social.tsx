@@ -3,6 +3,8 @@ import { Route } from 'react-router';
 import { scene } from '../handles';
 
 export const socialRoutes = [
+  <Route path="trades/:tradeId" lazy={lazyRoute(() => import('@app/routes/game/trades/route'))}
+    handle={scene({ id: 'friend-trade', presentation: 'workflow' }, '道友交易')} />,
   <Route
     path="friends"
     lazy={lazyRoute(() => import('@app/routes/game/friends/route'))}

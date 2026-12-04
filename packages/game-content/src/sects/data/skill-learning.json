@@ -1055,14 +1055,6 @@
       "sourceMethodId": "bailu.method.edict",
       "unlockMethodLevel": 15
     },
-    "bailu.skill.shicuo": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 25
-    },
-    "bailu.skill.babing": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 20
-    },
     "bailu.skill.jinqi": {
       "sourceMethodId": "bailu.method.edict",
       "unlockMethodLevel": 20

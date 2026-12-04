@@ -1,0 +1,504 @@
+import { useSocialQuery } from '@app/components/feature/friends/socialApi';
+import { actOnTrade, editOffer } from '@app/components/feature/trades/tradeApi';
+import { GameLoadingState } from '@app/components/game-shell';
+import { InkModal } from '@app/components/layout';
+import { InkButton } from '@app/components/ui';
+import { SpiritStones } from '@app/components/ui/SpiritStones';
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
+import { useInventoryBag } from '@app/lib/resources/bag';
+import {
+  useCultivatorCurrency,
+  usePlayerSession,
+} from '@app/lib/resources/player';
+import type {
+  TradeAction,
+  TradeOffer,
+  TradeSide,
+  TradeView,
+} from '@daoyou/contracts/trades';
+import {
+  TRADE_BEAST_SLOTS,
+  TRADE_ITEM_SLOTS,
+  TRADE_STACK_LIMIT,
+} from '@daoyou/contracts/trades';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useParams } from 'react-router';
+import { TradeAssets, type BagItem } from './TradeAssets';
+import { TradeQuote } from './TradeQuote';
+import './trade.css';
+
+function usePeerChanges(side?: TradeSide) {
+  const last = useRef<TradeSide>(undefined);
+  const [changes, setChanges] = useState<{
+    ids: Set<string>;
+    previousStones?: number;
+    assetChanges: string;
+  }>();
+  useEffect(() => {
+    const previous = last.current;
+    last.current = side;
+    if (!side || !previous) return;
+    const counts = (s: TradeSide) =>
+      new Map([
+        ...s.items.map((i) => [i.id, { name: i.name, n: i.quantity }] as const),
+        ...s.beasts.map((b) => [b.id, { name: b.name, n: 1 }] as const),
+      ]);
+    const before = counts(previous),
+      after = counts(side);
+    const ids = new Set<string>();
+    const previousStones =
+      previous.offer.stones !== side.offer.stones
+        ? previous.offer.stones
+        : undefined;
+    const diffs: string[] = [];
+    for (const id of new Set([...before.keys(), ...after.keys()])) {
+      const old = before.get(id),
+        now = after.get(id);
+      if (old?.n === now?.n) continue;
+      ids.add(id);
+      diffs.push(`${now?.name ?? old?.name} ${old?.n ?? 0} → ${now?.n ?? 0}`);
+    }
+    if (previousStones !== undefined || diffs.length)
+      setChanges({ ids, previousStones, assetChanges: diffs.join('，') });
+  }, [side]);
+  useEffect(() => {
+    if (!changes) return;
+    const timer = setTimeout(() => setChanges(undefined), 5000);
+    return () => clearTimeout(timer);
+  }, [changes]);
+  return changes;
+}
+function TradePage({ id, owner }: { id: string; owner: string }) {
+  const query = useSocialQuery<TradeView>('/api/trades/' + id);
+  const [ack, setAck] = useState<TradeView>();
+  const trade =
+    ack && (!query.data || ack.revision > query.data.revision)
+      ? ack
+      : query.data;
+  const [bagTab, setBagTab] = useState('items');
+  const [drawer, setDrawer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
+  const [error, setError] = useState('');
+  const [editor, setEditor] = useState<
+    { kind: 'stones' } | { kind: 'item'; id: string }
+  >();
+  const [amount, setAmount] = useState('');
+  const bag = useInventoryBag();
+  const peerChanges = usePeerChanges(
+    trade && (trade.sender.id === owner ? trade.recipient : trade.sender),
+  );
+  const [connected, setConnected] = useState(false);
+  const currency = useCultivatorCurrency();
+  useEffect(
+    () =>
+      realtimeClient.subscribeStatus((s) =>
+        setConnected(
+          s.connection === 'online' && s.readyCultivatorId === owner,
+        ),
+      ),
+    [owner],
+  );
+  const reload = query.reload;
+  useEffect(() => {
+    if (!trade || !['open', 'invited'].includes(trade.status)) return;
+    const timer = setTimeout(
+      () => void reload(),
+      Math.max(0, Date.parse(trade.expiresAt) - Date.now() + 50),
+    );
+    return () => clearTimeout(timer);
+  }, [trade, reload]);
+  if (!trade)
+    return query.error ? (
+      <p role="alert">
+        {query.error} <InkButton href="/game/friends">返回道友</InkButton>
+      </p>
+    ) : (
+      <GameLoadingState variant="scene" message="读取交易……" />
+    );
+  const mine = trade.sender.id === owner ? trade.sender : trade.recipient;
+  const peer = mine === trade.sender ? trade.recipient : trade.sender;
+  const open = trade.status === 'open';
+  const final = trade.status === 'completed';
+  const hasAssets = [mine, peer].some(
+    (s) => s.offer.stones || s.items.length || s.beasts.length,
+  );
+  const blocked = busy || !connected || !!query.error;
+  async function run(operation: () => Promise<TradeView>) {
+    if (sending.current) return false;
+    sending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      setAck(await operation());
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '交易未完成');
+      void reload();
+      return false;
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  const act = (action: TradeAction['action']) =>
+    run(() => actOnTrade(trade, action));
+  const update = (offer: TradeOffer) => run(() => editOffer(trade, offer));
+
+  const editable = open && !mine.locked && !blocked;
+  const target =
+    editor?.kind === 'item'
+      ? bag.data?.items.find((i) => i.id === editor.id)
+      : undefined;
+  const limit =
+    editor?.kind === 'stones'
+      ? Math.min(1e9, currency.data?.spiritStones ?? 0)
+      : Math.min(TRADE_STACK_LIMIT, target?.quantity ?? 0);
+  const currentAmount =
+    editor?.kind === 'stones'
+      ? mine.offer.stones
+      : mine.offer.items.find((i) => i.id === target?.id)?.quantity;
+  const valid =
+    Number(amount) !== currentAmount &&
+    /^\d+$/.test(amount) &&
+    Number(amount) >= (editor?.kind === 'stones' ? 0 : 1) &&
+    Number(amount) <= limit;
+  const legacy =
+    mine.beasts.length > TRADE_BEAST_SLOTS ||
+    mine.items.length > TRADE_ITEM_SLOTS ||
+    mine.items.some((i) => i.quantity > TRADE_STACK_LIMIT);
+  function putItem(item: BagItem, quantity: number) {
+    const entry = { id: item.id, revision: item.revision, quantity };
+    return update({
+      ...mine.offer,
+      items: mine.offer.items.some((i) => i.id === item.id)
+        ? mine.offer.items.map((i) => (i.id === item.id ? entry : i))
+        : [...mine.offer.items, entry],
+    });
+  }
+  function select(item: BagItem, fromQuote = false) {
+    if (item.quantity === 1 && !fromQuote) {
+      void putItem(item, 1);
+      return;
+    }
+    setAmount(
+      String(mine.offer.items.find((i) => i.id === item.id)?.quantity ?? 1),
+    );
+    setError('');
+    setEditor({ kind: 'item', id: item.id });
+  }
+  const mineQuote = (
+    <TradeQuote
+      side={mine}
+      title="我给出"
+      final={final}
+      openBag={
+        editable
+          ? (tab) => {
+              setBagTab(tab);
+              setDrawer(true);
+            }
+          : undefined
+      }
+      unlock={
+        open &&
+        mine.locked && (
+          <InkButton
+            variant="secondary"
+            disabled={blocked}
+            onClick={() => void act('unlock')}
+          >
+            修改报价
+          </InkButton>
+        )
+      }
+      editMoney={
+        open &&
+        !mine.locked && (
+          <InkButton
+            variant="secondary"
+            disabled={blocked}
+            onClick={() => {
+              setError('');
+              setAmount(String(mine.offer.stones));
+              setEditor({ kind: 'stones' });
+            }}
+          >
+            编辑<span className="sr-only">灵石</span>
+          </InkButton>
+        )
+      }
+      remove={
+        editable
+          ? (kind, id) =>
+              void update({
+                ...mine.offer,
+                [kind]: mine.offer[kind].filter((i) => i.id !== id),
+              })
+          : undefined
+      }
+      editQuantity={
+        editable
+          ? (id) => {
+              const item = bag.data?.items.find((i) => i.id === id);
+              if (item) select(item, true);
+              else setError('物品已变化，请移出报价后重新选择');
+            }
+          : undefined
+      }
+    />
+  );
+  const peerQuote = (
+    <TradeQuote
+      side={peer}
+      title={peer.name + '给出'}
+      final={final}
+      changes={open ? peerChanges : undefined}
+    />
+  );
+  const problem =
+    error ||
+    query.error ||
+    trade.notice ||
+    (legacy && open
+      ? '请调整旧报价：每方最多三格道具（每格 99 个）和一只灵兽'
+      : '');
+  let status: ReactNode = '核对双方报价后锁定';
+  if (!hasAssets) status = '请先放入道具、灵兽或灵石';
+  if (peer.locked) status = peer.name + '已锁定，等待你核对报价';
+  if (mine.locked)
+    status = peer.locked ? '双方确认后立即交换资产' : '等待对方锁定报价';
+  if (mine.confirmed) status = '已确认，等待对方确认';
+  if (!mine.locked && peerChanges)
+    status = (
+      <>
+        对方已改价：
+        {peerChanges.previousStones !== undefined && (
+          <>
+            灵石 <SpiritStones amount={peerChanges.previousStones} /> →{' '}
+            <SpiritStones amount={peer.offer.stones} />
+            {peerChanges.assetChanges && '，'}
+          </>
+        )}
+        {peerChanges.assetChanges}，请重新核对
+      </>
+    );
+  if (!connected) status = '正在恢复交易连接……';
+  return (
+    <div className="mx-auto w-full max-w-5xl px-3 py-3 md:px-6 md:py-4">
+      <div className="trade-surface shadow-paper-panel">
+        <header className="trade-head">
+          <h1 className="font-heading min-w-0 text-2xl break-words md:text-3xl">
+            与{peer.name}交易
+          </h1>
+          {open && (
+            <InkButton
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void act('cancel')}
+            >
+              取消交易
+            </InkButton>
+          )}
+        </header>
+        {open ? (
+          <>
+            <div className="trade-work">
+              <div className="trade-offers">
+                {mineQuote}
+                {peerQuote}
+              </div>
+              <TradeAssets
+                bag={bag}
+                tab={bagTab}
+                setTab={setBagTab}
+                offer={mine.offer}
+                editable={editable}
+                drawer={drawer && !mine.locked}
+                error={problem}
+                closeDrawer={() => setDrawer(false)}
+                selectItem={select}
+                update={update}
+              />
+            </div>
+            <footer className="trade-foot" aria-label="交易操作">
+              <div className="min-w-0">
+                {problem ? (
+                  <p role="alert" className="text-crimson">
+                    {problem}
+                  </p>
+                ) : (
+                  <p role="status">{status}</p>
+                )}
+                {problem &&
+                  editable &&
+                  (mine.items.length + mine.beasts.length > 0 ||
+                    mine.offer.stones > 0) && (
+                    <InkButton
+                      onClick={() =>
+                        void update({ stones: 0, beasts: [], items: [] })
+                      }
+                    >
+                      清空我的报价
+                    </InkButton>
+                  )}
+              </div>
+              {mine.locked ? (
+                <InkButton
+                  variant="primary"
+                  disabled={blocked || !peer.locked || mine.confirmed}
+                  onClick={() => void act('confirm')}
+                >
+                  确认成交
+                </InkButton>
+              ) : (
+                <InkButton
+                  variant="primary"
+                  disabled={blocked || !hasAssets || !!editor || legacy}
+                  onClick={() => void act('lock')}
+                >
+                  锁定报价
+                </InkButton>
+              )}
+            </footer>
+            {editor && !mine.locked && (
+              <InkModal
+                isOpen
+                title={
+                  editor.kind === 'stones'
+                    ? '编辑灵石'
+                    : (target?.name ?? '调整报价')
+                }
+                onClose={() => setEditor(undefined)}
+              >
+                <form
+                  className="space-y-4"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!valid || !editable) return;
+                    const ok =
+                      editor.kind === 'stones'
+                        ? await update({
+                            ...mine.offer,
+                            stones: Number(amount),
+                          })
+                        : target && (await putItem(target, Number(amount)));
+                    if (ok) setEditor(undefined);
+                  }}
+                >
+                  <label className="flex items-center gap-3">
+                    {editor.kind === 'stones' ? '给出灵石' : '放入数量'}
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={editor.kind === 'stones' ? 0 : 1}
+                      max={limit}
+                      step="1"
+                      autoFocus
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="border-ink/30 w-28 border px-2 py-1 font-mono"
+                    />
+                  </label>
+                  <p className="text-ink-secondary text-sm">
+                    {editor.kind === 'stones' ? (
+                      <>
+                        持有灵石{' '}
+                        {currency.data ? (
+                          <SpiritStones amount={currency.data.spiritStones} />
+                        ) : (
+                          '…'
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        最多可放 {limit} 个（每格上限 {TRADE_STACK_LIMIT}）
+                      </>
+                    )}
+                  </p>
+                  {error && (
+                    <p role="alert" className="text-crimson">
+                      {error}
+                    </p>
+                  )}
+                  <InkButton
+                    disabled={!valid || !editable}
+                    variant="primary"
+                    type="submit"
+                  >
+                    确定
+                  </InkButton>
+                </form>
+              </InkModal>
+            )}
+          </>
+        ) : final ? (
+          <>
+            <div className="trade-work" data-final>
+              {mineQuote}
+              {peerQuote}
+            </div>
+            <footer className="trade-foot">
+              <p role="status" className="text-teal">
+                交易已成交
+              </p>
+              <InkButton href="/game/friends">返回道友</InkButton>
+            </footer>
+          </>
+        ) : (
+          <div className="space-y-4 py-4">
+            {problem && <p role="alert">{problem}</p>}
+            {trade.status === 'invited' ? (
+              <>
+                <p>
+                  {mine === trade.sender
+                    ? '等待' + peer.name + '应答'
+                    : peer.name + ' 邀请你交易'}
+                </p>
+                {mine === trade.sender ? (
+                  <InkButton disabled={busy} onClick={() => void act('cancel')}>
+                    撤回申请
+                  </InkButton>
+                ) : (
+                  <>
+                    <InkButton
+                      disabled={busy}
+                      variant="primary"
+                      onClick={() => void act('accept')}
+                    >
+                      同意交易
+                    </InkButton>
+                    <InkButton
+                      disabled={busy}
+                      onClick={() => void act('reject')}
+                    >
+                      拒绝
+                    </InkButton>
+                  </>
+                )}
+              </>
+            ) : (
+              <p role="status">
+                {
+                  {
+                    cancelled: '交易已取消',
+                    rejected: '交易申请已拒绝',
+                    expired: '交易已过期',
+                  }[trade.status as 'cancelled' | 'rejected' | 'expired']
+                }
+              </p>
+            )}
+            <InkButton href="/game/friends">返回道友</InkButton>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+export default function FriendTradePage() {
+  const { tradeId } = useParams();
+  const owner = usePlayerSession().data?.activeCultivator?.id;
+  return owner && tradeId ? (
+    <TradePage key={owner + tradeId} id={tradeId} owner={owner} />
+  ) : null;
+}

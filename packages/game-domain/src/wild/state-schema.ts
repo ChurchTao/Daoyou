@@ -38,7 +38,7 @@ const WildRuntimeSchema = z
             autoStrategy: AutoStrategySchema.optional(),
             versions: z
               .object({
-                engineVersion: z.literal('combat-v6'),
+                engineVersion: z.enum(['combat-v6', 'combat-v6.1', 'combat-v6.2']),
                 rulesetVersion: z.enum(['daoyou_rules_v8', 'daoyou_rules_v9', 'daoyou_rules_v10', 'daoyou_rules_v11', 'daoyou_rules_v12', 'daoyou_rules_v13']),
                 contentVersion: z.literal('daoyou_wild_seeking_content_v2'),
                 projectionVersion: z.literal('wild_individual_v3'),

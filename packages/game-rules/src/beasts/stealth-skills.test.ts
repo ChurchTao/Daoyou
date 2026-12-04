@@ -78,7 +78,7 @@ it.each([
     const duration = b.unit('pet').statuses[0].remainingRounds;
     expect(duration).toBeGreaterThanOrEqual(min);
     expect(duration).toBeLessThanOrEqual(max);
-    expect(b.queryCommands('pet').skills[0].ready).toBe(false);
+    expect(b.queryCommands('pet').skills[0].canExecuteNow).toBe(false);
     b.submit('pet', { type: CommandType.Attack, target: 'enemy' });
     b.submit('owner', { type: CommandType.Defend });
     b.submit('enemy', { type: CommandType.Defend });
@@ -86,7 +86,7 @@ it.each([
     expect(b.unit('enemy').attrs.hp).toBe(10000 - damage);
     for (let i = 1; i < duration; i++) defend(b);
     expect(b.unit('pet').statuses).toHaveLength(0);
-    expect(b.queryCommands('pet').skills[0].ready).toBe(true);
+    expect(b.queryCommands('pet').skills[0].canExecuteNow).toBe(true);
   },
 );
 for (const stealth of [

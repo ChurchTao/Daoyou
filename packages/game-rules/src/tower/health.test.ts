@@ -55,12 +55,12 @@ it('代表楼层给玩家留出行动窗口并在三十回合内结束', () => {
         host.state,
         host.playerId,
         input.skills ?? [],
-        (id) => host.queryCommands(id),
+        (id) => host.currentCommands(id),
         { statusDefs: input.statusDefs },
       );
       const command = commands.find((entry) => entry.unitId === host.playerId);
-      const choice = host.queryCommands(host.playerId).skills.find(
-        (skill) => skill.skillId === 'jiujie.skill.thunderstorm' && skill.ready,
+      const choice = host.preselectCommands(host.playerId).skills.find(
+        (skill) => skill.skillId === 'jiujie.skill.thunderstorm' && skill.canExecuteNow,
       );
       if (command && choice?.selectableTargetIds.length) {
         command.command = {

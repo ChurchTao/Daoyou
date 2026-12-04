@@ -1,3 +1,4 @@
+import { cancelCharacterTrades } from '@server/trades/trade-lifecycle.js';
 import type { FriendListResponse } from '@daoyou/contracts/friends';
 import { FRIEND_SEARCH_COOLDOWN_SECONDS } from '@daoyou/game-content/social/config';
 import { HttpException, Inject, Injectable } from '@nestjs/common';
@@ -114,6 +115,7 @@ export class FriendsService {
         actor.userId,
         ...(peer ? [peer.userId] : []),
       ]);
+      await cancelCharacterTrades(tx, actor.cultivatorId, target);
       await removeFriendPair(actor.cultivatorId, target, tx);
       await enqueueSocialNotification(tx, actor.userId, {
         cultivatorId: actor.cultivatorId,

@@ -60,6 +60,7 @@ const publicIdentity = {
   realmStage: cultivators.realm_stage,
   title: cultivators.title,
   gender: cultivators.gender,
+  avatarId: cultivators.avatarId,
 };
 
 export async function partyApplicant(
@@ -162,11 +163,11 @@ export async function currentParty(actor: Identity): Promise<CurrentParty> {
       const person = people.get(row.cultivatorId);
       if (person?.userId !== row.userId || !isPendingApplication(row))
         return [];
-      const { cultivatorId, name, realm, realmStage, title, gender } = person;
+      const { cultivatorId, name, realm, realmStage, title, gender, avatarId } = person;
       return [
         {
           ...applicationView(row, 'pending'),
-          applicant: { cultivatorId, name, realm, realmStage, title, gender },
+          applicant: { cultivatorId, name, realm, realmStage, title, gender, avatarId },
         },
       ];
     }),
@@ -272,7 +273,7 @@ export async function applyToParty(
   return 'pending' as const;
 }
 
-export async function expireApplicationsAfterPartyCreation(actor: Identity) {
+export async function expireApplicationsAfterJoiningParty(actor: Identity) {
   try {
     await db.transaction(async (tx) => {
       await lockPartyApplicant(tx, actor.userId);
@@ -284,7 +285,7 @@ export async function expireApplicationsAfterPartyCreation(actor: Identity) {
     });
   } catch (error) {
     console.warn(
-      '[party] could not close pending applications after party creation',
+      '[party] could not close pending applications after joining a party',
       error,
     );
   }

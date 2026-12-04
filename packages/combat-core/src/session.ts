@@ -3,7 +3,7 @@ import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext } from "./context.js"
-import { BattlePhase, CommandType, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -20,6 +20,7 @@ import type {
   BattleResult,
   BattleState,
   CombatV6CommandOptions,
+  CommandQueryMode,
   Command,
   CreateBattleInput,
   SkillDef,
@@ -151,8 +152,8 @@ export class BattleSession {
     return unitById(this.ctx.state, id)
   }
 
-  queryCommands(unitId: UnitId): CombatV6CommandOptions {
-    return commandOptions(this.ctx, unitId)
+  queryCommands(unitId: UnitId, mode: CommandQueryMode = 'current'): CombatV6CommandOptions {
+    return commandOptions(this.ctx, unitId, mode)
   }
 
   /** 仅指令阶段可调用；锁指令后不可再改。超时未提交的单位由 lockAndResolve 补默认普攻。 */
@@ -166,7 +167,6 @@ export class BattleSession {
     }
     const resolved = materializeCommand(this.ctx, unit, command)
     rememberCommand(unit, resolved)
-    if (command.type === CommandType.Auto) unit.flags.auto = true
     this.ctx.emit({ type: EventType.CommandAccepted, unitId, command: resolved })
     this.syncRng()
   }

@@ -918,10 +918,8 @@
           "items": {
             "type": "string",
             "enum": [
-              "blocksDamagingSpells",
-              "blocksAction",
-              "blocksSpell",
-              "blocksPhysical",
+              "sealScope",
+              "selfRestriction",
               "blocksRevive",
               "actFirst",
               "untargetable",
@@ -1085,15 +1083,19 @@
         "isSeal": {
           "type": "boolean"
         },
-        "blocksAction": {
-          "type": "boolean"
+        "sealScope": {
+          "type": "string",
+          "enum": [
+            "skills",
+            "attack",
+            "attackAndSkills",
+            "arts",
+            "all"
+          ]
         },
-        "blockedSkillSchools": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "const": "xiaoyue"
-          }
+        "selfRestriction": {
+          "type": "string",
+          "const": "schoolSkills"
         },
         "expireSameRound": {
           "type": "boolean"

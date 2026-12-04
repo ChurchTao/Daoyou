@@ -69,22 +69,8 @@ export function PartyChatDock() {
           ].join('，')}
           title="队伍"
           icon={<GameIcon value="👥" className="text-lg grayscale" />}
-          status={
-            unread > 0 || approvals > 0 ? (
-              <span className="party-dock-indicators">
-                {unread > 0 ? (
-                  <b className="font-mono" data-telegram>
-                    {unread > 9 ? '9+' : unread}
-                  </b>
-                ) : null}
-                {approvals > 0 ? (
-                  <b className="font-mono">
-                    {approvals > 9 ? '9+' : approvals}
-                  </b>
-                ) : null}
-              </span>
-            ) : undefined
-          }
+          hasNotification={approvals > 0}
+          notificationCount={unread}
           expanded={open}
           onOpen={() => openParty(focus)}
         />

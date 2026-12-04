@@ -421,7 +421,7 @@ function commandSummary(
 ) {
   const action =
     command.type === 'skill'
-      ? (session.display?.skills[command.skillId] ?? '技能')
+      ? (session.display?.skills[command.skillId] ?? '神通')
       : (
           {
             attack: '攻击',

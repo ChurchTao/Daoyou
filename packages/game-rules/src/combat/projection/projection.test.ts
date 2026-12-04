@@ -160,7 +160,7 @@ describe("base cultivator projection", () => {
       tags: [],
     })
     expect(result.versions).toEqual({
-      engineVersion: "combat-v6",
+      engineVersion: "combat-v6.2",
       rulesetVersion: "daoyou_rules_v1",
       contentVersion: "empty_content_v1",
       projectionVersion: "character_panel_v1",

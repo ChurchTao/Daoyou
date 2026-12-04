@@ -840,8 +840,9 @@
         "priority": {
           "$ref": "#/$defs/__schema9"
         },
-        "blocksAction": {
-          "type": "boolean"
+        "selfRestriction": {
+          "type": "string",
+          "const": "rest"
         },
         "actFirst": {
           "type": "boolean"

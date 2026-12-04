@@ -58,7 +58,7 @@ const skills: SkillDef[] = [
     tags: ['support'],
     targeting: { side: 'enemy' },
     effects: [],
-    capture: { targetMpCosts: { enemy: 1 }, capacity: 6, chance: 1 },
+    capture: { asCommand: true, targetMpCosts: { enemy: 1 }, capacity: 6, chance: 1 },
   },
   {
     id: 'ward',
@@ -228,7 +228,7 @@ function lowHpTianyan(pathIndex: 0 | 1, mark?: string | null, woundedAlly = fals
 }
 describe('当前场次托管', () => {
   it('人物隔离一名敌人后，灵兽攻击另一名敌人而不打醒睡眠', () => {
-    const sleep: StatusDef = { id: 'sleep', kind: 'sleep', name: '入梦', category: 'control', blocksAction: true, breakOnDamage: true };
+    const sleep: StatusDef = { id: 'sleep', kind: 'sleep', name: '入梦', category: 'control', sealScope: 'all', breakOnDamage: true };
     const control: SkillDef = { id: 'sleep-skill', name: '催眠', tags: ['spell', 'support'], sealBase: 100, targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: sleep.id, duration: 3, hit: 'seal' }] };
     const battle = createBattle({
       seed: 42, ruleset: daoyouRulesetV6, skills: [control], statusDefs: [sleep],
@@ -1475,7 +1475,7 @@ describe('当前场次托管', () => {
         name: '休息',
         kind: 'rest',
         category: 'control' as const,
-        blocksAction: true,
+        selfRestriction: 'rest' as const,
       },
     ];
     const battle = fixture([attack.id], [attack]);
@@ -1857,7 +1857,7 @@ describe('通用效用策略与观察边界', () => {
         name: '封印',
         kind: 'seal',
         category: 'control' as const,
-        blocksAction: true,
+        sealScope: 'all' as const,
       },
     ];
     const battle = fixture(['seal'], [seal]);
@@ -2096,7 +2096,7 @@ for (const definition of Object.values(COMBAT_V6_SECT_DEFINITIONS)) {
               const option = battle
                 .queryCommands(unitId)
                 .skills.find((s) => s.skillId === command.skillId)!;
-              expect(option.reasons).toEqual([]);
+              expect(option.executionReasons).toEqual([]);
               expect(
                 command.targets.every((target) =>
                   option.selectableTargetIds.includes(target),

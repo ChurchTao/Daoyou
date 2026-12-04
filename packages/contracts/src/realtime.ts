@@ -21,7 +21,9 @@ export type RealtimePlayerStatePayload = {
 
 export type SocialChangedPayload = {
   cultivatorId: string | null;
-  kind: 'friends' | 'direct-chat' | 'mentorship' | 'achievements';
+  kind: 'friends' | 'direct-chat' | 'mentorship' | 'achievements' | 'trade';
+  tradeId?: string;
+  beastsChanged?: boolean;
   conversationId?: string;
   sequence?: number;
 };

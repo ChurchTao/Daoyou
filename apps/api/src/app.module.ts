@@ -47,6 +47,7 @@ import { ReputationShopModule } from './reputation-shop/reputation-shop.module.j
 import { ReshapeModule } from './reshape/reshape.module.js';
 import { RuntimeModule } from './runtime/runtime.module.js';
 import { SectsModule } from './sects/sects.module.js';
+import { TradesModule } from "./trades/trades.module.js";
 import { SocialModule } from './social/social.module.js';
 import { SpiritFieldModule } from './spirit-field/spirit-field.module.js';
 import { SponsorshipModule } from './sponsorship/sponsorship.module.js';
@@ -97,6 +98,7 @@ import { WandererModule } from './wanderer/wanderer.module.js';
     RealtimeModule,
     PlayerModule,
     SocialModule,
+    TradesModule,
     MentorshipModule,
     StoryModule,
     TasksModule,

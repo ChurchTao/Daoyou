@@ -257,7 +257,7 @@ describe('无相化相循环与经脉结算', () => {
     expect(b.unit('s').cooldowns?.[S('pierce')]).toBe(5);
     expect(
       b.queryCommands('s').skills.find((s) => s.skillId === S('pierce'))
-        ?.reasons,
+        ?.executionReasons,
     ).toContain('cooldown');
   });
   it('本愿额外照拂去重，普通目标重合才增效，其他施术者印记不吃联动', () => {
@@ -412,11 +412,11 @@ describe('无相化相循环与经脉结算', () => {
     b.unit('s').attrs.mp = mp;
     const rage = b.unit('s').resources.find(resource => resource.id === 'combat.resource.rage')!;
     rage.current = 19;
-    expect(b.queryCommands('s').skills.find(entry => entry.skillId === S('cleanse'))?.ready).toBe(false);
+    expect(b.queryCommands('s').skills.find(entry => entry.skillId === S('cleanse'))?.canExecuteNow).toBe(false);
     rage.current = 20;
     const option = b.queryCommands('s').skills.find(entry => entry.skillId === S('cleanse'))!;
     expect(option.costs.mp).toBe(0);
-    expect(option.ready).toBe(true);
+    expect(option.canExecuteNow).toBe(true);
     b.applyStatus('a', 'youdu.status.poison', 3, 't');
     b.hooks.on('afterAction', (h) => {
       if (h.source?.id === 's') {

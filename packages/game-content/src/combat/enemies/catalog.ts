@@ -201,6 +201,10 @@ export function loadEnemyCatalog(
       );
       kitRefs([...fixed, ...candidates], path);
     }
+    kitRefs(
+      entry.optionalKits?.map(({ id }) => id) ?? [],
+      `${path}.optionalKits`,
+    );
     traitRefs(entry.traits ?? [], path);
     registry(entry.variants ?? [], `${path} 变体`);
     for (const variant of entry.variants ?? []) {

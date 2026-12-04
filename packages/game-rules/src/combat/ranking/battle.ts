@@ -118,7 +118,7 @@ export function simulateRankingBattle(input: RankingBattleInput) {
           state,
           unit.id,
           input.skills ?? [],
-          (id) => battle.queryCommands(id),
+          (id) => battle.queryCommands(id, 'current'),
           { statusDefs: statuses, strategies },
         ),
       );

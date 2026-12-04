@@ -132,7 +132,7 @@ describe('经典技能强化与代价', () => {
         b.unit('s').attrs.mp = mp;
         const option = b.queryCommands('s').skills.find(skill => skill.skillId === S(name))!;
         expect(option.costs.mp).toBe(0);
-        expect(option.ready).toBe(true);
+        expect(option.canExecuteNow).toBe(true);
         round(b, cast(name));
         expect(b.unit('s').attrs.hp).toBe(hpAfter);
         expect(b.unit('s').attrs.mp).toBe(mp);
@@ -146,10 +146,10 @@ describe('经典技能强化与代价', () => {
   it('惊鸿基础为普攻、80法力、6回合冷却，仅下一回合加速15%', () => {
     const { b } = setup('zhanchen'); round(b, cast('shadow_strike'));
     expect(damage(b)).toEqual([900]); expect(b.unit('s').attrs.mp).toBe(9920); expect(effectiveSpeed(b.unit('s'))).toBe(115);
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('shadow_strike'))!.reasons).toContain('cooldown');
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('shadow_strike'))!.executionReasons).toContain('cooldown');
     round(b); expect(effectiveSpeed(b.unit('s'))).toBe(100);
     while (b.state.round < 7) round(b);
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('shadow_strike'))!.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('shadow_strike'))!.canExecuteNow).toBe(true);
   });
   it('翩鸿击倒不进入冷却，无双伤害按当前剑意强化', () => {
     const { b } = setup('guiyi', ['2.1']); resource(b).current = 4; b.unit('t0').attrs.hp = 1;
@@ -178,7 +178,7 @@ describe('经典技能强化与代价', () => {
   it('乘势取消血线和耗血，追击复制每段至召唤灵，未击倒即消费', () => {
     const { b } = setup('zhanchen', ['4.3']); round(b, cast('pursuit', 's')); b.unit('s').attrs.hp = 100;
     b.unit('s').attrs.mp = 0;
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('triple'))!.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('triple'))!.canExecuteNow).toBe(true);
     round(b, cast('triple')); expect(b.unit('s').attrs.hp).toBe(100); expect(damage(b, 'pet')).toEqual(damage(b));
     expect(b.unit('s').attrs.mp).toBe(0);
     expect(b.unit('s').statuses.some(s => s.id === T('pursuit'))).toBe(false);

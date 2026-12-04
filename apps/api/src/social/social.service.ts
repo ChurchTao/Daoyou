@@ -1,3 +1,4 @@
+import { cancelCharacterTrades } from '@server/trades/trade-lifecycle.js';
 import type { SocialBlockDTO, SocialSummary } from '@daoyou/contracts/social';
 import { Inject, Injectable } from '@nestjs/common';
 import { db } from '@server/lib/drizzle/db.js';
@@ -114,6 +115,7 @@ export class SocialService {
               ),
             ),
           );
+      await cancelCharacterTrades(tx, mine, theirs);
       const pair = [actor.userId, peer.userId];
       await tx
         .update(friendRequests)

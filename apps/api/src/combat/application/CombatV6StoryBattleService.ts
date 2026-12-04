@@ -100,7 +100,7 @@ function view(runtime: StoryBattleRuntime, after = -1): StoryBattleSessionView {
       ),
       unitNames: names,
     },
-    commandOptions: over ? undefined : host.queryCommands(),
+    commandOptions: over ? undefined : host.preselectCommands(),
     controlledCommandOptions: over
       ? undefined
       : host.controlledCommandOptions(),
@@ -238,10 +238,7 @@ export async function changeStoryBattle(
             host.state,
             host.playerId,
             runtime.snapshot.input.skills ?? [],
-            (unitId) =>
-              host
-                .controlledCommandOptions()
-                .find((option) => option.unitId === unitId)!,
+            (unitId) => host.currentCommands(unitId),
             {
               statusDefs: runtime.snapshot.input.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

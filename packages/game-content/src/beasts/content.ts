@@ -61,7 +61,7 @@ export const BEAST_STATUS_DEFS: StatusDef[] =
             kind: 'beast.stealth',
             category: StatusCategory.Buff,
             untargetable: true,
-            blocksSpell: true,
+            selfRestriction: 'spells',
             expireSameRound: true,
           },
         ]

@@ -12,6 +12,7 @@ import type {
   HookName,
   HpZeroOutcome,
   ResultReason,
+  SealScope,
   Side,
   SkillTag,
   StatusCategory,
@@ -46,6 +47,7 @@ export type {
   HookName,
   HpZeroOutcome,
   ResultReason,
+  SealScope,
   Side,
   SkillTag,
   StatusCategory,
@@ -110,7 +112,7 @@ export type BattleResult = {
 export type CombatV6VersionStamp = {
   /** Optional on archived battles predating the shared AUTO policy. */
   autoPolicyVersion?: string;
-  engineVersion: 'combat-v6';
+  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2';
   rulesetVersion:
     | 'daoyou_rules_v1'
     | 'daoyou_rules_v2'
@@ -293,7 +295,10 @@ export type BattleState = {
   versions: CombatV6VersionStamp;
 };
 
+export type SkillDomain = 'skill' | 'art' | 'other';
+
 export type CombatV6SkillCommandOption = {
+  domain: SkillDomain;
   cooldownRemaining?: number;
   skillId: SkillId;
   name: string;
@@ -302,12 +307,16 @@ export type CombatV6SkillCommandOption = {
     hp: number;
     resources: Array<{ resourceId: string; amount: number }>;
   };
-  ready: boolean;
-  reasons: string[];
+  canPreselect: boolean;
+  preselectionReasons: string[];
+  canExecuteNow: boolean;
+  executionReasons: string[];
   selectableTargetIds: UnitId[];
   targetMode: TargetMode;
   targetCount: number;
 };
+
+export type CommandQueryMode = 'current' | 'preselect';
 
 export type CombatV6CommandOptions = {
   unitId: UnitId;
@@ -700,6 +709,8 @@ export type RandomBranchEffect = Extract<
 >;
 
 export type SkillHook = {
+  /** This hook initiates an additional attack or skill. Passive reactions need no command. */
+  followUpCommand?: 'attack' | 'skill' | 'invokedSkill';
   /** Reuse the triggering skill's level, identity and seal parameters. */
   effectSkill?: 'eventSkill';
   /** Keep trigger budgets on the owner, but apply effects as the triggering actor. */
@@ -808,6 +819,8 @@ export type SkillDef = {
   originalResourceCosts?: Array<{ resourceId: string; amount: Expr }>;
   /** Host freezes eligible targets/capacity; normal skill targeting and payment still apply. */
   capture?: {
+    /** Set only for the standalone capture command. A skill with a capture effect stays a skill. */
+    asCommand?: true;
     targetMpCosts: Record<UnitId, number>;
     capacity: number;
     chance: Expr;
@@ -888,12 +901,10 @@ export type SkillDef = {
 export type StatusDef = {
   /** Ignore the first hostile root action against this unit each round. */
   interceptHostileAction?: boolean;
-  /** Command restrictions also apply to preflight/UI; resting is not a seal. */
-  blockedCommands?: CommandType[];
-  /** Restrict skills from these schools while leaving other skills and basic commands available. */
-  blockedSkillSchools?: string[];
-  blocksNonArtSkills?: boolean;
-  blocksArts?: boolean;
+  /** Command domain restricted by this status, independent of dispel and hit classification. */
+  sealScope?: SealScope;
+  /** Owner-side recovery and stealth costs, never an offensive seal. */
+  selfRestriction?: 'rest' | 'spells' | 'skills' | 'defendOnly' | 'schoolSkills';
   protectsTarget?: boolean;
   snapshotModifiers?: boolean;
   modifiers?: CombatModifier[];
@@ -920,10 +931,6 @@ export type StatusDef = {
   category?: StatusCategory;
   /** Distinguishes ordinary seals from other control statuses. */
   isSeal?: boolean;
-  blocksAction?: boolean;
-  blocksSpell?: boolean;
-  blocksDamagingSpells?: boolean;
-  blocksPhysical?: boolean;
   blocksRevive?: boolean;
   /** 倒地不清（锢魂：死亡期间仍禁止复活） */
   persistWhenDowned?: boolean;

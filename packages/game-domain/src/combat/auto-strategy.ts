@@ -113,7 +113,7 @@ const rule = z.strictObject({
   targetScope: z.enum(['any', 'allyPet', 'ownPet', 'teammatePlayer']).optional(),
 }).refine(
   (value) => !value.onlyWhenMatched || value.action.type === 'skill',
-  { message: '仅技能可限制为规则命中时使用' },
+  { message: '仅神通可限制为规则命中时使用' },
 ).refine(
   (value) => value.action.type !== 'summonNext' || (
     value.target === 'best' &&

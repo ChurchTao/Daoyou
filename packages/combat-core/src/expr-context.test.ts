@@ -115,14 +115,13 @@ describe('contextual expressions', () => {
 
   it('resolves revive restrictions and delayed revival from definitions rather than status names', () => {
     const { source, target, env } = fixture();
-    const definitions: StatusDef[] = [{ id: 'block', kind: 'arbitrary', name: 'block', blocksRevive: true }, { id: 'silence', kind: 'arbitrary', name: 'silence', blocksNonArtSkills: true }];
+    const definitions: StatusDef[] = [{ id: 'block', kind: 'arbitrary', name: 'block', blocksRevive: true }];
     env.statusDefs = new Map(definitions.map(def => [def.id, def]));
-    source.statuses.push({ ...mark(source.id, 1), id: 'block' }, { ...mark(source.id, 1), id: 'silence' });
+    source.statuses.push({ ...mark(source.id, 1), id: 'block' });
     const ghost: SkillDef = { id: 'delayed', name: 'delayed', tags: ['passive'], targeting: { side: 'self' }, effects: [], innate: { delayedRevivalRounds: 5 } };
     target.passives.push(ghost.id);
     env.skills = new Map([[ghost.id, ghost]]);
     expect(evalExpr('reviveBlocked', env)).toBe(1);
-    expect(evalExpr('sourceSpellBlocked', env)).toBe(1);
     expect(evalExpr('targetDelayedRevival', env)).toBe(1);
     env.state!.result = { winner: 1, reason: 'wipe' };
     expect(evalExpr('combatEnded', env)).toBe(1);

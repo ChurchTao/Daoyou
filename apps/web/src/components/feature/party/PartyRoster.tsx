@@ -16,12 +16,13 @@ import { FORMATIONS } from '@daoyou/game-content/formations';
 import { useState } from 'react';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
-import { partyInviteHref } from './partyWorkspaceApi';
+import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 import { usePartyVitals } from './usePartyVitals';
 
 type RosterView = 'members' | 'applications' | 'recruit';
 type RosterPrompt =
+  | { type: 'invite' }
   | { type: 'leave' }
   | { type: 'member'; userId: string; action?: 'kick' | 'promote' };
 
@@ -78,7 +79,7 @@ export function PartyRoster({
             member.userId === prompt.userId && member.userId !== party.leaderId,
         )
       : undefined;
-  const action = prompt?.type === 'member' ? prompt.action : prompt?.type;
+  const action = prompt?.type === 'leave' ? 'leave' : prompt?.type === 'member' ? prompt.action : undefined;
   const dismiss = () => {
     if (!busy) setPrompt(undefined);
   };
@@ -101,17 +102,6 @@ export function PartyRoster({
       setView('members');
       setNote(command.type === 'recruit' ? '已发到世界传音' : '已停止招募');
     } else if (result.outcome) setNote(reviewFeedback[result.outcome]);
-  }
-
-  async function share() {
-    try {
-      await navigator.clipboard.writeText(
-        new URL(partyInviteHref(party.id), window.location.origin).href,
-      );
-      setNote('已复制入队邀请');
-    } catch {
-      setNote('暂时无法复制邀请，请重试。');
-    }
   }
 
   return (
@@ -350,7 +340,7 @@ export function PartyRoster({
         )}
       </div>
       {activeView === 'members' && !roleMismatch && (
-        <footer className="border-ink-border flex shrink-0 items-center gap-x-3 border-t pt-2">
+        <footer className="border-ink-border flex shrink-0 flex-wrap items-center gap-x-2 border-t pt-2">
           {captain && (
             <>
               {(!full || recruitment) && (
@@ -382,9 +372,9 @@ export function PartyRoster({
                 <InkButton
                   className="min-h-11"
                   variant="secondary"
-                  onClick={() => void share()}
+                  onClick={() => setPrompt({ type: 'invite' })}
                 >
-                  复制邀请
+                  邀请好友
                 </InkButton>
               )}
             </>
@@ -398,6 +388,9 @@ export function PartyRoster({
             离开队伍
           </InkButton>
         </footer>
+      )}
+      {prompt?.type === 'invite' && captain && (
+        <PartyFriendInviteDialog party={party} onClose={dismiss} />
       )}
       {((prompt?.type === 'leave' && !roleMismatch) || managed) && (
         <InkModal

@@ -49,7 +49,7 @@ export function removeStatus(
       removedStatusCategory: def?.category,
       removedStatusDispellable: def?.dispellable !== false,
       removedStatusWasSeal: def?.isSeal === true,
-      removedStatusFlags: Object.values(StatusFlag).filter(flag => def?.[flag] === true),
+      removedStatusFlags: Object.values(StatusFlag).filter(flag => Boolean(def?.[flag])),
       statusRemovedByAlly: remover ? remover.side === unit.side : false,
       statusRemoveReason: reason,
     });

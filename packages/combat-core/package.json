@@ -8,6 +8,7 @@
     "./expr": "./dist/expr.js",
     ".": "./dist/index.js",
     "./rng": "./dist/rng.js",
+    "./seal": "./dist/seal.js",
     "./session": "./dist/session.js",
     "./types": "./dist/types.js",
     "./units": "./dist/units.js",

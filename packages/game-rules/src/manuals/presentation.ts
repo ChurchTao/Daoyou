@@ -37,13 +37,13 @@ export function manualMechanismDescription(
   const prefix = conditions[effect.condition];
   switch (effect.type) {
     case 'damage':
-      return `${prefix}普攻和宗门技能对主目标的直接${effect.kinds.map((k) => damageLabels[k]).join('、')}伤害+${value}%`;
+      return `${prefix}普攻和宗门神通对主目标的直接${effect.kinds.map((k) => damageLabels[k]).join('、')}伤害+${value}%`;
     case 'mitigation':
       return `${prefix}受到的直接${effect.kinds.map((k) => damageLabels[k]).join('、')}伤害-${value}%`;
     case 'heal':
-      return `${prefix}宗门技能对主目标的治疗量+${value}%`;
+      return `${prefix}宗门神通对主目标的治疗量+${value}%`;
     case 'barrier':
-      return `${prefix}宗门技能对主目标的护盾量+${value}%`;
+      return `${prefix}宗门神通对主目标的护盾量+${value}%`;
     case 'evasion':
       return `${prefix}敌方普攻命中率-${value}%`;
     case 'sealResist':
@@ -55,7 +55,7 @@ export function manualMechanismDescription(
     case 'sealRecovery':
       return `封印自然结束或被己方解除后，再次被封印的概率降低${percent()}，持续至下回合末。`;
     case 'primaryDamage':
-      return `普攻和主动技能对主目标的直接伤害提高${percent()}，不含按气血比例扣除的伤害。`;
+      return `普攻和主动神通对主目标的直接伤害提高${percent()}，不含按气血比例扣除的伤害。`;
     case 'healingBarrier':
       return `主动治疗后，为存活人物主目标附加其最大气血${percent()}的护盾，不超过自身最大气血${percent()}。每回合1次，持续至下回合末。`;
     case 'focusedPhysical':
@@ -69,19 +69,19 @@ export function manualMechanismDescription(
     case 'dotDamage':
       return `自身对敌人造成的中毒、灼烧等持续气血伤害提高${percent()}。`;
     case 'barrierDamage':
-      return `普攻和主动技能对护盾造成的物理、法术伤害提高${percent()}。额外破盾不会伤及气血。`;
+      return `普攻和主动神通对护盾造成的物理、法术伤害提高${percent()}。额外破盾不会伤及气血。`;
     case 'adaptiveMitigation':
       return `根据上回合最后一次使自身损失气血的敌方物理或法术攻击，本回合受到该类伤害降低${percent()}。`;
     case 'openingBarrier':
       return `开战时获得最大法力${percent()}的护盾，上限为最大气血${percent(2)}，持续至第2回合末。`;
     case 'damageBarrier':
-      return `每回合首次用普攻或主动技能打伤主目标后，获得该次直接气血伤害${percent()}的护盾，上限为最大气血${percent(2)}，持续至下回合末。按气血比例扣除的伤害不计入。`;
+      return `每回合首次用普攻或主动神通打伤主目标后，获得该次直接气血伤害${percent()}的护盾，上限为最大气血${percent(2)}，持续至下回合末。按气血比例扣除的伤害不计入。`;
     case 'damageRecovery':
-      return `普攻和主动技能打伤主目标后，按直接气血伤害的${percent()}恢复自身气血；每次出手最多恢复最大气血${percent(2)}。按气血比例扣除的伤害不计入。`;
+      return `普攻和主动神通打伤主目标后，按直接气血伤害的${percent()}恢复自身气血；每次出手最多恢复最大气血${percent(2)}。按气血比例扣除的伤害不计入。`;
     case 'heavyMitigation':
       return `受到敌方物理或法术攻击时，单段伤害超过自身最大气血15%的部分减少${percent()}。`;
     case 'physicalFury':
-      return `普攻和主动物理技能的狂暴几率+${percent()}。`;
+      return `普攻和主动物理神通的狂暴几率+${percent()}。`;
     case 'debuffDefenseIgnore':
       return `法术攻击带有我方施加的可驱散减益、封印或持续气血伤害的敌人时，忽视${percent()}法防。`;
     case 'defendWeaken':
@@ -93,9 +93,9 @@ export function manualMechanismDescription(
     case 'unhurtRecovery':
       return `回合末，若自身缺血且本回合未损失气血，恢复最大气血${percent()}。每场战斗最多恢复3次。`;
     case 'secondaryDamage':
-      return `群体主动技能对主目标以外的敌人直接伤害提高${percent()}，不含按气血比例扣除的伤害。`;
+      return `群体主动神通对主目标以外的敌人直接伤害提高${percent()}，不含按气血比例扣除的伤害。`;
     case 'attackDispel':
-      return `普攻或主动技能打伤主目标后，有${percent()}概率驱散其1项提升攻防、速度等数值的增益。每2回合最多尝试1次。`;
+      return `普攻或主动神通打伤主目标后，有${percent()}概率驱散其1项提升攻防、速度等数值的增益。每2回合最多尝试1次。`;
     case 'selfCleanse':
       return `每回合开始，有${percent()}概率解除自身1项敌方造成的属性减益或持续气血伤害，不能解除封印。`;
     case 'preActionMitigation':

@@ -152,7 +152,6 @@ export class AuctionApplicationService {
           args.quantity,
           args.price,
           args.visibility,
-          args.targetCultivatorId,
         ]),
       },
       lock: {
@@ -170,7 +169,6 @@ export class AuctionApplicationService {
           price: args.price,
           quantity: args.quantity,
           visibility: args.visibility,
-          targetCultivatorId: args.targetCultivatorId,
           tx,
         });
       },
@@ -228,7 +226,6 @@ export class AuctionApplicationService {
           args.expectedRevision,
           args.price,
           args.visibility,
-          args.targetCultivatorId,
         ]),
       },
       lock: { context: 'auction-list-beast', timeoutMs: 10000 },
@@ -244,16 +241,7 @@ export class AuctionApplicationService {
         );
         return {
           result,
-          resourceChanges:
-            args.visibility === 'private'
-              ? [
-                  {
-                    resourceTopic: 'inventory.bag',
-                    eventType: 'inventory.auction.fee',
-                    operation: 'invalidate',
-                  } satisfies ResourceChangeDescriptor,
-                ]
-              : [],
+          resourceChanges: [],
         };
       },
     });

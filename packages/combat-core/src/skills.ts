@@ -2,6 +2,7 @@
  * 技能表按单位解析。底表是整场一份；经脉等补丁挂在单位的 skillOverrides 上。
  * 查找不要直接 ctx.skills.get，否则两个单位会抢同一条技能定义。
  */
+import { skillDomain } from './seal.js';
 import { EffectType, SkillTag } from './enums.js';
 import type { SkillDef, SkillEffect, SkillId, Unit } from "./types.js"
 
@@ -15,9 +16,8 @@ export function isActiveAttackSkill(skill: SkillDef): boolean {
     !hasEffect(effects, effect => effect.type === EffectType.InvokeAttackSkills)
 }
 
-export function isDamagingSpellSkill(skill: SkillDef): boolean {
-  return skill.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical) &&
-    !skill.tags.includes(SkillTag.Art) && isActiveAttackSkill(skill);
+export function isInvokableAttackSkill(skill: SkillDef): boolean {
+  return skillDomain(skill) === 'skill' && isActiveAttackSkill(skill)
 }
 
 export function invokesAttackSkills(skill: SkillDef): boolean {

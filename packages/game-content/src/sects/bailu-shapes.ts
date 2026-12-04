@@ -1,7 +1,7 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import {
   CommandPolicy,
-  CommandType,
+  SealScope,
   DamageKind,
   DamageOrigin,
   EffectType,
@@ -205,6 +205,7 @@ export const blEffect: z.ZodType<SkillEffect> = z.lazy(() =>
   ]),
 );
 export const blHook = z.strictObject({
+  followUpCommand: z.enum(['attack', 'skill', 'invokedSkill']).optional(),
   on: z.enum(HookName),
   sourceIsSelf: z.boolean().optional(),
   targetIsSelf: z.boolean().optional(),
@@ -226,13 +227,7 @@ export const blStatus = z.strictObject({
   school: z.literal('bailu'),
   category: z.enum(StatusCategory),
   isSeal: z.boolean().optional(),
-  blocksAction: z.boolean().optional(),
-  blocksSpell: z.boolean().optional(),
-  blocksDamagingSpells: z.boolean().optional(),
-  blocksPhysical: z.boolean().optional(),
-  blocksArts: z.boolean().optional(),
-  blocksNonArtSkills: z.boolean().optional(),
-  blockedCommands: z.array(z.enum(CommandType)).optional(),
+  sealScope: z.enum(SealScope).optional(),
   commandPolicy: z.enum(CommandPolicy).optional(),
   interceptHostileAction: z.boolean().optional(),
   breakOnDamage: z.boolean().optional(),

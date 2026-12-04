@@ -8,7 +8,7 @@ export type SectBattleResourcePolicy = 'full' | 'persistent';
 /** Enrollment freezes native enemy units, including only the eligible lead pet. */
 export interface SectBattleOpponent {
   unitAppearances?: PresentedBattleInput['unitAppearances'];
-  version: 'sect-v6-opponent-v1';
+  version: 'sect-v6-opponent-v3';
   units: CreateBattleInput['units'];
   skills: SkillDef[];
   statusDefs: StatusDef[];

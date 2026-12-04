@@ -57,6 +57,14 @@
           "items": {
             "type": "object",
             "properties": {
+              "followUpCommand": {
+                "type": "string",
+                "enum": [
+                  "attack",
+                  "skill",
+                  "invokedSkill"
+                ]
+              },
               "on": {
                 "type": "string",
                 "enum": [

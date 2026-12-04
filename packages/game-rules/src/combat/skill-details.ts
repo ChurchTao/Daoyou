@@ -1,3 +1,5 @@
+import { skillDomain } from '@daoyou/combat-core/seal';
+import { describeSeal } from './seal-description.js';
 import { EffectType, HookName } from '@daoyou/combat-core/enums';
 import type {
   SkillDef,
@@ -151,7 +153,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   applyStatus: '施加状态',
   removeStatus: '移除状态',
   copyStatus: '复制状态',
-  emitMechanic: '触发技能机制',
+  emitMechanic: '触发附加效果',
   dispel: '驱散状态',
   skipNextAction: '下一次行动休息',
   damageMp: '削减法力',
@@ -180,11 +182,7 @@ export function combatV6SkillDetails(
   const statusTraits = (status: StatusDef | undefined): string[] => {
     if (!status) return [];
     const traits: string[] = [];
-    if (status.blocksAction) traits.push('无法行动');
-    if (status.blocksSpell) traits.push('无法使用法术');
-    if (status.blocksDamagingSpells) traits.push('无法使用造成伤害的法术');
-    if (status.blocksPhysical) traits.push('无法使用普通攻击和物理技能');
-    if (status.blocksArts) traits.push('无法使用装备器诀');
+    if (status.sealScope) traits.push(describeSeal(status.sealScope));
     if (status.blocksRevive) traits.push('无法被复活');
     if (status.interceptHostileAction)
       traits.push('每回合抵挡敌方第一次攻击的第一下');
@@ -237,7 +235,7 @@ export function combatV6SkillDetails(
     skills.map((skill) => [
       skill.id,
       {
-        category: arts.has(skill.id) ? ('art' as const) : ('spell' as const),
+        category: skillDomain(skill) === 'art' ? ('art' as const) : ('spell' as const),
         description:
           authoredDescription(skill) ??
           arts.get(skill.id)?.description ??
@@ -258,7 +256,7 @@ export function combatV6SkillDetails(
                       ),
                     ]),
                   ].join('；') ||
-                    '被动能力，依技能条件触发。'),
+                    '被动能力，满足条件时触发。'),
               ]
                 .filter(Boolean)
                 .join('\n')),

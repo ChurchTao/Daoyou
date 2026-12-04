@@ -4,7 +4,6 @@ import {
   type AuctionListingView,
   type AuctionListRequest,
 } from '@daoyou/contracts/auction';
-import { AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO } from '@daoyou/game-content/social/config';
 import {
   AUCTION_MAX_ACTIVE_LISTINGS,
   AUCTION_MAX_TRANSACTION_TOTAL,
@@ -31,10 +30,6 @@ import {
   BeastError,
 } from '@server/combat/application/BeastMutationGuard.js';
 import {
-  consumeFirstTalismanByScenario,
-  TalismanScenarioError,
-} from '@server/inscriptions/application/TalismanScenarioService.js';
-import {
   assertInventoryIdle,
   InventoryError,
   inventoryItemOf,
@@ -50,11 +45,6 @@ import {
 } from '@server/lib/repositories/combatV6BeastRepository.js';
 import { publicMailAttachment } from '@server/mail/attachments.js';
 import type { MailDeliveryService } from '@server/mail/mail-delivery.service.js';
-import {
-  assertFriend,
-  FriendServiceError,
-  getInviteTarget,
-} from '@server/social/application/FriendService.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { Redis } from 'ioredis';
 
@@ -156,8 +146,6 @@ export class AuctionOperations {
 
   private async prepareListing(
     owner: string,
-    visibility: 'public' | 'private',
-    targetCultivatorId: string | undefined,
     tx: DbTransaction,
   ) {
     if (
@@ -168,34 +156,6 @@ export class AuctionOperations {
         'MAX_LISTINGS',
         `寄售位已满（最多${AUCTION_MAX_ACTIVE_LISTINGS}个）`,
       );
-    let targetCultivatorName: string | undefined;
-    if (visibility === 'private') {
-      if (!targetCultivatorId)
-        throw new AuctionServiceError(
-          'INVALID_VISIBILITY',
-          '专属交易必须指定好友',
-        );
-      try {
-        await assertFriend(owner, targetCultivatorId, tx);
-        const target = await getInviteTarget(owner, targetCultivatorId, tx);
-        targetCultivatorName = target.target.name;
-        await consumeFirstTalismanByScenario(
-          owner,
-          AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO,
-          tx,
-        );
-      } catch (error) {
-        if (error instanceof FriendServiceError)
-          throw new AuctionServiceError('TARGET_NOT_FRIEND', error.message);
-        if (error instanceof TalismanScenarioError)
-          throw new AuctionServiceError(
-            'MISSING_TALISMAN',
-            '缺少随身拍卖行贵宾符',
-          );
-        throw error;
-      }
-    }
-    return targetCultivatorName;
   }
 
   async listItem(
@@ -213,16 +173,12 @@ export class AuctionOperations {
         quantity,
         price,
         visibility,
-        targetCultivatorId,
       } = input;
       await assertInventoryIdle(owner);
-      const targetCultivatorName = await this.prepareListing(
+      await this.prepareListing(
         owner,
-        visibility,
-        targetCultivatorId,
         tx,
       );
-      // Read after consuming the cost so the inventory plan cannot restore it.
       const before = (
         await tx
           .select()
@@ -303,8 +259,6 @@ export class AuctionOperations {
         initialQuantity: quantity,
         remainingQuantity: quantity,
         visibility,
-        targetCultivatorId,
-        targetCultivatorName,
         expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
         tx,
       });
@@ -337,12 +291,11 @@ export class AuctionOperations {
       if (listing.expiresAt.getTime() <= Date.now())
         throw new AuctionServiceError('LISTING_EXPIRED', '货单已过期');
       if (
-        listing.visibility === 'private' &&
-        listing.targetCultivatorId !== buyerCultivatorId
+        listing.visibility === 'private'
       )
         throw new AuctionServiceError(
           'NOT_TARGET_BUYER',
-          '此物为专属交易，不可购买',
+          '专属寄售已关闭，货品可由卖家撤回',
         );
       const attachment = listingAttachment(listing, quantity);
       if (attachment.type === 'inventory_v1') {
@@ -506,7 +459,6 @@ export class AuctionOperations {
       expectedRevision,
       price,
       visibility,
-      targetCultivatorId,
     } = input;
     if (price > AUCTION_MAX_UNIT_PRICE)
       throw new AuctionServiceError(
@@ -535,10 +487,8 @@ export class AuctionOperations {
       roster.lineup,
     );
     if (reason) throw new BeastError(reason);
-    const targetCultivatorName = await this.prepareListing(
+    await this.prepareListing(
       owner,
-      visibility,
-      targetCultivatorId,
       tx,
     );
     const transfer = BeastTransferSchema.parse({
@@ -576,8 +526,6 @@ export class AuctionOperations {
       initialQuantity: 1,
       remainingQuantity: 1,
       visibility,
-      targetCultivatorId,
-      targetCultivatorName,
       expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
       tx,
     });

@@ -218,7 +218,7 @@ export function chooseStrategyCandidate(
           // Reserve both currently quoted MP costs before committing a turn to setup.
           if (!firstRecoveryTarget || !woundedTeammates.includes(firstRecoveryTarget) ||
             !compareNumber(hpPercent(firstRecoveryTarget), condition.percent, autoComparison(condition)) ||
-            !setup || !recovery?.ready || recovery.reasons.length ||
+            !setup || !recovery?.canExecuteNow ||
             source.attrs.mp < setup.costs.mp + recovery.costs.mp) return [];
         }
       }

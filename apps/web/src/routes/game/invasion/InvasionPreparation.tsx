@@ -1,5 +1,4 @@
-import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
-import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
+import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { PartyMemberCard } from '@app/components/feature/party/PartyMemberCard';
 import { useParty } from '@app/components/feature/party/useParty';
 import { usePartyVitals } from '@app/components/feature/party/usePartyVitals';
@@ -214,9 +213,11 @@ export function InvasionPreparation({
           </details>
         )}
         {cardId && (
-          <CharacterCardDialog onClose={() => setCardId(null)}>
-            <CharacterCardContent key={cardId} id={cardId} />
-          </CharacterCardDialog>
+          <PublicCharacterCardDialog
+            onClose={() => setCardId(null)}
+            key={cardId}
+            id={cardId}
+          />
         )}
         {playerId && vitals(playerId)?.hp === 0 && (
           <p className="invasion-note">气血耗尽，请先疗伤再选卡出战。</p>

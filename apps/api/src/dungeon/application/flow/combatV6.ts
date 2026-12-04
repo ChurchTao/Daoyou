@@ -395,7 +395,7 @@ function view(payload: DungeonBattlePayload, after = -1): DungeonSessionView {
       ),
       unitNames: visibleUnitNames(host.state, snapshot.events, host.playerId),
     },
-    commandOptions: host.finished ? undefined : host.queryCommands(),
+    commandOptions: host.finished ? undefined : host.preselectCommands(),
     controlledCommandOptions: host.finished
       ? undefined
       : host.controlledCommandOptions(),
@@ -442,8 +442,7 @@ export async function changeDungeonBattle(
             host.state,
             host.playerId,
             payload.snapshot.input.skills ?? [],
-            (id) =>
-              host.controlledCommandOptions().find((o) => o.unitId === id)!,
+            (id) => host.currentCommands(id),
             {
               statusDefs: payload.snapshot.input.statusDefs,
               strategies: { [host.playerId]: host.playerAutoStrategy },

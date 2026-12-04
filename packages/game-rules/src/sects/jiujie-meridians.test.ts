@@ -112,7 +112,7 @@ describe('九劫还原修正回归', () => {
     res(b).current = 2;
     b.unit('s').attrs.mp = 559;
     const rngBefore = b.snapshot().rngState;
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.ready).toBe(false);
+    expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.canExecuteNow).toBe(false);
     expect(b.snapshot().rngState).toBe(rngBefore);
     round(b, { s: cmd('tribulation') });
     expect(b.unit('s').attrs.hp).toBe(100000);
@@ -199,15 +199,15 @@ describe('九劫基础循环与指令',()=>{
     round(b,{s:cmd('strike_2')}); expect(st(b,'s','rest_minor')).toBeDefined();
     const o=b.queryCommands('s');
     expect(o.attackTargetIds.length).toBeGreaterThan(0);
-    expect(o.skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(false);
-    expect(o.skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.ready).toBe(true);
+    expect(o.skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(false);
+    expect(o.skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.canExecuteNow).toBe(true);
     const mp=b.unit('s').attrs.mp;round(b,{s:cmd('strike_1')});expect(b.unit('s').attrs.mp).toBe(mp);
     expect(b.log().some(e=>e.type==='actionFailed'&&e.reason==='command-restricted')).toBe(true);
   });
   it('三重休息只有防御；净化不能解除休息',()=>{
     restProc();const {b}=setup();round(b,{s:cmd('strike_3')});
     expect(st(b,'s','rest_major')).toBeDefined();
-    const o=b.queryCommands('s');expect(o.canDefend).toBe(true);expect(o.attackTargetIds).toEqual([]);expect(o.canFlee).toBe(false);expect(o.skills.every(s=>!s.ready)).toBe(true);
+    const o=b.queryCommands('s');expect(o.canDefend).toBe(true);expect(o.attackTargetIds).toEqual([]);expect(o.canFlee).toBe(false);expect(o.skills.every(s=>!s.canExecuteNow)).toBe(true);
     const calm=JIUJIE_COMBAT.skill(S('calm')).definition; b.unit('a').skills.push(calm.id);b.unit('a').skillOverrides[calm.id]=calm;
     b.unit('a').attrs.speed=2000;
     round(b,{a:{type:'skill',skillId:calm.id,targets:['s']},s:cmd('strike_1')});
@@ -227,22 +227,22 @@ describe('九劫基础循环与指令',()=>{
       expect(hits(b)[0]).toBe(success?500:5000);
     }
   });
-  it('禁诀不封门派技，封兵只禁普攻，乱神不随机物理技能目标',()=>{
+  it('禁诀不封门派技，封兵只禁普攻，乱神封锁物理技能',()=>{
     noProc();const {b}=setup();grant(b,'dao_equipment.skill.diefeng');
     for(const kind of ['suppress','million_weapons','confuse']) {
       const cast:SkillDef={id:'test.'+kind,name:'封印',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'applyStatus',statusId:T(kind),duration:3}]};
       b.unit('t').skills.push(cast.id);b.unit('t').skillOverrides[cast.id]=cast;
     }
     round(b,{t:{type:'skill',skillId:'test.suppress',targets:['s']}});
-    expect(b.queryCommands('s').skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.ready).toBe(false);
-    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.canExecuteNow).toBe(false);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(true);
     round(b,{t:{type:'skill',skillId:'test.million_weapons',targets:['s']}});
     expect(b.queryCommands('s').attackTargetIds).toEqual([]);
-    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.ready).toBe(true);
+    expect(b.queryCommands('s').skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(true);
     round(b,{t:{type:'skill',skillId:'test.confuse',targets:['s']}});
     const physical:SkillDef={id:'test.physical',name:'物理技能',tags:['physical'],targeting:{side:'enemy'},effects:[{type:'physicalHit',coeff:1}]};
     b.unit('s').skills.push(physical.id);b.unit('s').skillOverrides[physical.id]=physical;
-    round(b,{s:{type:'skill',skillId:physical.id,targets:['t3']}});expect(hits(b,'t3')).toHaveLength(1);
+    round(b,{s:{type:'skill',skillId:physical.id,targets:['t3']}});expect(hits(b,'t3')).toHaveLength(0);
   });
   it('天罡护法持续保护物理攻击，法术不分担且不净化',()=>{
     noProc();const {b}=setup();
@@ -257,8 +257,8 @@ describe('九劫基础循环与指令',()=>{
     // 场上首个可随机攻击对象是队友 a；原指令仍指定敌人 t。
     vi.spyOn(SeededRng.prototype,'next').mockReturnValue(0);
     round(b,{s:cmd('five_thunder')});
-    expect(b.log().some(e=>e.type==='actionFailed'&&e.unitId==='s'&&e.reason==='sealed')).toBe(true);
-    expect(hits(b,'a')).toHaveLength(1);
+    expect(b.log().some(e=>e.type==='actionFailed'&&e.unitId==='s'&&e.reason==='seal-skills')).toBe(true);
+    expect(hits(b,'a')).toHaveLength(0);
     expect(hits(b,'t')).toHaveLength(0);
   });
   it('定神雷音只解除一种常规封印，并给予两回合类别免疫',()=>{
@@ -314,7 +314,7 @@ describe('九劫灌注与霹雳经脉',()=>{
     round(b,{t:{type:'attack',target:'s'}});expect(b.unit('s').flags.downed).toBe(true);
   });
   it('九劫归一自损可致死、中断输出，且入场4回合冷却',()=>{
-    noProc();const {b}=setup('law',['7.2']);expect(b.queryCommands('s').skills.find(s=>s.skillId===S('tribulation'))?.ready).toBe(false);
+    noProc();const {b}=setup('law',['7.2']);expect(b.queryCommands('s').skills.find(s=>s.skillId===S('tribulation'))?.canExecuteNow).toBe(false);
     b.unit('s').cooldowns![S('tribulation')]=0;b.unit('s').attrs.hp=1;
     round(b,{s:cmd('tribulation')});expect(b.unit('s').flags.downed).toBe(true);expect(hits(b)).toHaveLength(0);
   });
@@ -425,8 +425,9 @@ describe('九劫触发边界回归',()=>{
   });
   it('雷醒累计伤害达标才解除封印和拘灵，保留休息；倒地不触发',()=>{
     noProc();const {b,input}=setup('law',['4.2']);
-    const hit:SkillDef={id:'test.damage',name:'重创',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'applyStatus',statusId:T('rest_minor'),duration:3},{type:'applyStatus',statusId:T('suppress'),duration:3},{type:'applyStatus',statusId:'youdu.status.soul_seal',duration:3},{type:'fixedHit',power:30000}]};
+    const hit:SkillDef={id:'test.damage',name:'重创',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'applyStatus',statusId:T('suppress'),duration:3},{type:'applyStatus',statusId:'youdu.status.soul_seal',duration:3},{type:'fixedHit',power:30000}]};
     input.skills!.push(hit);input.units[2].skills=[hit.id];const battle=createBattle(input);
+    battle.applyStatus('s',T('rest_minor'),3,'s');
     round(battle,{t:{type:'skill',skillId:hit.id,targets:['s']}});expect(st(battle,'s','suppress')).toBeUndefined();expect(st(battle,'s','rest_minor')).toBeDefined();expect(battle.unit('s').statuses.some(s=>s.id==='youdu.status.soul_seal')).toBe(false);
     expect(b.unit('s').statuses).toEqual([]);
     battle.unit('s').attrs.hp=1;round(battle,{t:{type:'skill',skillId:hit.id,targets:['s']}});expect(battle.unit('s').flags.downed).toBe(true);expect(battle.unit('s').statuses.some(s=>s.id==='youdu.status.soul_seal')).toBe(true);

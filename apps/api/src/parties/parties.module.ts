@@ -36,7 +36,7 @@ import { listPartyRecruitments } from './party-admissions.js';
 import {
   applyToParty,
   currentParty,
-  expireApplicationsAfterPartyCreation,
+  expireApplicationsAfterJoiningParty,
   previewPartyApplication,
   readPartyVitals,
   resolvePartyApplicantCardTarget,
@@ -192,7 +192,7 @@ class PartiesController {
     }
     if (input.type === 'create') {
       await createParty(actor);
-      await expireApplicationsAfterPartyCreation(actor);
+      await expireApplicationsAfterJoiningParty(actor);
       publishPartyChanges([actor.userId]);
     } else if (input.type === 'set_formation') {
       const party = await setPartyFormation(actor, input);

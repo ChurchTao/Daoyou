@@ -1,7 +1,7 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import {
   CommandPolicy,
-  CommandType,
+  SealScope,
   DamageKind,
   DamageOrigin,
   EffectType,
@@ -270,10 +270,8 @@ export const jjStatus = z.strictObject({
   sourceBound: z.boolean().optional(),
   persistWhenDowned: z.boolean().optional(),
   snapshotModifiers: z.boolean().optional(),
-  blockedCommands: z.array(z.enum(CommandType)).optional(),
-  blocksNonArtSkills: z.boolean().optional(),
-  blocksArts: z.boolean().optional(),
-  blocksSpell: z.boolean().optional(),
+  selfRestriction: z.enum(['skills', 'defendOnly']).optional(),
+  sealScope: z.enum(SealScope).optional(),
   commandPolicy: z.enum(CommandPolicy).optional(),
   protectsTarget: z.boolean().optional(),
   upkeepMp: z.strictObject({ self: z.number(), other: z.number() }).optional(),

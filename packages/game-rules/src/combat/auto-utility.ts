@@ -1,6 +1,7 @@
+import { combatSkillLabel } from './seal-description.js';
 import type { CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
-import { injuredAllyTargets, isActiveAttackSkill, selectableAllyTargets } from '@daoyou/combat-core';
+import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, selectableAllyTargets } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouRulesetV6 } from './daoyou/index.js';
@@ -21,6 +22,8 @@ type Benefits = {
   control: number;
   economy: number;
 };
+const sealValues = { skills: 8, attack: 4, attackAndSkills: 12, arts: 2, all: 14 };
+
 export type AutoCandidate = {
   command: Command;
   score: number;
@@ -78,7 +81,7 @@ export function rankAutoActions(
       ...planned(target).flatMap(intent => intent.statuses.map(id => ({ definition: definitions.get(id), rounds: 1 }))),
     ];
     const lostRounds = sleeping.reduce((rounds, { definition, rounds: remaining }) =>
-      definition?.blocksAction && definition.breakOnDamage && largestHpHit > (definition.breakOnDamageAbove ?? 0)
+      definition?.sealScope === 'all' && definition.breakOnDamage && largestHpHit > (definition.breakOnDamageAbove ?? 0)
         ? Math.max(rounds, Math.min(3, remaining)) : rounds, 0);
     return lostRounds * 14;
   }
@@ -239,13 +242,13 @@ export function rankAutoActions(
           const children = [...new Set(source.skills)].flatMap(id => {
             const child = source.skillOverrides[id] ?? skills.find(entry => entry.id === id);
             const option = options.skills.find(entry => entry.skillId === id);
-            if (!child || !isActiveAttackSkill(child) || !option) return [];
-            if (option.reasons.length && option.reasons.every(reason => reason === 'cooldown' || reason === 'skill-condition')) return [];
+            if (!child || !isInvokableAttackSkill(child) || !option) return [];
+            if (option.executionReasons.length && option.executionReasons.every(reason => reason === 'cooldown' || reason === 'skill-condition')) return [];
             return [{ child, option }];
           });
           const parentMp = options.skills.find(option => option.skillId === skill.id)?.costs.mp ?? 0;
           // Any unaffordable child can be shuffled first and stop the entire sequence.
-          if (children.some(({ option }) => option.reasons.some(reason => reason !== FailReason.InsufficientMp)) ||
+          if (children.some(({ option }) => option.executionReasons.some(reason => reason !== FailReason.InsufficientMp)) ||
             parentMp + children.reduce((sum, { option }) => sum + option.costs.mp, 0) > source.attrs.mp) {
             notes.add('连续施法可能因资源不足或控制中断，优先可靠的单项攻击');
             continue;
@@ -261,7 +264,7 @@ export function rankAutoActions(
             benefits.economy += probability * (result.benefits.economy + option.costs.mp / Math.max(1, source.attrs.maxMp) * 40 * (2 - source.attrs.mp / Math.max(1, source.attrs.maxMp)));
             intentions.push(...result.intentions.map(intent => ({ ...intent, damage: intent.damage * probability, healing: intent.healing * probability })));
           }
-          notes.add('连续施法按当前技能及法力估算；实际顺序随机');
+          notes.add(`连续施法按当前${combatSkillLabel(source.kind)}及法力估算；实际顺序随机`);
           continue;
         }
         if (effect.type === 'repeat') {
@@ -508,10 +511,7 @@ export function rankAutoActions(
                 def?.category === 'control' ||
                 def?.category === 'debuff' ||
                 def?.category === 'dot' ||
-                def?.blocksAction ||
-                def?.blocksPhysical ||
-                def?.blocksSpell ||
-                def?.blocksDamagingSpells;
+                Boolean(def?.sealScope || def?.selfRestriction);
               const sign = harmful ? (friendly ? -1 : 1) : friendly ? 1 : -1;
               const coordination = planned(target).some(intent => intent.statuses.some(id =>
                 id === effect.statusId || (def && definitions.get(id)?.kind === def.kind))) ? 0.25 : 1;
@@ -526,7 +526,7 @@ export function rankAutoActions(
                 survival += (friendly ? 1 : -1) * healing / Math.max(1, pool) * 100;
                 intent.healing = healing * probability;
               }
-              const inert = def?.category === 'buff' && def.untilBattleEnd && def.dispellable === false && !def.blocksAction && !def.blocksSpell && !def.blocksPhysical && !def.attrMods && !def.speedMod && !def.modifiers?.length && !def.onTick && !def.damageDealtPhysical && !def.damageDealtSpell && !def.damageTakenPhysical && !def.damageTakenSpell && !def.protectsTarget && !def.blockedCommands?.length && !def.blocksArts;
+              const inert = def?.category === 'buff' && def.untilBattleEnd && def.dispellable === false && !def.sealScope && !def.selfRestriction && !def.attrMods && !def.speedMod && !def.modifiers?.length && !def.onTick && !def.damageDealtPhysical && !def.damageDealtSpell && !def.damageTakenPhysical && !def.damageTakenSpell && !def.protectsTarget;
               const attributeValue = inert
                 ? 0
                 : def?.attrMods && friendly
@@ -534,26 +534,26 @@ export function rankAutoActions(
                       sum + Math.abs(value(amount)) / Math.max(1, Math.abs(target.attrs[attr as keyof typeof target.attrs])) * 20, 0))
                   : 8;
               const controlDuration =
-                def?.blocksAction && target.id === source.id && skipsNextAction
+                def?.selfRestriction === 'rest' && target.id === source.id && skipsNextAction
                   ? Math.max(0, duration - 1)
                   : duration;
               control =
                 sign *
                 controlDuration *
-                (def?.interceptHostileAction ? 0 : def?.protectsTarget ? Math.max(0, 1 - ratio(target)) * 8 : def?.blocksAction ? 14 : def?.blocksArts ? 2 : def?.blockedCommands?.length === 1 ? 4 : attributeValue) *
+                (def?.interceptHostileAction ? 0 : def?.protectsTarget ? Math.max(0, 1 - ratio(target)) * 8 : def?.selfRestriction === 'rest' ? 14 : def?.sealScope ? sealValues[def.sealScope] : attributeValue) *
                 chance * coordination;
-              if (!friendly && def?.blocksAction && def.breakOnDamage &&
+              if (!friendly && def?.sealScope === 'all' && def.breakOnDamage &&
                 !observation.units.some(unit => unit.id !== target.id && unit.side !== source.side && alive(unit) &&
                   !unit.statuses.some(status => {
                     const other = definitions.get(status.id);
-                    return other?.blocksAction && other.breakOnDamage;
+                    return other?.sealScope === 'all' && other.breakOnDamage;
                   }) && !planned(unit).some(intent => intent.statuses.some(id => {
                     const other = definitions.get(id);
-                    return other?.blocksAction && other.breakOnDamage;
+                    return other?.sealScope === 'all' && other.breakOnDamage;
                   })))) control = 0;
               if (def?.interceptHostileAction && friendly) {
                 const threats = observation.units.filter(unit => unit.side !== source.side && alive(unit) &&
-                  !unit.statuses.some(status => definitions.get(status.id)?.blocksAction)).length;
+                  !unit.statuses.some(status => definitions.get(status.id)?.sealScope === 'all')).length;
                 const rounds = Math.max(0, duration - Number(target.flags.hostileActionGuardRound === observation.round));
                 survival += rounds * (1 - ratio(target)) * Math.min(2, threats) * 10;
               }
@@ -730,7 +730,7 @@ export function rankAutoActions(
     const skill =
       source.skillOverrides[option.skillId] ??
       skills.find((s) => s.id === option.skillId);
-    if (!skill || skill.capture || !option.ready || option.reasons.length)
+    if (!skill || skill.capture || !option.canExecuteNow)
       continue;
     const pool = option.selectableTargetIds
       .flatMap((id) => observation.units.filter((u) => u.id === id))
@@ -863,17 +863,10 @@ export function rankAutoActions(
             let value = 0;
             for (const followupOption of options.skills) {
               const followup = source.skillOverrides[followupOption.skillId] ?? skills.find(entry => entry.id === followupOption.skillId);
-              if (!followup || !followupOption.ready || followupOption.reasons.length || followup.preparation || !isActiveAttackSkill(followup)) continue;
+              if (!followup || !followupOption.canExecuteNow || followup.preparation || !isActiveAttackSkill(followup)) continue;
               const hit = followup.effects.find(entry => entry.type === 'spellHit' || (entry.type === 'physicalHit' && !entry.healInstead));
               if (!hit) continue;
               const kind = hit.type === 'physicalHit' ? 'physical' : 'spell';
-              if (source.statuses.some(status => {
-                const def = definitions.get(status.id);
-                return def?.blocksAction || def?.blockedCommands?.includes('skill') ||
-                  (kind === 'physical' ? def?.blocksPhysical : def?.blocksSpell) ||
-                  (def?.blocksNonArtSkills && !followup.tags.includes('art')) ||
-                  (def?.blocksArts && followup.tags.includes('art'));
-              })) continue;
               for (const targetId of followupOption.selectableTargetIds) {
                 const target = observation.units.find(unit => unit.id === targetId);
                 if (!target || target.side === source.side || !alive(target) || !evaluate(followup, [target]).intentions.some(intent => intent.targetId === target.id && intent.damage > 0)) continue;

@@ -19,7 +19,7 @@ describe('八宗门法力定价', () => {
   it('原有无耗蓝技能保留气血或战意代价，所有主动技能的单位蓝耗与心法等级无关', () => {
     const active = skills.filter(skill => !skill.tags.includes('passive'));
     expect(new Set(active.map(skill => skill.school)).size).toBe(8);
-    expect(active).toHaveLength(117);
+    expect(active).toHaveLength(115);
     for (const skill of active) {
       if (['bailu.skill.juqi', 'xiaoyue.skill.mana_breath', 'lingxiao.skill.triple', 'lingxiao.skill.waiting', 'lingxiao.skill.formation', 'wanqiao.skill.blood', 'bailu.skill.jinsheng', 'wuxiang.skill.cleanse'].includes(skill.id)) {
         expect(evalExpr(skill.costMp, { source }), skill.id).toBe(0);
@@ -75,7 +75,7 @@ describe('八宗门法力定价', () => {
       b.unit('s').attrs.mp = mp;
       const option = b.queryCommands('s').skills[0];
       expect(option.costs.mp).toBe(300);
-      expect(option.reasons.includes('insufficient-mp')).toBe(mp < 300);
+      expect(option.executionReasons.includes('insufficient-mp')).toBe(mp < 300);
       b.submit('s', { type: 'skill', skillId: 'wuxiang.skill.nectar', targets: ['s'] });
       for (const id of ['a', 'pet', 'enemy']) b.submit(id, { type: 'defend' });
       b.lockAndResolve();

@@ -1,5 +1,4 @@
-import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
-import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
+import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
 import { InkButton, InkNotice } from '@app/components/ui';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
@@ -213,13 +212,12 @@ export function PartyWorkspace({
           />
         )}
         {hasTabs && !chat && card ? (
-          <CharacterCardDialog onClose={() => setCard(null)}>
-            <CharacterCardContent
-              key={card.path}
-              id={card.id}
-              path={card.path}
-            />
-          </CharacterCardDialog>
+          <PublicCharacterCardDialog
+            onClose={() => setCard(null)}
+            key={card.path}
+            id={card.id}
+            path={card.path}
+          />
         ) : null}
       </div>
     </InkDetailDrawer>

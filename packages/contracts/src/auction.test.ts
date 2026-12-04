@@ -8,7 +8,7 @@ import {
   AuctionSupplyQuoteSchema,
   AuctionSupplySchema,
 } from './auction.js';
-it('上架仅接收版本引用，公开和专属对象不得混用', () => {
+it('上架仅接收版本引用，仅允许公开寄售', () => {
   const body = {
     requestId: '00000000-0000-4000-8000-000000000001',
     itemId: '00000000-0000-4000-8000-000000000002',
@@ -41,9 +41,9 @@ it('上架仅接收版本引用，公开和专属对象不得混用', () => {
       visibility: 'private',
       targetCultivatorId: body.itemId,
     }).success,
-  ).toBe(true);
+  ).toBe(false);
 });
-it('灵兽上架只接受版本引用，公开和专属对象不得混用', () => {
+it('灵兽上架只接受版本引用，仅允许公开寄售', () => {
   const request = {
     requestId: '00000000-0000-4000-8000-000000000001',
     beastId: '00000000-0000-4000-8000-000000000003',
@@ -70,7 +70,7 @@ it('灵兽上架只接受版本引用，公开和专属对象不得混用', () =
       visibility: 'private',
       targetCultivatorId,
     }).success,
-  ).toBe(true);
+  ).toBe(false);
 });
 
 it('收购目标只能引用背包物品或在售货单', () => {

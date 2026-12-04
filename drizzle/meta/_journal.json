@@ -673,6 +673,20 @@
       "when": 1796363572164,
       "tag": "0096_auction_matching",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796398472007,
+      "tag": "0097_friend_trades_and_message_ext",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1796401181285,
+      "tag": "0098_trade_invitation_inbox",
+      "breakpoints": true
     }
   ]
 }

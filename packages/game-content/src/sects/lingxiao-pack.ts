@@ -74,7 +74,7 @@ export const LingxiaoCombatPackShape = z.strictObject({
         damageDealtPhysical: number.optional(),
         untilBattleEnd: z.boolean().optional(),
         priority: number.optional(),
-        blocksAction: z.boolean().optional(),
+        selfRestriction: z.literal('rest').optional(),
         actFirst: z.boolean().optional(),
         commandPolicy: z.enum(CommandPolicy).optional(),
         attrMods: z.partialRecord(z.enum(ATTR_NAMES), expression).optional(),

@@ -5,8 +5,6 @@ import { cancelDefensiveWindow, prepareDefensiveCommands, resolveAction, turnOrd
 import type { BattleContext } from "./context.js"
 import { EventType } from "./enums.js"
 
-export { applyRoundFlags, clearRoundFlags, lockCommands, turnOrder } from "./action.js"
-
 export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void): void {
   const order = turnOrder(ctx)
   ctx.emit({ type: EventType.TurnOrder, unitIds: order.map((u) => u.id) })

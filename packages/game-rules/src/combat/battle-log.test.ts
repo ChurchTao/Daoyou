@@ -27,6 +27,36 @@ const damage = (targetId: string, amount: number): CombatV6DisplayEvent => ({
 });
 
 describe('battle log presentation', () => {
+  it.each([
+    ['actionFailed', 'seal-skills'],
+    ['actionFailed', 'seal-attack'],
+    ['actionFailed', 'seal-attackAndSkills'],
+    ['actionFailed', 'seal-arts'],
+    ['actionSkip', 'seal-all'],
+    ['actionSkip', 'rest'],
+  ] as const)('只用一行记录 %s（%s），实时追加与回放一致', (type, reason) => {
+    const session = { ...view, display: { ...view.display, unitNames: { a: '陆回舟', b: '乙' } } };
+    const batch = events([
+      { type: 'actionStart', unitId: 'b', command: { type: 'defend' } },
+      { type, unitId: 'a', reason },
+    ]);
+    const replay = appendBattleEntries(empty, batch, session);
+    const before = appendBattleEntries(empty, batch.slice(0, 1), session);
+    const live = appendBattleEntries(before, batch.slice(1), session);
+    expect(live).toEqual(replay);
+    expect(replay.entries.map(({ title, lines }) => ({ title, lines }))).toEqual([
+      { title: '乙凝神防御', lines: [] },
+      { title: '陆回舟行动失败', lines: [] },
+    ]);
+  });
+  it('已开始的行动只追加一行失败结果', () => {
+    const log = appendBattleEntries(empty, events([
+      { type: 'actionStart', unitId: 'a', command: { type: 'flee' } },
+      { type: 'actionFailed', unitId: 'a', reason: 'flee-failed' },
+    ]), view);
+    expect(log.entries).toHaveLength(1);
+    expect(log.entries[0].lines).toEqual([{ seq: 1, text: '甲行动失败' }]);
+  });
   it('keeps battle-long status updates in details while preserving finite duration messages', () => {
     const log = appendBattleEntries(empty, events([
       { type: 'statusApplied', unitId: 'a', statusId: 'breath', duration: 99, untilBattleEnd: true },

@@ -63,22 +63,47 @@ const successfulRolls = () => vi.spyOn(SeededRng.prototype, 'chance').mockImplem
 afterEach(() => vi.restoreAllMocks());
 
 describe('白鹿书院封印与贤影纵切', () => {
+  it('定身封住所选技能并保留双防削弱，下回合可施放物理器诀', () => {
+    successfulRolls();
+    const { input } = setup();
+    const move: SkillDef = {
+      id: 'test.skill', name: '无标签主动技能', tags: [], costMp: 45, cooldownRounds: 3,
+      targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 77 }],
+    };
+    const art: SkillDef = { ...move, id: 'test.art', name: '物理器诀', tags: ['art', 'physical'] };
+    input.skills!.push(move, art);
+    input.units[2]!.skills = [move.id, art.id];
+    const battle = createBattle(input);
+    round(battle, { s: cast(skillId.Dingshen), t: cast(move.id, ['s']) });
+    const target = battle.unit('t');
+    expect(target.statuses.find(status => status.id === statusId.Still)?.attrMods)
+      .toMatchObject({ physicalDef: -15, magicDef: -15 });
+    expect(target.attrs.mp).toBe(attrs.mp);
+    expect(target.cooldowns?.[move.id]).toBeUndefined();
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 't', reason: 'seal-attackAndSkills' }));
+    const options = battle.queryCommands('t');
+    expect(options.attackTargetIds).toEqual([]);
+    expect(options.skills.find(option => option.skillId === art.id)?.executionReasons).toEqual([]);
+    round(battle, { t: cast(art.id, ['s']) });
+    expect(target.skillUses?.[art.id]).toBe(1);
+  });
+
   it.each([0, 1000])('噤声只支付70战意，不消耗法力：初始 %i MP', mp => {
     const { input } = setup('edict', ['reward_2']);
     const battle = createBattle(input);
     battle.unit('s').attrs.mp = mp;
     const rage = battle.unit('s').resources.find(resource => resource.id === DAO_RAGE_RESOURCE_ID)!;
     rage.current = 69;
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.ready).toBe(false);
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.canExecuteNow).toBe(false);
     rage.current = 70;
     const option = battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)!;
     expect(option.costs.mp).toBe(0);
-    expect(option.ready).toBe(true);
+    expect(option.canExecuteNow).toBe(true);
     round(battle, { s: cast(skillId.Jinsheng) });
     expect(has(battle, 't', statusId.Law)).toBe(true);
     expect(rage.current).toBe(0);
     expect(battle.unit('s').attrs.mp).toBe(mp);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.reasons).toContain('cooldown');
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId.Jinsheng)?.executionReasons).toContain('cooldown');
   });
 
   it.each([59, 60])('守志按凝神的60点费用判断并扣款：%i 法力', mp => {

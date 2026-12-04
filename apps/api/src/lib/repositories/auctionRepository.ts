@@ -7,7 +7,6 @@ import {
   gte,
   lte,
   ne,
-  or,
   sql,
   type SQL,
 } from 'drizzle-orm';
@@ -166,15 +165,7 @@ export async function findActiveListings(
         : sql`false`,
     );
   } else {
-    conditions.push(
-      viewerCultivatorId
-        ? or(
-            eq(schema.auctionListings.visibility, 'public'),
-            eq(schema.auctionListings.sellerId, viewerCultivatorId),
-            eq(schema.auctionListings.targetCultivatorId, viewerCultivatorId),
-          )!
-        : eq(schema.auctionListings.visibility, 'public'),
-    );
+    conditions.push(eq(schema.auctionListings.visibility, 'public'));
   }
 
   const whereClause = and(...conditions);

@@ -13,10 +13,24 @@ describe('白鹿内容契约', () => {
     expect(z.toJSONSchema(BailuPathsPackShape, { reused: 'ref' })).toEqual(pathsSchema);
   });
 
+  it('守志必须声明所追加的施法，附加其他效果不会改变封印领域', () => {
+    const pack = structuredClone(rawPaths);
+    const hook = pack.passives.flatMap(passive => passive.hooks ?? []).find(hook => hook.followUpCommand === 'invokedSkill')!;
+    hook.effects.push({ type: 'modifyFact', key: 'bailu_attached', value: 1 });
+    expect(() => loadBailuPathsPack(pack)).not.toThrow();
+    Reflect.deleteProperty(hook, 'followUpCommand');
+    expect(() => loadBailuPathsPack(pack)).toThrow('追加施法');
+  });
+
   it('拒绝未知字段、越宗引用、无效表达式和重复经脉槽位', () => {
     const unknown = structuredClone(rawCombat);
     Reflect.set(unknown.skills[0], 'uncheckedDamage', 9999);
     expect(() => loadBailuCombatPack(unknown)).toThrow('uncheckedDamage');
+    for (const [field, value] of [['blocksSpell', true], ['blockedCommands', ['attack']], ['sealScope', 'spellDamage']] as const) {
+      const invalid = structuredClone(rawCombat);
+      Reflect.set(invalid.statuses[0], field, value);
+      expect(() => loadBailuCombatPack(invalid)).toThrow();
+    }
     const missing = structuredClone(rawCombat);
     missing.baseSkillIds.push('bailu.skill.missing');
     expect(() => loadBailuCombatPack(missing)).toThrow('技能引用不存在');
@@ -36,8 +50,7 @@ describe('白鹿内容契约', () => {
 
   it('封印分工与必中作用域不会泄漏到所有技能', () => {
     const soul = BAILU_COMBAT.statuses.find(status => status.id === 'bailu.status.soul');
-    expect(soul?.blocksDamagingSpells).toBe(true);
-    expect(soul?.blocksSpell).toBeUndefined();
+    expect(soul?.sealScope).toBe('skills');
     const sureSeal = BAILU_COMBAT.skill('bailu.skill.jinsheng').definition;
     expect(sureSeal.modifiers?.filter(modifier => modifier.sealAlwaysHit).every(modifier => modifier.when?.skillIds?.includes(sureSeal.id))).toBe(true);
     expect(BAILU_COMBAT.statuses.find(status => status.id === 'bailu.status.sleep_deep')?.breakOnDamageAbove).toBe(30);

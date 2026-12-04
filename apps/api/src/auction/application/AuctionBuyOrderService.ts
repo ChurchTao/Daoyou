@@ -51,7 +51,7 @@ import * as auctionBuyOrderRepository from '@server/lib/repositories/auctionBuyO
 import { findById as findListingById } from '@server/lib/repositories/auctionRepository.js';
 import { publicMailAttachment } from '@server/mail/attachments.js';
 import type { MailDeliveryService } from '@server/mail/mail-delivery.service.js';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import type { AuctionMutationOptions } from './AuctionService.js';
 import { AuctionServiceError } from './AuctionService.js';
 
@@ -230,7 +230,7 @@ export class AuctionBuyOrderOperations {
     private readonly mail: MailDeliveryService,
   ) {}
 
-  private bagRows(db: DbExecutor, owner: string, itemId?: string) {
+  private bagRows(db: DbExecutor, owner: string, filter?: SQL) {
     return db
       .select()
       .from(schema.inventoryItems)
@@ -238,7 +238,7 @@ export class AuctionBuyOrderOperations {
         and(
           eq(schema.inventoryItems.cultivatorId, owner),
           eq(schema.inventoryItems.location, 'bag'),
-          itemId ? eq(schema.inventoryItems.id, itemId) : undefined,
+          filter,
         ),
       );
   }
@@ -272,7 +272,11 @@ export class AuctionBuyOrderOperations {
         'BUY_ORDER_NOT_FOUND',
         '此收购单已结束或由你的账号发布',
       );
-    const rows = await this.bagRows(this.database, actor.cultivatorId);
+    const rows = await this.bagRows(
+      this.database,
+      actor.cultivatorId,
+      eq(schema.inventoryItems.definitionId, order.targetDefinitionId),
+    );
     return {
       items: rows.flatMap((row) => {
         try {
@@ -294,7 +298,7 @@ export class AuctionBuyOrderOperations {
     const [row] = await this.bagRows(
       this.database,
       actor.cultivatorId,
-      input.itemId,
+      eq(schema.inventoryItems.id, input.itemId),
     );
     const { item, target } = this.validateStock(row, input);
     const orders = await auctionBuyOrderRepository.findSupplyOrders(
@@ -400,11 +404,7 @@ export class AuctionBuyOrderOperations {
       listing.expiresAt.getTime() <= Date.now()
     )
       throw new AuctionServiceError('LISTING_NOT_FOUND', '货单已下架或售出');
-    if (
-      listing.visibility === 'private' &&
-      listing.targetCultivatorId !== buyerCultivatorId &&
-      listing.sellerId !== buyerCultivatorId
-    )
+    if (listing.visibility === 'private')
       throw new AuctionServiceError('LISTING_NOT_FOUND', '货单不可见');
     const snapshot = AuctionSnapshotSchema.parse(listing.itemSnapshot);
     if (snapshot.version !== 'inventory_v1')

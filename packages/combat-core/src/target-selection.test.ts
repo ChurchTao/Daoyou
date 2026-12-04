@@ -58,6 +58,32 @@ describe('source-bound secondary target selection', () => {
   });
 });
 
+it('复活前可预选自己和倒地队友，当前目标与费用仍按实际站位计算', () => {
+  const aid: SkillDef = {
+    id: 'aid', name: '援护', tags: [], targeting: { side: 'ally', count: 2 },
+    costMp: 'targets * 5', effects: [],
+  };
+  const self: SkillDef = { ...aid, id: 'self', targeting: { side: 'self' } };
+  const battle = createBattle({ seed: 1, versions, ruleset: { ...rules, deferredPlayerCommands: true }, skills: [aid, self], units: [
+    { id: 'source', name: '施术者', kind: 'player', side: 0, slot: 0, skills: [aid.id, self.id], attrs: { hp: 100, mp: 50 } },
+    { id: 'ally', name: '队友', kind: 'player', side: 0, slot: 1, attrs: { hp: 100 } },
+    { id: 'pet', name: '灵兽', kind: 'pet', ownerId: 'source', side: 0, slot: 2, attrs: { hp: 100 } },
+    { id: 'enemy', name: '敌人', kind: 'npc', side: 1, attrs: { hp: 100 } },
+  ] });
+  for (const id of ['source', 'pet']) {
+    battle.unit(id).flags.downed = true;
+    battle.unit(id).attrs.hp = 0;
+  }
+  const before = battle.snapshot();
+  const [preAid, preSelf] = battle.queryCommands('source', 'preselect').skills;
+  const [nowAid, nowSelf] = battle.queryCommands('source', 'current').skills;
+  expect(preAid).toMatchObject({ selectableTargetIds: ['source', 'ally'], costs: { mp: 10 } });
+  expect(nowAid).toMatchObject({ selectableTargetIds: ['ally'], costs: { mp: 5 } });
+  expect(preSelf).toMatchObject({ selectableTargetIds: ['source'], canPreselect: true });
+  expect(nowSelf).toMatchObject({ selectableTargetIds: [], canExecuteNow: false, canPreselect: true });
+  expect(battle.snapshot()).toEqual(before);
+});
+
 describe('attached recovery targeting', () => {
   const recover: SkillDef = {
     id: 'recover', name: 'recover', tags: ['spell'], targeting: { side: 'enemy', count: 1 },
@@ -181,7 +207,7 @@ describe('probabilistic target-count cost preflight', () => {
     const before = b.state.rngState;
     const option = b.queryCommands('source').skills[0];
     expect(option.costs.mp).toBe(150);
-    expect(option.reasons).toContain('insufficient-mp');
+    expect(option.executionReasons).toContain('insufficient-mp');
     expect(b.state.rngState).toBe(before);
     cast();
     expect(b.state.units[0].attrs.mp).toBe(149);

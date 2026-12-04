@@ -107,7 +107,7 @@ export function matchesWhen(ctx: Pick<BattleContext, 'statusDefs' | 'currentActi
       return (innate?.negativeSpellResistance ?? 0) > 0 || (innate?.sealHitTakenFactor ?? 1) < 1 ||
         innate?.immuneStatusCategories?.includes('control') ||
         innate?.immuneStatusKinds?.some(kind => [...ctx.statusDefs.values()].some(def => def.kind === kind &&
-          (def.category === 'control' || def.blocksAction || def.blocksSpell || def.blocksPhysical || def.blocksDamagingSpells)));
+          (def.category === 'control' || def.sealScope || def.selfRestriction)));
     }));
     if (resistant !== when.targetHasNegativeSpellResistance) return false;
   }

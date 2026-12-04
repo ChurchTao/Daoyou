@@ -9,7 +9,7 @@ const seal: SkillDef = { id: 'seal', name: '封印', tags: ['spell', 'seal'], ta
 function battle(chance: number, factor?: number, statusFactor?: number) {
   const guard: SkillDef = { id: 'guard', name: '抵抗', tags: ['passive'], targeting: { side: 'self' }, effects: [], innate: { sealHitTakenFactor: factor } };
   const b = createBattle({ seed: 1, versions, ruleset: createDaoyouRuleset({ formulas: { sealHitChance: () => chance } }),
-    skills: [seal, guard], statusDefs: [{ id: 'control', name: '封印', kind: 'control', blocksSpell: true }, { id: 'buff', name: '增益', kind: 'buff', sealHitTakenFactor: statusFactor }],
+    skills: [seal, guard], statusDefs: [{ id: 'control', name: '封印', kind: 'control', sealScope: 'skills' }, { id: 'buff', name: '增益', kind: 'buff', sealHitTakenFactor: statusFactor }],
     units: [{ id: 's', name: '施法者', kind: 'player', side: 0, attrs: { hp: 1000, speed: 100 }, skills: ['seal'] },
       { id: 't', name: '目标', kind: 'player', side: 1, attrs: { hp: 1000, speed: 1 }, passives: ['guard'] }],
   });
@@ -55,7 +55,7 @@ describe('封印概率乘区', () => {
     const guard: SkillDef = { id: 'guard', name: '神魂自守', tags: ['passive'], targeting: { side: 'self' }, effects: [], modifiers: [{ sealResistanceAdd: 0.1 }], innate: { sealHitTakenFactor: 0.7 } };
     const formula = vi.fn((_source, _target, _level, _base, additiveChance = 0) => 0.75 + additiveChance * 0.1);
     const b = createBattle({ seed: 1, versions, ruleset: createDaoyouRuleset({ formulas: { sealHitChance: formula } }),
-      skills: [seal, bonus, guard], statusDefs: [{ id: 'control', name: '封印', kind: 'control', blocksSpell: true }],
+      skills: [seal, bonus, guard], statusDefs: [{ id: 'control', name: '封印', kind: 'control', sealScope: 'skills' }],
       units: [{ id: 's', name: '施法者', kind: 'player', side: 0, attrs: { hp: 1000, speed: 100 }, skills: ['seal'], passives: ['bonus'] },
         { id: 't', name: '目标', kind: 'player', side: 1, attrs: { hp: 1000, speed: 1 }, passives: ['guard'] }],
     });

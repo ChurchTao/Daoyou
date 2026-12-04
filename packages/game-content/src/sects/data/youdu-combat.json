@@ -87,7 +87,7 @@
         }
       ],
       "costMp": 60,
-      "description": "魂毒蚀骨，形神同损。\n对一名敌人造成相当于其当前气血10%的固定伤害，最多为技能等级的8倍。施加[[youdu.status.poison]]，持续3回合，并为己方在场存活的人物恢复气血。\n施放消耗60点法力。"
+      "description": "魂毒蚀骨，形神同损。\n对一名敌人造成相当于其当前气血10%的固定伤害，最多为神通等级的8倍。施加[[youdu.status.poison]]，持续3回合，并为己方在场存活的人物恢复气血。\n施放消耗60点法力。"
     },
     {
       "id": "youdu.skill.pursuit",
@@ -169,7 +169,7 @@
       "name": "灭魂杀",
       "school": "youdu",
       "costMp": 100,
-      "description": "灭魂一杀，直取神魂。\n对一名敌人造成固定伤害，并使其失去相当于灭魂杀技能等级的法力。\n施放消耗100点法力。",
+      "description": "灭魂一杀，直取神魂。\n对一名敌人造成固定伤害，并使其失去相当于灭魂杀神通等级的法力。\n施放消耗100点法力。",
       "tags": [
         "spell"
       ],
@@ -222,7 +222,7 @@
       "name": "涤魂诀",
       "school": "youdu",
       "costMp": 80,
-      "description": "涤去护持，术法散落。\n驱散一名敌人身上所有由宗门技能施加的可驱散增益。\n施放消耗80点法力。",
+      "description": "涤去护持，术法散落。\n驱散一名敌人身上所有由宗门神通施加的可驱散增益。\n施放消耗80点法力。",
       "tags": [
         "spell"
       ],
@@ -603,11 +603,11 @@
       "kind": "youdu.stealth",
       "category": "buff",
       "untargetable": true,
-      "blocksSpell": true,
       "upkeepMp": {
         "self": 50,
         "other": 50
-      }
+      },
+      "selfRestriction": "spells"
     },
     {
       "id": "youdu.status.siphon",
@@ -720,7 +720,7 @@
     {
       "id": "youdu.status.soul_chase",
       "name": "魂契共鸣",
-      "description": "由同名技能施加给倒地的友方，持续整场，无法驱散。持有者直接造成的物理伤害、法术伤害和法术固定伤害提高4%，己方每有一名带印记的成员，再提高2%。倒地的持有者也计入人数。",
+      "description": "由同名神通施加给倒地的友方，持续整场，无法驱散。持有者直接造成的物理伤害、法术伤害和法术固定伤害提高4%，己方每有一名带印记的成员，再提高2%。倒地的持有者也计入人数。",
       "kind": "youdu.soul_chase",
       "category": "buff",
       "untilBattleEnd": true,
@@ -819,7 +819,7 @@
     {
       "id": "youdu.status.poison_shroud",
       "name": "森罗迷障",
-      "description": "由同名技能施加给自身，持续10回合。血影蚀心和百鬼噬魂命中时，施加魂毒的概率由30%提高到60%。",
+      "description": "由同名神通施加给自身，持续10回合。血影蚀心和百鬼噬魂命中时，施加魂毒的概率由30%提高到60%。",
       "kind": "youdu.poison_shroud",
       "category": "buff",
       "extendable": false

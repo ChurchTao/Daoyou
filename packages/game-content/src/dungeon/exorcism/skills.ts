@@ -127,11 +127,11 @@ export const EXORCISM_STATUS_DEFS: StatusDef[] = [
   {
     id: 'exorcism.bound',
     name: '缚梦',
-    description: '术法被封住，普攻、物理技能和防御仍可使用。',
+    description: '无法施展神通。',
     kind: 'exorcism.bound',
     category: 'control',
     isSeal: true,
-    blocksSpell: true,
+    sealScope: 'skills',
   },
   {
     id: 'exorcism.faded',

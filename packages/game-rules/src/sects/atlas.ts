@@ -1,3 +1,4 @@
+import { describeSeal } from '../combat/seal-description.js';
 import { evalExpr } from '@daoyou/combat-core/expr';
 import { createUnit } from '@daoyou/combat-core/units';
 import type { CombatResourceState, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
@@ -153,8 +154,8 @@ function variableLabel(name: string): string {
   if (labels[name]) return `自身${labels[name]}`;
   if (name.startsWith('source.')) return `自身${labels[name.slice(7)] ?? '战斗属性'}`;
   if (name.startsWith('target.')) return `目标${labels[name.slice(7)] ?? '战斗属性'}`;
-  if (name.startsWith('knownSkillLevel.')) return `已学「${referenceNames.get(name.slice(16)) ?? '指定技能'}」等级`;
-  if (name.startsWith('known.')) return `是否已学「${referenceNames.get(name.slice(6)) ?? '指定技能'}」`;
+  if (name.startsWith('knownSkillLevel.')) return `已学「${referenceNames.get(name.slice(16)) ?? '指定神通'}」等级`;
+  if (name.startsWith('known.')) return `是否已学「${referenceNames.get(name.slice(6)) ?? '指定神通'}」`;
   if (name.startsWith('resource.')) {
     const resource = referenceNames.get(name.slice(9));
     return resource ? `「${resource}」层数` : '当前战斗资源';
@@ -220,13 +221,11 @@ function numericFields(value: unknown, skillLevel?: number, path = '', parent = 
 function statusDescription(status: StatusDef, fields: SectAtlasNumericField[]): string {
   if (status.description) return status.description;
   const flags: Array<[boolean | undefined, string]> = [
-    [status.blocksAction, '无法行动'], [status.blocksSpell, '无法使用法术'], [status.blocksDamagingSpells, '无法使用伤害法术'],
-    [status.blocksPhysical, '无法普通攻击或使用物理技能'], [status.blocksArts, '无法使用器诀'], [status.blocksNonArtSkills, '无法使用非器诀技能'],
     [status.blocksRevive, '无法复活'], [status.immuneToSeal, '免疫封印'], [status.untilBattleEnd, '持续至战斗结束'], [status.dispellable === false, '不可被普通驱散移除'],
     [status.persistWhenDowned, '倒地后保留'], [status.breakOnDamage, '受到符合门槛的气血伤害后解除'],
   ];
   const rules = fields.map(field => `${field.label}：${field.display}`);
-  return [...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录技能的触发、消耗或后续变化；具体条件见关联技能。';
+  return [...(status.sealScope ? [describeSeal(status.sealScope)] : []), ...flags.filter(([enabled]) => enabled).map(([, text]) => text), ...rules].join('；') || '用于记录神通的触发、消耗或后续变化；具体条件见关联神通。';
 }
 
 function authoredSkills(definition: SectDefinitionV6): Array<{ skill: SectSkillDefV6; source: SectAtlasSource }> {
@@ -299,7 +298,7 @@ export function previewSectAtlasSkill(input: SectAtlasSkillInput): SectAtlasSkil
         statusPath += `.statuses.${status.id}`;
         context += ` / ${seen.size === 1 ? '施加状态' : '自然转为'}·${status.name}`;
         fields.push(...numericFields(status, appliedLevel, statusPath, '', undefined,
-          `${context}${appliedLevel === undefined ? ' / 按触发技能等级' : ''}`, knownSkillLevels));
+          `${context}${appliedLevel === undefined ? ' / 按触发神通等级' : ''}`, knownSkillLevels));
         const nextId = status.onExpire?.statusId;
         status = sect.statuses.find(status => status.id === nextId);
         statusPath += '.onExpire';
@@ -382,7 +381,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
         ...path.nodes.filter(node => effectiveNodes.has(node.id) && node.patches?.some(patch => patch.skillId === skill.id)).map(node => ({ type: 'node-patch' as const, pathId: path.id, nodeId: node.id, label: `${path.name}·第${node.layer}层 ${node.name}` })),
       ];
       return { ...skill, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
-        requirement: available ? '' : level < skill.unlockMethodLevel ? `所属心法${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此技能',
+        requirement: available ? '' : level < skill.unlockMethodLevel ? `所属心法${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
         numericFields: numericFields(actual, level, '', '', numericSource), changedFields: changedFields(skill.definition, actual), changeSources: [...skill.sources.filter(sourceApplies), ...changes] };
     }),
     panel: structuredClone(projection?.panel ?? []), resources: structuredClone(projection?.resources ?? []),

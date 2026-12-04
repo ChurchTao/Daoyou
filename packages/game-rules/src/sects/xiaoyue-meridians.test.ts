@@ -348,7 +348,7 @@ describe('啸岳岭同契与真实灵兽', () => {
     const noPet = setup('xiaoyue.path.bond', ['7.2'], false);
     round(noPet, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
     noPet.unit('s').cooldowns![XIAOYUE_SKILL_ID.BestPartners] = 0;
-    expect(noPet.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.BestPartners)?.reasons)
+    expect(noPet.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.BestPartners)?.executionReasons)
       .toContain('skill-condition');
 
     const battle = setup('xiaoyue.path.bond', ['7.2']);
