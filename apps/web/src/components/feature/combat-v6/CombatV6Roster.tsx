@@ -1,9 +1,11 @@
+import { InkTooltip } from '@app/components/ui/InkTooltip';
 import type { CombatV6UnitAppearance } from '@daoyou/game-domain/combat';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import type { frameFeedback } from '@daoyou/game-rules/combat/log';
+import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { memo, useMemo, type CSSProperties } from 'react';
 import { CombatV6Portrait } from './CombatV6Portrait';
-import type { CombatV6Unit } from './session';
+import type { CombatV6Session, CombatV6Unit } from './session';
 
 type UnitProps = {
   u: CombatV6Unit;
@@ -154,6 +156,7 @@ function ratio(value: number, max: number) {
 export function CombatV6Roster({
   spectator = false,
   units,
+  formation,
   labels,
   appearances,
   ownId,
@@ -168,6 +171,7 @@ export function CombatV6Roster({
 }: {
   spectator?: boolean;
   units: CombatV6Unit[];
+  formation?: CombatV6Session['playerFormation'];
   labels: Map<string, string>;
   appearances?: Record<string, CombatV6UnitAppearance>;
   ownId?: string;
@@ -220,13 +224,43 @@ export function CombatV6Roster({
           : side === 0
             ? '我方'
             : '敌方';
+        const sideFormation =
+          formation &&
+          rows.some(({ main }) =>
+            formation.seats.some((seat) => seat.cultivatorId === main.id),
+          )
+            ? formation
+            : undefined;
         return (
           <aside
             key={side}
             className={`cv6-roster cv6-side-${side} ${rows.length > 2 ? 'is-dense' : ''}`}
             aria-label={label}
           >
-            <h2>{label}</h2>
+            <div className="cv6-roster-heading">
+              <h2>{label}</h2>
+              {sideFormation && (
+                <InkTooltip
+                  label={`${label}阵法：${sideFormation.name}`}
+                  triggerClassName="cv6-info-tooltip"
+                  triggerContent={sideFormation.name}
+                >
+                  <dl className="space-y-1">
+                    {sideFormation.seats.map((seat) => (
+                      <div
+                        key={seat.cultivatorId}
+                        className="grid grid-cols-[3em_1fr] gap-x-2"
+                      >
+                        <dt className="font-semibold">{seat.name}</dt>
+                        <dd>
+                          {formationEffectLabels(seat.effects).join(' · ')}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </InkTooltip>
+              )}
+            </div>
             <div
               className="cv6-lineup"
               style={

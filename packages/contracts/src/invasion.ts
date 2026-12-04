@@ -56,6 +56,7 @@ export type InvasionStatus = {
         regrouping?: boolean;
         recruiting?: boolean;
         ready: string[];
+        formationName?: string;
         wave: number;
         restEndsAt: number | null;
         battleId: string | null;

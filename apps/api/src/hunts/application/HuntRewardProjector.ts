@@ -1,3 +1,5 @@
+import { formationManual } from '@daoyou/game-content/formations';
+import { rewardDisplayItem } from '@daoyou/game-rules/rewards/materials';
 import { settlePersistentBattle } from '@server/combat/application/CombatV6PersistentCondition.js';
 import { db } from '@server/lib/drizzle/db.js';
 import { cultivators, messageConsumptions } from '@server/lib/drizzle/schema.js';
@@ -19,7 +21,6 @@ import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
 import {
   huntParticipantSucceeded,
 } from '@daoyou/game-rules/hunts';
-import { dungeonRewardItemName } from '@daoyou/game-rules/rewards/dungeon';
 import { HuntRewardSnapshotSchema } from '@daoyou/game-rules/rewards/hunt';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type { CultivationProgress } from '@daoyou/game-domain/character';
@@ -165,21 +166,30 @@ export async function projectHuntReward(battleId: string) {
               reward.insight,
               tx,
             );
+            const starter = runtime.huntRewards && await claimJournalOperation(tx, {
+              cultivatorId: p.cultivatorId,
+              operationKey: journalOperationKey('hunt_reward', 'formation-starter'),
+              fingerprint: null,
+            });
+            const items = starter && !starter.previous
+              ? [...reward.items, formationManual('gaitian')]
+              : reward.items;
             const actual = {
               ...reward,
+              items,
               spiritStones: stones - before.spirit_stones,
               experience: after.cultivation_exp - progress.cultivation_exp,
               insight:
                 after.comprehension_insight - progress.comprehension_insight,
             };
-            const mail = reward.items.length
+            const mail = items.length
               ? await MailService.sendNewRewardMail(
                   p.cultivatorId,
                   '结伴讨伐·战利品',
                   `道友已平定${event.locationName}的异动，此次讨伐所得道具随信送达。`,
-                  reward.items.map((item) => ({
+                  items.map((item) => ({
                     type: 'inventory_v1' as const,
-                    name: dungeonRewardItemName(item),
+                    name: rewardDisplayItem(item).name,
                     quantity: item.quantity,
                     inventory: item,
                   })),
@@ -188,6 +198,9 @@ export async function projectHuntReward(battleId: string) {
                 )
               : undefined;
             if (mail) mailEvents.push(mail.domainEventId);
+            if (starter && !starter.previous) await completeJournalOperation(tx, starter.id, {
+              type: 'resources.settled', activity: 'hunt_reward', detail: '阵法秘籍·盖天阵', changes: [],
+            });
             // Item mail is pending delivery; only its later claim records item income.
             const journalChanges: JournalChange[] = [
               {

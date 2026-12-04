@@ -13,6 +13,7 @@ import {
 import { consumableAdapter } from './consumable';
 import { equipmentAdapter } from './equipment';
 import { inscriptionAdapter } from './inscription';
+import { formationManualAdapter } from './formationManual';
 import { mysteryBagAdapter } from './mysteryBag';
 import type { DisplayItem, ItemAdapter } from './types';
 
@@ -23,6 +24,7 @@ const adapters = {
   material: materialAdapter,
   seed: seedAdapter,
   manual_jade: manualAdapter,
+  formation_manual: formationManualAdapter,
   inscription: inscriptionAdapter,
   beast_book: beastBookAdapter,
   beast_refinement: refinementAdapter,

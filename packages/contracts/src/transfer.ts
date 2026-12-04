@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
 export const TRANSFER_ATTRIBUTE_PLANS_VERSION = 3;
-export const TRANSFER_FORMAT_VERSION = TRANSFER_ATTRIBUTE_PLANS_VERSION;
-const TransferFormatVersionSchema = z.literal([2, TRANSFER_FORMAT_VERSION]);
+export const TRANSFER_FORMATIONS_VERSION = 4;
+export const TRANSFER_FORMAT_VERSION = TRANSFER_FORMATIONS_VERSION;
+const TransferFormatVersionSchema = z.literal([2, TRANSFER_ATTRIBUTE_PLANS_VERSION, TRANSFER_FORMAT_VERSION]);
 export type TransferFormatVersion = z.infer<typeof TransferFormatVersionSchema>;
 export const TRANSFER_PENDING_NOTE = '角色正在跨服转移，等待目标服审核回执';
 export const TRANSFERRED_NOTE = '角色已转出至其他服务器';

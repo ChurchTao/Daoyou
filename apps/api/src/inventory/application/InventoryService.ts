@@ -1,3 +1,7 @@
+import { cultivatorFormations } from '@server/lib/drizzle/schema.js';
+import { formationManualName } from '@daoyou/game-rules/formations';
+import { FORMATION_MANUAL_ID, FormationManualFactsSchema } from '@daoyou/game-domain/formations';
+import { FORMATIONS } from '@daoyou/game-content/formations';
 import { rebaseBeastVitals } from '@daoyou/game-rules/beasts/projection';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import { recordGrowthObserved } from '@server/cultivator/application/GrowthDomainEvents.js';
@@ -102,6 +106,8 @@ export function inventoryItemOf(
   return item;
 }
 function inventoryItemName(row: typeof inventoryItems.$inferSelect): string {
+  if (row.definitionId === FORMATION_MANUAL_ID)
+    return formationManualName(row.instanceData);
   if (row.definitionId === 'seed.v1')
     return SeedFactsSchema.parse(row.instanceData).seedSpec.plant.seedName;
   if (
@@ -157,9 +163,7 @@ export async function readInventory(
     when ${inventoryItems.definitionId} = 'seed.v1' then ${inventoryItems.instanceData}->'seedSpec'->'plant'->>'quality'
     when ${inventoryItems.definitionId} = 'consumable.v1' then ${inventoryItems.instanceData}->>'quality'
     else null end`;
-  const filter = and(
-    ownerFilter,
-    eq(inventoryItems.location, query.location),
+  const itemFilters = [
     query.kind === 'all'
       ? undefined
       : inArray(
@@ -171,6 +175,10 @@ export async function readInventory(
     query.search
       ? or(
           inArray(inventoryItems.definitionId, matches),
+          and(eq(inventoryItems.definitionId, FORMATION_MANUAL_ID), inArray(
+            sql<string>`${inventoryItems.instanceData}->>'formationId'`,
+            Object.entries(FORMATIONS).flatMap(([id, formation]) => formation.name.includes(query.search!) ? [id] : []),
+          )),
           ilike(
             sql`coalesce(${inventoryItems.instanceData}->>'name', ${inventoryItems.instanceData}->'seedSpec'->'plant'->>'seedName')`,
             `%${query.search.replace(/[\\%_]/g, '\\$&')}%`,
@@ -222,7 +230,14 @@ export async function readInventory(
       (query.recycleMinQuality || query.recycleMaxQuality)
       ? inArray(recycleQuality, recycleRanks)
       : undefined,
+  ];
+  const filter = and(
+    ownerFilter,
+    eq(inventoryItems.location, query.location),
+    ...itemFilters,
   );
+  const unfilteredBag =
+    query.location === 'bag' && itemFilters.every((condition) => !condition);
   const recentOrder = [desc(inventoryItems.updatedAt), desc(inventoryItems.id)];
   const kindOrder = sql`case ${sql.join(
     INVENTORY_KINDS.filter(([kind]) => kind !== 'all').map(
@@ -253,18 +268,21 @@ export async function readInventory(
         .orderBy(...order)
         .limit(query.location === 'bag' ? BAG_CAPACITY : 40)
         .offset(query.location === 'bag' ? 0 : query.page * 40),
-    () =>
-      executor.select({ value: count() }).from(inventoryItems).where(filter),
+    async () =>
+      unfilteredBag
+        ? null
+        : executor.select({ value: count() }).from(inventoryItems).where(filter),
     () =>
       executor
         .select({ value: count() })
         .from(inventoryItems)
         .where(and(ownerFilter, eq(inventoryItems.location, 'bag'))),
   ]);
+  const total = totals?.[0].value ?? usage[0].value;
   const page =
     query.location === 'bag'
       ? 0
-      : Math.min(query.page, Math.max(0, Math.ceil(totals[0].value / 40) - 1));
+      : Math.min(query.page, Math.max(0, Math.ceil(total / 40) - 1));
   const rows =
     page === query.page || query.location === 'bag'
       ? requestedRows
@@ -283,8 +301,15 @@ export async function readInventory(
           .where(and(ownerFilter, eq(inventoryItems.location, 'equipped')))
           .orderBy(asc(inventoryItems.id))
       : [];
+  const learned = rows.some(row => row.definitionId === FORMATION_MANUAL_ID)
+    ? new Set((await executor.select({ id: cultivatorFormations.formationId }).from(cultivatorFormations)
+      .where(eq(cultivatorFormations.cultivatorId, owner))).map(row => row.id))
+    : undefined;
   return {
     items: rows.map((row) => ({
+      ...(row.definitionId === FORMATION_MANUAL_ID ? {
+        formationLearned: learned?.has(FormationManualFactsSchema.parse(row.instanceData).formationId),
+      } : {}),
       ...inventoryItemOf(row),
       updatedAt: row.updatedAt.toISOString(),
       name: inventoryItemName(row),
@@ -296,7 +321,7 @@ export async function readInventory(
       name: (row.instanceData as DaoEquipmentInstanceV1).name,
       equipped: true,
     })),
-    total: totals[0].value,
+    total,
     used: usage[0].value,
     capacity: BAG_CAPACITY,
     page,
@@ -460,7 +485,9 @@ function transferInventoryItem(
             ? { instanceData: MaterialFactsSchema.parse(item.instanceData) }
             : item.definitionId === 'consumable.v1'
               ? { instanceData: ConsumableFactsSchema.parse(item.instanceData) }
-              : {}),
+              : item.definitionId === FORMATION_MANUAL_ID
+                ? { instanceData: FormationManualFactsSchema.parse(item.instanceData) }
+                : {}),
       },
       location,
       false,
@@ -506,7 +533,7 @@ function normalizeConsumableStack(item: InventoryItem): InventoryItem {
 
 export async function mutateInventory(
   owner: string,
-  input: Exclude<InventoryAction, { action: 'open_mystery_bag' }>,
+  input: Exclude<InventoryAction, { action: 'open_mystery_bag' | 'study_formation' }>,
   database: DbClient = db,
 ) {
   const committed = await withRedisLock(

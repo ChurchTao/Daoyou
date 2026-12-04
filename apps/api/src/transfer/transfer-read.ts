@@ -1,5 +1,6 @@
+import { FORMATION_MANUAL_ID } from '@daoyou/game-domain/formations';
 import { readSavedAttributePlans } from '@server/cultivator/application/AttributePlans.js';
-import { TRANSFER_ATTRIBUTE_PLANS_VERSION, type TransferPackageHeader } from '@daoyou/contracts/transfer';
+import { TRANSFER_ATTRIBUTE_PLANS_VERSION, TRANSFER_FORMATIONS_VERSION, type TransferPackageHeader } from '@daoyou/contracts/transfer';
 import { TRANSFER_BEAST_LIMIT, TRANSFER_STONE_LIMIT, transferableBagItems } from '@daoyou/game-rules/transfer';
 import { BeastLineupSchema } from '@daoyou/game-domain/beasts';
 import { and, eq } from 'drizzle-orm';
@@ -50,6 +51,11 @@ export async function readTransferSnapshot(
   const manualSlots = await tx.select().from(schema.cultivatorManualSlots).where(eq(schema.cultivatorManualSlots.cultivatorId, cultivatorId));
   const inventory = (await tx.select().from(schema.inventoryItems).where(eq(schema.inventoryItems.cultivatorId, cultivatorId))).map(inventoryItemOf);
   const items = [...inventory.filter((item) => item.location === 'equipped'), ...transferableBagItems(inventory)];
+  const formations = (await tx.select({ id: schema.cultivatorFormations.formationId })
+    .from(schema.cultivatorFormations).where(eq(schema.cultivatorFormations.cultivatorId, cultivatorId))).map(row => row.id);
+  if (header.version < TRANSFER_FORMATIONS_VERSION &&
+    (formations.length || items.some(item => item.definitionId === FORMATION_MANUAL_ID)))
+    throw new TransferEligibilityError('目标服尚不支持阵法，请更新目标服后重新取得导入凭证');
   const equipped = await tx.select().from(schema.cultivatorEquipmentSlots).where(eq(schema.cultivatorEquipmentSlots.cultivatorId, cultivatorId));
   const [lineupRow] = await tx.select().from(schema.cultivatorBeastLineups).where(eq(schema.cultivatorBeastLineups.cultivatorId, cultivatorId));
   const sourceLineup = BeastLineupSchema.parse(lineupRow?.lineup ?? { carriedBeastIds: [], revision: 0 });
@@ -86,6 +92,7 @@ export async function readTransferSnapshot(
     },
     roots: roots.map((root) => ({ element: root.element, strength: root.strength, marrowWashBonus: root.marrowWashBonus, grade: root.grade })),
     fates: fates.map((fate) => ({ name: fate.name, quality: fate.quality, details: fate.details, description: fate.description })),
+    ...(formations.length ? { formations } : {}),
     manuals: { learned: manualState?.learned ?? [], slots: manualSlots.map((slot) => ({ slot: slot.slot, manualId: slot.manualId })) },
     sect: sectProgress ? {
       sectId: sectProgress.sect.sectId,

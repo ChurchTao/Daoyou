@@ -18,6 +18,7 @@
     "./admin/ai-pricing": "./dist/adminAiPricing.js",
     "./admin/ai-usage": "./dist/adminAiUsage.js",
     "./admin/dungeon-scenarios": "./dist/adminDungeonScenarios.js",
+    "./admin/enemy-simulator": "./dist/adminEnemySimulator.js",
     "./admin/item-generation": "./dist/adminItemGeneration.js",
     "./admin/online-users": "./dist/adminOnlineUsers.js",
     "./admin/tower": "./dist/adminTower.js",

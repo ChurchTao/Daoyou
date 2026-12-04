@@ -1,0 +1,150 @@
+{
+  "swift": {
+    "name": "高速",
+    "scale": {
+      "speed": 1.72,
+      "maxHp": 0.66
+    },
+    "hint": {
+      "advantage": "容易先一步出手",
+      "weakness": "气血偏低"
+    }
+  },
+  "stout": {
+    "name": "厚血",
+    "scale": {
+      "maxHp": 1.88,
+      "speed": 0.6,
+      "physicalDef": 0.75,
+      "magicDef": 0.74
+    },
+    "hint": {
+      "advantage": "气血充足",
+      "weakness": "出手慢且双防偏低"
+    }
+  },
+  "high-evasion": {
+    "name": "高闪避",
+    "scale": {
+      "dodge": 5.4,
+      "maxHp": 0.73,
+      "magicDef": 0.72
+    },
+    "hint": {
+      "advantage": "较易闪开物理攻击",
+      "weakness": "气血和法防偏低"
+    }
+  },
+  "physical-resistant": {
+    "name": "高物防",
+    "scale": {
+      "physicalDef": 1.9,
+      "magicDef": 0.6,
+      "maxHp": 0.9
+    },
+    "hint": {
+      "advantage": "物防偏高",
+      "weakness": "法防偏低"
+    }
+  },
+  "spell-resistant": {
+    "name": "高法防",
+    "scale": {
+      "magicDef": 1.85,
+      "physicalDef": 0.6,
+      "maxHp": 0.9
+    },
+    "hint": {
+      "advantage": "法防偏高",
+      "weakness": "物防偏低"
+    }
+  },
+  "dual-thin": {
+    "name": "双防薄血",
+    "scale": {
+      "physicalDef": 1.6,
+      "magicDef": 1.62,
+      "maxHp": 0.46
+    },
+    "hint": {
+      "advantage": "双防偏高",
+      "weakness": "气血很低"
+    }
+  },
+  "heavy-strike": {
+    "name": "重斩",
+    "scale": {
+      "physicalAttackMargin": 1.7,
+      "speed": 0.69,
+      "maxHp": 0.73
+    },
+    "hint": {
+      "advantage": "物理伤害偏高",
+      "weakness": "出手慢且气血偏低"
+    }
+  },
+  "heavy-spell": {
+    "name": "重法",
+    "scale": {
+      "magicAttackMargin": 1.65,
+      "speed": 0.69,
+      "maxHp": 0.69,
+      "physicalDef": 0.75
+    },
+    "hint": {
+      "advantage": "法术伤害偏高",
+      "weakness": "出手慢且物防偏低"
+    }
+  },
+  "swift-strike": {
+    "name": "快攻薄血",
+    "scale": {
+      "speed": 1.46,
+      "physicalAttackMargin": 1.28,
+      "maxHp": 0.54,
+      "physicalDef": 0.7,
+      "magicDef": 0.7
+    },
+    "hint": {
+      "advantage": "出手快且物攻高",
+      "weakness": "气血和双防偏低"
+    }
+  },
+  "sealed-mind": {
+    "name": "高抗封",
+    "scale": {
+      "sealResist": 3.2,
+      "maxHp": 0.82,
+      "speed": 0.78
+    },
+    "hint": {
+      "advantage": "较难封印",
+      "weakness": "出手慢且气血偏低"
+    }
+  },
+  "seal-focus": {
+    "name": "高封命",
+    "scale": {
+      "sealHit": 2.8,
+      "maxHp": 0.64,
+      "physicalDef": 0.82,
+      "magicDef": 0.82
+    },
+    "hint": {
+      "advantage": "封印更易命中",
+      "weakness": "气血和双防偏低"
+    }
+  },
+  "ample-heal": {
+    "name": "高治疗",
+    "scale": {
+      "healPower": 3.85,
+      "maxHp": 0.69,
+      "speed": 0.78
+    },
+    "hint": {
+      "advantage": "单次治疗较强",
+      "weakness": "出手慢且气血偏低"
+    }
+  }
+}

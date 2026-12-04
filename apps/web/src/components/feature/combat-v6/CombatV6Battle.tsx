@@ -1,4 +1,3 @@
-import { useFloatingDockBounds } from '@app/components/game-shell/floatingDockLayout';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import type { ArenaSessionView } from '@daoyou/contracts/combat/arena';
 import type { CombatV6TrainingCommandV1 } from '@daoyou/game-domain/combat';
@@ -17,9 +16,9 @@ import { CombatV6Commands, type Choice } from './CombatV6Commands';
 import { CombatV6Details } from './CombatV6Details';
 import { CombatV6Fatigue } from './CombatV6Fatigue';
 import { CombatV6Log } from './CombatV6Log';
+import { CombatV6Portrait } from './CombatV6Portrait';
 import { CombatV6Roster } from './CombatV6Roster';
 import { CombatV6Status } from './CombatV6Status';
-import { CombatV6Portrait } from './CombatV6Portrait';
 import type { CombatV6Session, SessionState } from './session';
 
 type Props = {
@@ -73,8 +72,6 @@ export function CombatV6Battle({
   back,
   backLabel,
 }: Props) {
-  const field = useRef<HTMLDivElement>(null);
-  useFloatingDockBounds(field);
   const { keepCombatAuto, combatAutoHeld } = useGameSettings();
   const rememberedAuto = keepCombatAuto && combatAutoHeld;
   const [autoChoice, setAutoChoice] = useState({
@@ -290,10 +287,11 @@ export function CombatV6Battle({
           <Link to={back}>{backLabel}</Link>
         )}
       </header>
-      <div ref={field} className="cv6-field" data-guide="combat.field">
+      <div className="cv6-field" data-guide="combat.field">
         <CombatV6Roster
           spectator={online?.spectator}
           units={shown.units}
+          formation={session.playerFormation}
           labels={labels}
           appearances={session.display?.unitAppearances}
           ownId={session.controlledUnitId ?? commandOptions[0]?.unitId}
@@ -391,7 +389,11 @@ export function CombatV6Battle({
           {ended ? '本场观战已结束' : '观战中'}
         </p>
       )}
-      {ended && online && !online.spectator && !online.invasion && !online.hunt ? (
+      {ended &&
+      online &&
+      !online.spectator &&
+      !online.invasion &&
+      !online.hunt ? (
         <Link
           className="cv6-replay-link"
           to={`/game/battle/${session.sessionId}`}
@@ -404,6 +406,7 @@ export function CombatV6Battle({
           detailUnit={detailUnit}
           label={labels.get(detailUnit.id) ?? detailUnit.name}
           display={session.display}
+          formation={session.playerFormation}
           onClose={closeDetails}
         />
       ) : null}

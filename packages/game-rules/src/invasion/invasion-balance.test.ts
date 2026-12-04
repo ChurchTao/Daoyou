@@ -1,4 +1,9 @@
-import type { LineupUnit } from '@daoyou/combat-core/types';
+import type {
+  BattleState,
+  LineupUnit,
+  SkillDef,
+  StatusDef,
+} from '@daoyou/combat-core/types';
 import { canCollectCommand, isStanding } from '@daoyou/combat-core/units';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
@@ -7,36 +12,25 @@ import {
   EXORCISM_STATUS_DEFS,
 } from '@daoyou/game-content/dungeon/exorcism';
 import { HUNT_SKILLS, HUNT_STATUSES } from '@daoyou/game-content/hunts';
-import {
-  INVASION_SKILLS,
-  INVASION_STATUSES,
-  INVASION_WAVE_SKILLS,
-  INVASION_WAVE_STATUSES,
-} from '@daoyou/game-content/invasion';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
-import type { HuntEvent } from '@daoyou/game-domain/hunts';
-import { INVASION_ROUND_LIMIT, type InvasionCard } from '@daoyou/game-domain/invasion';
-import { getRealmStageLevel } from '@daoyou/game-domain/progression';
+import {
+  INVASION_ROUND_LIMIT,
+  type InvasionCard,
+} from '@daoyou/game-domain/invasion';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { projectBeastRoster } from '../beasts/projection.js';
 import { arenaBattle } from '../combat/arena.js';
 import { automaticCommands } from '../combat/auto.js';
+import { chooseEnemyCommand } from '../combat/enemies/commands.js';
 import { characterBattleSkills } from '../combat/projection/character-battle-skills.js';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 import { NATURAL_RECOVERY_CONFIG } from '../condition/index.js';
 import { generateDaoEquipmentV1 } from '../equipment/generator.js';
 import { equipmentRealm } from '../equipment/realm.js';
-import { HUNT_REALMS } from '../hunts/config.js';
-import { huntEnemies, huntNpcCommand } from '../hunts/content.js';
 import { towerReferenceBuild } from '../tower/reference-fixtures.js';
-import {
-  invasionCardDrop,
-  invasionEnemies,
-  invasionFormation,
-  invasionNpcCommand,
-} from './index.js';
+import { compileInvasionEncounter, invasionCardDrop } from './index.js';
 
 const teams = [
   ['lingxiao', 'xiaoyue', 'youdu', 'wanqiao'],
@@ -52,26 +46,20 @@ function sampleTeam(
   members: number,
   style: number,
   high: boolean,
+  lineup: readonly CombatV6SectId[] = teams[style],
 ) {
   const skills = new Map(
-    [
-      ...BEAST_SKILLS,
-      ...INVASION_SKILLS,
-      ...INVASION_WAVE_SKILLS,
-      ...HUNT_SKILLS,
-      ...EXORCISM_SKILLS,
-    ].map((skill) => [skill.id, skill]),
+    [...BEAST_SKILLS, ...HUNT_SKILLS, ...EXORCISM_SKILLS].map((skill) => [
+      skill.id,
+      skill,
+    ]),
   );
   const statuses = new Map(
-    [
-      ...BEAST_STATUS_DEFS,
-      ...INVASION_STATUSES,
-      ...INVASION_WAVE_STATUSES,
-      ...HUNT_STATUSES,
-      ...EXORCISM_STATUS_DEFS,
-    ].map((status) => [status.id, status]),
+    [...BEAST_STATUS_DEFS, ...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS].map(
+      (status) => [status.id, status],
+    ),
   );
-  const allies = teams[style].slice(0, members).flatMap((sect, slot) => {
+  const allies = lineup.slice(0, members).flatMap((sect, slot) => {
     const player = towerReferenceBuild(sect, realm, high ? '圆满' : '中期');
     const id = `00000000-0000-4000-8000-00000000000${slot + 1}`;
     player.cultivator.id = id;
@@ -128,6 +116,128 @@ function sampleTeam(
   };
 }
 
+function withDefinitions<T extends { id: string }>(base: T[], extra: T[] = []) {
+  return [
+    ...new Map([...base, ...extra].map((item) => [item.id, item])).values(),
+  ];
+}
+
+function submitReferenceCommands(
+  battle: ReturnType<typeof arenaBattle>,
+  state: BattleState,
+  skills: SkillDef[],
+  statusDefs: StatusDef[],
+  encounter: ReturnType<typeof compileInvasionEncounter> | undefined,
+  mode: 'auto' | 'deliberate' | 'defend',
+) {
+  const foes = state.units.filter(
+    (entry) => entry.side === 1 && isStanding(entry),
+  );
+  const charged = foes.some((entry) =>
+    entry.statuses.some(({ id }) => id === 'enemy.charged-sweep.ready'),
+  );
+  for (const owner of state.units.filter(
+    (unit) => unit.side === 0 && unit.kind === 'player',
+  )) {
+    for (const { unitId, command } of automaticCommands(
+      state,
+      owner.id,
+      skills,
+      (id) => battle.queryCommands(id),
+      { statusDefs },
+    )) {
+      if (mode === 'defend') {
+        battle.submit(unitId, { type: 'defend' });
+        continue;
+      }
+      const unit = state.units.find(({ id }) => id === unitId)!;
+      if (mode === 'deliberate' && encounter && isStanding(unit)) {
+        const options = battle.queryCommands(unitId);
+        const marked = unit.statuses.some(({ id }) => id === 'hunt.demon.mark');
+        if (
+          options.canDefend &&
+          (marked || charged) &&
+          unit.attrs.hp < unit.attrs.maxHp * 0.65
+        ) {
+          battle.submit(unitId, { type: 'defend' });
+          continue;
+        }
+        const skill =
+          command.type === 'skill'
+            ? (unit.skillOverrides[command.skillId] ??
+              skills.find(({ id }) => id === command.skillId))
+            : undefined;
+        const hit = skill?.effects.find(
+          ({ type }) =>
+            type === 'physicalHit' ||
+            type === 'spellHit' ||
+            type === 'fixedHit',
+        );
+        const physical =
+          command.type === 'attack' || hit?.type === 'physicalHit';
+        let legal: readonly string[] = [];
+        if (command.type === 'attack') legal = options.attackTargetIds;
+        else if (
+          command.type === 'skill' &&
+          skill?.targeting.side === 'enemy' &&
+          hit
+        )
+          legal =
+            options.skills.find(({ skillId }) => skillId === command.skillId)
+              ?.selectableTargetIds ?? [];
+        const priority = (target: (typeof foes)[number]) => {
+          const tags = new Set(
+            encounter.plans[target.id].actions.flatMap(
+              (action) => action.tags ?? [],
+            ),
+          );
+          const preparing = target.statuses.some(
+            ({ id }) =>
+              id === 'enemy.charged-spell.ready' ||
+              id === 'enemy.charged-sweep.ready',
+          );
+          const source = encounter.sources[target.id];
+          const defended =
+            hit?.type !== 'fixedHit' &&
+            source.kind === 'template' &&
+            source.traits?.some(
+              (trait) =>
+                trait ===
+                  (physical ? 'physical-resistant' : 'spell-resistant') ||
+                trait === 'dual-thin' ||
+                trait === 'dual-resistant',
+            );
+          return (
+            (preparing ? 3 : 0) +
+            (tags.has('control') ? 1.3 : 0) +
+            (tags.has('healing') ? 1.1 : 0) +
+            (tags.has('burst') ? 0.6 : 0) -
+            (defended ? 1.6 : 0) -
+            target.attrs.hp / target.attrs.maxHp
+          );
+        };
+        const targets = foes
+          .filter(({ id }) => legal.includes(id))
+          .sort((a, b) => priority(b) - priority(a));
+        if (targets.length && command.type === 'attack') {
+          battle.submit(unitId, { ...command, target: targets[0].id });
+          continue;
+        }
+        if (targets.length && command.type === 'skill') {
+          battle.submit(unitId, {
+            ...command,
+            targets: targets
+              .slice(0, command.targets.length)
+              .map(({ id }) => id),
+          });
+          continue;
+        }
+      }
+      battle.submit(unitId, command);
+    }
+  }
+}
+
 function simulateRun(
   realm: RealmType,
   members: number,
@@ -156,11 +266,18 @@ function simulateRun(
       .update(`invasion:battle:${week}:${wave}`)
       .digest()
       .readUInt32LE();
+    const generationSeed = createHash('sha256')
+      .update(`invasion:enemies:${week}:${realm}:${wave}`)
+      .digest()
+      .readUInt32LE();
+    const encounter = compileInvasionEncounter(realm, wave, generationSeed);
+    const battleSkills = withDefinitions(skills, encounter.skills);
+    const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
     const battle = arenaBattle({
       invasion,
       seed,
-      skills,
-      statusDefs,
+      skills: battleSkills,
+      statusDefs: battleStatuses,
       units: [
         ...carry.map((unit) =>
           card && unit.kind === 'player'
@@ -170,116 +287,30 @@ function simulateRun(
               }
             : unit,
         ),
-        ...invasionEnemies(realm, wave, invasionFormation(week, wave)),
+        ...encounter.units,
       ],
     });
     while (!battle.finished) {
       const state = battle.snapshot();
-      const events = battle.log();
-      const runtime = { state, events };
       for (const unit of state.units.filter(
         (unit) => unit.side === 1 && canCollectCommand(unit, true),
-      ))
-        battle.submit(unit.id, invasionNpcCommand(runtime, unit.id, wave));
-      const foes = state.units.filter(
-        (entry) => entry.side === 1 && isStanding(entry),
-      );
-      const charged = foes.some((entry) =>
-        entry.statuses.some(
-          ({ id }) =>
-            id === 'invasion.warning' || id === 'invasion.v2.sweep-warning',
-        ),
-      );
-      const marked = state.units.find(
-        (entry) =>
-          entry.side === 0 &&
-          isStanding(entry) &&
-          entry.statuses.some(({ id }) => id === 'hunt.demon.mark'),
-      );
-      for (const owner of state.units.filter(
-        (unit) => unit.side === 0 && unit.kind === 'player',
       )) {
-        for (const { unitId, command } of automaticCommands(
+        const command = chooseEnemyCommand(
           state,
-          owner.id,
-          skills,
-          (id) => battle.queryCommands(id),
-          { statusDefs },
-        )) {
-          const unit = state.units.find(({ id }) => id === unitId)!;
-          const options = battle.queryCommands(unitId);
-          if (high && isStanding(unit)) {
-            if (
-              (unit.id === marked?.id || charged) &&
-              unit.attrs.hp < unit.attrs.maxHp * 0.65
-            ) {
-              battle.submit(unitId, { type: 'defend' });
-              continue;
-            }
-            const skill =
-              command.type === 'skill'
-                ? (unit.skillOverrides[command.skillId] ??
-                  skills.find(({ id }) => id === command.skillId))
-                : undefined;
-            const physical =
-              command.type === 'attack' || skill?.tags.includes('physical');
-            const offensive =
-              command.type === 'attack' ||
-              (skill?.targeting.side === 'enemy' &&
-                skill.effects.some(
-                  ({ type }) => type === 'physicalHit' || type === 'spellHit',
-                ));
-            const allowed =
-              command.type === 'attack'
-                ? options.attackTargetIds
-                : command.type === 'skill'
-                  ? options.skills.find(
-                      ({ skillId }) => skillId === command.skillId,
-                    )?.selectableTargetIds
-                  : undefined;
-            if (offensive && allowed) {
-              const priority = (target: typeof unit) => {
-                const threat = target.skills.some(
-                  (id) =>
-                    id === 'invasion.v2.seal' || id === 'invasion.v2.heal',
-                )
-                  ? 2
-                  : target.skills.includes('invasion.v2.boost')
-                    ? 1
-                    : 0;
-                const defended = target.statuses.some(
-                  ({ id }) =>
-                    id.endsWith(physical ? '.ward.physical' : '.ward.spell') ||
-                    id.endsWith('.ward.dual'),
-                );
-                return (
-                  threat -
-                  (defended ? 2 : 0) -
-                  target.attrs.hp / target.attrs.maxHp
-                );
-              };
-              const targets = foes
-                .filter(({ id }) => allowed.includes(id))
-                .sort((a, b) => priority(b) - priority(a));
-              if (targets.length) {
-                battle.submit(
-                  unitId,
-                  command.type === 'attack'
-                    ? { type: 'attack', target: targets[0].id }
-                    : {
-                        ...command,
-                        targets: targets
-                          .slice(0, command.targets.length)
-                          .map(({ id }) => id),
-                      },
-                );
-                continue;
-              }
-            }
-          }
-          battle.submit(unitId, command);
-        }
+          unit,
+          encounter.plans[unit.id],
+          battle.queryCommands(unit.id),
+        );
+        if (command) battle.submit(unit.id, command);
       }
+      submitReferenceCommands(
+        battle,
+        state,
+        battleSkills,
+        battleStatuses,
+        encounter,
+        high ? 'deliberate' : 'auto',
+      );
       battle.lockAndResolve();
     }
     const result = battle.snapshot();
@@ -346,63 +377,70 @@ function median(samples: number[]) {
   );
 }
 
-function simulateComparison(
+function simulateWave(
   realm: RealmType,
   style: number,
-  formation: number,
-  invasionWave?: number,
+  wave: number,
+  options: {
+    members?: number;
+    high?: boolean;
+    defend?: boolean;
+    deliberate?: boolean;
+    lineup?: readonly CombatV6SectId[];
+    seed?: number;
+  } = {},
 ) {
-  const { allies, skills, statusDefs } = sampleTeam(realm, 3, style, false);
-  const hunt: HuntEvent = {
-    id: 'comparison',
+  const members = options.members ?? 3;
+  const { allies, skills, statusDefs } = sampleTeam(
     realm,
-    level: getRealmStageLevel(realm, '中期'),
-    bossId: (['demon', 'heretic', 'beast'] as const)[formation],
-    nodeId: '',
-    locationName: '',
-    startsAt: 0,
-    expiresAt: 0,
-  };
-  const invasion =
-    invasionWave === undefined
-      ? undefined
-      : { teamId: 'comparison', wave: invasionWave, endsAt: 0 };
-  const enemies = invasion
-    ? invasionEnemies(realm, invasion.wave, formation)
-    : huntEnemies(hunt, 3);
+    members,
+    style,
+    options.high ?? false,
+    options.lineup,
+  );
+  const invasion = { teamId: 'comparison', wave, endsAt: 0 };
+  const seed = options.seed ?? 913 + style * 4;
+  const encounter = compileInvasionEncounter(realm, wave, seed);
+  const battleSkills = withDefinitions(skills, encounter.skills);
+  const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
   const battle = arenaBattle({
-    seed: 913 + style * 3 + formation,
+    seed,
     invasion,
-    skills,
-    statusDefs,
-    units: [...allies, ...enemies],
+    skills: battleSkills,
+    statusDefs: battleStatuses,
+    units: [...allies, ...encounter.units],
   });
+  let firstDown: number | undefined;
   while (!battle.finished) {
     const state = battle.snapshot();
-    const runtime = { state, events: battle.log() };
     for (const unit of state.units.filter(
       (unit) => unit.side === 1 && canCollectCommand(unit, true),
     )) {
-      battle.submit(
-        unit.id,
-        invasion
-          ? invasionNpcCommand(runtime, unit.id, invasion.wave)
-          : huntNpcCommand(runtime, unit.id),
-      );
-    }
-    for (const player of state.units.filter(
-      (unit) => unit.side === 0 && unit.kind === 'player',
-    )) {
-      for (const { unitId, command } of automaticCommands(
+      const command = chooseEnemyCommand(
         state,
-        player.id,
-        skills,
-        (id) => battle.queryCommands(id),
-        { statusDefs },
-      ))
-        battle.submit(unitId, command);
+        unit,
+        encounter.plans[unit.id],
+        battle.queryCommands(unit.id),
+      );
+      if (command) battle.submit(unit.id, command);
     }
+    submitReferenceCommands(
+      battle,
+      state,
+      battleSkills,
+      battleStatuses,
+      encounter,
+      options.defend ? 'defend' : options.deliberate ? 'deliberate' : 'auto',
+    );
     battle.lockAndResolve();
+    if (
+      !firstDown &&
+      battle.state.units.some(
+        (unit) =>
+          unit.side === 0 && unit.kind === 'player' && !isStanding(unit),
+      )
+    )
+      firstDown = state.round;
   }
   const alliedResult = battle.state.units.filter((unit) => unit.side === 0);
   const hpBefore = allies.reduce((sum, unit) => sum + unit.attrs.hp, 0);
@@ -410,6 +448,7 @@ function simulateComparison(
   return {
     won: battle.state.result?.winner === 0,
     rounds: battle.state.round,
+    firstDown,
     hpLoss:
       1 - alliedResult.reduce((sum, unit) => sum + unit.attrs.hp, 0) / hpBefore,
     mpLoss:
@@ -417,37 +456,98 @@ function simulateComparison(
   };
 }
 
-describe('古魔第六波的讨伐对标', () => {
-  it.each(HUNT_REALMS)(
-    '%s 三人队面对两种敌阵',
-    (realm) => {
-      const summarize = (wave?: number) => {
-        const fights = teams.flatMap((_, style) =>
-          [0, 1, 2].map((formation) =>
-            simulateComparison(realm, style, formation, wave),
-          ),
-        );
-        return {
-          victories: fights.filter(({ won }) => won).length,
-          rounds: median(fights.map(({ rounds }) => rounds)),
-          hpLoss: median(fights.map(({ hpLoss }) => hpLoss)),
-          mpLoss: median(fights.map(({ mpLoss }) => mpLoss)),
-        };
-      };
-      const hunt = summarize();
-      const sixthWave = summarize(6);
-      console.log(realm, { hunt, sixthWave });
-      expect(
-        Math.abs(sixthWave.victories - hunt.victories),
-      ).toBeLessThanOrEqual(1);
-      expect(Math.abs(sixthWave.rounds - hunt.rounds)).toBeLessThanOrEqual(2);
-      expect(Math.abs(sixthWave.hpLoss - hunt.hpLoss)).toBeLessThanOrEqual(0.1);
-      expect(Math.abs(sixthWave.mpLoss - hunt.mpLoss)).toBeLessThanOrEqual(
-        0.08,
+describe('古魔的入门与后段威胁', () => {
+  it('后段受到持续伤害与失守压力，满状态队伍仍有第一轮的应对机会', () => {
+    const waves = [6, 16, 30].map((wave) => {
+      const fights = [2, 3, 4].flatMap((members) =>
+        teams.map((_, style) =>
+          simulateWave('金丹', style, wave, {
+            members,
+            high: members === 4,
+          }),
+        ),
       );
-    },
-    30_000,
-  );
+      const defending = teams.map((_, style) =>
+        simulateWave('金丹', style, wave, {
+          members: 4,
+          high: true,
+          defend: true,
+        }),
+      );
+      return {
+        wave,
+        won: fights.filter((fight) => fight.won).length,
+        rounds: median(fights.map((fight) => fight.rounds)),
+        openingDowns: fights.filter((fight) => fight.firstDown === 1).length,
+        earliestPassiveDeath: Math.min(
+          ...defending.map((fight) => fight.firstDown ?? 31),
+        ),
+        passiveLossesBeforeWarning: defending.filter(
+          (fight) => !fight.won && fight.rounds < 24,
+        ).length,
+      };
+    });
+    console.log('古魔新版强度样本', JSON.stringify(waves));
+    expect(waves[0].won).toBeGreaterThan(waves[2].won);
+    expect(waves[2].openingDowns).toBe(0);
+    expect(waves[2].earliestPassiveDeath).toBeLessThan(
+      waves[0].earliestPassiveDeath,
+    );
+    expect(waves[2].passiveLossesBeforeWarning).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('八宗轮换同一席位时，不同敌阵有不同的有利构筑', () => {
+    const fixed = [
+      ['lingxiao', 'tianyan', 'xiaoyue'],
+      ['xiaoyue', 'jiujie', 'wuxiang'],
+    ] as const;
+    const schools = [...new Set(teams.flat())];
+    const samples = [16, 24, 30].flatMap((wave) =>
+      [913, 914, 915].map((seed) => ({ wave, seed })),
+    );
+    const results = fixed.flatMap((core, roster) =>
+      schools.map((school) => ({
+        school,
+        roster,
+        outcomes: samples.map(({ wave, seed }) =>
+          simulateWave('金丹', 0, wave, {
+            members: 4,
+            high: true,
+            deliberate: true,
+            lineup: [...core, school],
+            seed,
+          }),
+        ),
+      })),
+    );
+    console.log(
+      '古魔换席样本',
+      JSON.stringify(
+        results.map(({ school, roster, outcomes }) => ({
+          school,
+          roster,
+          wins: outcomes.map(({ won }) => Number(won)).join(''),
+          hpLoss: outcomes.map(({ hpLoss }) => Math.round(hpLoss * 100)),
+        })),
+      ),
+    );
+    expect(
+      results.filter(({ outcomes }) => outcomes.some(({ won }) => won)).length,
+    ).toBeGreaterThan(1);
+    expect(
+      results.some(
+        ({ school, outcomes }) =>
+          school !== 'youdu' && outcomes.some(({ won }) => won),
+      ),
+    ).toBe(true);
+    expect(
+      new Set(
+        results.map(({ outcomes }) =>
+          outcomes.map(({ won }) => Number(won)).join(''),
+        ),
+      ).size,
+    ).toBeGreaterThan(1);
+  }, 30_000);
 });
 
 describe('古魔连续波次定标', () => {

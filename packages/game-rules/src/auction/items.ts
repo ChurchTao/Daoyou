@@ -82,7 +82,7 @@ export function auctionPurchaseQuantityLimit(input: {
   return limit;
 }
 
-const AuctionInventoryGrantSchema = ItemGrantSchema.extend({
+const AuctionInventoryGrantSchema = ItemGrantSchema.safeExtend({
   quantity: z.number().int().positive().max(2_147_483_647),
 });
 

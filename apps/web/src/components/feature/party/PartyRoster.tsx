@@ -1,4 +1,6 @@
+import { InkModal } from '@app/components/layout/InkModal';
 import { InkButton, InkNotice } from '@app/components/ui';
+import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkSelect } from '@app/components/ui/InkSelect';
 import {
   PARTY_CAPACITY,
@@ -10,18 +12,18 @@ import {
   type PartyRecruitmentIntent,
   type PartyView,
 } from '@daoyou/contracts/party';
-import { useEffect, useRef, useState } from 'react';
+import { FORMATIONS } from '@daoyou/game-content/formations';
+import { useState } from 'react';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
 import { partyInviteHref } from './partyWorkspaceApi';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 import { usePartyVitals } from './usePartyVitals';
 
-type RosterCommand = Extract<
-  PartyCommand,
-  { type: 'leave' | 'kick' | 'promote' }
->;
-type RosterView = 'members' | 'applications' | 'manage' | 'recruit';
+type RosterView = 'members' | 'applications' | 'recruit';
+type RosterPrompt =
+  | { type: 'leave' }
+  | { type: 'member'; userId: string; action?: 'kick' | 'promote' };
 
 const reviewFeedback = {
   accepted: '已同意入队',
@@ -36,18 +38,18 @@ export function PartyRoster({
   current,
   focus,
   onInspect,
+  onOpenFormation,
 }: {
   party: PartyView;
   current: CurrentParty;
   focus?: PartyRecruitmentFocus;
   onInspect: (id: string, path: string) => void;
+  onOpenFormation: () => void;
 }) {
-  const { actorId, busy, send } = useParty();
+  const { actorId, busy, error, send } = useParty();
   const [view, setView] = useState<RosterView>('members');
-  const [selected, setSelected] = useState('');
-  const [confirm, setConfirm] = useState<RosterCommand>();
+  const [prompt, setPrompt] = useState<RosterPrompt>();
   const [note, setNote] = useState('');
-  const confirmPanel = useRef<HTMLDivElement>(null);
   const { roleMismatch, incoming, recruitment } = current;
   const [intent, setIntent] = useState<PartyRecruitmentIntent>(
     recruitment?.intent ?? focus?.kind ?? 'any',
@@ -59,25 +61,27 @@ export function PartyRoster({
         member.userId === party.leaderId && member.cultivatorId === actorId,
     );
   const full = party.members.length >= PARTY_CAPACITY;
-  const teammates = party.members.filter(
-    (member) => member.userId !== party.leaderId,
-  );
+  const formation = party.formation?.formationId
+    ? FORMATIONS[party.formation.formationId]
+    : undefined;
+  const ownSeat =
+    formation?.seats[party.formation?.seats.indexOf(actorId) ?? -1];
   const activeView = captain ? view : 'members';
   const vitals = usePartyVitals(
     actorId,
     activeView === 'members' && !roleMismatch ? party : undefined,
   );
-  const managed = teammates.find((member) => member.userId === selected);
-  const target =
-    confirm && 'userId' in confirm
-      ? teammates.find((member) => member.userId === confirm.userId)
+  const managed =
+    captain && prompt?.type === 'member'
+      ? party.members.find(
+          (member) =>
+            member.userId === prompt.userId && member.userId !== party.leaderId,
+        )
       : undefined;
-  const confirmation =
-    confirm?.type === 'leave' || (captain && target) ? confirm : undefined;
-  useEffect(() => {
-    if (confirmation)
-      confirmPanel.current?.scrollIntoView({ block: 'nearest' });
-  }, [confirmation]);
+  const action = prompt?.type === 'member' ? prompt.action : prompt?.type;
+  const dismiss = () => {
+    if (!busy) setPrompt(undefined);
+  };
   const members = [...party.members].sort(
     (a, b) =>
       Number(b.userId === party.leaderId) - Number(a.userId === party.leaderId),
@@ -87,10 +91,8 @@ export function PartyRoster({
     setNote('');
     const result = await send(command);
     if (!result) return;
-    setConfirm(undefined);
+    setPrompt(undefined);
     if (command.type === 'kick' || command.type === 'promote') {
-      setView('members');
-      setSelected('');
       setNote(command.type === 'kick' ? '已请离队员' : '已委任新队长');
     } else if (
       command.type === 'recruit' ||
@@ -114,48 +116,21 @@ export function PartyRoster({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="队伍成员">
-      <header className="border-ink-border flex min-h-9 shrink-0 items-center justify-between gap-2 border-b pb-2">
-        <h3
-          className={
-            activeView === 'members' ? 'sr-only' : 'text-lg font-semibold'
-          }
-        >
-          {activeView === 'applications'
-            ? '入队申请'
-            : activeView === 'manage'
-              ? '队务'
-              : activeView === 'recruit'
-                ? '招募道友'
-                : '队伍成员'}
-        </h3>
-        {activeView === 'members' ? (
-          <>
-            <p className="text-ink-secondary text-sm">
-              <b className="font-mono">
-                {party.members.length}/{PARTY_CAPACITY}
-              </b>{' '}
-              人
-            </p>
-            {recruitment && !full && (
-              <span className="text-teal text-sm">
-                招募中 · {PARTY_RECRUITMENT_LABELS[recruitment.intent]}
-              </span>
-            )}
-          </>
-        ) : (
+      {activeView !== 'members' && (
+        <header className="border-ink-border flex shrink-0 items-center justify-between gap-2 border-b pb-2">
+          <h3 className="text-lg font-semibold">
+            {activeView === 'applications' ? '入队申请' : '招募道友'}
+          </h3>
           <InkButton
             variant="secondary"
             className="min-h-11"
-            onClick={() => {
-              setView('members');
-              setConfirm(undefined);
-            }}
+            onClick={() => setView('members')}
           >
             返回成员
           </InkButton>
-        )}
-      </header>
-      <div className="battle-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain py-4">
+        </header>
+      )}
+      <div className="battle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-2">
         {roleMismatch && (
           <InkNotice tone="warning">
             本账号的另一位角色在队中。请切回该角色查看传音或处理队务。
@@ -164,6 +139,39 @@ export function PartyRoster({
         {note && (
           <p className="text-teal text-sm" role="status">
             {note}
+          </p>
+        )}
+        {activeView === 'members' && !roleMismatch && (
+          <button
+            type="button"
+            className="party-formation-hud"
+            aria-haspopup={full ? 'dialog' : undefined}
+            disabled={!full}
+            onClick={onOpenFormation}
+          >
+            <span className="party-formation-hud-mark" aria-hidden="true">
+              <GameIcon value="✦" />
+            </span>
+            <span className="min-w-0 grow">
+              <strong className="block text-base">
+                {formation?.name ?? '普通阵'}
+              </strong>
+              {!full ? (
+                <span className="block text-sm">满四人可布阵</span>
+              ) : ownSeat ? (
+                <span className="block text-sm">我的阵位 · {ownSeat.name}</span>
+              ) : null}
+            </span>
+            {full && (
+              <span className="party-formation-hud-link">
+                <span>{captain ? '布阵' : '查看阵图'}</span>
+              </span>
+            )}
+          </button>
+        )}
+        {activeView === 'members' && recruitment && !full && (
+          <p className="text-teal text-sm">
+            招募中 · {PARTY_RECRUITMENT_LABELS[recruitment.intent]}
           </p>
         )}
         {activeView === 'members' ? (
@@ -193,6 +201,12 @@ export function PartyRoster({
                             member.cultivatorId,
                             `/api/parties/members/${member.cultivatorId}/cultivator`,
                           )
+                  }
+                  onActions={
+                    captain && member.userId !== party.leaderId
+                      ? () =>
+                          setPrompt({ type: 'member', userId: member.userId })
+                      : undefined
                   }
                 />
               </li>
@@ -283,7 +297,7 @@ export function PartyRoster({
               </ul>
             )}
           </>
-        ) : activeView === 'recruit' ? (
+        ) : (
           <form
             className="space-y-3"
             onSubmit={(event) => {
@@ -333,120 +347,11 @@ export function PartyRoster({
               )}
             </div>
           </form>
-        ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-x-3">
-              {!full && (
-                <InkButton
-                  variant="secondary"
-                  className="min-h-11"
-                  onClick={() => void share()}
-                >
-                  复制邀请
-                </InkButton>
-              )}
-              <InkButton
-                variant="secondary"
-                className="min-h-11"
-                disabled={busy || !!confirmation}
-                onClick={() => setConfirm({ type: 'leave', partyId: party.id })}
-              >
-                离开队伍
-              </InkButton>
-            </div>
-            {teammates.length > 0 && (
-              <InkSelect
-                label="选择队员"
-                value={managed?.userId ?? ''}
-                onChange={(id) => {
-                  setSelected(id);
-                  setConfirm(undefined);
-                }}
-              >
-                <option value="">请选择</option>
-                {teammates.map((member) => (
-                  <option key={member.userId} value={member.userId}>
-                    {member.name}
-                  </option>
-                ))}
-              </InkSelect>
-            )}
-            {managed && !confirmation && (
-              <div className="flex flex-wrap gap-2">
-                <InkButton
-                  className="min-h-11"
-                  disabled={busy}
-                  onClick={() =>
-                    setConfirm({
-                      type: 'promote',
-                      partyId: party.id,
-                      userId: managed.userId,
-                    })
-                  }
-                >
-                  委任队长
-                </InkButton>
-                <InkButton
-                  className="min-h-11"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() =>
-                    setConfirm({
-                      type: 'kick',
-                      partyId: party.id,
-                      userId: managed.userId,
-                    })
-                  }
-                >
-                  请离队伍
-                </InkButton>
-              </div>
-            )}
-          </div>
-        )}
-        {confirmation && (
-          <div
-            ref={confirmPanel}
-            className="border-crimson/40 bg-crimson/5 space-y-2 border-s-2 p-3"
-            role="group"
-            aria-label="确认队伍操作"
-          >
-            <p className="text-sm leading-6">
-              {confirmation.type === 'promote'
-                ? `「${target?.name}」将接任队长，负责队务和入队审批。`
-                : confirmation.type === 'kick'
-                  ? `「${target?.name}」将离开队伍。`
-                  : captain && teammates.length
-                    ? '离队后，队长由其他队员接任。'
-                    : '离队后将无法参与这支队伍接下来的挑战。'}
-            </p>
-            <div className="flex flex-wrap gap-x-2">
-              <InkButton
-                className="min-h-11"
-                variant="primary"
-                disabled={busy}
-                onClick={() => void act(confirmation)}
-              >
-                {confirmation.type === 'promote'
-                  ? '确认委任'
-                  : confirmation.type === 'kick'
-                    ? '确认请离'
-                    : '确认离队'}
-              </InkButton>
-              <InkButton
-                className="min-h-11"
-                variant="secondary"
-                onClick={() => setConfirm(undefined)}
-              >
-                取消
-              </InkButton>
-            </div>
-          </div>
         )}
       </div>
       {activeView === 'members' && !roleMismatch && (
         <footer className="border-ink-border flex shrink-0 items-center gap-x-3 border-t pt-2">
-          {captain ? (
+          {captain && (
             <>
               {(!full || recruitment) && (
                 <InkButton
@@ -473,25 +378,112 @@ export function PartyRoster({
                   </>
                 )}
               </InkButton>
-              <InkButton
-                className="min-h-11"
-                variant="secondary"
-                onClick={() => setView('manage')}
-              >
-                队务
-              </InkButton>
+              {!full && (
+                <InkButton
+                  className="min-h-11"
+                  variant="secondary"
+                  onClick={() => void share()}
+                >
+                  复制邀请
+                </InkButton>
+              )}
             </>
-          ) : (
-            <InkButton
-              className="min-h-11"
-              variant="secondary"
-              disabled={busy || !!confirmation}
-              onClick={() => setConfirm({ type: 'leave', partyId: party.id })}
-            >
-              离开队伍
-            </InkButton>
           )}
+          <InkButton
+            className="ml-auto min-h-11"
+            variant="primary"
+            disabled={busy}
+            onClick={() => setPrompt({ type: 'leave' })}
+          >
+            离开队伍
+          </InkButton>
         </footer>
+      )}
+      {((prompt?.type === 'leave' && !roleMismatch) || managed) && (
+        <InkModal
+          isOpen
+          manageFocus
+          onClose={dismiss}
+          title={managed ? managed.name : '离开队伍'}
+          footer={
+            <div className="flex justify-end gap-2">
+              <InkButton
+                variant="secondary"
+                className="min-h-11"
+                disabled={busy}
+                onClick={dismiss}
+              >
+                取消
+              </InkButton>
+              {action && (
+                <InkButton
+                  variant="primary"
+                  className="min-h-11"
+                  pending={busy}
+                  onClick={() => {
+                    if (action === 'leave')
+                      void act({ type: 'leave', partyId: party.id });
+                    else if (managed)
+                      void act({
+                        type: action,
+                        partyId: party.id,
+                        userId: managed.userId,
+                      });
+                  }}
+                >
+                  {action === 'promote'
+                    ? '确认委任'
+                    : action === 'kick'
+                      ? '确认请离'
+                      : '确认离队'}
+                </InkButton>
+              )}
+            </div>
+          }
+        >
+          {error && action && <InkNotice tone="warning">{error}</InkNotice>}
+          {action ? (
+            <p className="text-sm leading-6">
+              {action === 'promote'
+                ? `「${managed?.name}」将接任队长，可以布阵和审批入队申请。`
+                : action === 'kick'
+                  ? `「${managed?.name}」将离开队伍。`
+                  : captain && party.members.length > 1
+                    ? '离队后，队长由其他队员接任。'
+                    : '确定离开这支队伍？'}
+            </p>
+          ) : (
+            managed && (
+              <div className="flex flex-wrap justify-center gap-x-3">
+                <InkButton
+                  className="min-h-11"
+                  onClick={() =>
+                    setPrompt({
+                      type: 'member',
+                      userId: managed.userId,
+                      action: 'promote',
+                    })
+                  }
+                >
+                  委任队长
+                </InkButton>
+                <InkButton
+                  className="min-h-11"
+                  variant="primary"
+                  onClick={() =>
+                    setPrompt({
+                      type: 'member',
+                      userId: managed.userId,
+                      action: 'kick',
+                    })
+                  }
+                >
+                  请离队伍
+                </InkButton>
+              </div>
+            )
+          )}
+        </InkModal>
       )}
     </section>
   );

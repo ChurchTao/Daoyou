@@ -25,7 +25,7 @@ export class JsonBodyParseError extends SyntaxError {
   }
 }
 
-type JsonBodyOptions = { fallback: unknown } | { emptyFallback: unknown };
+type JsonBodyOptions = ({ fallback: unknown } | { emptyFallback: unknown }) & { limit?: number };
 
 const RequestBody = createParamDecorator(
   (_data: undefined, context: ExecutionContext): Request =>
@@ -36,7 +36,7 @@ class JsonBodyPipe implements PipeTransform<Request, Promise<unknown>> {
   constructor(private readonly options?: JsonBodyOptions) {}
 
   async transform(request: Request): Promise<unknown> {
-    const body = await readRequestBody(request);
+    const body = await readRequestBody(request, this.options?.limit);
     if (body.length === 0 && this.options && 'emptyFallback' in this.options)
       return this.options.emptyFallback;
     try {

@@ -1,0 +1,60 @@
+{
+  "skills": [
+    {
+      "id": "enemy.panel-restoration",
+      "name": "回元",
+      "tags": ["support"],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "heal",
+          "power": "target.maxHp * 0.105"
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "panel-limited-heal",
+      "actions": [
+        {
+          "skill": "enemy.panel-restoration",
+          "priority": 80,
+          "tags": ["healing", "pressure"],
+          "maxUses": 1,
+          "target": {
+            "side": "ally",
+            "order": "lowest-hp",
+            "hpAtMost": 0.8
+          },
+          "fromRound": 2
+        }
+      ],
+      "hint": "同伴受伤时会尝试回元一次"
+    },
+    {
+      "id": "panel-repeated-heal",
+      "actions": [
+        {
+          "skill": "enemy.panel-restoration",
+          "priority": 85,
+          "tags": ["healing", "repeated-heal", "pressure"],
+          "maxUses": 2,
+          "round": {
+            "every": 3,
+            "offset": 0
+          },
+          "target": {
+            "side": "ally",
+            "order": "lowest-hp",
+            "hpAtMost": 0.8
+          },
+          "fromRound": 3
+        }
+      ],
+      "hint": "同伴受伤时最多可回元两次"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import {
   gt,
   gte,
   inArray,
+  not,
   lte,
   ne,
   sql,
@@ -166,6 +167,7 @@ export async function listSectTaskRecords(
     .where(
       and(
         eq(sectTaskRecords.membershipId, membershipId),
+        not(sectTaskRecords.detailsExpired),
         sql`(${inArray(sectTaskRecords.periodKey, [...new Set(periodKeys)])}
           OR ${sectTaskRecords.payload}->'executorData'->>'battleSettled' = 'false'
           OR (${sectTaskRecords.status} = 'completed' AND ${sectTaskRecords.claimedAt} IS NULL))`,
@@ -189,6 +191,7 @@ export async function findSectTaskRecord(
         eq(sectTaskRecords.periodKey, periodKey),
         eq(sectTaskRecords.taskId, taskId),
         ne(sectTaskRecords.status, 'abandoned'),
+        not(sectTaskRecords.detailsExpired),
       ),
     )
     .limit(1);

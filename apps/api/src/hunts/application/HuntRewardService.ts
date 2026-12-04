@@ -1,3 +1,4 @@
+import { formationManual, HUNT_FORMATION_MANUAL_CHANCE, HUNT_FORMATION_MANUALS } from '@daoyou/game-content/formations';
 import type { DbExecutor } from '@server/lib/drizzle/db.js';
 import type { HuntEvent } from '@daoyou/game-domain/hunts';
 import { MaterialFactsSchema } from '@daoyou/game-domain/inventory';
@@ -26,6 +27,11 @@ export async function prepareHuntReward(
     HUNT_MATERIAL_QUALITY_CHANCE_BY_REALM[event.realm],
     true,
   );
+  const extra = computeItemLibrarySampleKey(`${seed}:formation:chance`) < HUNT_FORMATION_MANUAL_CHANCE
+    ? formationManual(HUNT_FORMATION_MANUALS[Math.floor(
+      computeItemLibrarySampleKey(`${seed}:formation:which`) * HUNT_FORMATION_MANUALS.length,
+    )])
+    : undefined;
   return HuntRewardSnapshotSchema.parse({
     poolId: plan.poolId,
     poolVersion: plan.poolVersion,
@@ -34,6 +40,7 @@ export async function prepareHuntReward(
     insight: plan.insight,
     items: [
       ...plan.items,
+      ...(extra ? [extra] : []),
       ...materials.map((material) => ({
         definitionId: 'material.v1',
         quantity: 1,

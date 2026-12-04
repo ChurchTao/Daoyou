@@ -2,6 +2,7 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -162,7 +163,7 @@ export function ItemSlot({
   ...props
 }: SlotProps & {
   item?: DisplayItem;
-  children?: (close: () => void) => ReactNode;
+  children?: (close: () => void, focusTrigger: () => void) => ReactNode;
   quantityLabel?: '持有' | '库存' | '奖励' | '投入' | '产出' | '返还';
   previewOptions?: PreviewOptions;
   renderItemPreview?: (close: () => void) => ReactNode;
@@ -171,7 +172,7 @@ export function ItemSlot({
     <PreviewSlot
       {...props}
       item={item ? { ...item, ...itemPresentation(item) } : undefined}
-      renderPreview={(close) =>
+      renderPreview={(close, focusTrigger) =>
         renderItemPreview
           ? renderItemPreview(close)
           : item && (
@@ -180,7 +181,7 @@ export function ItemSlot({
                 options={{ ...previewOptions, hideQuantity: true }}
                 quantityLabel={quantityLabel}
                 close={close}
-                actions={children?.(close)}
+                actions={children?.(close, focusTrigger)}
               />
             )
       }
@@ -205,10 +206,11 @@ export function PreviewSlot({
   guideAnchor,
 }: SlotProps & {
   item?: SlotItem;
-  renderPreview: (close: () => void) => ReactNode;
+  renderPreview: (close: () => void, focusTrigger: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const triggerId = useId();
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -285,6 +287,7 @@ export function PreviewSlot({
     <>
       <button
         ref={trigger}
+        id={triggerId}
         data-guide={guideAnchor}
         type="button"
         aria-label={
@@ -423,7 +426,15 @@ export function PreviewSlot({
         }}
         className="bg-bgpaper text-ink border-ink/30 fixed inset-auto m-0 w-80 overflow-y-auto overscroll-contain border p-3 text-sm leading-6 [overflow-wrap:anywhere] shadow-xl"
       >
-        {open && item ? renderPreview(() => setOpen(false)) : null}
+        {open && item
+          ? renderPreview(
+              () => setOpen(false),
+              () =>
+                document
+                  .getElementById(triggerId)
+                  ?.focus({ preventScroll: true }),
+            )
+          : null}
       </div>
     </>
   );

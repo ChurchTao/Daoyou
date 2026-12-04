@@ -8,6 +8,7 @@ export const INVENTORY_KINDS = [
   ['beast_rejuvenation', '化生果'],
   ['beast_lure', '引妖香'],
   ['manual_jade', '功法玉简'],
+  ['formation_manual', '阵法秘籍'],
   ['inscription', '阵纹'],
   ['equipment', '道装'],
   ['blueprint', '图纸'],

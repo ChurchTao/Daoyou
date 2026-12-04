@@ -30,6 +30,7 @@ export const InventoryQuerySchema = z
         'blueprint',
         'material',
         'manual_jade',
+        'formation_manual',
         'inscription',
         'consumable',
       ])
@@ -71,6 +72,12 @@ export const InventoryQuerySchema = z
     { message: '回收品质范围无效' },
   );
 export const InventoryActionSchema = z.discriminatedUnion('action', [
+  z.strictObject({
+    action: z.literal('study_formation'),
+    id: z.uuid(),
+    revision: ref.revision,
+    requestId: z.uuid(),
+  }),
   z.strictObject({
     action: z.literal('open_mystery_bag'),
     id: z.uuid(),
@@ -178,6 +185,7 @@ export type OpenMysteryBagResult = {
 export type InventoryView = {
   items: (InventoryItem & {
     name: string;
+    formationLearned?: boolean;
     equipped: boolean;
     updatedAt: string;
   })[];

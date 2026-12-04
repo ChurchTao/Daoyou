@@ -1,0 +1,1 @@
+ALTER TABLE "wanjiedaoyou_invasion_weeks" ADD COLUMN "enemy_content_revision" text;

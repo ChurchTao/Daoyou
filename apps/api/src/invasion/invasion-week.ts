@@ -1,3 +1,4 @@
+import { INVASION_ENEMY_CONTENT } from '@daoyou/game-content/invasion';
 import type { InvasionRanking } from '@daoyou/contracts/invasion';
 import {
   INVASION_NODE_ID,
@@ -42,6 +43,7 @@ export async function prepareInvasionWeek(
       week: clock.week,
       closesAt: new Date(clock.closesAt),
       materials: [],
+      enemyContentRevision: INVASION_ENEMY_CONTENT.catalog.revision,
     })
     .onConflictDoNothing()
     .returning(columns);

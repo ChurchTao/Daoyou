@@ -1,0 +1,283 @@
+[
+  {
+    "id": "independent-mark-and-strike",
+    "statuses": ["hunt.demon.mark"],
+    "actions": [
+      {
+        "priority": 88,
+        "skill": "hunt.slam",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "anyStatus": ["hunt.demon.mark"]
+        },
+        "tags": ["burst", "pressure"]
+      },
+      {
+        "priority": 87,
+        "skill": "hunt.mark",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player"
+        },
+        "round": {
+          "every": 3,
+          "offset": 1
+        },
+        "tags": ["burst", "pressure"]
+      }
+    ],
+    "hint": "被标记的人可能遭到点杀"
+  },
+  {
+    "id": "independent-charged-spell",
+    "statuses": ["enemy.charged-spell.ready", "enemy.charged-spell.spent"],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-spell",
+        "selfHas": "enemy.charged-spell.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        },
+        "tags": ["burst", "spell-burst", "pressure"]
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-spell.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-spell.spent",
+        "target": {
+          "side": "self"
+        },
+        "tags": ["burst", "spell-burst", "pressure"]
+      }
+    ],
+    "hint": "低血量时可能蓄势施放群体法术"
+  },
+  {
+    "id": "independent-charged-sweep",
+    "statuses": ["enemy.charged-sweep.ready", "enemy.charged-sweep.spent"],
+    "actions": [
+      {
+        "priority": 100,
+        "skill": "enemy.charged-sweep",
+        "selfHas": "enemy.charged-sweep.ready",
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "count": 8
+        },
+        "tags": ["burst", "physical-burst", "pressure"]
+      },
+      {
+        "priority": 90,
+        "skill": "enemy.charged-sweep.ready",
+        "selfHpAtMost": 0.4,
+        "selfLacks": "enemy.charged-sweep.spent",
+        "target": {
+          "side": "self"
+        },
+        "tags": ["burst", "physical-burst", "pressure"]
+      }
+    ],
+    "hint": "低血量时可能蓄势横扫"
+  },
+  {
+    "id": "single-seal",
+    "actions": [
+      {
+        "skill": "enemy.seal",
+        "priority": 59,
+        "tags": ["control", "pressure"],
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal"
+        }
+      }
+    ],
+    "hint": "会寻找尚未被封印的目标"
+  },
+  {
+    "id": "wide-seal",
+    "actions": [
+      {
+        "skill": "enemy.triple-seal",
+        "priority": 60,
+        "tags": ["control", "wide-control", "pressure"],
+        "fromRound": 3,
+        "round": {
+          "every": 4,
+          "offset": 3
+        },
+        "target": {
+          "side": "enemy",
+          "order": "rotate",
+          "preferKind": "player",
+          "withoutStatus": "enemy.seal",
+          "min": 2,
+          "count": 3
+        }
+      }
+    ],
+    "hint": "群封最多影响三个尚未被封印的目标"
+  },
+  {
+    "id": "limited-heal",
+    "actions": [
+      {
+        "skill": "enemy.restoration",
+        "priority": 80,
+        "tags": ["healing"],
+        "maxUses": 1,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "repeated-heal",
+    "actions": [
+      {
+        "skill": "enemy.restoration",
+        "priority": 85,
+        "tags": ["healing", "repeated-heal"],
+        "maxUses": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8
+        }
+      }
+    ]
+  },
+  {
+    "id": "protect-wounded-ally",
+    "actions": [
+      {
+        "skill": "enemy.damage-share",
+        "priority": 70,
+        "target": {
+          "side": "ally",
+          "order": "lowest-hp",
+          "hpAtMost": 0.8,
+          "excludeSelf": true,
+          "withoutStatus": "enemy.damage-share"
+        },
+        "tags": ["cover", "pressure"],
+        "fromRound": 2,
+        "maxUses": 2
+      }
+    ],
+    "hint": "会替气血偏低的同伴分担伤害"
+  },
+  {
+    "id": "empower-attacking-ally",
+    "actions": [
+      {
+        "skill": "enemy.damage-boost",
+        "priority": 68,
+        "tags": ["amplify", "pressure"],
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "ally",
+          "order": "highest-attack",
+          "excludeSelf": true,
+          "withoutStatus": "enemy.damage-boost"
+        }
+      }
+    ],
+    "hint": "可能提高同伴的伤害"
+  },
+  {
+    "id": "pressure-wounded-enemy",
+    "actions": [
+      {
+        "skill": "enemy.armor-break",
+        "priority": 40,
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "lowest-hp",
+          "preferKind": "player",
+          "hpAtMost": 0.75
+        },
+        "tags": ["pursuit", "pressure"]
+      }
+    ],
+    "hint": "会追击受伤的目标并尝试破防"
+  },
+  {
+    "id": "draining-strike",
+    "actions": [
+      {
+        "skill": "enemy.mana-pressure",
+        "priority": 40,
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2
+        },
+        "target": {
+          "side": "enemy",
+          "order": "highest-mp",
+          "preferKind": "player"
+        },
+        "tags": ["drain", "pressure"]
+      }
+    ],
+    "hint": "可能攻击并耗去目标法力"
+  },
+  {
+    "id": "hamper-fast-enemy",
+    "hint": "优先缚足行动快的敌人",
+    "actions": [
+      {
+        "skill": "enemy.slow-strike",
+        "priority": 47,
+        "tags": ["disrupt", "pressure"],
+        "fromRound": 2,
+        "round": {
+          "every": 3,
+          "offset": 2,
+          "includeSlot": true
+        },
+        "target": {
+          "side": "enemy",
+          "order": "highest-speed",
+          "preferKind": "player",
+          "withoutStatus": "enemy.slow-strike"
+        }
+      }
+    ]
+  }
+]

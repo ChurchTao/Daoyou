@@ -1,4 +1,3 @@
-import type { AutoStrategy } from './auto-strategy.js';
 import type {
   BattleEvent,
   BattleState,
@@ -7,13 +6,16 @@ import type {
   SkillDef,
   StatusDef,
 } from '@daoyou/combat-core/types';
-import type { InvasionBattle } from '../invasion/index.js';
+import type { z } from 'zod';
 import type { HuntEvent } from '../hunts/event.js';
 import type { HuntRewardSnapshot } from '../hunts/reward.js';
-import type { CombatV6ReplayTimeline } from './replay.js';
+import type { InvasionBattle } from '../invasion/index.js';
+import type { FormationSnapshot } from '../formations/index.js';
+import type { AutoStrategy } from './auto-strategy.js';
 import type { CombatV6CommandGroupSchema } from './commands.js';
+import type { CompiledEnemy, EnemyPlan } from './enemies.js';
+import type { CombatV6ReplayTimeline } from './replay.js';
 import type { CombatV6SessionSnapshot } from './session-view.js';
-import type { z } from 'zod';
 export const ARENA_PUBLIC_VIEW = '__spectator__';
 export type ArenaParticipant = {
   userId: string;
@@ -24,6 +26,7 @@ export type ArenaParticipant = {
 };
 export type ArenaState<TView = ArenaSnapshot> = {
   hunt?: HuntEvent;
+  playerFormation?: FormationSnapshot;
   invasion?: InvasionBattle;
   /** Absent on legacy, isolated full-resource hunts. */
   huntResourcePolicy?: 'persistent';
@@ -39,6 +42,8 @@ export type ArenaState<TView = ArenaSnapshot> = {
   skills: SkillDef[];
   statusDefs: StatusDef[];
   autoStrategies?: Record<string, AutoStrategy>;
+  npcPlans?: Record<string, EnemyPlan>;
+  npcSources?: Record<string, CompiledEnemy['source']>;
   state: BattleState;
   events: BattleEvent[];
   rounds: Array<{
@@ -72,6 +77,7 @@ export type ArenaState<TView = ArenaSnapshot> = {
   lastResults: Record<string, TView>;
 };
 export type ArenaSnapshot = CombatV6SessionSnapshot & {
+  playerFormation?: FormationSnapshot;
   hunt?: HuntEvent;
   invasion?: InvasionBattle;
   roomId: string;

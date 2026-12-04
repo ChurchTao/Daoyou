@@ -1,3 +1,4 @@
+import type { FormationSnapshot } from '@daoyou/game-domain/formations';
 import { applyUnitDelta, contiguousEvents } from '@daoyou/game-rules/combat/playback';
 import type { CombatV6DeltaFrameV1 } from '@daoyou/game-domain/combat';
 import type { CombatV6TrainingSessionViewV1 } from '@daoyou/contracts/combat';
@@ -9,6 +10,7 @@ export type CombatV6Session = Omit<
 > & {
   settlement?: 'pending' | 'settled' | 'not-started';
   eventWindowStartSeq?: number;
+  playerFormation?: FormationSnapshot;
 };
 export type CombatV6Unit = CombatV6Session['units'][number];
 export type SequencedEvent = CombatV6Session['events'][number];

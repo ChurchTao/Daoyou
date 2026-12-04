@@ -1,9 +1,8 @@
 .combat-v6-page {
   height: 100%;
   overflow: auto;
-  padding: max(var(--app-safe-top), 1rem)
-    max(env(safe-area-inset-right), 1rem) max(env(safe-area-inset-bottom), 1rem)
-    max(env(safe-area-inset-left), 1rem);
+  padding: max(var(--app-safe-top), 1rem) max(env(safe-area-inset-right), 1rem)
+    max(env(safe-area-inset-bottom), 1rem) max(env(safe-area-inset-left), 1rem);
   color: var(--color-ink);
 }
 .combat-v6-page:not(.is-active) {
@@ -51,14 +50,16 @@
   font-size: 0.75rem;
   color: var(--color-battle-muted);
 }
-.cv6-header .cv6-fatigue {
+.cv6-info-tooltip {
   min-height: 2.75rem;
+  font-size: 0.75rem;
+  color: var(--color-battle-muted);
   cursor: help;
   white-space: nowrap;
   text-decoration: underline dotted;
   text-underline-offset: 0.25em;
 }
-.cv6-header .cv6-fatigue.is-active {
+.cv6-header .cv6-info-tooltip.is-active {
   color: var(--color-crimson);
 }
 .cv6-error {
@@ -90,28 +91,6 @@
   flex: 1;
   padding: 0.9rem 0;
 }
-.cv6-field[data-floating-docks] {
-  --cv6-dock-clearance: calc(var(--game-floating-dock-width) + 0.25rem);
-  --cv6-outer-margin: calc((100vw - var(--cv6-battle-width)) / 2);
-}
-.cv6-field[data-floating-docks~='left'] {
-  padding-left: max(
-    0px,
-    calc(
-      var(--cv6-dock-clearance) + env(safe-area-inset-left, 0px) -
-        max(0.65rem, env(safe-area-inset-left, 0px), var(--cv6-outer-margin))
-    )
-  );
-}
-.cv6-field[data-floating-docks~='right'] {
-  padding-right: max(
-    0px,
-    calc(
-      var(--cv6-dock-clearance) + env(safe-area-inset-right, 0px) -
-        max(0.65rem, env(safe-area-inset-right, 0px), var(--cv6-outer-margin))
-    )
-  );
-}
 .cv6-side-0 {
   grid-column: 1;
   grid-row: 1;
@@ -138,11 +117,19 @@
     font-size: 2rem;
   }
 }
-.cv6-roster h2,
+.cv6-roster-heading,
 .cv6-log-toolbar {
   height: 1.8rem;
   font-size: 0.75rem;
   color: var(--color-battle-muted);
+}
+.cv6-roster-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.cv6-roster-heading .cv6-info-tooltip {
+  min-height: 1.8rem;
 }
 .cv6-lineup {
   display: grid;
@@ -521,7 +508,7 @@
     grid-template-columns: repeat(var(--cv6-columns), minmax(0, 1fr));
     gap: 0.35rem;
   }
-  .cv6-roster h2 {
+  .cv6-roster-heading:not(:has(.cv6-info-tooltip)) {
     height: 1.1rem;
   }
   .cv6-unit {

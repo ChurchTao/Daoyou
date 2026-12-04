@@ -1,0 +1,1090 @@
+{
+  "formatVersion": 1,
+  "revision": "invasion-enemies.v6",
+  "statProfiles": {
+    "demonic": {
+      "referenceLevel": 50,
+      "base": {
+        "maxHp": 2100,
+        "maxMp": 600,
+        "physicalAtk": 572,
+        "magicAtk": 670,
+        "physicalDef": 230,
+        "magicDef": 300,
+        "speed": 165,
+        "hit": 200,
+        "dodge": 50,
+        "sealHit": 50,
+        "sealResist": 50
+      },
+      "curves": {
+        "maxHp": [
+          [10, 495],
+          [30, 914],
+          [50, 2100],
+          [70, 2760],
+          [90, 3420],
+          [110, 4080],
+          [130, 4740],
+          [150, 5400],
+          [170, 6060]
+        ],
+        "maxMp": [
+          [10, 200],
+          [30, 400],
+          [50, 600],
+          [70, 800],
+          [90, 1000],
+          [110, 1200],
+          [130, 1400],
+          [150, 1600],
+          [170, 1800]
+        ],
+        "physicalAtk": [
+          [10, 153],
+          [30, 342],
+          [50, 572],
+          [70, 717],
+          [90, 859],
+          [110, 983],
+          [130, 1111],
+          [150, 1236],
+          [170, 1361]
+        ],
+        "magicAtk": [
+          [10, 169],
+          [30, 377],
+          [50, 670],
+          [70, 868],
+          [90, 1065],
+          [110, 1251],
+          [130, 1437],
+          [150, 1622],
+          [170, 1808]
+        ],
+        "physicalDef": [
+          [10, 90],
+          [30, 180],
+          [50, 230],
+          [70, 290],
+          [90, 350],
+          [110, 410],
+          [130, 470],
+          [150, 530],
+          [170, 590]
+        ],
+        "magicDef": [
+          [10, 100],
+          [30, 210],
+          [50, 300],
+          [70, 380],
+          [90, 460],
+          [110, 540],
+          [130, 620],
+          [150, 700],
+          [170, 780]
+        ],
+        "speed": [
+          [10, 75],
+          [30, 155],
+          [50, 165],
+          [70, 200],
+          [90, 250],
+          [110, 300],
+          [130, 350],
+          [150, 405],
+          [170, 459]
+        ],
+        "hit": [
+          [10, 100],
+          [30, 135],
+          [50, 200],
+          [70, 240],
+          [90, 280],
+          [110, 320],
+          [130, 360],
+          [150, 400],
+          [170, 440]
+        ],
+        "dodge": [
+          [10, 25],
+          [30, 40],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ],
+        "sealHit": [
+          [10, 10],
+          [30, 30],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ],
+        "sealResist": [
+          [10, 10],
+          [30, 30],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ]
+      },
+      "attackReferenceCurves": {
+        "physical": [
+          [10, 100],
+          [30, 260],
+          [50, 430],
+          [70, 580],
+          [90, 720],
+          [110, 780],
+          [130, 850],
+          [150, 910],
+          [170, 970]
+        ],
+        "magic": [
+          [10, 110],
+          [30, 290],
+          [50, 510],
+          [70, 690],
+          [90, 860],
+          [110, 980],
+          [130, 1100],
+          [150, 1220],
+          [170, 1340]
+        ]
+      }
+    },
+    "mender": {
+      "referenceLevel": 50,
+      "base": {
+        "maxHp": 2100,
+        "maxMp": 600,
+        "physicalAtk": 572,
+        "magicAtk": 670,
+        "physicalDef": 230,
+        "magicDef": 300,
+        "speed": 165,
+        "hit": 200,
+        "dodge": 50,
+        "sealHit": 50,
+        "sealResist": 50,
+        "healPower": 75
+      },
+      "curves": {
+        "maxHp": [
+          [10, 495],
+          [30, 914],
+          [50, 2100],
+          [70, 2760],
+          [90, 3420],
+          [110, 4080],
+          [130, 4740],
+          [150, 5400],
+          [170, 6060]
+        ],
+        "maxMp": [
+          [10, 200],
+          [30, 400],
+          [50, 600],
+          [70, 800],
+          [90, 1000],
+          [110, 1200],
+          [130, 1400],
+          [150, 1600],
+          [170, 1800]
+        ],
+        "physicalAtk": [
+          [10, 153],
+          [30, 342],
+          [50, 572],
+          [70, 717],
+          [90, 859],
+          [110, 983],
+          [130, 1111],
+          [150, 1236],
+          [170, 1361]
+        ],
+        "magicAtk": [
+          [10, 169],
+          [30, 377],
+          [50, 670],
+          [70, 868],
+          [90, 1065],
+          [110, 1251],
+          [130, 1437],
+          [150, 1622],
+          [170, 1808]
+        ],
+        "physicalDef": [
+          [10, 90],
+          [30, 180],
+          [50, 230],
+          [70, 290],
+          [90, 350],
+          [110, 410],
+          [130, 470],
+          [150, 530],
+          [170, 590]
+        ],
+        "magicDef": [
+          [10, 100],
+          [30, 210],
+          [50, 300],
+          [70, 380],
+          [90, 460],
+          [110, 540],
+          [130, 620],
+          [150, 700],
+          [170, 780]
+        ],
+        "speed": [
+          [10, 75],
+          [30, 155],
+          [50, 165],
+          [70, 200],
+          [90, 250],
+          [110, 300],
+          [130, 350],
+          [150, 405],
+          [170, 459]
+        ],
+        "hit": [
+          [10, 100],
+          [30, 135],
+          [50, 200],
+          [70, 240],
+          [90, 280],
+          [110, 320],
+          [130, 360],
+          [150, 400],
+          [170, 440]
+        ],
+        "dodge": [
+          [10, 25],
+          [30, 40],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ],
+        "sealHit": [
+          [10, 10],
+          [30, 30],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ],
+        "sealResist": [
+          [10, 10],
+          [30, 30],
+          [50, 50],
+          [70, 70],
+          [90, 90],
+          [110, 110],
+          [130, 130],
+          [150, 150],
+          [170, 170]
+        ],
+        "healPower": [
+          [10, 18],
+          [30, 38],
+          [50, 75],
+          [90, 120],
+          [130, 175],
+          [170, 235]
+        ]
+      },
+      "attackReferenceCurves": {
+        "physical": [
+          [10, 100],
+          [30, 260],
+          [50, 430],
+          [70, 580],
+          [90, 720],
+          [110, 780],
+          [130, 850],
+          [150, 910],
+          [170, 970]
+        ],
+        "magic": [
+          [10, 110],
+          [30, 290],
+          [50, 510],
+          [70, 690],
+          [90, 860],
+          [110, 980],
+          [130, 1100],
+          [150, 1220],
+          [170, 1340]
+        ]
+      }
+    }
+  },
+  "ranks": {
+    "leader": {
+      "name": "主怪",
+      "trainingProfile": "leader",
+      "scale": {
+        "maxHp": 1.36,
+        "physicalAttackMargin": 1.2,
+        "magicAttackMargin": 1.2
+      }
+    },
+    "elite": {
+      "name": "精英",
+      "trainingProfile": "elite",
+      "scale": {
+        "maxHp": 1.04
+      }
+    },
+    "ordinary": {
+      "name": "普通",
+      "trainingProfile": "minion",
+      "scale": {
+        "maxHp": 0.67,
+        "physicalAttackMargin": 0.68,
+        "magicAttackMargin": 0.68
+      }
+    }
+  },
+  "kits": [
+    {
+      "id": "invasion-pressure",
+      "passives": ["invasion.pressure"],
+      "statuses": ["invasion.pressure.warning"]
+    }
+  ],
+  "templates": [
+    {
+      "id": "claw",
+      "name": "凶爪魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 0.66,
+        "physicalAttackMargin": 0.47,
+        "magicAttackMargin": 0.45,
+        "speed": 0.92,
+        "magicDef": 0.94
+      },
+      "loadout": {
+        "fixed": ["claw"]
+      },
+      "variance": {
+        "maxHp": 0.04
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "armored",
+          "weight": 3,
+          "name": "高物防",
+          "traits": ["physical-resistant"]
+        },
+        {
+          "id": "evasive",
+          "weight": 2,
+          "name": "高闪避",
+          "traits": ["high-evasion"]
+        },
+        {
+          "id": "heavy-strike",
+          "weight": 5,
+          "name": "重斩",
+          "traits": ["heavy-strike"]
+        },
+        {
+          "id": "swift-strike",
+          "weight": 4,
+          "name": "快攻薄血",
+          "grade": 1,
+          "traits": ["swift-strike"]
+        }
+      ]
+    },
+    {
+      "id": "flame",
+      "name": "妖火魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 0.63,
+        "physicalAttackMargin": 0.45,
+        "magicAttackMargin": 0.47,
+        "speed": 0.94,
+        "physicalDef": 0.91
+      },
+      "loadout": {
+        "fixed": ["fire-bolt"]
+      },
+      "variance": {
+        "maxHp": 0.04
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "spellward",
+          "weight": 3,
+          "name": "高法防",
+          "traits": ["spell-resistant"]
+        },
+        {
+          "id": "fleet",
+          "weight": 2,
+          "name": "高速",
+          "traits": ["swift"]
+        },
+        {
+          "id": "heavy-spell",
+          "weight": 5,
+          "name": "重法",
+          "traits": ["heavy-spell"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 3,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ]
+    },
+    {
+      "id": "cleaver",
+      "name": "裂锋魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "traits": ["physical-training"],
+      "scale": {
+        "maxHp": 0.94,
+        "physicalAttackMargin": 0.88,
+        "magicAttackMargin": 0.56,
+        "speed": 1,
+        "magicDef": 0.86
+      },
+      "loadout": {
+        "fixed": ["claw"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "armored",
+          "weight": 2,
+          "name": "高物防",
+          "traits": ["physical-resistant"]
+        },
+        {
+          "id": "fleet",
+          "weight": 3,
+          "name": "高速",
+          "grade": 1,
+          "traits": ["swift"]
+        },
+        {
+          "id": "quake",
+          "weight": 5,
+          "name": "横扫",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["independent-charged-sweep"]
+        },
+        {
+          "id": "heavy-strike",
+          "weight": 5,
+          "name": "重斩",
+          "grade": 1,
+          "traits": ["heavy-strike"]
+        },
+        {
+          "id": "swift-strike",
+          "weight": 4,
+          "name": "快攻薄血",
+          "grade": 1,
+          "traits": ["swift-strike"]
+        }
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-sweep",
+                "weight": 5
+              },
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-sweep",
+                "weight": 5
+              },
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "caster",
+      "name": "焚魂魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "traits": ["spell-training"],
+      "scale": {
+        "maxHp": 0.91,
+        "physicalAttackMargin": 0.55,
+        "magicAttackMargin": 0.83,
+        "speed": 0.98,
+        "physicalDef": 0.86
+      },
+      "loadout": {
+        "fixed": ["fire-bolt"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "spellward",
+          "weight": 2,
+          "name": "高法防",
+          "traits": ["spell-resistant"]
+        },
+        {
+          "id": "stout",
+          "weight": 3,
+          "name": "厚血",
+          "grade": 1,
+          "traits": ["stout"]
+        },
+        {
+          "id": "eruption",
+          "weight": 5,
+          "name": "蓄势",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["independent-charged-spell"]
+        },
+        {
+          "id": "heavy-spell",
+          "weight": 5,
+          "name": "重法",
+          "grade": 1,
+          "traits": ["heavy-spell"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 3,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-volley",
+                "weight": 5
+              },
+              {
+                "id": "draining-strike",
+                "weight": 2
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "staggered-volley",
+                "weight": 5
+              },
+              {
+                "id": "draining-strike",
+                "weight": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "hunter",
+      "name": "逐血魔将",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "traits": ["physical-training"],
+      "scale": {
+        "maxHp": 0.89,
+        "physicalAttackMargin": 0.93,
+        "magicAttackMargin": 0.55,
+        "speed": 1.04,
+        "physicalDef": 0.88,
+        "magicDef": 0.94
+      },
+      "loadout": {
+        "fixed": ["claw", "pressure-wounded-enemy"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "evasive",
+          "weight": 2,
+          "name": "高闪避",
+          "traits": ["high-evasion"]
+        },
+        {
+          "id": "fleet",
+          "weight": 3,
+          "name": "高速",
+          "grade": 1,
+          "traits": ["swift"]
+        },
+        {
+          "id": "execution",
+          "weight": 6,
+          "name": "点杀",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["independent-mark-and-strike"]
+        },
+        {
+          "id": "heavy-strike",
+          "weight": 5,
+          "name": "重斩",
+          "grade": 1,
+          "traits": ["heavy-strike"]
+        },
+        {
+          "id": "swift-strike",
+          "weight": 5,
+          "name": "快攻薄血",
+          "grade": 1,
+          "traits": ["swift-strike"]
+        }
+      ],
+      "rankLoadouts": {
+        "elite": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 5
+              },
+              {
+                "id": "independent-mark-and-strike",
+                "weight": 2
+              }
+            ]
+          }
+        },
+        "leader": {
+          "fixed": ["claw"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "pressure-wounded-enemy",
+                "weight": 5
+              },
+              {
+                "id": "independent-mark-and-strike",
+                "weight": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "seal",
+      "name": "封咒魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 0.79,
+        "physicalAttackMargin": 0.46,
+        "magicAttackMargin": 0.51,
+        "speed": 0.96,
+        "physicalDef": 0.88
+      },
+      "loadout": {
+        "fixed": ["single-seal", "fire-bolt"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "fleet",
+          "weight": 4,
+          "name": "高速",
+          "grade": 1,
+          "traits": ["swift"]
+        },
+        {
+          "id": "stout",
+          "weight": 4,
+          "name": "厚血",
+          "grade": 1,
+          "traits": ["stout"]
+        },
+        {
+          "id": "wide-seal",
+          "weight": 7,
+          "name": "群封",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["wide-seal"]
+        },
+        {
+          "id": "seal-focus",
+          "weight": 5,
+          "name": "高封命",
+          "grade": 1,
+          "traits": ["seal-focus"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 4,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ]
+    },
+    {
+      "id": "healer",
+      "name": "回元魔侍",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "mender",
+      "scale": {
+        "maxHp": 0.81,
+        "physicalAttackMargin": 0.48,
+        "magicAttackMargin": 0.47,
+        "speed": 0.92,
+        "physicalDef": 0.9
+      },
+      "loadout": {
+        "fixed": ["panel-limited-heal", "fire-bolt"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "stout",
+          "weight": 4,
+          "name": "厚血",
+          "grade": 1,
+          "traits": ["stout"]
+        },
+        {
+          "id": "spellward",
+          "weight": 2,
+          "name": "高法防",
+          "grade": 1,
+          "traits": ["spell-resistant"]
+        },
+        {
+          "id": "veteran",
+          "weight": 6,
+          "name": "强回元",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["panel-repeated-heal"]
+        },
+        {
+          "id": "ample-heal",
+          "weight": 6,
+          "name": "高治疗",
+          "traits": ["ample-heal"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 3,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ]
+    },
+    {
+      "id": "guard",
+      "name": "借甲魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 0.84,
+        "physicalAttackMargin": 0.54,
+        "magicAttackMargin": 0.49,
+        "speed": 0.91,
+        "magicDef": 0.88
+      },
+      "loadout": {
+        "fixed": ["protect-wounded-ally", "claw"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "armored",
+          "weight": 3,
+          "name": "高物防",
+          "traits": ["physical-resistant"]
+        },
+        {
+          "id": "dual-ward",
+          "weight": 4,
+          "name": "双防薄血",
+          "grade": 1,
+          "traits": ["dual-thin"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 4,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ]
+    },
+    {
+      "id": "drain",
+      "name": "噬法魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "traits": ["spell-training"],
+      "scale": {
+        "maxHp": 0.84,
+        "physicalAttackMargin": 0.51,
+        "magicAttackMargin": 0.76,
+        "speed": 0.95,
+        "physicalDef": 0.9
+      },
+      "loadout": {
+        "fixed": ["draining-strike", "fire-bolt"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "spellward",
+          "weight": 3,
+          "name": "高法防",
+          "traits": ["spell-resistant"]
+        },
+        {
+          "id": "stout",
+          "weight": 3,
+          "name": "厚血",
+          "grade": 1,
+          "traits": ["stout"]
+        },
+        {
+          "id": "amplify",
+          "weight": 5,
+          "name": "助焰",
+          "grade": 2,
+          "ranks": ["elite", "leader"],
+          "addKits": ["empower-attacking-ally"]
+        },
+        {
+          "id": "heavy-spell",
+          "weight": 4,
+          "name": "重法",
+          "grade": 1,
+          "traits": ["heavy-spell"]
+        }
+      ]
+    },
+    {
+      "id": "brute",
+      "name": "血囊魔卒",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 1.24,
+        "physicalAttackMargin": 0.61,
+        "magicAttackMargin": 0.5,
+        "speed": 0.84,
+        "physicalDef": 0.86,
+        "magicDef": 0.83
+      },
+      "loadout": {
+        "fixed": ["claw"]
+      },
+      "variants": [
+        {
+          "id": "standard",
+          "weight": 5
+        },
+        {
+          "id": "armored",
+          "weight": 2,
+          "name": "高物防",
+          "traits": ["physical-resistant"]
+        },
+        {
+          "id": "stout",
+          "weight": 3,
+          "name": "厚血",
+          "grade": 1,
+          "traits": ["stout"]
+        },
+        {
+          "id": "heavy-strike",
+          "weight": 4,
+          "name": "重斩",
+          "grade": 1,
+          "traits": ["heavy-strike"]
+        }
+      ]
+    },
+    {
+      "id": "ward",
+      "name": "两仪魔卫",
+      "portrait": "icon:portrait-yaoguai",
+      "stats": "demonic",
+      "scale": {
+        "maxHp": 0.82,
+        "physicalAttackMargin": 0.54,
+        "magicAttackMargin": 0.58,
+        "speed": 0.93
+      },
+      "loadout": {
+        "fixed": ["fire-bolt"]
+      },
+      "variants": [
+        {
+          "id": "armored",
+          "weight": 3,
+          "name": "高物防",
+          "traits": ["physical-resistant"]
+        },
+        {
+          "id": "spellward",
+          "weight": 3,
+          "name": "高法防",
+          "traits": ["spell-resistant"]
+        },
+        {
+          "id": "dual-ward",
+          "weight": 5,
+          "name": "双防薄血",
+          "grade": 1,
+          "traits": ["dual-thin"]
+        },
+        {
+          "id": "sealed-mind",
+          "weight": 4,
+          "name": "高抗封",
+          "grade": 1,
+          "traits": ["sealed-mind"]
+        }
+      ],
+      "rankLoadouts": {
+        "leader": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "protect-wounded-ally",
+                "weight": 5
+              },
+              {
+                "id": "staggered-volley",
+                "weight": 2
+              },
+              {
+                "id": "hamper-fast-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        },
+        "elite": {
+          "fixed": ["fire-bolt"],
+          "pool": {
+            "pick": 1,
+            "entries": [
+              {
+                "id": "protect-wounded-ally",
+                "weight": 5
+              },
+              {
+                "id": "staggered-volley",
+                "weight": 2
+              },
+              {
+                "id": "hamper-fast-enemy",
+                "weight": 3
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

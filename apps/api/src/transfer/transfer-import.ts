@@ -48,6 +48,10 @@ export async function importTransferSnapshot(tx: DbTransaction, userId: string, 
   });
   if (snapshot.manuals.slots.length) await tx.insert(schema.cultivatorManualSlots).values(snapshot.manuals.slots.map((slot) => ({ cultivatorId, ...slot })));
 
+  if (snapshot.formations?.length) await tx.insert(schema.cultivatorFormations).values(
+    snapshot.formations.map(formationId => ({ cultivatorId, formationId })),
+  );
+
   const itemIdMap = new Map<string, string>();
   for (const item of snapshot.items) itemIdMap.set(item.id, randomUUID());
   if (snapshot.items.length) await tx.insert(schema.inventoryItems).values(snapshot.items.map((item) => {

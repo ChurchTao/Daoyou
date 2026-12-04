@@ -5,14 +5,18 @@ import {
 } from '@daoyou/contracts/combat/activity';
 import { useEffect, useState } from 'react';
 
-const POLL_MS = 8_000;
+const POLL_MS = 30_000;
 
 export function useCombatActivityNotice(enabled: boolean) {
   const [notice, setNotice] = useState<CombatActivityNotice | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    const load = () => {
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== 'visible') return;
+      timer = window.setTimeout(refresh, POLL_MS);
       apiFetch('/api/combat-v6/activity', { cache: 'no-store' })
         .then(async (response) => {
           const body = (await response.json()) as {
@@ -27,16 +31,12 @@ export function useCombatActivityNotice(enabled: boolean) {
         })
         .catch(() => undefined);
     };
-    load();
-    const timer = window.setInterval(load, POLL_MS);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, [enabled]);
   return enabled ? notice : null;

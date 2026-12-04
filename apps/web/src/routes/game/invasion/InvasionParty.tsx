@@ -65,6 +65,7 @@ export function InvasionParty({
           <p>
             {team.realm}难度 ·{' '}
             {team.firstClear ? '可推进个人进度' : '本波为助战'}
+            {team.formationName ? ` · ${team.formationName}` : ''}
           </p>
         </div>
         <InkButton

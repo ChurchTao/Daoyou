@@ -6,10 +6,8 @@ import { AuctionListingActions } from '@app/components/auction/AuctionListingAct
 import { AuctionListings } from '@app/components/auction/AuctionListings';
 import { AuctionMyBuyOrders } from '@app/components/auction/AuctionMyBuyOrders';
 import { AuctionSellInventory } from '@app/components/auction/AuctionSellInventory';
-import {
-  useAuctionResults,
-  type BuyOrdersPayload,
-} from '@app/components/auction/useAuctionResults';
+import { AuctionSupplyDialog } from '@app/components/auction/AuctionSupplyDialog';
+import { useAuctionResults } from '@app/components/auction/useAuctionResults';
 import {
   GameLoadingState,
   GameSceneFrame,
@@ -33,6 +31,7 @@ import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
   type AuctionBuyOrderView,
   type AuctionListingView,
+  type AuctionSupplyItems,
 } from '@daoyou/contracts/auction';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import {
@@ -62,6 +61,10 @@ type ListingsPayload = {
   listings: AuctionListingView[];
   pagination: { page: number; total: number; totalPages: number };
   slots?: { used: number; limit: number; items: number; beasts: number };
+};
+type BuyOrdersPayload = {
+  orders: AuctionBuyOrderView[];
+  pagination: ListingsPayload['pagination'];
 };
 const VIEW_TABS = [
   { label: '购买', value: 'purchase' },
@@ -138,7 +141,9 @@ export default function AuctionPage() {
       ? 'latest'
       : orders || rawSort === 'price_desc'
         ? 'price_desc'
-        : 'price_asc';
+        : rawSort === 'price_asc'
+          ? 'price_asc'
+          : 'latest';
   const rawPage = Number(searchParams.get('page'));
   const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const searchValue = searchParams.get('itemName') ?? '';
@@ -157,10 +162,14 @@ export default function AuctionPage() {
   const viewQueries = useRef<Partial<Record<AuctionView, string>>>({});
   const [wantSameSource, setWantSameSource] =
     useState<AuctionListingView | null>(null);
-  const supplyAttempt = useRef<{ key: string; id: string }>(undefined);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const pending = useRef(false);
   const buyAttempt = useRef<{ key: string; id: string }>(undefined);
+  const [supply, setSupply] = useState<{
+    order: AuctionBuyOrderView;
+    stock: AuctionSupplyItems;
+    focusTrigger: () => void;
+  } | null>(null);
   const [dialog, setDialog] = useState<InkDialogState | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
@@ -381,47 +390,6 @@ export default function AuctionPage() {
       setRefresh((value) => value + 1);
     }
   }
-  async function handleSupply(
-    order: AuctionBuyOrderView,
-    itemId: string,
-    revision: number,
-    quantity: number,
-  ) {
-    if (pending.current) return false;
-    pending.current = true;
-    const key = JSON.stringify([order.id, itemId, quantity]);
-    if (supplyAttempt.current?.key !== key)
-      supplyAttempt.current = { key, id: crypto.randomUUID() };
-    setPendingId(order.id);
-    try {
-      const response = await mutate<{ message: string }>(
-        apiFetch(`/api/auction/buy-orders/${order.id}/supply`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            requestId: supplyAttempt.current.id,
-            itemId,
-            revision,
-            quantity,
-          }),
-        }),
-      );
-      supplyAttempt.current = undefined;
-      pushToast({ message: response.message, tone: 'success' });
-      return true;
-    } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '供货失败',
-        tone: 'danger',
-      });
-      return false;
-    } finally {
-      pending.current = false;
-      setPendingId(null);
-      setRefresh((value) => value + 1);
-    }
-  }
-
   if (!identity?.id) {
     return (
       <GameSceneFrame variant="workflow">
@@ -467,19 +435,19 @@ export default function AuctionPage() {
       )}
     />
   );
+  const ownerId = identity.id;
   const buyOrders = (
     <AuctionBuyOrders
       orders={buyData?.orders ?? []}
-      ownerId={identity.id}
       now={now}
-      actions={(order, close) => (
+      actions={(order, close, focusTrigger) => (
         <AuctionBuyOrderActions
           order={order}
-          ownerId={identity.id}
-          now={now}
-          pendingId={pendingId}
-          onSupply={handleSupply}
-          close={close}
+          ownerId={ownerId}
+          onSupply={(stock) => {
+            close();
+            setSupply({ order, stock, focusTrigger });
+          }}
         />
       )}
     />
@@ -613,6 +581,22 @@ export default function AuctionPage() {
             onClearSource={() => setWantSameSource(null)}
           />
         </Activity>
+      )}
+      {orders && supply && (
+        <AuctionSupplyDialog
+          key={supply.order.id}
+          order={supply.order}
+          ownerId={ownerId}
+          initialStock={supply.stock}
+          onClose={() => {
+            setSupply(null);
+            requestAnimationFrame(supply.focusTrigger);
+          }}
+          onComplete={() => {
+            setSupply(null);
+            refreshShelf();
+          }}
+        />
       )}
       <InkDialog
         dialog={dialog}

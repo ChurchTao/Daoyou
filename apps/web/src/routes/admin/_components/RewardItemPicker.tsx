@@ -7,6 +7,8 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import { DAO_EQUIPMENT_TEMPLATES_V1 } from '@daoyou/game-content/equipment/base';
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
+import { formationManual } from '@daoyou/game-content/formations';
+import { FormationIdSchema } from '@daoyou/game-domain/formations';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
 import { TALISMAN_SCENARIO_OPTIONS } from '@daoyou/game-domain/consumables';
 import { OPEN_EQUIPMENT_LEVELS } from '@daoyou/game-domain/equipment';
@@ -44,6 +46,7 @@ const kinds = {
   beast_lure: '引妖香',
   mystery_bag: '神秘储物袋',
   manual_jade: '功法玉简',
+  formation_manual: '阵法秘籍',
   blueprint: '图纸',
   inscription: '阵纹',
   material: '材料',
@@ -160,14 +163,16 @@ export function RewardItemPicker({
   const catalogue: ItemGrant[] =
     kind === 'seed'
       ? spiritGardenSeeds
-      : isGenerator
-        ? generated
-            .filter((entry) => entry.kind === kind)
-            .map((entry) => entry.item)
-        : ITEM_DEFINITIONS.filter((d) => d.kind === kind).map((d) => ({
-            definitionId: d.id,
-            quantity: 1,
-          }));
+      : kind === 'formation_manual'
+        ? FormationIdSchema.options.map(formationManual)
+        : isGenerator
+          ? generated
+              .filter((entry) => entry.kind === kind)
+              .map((entry) => entry.item)
+          : ITEM_DEFINITIONS.filter((d) => d.kind === kind).map((d) => ({
+              definitionId: d.id,
+              quantity: 1,
+            }));
   const filtered = catalogue.filter((item) =>
     rewardDisplayItem(item).name.includes(query),
   );

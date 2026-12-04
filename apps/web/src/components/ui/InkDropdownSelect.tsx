@@ -12,7 +12,7 @@ import { InkField } from './InkField';
 export interface InkDropdownSelectProps {
   label: string;
   value: string;
-  options: readonly { value: string; label: string }[];
+  options: readonly { value: string; label: string; disabled?: boolean }[];
   onChange: (value: string) => void;
   mode?: 'native' | 'custom';
   compactLabel?: string;
@@ -41,7 +41,14 @@ export function InkDropdownSelect({
   const list = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState<number | null>(null);
   const selected = options.findIndex((option) => option.value === value);
-  const open = mode === 'custom' && !disabled && active !== null;
+  const enabledIndexes = options.flatMap((option, index) =>
+    option.disabled ? [] : [index],
+  );
+  const unavailable = disabled || enabledIndexes.length === 0;
+  const firstActive = enabledIndexes.includes(selected)
+    ? selected
+    : enabledIndexes[0];
+  const open = mode === 'custom' && !unavailable && active !== null;
 
   useEffect(() => {
     if (!open) return;
@@ -65,7 +72,8 @@ export function InkDropdownSelect({
 
   function choose(index: number) {
     const option = options[index];
-    if (option && option.value !== value) onChange(option.value);
+    if (!option || option.disabled) return;
+    if (option.value !== value) onChange(option.value);
     setActive(null);
   }
 
@@ -79,12 +87,20 @@ export function InkDropdownSelect({
         const direction = event.key === 'ArrowUp' ? -1 : 1;
         const index =
           event.key === 'Home'
-            ? 0
+            ? enabledIndexes[0]
             : event.key === 'End'
-              ? options.length - 1
+              ? enabledIndexes[enabledIndexes.length - 1]
               : active === null
-                ? Math.max(0, selected)
-                : Math.max(0, Math.min(active + direction, options.length - 1));
+                ? firstActive
+                : enabledIndexes[
+                    Math.max(
+                      0,
+                      Math.min(
+                        enabledIndexes.indexOf(active) + direction,
+                        enabledIndexes.length - 1,
+                      ),
+                    )
+                  ];
         setActive(index);
         break;
       }
@@ -140,7 +156,7 @@ export function InkDropdownSelect({
       <div
         className={cn(
           'group text-ink hover:text-crimson has-focus-visible:outline-crimson relative inline-flex min-h-11 max-w-full min-w-11 items-center rounded-sm px-0.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
-          (disabled || !options.length) && 'opacity-50',
+          unavailable && 'opacity-50',
         )}
       >
         {face}
@@ -152,11 +168,15 @@ export function InkDropdownSelect({
           aria-invalid={error ? true : undefined}
           aria-describedby={hint || error ? `${listId}-message` : undefined}
           value={value}
-          disabled={disabled || !options.length}
+          disabled={unavailable}
           onChange={(event) => onChange(event.target.value)}
         >
           {options.map((option) => (
-            <option key={option.value} value={option.value}>
+            <option
+              key={option.value}
+              value={option.value}
+              disabled={option.disabled}
+            >
               {option.label}
             </option>
           ))}
@@ -175,11 +195,11 @@ export function InkDropdownSelect({
           aria-controls={open ? listId : undefined}
           aria-expanded={open}
           aria-activedescendant={open ? `${listId}-${active}` : undefined}
-          disabled={disabled || options.length === 0}
+          disabled={unavailable}
           className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
           onClick={(event) => {
             event.currentTarget.focus();
-            setActive(open ? null : Math.max(0, selected));
+            setActive(open ? null : firstActive);
           }}
           onBlur={() => setActive(null)}
           onKeyDown={navigate}
@@ -203,8 +223,12 @@ export function InkDropdownSelect({
                 id={`${listId}-${index}`}
                 role="option"
                 aria-selected={index === selected}
+                aria-disabled={option.disabled || undefined}
                 className={cn(
-                  'hover:bg-ink/5 flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xs px-3 py-1.5 wrap-anywhere',
+                  'flex min-h-11 items-center justify-between gap-4 rounded-xs px-3 py-1.5 wrap-anywhere',
+                  option.disabled
+                    ? 'cursor-not-allowed opacity-50'
+                    : 'hover:bg-ink/5 cursor-pointer',
                   index === selected && 'text-crimson font-semibold',
                   index === active &&
                     'bg-ink/5 outline-crimson/45 outline -outline-offset-1',

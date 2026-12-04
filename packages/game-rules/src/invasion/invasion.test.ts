@@ -2,36 +2,248 @@ import { evalExpr } from '@daoyou/combat-core/expr';
 import type { LineupUnit } from '@daoyou/combat-core/types';
 import { effectiveSpeed } from '@daoyou/combat-core/units';
 import {
-  INVASION_SKILLS,
-  INVASION_STATUSES,
-  INVASION_WAVE_SKILLS,
-  INVASION_WAVE_STATUSES,
+  INVASION_CARD_SKILLS,
+  INVASION_CARD_STATUSES,
+  INVASION_ENEMY_CONTENT,
 } from '@daoyou/game-content/invasion';
 import { INVASION_CARDS } from '@daoyou/game-domain/invasion';
 import { describe, expect, it } from 'vitest';
 import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { arenaBattle } from '../combat/arena.js';
-import { compileExorcismEncounter } from '../dungeon/exorcism/encounter.js';
+import { chooseEnemyCommand } from '../combat/enemies/commands.js';
+import { generateEnemy } from '../combat/enemies/generator.js';
 import { exorcismGradeExperience } from '../dungeon/exorcism/rewards.js';
-import { huntEnemyAttrs } from '../hunts/balance.js';
-import { invasionAttackMultiplier, invasionHpMultiplier } from './encounter.js';
 import {
+  compileInvasionEncounter,
   invasionBossRewardGrade,
   invasionBossWave,
   invasionCardDrop,
   invasionDifficulty,
-  invasionEnemies,
   invasionFirstClear,
-  invasionFormation,
   invasionNextWave,
-  invasionNpcCommand,
   invasionRewardThrough,
   invasionWaveName,
   invasionWeek,
   planInvasionReward,
 } from './index.js';
 
+const { catalog, roster } = INVASION_ENEMY_CONTENT;
+
 describe('古魔入侵', () => {
+  it('新版独立生成同一模板的身份与变体，保留技能档及面板特色', () => {
+    const spawn = {
+      templateId: 'seal',
+      seed: 51,
+      spawnKey: 'test',
+      unitId: 'test',
+      side: 1 as const,
+      slot: 0,
+      level: 50,
+    };
+    const ordinary = generateEnemy(catalog, {
+      ...spawn,
+      rank: 'ordinary',
+      variantId: 'fleet',
+    });
+    const leader = generateEnemy(catalog, {
+      ...spawn,
+      rank: 'leader',
+      variantId: 'stout',
+    });
+    expect(ordinary.source).toMatchObject({
+      rank: 'ordinary',
+      variantId: 'fleet',
+    });
+    expect(leader.source).toMatchObject({ rank: 'leader', variantId: 'stout' });
+    expect(ordinary.unit.name).toBe('封咒魔卒');
+    expect(ordinary.appearance.enemyHints?.traits).toEqual([
+      { name: '高速', advantage: '容易先一步出手', weakness: '气血偏低' },
+    ]);
+    expect(ordinary.appearance.enemyHints?.actions).toContain(
+      '会寻找尚未被封印的目标',
+    );
+    expect(leader.unit.name).toBe('封咒魔卒');
+    expect(ordinary.unit.attrs.speed).toBeGreaterThan(leader.unit.attrs.speed);
+    expect(leader.unit.attrs.maxHp).toBeGreaterThan(ordinary.unit.attrs.maxHp);
+    expect(leader.unit.attrs.spellCultivate).toBeGreaterThan(
+      ordinary.unit.attrs.spellCultivate,
+    );
+    expect(() =>
+      generateEnemy(catalog, {
+        ...spawn,
+        rank: 'ordinary',
+        variantId: 'wide-seal',
+      }),
+    ).toThrow('不可用');
+    expect(
+      generateEnemy(catalog, {
+        ...spawn,
+        rank: 'leader',
+        variantId: 'wide-seal',
+      }).unit.skills,
+    ).toContain('enemy.triple-seal');
+    const guard = generateEnemy(catalog, {
+      ...spawn,
+      templateId: 'guard',
+      rank: 'elite',
+    });
+    expect(
+      guard.plan.actions.find(({ skill }) => skill === 'enemy.damage-share')
+        ?.target,
+    ).toMatchObject({ side: 'ally', excludeSelf: true, order: 'lowest-hp' });
+    expect(guard.plan.bindings).toEqual({});
+  });
+
+  it('随机编队按阶段增加精英和强行动，并保留攻血速防的波次锚点', () => {
+    const encounterAt = (wave: number, seed: number) =>
+      compileInvasionEncounter('金丹', wave, seed);
+    const bounds = [
+      [1, 1],
+      [9, 1],
+      [10, 2],
+      [18, 2],
+      [19, 3],
+      [30, 3],
+      [34, 4],
+      [41, 4],
+    ] as const;
+    for (const [wave, elites] of bounds) {
+      const stage = roster.stages.findLast(({ fromWave }) => fromWave <= wave)!;
+      const distinct = new Set<string>();
+      const threatKinds = new Set<number>();
+      for (let seed = 1; seed <= 48; seed++) {
+        const encounter = encounterAt(wave, seed);
+        expect(encounter.units).toHaveLength(8);
+        const sources = Object.values(encounter.sources);
+        expect(
+          sources.filter(
+            (source) => source.kind === 'template' && source.rank === 'elite',
+          ),
+        ).toHaveLength(elites);
+        expect(
+          sources.filter(
+            (source) => source.kind === 'template' && source.rank === 'leader',
+          ),
+        ).toHaveLength(1);
+        const withTag = (tag: string) =>
+          Object.values(encounter.plans).filter((plan) =>
+            plan.actions.some((action) => action.tags?.includes(tag)),
+          ).length;
+        for (const [tag, cap] of Object.entries(stage.maxWithActionTag ?? {}))
+          expect(withTag(tag)).toBeLessThanOrEqual(cap);
+        for (const [tag, minimum] of Object.entries(
+          stage.minWithActionTag ?? {},
+        ))
+          expect(withTag(tag)).toBeGreaterThanOrEqual(minimum);
+        threatKinds.add(withTag('offensive-tempo'));
+        expect(
+          Object.values(encounter.plans).every(
+            (plan) => !Object.keys(plan.bindings).length,
+          ),
+        ).toBe(true);
+        distinct.add(
+          JSON.stringify(
+            sources.map(
+              (source) =>
+                source.kind === 'template' && [source.id, source.variantId],
+            ),
+          ),
+        );
+      }
+      expect(distinct.size).toBeGreaterThan(36);
+      if (wave === 19) expect(threatKinds.has(0)).toBe(true);
+    }
+    const w1 = encounterAt(1, 7);
+    expect(encounterAt(1, 7)).toEqual(w1);
+    expect(w1).toMatchObject({
+      waveScale: { hp: 1, attack: 1, speed: 1, defense: 1 },
+    });
+    const w30 = encounterAt(30, 7);
+    const ordinary = w30.units[7];
+    const source = w30.sources[ordinary.id];
+    if (source.kind !== 'template') throw new Error('普通怪应来自模板');
+    const base = generateEnemy(catalog, {
+      templateId: source.id,
+      rank: source.rank,
+      variantId: source.variantId,
+      level: 50,
+      seed: 7,
+      unitId: ordinary.id,
+      spawnKey: source.spawnKey,
+      side: 1,
+      slot: 7,
+      explain: true,
+    });
+    const panel = base.statsTrace!.sampled;
+    expect(ordinary.attrs.maxHp).toBe(Math.round(panel.maxHp! * 6));
+    expect(ordinary.attrs.physicalAtk).toBe(
+      Math.round(430 + (panel.physicalAtk! - 430) * 4),
+    );
+    expect(ordinary.attrs.magicAtk).toBe(
+      Math.round(510 + (panel.magicAtk! - 510) * 4),
+    );
+    expect(ordinary.attrs.speed).toBe(Math.round(panel.speed! * 1.24));
+    expect(ordinary.attrs.physicalDef).toBe(
+      Math.round(panel.physicalDef! * 1.26),
+    );
+    expect(ordinary.attrs.magicDef).toBe(Math.round(panel.magicDef! * 1.26));
+  });
+
+  it('新版在第 10、19、28 波切换难度，第 40 波后持续增长', () => {
+    expect(invasionNextWave(40)).toBe(41);
+    expect(compileInvasionEncounter('渡劫', 30, 7).waveScale).toEqual({
+      hp: 6,
+      attack: 4,
+      speed: 1.24,
+      defense: 1.26,
+    });
+    for (let wave = 35; wave <= 45; wave++) {
+      const previous = compileInvasionEncounter('渡劫', wave - 1, 7).waveScale;
+      const current = compileInvasionEncounter('渡劫', wave, 7).waveScale;
+      for (const stat of ['hp', 'attack', 'speed', 'defense'] as const) {
+        expect(current[stat]).toBeGreaterThan(previous[stat]);
+        expect(current[stat] / previous[stat]).toBeLessThan(1.1);
+      }
+    }
+    for (const [wave, stage, elites] of [
+      [9, 1, 1],
+      [10, 10, 2],
+      [18, 10, 2],
+      [19, 19, 3],
+      [27, 19, 3],
+      [28, 28, 3],
+      [34, 34, 4],
+      [40, 40, 4],
+    ]) {
+      const encounter = compileInvasionEncounter('渡劫', wave, 7);
+      expect(encounter.stageFrom).toBe(stage);
+      expect(encounter.units).toHaveLength(8);
+      expect(
+        Object.values(encounter.sources).filter(
+          (source) => source.kind === 'template' && source.rank === 'elite',
+        ),
+      ).toHaveLength(elites);
+      for (const plan of Object.values(encounter.plans)) {
+        for (const action of plan.actions.filter(({ skill }) =>
+          skill?.startsWith('enemy.staggered-'),
+        ))
+          expect(action.fromRound).toBe(2);
+      }
+    }
+    let previous = compileInvasionEncounter('渡劫', 40, 7).waveScale!;
+    for (const wave of [41, 43, 50, 51, 60, 100, 10_000]) {
+      const encounter = compileInvasionEncounter('渡劫', wave, 7);
+      expect(encounter.units).toHaveLength(8);
+      expect(encounter.stageFrom).toBe(40);
+      const scale = encounter.waveScale!;
+      for (const stat of ['hp', 'attack', 'speed', 'defense'] as const) {
+        expect(Number.isFinite(scale[stat])).toBe(true);
+        expect(scale[stat]).toBeGreaterThan(previous[stat]);
+      }
+      previous = scale;
+    }
+  });
+
   it('以北京时间周一 00:00 开启新一期', () => {
     const boundary = Date.parse('2026-11-30T00:00:00+08:00');
     expect(invasionWeek(boundary - 1)).toMatchObject({
@@ -46,82 +258,17 @@ describe('古魔入侵', () => {
     expect(invasionWeek(boundary, -1).week).toBe('2026-11-23');
   });
 
-  it('同组三波共用主题并依次使用先锋、头目和大王', () => {
-    for (const week of ['2026-11-23', '2026-11-30', '2026-12-07']) {
-      for (const first of [1, 4, 7, 13, 19, 28, 31]) {
-        const waves = [first, first + 1, first + 2];
-        const formation = invasionFormation(week, first);
-        expect(waves.map((wave) => invasionFormation(week, wave))).toEqual([
-          formation,
-          formation,
-          formation,
-        ]);
-        expect(waves.map((wave) => invasionWaveName(wave))).toEqual([
-          '先锋',
-          '头目',
-          '大王',
-        ]);
-        expect(waves.map((wave) => invasionBossWave(wave))).toEqual([
-          false,
-          false,
-          true,
-        ]);
-        for (const wave of waves)
-          expect(invasionEnemies('金丹', wave, formation)).toHaveLength(8);
-      }
+  it('同组三波依次使用先锋、头目和大王', () => {
+    for (const first of [1, 4, 7, 13, 19, 28, 31, 40]) {
+      const waves = [first, first + 1, first + 2];
+      expect(waves.map(invasionWaveName)).toEqual(['先锋', '头目', '大王']);
+      expect(waves.map(invasionBossWave)).toEqual([false, false, true]);
     }
   });
 
-  it('气血按单怪增长，增减其他怪的气血不会摊给喽啰', () => {
-    const roster = invasionEnemies('筑基', 1, 0);
-    const mixed = invasionEnemies('筑基', 1, 2);
-    expect(mixed[4].attrs.hp).toBeGreaterThan(roster[4].attrs.hp);
-    expect(mixed[7].attrs.hp).toBe(roster[7].attrs.hp);
-    expect(mixed.reduce((sum, unit) => sum + unit.attrs.hp, 0)).toBeGreaterThan(
-      roster.reduce((sum, unit) => sum + unit.attrs.hp, 0),
-    );
-    const [source] = compileExorcismEncounter({
-      realm: '筑基',
-      tier: 'normal',
-      stage: 1,
-      bossId: 'withered_vine',
-      lineageId: 'demonic',
-    }).units;
-    expect(roster[7].attrs.hp).toBe(source.attrs.hp);
-    expect(roster[0].attrs.hp).toBe(Math.round((source.attrs.hp * 4) / 3));
-    // 法系精英的进攻系数为 1，首波完整使用底板攻击。
-    expect(roster[4].attrs).toMatchObject({
-      physicalAtk: source.attrs.physicalAtk,
-      magicAtk: source.attrs.magicAtk,
-      hp: Math.round(source.attrs.hp * 1.2),
-    });
-    expect(invasionEnemies('筑基', 4, 0)[7].attrs.hp).toBe(
-      Math.round(source.attrs.hp * 1.24),
-    );
-    expect(invasionHpMultiplier(6)).toBe(1.4);
-    expect(invasionHpMultiplier(30)).toBeCloseTo(3.32);
-    expect(invasionAttackMultiplier(30)).toBeCloseTo(1.08 ** 29);
-  });
-
-  it('金丹以上用固定讨伐精英面板定标第六波的单怪成长', () => {
-    const elite = huntEnemyAttrs(50, 'elite', 3);
-    const sixth = invasionEnemies('金丹', 6, 2);
-    const first = invasionEnemies('金丹', 1, 2);
-    const later = invasionEnemies('金丹', 33, 2);
-    expect(sixth[4].attrs).toMatchObject({
-      physicalAtk: Math.round(430 + (elite.physicalAtk - 430) * 1.15),
-      magicAtk: Math.round(510 + (elite.magicAtk! - 510) * 1.15),
-      physicalDef: elite.physicalDef,
-      magicDef: elite.magicDef,
-      sealResist: elite.sealResist,
-    });
-    expect(sixth[7].attrs.hp).toBe(Math.round(elite.hp * 0.6));
-    expect(sixth[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(1.4, 3);
-    expect(later[7].attrs.hp / first[7].attrs.hp).toBeCloseTo(3.56, 3);
-  });
-
   it('古魔第 24 回合预警、第 25 回合起逐回合增伤、第 30 回合终局，其他战局继续收令', () => {
-    const mob = invasionEnemies('金丹', 1, 0)[0];
+    const encounter = compileInvasionEncounter('金丹', 1, 1);
+    const mob = encounter.units[0];
     const units = [
       { ...mob, id: 'ally', side: 0 as const, skills: [], passives: [] },
       mob,
@@ -129,16 +276,16 @@ describe('古魔入侵', () => {
     const input = {
       seed: 1,
       units,
-      skills: INVASION_WAVE_SKILLS,
-      statusDefs: INVASION_WAVE_STATUSES,
+      skills: encounter.skills,
+      statusDefs: encounter.statusDefs,
     };
     const ordinary = arenaBattle(input);
     const current = arenaBattle({
       ...input,
       invasion: { teamId: 'team', wave: 1, endsAt: 0 },
     });
-    const pressure = INVASION_WAVE_SKILLS.find(
-      ({ id }) => id === 'invasion.v2.pressure',
+    const pressure = encounter.skills.find(
+      ({ id }) => id === 'invasion.pressure',
     );
     const damageFactor = pressure?.modifiers?.[0].damageResultFactor;
     for (let round = 1; round <= 30; round++) {
@@ -149,7 +296,7 @@ describe('古魔入侵', () => {
         .some(
           (event) =>
             event.type === 'statusApplied' &&
-            event.statusId === 'invasion.v2.pressure-warning',
+            event.statusId === 'invasion.pressure.warning',
         );
       expect(warned).toBe(round >= 24);
       const factor = evalExpr(damageFactor, {
@@ -170,7 +317,17 @@ describe('古魔入侵', () => {
   });
 
   it('群封按冷却选取不同目标，明心只抵消首次命中，禁术下仍可普攻', () => {
-    const [sealer] = invasionEnemies('金丹', 2, 1);
+    const { unit: sealer, plan } = generateEnemy(catalog, {
+      templateId: 'seal',
+      rank: 'leader',
+      variantId: 'wide-seal',
+      side: 1,
+      slot: 0,
+      level: 50,
+      seed: 1,
+      unitId: 'sealer',
+      spawnKey: 'sealer',
+    });
     const allies = ['clear', 'ally', 'pet'].map((id, slot): LineupUnit => ({
       ...sealer,
       side: 0,
@@ -179,7 +336,7 @@ describe('古魔入侵', () => {
       kind: id === 'pet' ? 'pet' : 'player',
       ownerId: id === 'pet' ? 'ally' : undefined,
       attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, speed: 30 },
-      skills: ['invasion.v2.volley'],
+      skills: ['enemy.volley'],
       passives: id === 'clear' ? ['invasion.card.clarity'] : [],
     }));
     const battle = arenaBattle({
@@ -191,31 +348,40 @@ describe('古魔入侵', () => {
           attrs: { ...sealer.attrs, hp: 50000, maxHp: 50000, sealHit: 10000 },
         },
       ],
-      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
-      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+      skills: [...catalog.skillDefs.values(), ...INVASION_CARD_SKILLS],
+      statusDefs: [...catalog.statusDefs.values(), ...INVASION_CARD_STATUSES],
     });
     const enemy = sealer.id!;
     const npc = () =>
-      invasionNpcCommand(
-        { state: battle.state, events: battle.log() },
-        enemy,
-        2,
-      );
-    const group = 'invasion.v2.triple-seal';
+      chooseEnemyCommand(
+        battle.state,
+        battle.unit(enemy),
+        plan,
+        battle.queryCommands(enemy),
+      )!;
+    const group = 'enemy.triple-seal';
     const isSealed = (id: string) =>
       battle.state.units
         .find((u) => u.id === id)!
-        .statuses.some((s) => s.id === 'invasion.v2.seal');
+        .statuses.some((s) => s.id === 'enemy.seal');
+    const defend = () => {
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, { type: 'defend' });
+      battle.lockAndResolve();
+    };
+    defend();
+    expect(npc()).toMatchObject({ type: 'skill', skillId: 'enemy.seal' });
+    defend();
     expect(npc()).toEqual({
       type: 'skill',
       skillId: group,
-      targets: ['clear', 'ally', 'pet'],
+      targets: expect.arrayContaining(['clear', 'ally', 'pet']),
     });
     battle.submit(enemy, npc());
     for (const ally of allies)
       battle.submit(ally.id!, {
         type: 'skill',
-        skillId: 'invasion.v2.volley',
+        skillId: 'enemy.volley',
         targets: [enemy],
       });
     battle.lockAndResolve();
@@ -239,30 +405,31 @@ describe('古魔入侵', () => {
       battle.queryCommands(enemy).skills.find((s) => s.skillId === group)
         ?.cooldownRemaining,
     ).toBe(2);
-    expect(npc()).toEqual({
+    expect(npc()).not.toMatchObject({ type: 'skill', skillId: group });
+    defend();
+    battle.submit(enemy, {
       type: 'skill',
-      skillId: 'invasion.v2.seal',
+      skillId: 'enemy.seal',
       targets: ['clear'],
     });
-    battle.submit(enemy, npc());
     battle.lockAndResolve();
     expect(isSealed('clear')).toBe(true);
     expect(isSealed('ally')).toBe(false);
-    battle.submit(enemy, { type: 'defend' });
-    battle.lockAndResolve();
+    defend();
     expect(npc()).toMatchObject({ type: 'skill', skillId: group });
   });
 
   it('疾行只加速前三回合', () => {
-    const [unit] = invasionEnemies('金丹', 1, 0);
+    const encounter = compileInvasionEncounter('金丹', 1, 1);
+    const [unit] = encounter.units;
     const battle = arenaBattle({
       seed: 1,
       units: [
         unit,
         { ...unit, side: 0, id: 'ally', passives: ['invasion.card.haste'] },
       ],
-      skills: [...INVASION_SKILLS, ...INVASION_WAVE_SKILLS],
-      statusDefs: [...INVASION_STATUSES, ...INVASION_WAVE_STATUSES],
+      skills: encounter.skills,
+      statusDefs: encounter.statusDefs,
     });
     for (let round = 1; round <= 4; round++) {
       const ally = battle.state.units.find((u) => u.id === 'ally')!;
@@ -277,7 +444,7 @@ describe('古魔入侵', () => {
   });
 
   it('斩邪、背水在指定血线和回合生效，灵兽卡只作用于本人的出战灵兽', () => {
-    const [mob] = invasionEnemies('金丹', 2, 1);
+    const [mob] = compileInvasionEncounter('金丹', 2, 1).units;
     const damage = (
       card: (typeof INVASION_CARDS)[number] | null,
       { round = 1, hp = 10000, attacker = 'owner', victim = 'enemy' } = {},
@@ -305,8 +472,8 @@ describe('古魔入侵', () => {
       const battle = arenaBattle({
         seed: 1,
         units,
-        skills: INVASION_SKILLS,
-        statusDefs: INVASION_STATUSES,
+        skills: INVASION_CARD_SKILLS,
+        statusDefs: INVASION_CARD_STATUSES,
       });
       for (let turn = 1; turn <= round; turn++) {
         for (const unit of units)

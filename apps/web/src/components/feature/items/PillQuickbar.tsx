@@ -93,19 +93,19 @@ export function PillQuickbar({
       (a, b) => Number(preferred.has(b.id)) - Number(preferred.has(a.id)),
     );
 
-  async function consume(item: Item, quantity: number, close?: () => void) {
+  async function consume(item: Item, quantity: number, close: () => void) {
     if (busy.current || unavailable) return;
     busy.current = true;
     setPending(true);
     onPendingChange?.(true);
     try {
       const result = await consumeInventoryItem(item, quantity);
-      close?.();
+      close();
       pushToast({ message: result.message, tone: 'success' });
       onUsed?.();
     } catch (error) {
       bag.invalidate();
-      close?.();
+      close();
       pushToast({
         message: error instanceof Error ? error.message : '服用失败，请重试。',
         tone: 'danger',
@@ -145,7 +145,6 @@ export function PillQuickbar({
           <PillInventory
             items={pills}
             compact
-            quickTouchHint={!!resources && !unavailable}
             className={
               trainingTrack
                 ? 'grid-cols-[repeat(auto-fill,6rem)] gap-2 sm:grid-cols-[repeat(auto-fill,6rem)]'
@@ -156,11 +155,6 @@ export function PillQuickbar({
                 ? '[&_.line-clamp-2]:text-xs [&_.line-clamp-2]:leading-4'
                 : undefined,
               disabled: pending,
-              quickOnTouch: !!resources && !unavailable,
-              onQuickAction:
-                resources && item && !unavailable
-                  ? () => void consume(item, 1)
-                  : undefined,
               previewOptions: {
                 realm: profile.data?.cultivator.realm,
                 condition: condition.data ?? undefined,

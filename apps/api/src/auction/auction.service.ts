@@ -1,9 +1,10 @@
 import type {
   AuctionBeastListRequest,
   AuctionBuyOrderCreateRequest,
-  AuctionBuyOrderSupplyRequest,
   AuctionBuySchema,
   AuctionListRequest,
+  AuctionSupplyQuoteRequest,
+  AuctionSupplyRequest,
 } from '@daoyou/contracts/auction';
 import { LATE_QI_AUCTION_DENIED } from '@daoyou/game-rules/progression/realm-access';
 import { Inject, Injectable } from '@nestjs/common';
@@ -100,11 +101,11 @@ export class AuctionService {
   }
 
   async buyOrders(
-    owner: string,
+    actor: ActiveCultivatorRef,
     params: z.infer<typeof BuyOrdersSchema>,
   ) {
-    await this.assertRealm(owner);
-    return this.buyOrderOperations.listBuyOrders(owner, params);
+    await this.assertRealm(actor.cultivatorId);
+    return this.buyOrderOperations.listBuyOrders(actor, params);
   }
 
   async createBuyOrder(
@@ -117,18 +118,26 @@ export class AuctionService {
     );
   }
 
+  async supplyItems(actor: ActiveCultivatorRef, orderId: string) {
+    await this.assertRealm(actor.cultivatorId);
+    return this.buyOrderOperations.supplyItems(actor, orderId);
+  }
+
+  async quoteSupply(
+    actor: ActiveCultivatorRef,
+    input: AuctionSupplyQuoteRequest,
+  ) {
+    await this.assertRealm(actor.cultivatorId);
+    return this.buyOrderOperations.quoteSupply(actor, input);
+  }
+
   async supplyBuyOrder(
     actor: ActiveCultivatorRef,
-    buyOrderId: string,
-    input: AuctionBuyOrderSupplyRequest,
+    input: AuctionSupplyRequest,
   ) {
     await this.assertRealm(actor.cultivatorId);
     return toPlayerStateMutationResponse(
-      await this.application.supplyAuctionBuyOrder({
-        actor,
-        buyOrderId,
-        ...input,
-      }),
+      await this.application.supplyAuctionBuyOrder({ actor, ...input }),
     );
   }
 

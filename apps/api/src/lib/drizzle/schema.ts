@@ -1,3 +1,4 @@
+import type { FormationId, FormationSelection, FormationSnapshot } from '@daoyou/game-domain/formations';
 import type { InvasionCard, InvasionCards, InvasionMember, InvasionPhase, InvasionRewardSummary } from '@daoyou/game-domain/invasion';
 import type { RealmStage, RealmType } from '@daoyou/constants/realms';
 import type {
@@ -50,6 +51,7 @@ import type {
 import { sql, type SQLWrapper } from 'drizzle-orm';
 import {
   bigint,
+  bigserial,
   boolean,
   check,
   date,
@@ -639,6 +641,7 @@ export const sectTaskRecords = pgTable(
     status: varchar('status', { length: 16 }).notNull().default('active'),
     progress: integer('progress').notNull().default(0),
     payload: jsonb('payload').notNull().default({}),
+    detailsExpired: boolean('details_expired').notNull().default(false),
     completedAt: timestamp('completed_at'),
     claimedAt: timestamp('claimed_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -659,6 +662,14 @@ export const sectTaskRecords = pgTable(
       table.kind,
       table.periodKey,
     ),
+    index('sect_task_unsettled_battle_idx')
+      .on(table.membershipId)
+      .where(sql`${table.payload}->'executorData'->>'activeBattleId' IS NOT NULL
+        AND ${table.payload}->'executorData'->>'battleSettled' = 'false'`),
+    index('sect_task_history_retention_idx')
+      .on(table.updatedAt, table.id)
+      .where(sql`NOT ${table.detailsExpired} AND ${table.kind} IN ('daily', 'weekly')
+        AND (${table.status} = 'abandoned' OR (${table.status} = 'completed' AND ${table.claimedAt} IS NOT NULL))`),
   ],
 );
 
@@ -1270,77 +1281,6 @@ export const cultivatorStories = pgTable(
   ],
 );
 
-/**
- * @deprecated V5 历史战绩，无运行时消费者；本轮保留结构与数据，后续单独安排删除。
- * 删除时先解除 betBattles 的外键依赖。当前 V6 战绩使用 combatReplayArchives。
- * 计划见 docs/combat-v6-legacy-table-retirement.md；本版不得生成 DROP。
- */
-export const battleRecordsV3 = pgTable(
-  'wanjiedaoyou_battle_records_v3',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull(),
-    cultivatorId: uuid('cultivator_id')
-      .references(() => cultivators.id, { onDelete: 'cascade' })
-      .notNull(),
-    opponentCultivatorId: uuid('opponent_cultivator_id').references(
-      () => cultivators.id,
-      { onDelete: 'set null' },
-    ),
-    battleType: varchar('battle_type', { length: 20 })
-      .notNull()
-      .default('normal'),
-    battleResult: jsonb('battle_result').$type<Record<string, unknown>>().notNull(),
-    shareCode: uuid('share_code'),
-    sharedAt: timestamp('shared_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('battle_records_v3_cultivator_created_idx').on(
-      table.cultivatorId,
-      table.createdAt,
-    ),
-    index('battle_records_v3_opponent_created_idx').on(
-      table.opponentCultivatorId,
-      table.createdAt,
-    ),
-    index('battle_records_v3_user_created_idx').on(
-      table.userId,
-      table.createdAt,
-    ),
-    uniqueIndex('battle_records_v3_share_code_uidx').on(table.shareCode),
-  ],
-);
-
-/**
- * @deprecated V5 在线回放历史表，无运行时读写及自动清理；本轮保留结构与数据。
- * 计划见 docs/combat-v6-legacy-table-retirement.md；本版不得生成 DROP。
- */
-export const battleReplayArchives = pgTable(
-  'wanjiedaoyou_battle_replay_archives',
-  {
-    matchId: varchar('match_id', { length: 120 }).primaryKey(),
-    replayVersion: varchar('replay_version', { length: 40 }).notNull(),
-    engineVersion: varchar('engine_version', { length: 40 }).notNull(),
-    rulesetVersion: varchar('ruleset_version', { length: 60 }).notNull(),
-    startedAt: timestamp('started_at').notNull(),
-    finishedAt: timestamp('finished_at').notNull(),
-    outcome: jsonb('outcome').$type<unknown>().notNull(),
-    participants: jsonb('participants')
-      .$type<unknown>()
-      .notNull(),
-    replay: jsonb('replay').$type<Record<string, unknown>>().notNull(),
-    archivedAt: timestamp('archived_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('battle_replay_archives_finished_idx').on(table.finishedAt),
-    index('battle_replay_archives_participants_gin_idx').using(
-      'gin',
-      table.participants,
-    ),
-  ],
-);
-
 // combat-v6活动战局、指令与RNG仅存在Redis。
 export const combatReplayArchives = pgTable(
   'wanjiedaoyou_combat_replay_archives',
@@ -1372,6 +1312,9 @@ export const combatReplayArchives = pgTable(
       table.idempotencyKey,
     ),
     index('combat_replay_finished_idx').on(table.finishedAt),
+    index('combat_replay_unshared_retention_idx')
+      .on(table.finishedAt, table.battleId)
+      .where(sql`${table.replay} IS NOT NULL AND ${table.shareCode} IS NULL`),
     uniqueIndex('combat_replay_share_code_uidx').on(table.shareCode),
   ],
 );
@@ -1525,34 +1468,6 @@ export const redeemCodeClaims = pgTable(
     ),
     index('redeem_code_claims_user_idx').on(table.userId),
     index('redeem_code_claims_code_idx').on(table.redeemCodeId),
-  ],
-);
-
-/** @deprecated 模板中心已退役，仅保留历史结构与数据；后续版本统一删除。 */
-export const adminMessageTemplates = pgTable(
-  'wanjiedaoyou_admin_message_templates',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    channel: varchar('channel', { length: 20 }).notNull(), // email | game_mail
-    name: varchar('name', { length: 120 }).notNull(),
-    subjectTemplate: varchar('subject_template', { length: 300 }),
-    contentTemplate: text('content_template').notNull(),
-    defaultPayload: jsonb('default_payload').notNull().default({}),
-    status: varchar('status', { length: 20 }).notNull().default('active'), // active | disabled
-    createdBy: uuid('created_by').notNull(),
-    updatedBy: uuid('updated_by').notNull(),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    index('admin_templates_channel_status_created_idx').on(
-      table.channel,
-      table.status,
-      table.createdAt,
-    ),
   ],
 );
 
@@ -2128,6 +2043,12 @@ export const dungeonRuns = pgTable(
       table.updatedAt,
     ),
     index('dungeon_runs_status_updated_idx').on(table.status, table.updatedAt),
+    index('dungeon_runs_unfinished_cultivator_idx')
+      .on(table.cultivatorId)
+      .where(sql`${table.status} <> 'FINISHED'`),
+    index('dungeon_runs_open_cultivator_updated_idx')
+      .on(table.cultivatorId, table.updatedAt)
+      .where(sql`${table.endedAt} IS NULL`),
   ],
 );
 
@@ -2224,43 +2145,6 @@ export const dungeonScenarioJobs = pgTable(
       table.templateId,
       table.status,
       table.finishedAt,
-    ),
-  ],
-);
-
-/** @deprecated 旧 AI 蜃楼敌人表，V6 使用 towerWeeks；仅保留历史结构与数据。 */
-export const towerEnemyFloors = pgTable(
-  'wanjiedaoyou_tower_enemy_floors',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    seasonKey: varchar('season_key', { length: 40 }).notNull(),
-    realm: varchar('realm', { length: 20 }).notNull(),
-    floor: integer('floor').notNull(),
-    status: varchar('status', { length: 20 }).notNull().default('ready'),
-    schemaVersion: integer('schema_version').notNull().default(1),
-    enemy: jsonb('enemy').$type<Record<string, unknown>>(),
-    generatedAt: timestamp('generated_at').defaultNow().notNull(),
-    errorMessage: text('error_message'),
-    updatedAt: timestamp('updated_at')
-      .defaultNow()
-      .$onUpdate(() => new Date())
-      .notNull(),
-  },
-  (table) => [
-    uniqueIndex('tower_enemy_floors_season_realm_floor_uidx').on(
-      table.seasonKey,
-      table.realm,
-      table.floor,
-    ),
-    index('tower_enemy_floors_realm_floor_generated_idx').on(
-      table.realm,
-      table.floor,
-      table.generatedAt,
-    ),
-    index('tower_enemy_floors_season_realm_status_idx').on(
-      table.seasonKey,
-      table.realm,
-      table.status,
     ),
   ],
 );
@@ -2369,11 +2253,15 @@ export const auctionListings = pgTable(
   ],
 );
 
-// 拍卖行收购单表：买家冻结灵石，卖家从背包交付同款物品
+// 拍卖行收购单表：买家冻结灵石，卖家从背包供货
 export const auctionBuyOrders = pgTable(
   'wanjiedaoyou_auction_buy_orders',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+
+    // 1 为旧定向供货订单，2 由新版撮合入口显式写入。
+    bookVersion: integer('book_version').notNull().default(1),
+    priority: bigserial('priority', { mode: 'number' }).notNull(),
 
     buyerId: uuid('buyer_id')
       .references(() => cultivators.id, { onDelete: 'cascade' })
@@ -2408,6 +2296,25 @@ export const auctionBuyOrders = pgTable(
     filledAt: timestamp('filled_at'),
   },
   (table) => [
+    index('auction_buy_order_exact_match_idx')
+      .on(
+        table.bookVersion,
+        table.status,
+        table.targetDefinitionId,
+        table.targetStackKey,
+        table.price.desc(),
+        table.priority,
+      )
+      .where(sql`${table.targetMode} = 'exact'`),
+    index('auction_buy_order_condition_match_idx')
+      .on(
+        table.bookVersion,
+        table.status,
+        table.itemQuality,
+        table.price.desc(),
+        table.priority,
+      )
+      .where(sql`${table.targetMode} = 'condition'`),
     index('auction_buy_order_status_expires_price_idx').on(
       table.status,
       table.expiresAt,
@@ -2437,64 +2344,29 @@ export const auctionBuyOrders = pgTable(
   ],
 );
 
-/**
- * @deprecated 赌战历史表，无运行时读写及自动清理；本轮保留结构与数据。
- * 后续删除顺序先于 battleRecordsV3（存在外键）。
- * 计划见 docs/combat-v6-legacy-table-retirement.md；本版不得生成 DROP。
- */
-export const betBattles = pgTable(
-  'wanjiedaoyou_bet_battles',
+// 成交明细保留双方和实物快照，角色删除后仍可复核市场交易。
+export const auctionBuyOrderFills = pgTable(
+  'wanjiedaoyou_auction_buy_order_fills',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-
-    // 发起者
-    creatorId: uuid('creator_id')
-      .references(() => cultivators.id, { onDelete: 'cascade' })
-      .notNull(),
-    creatorName: varchar('creator_name', { length: 100 }).notNull(),
-
-    // 状态
-    status: varchar('status', { length: 20 }).notNull().default('pending'), // pending | matched | cancelled | expired | settled
-
-    // 可应战境界范围
-    minRealm: varchar('min_realm', { length: 20 }).notNull(),
-    maxRealm: varchar('max_realm', { length: 20 }).notNull(),
-    taunt: varchar('taunt', { length: 20 }),
-
-    // 押注快照
-    creatorStakeSnapshot: jsonb('creator_stake_snapshot').notNull(),
-    challengerStakeSnapshot: jsonb('challenger_stake_snapshot'),
-
-    // 应战者
-    challengerId: uuid('challenger_id').references(() => cultivators.id, {
-      onDelete: 'set null',
-    }),
-    challengerName: varchar('challenger_name', { length: 100 }),
-
-    // 结算结果
-    winnerCultivatorId: uuid('winner_cultivator_id').references(
-      () => cultivators.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
-    battleRecordV3Id: uuid('battle_record_v3_id').references(
-      () => battleRecordsV3.id,
-      {
-        onDelete: 'set null',
-      },
-    ),
-
-    // 时间
-    expiresAt: timestamp('expires_at').notNull(),
-    matchedAt: timestamp('matched_at'),
-    settledAt: timestamp('settled_at'),
+    requestId: uuid('request_id').notNull(),
+    buyOrderId: uuid('buy_order_id').notNull(),
+    buyerId: uuid('buyer_id').notNull(),
+    sellerId: uuid('seller_id').notNull(),
+    item: jsonb('item').$type<ItemGrant>().notNull(),
+    unitPrice: integer('unit_price').notNull(),
+    feeAmount: integer('fee_amount').notNull(),
+    sellerAmount: integer('seller_amount').notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [
-    index('bet_battles_status_expires_idx').on(table.status, table.expiresAt),
-    index('bet_battles_creator_status_idx').on(table.creatorId, table.status),
-    index('bet_battles_status_created_idx').on(table.status, table.createdAt),
+    uniqueIndex('auction_buy_order_fill_request_idx').on(
+      table.sellerId,
+      table.requestId,
+      table.buyOrderId,
+    ),
+    index('auction_buy_order_fill_order_idx').on(table.buyOrderId),
+    index('auction_buy_order_fill_time_idx').on(table.createdAt),
   ],
 );
 
@@ -3037,6 +2909,7 @@ export const baixiaoEntries = pgTable('wanjiedaoyou_baixiao_entries', {
 export const invasionWeeks = pgTable('wanjiedaoyou_invasion_weeks', {
   week: date('week').primaryKey(),
   closesAt: timestamp('closes_at', { withTimezone: true }).notNull(),
+  enemyContentRevision: text('enemy_content_revision'),
   materials: jsonb('materials').$type<ItemGrant[]>().notNull(),
   announcedAt: timestamp('announced_at', { withTimezone: true }),
   publishedAt: timestamp('published_at', { withTimezone: true }),
@@ -3057,6 +2930,7 @@ export const invasionRuns = pgTable('wanjiedaoyou_invasion_runs', {
   battleId: uuid('battle_id'),
   launchId: uuid('launch_id').notNull(),
   ready: uuid('ready').array().notNull().default(sql`'{}'::uuid[]`),
+  playerFormation: jsonb('player_formation').$type<FormationSnapshot>(),
   selectedCards: jsonb('selected_cards').$type<Record<string, InvasionCard>>().notNull().default({}),
 }, (table) => [
   index('invasion_runs_due_idx').on(table.dueAt).where(sql`${table.dueAt} is not null`),
@@ -3087,10 +2961,16 @@ export const invasionProgress = pgTable('wanjiedaoyou_invasion_progress', {
   check('invasion_progress_score_valid', sql`(${table.completedWave} = 0 and ${table.lastRunId} is null) or (${table.completedWave} > 0 and ${table.lastRunId} is not null)`),
 ]);
 
+export const cultivatorFormations = pgTable('wanjiedaoyou_cultivator_formations', {
+  cultivatorId: uuid('cultivator_id').notNull().references(() => cultivators.id, { onDelete: 'cascade' }),
+  formationId: text('formation_id').$type<FormationId>().notNull(),
+}, (table) => [primaryKey({ columns: [table.cultivatorId, table.formationId] })]);
+
 export const parties = pgTable('wanjiedaoyou_parties', {
   id: uuid('id').primaryKey().defaultRandom(),
   leaderId: uuid('leader_id').notNull(),
   revision: integer('revision').notNull().default(1),
+  formation: jsonb('formation').$type<FormationSelection>(),
 });
 
 export const partyMembers = pgTable('wanjiedaoyou_party_members', {

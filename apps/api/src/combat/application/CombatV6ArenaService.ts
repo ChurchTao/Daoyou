@@ -1,9 +1,10 @@
+import { FormationSnapshotSchema } from '@daoyou/game-domain/formations';
+import { compileFormation } from '@daoyou/game-rules/formations';
 import { recoverPersistentBattleCondition } from './CombatV6PersistentCondition.js';
 import { createHash } from 'node:crypto';
-import { EXORCISM_SKILLS, EXORCISM_STATUS_DEFS } from '@daoyou/game-content/dungeon/exorcism';
-import { INVASION_SKILLS, INVASION_STATUSES, INVASION_WAVE_SKILLS, INVASION_WAVE_STATUSES } from '@daoyou/game-content/invasion';
 import type { InvasionBattle, InvasionCard } from '@daoyou/game-domain/invasion';
-import { invasionEnemies, invasionNpcCommand } from '@daoyou/game-rules/invasion';
+import { compileInvasionEncounter } from '@daoyou/game-rules/invasion';
+import { chooseEnemyCommand } from '@daoyou/game-rules/combat/enemies';
 import { recordInvasionTerminal } from '@server/invasion/invasion-terminal.js';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -103,7 +104,6 @@ function mergeDefinitions<T extends SkillDef | StatusDef>(
 
 type InvasionLaunch = InvasionBattle & {
   realm: RealmType;
-  formation: number;
   week: string;
   cards: Record<string, InvasionCard | undefined>;
 };
@@ -130,6 +130,10 @@ export async function createArenaV6(
   if (hunt && !huntEvent) throw new ArenaV6Error('讨伐已到期或阵容无效');
   if (invasion && (frozen.seats.length < 2 || frozen.seats.length > 4))
     throw new ArenaV6Error('古魔入侵需要两至四名队员');
+  const playerFormation = frozen.playerFormation && FormationSnapshotSchema.parse(frozen.playerFormation);
+  if (playerFormation && (frozen.seats.length !== 4 || frozen.seats.some(seat =>
+    seat.teamId !== 'alpha' || !playerFormation.seats.some(member => member.cultivatorId === seat.cultivatorId)
+  ))) throw new ArenaV6Error('冻结阵位与实际参战名单不一致');
   const seats = [...frozen.seats].sort((a, b) =>
     a.cultivatorId.localeCompare(b.cultivatorId),
   );
@@ -248,6 +252,7 @@ export async function createArenaV6(
               icon: huntEnemyIcon(huntEvent.bossId, unit.slot!),
             };
         }
+        let invasionEncounter: ReturnType<typeof compileInvasionEncounter> | undefined;
         if (invasion) {
           if (highestInvasionRealm !== REALM_VALUES.indexOf(invasion.realm))
             throw new ArenaV6Error('队伍的最高境界已变化，请重新开阵');
@@ -256,27 +261,27 @@ export async function createArenaV6(
             const card = invasion.cards[unit.id!];
             if (card) unit.passives = [...(unit.passives ?? []), `invasion.card.${card}`];
           }
-          const enemies = invasionEnemies(
-            invasion.realm,
-            invasion.wave,
-            invasion.formation,
+          const enemySeed = createHash('sha256')
+            .update(`invasion:enemies:${invasion.week}:${invasion.realm}:${invasion.wave}`)
+            .digest().readUInt32LE();
+          invasionEncounter = compileInvasionEncounter(
+            invasion.realm, invasion.wave, enemySeed,
           );
-          units.push(...enemies);
-          mergeDefinitions(skills, [...HUNT_SKILLS, ...EXORCISM_SKILLS, ...INVASION_SKILLS]);
-          mergeDefinitions(statuses, [...HUNT_STATUSES, ...EXORCISM_STATUS_DEFS, ...INVASION_STATUSES]);
-          mergeDefinitions(skills, INVASION_WAVE_SKILLS);
-          mergeDefinitions(statuses, INVASION_WAVE_STATUSES);
-          for (const unit of enemies)
-            unitAppearances[unit.id!] = { icon: unit.slot === 0 ? 'icon:portrait-manifest-demonic' : 'icon:portrait-yaoguai' };
+          units.push(...invasionEncounter.units);
+          mergeDefinitions(skills, invasionEncounter.skills);
+          mergeDefinitions(statuses, invasionEncounter.statusDefs);
+          Object.assign(unitAppearances, invasionEncounter.appearances);
         }
         units.sort((a, b) => a.side - b.side || (a.slot ?? 0) - (b.slot ?? 0));
+        const formed = playerFormation && compileFormation(playerFormation, units, 0);
+        if (formed) mergeDefinitions(skills, formed.skills);
         const now = Date.now();
         const battleId = crypto.randomUUID();
         const input = {
           seed: invasion
             ? createHash('sha256').update(`invasion:battle:${invasion.week}:${invasion.wave}`).digest().readUInt32LE()
             : crypto.getRandomValues(new Uint32Array(1))[0],
-          units,
+          units: formed ? formed.units : units,
           skills: [...skills.values()],
           statusDefs: [...statuses.values()],
           autoStrategies,
@@ -289,7 +294,10 @@ export async function createArenaV6(
         const runtime: ArenaRuntime = {
           ...input,
           hunt: huntEvent,
+          playerFormation,
           invasion: invasionBattle,
+          npcPlans: invasionEncounter?.plans,
+          npcSources: invasionEncounter?.sources,
           huntResourcePolicy: huntEvent ? 'persistent' : undefined,
           huntRewards: huntEvent ? huntRewards : undefined,
           protocol: ARENA_V6_PROTOCOL,
@@ -682,10 +690,16 @@ export async function stopArenaV6Coordinator() {
 }
 
 function fillPveCommands(runtime: ArenaRuntime) {
+  const battle = runtime.invasion ? arenaBattle(runtime) : undefined;
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
+    const plan = runtime.npcPlans?.[unit.id];
+    const command = battle && plan
+      ? chooseEnemyCommand(runtime.state, unit, plan, battle.queryCommands(unit.id))
+      : runtime.hunt ? huntNpcCommand(runtime, unit.id) : undefined;
+    if (!command) continue;
     runtime.commands[unit.id] = {
       requestId: `npc:${runtime.state.round}:${unit.id}`,
-      command: runtime.invasion ? invasionNpcCommand(runtime, unit.id, runtime.invasion.wave) : huntNpcCommand(runtime, unit.id),
+      command,
       automatic: true,
     };
   }

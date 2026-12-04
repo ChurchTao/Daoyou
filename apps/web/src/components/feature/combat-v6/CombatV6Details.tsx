@@ -1,5 +1,7 @@
 import { StatusMention } from '@app/components/feature/skills/SkillDescription';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkTooltip } from '@app/components/ui/InkTooltip';
+import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import type { CombatV6Session, CombatV6Unit } from './session';
 const attributeLabels: Record<string, string> = {
@@ -14,16 +16,42 @@ export function CombatV6Details({
   detailUnit,
   label,
   display,
+  formation,
   onClose,
 }: {
   detailUnit: CombatV6Unit;
   label: string;
   display: CombatV6Session['display'];
+  formation?: CombatV6Session['playerFormation'];
   onClose: () => void;
 }) {
+  const seat = formation?.seats.find(
+    (seat) => seat.cultivatorId === (detailUnit.ownerId ?? detailUnit.id),
+  );
   const appearance = display?.unitAppearances?.[detailUnit.id];
   return (
-    <InkDetailDrawer isOpen title={label} size="sm" onClose={onClose}>
+    <InkDetailDrawer
+      isOpen
+      title={label}
+      size="sm"
+      onClose={onClose}
+      headerContent={
+        seat ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span aria-hidden="true" className="min-w-0 text-lg font-semibold">
+              {label}
+            </span>
+            <InkTooltip
+              label={`阵位：${seat.name}`}
+              triggerClassName="cv6-info-tooltip shrink-0"
+              triggerContent={seat.name}
+            >
+              <p>{formationEffectLabels(seat.effects).join(' · ')}</p>
+            </InkTooltip>
+          </div>
+        ) : undefined
+      }
+    >
       <div className="cv6-detail-identity">
         <span className="cv6-portrait">
           <CombatV6Portrait unit={detailUnit} appearance={appearance} />
@@ -35,6 +63,23 @@ export function CombatV6Details({
       </div>
       {detailUnit && (
         <div className="cv6-detail-body">
+          {appearance?.enemyHints && (
+            <section aria-label="敌人特色" className="mb-3 space-y-2 text-sm">
+              {appearance.enemyHints.traits.map(
+                ({ name, advantage, weakness }) => (
+                  <div key={name}>
+                    <h3 className="font-semibold">{name}</h3>
+                    <p>
+                      {advantage}，{weakness}。
+                    </p>
+                  </div>
+                ),
+              )}
+              {appearance.enemyHints.actions.map((hint) => (
+                <p key={hint}>{hint}。</p>
+              ))}
+            </section>
+          )}
           <dl>
             <dt>气血</dt>
             <dd className="font-mono">

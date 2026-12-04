@@ -64,70 +64,7 @@ const cardEffects = {
   Pick<SkillDef, 'innate' | 'hooks' | 'modifiers'>
 >;
 
-export const INVASION_SKILLS: SkillDef[] = [
-  {
-    id: 'invasion.borrow',
-    name: '借甲',
-    tags: ['support'],
-    targeting: { side: 'ally' },
-    effects: [
-      { type: 'applyStatus', statusId: 'invasion.borrow', duration: 2 },
-    ],
-  },
-  {
-    id: 'invasion.warning',
-    name: '裂阵蓄势·下回合冲击',
-    tags: ['support'],
-    targeting: { side: 'self' },
-    effects: [
-      {
-        type: 'applyStatus',
-        statusId: 'invasion.warning',
-        duration: 2,
-        self: true,
-      },
-    ],
-  },
-  {
-    id: 'invasion.rift',
-    name: '裂阵冲击',
-    tags: ['spell'],
-    targeting: { side: 'enemy', mode: 'all', count: 8 },
-    effects: [
-      { type: 'spellHit', coeff: 1.4, power: 'level * 1.4' },
-      {
-        type: 'removeStatus',
-        statusIds: ['invasion.warning'],
-        targeting: { side: 'self' },
-      },
-      {
-        type: 'applyStatus',
-        statusId: 'invasion.unleashed',
-        duration: 999,
-        self: true,
-      },
-    ],
-  },
-  {
-    id: 'invasion.slow',
-    name: '缚足',
-    tags: ['spell'],
-    targeting: { side: 'enemy' },
-    effects: [
-      { type: 'spellHit', coeff: 0.7 },
-      { type: 'applyStatus', statusId: 'invasion.slow', duration: 2 },
-    ],
-  },
-  {
-    id: 'invasion.armor',
-    name: '裂甲',
-    tags: ['physical'],
-    targeting: { side: 'enemy' },
-    effects: [
-      { type: 'physicalHit', coeff: 0.8, defenseIgnore: 0.25 },
-      { type: 'applyStatus', statusId: 'invasion.armor', duration: 2 },
-    ],
-  },
+export const INVASION_CARD_SKILLS: SkillDef[] = [
   ...INVASION_CARDS.map((card): SkillDef => ({
     id: `invasion.card.${card}`,
     name: INVASION_CARD_COPY[card].name,
@@ -138,43 +75,7 @@ export const INVASION_SKILLS: SkillDef[] = [
   })),
 ];
 
-export const INVASION_STATUSES: StatusDef[] = [
-  {
-    id: 'invasion.borrow',
-    name: '借甲·护法分担伤势',
-    kind: 'invasion.borrow',
-    category: 'buff',
-    sourceBound: true,
-    redirectTaken: { keep: 0.75, toCaster: 0.25 },
-  },
-  {
-    id: 'invasion.warning',
-    name: '裂阵蓄势',
-    kind: 'invasion.warning',
-    category: 'buff',
-    dispellable: false,
-  },
-  {
-    id: 'invasion.unleashed',
-    name: '裂阵已施放',
-    kind: 'invasion.unleashed',
-    category: 'buff',
-    dispellable: false,
-  },
-  {
-    id: 'invasion.slow',
-    name: '缚足',
-    kind: 'invasion.slow',
-    category: 'debuff',
-    speedMod: '-floor(target.speed * 0.15)',
-  },
-  {
-    id: 'invasion.armor',
-    name: '裂甲',
-    kind: 'invasion.armor',
-    category: 'debuff',
-    damageTakenPhysical: 1.13,
-  },
+export const INVASION_CARD_STATUSES: StatusDef[] = [
   {
     id: 'invasion.card.haste',
     name: '疾行',
@@ -223,9 +124,4 @@ export const INVASION_STATUSES: StatusDef[] = [
   },
 ];
 
-export {
-  INVASION_MONSTERS,
-  INVASION_WAVE_FORMATIONS,
-  INVASION_WAVE_SKILLS,
-  INVASION_WAVE_STATUSES,
-} from './formation.js';
+export { INVASION_ENEMY_CONTENT } from './enemies.js';

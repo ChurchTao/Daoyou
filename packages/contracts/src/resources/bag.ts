@@ -24,6 +24,7 @@ export const inventoryBagSchema = z
               .min(0)
               .max(BAG_CAPACITY - 1),
             name: z.string(),
+            formationLearned: z.boolean().optional(),
             updatedAt: z.iso.datetime(),
             equipped: z.boolean(),
           })

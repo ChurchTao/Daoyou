@@ -1,0 +1,102 @@
+{
+  "skills": [
+    {
+      "id": "enemy.staggered-sweep",
+      "name": "连刃",
+      "tags": ["physical"],
+      "targeting": {
+        "side": "enemy",
+        "count": 2
+      },
+      "effects": [
+        {
+          "type": "physicalHit",
+          "coeff": 0.96
+        }
+      ]
+    },
+    {
+      "id": "enemy.staggered-volley",
+      "name": "流火",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy",
+        "count": 3
+      },
+      "effects": [
+        {
+          "type": "spellHit",
+          "coeff": 0.89
+        }
+      ]
+    },
+    {
+      "id": "enemy.mana-pressure",
+      "name": "噬灵",
+      "tags": ["spell"],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
+        {
+          "type": "spellHit",
+          "coeff": 0.76
+        },
+        {
+          "type": "damageMp",
+          "power": "target.maxMp * 0.11"
+        }
+      ]
+    }
+  ],
+  "kits": [
+    {
+      "id": "staggered-sweep",
+      "actions": [
+        {
+          "skill": "enemy.staggered-sweep",
+          "priority": 45,
+          "fromRound": 2,
+          "round": {
+            "every": 3,
+            "offset": 2,
+            "includeSlot": true
+          },
+          "tags": ["offensive-tempo", "physical-tempo", "pressure"],
+          "target": {
+            "side": "enemy",
+            "order": "lowest-hp",
+            "preferKind": "player",
+            "onlyPreferredWhenPresent": true,
+            "count": 2
+          }
+        }
+      ],
+      "hint": "连刃会优先追击气血较低的目标"
+    },
+    {
+      "id": "staggered-volley",
+      "actions": [
+        {
+          "skill": "enemy.staggered-volley",
+          "priority": 45,
+          "fromRound": 2,
+          "round": {
+            "every": 3,
+            "offset": 2,
+            "includeSlot": true
+          },
+          "tags": ["offensive-tempo", "spell-tempo", "pressure"],
+          "target": {
+            "side": "enemy",
+            "order": "rotate",
+            "preferKind": "player",
+            "onlyPreferredWhenPresent": true,
+            "count": 3
+          }
+        }
+      ],
+      "hint": "流火会轮换打击多名目标"
+    }
+  ]
+}

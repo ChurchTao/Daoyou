@@ -15,6 +15,7 @@ export {
   auctionSellerReceiptAllows,
   isAuctionBuyOrderKind,
 } from '../auction/items.js';
+export { planAuctionSupply } from '../auction/matching.js';
 export {
   calculateAuctionSettlement,
   getAuctionUnitPriceCap,

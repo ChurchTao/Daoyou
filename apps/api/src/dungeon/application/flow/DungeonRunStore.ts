@@ -6,6 +6,7 @@ import type { ResourceOperation } from '@daoyou/game-domain/resources';
 import type { DbClient, DbTransaction } from '@server/lib/drizzle/db.js';
 import { dungeonHistories, dungeonRuns } from '@server/lib/drizzle/schema.js';
 import { and, desc, eq, isNull, ne, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { mysteryHistorySnapshot } from '../mystery/mysteryHistory.js';
 import type {
   DungeonBattlePayload,
@@ -94,17 +95,13 @@ export class DungeonRunStore {
         .set(values)
         .where(eq(dungeonRuns.id, state.runId));
     } else {
-      const inserted = await q
-        .insert(dungeonRuns)
-        .values(values)
-        .returning({ id: dungeonRuns.id });
-      state.runId = inserted[0]?.id;
-      if (state.runId) {
-        await q
-          .update(dungeonRuns)
-          .set({ runState: state })
-          .where(eq(dungeonRuns.id, state.runId));
-      }
+      const runId = randomUUID();
+      await q.insert(dungeonRuns).values({
+        ...values,
+        id: runId,
+        runState: { ...state, runId },
+      });
+      state.runId = runId;
     }
   }
 

@@ -638,6 +638,41 @@
       "when": 1796099324785,
       "tag": "0091_cultivator_attribute_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796290068662,
+      "tag": "0092_invasion_enemy_content_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1796294603754,
+      "tag": "0093_combat_activity_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796299596282,
+      "tag": "0094_history_retention_and_legacy_retirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1796312256151,
+      "tag": "0095_party_formations",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1796363572164,
+      "tag": "0096_auction_matching",
+      "breakpoints": true
     }
   ]
 }

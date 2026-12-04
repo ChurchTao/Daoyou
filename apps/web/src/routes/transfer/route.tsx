@@ -131,9 +131,17 @@ export default function TransferPage() {
   };
   const currentIssued = requests.find((request) => request.status === 'issued');
   const latestSubmitted = requests.find((request) => request.status !== 'issued');
+  const reviewClosed = latestSubmitted?.status === 'imported' || latestSubmitted?.status === 'rejected';
   const pendingExport = exports.find((record) => record.status === 'pending');
   const completedExport = exports[0]?.status === 'imported' ? exports[0] : undefined;
-  const displayedImportStep = latestSubmitted?.status === 'pending' || (latestSubmitted?.status === 'imported' && !currentIssued) ? 3 : importStep;
+  const displayedImportStep = latestSubmitted?.status === 'pending' || (reviewClosed && !currentIssued) ? 3 : importStep;
+
+  const issueChallenge = () => void run(async () => {
+    const result = await transferApi<{ challenge: string }>('requests', {});
+    setImportStep(1);
+    try { await navigator.clipboard.writeText(result.challenge); setMessage('凭证已生成并复制。'); }
+    catch { setMessage('凭证已生成，请使用下方按钮复制。'); }
+  });
 
   const openEntry = () => setSearchParams({});
 
@@ -167,14 +175,10 @@ export default function TransferPage() {
         {message && <p role="status" className="border-teal/30 bg-paper text-teal border p-3 text-sm">{message}</p>}
       {mode === 'import' && <section className="border-ink/15 bg-bgpaper space-y-6 border p-5 shadow-[0_18px_40px_rgba(44,24,16,0.08)] sm:p-7">
         <p className="text-ink-secondary max-w-2xl text-sm leading-7">从别的界来到当前服务器。先领取接引凭证，待原服打包后上传存档，守界管理员审核通过才会真正降临。</p>
-        <StepHeader title="转入流程" steps={['领取接引凭证', '上传跨界存档', '等待守界审核']} current={displayedImportStep} />
+        <StepHeader title="转入流程" steps={['领取接引凭证', '上传跨界存档', displayedImportStep === 3 && reviewClosed ? '查看审核结果' : '等待守界审核']} current={displayedImportStep} />
         {displayedImportStep === 1 && <div className="space-y-4 text-sm leading-7">
           <p>请确认你已在<strong>目标服务器</strong>注册并登录正式账号。凭证仅供这次转入使用，有效期一小时；请复制后到原服务器的转出页面使用。</p>
-          <InkButton disabled={busy} onClick={() => void run(async () => {
-            const result = await transferApi<{ challenge: string }>('requests', {});
-            try { await navigator.clipboard.writeText(result.challenge); setMessage('凭证已生成并复制。'); }
-            catch { setMessage('凭证已生成，请使用下方按钮复制。'); }
-          })}>领取一次性凭证</InkButton>
+          <InkButton disabled={busy} onClick={issueChallenge}>领取一次性凭证</InkButton>
           {currentIssued && <div className="border-ink/15 bg-paper space-y-3 border p-4">
             <p>当前凭证有效至 {new Date(currentIssued.expiresAt).toLocaleString()}</p>
             <InkButton variant="secondary" onClick={() => void navigator.clipboard.writeText(currentIssued.challenge)}>复制凭证</InkButton>
@@ -205,16 +209,17 @@ export default function TransferPage() {
             })}>提交存档，等待审核</InkButton></div>
         </div>}
         {displayedImportStep === 3 && <div className="space-y-4 text-sm leading-7">
-          <p className="font-semibold">{latestSubmitted?.status === 'pending' ? '存档已提交，等待目标服管理员审核。' : latestSubmitted?.status === 'imported' ? '角色已转入目标服。' : '请查看最近一次申请结果。'}</p>
-          {latestSubmitted?.preview && <PreviewCard preview={latestSubmitted.preview} detailed />}
+          {latestSubmitted && <p className="font-semibold">{latestSubmitted.status === 'pending' ? '存档已提交，等待目标服管理员审核。' : latestSubmitted.status === 'imported' ? '角色已转入目标服。' : '转入申请未通过。'}</p>}
           {latestSubmitted?.reviewNote && <p className="text-crimson">审核意见：{latestSubmitted.reviewNote}</p>}
           {latestSubmitted?.status === 'pending' && <InkButton variant="secondary" disabled={busy} onClick={() => void run(async () => {
             await transferApi(`requests/${latestSubmitted.id}/cancel`, {});
             setMessage('申请已撤销。请复制回执带回原服解冻角色。');
           })}>撤销申请</InkButton>}
-          {latestSubmitted?.receipt && <div className="space-y-2"><p>请把审核回执带回原服的转出页面，完成角色状态更新。</p>
-            <InkButton variant="secondary" onClick={() => void navigator.clipboard.writeText(latestSubmitted.receipt!)}>复制审核回执</InkButton></div>}
+          {latestSubmitted?.receipt && <div className="space-y-2"><p>{latestSubmitted.status === 'rejected' ? '请把审核回执带回原服的转出页面，解冻角色。' : '请把审核回执带回原服的转出页面，完成角色状态更新。'}</p>
+            <InkButton variant="primary" className="min-h-11" onClick={() => void navigator.clipboard.writeText(latestSubmitted.receipt!)}>复制审核回执</InkButton></div>}
           {currentIssued && <InkButton variant="secondary" onClick={() => setImportStep(1)}>查看当前凭证</InkButton>}
+          {latestSubmitted?.status === 'rejected' && !currentIssued && <InkButton variant="secondary" disabled={busy} onClick={issueChallenge}>领取新凭证</InkButton>}
+          {latestSubmitted?.preview && <PreviewCard preview={latestSubmitted.preview} detailed />}
         </div>}
         {requests.length > 1 && <details className="border-ink/10 border-t pt-4 text-sm"><summary className="cursor-pointer">查看全部转入申请（{requests.length}）</summary>
           <ul className="mt-3 space-y-2">{requests.map((request) => <li key={request.id}>{request.preview?.name ?? '未提交存档'} · {request.status === 'issued' ? '凭证已领取' : request.status === 'pending' ? '待审核' : request.status === 'imported' ? '已转入' : '已驳回'}{request.receipt && <InkButton variant="secondary" onClick={() => void navigator.clipboard.writeText(request.receipt!)}>复制回执</InkButton>}</li>)}</ul>

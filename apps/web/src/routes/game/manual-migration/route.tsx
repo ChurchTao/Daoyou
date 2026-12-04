@@ -35,7 +35,7 @@ function RewardList({
             item={{
               ...g,
               name:
-                g.instanceData?.name ??
+                (g.instanceData && 'name' in g.instanceData ? g.instanceData.name : undefined) ??
                 view.policy?.catalog.find(
                   (m) => m.definitionId === g.definitionId,
                 )?.name ??

@@ -1,3 +1,4 @@
+import { FORMATION_MANUAL_ID } from '@daoyou/game-domain/formations';
 import { BEAST_REFINEMENT } from '../beasts/refinement-config.js';
 import { BOOKS } from './beast-books.js';
 import { BEAST_LURE } from './beast-lure.js';
@@ -26,6 +27,7 @@ export const ITEM_DEFINITIONS: readonly ItemDefinition[] = [
   SEED_ITEM,
   CONSUMABLE_ITEM,
   ...MANUAL_JADES,
+  { id: FORMATION_MANUAL_ID, name: '阵法秘籍', kind: 'formation_manual', stackLimit: 99 },
   ...INSCRIPTION_ITEMS,
 ];
 const definitions = new Map(ITEM_DEFINITIONS.map((item) => [item.id, item]));

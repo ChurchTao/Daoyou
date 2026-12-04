@@ -1,3 +1,4 @@
+import { FORMATION_MANUAL_ID, FormationManualFactsSchema } from '@daoyou/game-domain/formations';
 import {
   BAG_CAPACITY,
   InventoryRuleError,
@@ -166,7 +167,9 @@ export function addItems(
         ? MaterialFactsSchema.parse(grant.instanceData)
         : grant.definitionId === 'consumable.v1'
           ? ConsumableFactsSchema.parse(grant.instanceData)
-          : null;
+          : grant.definitionId === FORMATION_MANUAL_ID
+            ? FormationManualFactsSchema.parse(grant.instanceData)
+            : null;
   if (!facts && grant.instanceData !== undefined)
     throw new InventoryRuleError('固定物品不能附带个体属性');
   const next = items.map((i) => ({ ...i }));

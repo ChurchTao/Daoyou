@@ -1,4 +1,5 @@
 import type { AuctionBeastListRequest } from '@daoyou/contracts/auction';
+import { formationManualName } from '@daoyou/game-rules/formations';
 import {
   type AuctionListingView,
   type AuctionListRequest,
@@ -104,7 +105,7 @@ export function publicAuctionListing(listing: Listing): AuctionListingView {
     id: listing.id,
     sellerId: listing.sellerId,
     sellerName: listing.sellerName,
-    itemName: listing.itemName,
+    itemName: attachment.name,
     itemQuality: listing.itemQuality,
     itemCategory: listing.itemCategory,
     price: listing.price,
@@ -121,7 +122,7 @@ export function publicAuctionListing(listing: Listing): AuctionListingView {
     ...common,
     itemType: itemDefinition(item.definitionId).kind,
     item: {
-      name: listing.itemName,
+      name: attachment.name,
       definitionId: item.definitionId,
       instanceData: item.instanceData ?? null,
       quantity: listing.remainingQuantity,
@@ -283,9 +284,9 @@ export class AuctionOperations {
         tx,
       );
       const definition = itemDefinition(item.definitionId);
-      const name =
-        (item.instanceData as { name?: string } | null)?.name ??
-        definition.name;
+      const name = definition.kind === 'formation_manual'
+        ? formationManualName(item.instanceData)
+        : (item.instanceData as { name?: string } | null)?.name ?? definition.name;
       const listing = await auctionRepository.createListing({
         sellerId: owner,
         sellerName: input.cultivatorName,

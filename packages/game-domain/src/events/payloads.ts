@@ -112,7 +112,7 @@ export function createDomainEventDataSchemas({
             poolVersion: z.number().int().positive(),
             items: z
               .array(
-                ItemGrantSchema.extend({
+                ItemGrantSchema.safeExtend({
                   quantity: z.number().int().min(1).max(1),
                 }),
               )

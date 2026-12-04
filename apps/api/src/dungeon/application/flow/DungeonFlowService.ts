@@ -1429,7 +1429,6 @@ export class DungeonFlowService {
         }
 
         if (!committedSettlementGain) {
-          const runId = state.runId;
           await grantInventory(
             state.cultivatorId,
             settlement.inventoryRewards ?? [],
@@ -1442,21 +1441,13 @@ export class DungeonFlowService {
             gain: realGains as ResourceOperation[],
             tx,
           });
-          if (gainResult.success && runId) {
-            await this.runs.recordSettlementGain(
-              tx,
-              runId,
-              state,
-              nextGainLedger,
-              realGains,
-            );
-          }
           if (!gainResult.success) {
             throw new Error(gainResult.errors?.join('; ') || '资源获得失败');
           }
           gainedSettlement = toDungeonPersistenceSettlement(gainResult);
         }
 
+        // Archiving writes the ledger and state in this same transaction.
         await persistSettlement(tx);
         return mergeDungeonPersistenceSettlements(
           consumedSettlement,

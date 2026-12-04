@@ -1,6 +1,10 @@
 import type {
   AuctionBuyOrderCreateRequest,
   AuctionBuyOrderView,
+  AuctionSupplyItems,
+  AuctionSupplyQuote,
+  AuctionSupplyQuoteRequest,
+  AuctionSupplyRequest,
 } from '@daoyou/contracts/auction';
 import {
   AUCTION_MAX_ACTIVE_BUY_ORDERS,
@@ -12,6 +16,7 @@ import {
 import {
   MaterialFactsSchema,
   SeedFactsSchema,
+  type InventoryItem,
 } from '@daoyou/game-domain/inventory';
 import {
   AuctionSnapshotSchema,
@@ -25,18 +30,21 @@ import {
   auctionMaterialConditionBlockReason,
   auctionMaterialConditionMatches,
   auctionSellerReceiptAllows,
-  calculateAuctionSettlement,
   getAuctionUnitPriceCap,
+  planAuctionSupply,
 } from '@daoyou/game-rules/auction';
 import { itemDefinition } from '@daoyou/game-rules/inventory';
-import { inventoryStackIdentity } from '@daoyou/game-rules/inventory/stacking';
 import {
-  assertInventoryIdle,
   InventoryError,
+  assertInventoryIdle,
   inventoryItemOf,
   saveInventoryPlan,
 } from '@server/inventory/operations.js';
-import type { DbClient, DbTransaction } from '@server/lib/drizzle/db.js';
+import type {
+  DbClient,
+  DbExecutor,
+  DbTransaction,
+} from '@server/lib/drizzle/db.js';
 import * as schema from '@server/lib/drizzle/schema.js';
 import * as auctionBuyOrderRepository from '@server/lib/repositories/auctionBuyOrderRepository.js';
 import { findById as findListingById } from '@server/lib/repositories/auctionRepository.js';
@@ -47,21 +55,89 @@ import type { AuctionMutationOptions } from './AuctionService.js';
 import { AuctionServiceError } from './AuctionService.js';
 
 type AuctionBuyOrder = auctionBuyOrderRepository.AuctionBuyOrder;
-type SupplyableItem = { id: string; quantity: number; revision: number };
+type SupplyActor = { cultivatorId: string; userId: string };
+type SupplyTarget = auctionBuyOrderRepository.AuctionSupplyTarget;
 
 const AUCTION_BUY_ORDER_TTL_MS = 48 * 60 * 60 * 1000;
 
-function stackLookupKey(definitionId: string, stackKey: string) {
-  return `${definitionId}\u0000${stackKey}`;
+function supplyTarget(item: InventoryItem): SupplyTarget | null {
+  if (auctionBuyOrderTargetBlockReason(item)) return null;
+  if (item.definitionId === 'material.v1') {
+    return {
+      targetDefinitionId: item.definitionId,
+      itemQuality: MaterialFactsSchema.parse(item.instanceData).rank,
+      targetStackKey: null,
+    };
+  }
+  const stackKey = auctionBuyOrderTargetStackKey(item);
+  return stackKey
+    ? {
+        targetDefinitionId: item.definitionId,
+        itemQuality: '',
+        targetStackKey: stackKey,
+      }
+    : null;
+}
+
+function matchesSupply(order: AuctionBuyOrder, item: InventoryItem) {
+  if (order.targetMode === 'condition') {
+    const condition = AuctionMaterialConditionSchema.safeParse(
+      order.targetConditions,
+    );
+    return (
+      condition.success && auctionMaterialConditionMatches(condition.data, item)
+    );
+  }
+  return (
+    item.definitionId !== 'material.v1' &&
+    !!order.targetStackKey &&
+    auctionBuyOrderMatchesItem(
+      {
+        definitionId: order.targetDefinitionId,
+        stackKey: order.targetStackKey,
+      },
+      item,
+    )
+  );
+}
+
+function supplyQuote(
+  plan: ReturnType<typeof planAuctionSupply>,
+): AuctionSupplyQuote {
+  const levels: AuctionSupplyQuote['levels'] = [];
+  for (const { settlement } of plan.fills) {
+    const level = levels.at(-1);
+    if (level?.unitPrice === settlement.unitPrice)
+      level.quantity += settlement.quantity;
+    else
+      levels.push({
+        unitPrice: settlement.unitPrice,
+        quantity: settlement.quantity,
+      });
+  }
+  return {
+    quantity: plan.quantity,
+    grossAmount: plan.grossAmount,
+    feeAmount: plan.feeAmount,
+    netAmount: plan.netAmount,
+    levels,
+  };
+}
+
+async function lockBook(
+  tx: DbTransaction,
+  book: auctionBuyOrderRepository.AuctionBook,
+) {
+  if (!(await auctionBuyOrderRepository.tryLockAuctionBook(tx, book))) {
+    throw new AuctionServiceError('BOOK_BUSY', '此类收购正在结算，请稍后重试');
+  }
 }
 
 function targetName(definitionId: string, instanceData: unknown) {
   const definition = itemDefinition(definitionId);
   if (definition.kind === 'seed')
     return SeedFactsSchema.parse(instanceData).name;
-  return (
-    (instanceData as { name?: string } | null)?.name ?? definition.name
-  );
+  return (instanceData as { name?: string } | null)?.name ?? definition.name;
 }
 
 function targetSnapshotOf(definitionId: string, instanceData: unknown) {
@@ -77,14 +153,13 @@ function targetSnapshotOf(definitionId: string, instanceData: unknown) {
   };
 }
 
-export function publicAuctionBuyOrder(
+function auctionBuyOrderView(
   order: AuctionBuyOrder,
-  supplyableItems: SupplyableItem[] = [],
+  owned: boolean,
 ): AuctionBuyOrderView {
   const base = {
     id: order.id,
-    buyerId: order.buyerId,
-    buyerName: order.buyerName,
+    owned,
     itemType: order.itemType as AuctionBuyOrderItemType,
     itemName: order.itemName,
     itemQuality: order.itemQuality,
@@ -94,11 +169,8 @@ export function publicAuctionBuyOrder(
     remainingQuantity: order.remainingQuantity,
     expiresAt: order.expiresAt.toISOString(),
     createdAt: order.createdAt.toISOString(),
-    supplyableQuantity: supplyableItems.reduce(
-      (total, item) => total + item.quantity,
-      0,
-    ),
-    supplyableItems,
+    status:
+      order.status === 'filled' ? ('filled' as const) : ('active' as const),
   };
   if (order.targetMode === 'condition') {
     const condition = AuctionMaterialConditionSchema.safeParse(
@@ -156,119 +228,123 @@ export class AuctionBuyOrderOperations {
     private readonly mail: MailDeliveryService,
   ) {}
 
-  private async bagSupplyCandidates(owner: string) {
-    const rows = await this.database
+  private bagRows(db: DbExecutor, owner: string, itemId?: string) {
+    return db
       .select()
       .from(schema.inventoryItems)
       .where(
         and(
           eq(schema.inventoryItems.cultivatorId, owner),
           eq(schema.inventoryItems.location, 'bag'),
+          itemId ? eq(schema.inventoryItems.id, itemId) : undefined,
         ),
       );
-    const candidates: (SupplyableItem & {
-      definitionId: string;
-      instanceData: unknown;
-    })[] = [];
-    for (const row of rows) {
-      try {
-        const item = inventoryItemOf(row);
-        candidates.push({
-          id: item.id,
-          quantity: item.quantity,
-          revision: item.revision,
-          definitionId: item.definitionId,
-          instanceData: item.instanceData ?? null,
-        });
-      } catch {
-        continue;
-      }
-    }
-    return candidates;
   }
 
-  private exactSupplyByStackKey(
-    candidates: (SupplyableItem & {
-      definitionId: string;
-      instanceData: unknown;
-    })[],
+  private validateStock(
+    row: typeof schema.inventoryItems.$inferSelect | undefined,
+    input: AuctionSupplyQuoteRequest,
   ) {
-    const map = new Map<string, SupplyableItem[]>();
-    for (const item of candidates) {
-      let stackKey: string | null;
-      try {
-        stackKey = inventoryStackIdentity(item.definitionId, item.instanceData);
-      } catch {
-        continue;
-      }
-      if (!stackKey) continue;
-      const key = stackLookupKey(item.definitionId, stackKey);
-      const items = map.get(key) ?? [];
-      items.push({
-        id: item.id,
-        quantity: item.quantity,
-        revision: item.revision,
-      });
-      map.set(key, items);
-    }
-    return map;
+    if (!row || row.revision !== input.revision)
+      throw new InventoryError('物品已变化，请刷新');
+    const item = inventoryItemOf(row);
+    const target = supplyTarget(item);
+    if (!target)
+      throw new AuctionServiceError('INVALID_TARGET', '该物品不支持供货');
+    if (input.quantity > item.quantity)
+      throw new InventoryError('物品数量不足');
+    return { item, target };
   }
 
-  async listBuyOrders(owner: string, options: AuctionBuyOrderListOptions) {
+  async supplyItems(
+    actor: SupplyActor,
+    orderId: string,
+  ): Promise<AuctionSupplyItems> {
+    const order = await auctionBuyOrderRepository.findSupplyOrder(
+      this.database,
+      actor.userId,
+      orderId,
+    );
+    if (!order)
+      throw new AuctionServiceError(
+        'BUY_ORDER_NOT_FOUND',
+        '此收购单已结束或由你的账号发布',
+      );
+    const rows = await this.bagRows(this.database, actor.cultivatorId);
+    return {
+      items: rows.flatMap((row) => {
+        try {
+          const item = inventoryItemOf(row);
+          return supplyTarget(item) && matchesSupply(order, item)
+            ? [{ id: item.id, revision: item.revision }]
+            : [];
+        } catch {
+          return [];
+        }
+      }),
+    };
+  }
+
+  async quoteSupply(actor: SupplyActor, input: AuctionSupplyQuoteRequest) {
+    const [row] = await this.bagRows(
+      this.database,
+      actor.cultivatorId,
+      input.itemId,
+    );
+    const { item, target } = this.validateStock(row, input);
+    const orders = await auctionBuyOrderRepository.findSupplyOrders(
+      this.database,
+      actor.userId,
+      target,
+      new Date(),
+    );
+    return supplyQuote(
+      planAuctionSupply(
+        orders.filter((order) => matchesSupply(order, item)),
+        input.quantity,
+      ),
+    );
+  }
+
+  async listBuyOrders(actor: SupplyActor, options: AuctionBuyOrderListOptions) {
     const page = options.page ?? 1;
     const limit = options.limit ?? 20;
-    const result = await auctionBuyOrderRepository.findActiveBuyOrders(
-      { ...options, page, limit, viewerCultivatorId: owner },
-      this.database,
-    );
-    const candidates =
-      options.scope === 'mine' ? [] : await this.bagSupplyCandidates(owner);
-    const exactSupply = this.exactSupplyByStackKey(candidates);
-    const totalPages = Math.ceil(result.total / limit);
-    const slots =
-      options.scope === 'mine'
-        ? {
-            used: await auctionBuyOrderRepository.countActiveByBuyer(
-              owner,
-              this.database,
-            ),
-            limit: AUCTION_MAX_ACTIVE_BUY_ORDERS,
-          }
-        : undefined;
+    if (options.scope === 'mine') {
+      const orders = await auctionBuyOrderRepository.findMyBuyOrders(
+        this.database,
+        actor.cultivatorId,
+        limit,
+      );
+      const used = await auctionBuyOrderRepository.countActiveByBuyer(
+        actor.cultivatorId,
+        this.database,
+      );
+      return {
+        orders: orders.map((order) => auctionBuyOrderView(order, true)),
+        slots: { used, limit: AUCTION_MAX_ACTIVE_BUY_ORDERS },
+      };
+    }
+
+    const { orders, total } =
+      await auctionBuyOrderRepository.findPublicBuyOrders(
+        this.database,
+        actor.userId,
+        options,
+        page,
+        limit,
+      );
+    const totalPages = Math.ceil(total / limit);
     return {
-      orders: result.orders.map((order) => {
-        if (order.targetMode === 'condition') {
-          const condition = AuctionMaterialConditionSchema.safeParse(
-            order.targetConditions,
-          );
-          const supplyable = condition.success
-            ? candidates
-                .filter((item) =>
-                  auctionMaterialConditionMatches(condition.data, item),
-                )
-                .map(({ id, quantity, revision }) => ({
-                  id,
-                  quantity,
-                  revision,
-                }))
-            : [];
-          return publicAuctionBuyOrder(order, supplyable);
-        }
-        const supplyable = order.targetStackKey
-          ? (exactSupply.get(
-              stackLookupKey(order.targetDefinitionId, order.targetStackKey),
-            ) ?? [])
-          : [];
-        return publicAuctionBuyOrder(order, supplyable);
-      }),
+      orders: orders.map(({ order, owned }) =>
+        auctionBuyOrderView(order, owned),
+      ),
       pagination: {
         page,
         limit,
-        total: result.total,
+        total,
         totalPages,
         hasMore: page < totalPages,
       },
-      ...(slots ? { slots } : {}),
     };
   }
 
@@ -357,8 +433,7 @@ export class AuctionBuyOrderOperations {
             '条件收购必须提供收购条件',
           );
         const blocked = auctionMaterialConditionBlockReason(input.condition);
-        if (blocked)
-          throw new AuctionServiceError('INVALID_TARGET', blocked);
+        if (blocked) throw new AuctionServiceError('INVALID_TARGET', blocked);
         targetDefinitionId = 'material.v1';
         targetStackKey = null;
         targetSnapshot = null;
@@ -379,6 +454,11 @@ export class AuctionBuyOrderOperations {
           input.buyerCultivatorId,
           tx,
         );
+        if (target.definitionId === 'material.v1')
+          throw new AuctionServiceError(
+            'INVALID_TARGET',
+            '材料请按品质、类型和五行发布条件收购',
+          );
         const blocked = auctionBuyOrderTargetBlockReason(target);
         if (blocked) throw new AuctionServiceError('INVALID_TARGET', blocked);
         const stackKey = auctionBuyOrderTargetStackKey(target);
@@ -423,6 +503,7 @@ export class AuctionBuyOrderOperations {
           'INVALID_QUANTITY',
           '收购数量过多，请分单发布',
         );
+      await lockBook(tx, { targetDefinitionId, itemQuality });
       const [paid] = await tx
         .update(schema.cultivators)
         .set({
@@ -466,258 +547,182 @@ export class AuctionBuyOrderOperations {
     return this.database.transaction(persist);
   }
 
-  async supplyBuyOrder(
-    input: {
-      buyOrderId: string;
-      sellerCultivatorId: string;
-      itemId: string;
-      revision: number;
-      quantity: number;
-    },
-    options: AuctionMutationOptions = {},
+  async supply(
+    actor: SupplyActor,
+    input: AuctionSupplyRequest,
+    tx: DbTransaction,
   ) {
-    const persist = async (tx: DbTransaction) => {
-      const order = await auctionBuyOrderRepository.findById(
-        input.buyOrderId,
-        tx,
+    await assertInventoryIdle(actor.cultivatorId, tx);
+    const rows = await this.bagRows(tx, actor.cultivatorId);
+    const { item, target } = this.validateStock(
+      rows.find((row) => row.id === input.itemId),
+      input,
+    );
+    await lockBook(tx, target);
+    const matchedAt = new Date();
+    const orders = await auctionBuyOrderRepository.findSupplyOrders(
+      tx,
+      actor.userId,
+      target,
+      matchedAt,
+    );
+    const plan = planAuctionSupply(
+      orders.filter((order) => matchesSupply(order, item)),
+      input.quantity,
+    );
+    if (
+      plan.quantity !== input.quantity ||
+      plan.netAmount < input.minNetAmount
+    ) {
+      throw new AuctionServiceError(
+        'QUOTE_CHANGED',
+        '收购行情已变化，请重新确认报价',
       );
-      if (!order || order.status !== 'active')
-        throw new AuctionServiceError(
-          'BUY_ORDER_NOT_FOUND',
-          '此收购单已完成、取消或过期',
-        );
-      if (order.expiresAt.getTime() <= Date.now())
-        throw new AuctionServiceError('BUY_ORDER_EXPIRED', '收购单已过期');
-      if (input.quantity > order.remainingQuantity)
-        throw new AuctionServiceError(
-          'INVALID_QUANTITY',
-          '供货数量超过收购剩余数量',
-        );
-      const [buyer] = await tx
-        .select({ userId: schema.cultivators.userId })
-        .from(schema.cultivators)
-        .where(eq(schema.cultivators.id, order.buyerId));
-      const [seller] = await tx
-        .select({ userId: schema.cultivators.userId })
-        .from(schema.cultivators)
-        .where(eq(schema.cultivators.id, input.sellerCultivatorId));
-      if (buyer && seller && buyer.userId === seller.userId)
-        throw new AuctionServiceError(
-          'SAME_OWNER',
-          '不可与自己账号下的角色进行交易',
-        );
-      const { grossAmount, feeAmount, sellerAmount } =
-        calculateAuctionSettlement(order.price, input.quantity);
-      if (!auctionSellerReceiptAllows(order.price, input.quantity))
-        throw new AuctionServiceError(
-          'INVALID_QUANTITY',
-          '单次供货件数过多，请分次供货',
-        );
-      await assertInventoryIdle(input.sellerCultivatorId, tx);
-      const before = (
-        await tx
-          .select()
-          .from(schema.inventoryItems)
-          .where(
-            and(
-              eq(
-                schema.inventoryItems.cultivatorId,
-                input.sellerCultivatorId,
-              ),
-              eq(schema.inventoryItems.location, 'bag'),
-            ),
-          )
-      ).map(inventoryItemOf);
-      const item = before.find((row) => row.id === input.itemId);
-      if (!item || item.revision !== input.revision)
-        throw new InventoryError('物品已变化，请刷新');
-      if (item.quantity < input.quantity)
-        throw new InventoryError('物品数量不足');
-      const conditionResult =
-        order.targetMode === 'condition'
-          ? AuctionMaterialConditionSchema.safeParse(order.targetConditions)
-          : null;
-      if (conditionResult && !conditionResult.success)
-        throw new AuctionServiceError('INVALID_TARGET', '收购条件无效');
-      const condition = conditionResult?.success
-        ? conditionResult.data
-        : null;
-      if (condition) {
-        if (!auctionMaterialConditionMatches(condition, item))
-          throw new AuctionServiceError(
-            'ITEM_MISMATCH',
-            '该物品不符合收购条件',
-          );
-      } else if (
-        !order.targetStackKey ||
-        !auctionBuyOrderMatchesItem(
-          {
-            definitionId: order.targetDefinitionId,
-            stackKey: order.targetStackKey,
-          },
-          item,
-        )
-      )
-        throw new AuctionServiceError(
-          'ITEM_MISMATCH',
-          '该物品与收购目标不一致',
-        );
+    }
+
+    const deliveredName = targetName(item.definitionId, item.instanceData);
+    const instanceData =
+      item.definitionId === 'material.v1'
+        ? MaterialFactsSchema.parse(item.instanceData)
+        : item.definitionId === 'seed.v1'
+          ? SeedFactsSchema.parse(item.instanceData)
+          : undefined;
+    const fills = [];
+    for (const { order, settlement } of plan.fills) {
       const consumed = await auctionBuyOrderRepository.consumeBuyOrderQuantity(
         tx,
         order.id,
-        input.quantity,
+        settlement.quantity,
+        matchedAt,
       );
       if (!consumed)
         throw new AuctionServiceError(
-          'BUY_ORDER_NOT_FOUND',
-          '收购单已变化，请刷新',
+          'QUOTE_CHANGED',
+          '收购行情已变化，请重新确认报价',
         );
-      await saveInventoryPlan(
-        input.sellerCultivatorId,
-        before,
-        before.flatMap((row) =>
-          row.id !== item.id
-            ? [row]
-            : row.quantity === input.quantity
-              ? []
-              : [
-                  {
-                    ...row,
-                    quantity: row.quantity - input.quantity,
-                    revision: row.revision + 1,
-                  },
-                ],
-        ),
-        tx,
-      );
-      const deliveredFacts = condition
-        ? MaterialFactsSchema.parse(item.instanceData)
-        : null;
-      const deliveredName = deliveredFacts?.name ?? order.itemName;
-      const deliveredItem = deliveredFacts
-        ? {
-            definitionId: item.definitionId,
-            quantity: 1,
-            instanceData: deliveredFacts,
-          }
-        : (() => {
-            const snapshot = AuctionSnapshotSchema.safeParse(
-              order.targetSnapshot,
-            );
-            if (!snapshot.success || snapshot.data.version !== 'inventory_v1')
-              throw new AuctionServiceError(
-                'INVALID_TARGET',
-                '收购单快照无效',
-              );
-            return snapshot.data.item;
-          })();
+
+      const delivered = {
+        definitionId: item.definitionId,
+        ...(instanceData ? { instanceData } : {}),
+        quantity: settlement.quantity,
+      };
+      fills.push({
+        requestId: input.requestId,
+        buyOrderId: order.id,
+        buyerId: order.buyerId,
+        sellerId: actor.cultivatorId,
+        item: delivered,
+        unitPrice: settlement.unitPrice,
+        feeAmount: settlement.feeAmount,
+        sellerAmount: settlement.sellerAmount,
+      });
       await this.mail.send(
         order.buyerId,
         '拍卖行收购成交',
-        '已收到【' +
-          deliveredName +
-          '】' +
-          input.quantity +
-          '件，请领取附件。',
+        `已收到【${deliveredName}】${settlement.quantity}件，请领取附件。`,
         [
           {
             type: 'inventory_v1',
             name: deliveredName,
-            quantity: input.quantity,
-            inventory: {
-              ...deliveredItem,
-              quantity: input.quantity,
-            },
+            quantity: settlement.quantity,
+            inventory: delivered,
           },
         ],
         'reward',
         tx,
       );
-      await this.mail.send(
-        input.sellerCultivatorId,
-        '拍卖行收购交付',
-        '【' +
-          deliveredName +
-          '】交付' +
-          input.quantity +
-          '件，成交额' +
-          grossAmount +
-          '灵石，税费' +
-          feeAmount +
-          '灵石，实得' +
-          sellerAmount +
-          '灵石。',
-        [
-          {
-            type: 'spirit_stones',
-            name: '灵石',
-            quantity: sellerAmount,
-          },
-        ],
-        'reward',
-        tx,
-      );
-      return {
-        filledQuantity: input.quantity,
-        remainingQuantity: consumed.remainingQuantity,
-        status: consumed.status,
-        message: '供货成功，请查收邮件',
-      };
-    };
-    if (options.tx) return persist(options.tx);
-    return this.database.transaction(persist);
+    }
+
+    const before = rows.map(inventoryItemOf);
+    const remaining = item.quantity - plan.quantity;
+    await saveInventoryPlan(
+      actor.cultivatorId,
+      before,
+      before.flatMap((row) =>
+        row.id !== item.id
+          ? [row]
+          : remaining > 0
+            ? [{ ...row, quantity: remaining, revision: row.revision + 1 }]
+            : [],
+      ),
+      tx,
+    );
+    await auctionBuyOrderRepository.insertBuyOrderFills(tx, fills);
+    await this.mail.send(
+      actor.cultivatorId,
+      '拍卖行收购交付',
+      `【${deliveredName}】交付${plan.quantity}件，成交额${plan.grossAmount}灵石，税费${plan.feeAmount}灵石，实得${plan.netAmount}灵石。`,
+      [{ type: 'spirit_stones', name: '灵石', quantity: plan.netAmount }],
+      'reward',
+      tx,
+    );
+    return { ...supplyQuote(plan), message: '供货成功，请查收邮件' };
+  }
+
+  private async refundOrder(
+    order: AuctionBuyOrder,
+    reason: '取消' | '过期',
+    tx: DbTransaction,
+  ) {
+    const refund = order.remainingQuantity * order.price;
+    if (refund <= 0) return;
+    await this.mail.send(
+      order.buyerId,
+      `拍卖行收购${reason}`,
+      `【${order.itemName}】收购单已${reason}，剩余冻结灵石随附件退回。`,
+      [{ type: 'spirit_stones', name: '灵石', quantity: refund }],
+      'reward',
+      tx,
+    );
   }
 
   async cancelBuyOrder(
     input: { buyOrderId: string; buyerCultivatorId: string },
-    options: AuctionMutationOptions = {},
+    tx: DbTransaction,
   ) {
-    const persist = async (tx: DbTransaction) => {
-      const cancelled = await auctionBuyOrderRepository.transitionStatus(
+    const book = await auctionBuyOrderRepository.findOwnedOrderBook(
+      tx,
+      input.buyOrderId,
+      input.buyerCultivatorId,
+    );
+    if (book) {
+      await lockBook(tx, book);
+      const cancelled = await auctionBuyOrderRepository.cancelBuyOrder(
         tx,
         input.buyOrderId,
-        'active',
-        'cancelled',
-        { buyerId: input.buyerCultivatorId },
+        input.buyerCultivatorId,
       );
-      if (!cancelled)
-        throw new AuctionServiceError(
-          'BUY_ORDER_NOT_FOUND',
-          '收购单不存在、已结束或不属于你',
-        );
-      const refund = cancelled.remainingQuantity * cancelled.price;
-      if (refund > 0)
-        await this.mail.send(
-          input.buyerCultivatorId,
-          '拍卖行收购取消',
-          '【' + cancelled.itemName + '】收购单已取消，冻结灵石退回附件。',
-          [{ type: 'spirit_stones', name: '灵石', quantity: refund }],
-          'reward',
-          tx,
-        );
-      return { message: '收购单已取消，冻结灵石将通过邮件退回' };
-    };
-    if (options.tx) return persist(options.tx);
-    return this.database.transaction(persist);
+      if (cancelled) {
+        await this.refundOrder(cancelled, '取消', tx);
+        return { message: '收购单已取消，冻结灵石将通过邮件退回' };
+      }
+    }
+    throw new AuctionServiceError(
+      'BUY_ORDER_NOT_FOUND',
+      '收购单不存在、已结束或不属于你',
+    );
   }
 
   async expireBuyOrders() {
-    return this.database.transaction(async (tx) => {
-      const expired =
-        await auctionBuyOrderRepository.markExpiredBuyOrders(tx);
-      for (const order of expired) {
-        const refund = order.remainingQuantity * order.price;
-        if (refund <= 0) continue;
-        await this.mail.send(
-          order.buyerId,
-          '拍卖行收购过期',
-          '【' + order.itemName + '】收购单已过期，冻结灵石退回附件。',
-          [{ type: 'spirit_stones', name: '灵石', quantity: refund }],
-          'reward',
+    const now = new Date();
+    const books = await auctionBuyOrderRepository.findExpiredBooks(
+      this.database,
+      now,
+    );
+    let expiredCount = 0;
+    for (const book of books) {
+      expiredCount += await this.database.transaction(async (tx) => {
+        if (!(await auctionBuyOrderRepository.tryLockAuctionBook(tx, book)))
+          return 0;
+        const expired = await auctionBuyOrderRepository.markExpiredBuyOrders(
           tx,
+          book,
+          now,
         );
-      }
-      return expired.length;
-    });
+        for (const order of expired) await this.refundOrder(order, '过期', tx);
+        return expired.length;
+      });
+    }
+    return expiredCount;
   }
 }

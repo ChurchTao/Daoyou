@@ -86,6 +86,11 @@ export const adminRoutes = (
       handle={title('在线监测')}
     />
     <Route
+      path="enemy-simulator"
+      lazy={lazyRoute(() => import('@app/routes/admin/enemy-simulator/route'))}
+      handle={title('敌人生成模拟器')}
+    />
+    <Route
       path="tower-enemy-sets"
       lazy={lazyRoute(() => import('@app/routes/admin/tower-enemy-sets/route'))}
       handle={title('蜃楼敌人')}

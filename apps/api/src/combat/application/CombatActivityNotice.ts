@@ -1,5 +1,4 @@
-import { db } from '@server/lib/drizzle/db.js';
-import { dungeonRuns } from '@server/lib/drizzle/schema.js';
+import { readDungeonBattleOccupancy } from '@server/dungeon/occupancy.js';
 import { redis } from '@server/lib/redis/index.js';
 import { parseRedisJson } from '@server/lib/redis/json.js';
 import { activeBreakthroughBattle } from '@server/combat/application/CombatV6BreakthroughOccupancy.js';
@@ -11,7 +10,6 @@ import { pendingRanking } from '@server/combat/application/CombatV6RankingServic
 import { towerRunKey } from '@server/tower/occupancy.js';
 import type { CombatActivityNotice } from '@daoyou/contracts/combat/activity';
 import { shouldExpireTowerRun } from '@daoyou/game-rules/tower';
-import { and, eq, inArray, isNotNull, ne, or } from 'drizzle-orm';
 
 const runtime = new CombatV6RuntimeStore();
 const wild = new CombatV6WildStore();
@@ -65,23 +63,7 @@ async function towerNotice(
 async function dungeonNotice(
   owner: string,
 ): Promise<CombatActivityNotice | null> {
-  const [run] = await db
-    .select({
-      status: dungeonRuns.status,
-      activeBattleId: dungeonRuns.activeBattleId,
-    })
-    .from(dungeonRuns)
-    .where(
-      and(
-        eq(dungeonRuns.cultivatorId, owner),
-        ne(dungeonRuns.status, 'FINISHED'),
-        or(
-          isNotNull(dungeonRuns.activeBattleId),
-          inArray(dungeonRuns.status, ['IN_BATTLE', 'SETTLING']),
-        ),
-      ),
-    )
-    .limit(1);
+  const run = await readDungeonBattleOccupancy(owner);
   if (!run) return null;
   return notice('dungeon', '云游探秘', run.status === 'SETTLING', '/game/dungeon');
 }
