@@ -13,7 +13,6 @@ import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   AuctionBuyOrderView,
-  AuctionSupplyItems,
   AuctionSupplyMarketQuote,
 } from '@daoyou/contracts/auction';
 import { useEffect, useRef, useState } from 'react';
@@ -30,22 +29,21 @@ function supplyRequest(payload: object): RequestInit {
 export function AuctionSupplyDialog({
   order,
   ownerId,
-  initialStock,
   onClose,
   onComplete,
 }: {
   order: AuctionBuyOrderView;
   ownerId: string;
-  initialStock: AuctionSupplyItems;
   onClose: () => void;
   onComplete: () => void;
 }) {
   const {
+    stock,
     stacks,
     error: stockError,
     loading,
     refreshStock,
-  } = useAuctionSupplyStock(order, ownerId, initialStock);
+  } = useAuctionSupplyStock(order.id, ownerId);
   const [selectedId, setSelectedId] = useState<string>();
   const item = selectedId
     ? stacks.find((stock) => stock.id === selectedId)
@@ -209,7 +207,13 @@ export function AuctionSupplyDialog({
         {(order.targetMode === 'condition' || !item) && (
           <p className="text-ink-secondary text-sm">{order.itemName}</p>
         )}
-        {stockError || (!loading && !item) ? (
+        {!stockError && stock?.items.length === 0 ? (
+          <p role="status" className="text-ink-secondary">
+            {order.targetMode === 'condition'
+              ? '背包暂无符合条件的材料。'
+              : '背包暂无同款物品。'}
+          </p>
+        ) : stockError || (!loading && !item) ? (
           <div className="flex flex-wrap items-center gap-2">
             <p
               role="status"
