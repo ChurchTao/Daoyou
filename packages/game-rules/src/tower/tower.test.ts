@@ -15,6 +15,7 @@ import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { type CombatV6SectId, type SectCombatProgressV6 } from '@daoyou/game-domain/combat';
 import { compileTowerEncounter } from './content.js';
 import { createTowerHost, projectTowerPlayer, TowerHost } from './host.js';
+import { towerReferenceBuild } from './reference-fixtures.js';
 import { publishTowerWeek } from './published.js';
 function player(sectId: CombatV6SectId) {
   const def = COMBAT_V6_SECT_DEFINITIONS[sectId];
@@ -98,6 +99,24 @@ function defendRound(host: TowerHost) {
   host.resolveRound();
 }
 describe('幻境常驻状态与可恢复机制', () => {
+  it('灵兽指令无效时整组不写入，修正后可同时提交人物和灵兽指令', () => {
+    const host = createTowerHost(towerReferenceBuild('jiujie', '金丹'), '金丹', 1, {}, week, 42);
+    const before = host.runtimeSnapshot();
+    const pet = before.state.units.find(unit => unit.ownerId === host.playerId && !unit.flags.benched)!;
+    const ownerEntry = { unitId: host.playerId, command: { type: 'recall' as const } };
+    expect(() => host.submitGroup([
+      ownerEntry,
+      { unitId: pet.id, command: { type: 'recall' } },
+    ])).toThrow('当前不能召回灵兽');
+    expect(host.runtimeSnapshot()).toEqual(before);
+
+    const petEntry = { unitId: pet.id, command: { type: 'defend' as const } };
+    host.submitGroup([ownerEntry, petEntry]);
+    expect(host.runtimeSnapshot().events.slice(before.events.length)).toEqual([
+      { type: 'commandAccepted', ...ownerEntry },
+      { type: 'commandAccepted', ...petEntry },
+    ]);
+  });
   it('人物与灵兽按常驻状态入场，兽威只提升灵兽双攻', () => {
     const input = player('youdu');
     const owner = '00000000-0000-4000-8000-000000000001';

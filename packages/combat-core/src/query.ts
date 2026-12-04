@@ -35,26 +35,22 @@ export function commandOptions(
   const forcedAttack = policy === 'storedAttack' || policy === 'random';
   const forcedAtSelection = forcedAttack && mode === 'current';
   const blocked = (type: Exclude<Command['type'], 'skill'>) => commandRestrictions(ctx, unit, type)[mode];
+  const deferred = ctx.rules.deferredPlayerCommands && unit.kind !== 'npc';
+  const prospective = ctx.rules.deferredPlayerCommands && (mode === 'preselect' || deferred)
+    ? afterPossibleRevivals(ctx, unitId)
+    : undefined;
   const skills = unit.skills.flatMap((skillId) => {
     const skill = skillOf(ctx.skills, unit, skillId);
     if (!skill) return [];
     const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
-    const targets = [...currentTargets];
-    if (ctx.rules.deferredPlayerCommands) {
-      // A downed player may be revived before this action, including self buffs.
-      const units = ctx.state.units.map((candidate) =>
-        candidate.flags.downed && canCollectCommand(candidate, true)
-          ? { ...candidate, flags: { ...candidate.flags, downed: false } }
-          : candidate,
-      );
-      const prospective = { ...ctx, state: { ...ctx.state, units } };
-      const source = units.find((candidate) => candidate.id === unit.id)!;
-      for (const target of poolFor(prospective, source, skill)) {
-        if (!targets.some((candidate) => candidate.id === target.id))
-          targets.push(unitById(ctx.state, target.id));
-      }
+    let targets = currentTargets;
+    // A current query still reports whether a skill with no live targets can be queued.
+    if (prospective && (mode === 'preselect' || !currentTargets.length)) {
+      const additional = poolFor(prospective.ctx, prospective.source, skill)
+        .filter(target => !currentTargets.some(current => current.id === target.id));
+      if (additional.length)
+        targets = [...currentTargets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
     }
-    targets.sort(stableUnitOrder);
     const check = skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, currentTargets));
     const quoteFutureTargets = mode === 'preselect' && targets.length !== currentTargets.length &&
       !(skill.targeting.side === TargetSide.Enemy && skill.targeting.mode === TargetMode.Fill);
@@ -73,7 +69,6 @@ export function commandOptions(
     if (captureFull) executionReasons.push('capture-capacity');
 
     // Players can queue through changes to targets or resources. Scripted NPCs still budget their moves.
-    const deferred = ctx.rules.deferredPlayerCommands && unit.kind !== 'npc';
     const preselectionReasons = [...reasons];
     if (deferred) {
       if (!targets.length) preselectionReasons.push('no-target');
@@ -160,6 +155,16 @@ export function commandOptions(
       ),
     skills,
   };
+}
+
+function afterPossibleRevivals(ctx: BattleContext, unitId: UnitId) {
+  const canReviveBeforeAction = (candidate: Unit) => candidate.flags.downed && canCollectCommand(candidate, true);
+  if (!ctx.state.units.some(canReviveBeforeAction)) return;
+  const units = ctx.state.units.map(candidate => canReviveBeforeAction(candidate)
+    ? { ...candidate, flags: { ...candidate.flags, downed: false } }
+    : candidate);
+  const state = { ...ctx.state, units };
+  return { ctx: { ...ctx, state }, source: unitById(state, unitId) };
 }
 
 function stableUnitOrder(a: Unit, b: Unit): number {

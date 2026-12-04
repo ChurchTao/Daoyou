@@ -39,6 +39,9 @@ export function CombatV6SkillChoice({
     (unit) => unit.id === session.commandOptions?.unitId,
   );
   const title = category === 'skill' ? combatSkillLabel(actor?.kind) : '器诀';
+  const selectionLabel = selected && skillNeedsTarget(selected, session.commandOptions?.unitId)
+    ? '选择目标 →'
+    : '施放';
   const costItems = (skill: CombatV6SkillCommandOption) => [
     ...(skill.costs.mp
       ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
@@ -98,7 +101,7 @@ export function CombatV6SkillChoice({
               disabled={!selected.canPreselect}
               onClick={() => onSelect(selected)}
             >
-              {skillNeedsTarget(selected, actor?.id) ? '选择目标 →' : '施放'}
+              {selectionLabel}
             </InkButton>
           </div>
         ) : undefined
@@ -109,6 +112,7 @@ export function CombatV6SkillChoice({
           <div className="cv6-choice-list" aria-label={`${title}选择`}>
             {skills.map((skill) => {
               const icon = findBeastSkillPresentation(skill.skillId)?.icon;
+              const costs = costItems(skill);
               const quickConfirm = selectedId === skill.skillId && skill.canPreselect;
               return (
                 <button
@@ -130,21 +134,19 @@ export function CombatV6SkillChoice({
                   </span>
                   <span className="cv6-choice-option-meta">
                     <span>
-                      {costItems(skill).map((cost) => (
+                      {costs.map((cost) => (
                         <span key={cost.name}>
                           <span className="font-mono">{cost.amount}</span>{' '}
                           {cost.name}{' '}
                         </span>
                       ))}
-                      {!costItems(skill).length ? '无消耗' : null}
+                      {!costs.length ? '无消耗' : null}
                     </span>
                     <span
                       className={quickConfirm ? 'cv6-choice-quick' : undefined}
                     >
                       {quickConfirm
-                        ? skillNeedsTarget(skill, actor?.id)
-                          ? '再次点击施放 →'
-                          : '再次点击施放 →'
+                        ? `再次点击${selectionLabel}`
                         : skill.canPreselect
                           ? scope(skill)
                           : '暂不可用'}

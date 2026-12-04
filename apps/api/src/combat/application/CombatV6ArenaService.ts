@@ -397,13 +397,14 @@ export async function submitArenaV6(
       throw new ArenaV6Error('本回合已锁定，请同步最新战况');
     if (runtime.commands[participant.unitId])
       throw new ArenaV6Error('本回合指令已提交');
+    const battle = arenaBattle(runtime);
     const commands =
       input.commands === 'AUTO'
         ? automaticCommands(
             runtime.state,
             participant.unitId,
             runtime.skills,
-            (unitId) => arenaBattle(runtime).queryCommands(unitId, 'current'),
+            (unitId) => battle.queryCommands(unitId, 'current'),
             {
               statusDefs: runtime.statusDefs,
               strategies:
@@ -416,7 +417,7 @@ export async function submitArenaV6(
     try {
       validateCommandGroup(runtime.state, participant.unitId, commands);
       for (const entry of commands)
-        validateArenaCommand(runtime, entry.unitId, entry.command);
+        validateArenaCommand(battle, entry.unitId, entry.command);
     } catch (error) {
       throw new ArenaV6Error(
         error instanceof Error ? error.message : '指令无效',

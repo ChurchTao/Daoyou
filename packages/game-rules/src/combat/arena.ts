@@ -10,7 +10,7 @@ import type {
   ArenaState,
   ArenaSnapshot,
 } from '@daoyou/game-domain/combat/arena';
-import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
+import { createBattle, restoreBattle, type BattleSession } from '@daoyou/combat-core/session';
 import {
   type BattleEvent,
   type BattleState,
@@ -100,11 +100,10 @@ export function arenaDefaultCommand(
 }
 
 export function validateArenaCommand(
-  runtime: ArenaState,
+  battle: BattleSession,
   unitId: string,
   command: Command,
 ) {
-  const battle = arenaBattle(runtime);
   const options = battle.queryCommands(unitId, 'preselect');
   if (!options.canSubmit) throw new Error('当前单位不能下令');
   validatePetCommand(options, command);

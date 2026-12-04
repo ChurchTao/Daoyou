@@ -105,8 +105,8 @@ describe('arena public host', () => {
     runtime.commands.u1 = { requestId: 'ready', command: { type: 'defend' } };
     expect(arenaCommandsReady(runtime)).toBe(false);
     const attack = { type: 'attack', target: 'u1' } as const;
-    expect(() => validateArenaCommand(runtime, 'u0', attack)).not.toThrow();
-    expect(() => validateArenaCommand(runtime, 'u0', { ...attack, target: 'u0' })).toThrow();
+    expect(() => validateArenaCommand(battle, 'u0', attack)).not.toThrow();
+    expect(() => validateArenaCommand(battle, 'u0', { ...attack, target: 'u0' })).toThrow();
     runtime.commands.u0 = { requestId: 'sealed', command: attack };
     expect(arenaCommandsReady(runtime)).toBe(true);
   });
@@ -133,7 +133,7 @@ describe('arena public host', () => {
     ];
     validateCommandGroup(runtime.state, 'u0', commands);
     for (const entry of commands) {
-      validateArenaCommand(runtime, entry.unitId, entry.command);
+      validateArenaCommand(battle, entry.unitId, entry.command);
       runtime.commands[entry.unitId] = { requestId: 'group', command: entry.command };
     }
     runtime.commands.u1 = { requestId: 'other', command: { type: 'defend' } };
@@ -262,7 +262,7 @@ describe('arena public host', () => {
     expect(commands.map((c) => c.unitId)).toEqual(['u0', 'pet']);
     for (const entry of commands)
       expect(() =>
-        validateArenaCommand(runtime, entry.unitId, entry.command),
+        validateArenaCommand(battle, entry.unitId, entry.command),
       ).not.toThrow();
     expect(runtime).toEqual(before);
   });
@@ -661,23 +661,24 @@ describe('arena public host', () => {
     const runtime = fixture();
     runtime.state.units[0].flags.downed = true;
     runtime.state.units[0].attrs.hp = 0;
+    const battle = arenaBattle(runtime);
     expect(arenaWaitingUnits(runtime).map((u) => u.id)).toContain('u0');
     expect(() =>
-      validateArenaCommand(runtime, 'u0', {
+      validateArenaCommand(battle, 'u0', {
         type: 'skill',
         skillId: 's0',
         targets: ['u0'],
       }),
     ).not.toThrow();
     expect(() =>
-      validateArenaCommand(runtime, 'u0', {
+      validateArenaCommand(battle, 'u0', {
         type: 'skill',
         skillId: 's1',
         targets: ['u1'],
       }),
     ).toThrow();
     expect(() =>
-      validateArenaCommand(runtime, 'u0', { type: 'attack', target: 'u2' }),
+      validateArenaCommand(battle, 'u0', { type: 'attack', target: 'u2' }),
     ).toThrow();
     runtime.state.units[0].flags.escaped = true;
     expect(arenaWaitingUnits(runtime).map((u) => u.id)).not.toContain('u0');

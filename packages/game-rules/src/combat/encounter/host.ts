@@ -183,38 +183,12 @@ export class CombatV6PveHostSession {
       );
     }
     for (const entry of entries)
-      this.validateCommand(this.battle.unit(entry.unitId), entry.command);
-    for (const entry of entries) this.submit(entry.unitId, entry.command);
+      this.validateCommand(entry.unitId, entry.command);
+    for (const entry of entries) this.battle.submit(entry.unitId, clone(entry.command));
   }
 
   submit(unitId: string, command: Command): void {
-    if (this.battle.state.phase !== BattlePhase.Command)
-      throw new TrainingHostError(
-        TrainingHostErrorCode.NotCommandPhase,
-        '当前不在训练指令阶段',
-      );
-    const unit = this.battle.state.units.find(
-      (candidate) => candidate.id === unitId,
-    );
-    if (!unit)
-      throw new TrainingHostError(
-        TrainingHostErrorCode.UnknownUnit,
-        `未知训练单位：${unitId}`,
-      );
-    if (
-      unitId !== this.playerId &&
-      !(unit.kind === 'pet' && unit.ownerId === this.playerId)
-    )
-      throw new TrainingHostError(
-        TrainingHostErrorCode.UnitNotControlled,
-        `单位 ${unitId} 不由玩家控制`,
-      );
-    if (!canCollectCommand(unit, true))
-      throw new TrainingHostError(
-        TrainingHostErrorCode.UnitCannotAct,
-        `单位 ${unitId} 当前不能提交指令`,
-      );
-    this.validateCommand(unit, command);
+    this.validateCommand(unitId, command);
     this.battle.submit(unitId, clone(command));
   }
 
@@ -319,14 +293,42 @@ export class CombatV6PveHostSession {
     });
   }
 
-  private validateCommand(unit: Unit, command: Command): void {
-    try {
-      validatePetCommand(this.preselectCommands(unit.id), command);
-    } catch (error) {
+  private validateCommand(unitId: string, command: Command): void {
+    if (this.battle.state.phase !== BattlePhase.Command)
       throw new TrainingHostError(
-        TrainingHostErrorCode.UnsupportedCommand,
-        error instanceof Error ? error.message : '召唤指令无效',
+        TrainingHostErrorCode.NotCommandPhase,
+        '当前不在训练指令阶段',
       );
+    const unit = this.battle.state.units.find(
+      (candidate) => candidate.id === unitId,
+    );
+    if (!unit)
+      throw new TrainingHostError(
+        TrainingHostErrorCode.UnknownUnit,
+        `未知训练单位：${unitId}`,
+      );
+    if (
+      unitId !== this.playerId &&
+      !(unit.kind === 'pet' && unit.ownerId === this.playerId)
+    )
+      throw new TrainingHostError(
+        TrainingHostErrorCode.UnitNotControlled,
+        `单位 ${unitId} 不由玩家控制`,
+      );
+    if (!canCollectCommand(unit, this.encounter.battleInput.ruleset.deferredPlayerCommands))
+      throw new TrainingHostError(
+        TrainingHostErrorCode.UnitCannotAct,
+        `单位 ${unitId} 当前不能提交指令`,
+      );
+    if (command.type === CommandType.Summon || command.type === CommandType.Recall) {
+      try {
+        validatePetCommand(this.battle.queryCommands(unitId, 'preselect'), command);
+      } catch (error) {
+        throw new TrainingHostError(
+          TrainingHostErrorCode.UnsupportedCommand,
+          error instanceof Error ? error.message : '召唤指令无效',
+        );
+      }
     }
     if (
       ![
