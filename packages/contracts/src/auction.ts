@@ -145,6 +145,12 @@ export type AuctionSupplyQuote = {
   levels: { unitPrice: number; quantity: number }[];
 };
 
+/** Current buy-side depth for the quoted inventory item, independent of the quantity entered. */
+export type AuctionSupplyMarketQuote = AuctionSupplyQuote & {
+  buyLevels: AuctionSupplyQuote['levels'];
+  hasMoreBuyLevels: boolean;
+};
+
 export type AuctionSupplyItems = { items: { id: string; revision: number }[] };
 
 type AuctionListingBase = {

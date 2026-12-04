@@ -878,6 +878,7 @@ export async function mutateInventory(
                 b.id === input.beastId && b.revision === input.beastRevision,
             );
             if (!beast) throw new InventoryError('灵兽已有变化，请重新查看');
+            if (beast.isLocked) throw new InventoryError('灵兽已锁定，请先解锁');
             const slot = beast.skillSlotCapacity
               ? randomInt(beast.skillSlotCapacity)
               : 0;
@@ -974,6 +975,7 @@ export async function mutateInventory(
                 b.id === input.beastId && b.revision === input.beastRevision,
             );
             if (!beast) throw new InventoryError('灵兽已有变化，请重新查看');
+            if (beast.isLocked) throw new InventoryError('灵兽已锁定，请先解锁');
             const refined = refineBeast(
               beast,
               item.definitionId,
@@ -1009,6 +1011,7 @@ export async function mutateInventory(
                 b.id === input.beastId && b.revision === input.beastRevision,
             );
             if (!beast) throw new InventoryError('灵兽已有变化，请重新查看');
+            if (beast.isLocked) throw new InventoryError('灵兽已锁定，请先解锁');
             const reason = beastRejuvenationReason(beast);
             if (reason) throw new InventoryError(reason);
             const rejuvenated = rejuvenateBeast(beast);

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "mine-forge-invitation",
+    "title": "门外的同门",
+    "requires": [],
+    "cast": {
+      "peer": { "name": "隔壁同门" },
+      "player": { "name": "你" }
+    },
+    "cues": [
+      {
+        "type": "scene",
+        "alt": "自家洞府"
+      },
+      {
+        "type": "narration",
+        "text": "隔壁同门敲了两下门。你推开石门，见他手上那柄短刀卷了刃。"
+      },
+      {
+        "type": "line",
+        "speaker": "peer",
+        "text": "在镇渡割湿缆时碰了铁环，昨晚一收刀，连鞘口也卡住了。我去器坊找把锉。"
+      },
+      {
+        "type": "line",
+        "speaker": "player",
+        "text": "捎我一程吧。那晚在渡口忙起来，顾得上抓缆就腾不出手。我想试着打一件单手使得顺的法兵。"
+      },
+      {
+        "type": "line",
+        "speaker": "peer",
+        "text": "好啊。管炉的执事这会儿就在炉边，去了先找他。"
+      },
+      {
+        "type": "end",
+        "outcome": "done"
+      }
+    ]
+  },
+  {
+    "id": "mine-forge-register",
+    "title": "炉门初开",
+    "requires": ["forge_teacher"],
+    "cast": {
+      "keeper": { "name": "{forge_teacher}" },
+      "player": { "name": "你" }
+    },
+    "cues": [
+      {
+        "type": "scene",
+        "alt": "本宗 · 器坊"
+      },
+      {
+        "type": "title",
+        "text": "炉门初开"
+      },
+      {
+        "type": "narration",
+        "text": "执事接过同门的短刀，拇指在缺口旁蹭了一下，从柜里摸出两把细锉，挑了把窄的递给他。"
+      },
+      {
+        "type": "line",
+        "speaker": "player",
+        "text": "我也想打一件法兵。平日想试手，得来这儿借炉么？"
+      },
+      {
+        "type": "line",
+        "speaker": "keeper",
+        "text": "在这儿可以打。你洞府里也有口炉，接的就是这道地火。新弟子头回来认过炉，我记个名，就能把那边的火眼放开。"
+      },
+      {
+        "type": "narration",
+        "text": "他问了你住哪一间，翻开册子记下。墙上一排铜牌，他拣出你洞府那一枚，翻到朝火的一面。"
+      },
+      {
+        "type": "line",
+        "speaker": "keeper",
+        "text": "回去就能用了。下回想打什么，先找对图纸，按图备料。引火要花多少灵石和灵气，炉前看清楚再开炉。"
+      },
+      {
+        "type": "end",
+        "outcome": "done"
+      }
+    ]
+  }
+]

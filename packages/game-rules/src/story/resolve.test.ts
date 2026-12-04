@@ -27,6 +27,7 @@ import {
   rewindToUnwatchedPerformance,
 } from './resolve.js';
 import {
+  chapterUnlocks,
   emptyStoryFacts,
   MINE_LESSON_METHOD_LEVEL,
   STORY_MARK_FACT_IDS,
@@ -309,6 +310,66 @@ describe('地点剧情与通路', () => {
     expect(made.progress.beatId).toBe('pill-ready');
     expect(acknowledgePerformance(chapter, made.progress, facts, 'mine-foundation-ready', 'done').progress.beatId)
       .toBe('prepared');
+  });
+
+  it('旧筑基丹章末存档可续读，认炉后才开放洞府和宗门的炼器入口', () => {
+    const foundation = getStoryChapter('mine-foundation-pill');
+    const facts = emptyStoryFacts();
+    const saved = {
+      ...openingStoryProgress(foundation.id),
+      beatId: 'prepared',
+      acks: ['mine-foundation-ask:done', 'mine-foundation-ready:done'],
+      grants: ['foundation-furnace-lesson'],
+      marks: ['foundation_pill_crafted'],
+    };
+    const resumed = rewindToUnwatchedPerformance(foundation, saved, facts);
+    const invitation = presentStory(foundation, resumed, facts);
+    expect(invitation).toMatchObject({
+      href: '/game',
+      playHref: '/game/story?chapter=mine-foundation-pill&beat=prepared',
+    });
+    expect(storySceneOpen(invitation.unlocked, 'alchemy')).toBe(true);
+    expect(storySceneOpen(invitation.unlocked, 'refine')).toBe(false);
+    const leaving = acknowledgePerformance(
+      foundation,
+      resumed,
+      facts,
+      'mine-forge-invitation',
+      'done',
+    );
+    expect(leaving.finished).toBe(true);
+    expect(leaving.grants).toEqual([]);
+
+    const forge = getStoryChapter(foundation.next);
+    const atRefinery = openingStoryProgress(forge.id);
+    const opened = chapterUnlocks(foundation);
+    const visit = presentStory(forge, atRefinery, facts, [], opened);
+    expect(storyArrivalHref(visit)).toBe('/game/sect?spot=refinery');
+    expect(visit.playHref).toBe('/game/story?chapter=mine-forge&beat=register');
+    const facilities = ['refine', 'equipment-codex', 'sect-refinery'];
+    expect(facilities.map((scene) => storySceneOpen(visit.unlocked, scene)))
+      .toEqual([false, false, false]);
+
+    const registered = acknowledgePerformance(
+      forge,
+      atRefinery,
+      facts,
+      'mine-forge-register',
+      'done',
+    );
+    const home = presentStory(forge, registered.progress, facts, [], opened);
+    expect(home).toMatchObject({ kind: 'life', href: '/game' });
+    expect(facilities.map((scene) => storySceneOpen(home.unlocked, scene)))
+      .toEqual([true, true, true]);
+    expect(
+      acknowledgePerformance(
+        forge,
+        registered.progress,
+        facts,
+        'mine-forge-register',
+        'done',
+      ).progress,
+    ).toEqual(registered.progress);
   });
 });
 
@@ -1368,6 +1429,7 @@ describe('volume one', () => {
       'mine-baishui-night',
       'mine-baishui-medicine',
       'mine-baishui-recovery',
+      'mine-foundation-pill',
     ]);
     expect(seen.slice(0, 4).every((id) => getStoryChapter(id).gated)).toBe(
       true,
@@ -1378,7 +1440,7 @@ describe('volume one', () => {
       script: 'mine-gate-landing',
     });
     expect(current.gated).toBeUndefined();
-    expect(current.id).toBe('mine-foundation-pill');
+    expect(current.id).toBe('mine-forge');
     expect(current.beats.at(-1)?.kind).toBe('life');
   });
 

@@ -77,7 +77,7 @@
 
 「阵法秘籍」使用一个物品定义。实例只记录 `formationId`，例如「阵法秘籍·七星阵」。只有记载同一阵的秘籍才可堆叠。背包预览列出所载阵法和四席的效果与代价，显示当前角色是否已学，操作为「研习」。成功消耗 1 本，永久解锁该角色的一套阵法。学过同阵后，重复研习保留秘籍。首版学习一次即获得表中完整效果。
 
-共用 `formation-manual.v1` 定义、统一背包和奖品发放。首次领取结伴讨伐胜利奖励时固定获赠「阵法秘籍·盖天阵」。其余九阵通过常规讨伐奖励发放，每次有资格领赏时以独立随机流按 10% 试调概率等权抽取一本。
+共用 `formation-manual.v1` 定义和统一背包。秘籍的玩法产出途径暂未设定。
 
 服务端从物品实例和物品目录解析所载阵法。背包领用命令只提交物品 ID、物品版本和请求 ID。复用已有背包动作分派与 `PlayerCommandExecutor` 的角色锁、事务和幂等回执。事务内校验随身背包、所属角色、物品版本及已学记录，用 `saveInventoryPlan` 扣一册，同步写入以 `cultivatorId + formationId` 为唯一键的学习记录。成功回传新解锁并刷新背包和可选阵法。相同请求重试复用回执，另一条请求重复学习则保持剩余库存。角色转服快照也携带已学阵法 ID，旧快照缺省视为空集合。[物品类型](../packages/game-domain/src/items/definition.ts) · [现有背包动作协议](../packages/contracts/src/inventory.ts) · [幂等用物实例](../apps/api/src/inventory/application/MysteryBagService.ts) · [转服快照](../apps/api/src/transfer/transfer-snapshot.ts)
 

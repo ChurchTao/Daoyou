@@ -7,6 +7,7 @@ import mineBaishuiNight from './data/mine-baishui-night.json' with { type: 'json
 import mineBaishuiMedicine from './data/mine-baishui-medicine.json' with { type: 'json' };
 import mineBaishuiRecovery from './data/mine-baishui-recovery.json' with { type: 'json' };
 import mineFoundationPill from './data/mine-foundation-pill.json' with { type: 'json' };
+import mineForge from './data/mine-forge.json' with { type: 'json' };
 import mineCrossing from './data/mine-crossing.json' with { type: 'json' };
 import mineDeparture from './data/mine-departure.json' with { type: 'json' };
 import mineErrand from './data/mine-errand.json' with { type: 'json' };
@@ -154,6 +155,7 @@ const chapters = new Map<string, StoryChapter>([
   [mineBaishuiMedicine.id, parseChapter(mineBaishuiMedicine)],
   [mineBaishuiRecovery.id, parseChapter(mineBaishuiRecovery)],
   [mineFoundationPill.id, parseChapter(mineFoundationPill)],
+  [mineForge.id, parseChapter(mineForge)],
   [mineLodging.id, parseChapter(mineLodging)],
 ]);
 
