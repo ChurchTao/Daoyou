@@ -2,6 +2,7 @@ import type {
   AuctionBuyOrderCreateRequest,
   AuctionBuyOrderView,
   AuctionSupplyItems,
+  AuctionSupplyMarketQuote,
   AuctionSupplyQuote,
   AuctionSupplyQuoteRequest,
   AuctionSupplyRequest,
@@ -59,6 +60,7 @@ type SupplyActor = { cultivatorId: string; userId: string };
 type SupplyTarget = auctionBuyOrderRepository.AuctionSupplyTarget;
 
 const AUCTION_BUY_ORDER_TTL_MS = 48 * 60 * 60 * 1000;
+const AUCTION_SUPPLY_BUY_LEVEL_LIMIT = 10;
 
 function supplyTarget(item: InventoryItem): SupplyTarget | null {
   if (auctionBuyOrderTargetBlockReason(item)) return null;
@@ -285,7 +287,10 @@ export class AuctionBuyOrderOperations {
     };
   }
 
-  async quoteSupply(actor: SupplyActor, input: AuctionSupplyQuoteRequest) {
+  async quoteSupply(
+    actor: SupplyActor,
+    input: AuctionSupplyQuoteRequest,
+  ): Promise<AuctionSupplyMarketQuote> {
     const [row] = await this.bagRows(
       this.database,
       actor.cultivatorId,
@@ -298,12 +303,24 @@ export class AuctionBuyOrderOperations {
       target,
       new Date(),
     );
-    return supplyQuote(
-      planAuctionSupply(
-        orders.filter((order) => matchesSupply(order, item)),
-        input.quantity,
-      ),
-    );
+    const matchingOrders = orders.filter((order) => matchesSupply(order, item));
+    const quantityByPrice = new Map<number, number>();
+    for (const { price, remainingQuantity } of matchingOrders) {
+      quantityByPrice.set(
+        price,
+        (quantityByPrice.get(price) ?? 0) + remainingQuantity,
+      );
+    }
+    const buyLevels = [...quantityByPrice.entries()]
+      .sort(([leftPrice], [rightPrice]) => rightPrice - leftPrice)
+      .slice(0, AUCTION_SUPPLY_BUY_LEVEL_LIMIT)
+      .map(([unitPrice, quantity]) => ({ unitPrice, quantity }));
+
+    return {
+      ...supplyQuote(planAuctionSupply(matchingOrders, input.quantity)),
+      buyLevels,
+      hasMoreBuyLevels: quantityByPrice.size > buyLevels.length,
+    };
   }
 
   async listBuyOrders(actor: SupplyActor, options: AuctionBuyOrderListOptions) {
