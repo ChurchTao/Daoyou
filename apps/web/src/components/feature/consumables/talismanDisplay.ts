@@ -37,8 +37,6 @@ const TALISMAN_SCENARIO_HREFS: Record<string, string> = {
   [CHEAT_HEAVEN_TALISMAN_SCENARIO]: '/game/sect/transfer',
   fate_reshape: '/game/fate-reshape',
   [IDENTITY_RESHAPE_SCENARIO]: '/game/identity-reshape',
-  [FRIEND_MAIL_TALISMAN_SCENARIO]: '/game/friends',
-  [AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO]: '/game/auction',
 };
 
 const TALISMAN_SCENARIO_ACTION_LABELS: Record<string, string> = {
@@ -48,8 +46,6 @@ const TALISMAN_SCENARIO_ACTION_LABELS: Record<string, string> = {
   [CHEAT_HEAVEN_TALISMAN_SCENARIO]: '前往欺天台转宗',
   fate_reshape: '前往重塑',
   [IDENTITY_RESHAPE_SCENARIO]: '前往改命',
-  [FRIEND_MAIL_TALISMAN_SCENARIO]: '选择赠物道友',
-  [AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO]: '去上架',
 };
 
 const TALISMAN_USAGE_HINTS: Record<string, string> = {
@@ -63,9 +59,9 @@ const TALISMAN_USAGE_HINTS: Record<string, string> = {
   draw_gongfa: '【旧版抽取已停用，符箓暂存，后续玩法另行设计】',
   draw_skill: '【旧版抽取已停用，符箓暂存，后续玩法另行设计】',
   [FRIEND_MAIL_TALISMAN_SCENARIO]:
-    '【前往传音玉简，给好友发送传音时消耗；不足时可去万界商行购买】',
+    '【好友赠物已停用】',
   [AUCTION_PRIVATE_LISTING_TALISMAN_SCENARIO]:
-    '【前往拍卖行，上架专属交易时消耗；不足时可去万界商行购买】',
+    '【专属寄售已停用】',
 };
 
 function getQiRestoreEffectText(scenario: string): string | null {

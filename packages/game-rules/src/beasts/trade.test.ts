@@ -1,3 +1,4 @@
+import { tradeBeastBlockReason } from '../inventory/trade.js';
 import { BEAST_STARTER_SPECIES } from '@daoyou/game-content/beasts';
 import { beastTradePreview } from '@daoyou/game-domain/beasts';
 import { describe, expect, it } from 'vitest';
@@ -20,6 +21,13 @@ const lineup = { carriedBeastIds: [], revision: 0 };
 const starter = generateStarterBeast(id, owner, species, 7);
 
 describe('灵兽交易资产规则', () => {
+  it('好友交易仅允许携带编组中的非首发、未锁定个体', () => {
+    const carried = { ...lineup, carriedBeastIds: [id] };
+    expect(tradeBeastBlockReason(starter, carried)).toBeNull();
+    expect(tradeBeastBlockReason(starter, lineup)).toBeTruthy();
+    expect(tradeBeastBlockReason({ ...starter, isLocked: true }, carried)).toBeTruthy();
+    expect(tradeBeastBlockReason(starter, { ...carried, leadBeastId: id })).toBeTruthy();
+  });
   it('锁定个体禁止寄售，解锁后恢复资格', () => {
     expect(
       beastAuctionBlockReason({ ...starter, isLocked: true }, owner, 0, lineup),

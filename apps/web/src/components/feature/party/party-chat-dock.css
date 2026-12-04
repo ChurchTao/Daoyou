@@ -1,22 +1,3 @@
-.party-dock-indicators {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-}
-.party-dock-indicators b {
-  min-width: 0.65rem;
-  padding-inline: 1px;
-  border-radius: 1rem;
-  color: var(--color-paper);
-  background: var(--color-crimson);
-  text-align: center;
-  font-size: 0.5625rem;
-  line-height: 0.6875rem;
-}
-.party-dock-indicators b[data-telegram] {
-  background: var(--color-teal);
-}
-
 .party-drawer:has([data-party-tab='chat']) {
   min-height: 0;
   height: calc(var(--overlay-viewport-height, 100dvh) * 0.76);

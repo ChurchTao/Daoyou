@@ -1,7 +1,6 @@
 /** Public mail capabilities. Keep implementation files private. */
 export {
   MailInventoryGrantSchema,
-  mailGiftBlockReason,
   mailLocationText,
 } from '../mail/inventory.js';
 export {

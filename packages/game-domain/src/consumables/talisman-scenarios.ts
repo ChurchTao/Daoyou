@@ -20,14 +20,6 @@ export const TALISMAN_SCENARIO_OPTIONS = [
     label: '改天换地·身份重塑',
   },
   {
-    value: 'friend_mail_send',
-    label: '好友传音',
-  },
-  {
-    value: 'auction_private_listing',
-    label: '拍卖行·专属交易',
-  },
-  {
     value: 'qi_restore_small',
     label: '小聚灵符·恢复灵气',
   },

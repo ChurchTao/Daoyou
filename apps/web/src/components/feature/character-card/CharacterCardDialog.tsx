@@ -33,6 +33,7 @@ export function CharacterCardDialog({
       className="character-card-dialog"
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         onClose();
       }}
       onKeyDown={(event) => {
@@ -50,7 +51,7 @@ export function CharacterCardDialog({
           onClose();
       }}
     >
-      <header className="border-ink/15 flex items-center justify-between gap-3 border-b px-4">
+      <header className="border-ink/15 flex shrink-0 items-center justify-between gap-3 border-b px-4">
         <h2 id={titleId} className="text-ink-secondary text-sm tracking-widest">
           {title}
         </h2>
@@ -62,7 +63,9 @@ export function CharacterCardDialog({
         {children}
       </div>
       {footer && (
-        <footer className="border-ink/15 border-t px-4 py-2">{footer}</footer>
+        <footer aria-label="名片操作" className="character-card-actions">
+          {footer}
+        </footer>
       )}
     </dialog>,
     document.body,

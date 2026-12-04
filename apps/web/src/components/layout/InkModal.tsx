@@ -15,6 +15,7 @@ export interface InkModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: ReactNode;
+  headerAction?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -29,6 +30,7 @@ export function InkModal({
   isOpen,
   onClose,
   title,
+  headerAction,
   children,
   footer,
   className = '',
@@ -122,13 +124,22 @@ export function InkModal({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={manageFocus ? -1 : undefined}
       >
-        {title && (
-          <h3
-            id={titleId}
-            className="text-ink font-heading shrink-0 text-center text-[1.35rem]"
-          >
-            {title}
-          </h3>
+        {headerAction && title ? (
+          <header className="flex shrink-0 items-center justify-between gap-3">
+            <h3 id={titleId} className="font-heading text-ink min-w-0">
+              {title}
+            </h3>
+            {headerAction}
+          </header>
+        ) : (
+          title && (
+            <h3
+              id={titleId}
+              className="text-ink font-heading shrink-0 text-center text-[1.35rem]"
+            >
+              {title}
+            </h3>
+          )
         )}
 
         <div

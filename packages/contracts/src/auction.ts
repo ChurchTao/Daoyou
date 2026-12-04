@@ -21,17 +21,9 @@ export const AuctionListSchema = z
     revision: z.number().int().nonnegative(),
     price: z.number().int().min(1).max(AUCTION_MAX_UNIT_PRICE),
     quantity: z.number().int().min(1).max(2_147_483_647),
-    visibility: z.enum(['public', 'private']).default('public'),
-    targetCultivatorId: z.uuid().optional(),
+    visibility: z.literal('public').default('public'),
   })
-  .strict()
-  .refine(
-    (v) =>
-      v.visibility === 'private'
-        ? !!v.targetCultivatorId
-        : !v.targetCultivatorId,
-    '专属寄售须指定好友，公开寄售不指定买家',
-  );
+  .strict();
 
 export type AuctionListRequest = z.infer<typeof AuctionListSchema>;
 
@@ -49,16 +41,8 @@ export const AuctionBeastListSchema = z
     beastId: z.uuid(),
     expectedRevision: z.number().int().nonnegative(),
     price: z.number().int().min(1).max(AUCTION_MAX_UNIT_PRICE),
-    visibility: z.enum(['public', 'private']).default('public'),
-    targetCultivatorId: z.uuid().optional(),
-  })
-  .refine(
-    (v) =>
-      v.visibility === 'private'
-        ? !!v.targetCultivatorId
-        : !v.targetCultivatorId,
-    '专属寄售须指定好友，公开寄售不指定买家',
-  );
+    visibility: z.literal('public').default('public'),
+  });
 
 export type AuctionBeastListRequest = z.infer<typeof AuctionBeastListSchema>;
 

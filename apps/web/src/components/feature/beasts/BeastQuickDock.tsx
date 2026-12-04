@@ -1,3 +1,4 @@
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import {
   combatV6Request,
@@ -102,8 +103,10 @@ export function BeastQuickDock({
     const onFocus = () => {
       if (!busy.current) void reload();
     };
+    const unsubscribe = realtimeClient.subscribe('social.changed', ({payload}) => { if (payload.kind === 'trade' && payload.beastsChanged) onFocus(); });
     window.addEventListener('focus', onFocus);
     return () => {
+      unsubscribe();
       active.current = false;
       window.removeEventListener('focus', onFocus);
       read.current?.abort();

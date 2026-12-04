@@ -50,6 +50,8 @@ export function FloatingDock({
   title,
   icon,
   status,
+  hasNotification,
+  notificationCount = 0,
   edgeDecoration,
   expanded,
   onOpen,
@@ -62,6 +64,8 @@ export function FloatingDock({
   title: string;
   icon: ReactNode;
   status?: ReactNode;
+  hasNotification?: boolean;
+  notificationCount?: number;
   edgeDecoration?: ReactNode;
   expanded: boolean;
   onOpen: () => void;
@@ -156,7 +160,18 @@ export function FloatingDock({
                 {edgeDecoration}
               </span>
             ) : null}
-            <span className="game-floating-dock-icon">{icon}</span>
+            <span className="game-floating-dock-icon">
+              {icon}
+              {(hasNotification || notificationCount > 0) && (
+                <span className="game-floating-dock-dot font-mono">
+                  {notificationCount > 0
+                    ? notificationCount > 9
+                      ? '9+'
+                      : notificationCount
+                    : null}
+                </span>
+              )}
+            </span>
             <span className="game-floating-dock-copy">
               <span className="game-floating-dock-title">{title}</span>
               {status ? (

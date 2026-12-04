@@ -1,7 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
 import { useState, type ReactNode } from 'react';
-import { CharacterCardContent } from './CharacterCardContent';
-import { CharacterCardDialog } from './CharacterCardDialog';
+import { PublicCharacterCardDialog } from './PublicCharacterCardDialog';
 
 export function CharacterCardTrigger({
   id,
@@ -30,25 +28,12 @@ export function CharacterCardTrigger({
         {children}
       </button>
       {open ? (
-        <CharacterCardDialog onClose={close}>
-          <CharacterCardContent
-            key={id}
-            id={id}
-            actions={
-              onSelectFriend ? (
-                <InkButton
-                  className="mt-2 min-h-11"
-                  onClick={() => {
-                    close();
-                    onSelectFriend(id);
-                  }}
-                >
-                  收录道友
-                </InkButton>
-              ) : null
-            }
-          />
-        </CharacterCardDialog>
+        <PublicCharacterCardDialog
+          key={id}
+          id={id}
+          onClose={close}
+          onSelectFriend={onSelectFriend}
+        />
       ) : null}
     </>
   );

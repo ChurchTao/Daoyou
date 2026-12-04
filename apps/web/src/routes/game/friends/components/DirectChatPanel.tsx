@@ -18,7 +18,6 @@ import {
   readDirectChatStorage,
   writeDirectChatStorage,
 } from '@app/lib/social/drafts';
-import { mailGiftHref } from '@app/lib/social/mailNavigation';
 import type {
   DirectConversationDTO,
   DirectMessageDTO,
@@ -845,32 +844,16 @@ export function DirectChatPanel({
               sendDisabled={!conversation?.canSend || pending.length >= 10}
               onDraftChange={setDraft}
               leading={
-                <>
-                  <InkButton
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={
-                      !!sending ||
-                      !conversation?.canSend ||
-                      pending.length >= 10
-                    }
-                    onClick={() => setShowcaseOpen(true)}
-                  >
-                    展示道具 / 灵兽
-                  </InkButton>
-                  {conversation?.canSend && conversation.peer.cultivatorId ? (
-                    <InkButton
-                      variant="secondary"
-                      className="min-h-11"
-                      href={mailGiftHref(
-                        conversation.peer.cultivatorId,
-                        conversationId,
-                      )}
-                    >
-                      传音赠物
-                    </InkButton>
-                  ) : undefined}
-                </>
+                <InkButton
+                  variant="secondary"
+                  className="min-h-11"
+                  disabled={
+                    !!sending || !conversation?.canSend || pending.length >= 10
+                  }
+                  onClick={() => setShowcaseOpen(true)}
+                >
+                  展示道具 / 灵兽
+                </InkButton>
               }
               onSend={() =>
                 void send({

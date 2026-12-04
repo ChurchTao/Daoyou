@@ -1,8 +1,5 @@
-import { InvasionRanking } from './InvasionRanking';
-import { BaixiaoRanking } from './BaixiaoRanking';
+import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
-import { CharacterCardContent } from '@app/components/feature/character-card/CharacterCardContent';
-import { CharacterCardDialog } from '@app/components/feature/character-card/CharacterCardDialog';
 import {
   BattleRankingCard,
   WealthRankingCard,
@@ -38,6 +35,8 @@ import { MAX_DAILY_RANKING_CHALLENGES } from '@daoyou/game-rules/rankings/rankin
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { AlchemyContestRanking } from './AlchemyContestRanking';
+import { BaixiaoRanking } from './BaixiaoRanking';
+import { InvasionRanking } from './InvasionRanking';
 import { PortraitRanking } from './PortraitRanking';
 
 const specialtyTabs = ['alchemy', 'baixiao', 'invasion', 'portrait'] as const;
@@ -686,9 +685,11 @@ export default function RankingsPage() {
       </GameSceneFrame>
 
       {cardId ? (
-        <CharacterCardDialog onClose={() => setCardId(null)}>
-          <CharacterCardContent key={cardId} id={cardId} />
-        </CharacterCardDialog>
+        <PublicCharacterCardDialog
+          onClose={() => setCardId(null)}
+          key={cardId}
+          id={cardId}
+        />
       ) : null}
     </>
   );

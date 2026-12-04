@@ -8,7 +8,6 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import '@app/components/feature/world-chat/worldChatViewport.css';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { InkModal } from '@app/components/layout';
 import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { InkButton, InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -42,10 +41,6 @@ import {
 const SystemMailPanel = lazy(async () => ({
   default: (await import('./components/SystemMailPanel')).SystemMailPanel,
 }));
-const MailComposer = lazy(async () => ({
-  default: (await import('@app/components/mail/MailComposer')).MailComposer,
-}));
-
 type Contact = {
   key: string;
   name: string;
@@ -98,11 +93,6 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       ? []
       : friends.data?.friends.map(({ id, online }) => [id, online]),
   );
-  const composeTo = params.get('composeTo');
-  const giftRecipient = friends.data?.friends.find(
-    (friend) => friend.id === composeTo,
-  );
-  const giftObscured = Boolean(composeTo && (!friends.data || giftRecipient));
   const conversations = useSocialQuery<DirectConversationsPage>(
     '/api/direct-messages/conversations',
   );
@@ -216,24 +206,9 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       { replace: true },
     );
   }
-  function closeGift() {
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        next.delete('composeTo');
-        next.delete('conversation');
-        return next;
-      },
-      { replace: true },
-    );
-  }
   function closeDetails() {
     setDetails(null);
     setFriendDetails(null);
-  }
-  function openGift(cultivatorId: string, chatId: string) {
-    closeDetails();
-    setParams({ chat: chatId, composeTo: cultivatorId });
   }
   async function openContact(contact: Contact) {
     if (opening) return;
@@ -360,40 +335,6 @@ function FriendsWorkspace({ identity }: { identity: string }) {
 
   return (
     <GameSceneFrame description="与道友私聊，查看系统传音与邮件附件。">
-      {composeTo && !giftRecipient ? (
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role={friends.data || friends.error ? 'alert' : 'status'}
-        >
-          <InkNotice tone={friends.data || friends.error ? 'warning' : 'muted'}>
-            {friends.error
-              ? `收信道友读取失败：${friends.error}`
-              : friends.data
-                ? '当前无法向这位道友赠物，请先检查好友关系。'
-                : '正在确认收信道友……'}
-          </InkNotice>
-          {friends.error ? (
-            <InkButton onClick={() => void friends.reload()}>重试</InkButton>
-          ) : friends.data ? (
-            <InkButton
-              onClick={() => {
-                setParams((previous) => {
-                  const next = new URLSearchParams(previous);
-                  next.delete('composeTo');
-                  next.delete('conversation');
-                  next.set('addFriend', composeTo);
-                  return next;
-                });
-              }}
-            >
-              查看道友
-            </InkButton>
-          ) : null}
-          <InkButton variant="secondary" onClick={closeGift}>
-            取消赠物
-          </InkButton>
-        </div>
-      ) : null}
       <div style={{ height }}>
         <div
           ref={workspaceRef}
@@ -558,9 +499,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                     obscured={
                       !!friendDetails ||
                       !!management ||
-                      !!details ||
-                      !!params.get('addFriend') ||
-                      giftObscured
+                      !!details || !!params.get('addFriend')
                     }
                   />
                 </Suspense>
@@ -583,8 +522,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                     id !== conversationId ||
                     !!management ||
                     !!details ||
-                    !!params.get('addFriend') ||
-                    giftObscured
+                    !!params.get('addFriend')
                   }
                 />
               </Activity>
@@ -606,22 +544,6 @@ function FriendsWorkspace({ identity }: { identity: string }) {
           </section>
         </div>
       </div>
-      {composeTo && giftRecipient && friends.data ? (
-        <Suspense
-          fallback={
-            <InkModal isOpen title="传音赠物" onClose={closeGift}>
-              <GameLoadingState message="正在准备赠物……" variant="inline" />
-            </InkModal>
-          }
-        >
-          <MailComposer
-            key={composeTo}
-            friends={friends.data.friends}
-            recipientId={giftRecipient.id}
-            onClose={closeGift}
-          />
-        </Suspense>
-      ) : null}
       {management ? (
         <FriendsManagement
           tab={management}
@@ -649,7 +571,6 @@ function FriendsWorkspace({ identity }: { identity: string }) {
           conversation={details}
           friend={detailFriend}
           onClose={closeDetails}
-          onGift={openGift}
         />
       ) : null}
     </GameSceneFrame>

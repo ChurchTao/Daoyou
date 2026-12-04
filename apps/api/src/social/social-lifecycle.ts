@@ -1,3 +1,4 @@
+import { cancelCharacterTrades, expireFriendTrades } from '@server/trades/trade-lifecycle.js';
 import { authUsers } from '@server/lib/auth/schema.js';
 import { eraseAccountAvatarLikes } from '@server/cultivator/avatar/avatar-likes.js';
 import { db, type DbTransaction } from '@server/lib/drizzle/db.js';
@@ -16,6 +17,7 @@ export async function endSocialRelationsForCharacter(
   cultivatorId: string,
   reason: 'death' | 'deleted' | 'transferred' | 'account-deleted',
 ): Promise<void> {
+  await cancelCharacterTrades(tx, cultivatorId);
   const relations = await tx
     .update(s.mentorshipRelations)
     .set({
@@ -227,7 +229,7 @@ async function eraseSocialAccount(
 }
 
 export async function runSocialMaintenance(): Promise<number> {
-  let processed = 0;
+  let processed = await db.transaction(expireFriendTrades);
   processed += await pruneDirectMessageBodies();
   const deletions = await db
     .select({ record: s.accountDeletionRecords })

@@ -4,7 +4,6 @@ import { useInkUI } from '@app/components/providers/InkUIProvider';
 import {
   InkButton,
   InkDetailDrawer,
-  InkDropdownSelect,
   InkInput,
   InkNotice,
   InkQuantityInput,
@@ -16,7 +15,6 @@ import {
   AuctionBeastListSchema,
   AuctionListSchema,
 } from '@daoyou/contracts/auction';
-import type { FriendCultivatorSummary } from '@daoyou/contracts/friends';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { AUCTION_MAX_UNIT_PRICE } from '@daoyou/game-domain/auction';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
@@ -25,7 +23,7 @@ import {
   auctionListingStackLimit,
   calculateAuctionSettlement,
 } from '@daoyou/game-rules/auction';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 export type ConsignmentAsset =
   | { kind: 'item'; item: InventoryView['items'][number] }
@@ -46,10 +44,6 @@ export function AuctionConsignmentDrawer({
 }) {
   const [quantity, setQuantity] = useState('1');
   const [price, setPrice] = useState('');
-  const [visibility, setVisibility] = useState<'public' | 'private'>('public');
-  const [target, setTarget] = useState('');
-  const [friends, setFriends] = useState<FriendCultivatorSummary[]>();
-  const [friendsError, setFriendsError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
@@ -67,31 +61,12 @@ export function AuctionConsignmentDrawer({
   const validPrice = Number.isInteger(unit) && unit > 0 && unit <= cap;
   const quote =
     validCount && validPrice ? calculateAuctionSettlement(unit, count) : null;
-  const valid =
-    !!quote &&
-    !block &&
-    (visibility === 'public' ||
-      (!friendsError && friends?.some((f) => f.id === target)));
-  useEffect(() => {
-    if (visibility !== 'private') return;
-    const controller = new AbortController();
-    void apiFetch('/api/friends', { signal: controller.signal })
-      .then(async (response) => {
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? '好友读取失败');
-        if (!controller.signal.aborted) setFriends(data.friends);
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setFriendsError(e.message);
-      });
-    return () => controller.abort();
-  }, [visibility]);
+  const valid = !!quote && !block;
   async function submit() {
     if (pending.current || !valid) return;
     const common = {
       price: unit,
-      visibility,
-      ...(visibility === 'private' ? { targetCultivatorId: target } : {}),
+      visibility: 'public',
     };
     const body =
       asset.kind === 'item'
@@ -116,7 +91,7 @@ export function AuctionConsignmentDrawer({
       requestId: attempt.current.id,
     });
     if (!request.success) {
-      setError('请核对寄售数量、单价与专属道友。');
+      setError('请核对寄售数量与单价。');
       return;
     }
     pending.current = true;
@@ -239,51 +214,6 @@ export function AuctionConsignmentDrawer({
               error={!validCount ? `可寄售 1 至 ${max} 件。` : undefined}
               disabled={busy}
             />
-          )}
-        </div>
-        <div className="border-ink/15 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 border-t pt-3">
-          <InkDropdownSelect
-            showLabel
-            label="寄售范围"
-            value={visibility}
-            onChange={(v) => {
-              setVisibility(v === 'private' ? 'private' : 'public');
-              setFriendsError('');
-            }}
-            disabled={busy}
-            options={[
-              { value: 'public', label: '公开寄售' },
-              { value: 'private', label: '好友专属' },
-            ]}
-          />
-          {visibility === 'private' && (
-            <InkDropdownSelect
-              showLabel
-              label="专属道友"
-              value={target}
-              onChange={setTarget}
-              disabled={busy || !friends?.length}
-              error={friendsError || undefined}
-              options={[
-                {
-                  value: '',
-                  label: !friends
-                    ? '正在读取好友……'
-                    : friends.length
-                      ? '选择好友'
-                      : '暂无好友可选',
-                },
-                ...(friends ?? []).map((f) => ({
-                  value: f.id,
-                  label: `${f.name} · ${f.realm}${f.realmStage}`,
-                })),
-              ]}
-            />
-          )}
-          {visibility === 'private' && (
-            <p className="text-ink-secondary col-span-2 text-xs">
-              上架消耗 1 张随身拍卖行贵宾符。
-            </p>
           )}
         </div>
         {quote && (

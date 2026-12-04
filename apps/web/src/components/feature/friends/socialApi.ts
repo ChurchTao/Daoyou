@@ -97,7 +97,20 @@ export function useSocialQuery<T>(path: string | null) {
     };
     void load();
     changeListeners.add(refresh);
-    const offChange = realtimeClient.subscribe('social.changed', refresh);
+    const offChange = realtimeClient.subscribe(
+      'social.changed',
+      ({ payload }) => {
+        if (payload.kind === 'trade') {
+          if (
+            path === '/api/trades/current' ||
+            path === '/api/trades/' + payload.tradeId
+          )
+            refresh();
+        } else if (!path.startsWith('/api/trades/')) {
+          refresh();
+        }
+      },
+    );
     const offReady = realtimeClient.subscribe('ready', refresh);
     document.addEventListener('visibilitychange', refresh);
     const timer = window.setInterval(refresh, 30_000);

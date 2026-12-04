@@ -339,6 +339,9 @@ export const gameDockGroups: GameNavGroup[] = [
         coreDockLabel: '传音',
       },
       {
+        id: 'friend-trade', sceneLabel: '道友交易', coreDockParentId: 'friends',
+      },
+      {
         id: 'friends-chat',
         sceneLabel: '道友私聊',
         coreDockParentId: 'friends',

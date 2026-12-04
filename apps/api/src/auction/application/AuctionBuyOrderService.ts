@@ -404,11 +404,7 @@ export class AuctionBuyOrderOperations {
       listing.expiresAt.getTime() <= Date.now()
     )
       throw new AuctionServiceError('LISTING_NOT_FOUND', '货单已下架或售出');
-    if (
-      listing.visibility === 'private' &&
-      listing.targetCultivatorId !== buyerCultivatorId &&
-      listing.sellerId !== buyerCultivatorId
-    )
+    if (listing.visibility === 'private')
       throw new AuctionServiceError('LISTING_NOT_FOUND', '货单不可见');
     const snapshot = AuctionSnapshotSchema.parse(listing.itemSnapshot);
     if (snapshot.version !== 'inventory_v1')

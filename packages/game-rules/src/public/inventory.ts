@@ -12,3 +12,4 @@ export {
 } from '../inventory/index.js';
 export { changeEquipmentLocation } from '../inventory/equipment-location.js';
 export { sortInventoryItems } from '../inventory/sorting.js';
+export { tradeItemBlockReason, tradeBeastBlockReason } from '../inventory/trade.js';

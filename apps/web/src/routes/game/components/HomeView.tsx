@@ -1,3 +1,4 @@
+import { HomeTradeDock } from '@app/components/feature/trades/TradeInvite';
 import { YieldCard } from '@app/components/feature/cultivator/YieldCard';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { HomeAct, HomeLabel } from '@app/components/feature/home/HomeAct';
@@ -204,6 +205,7 @@ export function HomeView() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-3 py-3 md:px-6 md:py-4">
+      <HomeTradeDock />
       <article className="animate-fade-in bg-paper shadow-paper-panel grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]">
         <figure className="relative isolate h-44 overflow-hidden sm:h-56 lg:col-start-1 lg:row-start-1 lg:aspect-[3/2] lg:h-auto dark:bg-[radial-gradient(ellipse_at_50%_0%,#334542,transparent_72%)]">
           <GameImage
