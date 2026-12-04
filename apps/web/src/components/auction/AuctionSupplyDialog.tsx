@@ -49,7 +49,7 @@ export function AuctionSupplyDialog({
   const item = selectedId
     ? stacks.find((stock) => stock.id === selectedId)
     : stacks[0];
-  const [quantity, setQuantity] = useState('1');
+  const [quantity, setQuantity] = useState('');
   const [refresh, setRefresh] = useState(0);
   const [quote, setQuote] = useState<{
     key: string;
@@ -74,7 +74,7 @@ export function AuctionSupplyDialog({
   const revision = item?.revision;
   const itemKey = item ? `${item.id}:${item.revision}` : null;
   const market = quote?.itemKey === itemKey ? quote.data : undefined;
-  // A one-item quote also carries the order book if the input is cleared before it arrives.
+  // A one-item quote loads market depth before the player chooses a quantity.
   const requestQuantity = valid ? count : quantity === '' && !market ? 1 : null;
   const quoteKey =
     requestQuantity !== null && itemKey && !loading && !stockError
@@ -279,7 +279,7 @@ export function AuctionSupplyDialog({
               variant="secondary"
               onClick={() => {
                 setSelectedId(undefined);
-                setQuantity('1');
+                setQuantity('');
                 setSubmitMessage('');
                 refreshStock();
               }}
@@ -302,7 +302,7 @@ export function AuctionSupplyDialog({
                 }))}
                 onChange={(itemId) => {
                   setSelectedId(itemId);
-                  setQuantity('1');
+                  setQuantity('');
                   setSubmitMessage('');
                 }}
                 disabled={busy}
