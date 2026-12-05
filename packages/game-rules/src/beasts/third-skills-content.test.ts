@@ -51,9 +51,9 @@ it.each([
   'wind-pursuit',
   'golden-strike',
   'eightfold-flame',
-])('%s特殊技能不开放灵印，允许跨物种投影', (name) => {
+])('%s特殊技能按来源开放灵印，允许跨物种投影', (name) => {
   const skillId = `beast.${name}`;
-  expect(findItemDefinition(`book.${skillId}`)).toBeUndefined();
+  expect(Boolean(findItemDefinition(`book.${skillId}`))).toBe(name === 'sweeping-strike');
   const b = beast([skillId]);
   const [unit] = projectBeastRoster(
     {

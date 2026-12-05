@@ -1,5 +1,15 @@
 {
   "materialFallbacks": {
+    "玄品": {
+      "type": "ore",
+      "name": "龙纹玄铁",
+      "element": "金"
+    },
+    "真品": {
+      "type": "ore",
+      "name": "炎灵赤铜",
+      "element": "火"
+    },
     "地品": {
       "type": "ore",
       "name": "太乙陨金",
@@ -24,187 +34,211 @@
   "pools": {
     "mystery-bag.common": [
       {
-        "chanceBps": 4000,
+        "chanceBps": 1800,
         "type": "spirit_stones",
         "min": 100000,
-        "max": 800000
+        "max": 500000
       },
       {
-        "chanceBps": 800,
-        "type": "superior_book",
-        "quantity": 1
+        "chanceBps": 3000,
+        "type": "material",
+        "rank": "玄品",
+        "quantity": 12
       },
       {
-        "chanceBps": 1200,
-        "type": "item",
-        "item": {
-          "definitionId": "beast.refinement.superior-origin-dew",
-          "quantity": 1
-        },
-        "maxQuantity": 3
+        "chanceBps": 2000,
+        "type": "material",
+        "rank": "真品",
+        "quantity": 8
       },
       {
-        "chanceBps": 500,
-        "type": "item",
-        "item": {
-          "definitionId": "beast.rejuvenation.huasheng-fruit",
-          "quantity": 1
-        }
-      },
-      {
-        "chanceBps": 1800,
+        "chanceBps": 1300,
         "type": "material",
         "rank": "地品",
-        "quantity": 10
+        "quantity": 4
       },
       {
-        "chanceBps": 800,
+        "chanceBps": 700,
         "type": "material",
         "rank": "天品",
         "quantity": 2
       },
       {
-        "chanceBps": 200,
-        "type": "material",
-        "rank": "仙品",
-        "quantity": 1
-      },
-      {
-        "chanceBps": 100,
-        "type": "material",
-        "rank": "神品",
-        "quantity": 1
-      },
-      {
-        "chanceBps": 600,
-        "type": "blueprint",
-        "quantity": 1,
-        "minRealm": "金丹",
-        "maxRealm": "元婴"
+        "chanceBps": 1200,
+        "type": "item",
+        "item": {
+          "definitionId": "beast.refinement.origin-dew",
+          "quantity": 2
+        },
+        "maxQuantity": 10
       }
     ],
     "mystery-bag.fine": [
       {
-        "chanceBps": 3400,
-        "type": "spirit_stones",
-        "min": 250000,
-        "max": 1600000
+        "chanceBps": 6500,
+        "type": "formation_manual"
       },
       {
-        "chanceBps": 1200,
+        "chanceBps": 3500,
+        "type": "spirit_stones",
+        "min": 800000,
+        "max": 2000000
+      }
+    ],
+    "mystery-bag.luxurious": [
+      {
+        "chanceBps": 3200,
+        "type": "spirit_stones",
+        "min": 500000,
+        "max": 650000
+      },
+      {
+        "chanceBps": 2200,
+        "type": "spirit_stones",
+        "min": 650001,
+        "max": 800000
+      },
+      {
+        "chanceBps": 1600,
+        "type": "spirit_stones",
+        "min": 800001,
+        "max": 1000000
+      },
+      {
+        "chanceBps": 1300,
+        "type": "spirit_stones",
+        "min": 1000001,
+        "max": 1350000
+      },
+      {
+        "chanceBps": 800,
+        "type": "spirit_stones",
+        "min": 1350001,
+        "max": 1850000
+      },
+      {
+        "chanceBps": 450,
+        "type": "spirit_stones",
+        "min": 1850001,
+        "max": 2600000
+      },
+      {
+        "chanceBps": 250,
+        "type": "spirit_stones",
+        "min": 2600001,
+        "max": 4000000
+      },
+      {
+        "chanceBps": 130,
+        "type": "spirit_stones",
+        "min": 4000001,
+        "max": 6000000
+      },
+      {
+        "chanceBps": 70,
+        "type": "spirit_stones",
+        "min": 6000001,
+        "max": 8000000
+      }
+    ],
+    "mystery-bag.beastmaster": [
+      {
+        "chanceBps": 3100,
         "type": "superior_book",
         "quantity": 1
       },
       {
-        "chanceBps": 1200,
+        "chanceBps": 800,
+        "type": "special_book",
+        "quantity": 1
+      },
+      {
+        "chanceBps": 2500,
+        "type": "spirit_stones",
+        "min": 400000,
+        "max": 2000000
+      },
+      {
+        "chanceBps": 2000,
         "type": "item",
         "item": {
           "definitionId": "beast.refinement.superior-origin-dew",
-          "quantity": 3
+          "quantity": 4
         },
-        "maxQuantity": 6
+        "maxQuantity": 10
       },
       {
-        "chanceBps": 800,
+        "chanceBps": 1600,
         "type": "item",
         "item": {
           "definitionId": "beast.rejuvenation.huasheng-fruit",
           "quantity": 1
         },
         "maxQuantity": 2
+      }
+    ],
+    "mystery-bag.artificer": [
+      {
+        "chanceBps": 2300,
+        "type": "material",
+        "rank": "天品",
+        "quantity": 6,
+        "materialType": "ore"
       },
       {
-        "chanceBps": 800,
+        "chanceBps": 1100,
         "type": "material",
-        "rank": "地品",
-        "quantity": 20
+        "rank": "仙品",
+        "quantity": 3,
+        "materialType": "ore"
+      },
+      {
+        "chanceBps": 400,
+        "type": "material",
+        "rank": "神品",
+        "quantity": 1,
+        "materialType": "ore"
+      },
+      {
+        "chanceBps": 2000,
+        "type": "blueprint",
+        "minRealm": "化神",
+        "maxRealm": "化神",
+        "quantity": 1
       },
       {
         "chanceBps": 1200,
-        "type": "material",
-        "rank": "天品",
-        "quantity": 5
-      },
-      {
-        "chanceBps": 500,
-        "type": "material",
-        "rank": "仙品",
-        "quantity": 3
-      },
-      {
-        "chanceBps": 200,
-        "type": "material",
-        "rank": "神品",
+        "type": "blueprint",
+        "minRealm": "炼虚",
+        "maxRealm": "炼虚",
         "quantity": 1
       },
       {
         "chanceBps": 700,
         "type": "blueprint",
-        "quantity": 1,
-        "minRealm": "元婴",
-        "maxRealm": "炼虚"
-      }
-    ],
-    "mystery-bag.luxurious": [
-      {
-        "chanceBps": 2800,
-        "type": "spirit_stones",
-        "min": 800000,
-        "max": 4800000
-      },
-      {
-        "chanceBps": 1600,
-        "type": "superior_book",
+        "minRealm": "合体",
+        "maxRealm": "合体",
         "quantity": 1
       },
       {
-        "chanceBps": 1200,
-        "type": "item",
-        "item": {
-          "definitionId": "beast.refinement.superior-origin-dew",
-          "quantity": 6
-        },
-        "maxQuantity": 15
-      },
-      {
-        "chanceBps": 1000,
-        "type": "item",
-        "item": {
-          "definitionId": "beast.rejuvenation.huasheng-fruit",
-          "quantity": 2
-        },
-        "maxQuantity": 3
-      },
-      {
-        "chanceBps": 300,
-        "type": "material",
-        "rank": "地品",
-        "quantity": 50
-      },
-      {
-        "chanceBps": 900,
-        "type": "material",
-        "rank": "天品",
-        "quantity": 15
-      },
-      {
-        "chanceBps": 1200,
-        "type": "material",
-        "rank": "仙品",
-        "quantity": 9
-      },
-      {
-        "chanceBps": 500,
-        "type": "material",
-        "rank": "神品",
-        "quantity": 1
-      },
-      {
-        "chanceBps": 500,
+        "chanceBps": 400,
         "type": "blueprint",
-        "quantity": 1,
-        "minRealm": "炼虚",
-        "maxRealm": "渡劫"
+        "minRealm": "大乘",
+        "maxRealm": "大乘",
+        "quantity": 1
+      },
+      {
+        "chanceBps": 100,
+        "type": "blueprint",
+        "minRealm": "渡劫",
+        "maxRealm": "渡劫",
+        "quantity": 1
+      },
+      {
+        "chanceBps": 1800,
+        "type": "spirit_stones",
+        "min": 1000000,
+        "max": 3000000
       }
     ]
   }

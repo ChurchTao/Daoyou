@@ -72,8 +72,8 @@ export class WandererController {
 
   @Get()
   @Header('Cache-Control', 'private, no-store')
-  state(@CurrentCultivator() actor: ActiveCultivatorRef) {
-    return this.wanderer.state(actor);
+  state() {
+    return this.wanderer.state();
   }
 
   @Post('mystery-bag')
@@ -99,15 +99,6 @@ export class WandererController {
     @JsonBody(new ZodPipe(WandererBeastSaleSchema)) input: WandererBeastSale,
   ) {
     return this.wanderer.sellBeast(actor, input);
-  }
-
-  @Post('book')
-  @HttpCode(200)
-  buyBook(
-    @CurrentCultivator() actor: ActiveCultivatorRef,
-    @JsonBody(new ZodPipe(WandererPurchaseSchema)) input: WandererPurchase,
-  ) {
-    return this.wanderer.buyBook(actor, input);
   }
 
   @Post('dew')

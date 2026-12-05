@@ -2492,7 +2492,7 @@ export const towerWeeks = pgTable('wanjiedaoyou_tower_weeks', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-// 每个刷新窗口一行。已售数量决定上品传承灵印的当前价，下次刷新从起步价重算。
+/** @deprecated 随机上品传承灵印的旧销量表，保留供旧版本使用。新交易统一记入 wandererItemSales。 */
 export const wandererBookSales = pgTable(
   'wanjiedaoyou_wanderer_book_sales',
   {
@@ -2502,6 +2502,20 @@ export const wandererBookSales = pgTable(
   },
   (table) => [
     check('wanderer_book_sales_count_check', sql`${table.sales} >= 0`),
+  ],
+);
+
+export const wandererItemSales = pgTable(
+  'wanjiedaoyou_wanderer_item_sales',
+  {
+    windowId: varchar('window_id', { length: 40 }).notNull(),
+    productId: varchar('product_id', { length: 160 }).notNull(),
+    sales: integer('sales').notNull().default(0),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.windowId, table.productId] }),
+    check('wanderer_item_sales_count_check', sql`${table.sales} >= 0`),
   ],
 );
 

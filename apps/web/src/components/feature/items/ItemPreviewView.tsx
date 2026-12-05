@@ -39,6 +39,7 @@ function PreviewLineView({
         className={cn(
           'min-w-0 whitespace-pre-line',
           row.numeric && 'font-mono',
+          row.valueColor,
           row.layout === 'spread' && 'shrink-0',
         )}
       >

@@ -6,7 +6,6 @@ import type {
 import { Injectable } from '@nestjs/common';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import {
-  buyWandererBook,
   buyWandererDew,
   buyWandererIncense,
   buyWandererMysteryBag,
@@ -17,8 +16,8 @@ import {
 
 @Injectable()
 export class WandererService {
-  state(actor: ActiveCultivatorRef) {
-    return readWandererState(actor.cultivatorId).then((data) => ({
+  state() {
+    return readWandererState().then((data) => ({
       success: true as const,
       data,
     }));
@@ -35,13 +34,6 @@ export class WandererService {
     return {
       success: true as const,
       data: await sellWandererBeast(actor, input),
-    };
-  }
-
-  async buyBook(actor: ActiveCultivatorRef, input: WandererPurchase) {
-    return {
-      success: true as const,
-      data: await buyWandererBook(actor, input),
     };
   }
 

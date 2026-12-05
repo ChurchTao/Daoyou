@@ -16,10 +16,9 @@ export const WandererStateSchema = z
     serverNow: z.number().int(),
     wantedSpeciesId: z.string().min(1).max(160),
     wantedSpeciesName: z.string().min(1).max(40),
-    bookPrice: z.number().int().positive().nullable(),
     dewPrice: z.number().int().positive(),
     incensePrice: z.number().int().positive(),
-    purchasedMysteryBags: z.array(z.enum(MYSTERY_BAG_IDS)),
+    mysteryBagPrices: z.record(z.enum(MYSTERY_BAG_IDS), z.number().int().positive()),
   })
   .strict();
 export type WandererState = z.infer<typeof WandererStateSchema>;
@@ -70,15 +69,6 @@ export type WandererMysteryBagPurchaseResult = { definitionId: MysteryBagId };
 export type WandererBeastSaleResult = {
   beastName: string;
   bottles: number;
-};
-
-export type WandererBookPurchaseResult = {
-  itemName: string;
-  skillName: string;
-  definitionId: string;
-  price: number;
-  nextPrice: number | null;
-  spiritStones: number;
 };
 
 export type WandererDewPurchaseResult = {

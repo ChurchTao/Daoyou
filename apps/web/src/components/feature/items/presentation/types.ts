@@ -15,6 +15,7 @@ export type PreviewLine = {
   comparison?: { value: string; tone: PreviewTone };
   layout?: 'spread';
   numeric?: boolean;
+  valueColor?: string;
   tone?: PreviewTone;
 };
 /** 展开内容只能包含普通行，不允许继续嵌套详情。 */
@@ -47,6 +48,8 @@ export type PreviewOptions = {
   condition?: CultivatorCondition;
 };
 export type ItemSummary = {
+  name?: string;
+  subtype?: string;
   icon: string;
   color: string;
   type: string;

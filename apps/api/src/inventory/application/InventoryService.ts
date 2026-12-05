@@ -12,6 +12,7 @@ import type {
 } from '@daoyou/contracts/inventory';
 import { BEAST_REFINEMENT } from '@daoyou/game-content/beasts';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
+import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import { BEAST_REJUVENATION } from '@daoyou/game-content/items/beasts';
 import { type DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
 import {
@@ -128,9 +129,10 @@ export async function readInventory(
   executor: DbExecutor = db,
 ): Promise<InventoryView> {
   const ownerFilter = eq(inventoryItems.cultivatorId, owner);
-  const matches = ITEM_DEFINITIONS.filter((i) =>
-    i.name.includes(query.search),
-  ).map((i) => i.id);
+  const matches = ITEM_DEFINITIONS.filter((item) =>
+    item.name.includes(query.search) ||
+    (item.kind === 'mystery_bag' && findMysteryBag(item.id)?.bagType.includes(query.search)),
+  ).map((item) => item.id);
   const materialRanks = QUALITY_VALUES.slice(
     query.minRank ? QUALITY_VALUES.indexOf(query.minRank) : 0,
     query.maxRank ? QUALITY_VALUES.indexOf(query.maxRank) + 1 : undefined,

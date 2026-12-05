@@ -19,7 +19,6 @@ import {
   materializeRewardItem,
   rewardDisplayItem,
 } from '@daoyou/game-rules/rewards/materials';
-import { wandererSuperiorBookIds } from '@daoyou/game-rules/wanderer';
 import { sampleMaterialLibraryEntryByPreferences } from '@server/admin/application/MaterialLibraryService.js';
 import {
   SPIRIT_STONE_CEILING,
@@ -48,27 +47,22 @@ async function resolveItemReward(
   tx: DbTransaction,
 ): Promise<ItemGrant> {
   switch (reward.type) {
+    case 'formation_manual':
+    case 'special_book':
+    case 'superior_book':
     case 'item':
     case 'blueprint':
       return materializeRewardItem(
         rollMysteryBagItemGrant(reward, randomInt),
         randomUUID,
       );
-    case 'superior_book': {
-      const ids = wandererSuperiorBookIds();
-      return {
-        definitionId: ids[randomInt(ids.length)]!,
-        quantity: reward.quantity,
-      };
-    }
     case 'material': {
       const start = randomInt(materialTypes.length);
       const entry = await sampleMaterialLibraryEntryByPreferences(
         {
-          materialTypes: [
-            ...materialTypes.slice(start),
-            ...materialTypes.slice(0, start),
-          ],
+          materialTypes: reward.materialType
+            ? [reward.materialType]
+            : [...materialTypes.slice(start), ...materialTypes.slice(0, start)],
           qualities: [reward.rank],
           seed: randomUUID(),
         },

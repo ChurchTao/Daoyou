@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { WILD_REGIONS } from '@daoyou/game-content/combat/wild';
 import { BOOKS } from '@daoyou/game-content/items/beasts';
-import { BEAST_SUPERIOR_BOOK_SKILL_IDS } from '@daoyou/game-content/beasts';
+import { BEASTMASTER_EXCLUSIVE_SKILL_IDS, BEAST_SUPERIOR_BOOK_SKILL_IDS } from '@daoyou/game-content/beasts';
 import {
   REWARDS_WILD_DATA as raw,
   REWARDS_WILD_SCHEMA as schema,
@@ -27,7 +27,7 @@ describe('野外传承灵印奖励包', () => {
     const group = WILD_INHERITANCE_POOL.groups[0];
     expect(group.chance).toBe(0.03);
     expect(group.entries.map((e) => e.rewardId)).toEqual(
-      BOOKS.map((b) => b.id),
+      BOOKS.filter((book) => !BEASTMASTER_EXCLUSIVE_SKILL_IDS.has(book.skillId)).map((book) => book.id),
     );
     for (const entry of group.entries)
       expect(entry.weight).toBe(

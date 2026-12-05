@@ -1,15 +1,14 @@
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
+import { MYSTERY_BAGS } from '@daoyou/game-content/items/mystery-bags';
 import { describe, expect, it } from 'vitest';
 import { ATLAS_ANCHORS } from '../world/mapAtlas.js';
 import {
-  WANDERER_BOOK_START_PRICE,
   WANDERER_DEW_PRICE,
   WANDERER_INCENSE_PRICE,
   WANDERER_WANTED_BOTTLES,
   wandererAppearance,
-  wandererBookPrice,
+  wandererBagPrice,
   wandererRumor,
-  wandererSuperiorBookIds,
   wandererWindow,
 } from './appearance.js';
 
@@ -96,25 +95,22 @@ describe('云游商人刷新', () => {
     expect(text.includes(appearance.regionId)).toBe(false);
   });
 
-  it('上品灵印从 20 万起按 8% 四舍五入，超出单次灵石变动上限后停售', () => {
+  it.each(MYSTERY_BAGS)(
+    '$name 从 $price 逐单涨价，触顶仍可成交',
+    ({ price: start }) => {
+      let price: number = start;
+      let sold = 0;
+      while (price < 99_990_000) {
+        expect(wandererBagPrice(start, sold++)).toBe(price);
+        price = Math.min(99_990_000, Math.round((price * 108) / 100));
+      }
+      expect(wandererBagPrice(start, sold)).toBe(price);
+      expect(wandererBagPrice(start, 2_000_000_000)).toBe(price);
+    },
+  );
+
+  it('灵露和引妖香按固定价格出售', () => {
     expect(WANDERER_DEW_PRICE).toBe(320_000);
     expect(WANDERER_INCENSE_PRICE).toBe(1_080_000);
-    expect(wandererBookPrice(0)).toBe(WANDERER_BOOK_START_PRICE);
-    expect([1, 2, 3, 4].map((sales) => wandererBookPrice(sales))).toEqual([
-      216_000, 233_280, 251_942, 272_097,
-    ]);
-    expect(wandererBookPrice(-1)).toBeNull();
-    let sales = 0;
-    let price = wandererBookPrice(0);
-    while (price !== null && sales < 300) {
-      sales += 1;
-      price = wandererBookPrice(sales);
-    }
-    expect(sales).toBeLessThan(300);
-    expect(wandererBookPrice(sales - 1)).toBeLessThanOrEqual(99_990_000);
-    expect(wandererSuperiorBookIds().length).toBeGreaterThan(0);
-    expect(new Set(wandererSuperiorBookIds()).size).toBe(
-      wandererSuperiorBookIds().length,
-    );
   });
 });

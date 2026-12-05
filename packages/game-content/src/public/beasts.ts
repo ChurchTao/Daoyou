@@ -1,6 +1,8 @@
 /** Public beasts capabilities. Keep implementation files private. */
 export {
   BEAST_ADVANCED_SKILL_IDS,
+  BEASTMASTER_EXCLUSIVE_SKILL_IDS,
+  STANDARD_SUPERIOR_BOOK_IDS,
   BEAST_COMBO_SKILL_IDS,
   BEAST_GENERATION,
   BEAST_PROGRESSION,

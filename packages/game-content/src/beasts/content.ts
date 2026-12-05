@@ -32,6 +32,17 @@ export const BEAST_ADVANCED_SKILL_IDS = new Set(
 export const BEAST_SUPERIOR_BOOK_SKILL_IDS = new Set(
   BEAST_BOOK_SKILLS.filter((skill) => skill.advanced).map((skill) => skill.id),
 );
+export const BEASTMASTER_EXCLUSIVE_SKILL_IDS: ReadonlySet<string> = new Set([
+  'beast.sweeping-strike',
+  'beast.mind-shatter',
+  'beast.bloodthirsty-pursuit',
+  'beast.barrier-breaker',
+]);
+export const STANDARD_SUPERIOR_BOOK_IDS = [...BEAST_SUPERIOR_BOOK_SKILL_IDS]
+  .filter((id) => !BEASTMASTER_EXCLUSIVE_SKILL_IDS.has(id))
+  .sort()
+  .map((id) => `book.${id}`);
+
 export const BEAST_COMBO_SKILL_IDS = packs.skills.skills
   .filter((s) => s.effect.type === 'combo')
   .map((s) => s.id);

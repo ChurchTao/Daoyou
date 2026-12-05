@@ -1,7 +1,4 @@
-import {
-  BEAST_SPECIES,
-  BEAST_SUPERIOR_BOOK_SKILL_IDS,
-} from '@daoyou/game-content/beasts';
+import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { ATLAS_ANCHORS, ATLAS_REGIONS } from '../world/mapAtlas.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -23,7 +20,6 @@ const REGIONS: { id: keyof typeof ATLAS_ANCHORS; name: string }[] = (
   return { id, name: region.name };
 });
 
-export const WANDERER_BOOK_START_PRICE = 200_000;
 export const WANDERER_DEW_PRICE = 320_000;
 export const WANDERER_INCENSE_PRICE = 1_080_000;
 export const WANDERER_SUPERIOR_DEW_ID = 'beast.refinement.superior-origin-dew';
@@ -62,21 +58,14 @@ export function wandererWindow(now: number) {
   };
 }
 
-export function wandererBookPrice(sales: number): number | null {
-  if (!Number.isSafeInteger(sales) || sales < 0) return null;
-  let price = WANDERER_BOOK_START_PRICE;
+export function wandererBagPrice(startPrice: number, sales: number): number {
+  let price = startPrice;
   for (let sold = 0; sold < sales; sold += 1) {
     const next = Math.round((price * 108) / 100);
-    if (!Number.isSafeInteger(next) || next > SPIRIT_STONE_LIMIT) return null;
+    if (!Number.isSafeInteger(next) || next >= SPIRIT_STONE_LIMIT) return SPIRIT_STONE_LIMIT;
     price = next;
   }
   return price;
-}
-
-export function wandererSuperiorBookIds(): readonly string[] {
-  return [...BEAST_SUPERIOR_BOOK_SKILL_IDS]
-    .sort()
-    .map((skillId) => `book.${skillId}`);
 }
 
 export function wandererLocationAt(now: number) {

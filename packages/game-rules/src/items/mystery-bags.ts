@@ -3,11 +3,16 @@ import {
   REALM_VALUES,
   type RealmType,
 } from '@daoyou/constants/realms';
+import {
+  BEASTMASTER_EXCLUSIVE_SKILL_IDS,
+  STANDARD_SUPERIOR_BOOK_IDS,
+} from '@daoyou/game-content/beasts';
+import { formationManual } from '@daoyou/game-content/formations';
 import { findItemDefinition } from '@daoyou/game-content/items';
 import { BLUEPRINTS } from '@daoyou/game-content/items/equipment';
 import { MYSTERY_BAG_REWARD_DATA } from '@daoyou/game-content/items/mystery-bags';
+import { FormationIdSchema } from '@daoyou/game-domain/formations';
 import {
-  FORGING_MATERIAL_TYPES,
   MYSTERY_BAG_IDS,
   MaterialFactsSchema,
   type ItemGrant,
@@ -15,11 +20,11 @@ import {
 } from '@daoyou/game-domain/inventory';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import { z } from 'zod';
+import { formatCompactGameNumber } from '../presentation/numbers.js';
 import { RewardItemSchema, rewardDisplayItem } from '../rewards/items.js';
 
 const TOTAL_CHANCE = 10_000;
-const materialRank = z.enum(['地品', '天品', '仙品', '神品']);
-const materialType = z.enum(['herb', ...FORGING_MATERIAL_TYPES]);
+const materialRank = z.enum(['玄品', '真品', '地品', '天品', '仙品', '神品']);
 const chanceBps = z.number().int().min(1).max(TOTAL_CHANCE);
 const quantity = z.number().int().min(1).max(99);
 const spiritStones = z.number().int().min(1).max(99_990_000);
@@ -42,6 +47,8 @@ const reward = z.discriminatedUnion('type', [
     max: spiritStones,
   }),
   z.strictObject({ type: z.literal('superior_book'), chanceBps, quantity }),
+  z.strictObject({ type: z.literal('special_book'), chanceBps, quantity }),
+  z.strictObject({ type: z.literal('formation_manual'), chanceBps }),
   z
     .strictObject({
       type: z.literal('blueprint'),
@@ -60,6 +67,7 @@ const reward = z.discriminatedUnion('type', [
     chanceBps,
     quantity,
     rank: materialRank,
+    materialType: z.literal('ore').optional(),
   }),
   z
     .strictObject({
@@ -85,7 +93,7 @@ const reward = z.discriminatedUnion('type', [
 const packSchema = z.strictObject({
   materialFallbacks: z.record(
     materialRank,
-    MaterialFactsSchema.omit({ rank: true }).extend({ type: materialType }),
+    MaterialFactsSchema.omit({ rank: true }).extend({ type: z.literal('ore') }),
   ),
   pools: z.record(
     z.enum(MYSTERY_BAG_IDS),
@@ -132,10 +140,28 @@ export function rollMysteryBagReward(
   throw new Error('神秘储物袋抽奖值超出范围');
 }
 
+const specialBookIds = [...BEASTMASTER_EXCLUSIVE_SKILL_IDS].map(
+  (id) => `book.${id}`,
+);
+
 export function rollMysteryBagItemGrant(
-  entry: Extract<MysteryBagReward, { type: 'item' | 'blueprint' }>,
+  entry: Exclude<MysteryBagReward, { type: 'material' | 'spirit_stones' }>,
   randomInt: (max: number) => number,
 ): ItemGrant {
+  if (entry.type === 'formation_manual') {
+    const ids = FormationIdSchema.options;
+    return formationManual(ids[randomInt(ids.length)]!);
+  }
+  if (entry.type === 'superior_book' || entry.type === 'special_book') {
+    const ids =
+      entry.type === 'special_book'
+        ? specialBookIds
+        : STANDARD_SUPERIOR_BOOK_IDS;
+    return {
+      definitionId: ids[randomInt(ids.length)]!,
+      quantity: entry.quantity,
+    };
+  }
   if (entry.type === 'blueprint') {
     const candidates = blueprintCandidates(entry.minRealm, entry.maxRealm);
     return {
@@ -172,8 +198,12 @@ function describeReward(entry: MysteryBagReward): string {
       const max = entry.max.toLocaleString('zh-CN');
       return `灵石 × ${min === max ? min : `${min}–${max}`}`;
     }
+    case 'formation_manual':
+      return '随机阵法秘籍 × 1';
     case 'superior_book':
       return `随机高级传承灵印 × ${entry.quantity}`;
+    case 'special_book':
+      return `特殊传承灵印 × ${entry.quantity}`;
     case 'blueprint': {
       const realms =
         entry.minRealm === entry.maxRealm
@@ -182,7 +212,7 @@ function describeReward(entry: MysteryBagReward): string {
       return `${realms}随机道装图纸 × ${entry.quantity}`;
     }
     case 'material':
-      return `随机${entry.rank}材料 × ${entry.quantity}`;
+      return `随机${entry.rank}${entry.materialType === 'ore' ? '矿石' : '材料'} × ${entry.quantity}`;
     case 'item': {
       const min = entry.item.quantity;
       const max = entry.maxQuantity ?? min;
@@ -191,9 +221,33 @@ function describeReward(entry: MysteryBagReward): string {
   }
 }
 
+export function mysteryBagChanceLabel(chanceBps: number) {
+  if (chanceBps >= 3000) return '常见';
+  if (chanceBps >= 1500) return '时见';
+  if (chanceBps >= 1000) return '少见';
+  if (chanceBps >= 300) return '罕见';
+  return '极罕见';
+}
+
 export function describeMysteryBagRewards(id: MysteryBagId) {
-  return rewards.pools[id].map((entry) => ({
-    label: describeReward(entry),
-    chance: `${entry.chanceBps / 100}%`,
-  }));
+  const pool = rewards.pools[id];
+  if (id === 'mystery-bag.luxurious') {
+    const stones = pool.filter((entry) => entry.type === 'spirit_stones');
+    const min = Math.min(...stones.map((entry) => entry.min));
+    const max = Math.max(...stones.map((entry) => entry.max));
+    return {
+      kind: 'stones' as const,
+      amount: `${formatCompactGameNumber(min)}–${formatCompactGameNumber(max)}`,
+    };
+  }
+  return {
+    kind: 'pool' as const,
+    entries: pool.map(
+      (entry) =>
+        ({
+          label: describeReward(entry),
+          chance: mysteryBagChanceLabel(entry.chanceBps),
+        }) as const,
+    ),
+  };
 }
