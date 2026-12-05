@@ -27,6 +27,7 @@ export function InventoryGrid({
 }
 
 export type SlotItem = {
+  subtype?: string;
   name: string;
   quantity: number;
   icon: string;
@@ -293,7 +294,7 @@ export function PreviewSlot({
         aria-label={
           customTrigger?.label ??
           (item
-            ? `${item.name}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
+            ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
             : emptyLabel || '空格')
         }
         aria-expanded={item ? open : undefined}

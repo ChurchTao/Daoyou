@@ -74,6 +74,14 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['beast-fusion-cauldron', '/assets/icons/beast-fusion-cauldron.png'],
   ['earthfire-furnace', '/assets/icons/earthfire-furnace-ink.png'],
   ['xuanfire-furnace', '/assets/icons/xuanfire-furnace-ink.png'],
+  [
+    'item-mystery-bag-beastmaster',
+    '/assets/icons/item-mystery-bag-beastmaster.webp',
+  ],
+  [
+    'item-mystery-bag-artificer',
+    '/assets/icons/item-mystery-bag-artificer.webp',
+  ],
   ['item-mystery-bag-common', '/assets/icons/item-mystery-bag-common.webp'],
   ['item-mystery-bag-fine', '/assets/icons/item-mystery-bag-fine.webp'],
   [

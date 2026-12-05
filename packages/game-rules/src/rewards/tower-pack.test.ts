@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { BEAST_SUPERIOR_BOOK_SKILL_IDS } from '@daoyou/game-content/beasts';
+import { STANDARD_SUPERIOR_BOOK_IDS } from '@daoyou/game-content/beasts';
 import { equipmentRealm } from '../equipment/realm.js';
 import { blueprintRealmWeights } from './blueprint-distribution.js';
 import { getRealmStageLevel as combatCharacterLevel } from '@daoyou/game-domain/progression';
@@ -78,7 +78,7 @@ describe('幻境逐层奖励', () => {
   });
   it('普通和上品灵印池对应真实技能品级', () => {
     const superior = new Set(
-      [...BEAST_SUPERIOR_BOOK_SKILL_IDS].map((id) => `book.${id}`),
+      STANDARD_SUPERIOR_BOOK_IDS,
     );
     expect(raw.pools.books.entries.every((id) => !superior.has(id))).toBe(true);
     expect(

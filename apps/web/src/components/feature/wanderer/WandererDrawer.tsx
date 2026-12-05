@@ -4,7 +4,7 @@ import {
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { useHunts } from '@app/components/feature/hunts/useHunts';
-import { itemPresentation } from '@app/components/feature/items/itemPresentation';
+import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import type { DisplayItem } from '@app/components/feature/items/presentation/types';
 import { useInkUI } from '@app/components/providers/useInkUI';
@@ -14,7 +14,6 @@ import {
   InkNotice,
   InkTag,
 } from '@app/components/ui';
-import { GameIcon } from '@app/components/ui/GameIcon';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
@@ -22,39 +21,27 @@ import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import type {
   WandererBeastOffer,
   WandererBeastSaleResult,
-  WandererBookPurchaseResult,
   WandererDewPurchaseResult,
   WandererIncensePurchaseResult,
   WandererMysteryBagPurchaseResult,
   WandererState,
 } from '@daoyou/contracts/wanderer';
-import { BEAST_SUPERIOR_BOOK_SKILL_IDS } from '@daoyou/game-content/beasts';
 import { findItemDefinition } from '@daoyou/game-content/items';
 import { BEAST_LURE } from '@daoyou/game-content/items/beasts';
 import { MYSTERY_BAGS } from '@daoyou/game-content/items/mystery-bags';
 import type { MysteryBagId } from '@daoyou/game-domain/inventory';
-import { describeMysteryBagRewards } from '@daoyou/game-rules/items/mystery-bags';
 import { WANDERER_SUPERIOR_DEW_ID } from '@daoyou/game-rules/wanderer';
 import { useState, type ReactNode } from 'react';
 
 type View = 'meet' | 'beasts' | 'stall';
 type Received =
   | { kind: 'dew'; quantity: number; line: string }
-  | { kind: 'book'; definitionId: string; line: string }
   | { kind: 'incense'; line: string }
   | {
       kind: 'mystery_bag';
       definitionId: MysteryBagId;
-      windowId: string;
       line: string;
     };
-
-function sealedBookIcon() {
-  const skillId = [...BEAST_SUPERIOR_BOOK_SKILL_IDS][0];
-  return skillId
-    ? itemPresentation(shelfItem(`book.${skillId}`, 1)).icon
-    : '📕';
-}
 
 function shelfItem(definitionId: string, quantity: number): DisplayItem {
   return {
@@ -119,7 +106,7 @@ function LoadError({
 
 function Receipt({ received }: { received: Received }) {
   const item =
-    received.kind === 'book' || received.kind === 'mystery_bag'
+    received.kind === 'mystery_bag'
       ? shelfItem(received.definitionId, 1)
       : received.kind === 'incense'
         ? shelfItem(BEAST_LURE.id, 1)
@@ -208,36 +195,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
     });
   };
 
-  const askBook = () => {
-    if (pending || !state || state.bookPrice === null) return;
-    const expectedPrice = state.bookPrice;
-    openDialog({
-      title: '买下灵印',
-      content: (
-        <p className="text-sm leading-7">
-          花费 <SpiritStones amount={expectedPrice} />，买一本随机上品传承灵印。
-        </p>
-      ),
-      confirmLabel: '买下',
-      cancelLabel: '再想想',
-      onConfirm: () =>
-        trade(async () => {
-          const result = await combatV6Request<WandererBookPurchaseResult>(
-            '/api/wanderer/book',
-            mutationBody({
-              requestId: crypto.randomUUID(),
-              expectedPrice,
-            }),
-          );
-          return {
-            kind: 'book',
-            definitionId: result.definitionId,
-            line: '你自己揭开看。',
-          };
-        }),
-    });
-  };
-
   const askIncense = () => {
     if (pending || !state) return;
     const expectedPrice = state.incensePrice;
@@ -266,48 +223,36 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
   };
 
   const askMysteryBag = (bag: (typeof MYSTERY_BAGS)[number]) => {
-    if (pending || !state || state.purchasedMysteryBags.includes(bag.id))
-      return;
+    if (pending || !state) return;
+    const expectedPrice = state.mysteryBagPrices[bag.id];
     const windowId = state.id;
     openDialog({
-      title: bag.name,
+      title: '确认购买',
       content: (
-        <div className="space-y-2 text-sm leading-6">
-          <p>
-            花费 <SpiritStones amount={bag.price} /> 灵石买 1 个，每档每日限购 1
-            个。开袋消耗袋子，获得下列 1 项奖励。
-          </p>
-          <ul className="space-y-1">
-            {describeMysteryBagRewards(bag.id).map(
-              ({ label, chance }, index) => (
-                <li key={index} className="flex justify-between gap-3">
-                  <span>{label}</span>
-                  <span className="shrink-0 font-mono">{chance}</span>
-                </li>
-              ),
-            )}
-          </ul>
+        <div className="space-y-3 text-sm leading-6">
+          <ItemPreview item={shelfItem(bag.id, 1)} options={{ hideQuantity: true }} />
+          <p>花费 <SpiritStones amount={expectedPrice} /> 灵石买 1 个。</p>
         </div>
       ),
       confirmLabel: '买下',
       cancelLabel: '再想想',
       onConfirm: () =>
         trade(async () => {
-          const result = await consumeResourceMutation<WandererMysteryBagPurchaseResult>(
-            await apiFetch(
-              '/api/wanderer/mystery-bag',
-              mutationBody({
-                requestId: crypto.randomUUID(),
-                definitionId: bag.id,
-                expectedPrice: bag.price,
-                windowId,
-              }),
-            ),
-          );
+          const result =
+            await consumeResourceMutation<WandererMysteryBagPurchaseResult>(
+              await apiFetch(
+                '/api/wanderer/mystery-bag',
+                mutationBody({
+                  requestId: crypto.randomUUID(),
+                  definitionId: bag.id,
+                  expectedPrice,
+                  windowId,
+                }),
+              ),
+            );
           return {
             kind: 'mystery_bag',
             definitionId: result.definitionId,
-            windowId,
             line: '收进随身物品了，得空再打开。',
           };
         }),
@@ -485,7 +430,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
             <InkNotice>正在打听这位游商。</InkNotice>
           ) : null}
           {state ? (
-            <div className="grid grid-cols-3 items-start gap-3">
+            <div className="grid grid-cols-2 items-start gap-3">
               <div className="w-full max-w-28 justify-self-center">
                 <ItemSlot
                   item={shelfItem(BEAST_LURE.id, 1)}
@@ -528,72 +473,39 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                 </ItemSlot>
                 <StonePrice amount={state.dewPrice} />
               </div>
-              <div className="w-full max-w-28 justify-self-center">
-                <ItemSlot
-                  className="w-full"
-                  emptyLabel="随机上品传承灵印"
-                  emptyIcon={
-                    <GameIcon
-                      value={sealedBookIcon()}
-                      purpose="artwork"
-                      className="text-ink"
-                    />
-                  }
-                  disabled={pending || state.bookPrice === null}
-                  onQuickAction={askBook}
-                />
-                {state.bookPrice === null ? (
-                  <p className="text-ink-secondary mt-1 text-center text-sm">
-                    今日已不可再售
-                  </p>
-                ) : (
-                  <StonePrice amount={state.bookPrice} />
-                )}
-              </div>
             </div>
           ) : null}
           {state ? (
             <section className="border-ink/15 space-y-2 border-t pt-3">
               <h3 className="font-semibold">神秘储物袋</h3>
               <p className="text-ink-secondary text-xs">
-                每档限购 1 个，随游商每日 {closingTime(state.expiresAt)} 刷新。
+                每种袋子单独计价，全服每买 1 个涨价 8%，最高 9,999
+                万灵石，可继续购买。每日 {closingTime(state.expiresAt)}{' '}
+                恢复起售价。
               </p>
               <div className="grid grid-cols-3 items-start gap-3">
-                {MYSTERY_BAGS.map((bag) => {
-                  const purchased =
-                    state.purchasedMysteryBags.includes(bag.id) ||
-                    (received?.kind === 'mystery_bag' &&
-                      received.definitionId === bag.id &&
-                      received.windowId === state.id);
-                  return (
-                    <div
-                      key={bag.id}
-                      className="w-full max-w-28 justify-self-center"
-                    >
-                      <ItemSlot item={shelfItem(bag.id, 1)} className="w-full">
-                        {purchased
-                          ? undefined
-                          : (close) => (
-                              <InkButton
-                                disabled={pending}
-                                onClick={() => {
-                                  close();
-                                  askMysteryBag(bag);
-                                }}
-                              >
-                                买下
-                              </InkButton>
-                            )}
-                      </ItemSlot>
-                      <StonePrice amount={bag.price} />
-                      {purchased ? (
-                        <p className="text-ink-secondary text-center text-xs">
-                          本期已购
-                        </p>
-                      ) : null}
-                    </div>
-                  );
-                })}
+                {MYSTERY_BAGS.map((bag) => (
+                  <div
+                    key={bag.id}
+                    className="w-full max-w-28 justify-self-center"
+                  >
+                    <ItemSlot item={shelfItem(bag.id, 1)} className="w-full">
+                      {(close) => (
+                        <InkButton
+                          disabled={pending}
+                          onClick={() => {
+                            close();
+                            askMysteryBag(bag);
+                          }}
+                        >
+                          买下
+                        </InkButton>
+                      )}
+                    </ItemSlot>
+                    <p className="mt-1 text-center text-xs text-ink-secondary">{bag.bagType}</p>
+                    <StonePrice amount={state.mysteryBagPrices[bag.id]} />
+                  </div>
+                ))}
               </div>
             </section>
           ) : null}

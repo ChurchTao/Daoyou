@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findItemDefinition } from '@daoyou/game-content/items';
-import { BEAST_SUPERIOR_BOOK_SKILL_IDS } from '@daoyou/game-content/beasts';
+import { STANDARD_SUPERIOR_BOOK_IDS } from '@daoyou/game-content/beasts';
 import {
   appendDungeonReward,
   dungeonRewardItemName,
@@ -190,7 +190,7 @@ describe('秘境额外养成奖励', () => {
       blueprint: 0,
     };
     const upper = new Set(DUNGEON_REWARD_PACK.superiorBooks);
-    const eligible = new Set([...BEAST_SUPERIOR_BOOK_SKILL_IDS].map(id => `book.${id}`));
+    const eligible = new Set(STANDARD_SUPERIOR_BOOK_IDS);
     for (const name of ['flight', 'fortune', 'coordination']) {
       expect(upper.has(`book.beast.advanced-${name}`)).toBe(false);
       eligible.delete(`book.beast.advanced-${name}`);

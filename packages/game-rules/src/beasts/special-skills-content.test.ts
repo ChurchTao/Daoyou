@@ -74,14 +74,11 @@ it.each([
   'beast.karmic-retribution',
   'beast.radiant-barrier',
   'beast.auspicious-vitality',
-  'beast.bloodthirsty-pursuit',
   'beast.surprise-spell',
   'beast.innate-wisdom',
   'beast.overwhelming-might',
   'beast.spirit-guard',
   'beast.wind-strike',
-  'beast.barrier-breaker',
-  'beast.mind-shatter',
   'beast.unanticipated',
 ])('特殊技能%s不注册灵印，不能通过伪造灵印ID领悟', (skillId) => {
   const definitionId = `book.${skillId}`;
@@ -167,4 +164,16 @@ it.each([
     0,
   )[0];
   expect([...(unit.skills ?? []), ...(unit.passives ?? [])]).toContain(skillId);
+});
+
+it.each([
+  'sweeping-strike',
+  'mind-shatter',
+  'bloodthirsty-pursuit',
+  'barrier-breaker',
+])('御兽师灵印 %s 可以在其他物种上领悟', (name) => {
+  const skill = `beast.${name}`;
+  expect(
+    learnBeastSkill(beast('鸣蛇', [], 0), `book.${skill}`, 180, 0).skills,
+  ).toEqual([skill]);
 });

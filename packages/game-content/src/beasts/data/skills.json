@@ -1,7 +1,7 @@
 {
   "$schema": "./skills.schema.json",
   "formatVersion": 1,
-  "contentRevision": 20,
+  "contentRevision": 21,
   "skills": [
     {
       "id": "beast.spirit-flame",
@@ -962,7 +962,7 @@
     {
       "id": "beast.bloodthirsty-pursuit",
       "name": "嗜血追击",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "bloodthirstyPursuit",
@@ -1042,7 +1042,7 @@
     {
       "id": "beast.barrier-breaker",
       "name": "壁垒击破",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "barrierBreaker",
@@ -1056,7 +1056,7 @@
     {
       "id": "beast.mind-shatter",
       "name": "摧心裂魄",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "mindShatter",
@@ -1165,7 +1165,7 @@
     {
       "id": "beast.sweeping-strike",
       "name": "横扫四方",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "sweepingStrike",

@@ -9,6 +9,7 @@ import { DAO_EQUIPMENT_TEMPLATES_V1 } from '@daoyou/game-content/equipment/base'
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
 import { formationManual } from '@daoyou/game-content/formations';
 import { FormationIdSchema } from '@daoyou/game-domain/formations';
+import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
 import { TALISMAN_SCENARIO_OPTIONS } from '@daoyou/game-domain/consumables';
 import { OPEN_EQUIPMENT_LEVELS } from '@daoyou/game-domain/equipment';
@@ -174,7 +175,8 @@ export function RewardItemPicker({
               quantity: 1,
             }));
   const filtered = catalogue.filter((item) =>
-    rewardDisplayItem(item).name.includes(query),
+    rewardDisplayItem(item).name.includes(query) ||
+    (kind === 'mystery_bag' && findMysteryBag(item.definitionId)?.bagType.includes(query)),
   );
   const totalPages = isLibrary
     ? pages

@@ -13,7 +13,7 @@ export function itemPreviewModel(
   const resolved = resolveItemPresentation(item);
   const content = resolved.preview(options);
   return {
-    title: item.name,
+    title: resolved.summary.name ?? item.name,
     icon: resolved.summary.icon,
     titleColor: resolved.summary.color,
     ...content,
