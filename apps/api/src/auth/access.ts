@@ -16,6 +16,11 @@ export const CurrentUser = createParamDecorator(
     context.switchToHttp().getRequest<GameRequest>().gameContext.user,
 );
 
+export const CurrentSessionId = createParamDecorator(
+  (_data: unknown, context: ExecutionContext) =>
+    context.switchToHttp().getRequest<GameRequest>().gameContext.sessionId,
+);
+
 export const CurrentCultivator = createParamDecorator(
   (_data: unknown, context: ExecutionContext) =>
     context.switchToHttp().getRequest<GameRequest>().gameContext

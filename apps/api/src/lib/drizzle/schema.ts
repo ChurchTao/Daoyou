@@ -375,6 +375,17 @@ export const accountDeletionRecords = pgTable(
   ],
 );
 
+export const playVerificationAccounts = pgTable('wanjiedaoyou_play_verification_accounts', {
+  userId: uuid('user_id').primaryKey(),
+  round: integer('round').notNull().default(1),
+  elapsedMs: integer('elapsed_ms').notNull().default(0),
+  checkpoint: bigint('checkpoint', { mode: 'number' }).notNull().default(0),
+  liveUntil: bigint('live_until', { mode: 'number' }).notNull().default(0),
+  failures: integer('failures').notNull().default(0),
+  retryAt: bigint('retry_at', { mode: 'number' }).notNull().default(0),
+  lastReceipt: jsonb('last_receipt').$type<{ challengeId: string; sessionId: string; gained: number }>(),
+});
+
 export const qiLogs = pgTable(
   'wanjiedaoyou_qi_logs',
   {

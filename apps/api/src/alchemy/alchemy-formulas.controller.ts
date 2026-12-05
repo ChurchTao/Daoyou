@@ -1,3 +1,4 @@
+import { RequiresOnlinePlay } from '@server/play-verification/play.guard.js';
 import {
   Controller,
   Delete,
@@ -112,6 +113,7 @@ export class AlchemyFormulasController {
   }
 
   @Post('formulas/:formulaId/analyze')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   @UseFilters(formulaErrors('推演药路失败，请稍后再试。'))
   analyze(

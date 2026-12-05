@@ -41,6 +41,7 @@ export class AccessGuard implements CanActivate {
     const user = session.response?.user;
     if (!user)
       throw new HttpException({ success: false, error: '未授权访问' }, 401);
+    request.gameContext.sessionId = session.response!.session.id;
     request.gameContext.user = {
       id: user.id,
       email: user.email,

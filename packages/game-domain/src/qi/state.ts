@@ -14,6 +14,7 @@ export const QI_RESTORE_SOURCE_VALUES = [
   'talisman',
   'gm',
   'compensation',
+  'play_verification',
 ] as const;
 
 export type QiRestoreSource = (typeof QI_RESTORE_SOURCE_VALUES)[number];

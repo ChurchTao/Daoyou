@@ -7,6 +7,7 @@
     "tsConfigPath": "tsconfig.build.json",
     "deleteOutDir": true,
     "assets": [
+      { "include": "play-verification/art/*.webp", "watchAssets": true },
       {
         "include": "prompts/*.md",
         "watchAssets": true

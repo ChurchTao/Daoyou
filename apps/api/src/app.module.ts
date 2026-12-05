@@ -40,6 +40,7 @@ import { MailModule } from './mail/mail.module.js';
 import { ManualsModule } from './manuals/manuals.module.js';
 import { MarketModule } from './market/market.module.js';
 import { MentorshipModule } from './mentorship/mentorship.module.js';
+import { PlayVerificationModule } from './play-verification/play.module.js';
 import { PlayerModule } from './player/player.module.js';
 import { RankingsModule } from './rankings/rankings.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
@@ -95,6 +96,7 @@ import { WandererModule } from './wanderer/wanderer.module.js';
     HealthModule,
     RuntimeModule,
     DivinationModule,
+    PlayVerificationModule,
     RealtimeModule,
     PlayerModule,
     SocialModule,

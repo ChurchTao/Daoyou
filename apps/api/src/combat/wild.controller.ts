@@ -1,3 +1,4 @@
+import { RequiresOnlinePlay } from '@server/play-verification/play.guard.js';
 import {
   Controller,
   Delete,
@@ -46,6 +47,7 @@ export class WildController {
   }
 
   @Post('explorations')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   explore(
     @CurrentCultivator() actor: ActiveCultivatorRef,

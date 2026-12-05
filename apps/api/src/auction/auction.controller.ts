@@ -1,3 +1,4 @@
+import { RequiresOnlinePlay } from '@server/play-verification/play.guard.js';
 import {
   AuctionBeastListSchema,
   AuctionBuyOrderCreateSchema,
@@ -75,6 +76,7 @@ export class AuctionController {
   }
 
   @Post('list')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   @UseFilters(auctionMutationErrors('list'))
   list(
@@ -91,6 +93,7 @@ export class AuctionController {
   }
 
   @Post('list-beast')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   @UseFilters(auctionMutationErrors('list-beast'))
   listBeast(

@@ -560,7 +560,7 @@ export class QiService {
         }
       }
 
-      if (row.qi >= QI_OVERFLOW_MAX) {
+      if (row.qi >= QI_OVERFLOW_MAX && input.source !== 'play_verification') {
         throw new QiServiceError('天地灵气已达溢出上限，暂不可继续补充。', 409);
       }
 
@@ -572,7 +572,7 @@ export class QiService {
         0,
         Math.min(rawAmount, QI_OVERFLOW_MAX - row.qi),
       );
-      if (restored <= 0) {
+      if (restored <= 0 && input.source !== 'play_verification') {
         throw new QiServiceError('没有可恢复的天地灵气。', 409);
       }
 

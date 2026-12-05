@@ -192,7 +192,6 @@ export class RealtimeClient {
     this.socket = socket;
 
     socket.onopen = () => {
-      this.reconnectAttempts = 0;
       this.updateStatus('online', {
         lastConnectedAt: Date.now(),
         lastError: null,
@@ -220,7 +219,7 @@ export class RealtimeClient {
         return;
       }
 
-      if (event?.code === 1008 || event?.code === 1011) {
+      if (event.code === 1008) {
         this.updateStatus('blocked', {
           lastDisconnectedAt: Date.now(),
           lastError: '实时连接受限',
@@ -344,8 +343,10 @@ export class RealtimeClient {
       this.socket?.send(JSON.stringify({ type: 'pong' }));
     }
     if (event.type === 'ready') {
+      // A socket can open and then fail subscription setup before ready.
+      this.reconnectAttempts = 0;
       this.status.readyCultivatorId = event.payload.cultivatorId;
-      this.emitStatus();
+      this.updateStatus('online');
     }
 
     const set = this.listeners.get(event.type);
