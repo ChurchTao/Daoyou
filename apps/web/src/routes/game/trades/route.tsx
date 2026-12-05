@@ -4,7 +4,10 @@ import { GameLoadingState } from '@app/components/game-shell';
 import { InkModal } from '@app/components/layout';
 import { InkButton } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
-import { realtimeClient } from '@app/lib/realtime/realtimeClient';
+import {
+  realtimeClient,
+  type RealtimeStatusSnapshot,
+} from '@app/lib/realtime/realtimeClient';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import {
   useCultivatorCurrency,
@@ -70,6 +73,26 @@ function usePeerChanges(side?: TradeSide) {
   }, [changes]);
   return changes;
 }
+function tradeConnectionNotice(status: RealtimeStatusSnapshot, owner: string) {
+  switch (status.connection) {
+    case 'online':
+      if (status.readyCultivatorId === owner) return null;
+      return status.readyCultivatorId
+        ? '交易角色已变化，请刷新页面核对角色'
+        : '正在确认交易角色……';
+    case 'connecting':
+      return '正在连接交易……';
+    case 'reconnecting':
+      return '正在重新连接交易……';
+    case 'offline':
+      return '交易连接已离线，网络恢复后会重连';
+    case 'blocked':
+      return '交易连接受限，已停止自动重连，请刷新页面重试';
+    case 'idle':
+      return '交易连接尚未启动';
+  }
+}
+
 function TradePage({ id, owner }: { id: string; owner: string }) {
   const query = useSocialQuery<TradeDetails>('/api/trades/' + id);
   const [ack, setAck] = useState<TradeView>();
@@ -90,14 +113,14 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
   const peerChanges = usePeerChanges(
     trade && (trade.sender.id === owner ? trade.recipient : trade.sender),
   );
-  const [connected, setConnected] = useState(false);
+  const [connectionNotice, setConnectionNotice] = useState(() =>
+    tradeConnectionNotice(realtimeClient.getStatus(), owner),
+  );
   const currency = useCultivatorCurrency();
   useEffect(
     () =>
-      realtimeClient.subscribeStatus((s) =>
-        setConnected(
-          s.connection === 'online' && s.readyCultivatorId === owner,
-        ),
+      realtimeClient.subscribeStatus((status) =>
+        setConnectionNotice(tradeConnectionNotice(status, owner)),
       ),
     [owner],
   );
@@ -125,7 +148,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
   const hasAssets = [mine, peer].some(
     (s) => s.offer.stones || s.items.length || s.beasts.length,
   );
-  const blocked = busy || !connected || !!query.error;
+  const blocked = busy || !!connectionNotice || !!query.error;
   async function run(operation: () => Promise<TradeView>) {
     if (sending.current) return false;
     sending.current = true;
@@ -285,7 +308,6 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
         {peerChanges.assetChanges}，请重新核对
       </>
     );
-  if (!connected) status = '正在恢复交易连接……';
   return (
     <div className="mx-auto w-full max-w-5xl px-3 py-3 md:px-6 md:py-4">
       <div className="trade-surface shadow-paper-panel">
@@ -317,7 +339,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                 offer={mine.offer}
                 editable={editable}
                 drawer={drawer && !mine.locked}
-                error={problem}
+                error={connectionNotice || problem}
                 closeDrawer={() => setDrawer(false)}
                 selectItem={select}
                 update={update}
@@ -334,12 +356,13 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                     次
                   </p>
                 )}
-                {problem ? (
+                {problem && (
                   <p role="alert" className="text-crimson">
                     {problem}
                   </p>
-                ) : (
-                  <p role="status">{status}</p>
+                )}
+                {(connectionNotice || !problem) && (
+                  <p role="status">{connectionNotice || status}</p>
                 )}
                 {problem &&
                   editable &&
@@ -427,6 +450,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                       </>
                     )}
                   </p>
+                  {connectionNotice && <p role="status">{connectionNotice}</p>}
                   {error && (
                     <p role="alert" className="text-crimson">
                       {error}
