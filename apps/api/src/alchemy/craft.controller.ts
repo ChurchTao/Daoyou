@@ -6,17 +6,18 @@ import {
   Post,
   UseFilters,
 } from '@nestjs/common';
-import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
-import { redisLockErrorResponse } from '@server/lib/http/errors.js';
 import { AlchemyServiceError } from '@server/alchemy/application/AlchemyServiceError.js';
-import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
-import { CraftCommandError } from '@server/forging/application/CraftApplicationService.js';
 import {
   QiInsufficientError,
   QiServiceError,
 } from '@server/cultivator/application/QiService.js';
+import { CraftCommandError } from '@server/forging/application/CraftApplicationService.js';
+import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import { redisLockErrorResponse } from '@server/lib/http/errors.js';
+import { PlayVerificationService } from '@server/play-verification/play.service.js';
+import { PlayerCommandIdempotencyError } from '@server/player/application/state/CommandExecutors.js';
 import { z } from 'zod';
-import { Access, CurrentCultivator } from '../auth/access.js';
+import { Access, CurrentCultivator, CurrentSessionId } from '../auth/access.js';
 import { apiErrorFilter } from '../http/error-filter.js';
 import { FirstQuery } from '../http/first-query.js';
 import { JsonBody } from '../http/json-body.js';
@@ -66,7 +67,11 @@ const CraftErrors = apiErrorFilter((error) => {
 @StoryGate('sect-alchemy')
 @UseFilters(CraftErrors)
 export class CraftController {
-  constructor(@Inject(CraftService) private readonly craft: CraftService) {}
+  constructor(
+    @Inject(CraftService) private readonly craft: CraftService,
+    @Inject(PlayVerificationService)
+    private readonly play: PlayVerificationService,
+  ) {}
 
   @Get()
   preview(
@@ -90,11 +95,15 @@ export class CraftController {
 
   @Post()
   @HttpCode(200)
-  execute(
+  async execute(
+    @CurrentSessionId() sessionId: string,
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @JsonBody() body: unknown,
   ) {
-    return this.craft.execute(actor, CraftCommandSchema.parse(body));
+    const input = CraftCommandSchema.parse(body);
+    // Formula analysis already gated the down payment; this step settles its balance.
+    if (input.alchemyMode === 'improvised')
+      await this.play.admit(actor.userId, sessionId);
+    return this.craft.execute(actor, input);
   }
-
 }

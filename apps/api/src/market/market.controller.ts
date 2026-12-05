@@ -1,3 +1,4 @@
+import { RequiresOnlinePlay } from '@server/play-verification/play.guard.js';
 import {
   Controller,
   Get,
@@ -89,6 +90,7 @@ export class MarketController {
   }
 
   @Post(':nodeId/buy')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   @UseFilters(MarketBuyErrors)
   buy(

@@ -2,6 +2,7 @@ import type { ActiveCultivatorRef, AuthUser } from '@server/lib/auth/types.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export type RequestContext = {
+  sessionId?: string;
   user?: AuthUser;
   activeCultivatorRef?: ActiveCultivatorRef;
 };

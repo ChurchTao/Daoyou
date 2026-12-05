@@ -40,6 +40,7 @@ const environmentSchema = z
     NATS_USER: z.string().trim().min(1),
     NATS_PASSWORD: z.string().min(1),
     CRON_SECRET: z.string().optional(),
+    PLAY_VERIFICATION: z.enum(['on', 'off']).default('on'),
     /** 后台模型任务（剧本库、材料库生成）：缺省时只在 production 运行，其他环境须显式设为 on。 */
     BACKGROUND_LLM_JOBS: z.enum(['on', 'off']).optional(),
     ARK_AVATAR_API_KEY: z.string().trim().optional(),

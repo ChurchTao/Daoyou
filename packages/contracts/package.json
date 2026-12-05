@@ -76,6 +76,7 @@
     "./player/avatar": "./dist/cultivatorAvatar.js",
     "./player/home-rumors": "./dist/playerHomeRumors.js",
     "./player/journal": "./dist/playerJournal.js",
+    "./play-verification": "./dist/play-verification.js",
     "./qi": "./dist/qi.js",
     "./rankings": "./dist/rankings.js",
     "./realtime": "./dist/realtime.js",

@@ -14,23 +14,26 @@ import { scheduleSystemMailObservation } from '@server/mail/application/SystemMa
 import { PresenceService } from '@server/presence/presence.service.js';
 import { subscribeArenaRoomChanges } from '@server/realtime/infrastructure/arenaRoomBroadcaster.js';
 import { subscribeHuntTeamChat } from '@server/realtime/infrastructure/huntTeamChatBroadcaster.js';
+import { subscribeHuntTeamStart } from '@server/realtime/infrastructure/huntTeamStartBroadcaster.js';
 import {
   subscribePartyChanges,
   waitForPartyChangesReady,
 } from '@server/realtime/infrastructure/partyBroadcaster.js';
-import { subscribeHuntTeamStart } from '@server/realtime/infrastructure/huntTeamStartBroadcaster.js';
 import { subscribeResourceEvents } from '@server/realtime/infrastructure/playerStateBroadcaster.js';
 import { subscribeSectChatMessages } from '@server/realtime/infrastructure/sectChatBroadcaster.js';
 import { subscribeWorldChatMessages } from '@server/realtime/infrastructure/worldChatBroadcaster.js';
 import { subscribeSocialNotifications } from '@server/social/social-notifications.js';
 import { fromNodeHeaders } from 'better-auth/node';
 import { and, eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { WebSocket } from 'ws';
 import { SessionService } from '../auth/session.service.js';
+import { PlayVerificationService } from '../play-verification/play.service.js';
 import { subscribeRedPacketUpdates } from './infrastructure/redPacketBroadcaster.js';
 
 type Reservation = {
+  sessionId: string;
   userId: string;
   cultivatorId: string | null;
   sectId: string | null;
@@ -51,6 +54,8 @@ export class RealtimeService {
   constructor(
     @Inject(DRIZZLE_DATABASE) private readonly database: DbClient,
     @Inject(SessionService) private readonly sessions: SessionService,
+    @Inject(PlayVerificationService)
+    private readonly play: PlayVerificationService,
     @Inject(PresenceService) private readonly presence: PresenceService,
   ) {}
 
@@ -111,6 +116,7 @@ export class RealtimeService {
     for (const [map, key] of counters) map.set(key, (map.get(key) ?? 0) + 1);
     let released = false;
     const reservation: Reservation = {
+      sessionId: session.response!.session.id,
       userId: user.id,
       cultivatorId: active?.id ?? null,
       sectId: sect?.sectId ?? null,
@@ -163,6 +169,25 @@ export class RealtimeService {
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     const setup = new AbortController();
     const unsubscribers: (() => void)[] = [];
+    const connectionId = randomUUID();
+    let pendingClock = Promise.resolve();
+    const updatePlayClock = (online: boolean) => {
+      if (!cultivatorId || !this.play.enabled) return;
+      pendingClock = pendingClock
+        .then(async () => {
+          if (online && closed) return;
+          const payload = await this.play.connection(
+            reservation.userId,
+            reservation.sessionId,
+            connectionId,
+            online,
+          );
+          if (online) send({ type: 'play-verification.clock', payload });
+        })
+        .catch((error) =>
+          console.warn('[play-verification] clock update failed', error),
+        );
+    };
     const cleanup = () => {
       if (closed) return;
       closed = true;
@@ -179,6 +204,7 @@ export class RealtimeService {
         }
       }
       reservation.release();
+      updatePlayClock(false);
       if (cultivatorId) this.presence.recordConnectionClose(cultivatorId);
     };
     const close = (code: number, reason: string) => {
@@ -224,12 +250,15 @@ export class RealtimeService {
         send(event);
       })().catch(() => close(1011, 'sect identity check failed'));
     };
-    const verifySocialIdentity = async () => {
+    const verifyConnectionIdentity = async () => {
       if (closed) return false;
       const session = await this.sessions.getSession(
         fromNodeHeaders(request.headers),
       );
-      if (session.response?.user.id !== reservation.userId) {
+      if (
+        session.response?.user.id !== reservation.userId ||
+        session.response.session.id !== reservation.sessionId
+      ) {
         close(4001, 'session changed');
         return false;
       }
@@ -255,6 +284,7 @@ export class RealtimeService {
       }
       lastActivityAt = Date.now();
     });
+    updatePlayClock(true);
     if (cultivatorId) {
       this.presence.recordConnectionOpen(cultivatorId);
       scheduleSystemMailObservation(cultivatorId, 'connection');
@@ -284,7 +314,7 @@ export class RealtimeService {
               payload.cultivatorId !== cultivatorId
             )
               return;
-            void verifySocialIdentity()
+            void verifyConnectionIdentity()
               .then((valid) => {
                 if (valid) send({ type: 'social.changed', payload });
               })
@@ -330,17 +360,25 @@ export class RealtimeService {
           this.presence.recordConnectionHeartbeat(cultivatorId);
           scheduleSystemMailObservation(cultivatorId, 'heartbeat');
         }
-        if (channels.includes('social')) {
-          void verifySocialIdentity().catch(() =>
-            close(1011, 'social identity check failed'),
-          );
+        if (
+          channels.includes('social') ||
+          (cultivatorId && this.play.enabled)
+        ) {
+          void verifyConnectionIdentity()
+            .then((valid) => {
+              if (valid && !closed) updatePlayClock(true);
+            })
+            .catch(() => close(1011, 'social identity check failed'));
         }
         send({
           type: 'ping',
           payload: { serverTime: new Date().toISOString() },
         });
       }, 25_000);
-      void waitForPartyChangesReady(reservation.userId, setup.signal)
+      void Promise.all([
+        waitForPartyChangesReady(reservation.userId, setup.signal),
+        pendingClock,
+      ])
         .then(() =>
           send({
             type: 'ready',

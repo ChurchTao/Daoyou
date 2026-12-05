@@ -41,6 +41,7 @@ const STATUS_LABELS: Record<string, string> = {
 const SOURCE_LABELS: Record<string, string> = {
   talisman: '符箓',
   gm: '管理',
+  play_verification: '在线验证',
   compensation: '补偿',
 };
 

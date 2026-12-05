@@ -1,3 +1,4 @@
+import { RequiresOnlinePlay } from '@server/play-verification/play.guard.js';
 import {
   Controller,
   Get,
@@ -40,6 +41,7 @@ export class RedPacketController {
   }
 
   @Post(':id/claim')
+  @RequiresOnlinePlay()
   @HttpCode(200)
   claim(
     @CurrentCultivator() actor: ActiveCultivatorRef,

@@ -37,6 +37,7 @@ export type ArenaRoomChangedPayloadV1 = {
 };
 
 export type RealtimeServerEvent =
+  | { type: 'play-verification.clock'; payload: { round: number; remainingMs: number } }
   | { type: 'social.changed'; payload: SocialChangedPayload }
   | {
       type: 'ready';

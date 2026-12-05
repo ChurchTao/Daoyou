@@ -1,3 +1,4 @@
+import { PlayVerificationHost } from './components/feature/play-verification/PlayVerificationHost';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -25,5 +26,6 @@ initializeGameColorScheme();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider router={router} />
+    <PlayVerificationHost />
   </StrictMode>,
 );

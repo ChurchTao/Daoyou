@@ -694,6 +694,13 @@
       "when": 1796404625703,
       "tag": "0099_friend_trade_daily_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1796455499064,
+      "tag": "0100_play_verification",
+      "breakpoints": true
     }
   ]
 }
