@@ -11,25 +11,10 @@ export async function projectStoryDomainEvent(
   event: DomainEventEnvelope,
   tx: DbTransaction,
 ): Promise<{ resourceChanges: ResourceChangeDescriptor[] }> {
-  const signal = isDomainEventType(event, 'alchemy.craft.completed')
-    ? {
-        cultivatorId: event.data.cultivatorId,
-        fact: storyMarkForSignal({ type: 'alchemy.craft.completed' }),
-      }
-    : isDomainEventType(event, 'dungeon.run.settled')
-      ? {
-          cultivatorId: event.data.cultivatorId,
-          fact: storyMarkForSignal({
-            type: 'dungeon.run.settled',
-            outcome: event.data.outcome,
-          }),
-        }
-      : null;
-  if (!signal?.fact) return { resourceChanges: [] };
-  const noted = await StoryService.noteFact(
-    signal.cultivatorId,
-    signal.fact,
-    tx,
-  );
+  // 成丹已在开炉事务中记入当时的章节，异步重放不能推进后来的教学幕。
+  if (!isDomainEventType(event, 'dungeon.run.settled')) return { resourceChanges: [] };
+  const fact = storyMarkForSignal({ type: 'dungeon.run.settled', outcome: event.data.outcome });
+  if (!fact) return { resourceChanges: [] };
+  const noted = await StoryService.noteFact(event.data.cultivatorId, fact, tx);
   return { resourceChanges: noted?.changes ?? [] };
 }

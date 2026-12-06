@@ -2,7 +2,6 @@ import { QUALITY_ORDER, type Quality } from '@daoyou/constants/qualities';
 import type { ResourceChangeDescriptor } from '@daoyou/contracts/resources';
 import type { Consumable } from '@daoyou/game-domain/character';
 import type { AlchemyMode } from '@daoyou/game-domain/consumables';
-import { hasBreakthroughFocusEffect } from '@daoyou/game-rules/consumables/breakthrough';
 import type { ResourceOperationSettlement } from '@daoyou/game-domain/resources';
 import type { AiService } from '@nestjs/ai';
 import { prepareFormulaCraft } from '@server/alchemy/application/AlchemyFormulaService.js';
@@ -145,14 +144,7 @@ export async function executeCraftCommand(
         const consumables = potionResult.craftedConsumables ??
           potionResult.consumables ??
           (potionResult.consumable ? [potionResult.consumable] : []);
-        const foundationCrafted = consumables.some(({ spec }) =>
-          spec.kind === 'pill' &&
-          spec.alchemyMeta.breakthroughTargetRealm === '筑基' &&
-          hasBreakthroughFocusEffect(spec.operations)
-        );
-        const story = foundationCrafted
-          ? await StoryService.noteFact(args.cultivatorId, 'foundation_pill_crafted', tx)
-          : null;
+        const story = await StoryService.noteFact(args.cultivatorId, 'alchemy_crafted', tx);
         await QiService.commitReservation({
           actionInstanceId,
           metadata: { committedAt: new Date().toISOString() },

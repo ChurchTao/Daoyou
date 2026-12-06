@@ -543,9 +543,6 @@ export const StoryService = {
       if (fact === 'spring_recovered' &&
         (stored?.storyId !== 'mine-baishui-recovery' || stored.beatId !== 'recover'))
         return null;
-      if (fact === 'foundation_pill_crafted' &&
-        (stored?.storyId !== 'mine-foundation-pill' || stored.beatId !== 'furnace'))
-        return null;
       if (stored?.marks.includes(fact)) return null;
     }
     const settled = await settle(cultivatorId, tx, (chapter, progress, facts) =>
