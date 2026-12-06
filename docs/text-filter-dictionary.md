@@ -107,3 +107,19 @@
 - 递归扫描 `packages/game-content/src` JSON 中 28,011 个字符串，相对本轮之前的词库没有新增命中。
 - `pnpm exec vitest run packages/game-domain/src/social/text-filter.test.ts`：44 个既有用例通过。本轮仅改词库及本文，未添加测试脚本或 app 层测试。
 - `pnpm run build:server`、`git diff --check` 通过，API 构建内词库与源 JSON 完全一致。本轮未重新运行全量领域测试、lint/typecheck、Web 构建或浏览器流程；前轮聊天管理功能的验收记录保持独立，不视为本轮重新验收。
+
+## 2026-12-06 世界频道涉政词增补
+
+玩家的世界频道正文、道具和灵兽展示附言、战报附言及红包贺词共用[世界频道增补词库](../apps/api/src/config/world-chat-text-filter.dictionary.json)。API 启动时合并基础词库和增补词库，构造该频道专用的匹配器。其他原有入口继续使用基础词库。生效范围为部署后的新发言，历史消息保留入库时的文本。
+
+本次增补 872 条，按下面三组的顺序保存。各组之间以及与基础词库的重复项已经移除。
+
+| 来源 | 新增条目 | 内容 |
+| --- | ---: | --- |
+| houbb/sensitive-word-data | 151 | 从词典与标签文件选入政治组织、公共机构、两岸议题及政治事件等用语 |
+| 项目补词 | 197 | 覆盖指定地名与泛称、台海议题、选举机构、日方政党与内阁、国际关系等 |
+| 繁体写法 | 524 | 对本轮选词和既有 fwwdn、Konsheng 涉政选词使用 ICU Hans-Hant 整理后去重，转换结果作为静态词条保存 |
+
+上游固定版本为 `fe6fc2921836217b8c90619db81b24af8b22d80f`。核对来源可使用[主词典](https://github.com/houbb/sensitive-word-data/blob/fe6fc2921836217b8c90619db81b24af8b22d80f/src/main/resources/sensitive_word_dict.txt)和[标签词典](https://github.com/houbb/sensitive-word-data/blob/fe6fc2921836217b8c90619db81b24af8b22d80f/src/main/resources/sensitive_word_tags.txt)。原始文件 SHA-256 分别为 `78ae99be25f542d0bd1e950a32ca1dec620b2ac91046c9c785f46244d29db85f`、`37cea2687a1525a436aaa080e918f6c263310bd21b4bce8b05ba5185ee3e5ae8`。上游原始许可证及修改声明位于 [Web 分发许可目录](../apps/web/public/licenses/text-filter/)。
+
+匹配采用现有字面打码规则，对中性提及也会生效。“今日本宗招人”等连续短语有单独的例外，句子其他位置的“日本”仍正常匹配。繁体覆盖以词表中的写法为准。

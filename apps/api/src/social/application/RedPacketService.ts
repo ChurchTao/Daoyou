@@ -41,7 +41,7 @@ import { toPlayerStateMutationResponse } from '@server/player/application/state/
 import { and, desc, eq, lte, sql } from 'drizzle-orm';
 import { randomInt, randomUUID } from 'node:crypto';
 import { ChatError, chatRequestFingerprint } from './chatError.js';
-import { textFilter } from './textFilter.js';
+import { chatTextFilter } from './textFilter.js';
 
 type PacketRow = typeof chatRedPackets.$inferSelect;
 type RedPacketRequest = Extract<
@@ -238,7 +238,8 @@ export class RedPacketService {
             amounts,
             mode: request.mode,
             greeting:
-              textFilter.mask(request.greeting).text || '仙途同庆，见者有份',
+              chatTextFilter(scope.channel).mask(request.greeting).text ||
+              '仙途同庆，见者有份',
             remainingAmount: request.amount,
             remainingCount: request.count,
             expiresAt: new Date(Date.now() + 86_400_000),

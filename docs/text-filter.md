@@ -4,7 +4,7 @@
 
 ## 编辑词库
 
-文件：`apps/api/src/config/text-filter.dictionary.json`。
+[基础词库](../apps/api/src/config/text-filter.dictionary.json)供所有接入入口使用。[世界频道增补词库](../apps/api/src/config/world-chat-text-filter.dictionary.json)仅用于玩家在世界频道发布的正文、附言和红包贺词。两份文件格式相同。
 
 - `blockedWords`：要屏蔽的词，增加或删除一项即可调整。
 - `allowedPhrases`：允许包含屏蔽词的完整短语，用于修复误伤；只豁免完全位于短语内的命中，不放行整句话。
@@ -31,12 +31,12 @@
 编辑后执行：
 
 ```bash
-bun -e 'import { textFilter } from "./apps/api/src/lib/services/textFilter.ts"; console.log(textFilter.mask("这里填写需要检查的文本"));'
-bun run test packages/shared/src/text-filter/index.test.ts
-bun run build
+pnpm run build
+node --input-type=module -e 'import { chatTextFilter } from "./apps/api/dist/social/application/textFilter.js"; console.log(chatTextFilter("world").mask("今日本宗招人，日本首相"));'
+pnpm exec vitest run packages/game-domain/src/social/text-filter.test.ts
 ```
 
-第一条命令加载真实 JSON 并校验格式、重复项及冲突，同时预览结果。纯算法测试使用独立测试词库，不依赖正式词条；构建用于检查类型和打包，不能代替第一条命令的词库语义校验。
+第二条命令加载构建产物中的真实 JSON 并校验格式、重复项及冲突，同时预览结果。纯算法测试使用独立测试词库。构建检查类型和打包，运行第二条命令可验证正式词库的加载与匹配。
 
 服务端直接导入 JSON，词库会包含在服务端 `dist` 产物中，不需要 Docker 额外复制文件。生产环境重新构建、部署并重启后生效；已运行进程不热加载。无效词库会在服务模块初始化时抛错，不静默跳过；空数组是允许的明确空词库。
 
@@ -57,7 +57,7 @@ bun run build
 ## 业务接入
 
 ```ts
-import { textFilter } from '@server/lib/services/textFilter';
+import { textFilter } from '@server/social/application/textFilter.js';
 
 const { text, changed } = textFilter.mask(input);
 ```
@@ -73,4 +73,4 @@ const { text, changed } = textFilter.mask(input);
 
 角色昵称、公告、社区正文、道具快照中的名称等尚未接入，需要在各自写入入口接入。历史记录不自动重刷；不额外保存玩家原文，删掉屏蔽词也不会恢复已打码内容。
 
-算法位于 `packages/shared/src/text-filter`，不访问数据库和网络；词库与单例位于服务端，前端不导入词库。以后需要动态维护时替换服务端加载方式，保留业务接口。
+算法位于 `packages/game-domain/src/social/text-filter.ts`，不访问数据库和网络；词库与单例位于服务端，前端不导入词库。以后需要动态维护时替换服务端加载方式，保留业务接口。
