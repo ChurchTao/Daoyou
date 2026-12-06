@@ -122,6 +122,7 @@ function PlayerShell() {
       <PartyProvider key={actorId} actorId={actorId!}>
         <FloatingDockProvider storageScope={actorId!}>
           <Outlet />
+          <RealtimeConnectionToasts />
           <PartyChatDock />
           <GameShortcuts />
         </FloatingDockProvider>
@@ -209,7 +210,6 @@ function GameViewportBody({ scene }: { scene: GameSceneHandle | null }) {
             </SceneGate>
           </main>
         </div>
-        <RealtimeConnectionToasts />
         <GuideOverlay />
         <div
           data-game-bottom-chrome

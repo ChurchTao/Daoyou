@@ -2,6 +2,7 @@ import {
   BaixiaoResolveCommandSchema,
   BaixiaoTurnCommandSchema,
   BaixiaoWeekCommandSchema,
+  isBaixiaoMobileDevice,
   type BaixiaoResolveCommand,
   type BaixiaoStatus,
 } from '@daoyou/contracts/baixiao/meet';
@@ -9,10 +10,12 @@ import {
   Controller,
   Get,
   Header,
+  Headers,
   HttpCode,
   Inject,
   Post,
   UseFilters,
+  UseGuards,
 } from '@nestjs/common';
 import { Access, CurrentCultivator } from '@server/auth/access.js';
 import { apiErrorFilter } from '@server/http/error-filter.js';
@@ -23,6 +26,7 @@ import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
 import { ZodError } from 'zod';
 import { BaixiaoMeetService } from './application/BaixiaoMeetService.js';
 import { BaixiaoStandings } from './application/BaixiaoStandings.js';
+import { BaixiaoDeviceGuard } from './baixiao-device.guard.js';
 
 async function timedStatus(load: () => Promise<BaixiaoStatus>) {
   const startedAt = performance.now();
@@ -54,8 +58,13 @@ export class BaixiaoController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  status(@CurrentCultivator() actor: ActiveCultivatorRef) {
-    return timedStatus(() => this.meet.status(actor));
+  status(
+    @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Headers('user-agent') userAgent: string | undefined,
+  ) {
+    return timedStatus(() =>
+      this.meet.status(actor, isBaixiaoMobileDevice(userAgent)),
+    );
   }
 
   @Get('ranking')
@@ -68,6 +77,7 @@ export class BaixiaoController {
   }
 
   @Post('start')
+  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   start(
@@ -79,6 +89,7 @@ export class BaixiaoController {
   }
 
   @Post('next')
+  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   next(
@@ -92,6 +103,7 @@ export class BaixiaoController {
   }
 
   @Post('resolve')
+  @UseGuards(BaixiaoDeviceGuard)
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   resolve(

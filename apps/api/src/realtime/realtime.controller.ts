@@ -23,26 +23,21 @@ class RealtimeHttpGuard implements CanActivate {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
     const response = context.switchToHttp().getResponse<Response>();
-    const result = await this.realtime.reserveConnection(
+    const result = await this.realtime.checkAdmission(
       fromNodeHeaders(request.headers),
     );
-    try {
-      result.headers?.forEach((value, name) => {
-        if (name.toLowerCase() !== 'set-cookie')
-          response.setHeader(name, value);
-      });
-      for (const cookie of result.headers?.getSetCookie() ?? [])
-        response.append('Set-Cookie', cookie);
-      if ('status' in result)
-        throw new HttpException(
-          { success: false, error: result.message },
-          result.status,
-        );
-      return true;
-    } finally {
-      // A plain HTTP request never owns a live WebSocket reservation.
-      if ('reservation' in result) result.reservation.release();
-    }
+    response.setHeader('Cache-Control', 'no-store');
+    result.headers?.forEach((value, name) => {
+      if (name.toLowerCase() !== 'set-cookie') response.setHeader(name, value);
+    });
+    for (const cookie of result.headers?.getSetCookie() ?? [])
+      response.append('Set-Cookie', cookie);
+    if ('status' in result)
+      throw new HttpException(
+        result.body ?? { success: false, error: result.message },
+        result.status,
+      );
+    return true;
   }
 }
 
@@ -51,6 +46,11 @@ class RealtimeHttpGuard implements CanActivate {
 @Access('public')
 @UseGuards(RealtimeHttpGuard)
 export class RealtimeController {
+  @Get('admission')
+  admission() {
+    return { available: true };
+  }
+
   @Get()
   @HttpCode(404)
   withoutUpgrade() {
