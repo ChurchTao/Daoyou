@@ -1,7 +1,9 @@
 import {
   AdminWorldChatActionSchema,
-  type AdminWorldChatAction,
+  AdminWorldChatBatchMuteSchema,
   AdminWorldChatMuteRequestSchema,
+  type AdminWorldChatAction,
+  type AdminWorldChatBatchMuteRequest,
   type AdminWorldChatMuteRequest,
 } from '@daoyou/contracts/admin/world-chat';
 import {
@@ -57,14 +59,27 @@ export class AdminWorldChatController {
 
   @Get('mutes/:userId')
   @Header('Cache-Control', 'private, no-store')
-  status(@Param('userId', new ZodPipe(z.uuid())) userId: string) {
+  status(@Param('userId', new ZodPipe(z.uuid().toLowerCase())) userId: string) {
     return this.chat.muteStatus(userId);
+  }
+
+  @Post('mutes')
+  @HttpCode(200)
+  batchMute(
+    @CurrentUser() actor: AuthUser,
+    @JsonBody(
+      { fallback: undefined },
+      new ZodPipe(AdminWorldChatBatchMuteSchema),
+    )
+    input: AdminWorldChatBatchMuteRequest,
+  ) {
+    return this.chat.muteAccounts(input.userIds, actor.id, input);
   }
 
   @Post('mutes/:userId')
   @HttpCode(200)
   mute(
-    @Param('userId', new ZodPipe(z.uuid())) userId: string,
+    @Param('userId', new ZodPipe(z.uuid().toLowerCase())) userId: string,
     @CurrentUser() actor: AuthUser,
     @JsonBody(
       { fallback: undefined },
@@ -76,7 +91,7 @@ export class AdminWorldChatController {
   }
 
   @Delete('mutes/:userId')
-  unmute(@Param('userId', new ZodPipe(z.uuid())) userId: string) {
+  unmute(@Param('userId', new ZodPipe(z.uuid().toLowerCase())) userId: string) {
     return this.chat.unmute(userId);
   }
 }

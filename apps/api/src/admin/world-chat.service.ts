@@ -11,12 +11,12 @@ import type { DbClient } from '@server/lib/drizzle/db.js';
 import {
   listWorldChatMutes,
   removeWorldChatMute,
-  setWorldChatMute,
+  setWorldChatMutes,
 } from '@server/lib/redis/worldChatModeration.js';
 import { listChatMessages } from '@server/lib/repositories/chatRepository.js';
 import { createMessage } from '@server/lib/repositories/worldChatRepository.js';
 import { chatRequestFingerprint } from '@server/social/application/chatError.js';
-import { eq } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 
 @Injectable()
 export class AdminWorldChatService {
@@ -79,14 +79,22 @@ export class AdminWorldChatService {
     adminId: string,
     input: AdminWorldChatMuteRequest,
   ) {
-    const [user] = await this.database
+    const { data } = await this.muteAccounts([userId], adminId, input);
+    return { success: true, data: data[userId] };
+  }
+
+  async muteAccounts(
+    userIds: string[],
+    adminId: string,
+    input: AdminWorldChatMuteRequest,
+  ) {
+    const users = await this.database
       .select({ id: authUsers.id })
       .from(authUsers)
-      .where(eq(authUsers.id, userId))
-      .limit(1);
-    if (!user)
+      .where(inArray(authUsers.id, userIds));
+    if (users.length !== userIds.length)
       throw new HttpException({ success: false, error: '账号不存在' }, 404);
-    const data = await setWorldChatMute(userId, adminId, input);
+    const data = await setWorldChatMutes(userIds, adminId, input);
     return { success: true, data };
   }
 

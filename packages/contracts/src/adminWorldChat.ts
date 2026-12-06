@@ -20,6 +20,21 @@ export const AdminWorldChatMuteRequestSchema = z.strictObject({
   reason: z.string().trim().min(1, '请填写禁言原因').max(200),
 });
 
+export const MAX_WORLD_CHAT_MUTE_ACCOUNTS = 50;
+
+export const AdminWorldChatBatchMuteSchema =
+  AdminWorldChatMuteRequestSchema.extend({
+    userIds: z
+      .array(z.uuid().toLowerCase())
+      .min(1)
+      .max(MAX_WORLD_CHAT_MUTE_ACCOUNTS)
+      .transform((ids) => [...new Set(ids)]),
+  });
+
+export type AdminWorldChatBatchMuteRequest = z.infer<
+  typeof AdminWorldChatBatchMuteSchema
+>;
+
 export type AdminWorldChatMuteRequest = z.infer<
   typeof AdminWorldChatMuteRequestSchema
 >;
