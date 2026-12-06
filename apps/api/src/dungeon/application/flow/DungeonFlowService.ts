@@ -1811,6 +1811,7 @@ export class DungeonFlowService {
         );
         if (culprit) {
           const encounter = await prepareDungeonEncounter(state, {
+            template: 'boss',
             enemyName: culprit.name,
             portrait: mysteryFinalePortrait(mystery.caseFile, culprit.id),
             description:
@@ -1910,6 +1911,7 @@ export class DungeonFlowService {
         }
         mystery.pendingGuard = check.guard.id;
         const encounter = await prepareDungeonEncounter(state, {
+          template: 'elite',
           enemyName: check.guard.name,
           portrait: check.guard.portrait,
           description: check.guard.description,

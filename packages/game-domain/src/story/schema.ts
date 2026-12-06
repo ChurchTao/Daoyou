@@ -717,14 +717,8 @@ export const StoryBattleSchema = z
       .array(
         z
           .object({
-            name: z.string().trim().min(1).max(12),
-            icon: z.string().trim().min(1).max(60).optional(),
-            level: z.number().int().min(1).max(180),
-            kind: z.enum(['normal', 'elite', 'boss']),
-            // 在同级预设敌人的基础上乘多少。
-            hp: z.number().min(0.05).max(5),
-            attack: z.number().min(0.05).max(5),
-            speed: z.number().min(0.05).max(5).optional(),
+            characterId: z.string().min(1),
+            presetId: z.string().min(1).optional(),
           })
           .strict(),
       )

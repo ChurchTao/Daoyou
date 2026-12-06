@@ -30,7 +30,7 @@
 | 战斗页已复用 `CombatV6Page`、`CombatV6Battle` | `apps/web/src/routes/game/tower/battle/route.tsx` | 保留，只同步必要的数据契约与返回状态 |
 | 公共 PvE Host 通过 `automaticCommands` 为 NPC 选招 | `packages/shared/src/engine/combat-v6/encounter/host.ts` | 固定机制必须验证实际选招行为 |
 
-注意：`PveCommandStrategyV1` 中仍有 `skill-rotation` 等历史字段，但类型注释明确当前 Host 统一走公共 AUTO。不能把填写该字段当作已经实现技能轮转。
+现行蜃楼按已发布楼层编译敌人，预演与实战共用同一入口。战局执行冻结的行动方案。[敌人配置](enemy-generation.md)
 
 ## 3. 每层角色与资源规则
 

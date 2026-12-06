@@ -1,3 +1,7 @@
+import { assembleEnemies, compileEnemyPreset, rotationPlan } from '../enemies/generator.js';
+import type {
+  CompiledEnemy,
+} from '@daoyou/game-domain/combat/enemies';
 import { BEAST_STATUS_DEFS, BEAST_SKILLS } from '@daoyou/game-content/beasts';
 import { projectBeastRoster } from '../../beasts/projection.js';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -11,14 +15,12 @@ import {
 } from '@daoyou/game-domain/combat';
 import {
   COMBAT_V6_TRAINING_CONTENT_V1,
-  TRAINING_PVE_ICONS,
 } from '@daoyou/game-content/combat/training';
 import type {
   CombatV6EncounterDiagnostic,
   CombatV6TrainingContentV1,
   CompileCombatV6TrainingEncounterV1Input,
   CompileCombatV6TrainingEncounterV1Result,
-  PveCombatantDefV1,
 } from '@daoyou/game-domain/combat';
 import { playerAppearances } from '../unit-appearance.js';
 
@@ -143,7 +145,18 @@ export function validateCombatV6TrainingContentV1(
             `${path}.passiveIds`,
           ),
         );
-    validateStrategy(combatant, skillIds, diagnostics, path);
+    if (
+      !combatant.turns.length ||
+      combatant.turns.some(
+        (id) =>
+          id !== 'attack' &&
+          id !== 'defend' &&
+          !combatant.skillIds.includes(id),
+      )
+    )
+      diagnostics.push(
+        error('INVALID_PVE_STRATEGY', '训练回合引用未装备的技能', path),
+      );
   }
   const encounterIds = new Set<string>();
   for (const [index, encounter] of content.encounters.entries()) {
@@ -269,11 +282,7 @@ export function compileCombatV6TrainingEncounterV1(
     return { ok: false, diagnostics, versions };
   }
 
-  const npcStrategies: Record<string, PveCombatantDefV1['strategy']> = {};
-  const unitAppearances = playerAppearances(input.player);
-  const units: LineupUnit[] = [
-    { ...player.unit, side: Team.A, slot: encounter.playerSlot },
-  ];
+  const entries: CompiledEnemy[] = [];
   for (const participant of encounter.participants) {
     const definition = content.combatants.find(
       (candidate) =>
@@ -290,27 +299,43 @@ export function compileCombatV6TrainingEncounterV1(
       continue;
     }
     const id = `${definition.id}:${participant.side}:${participant.slot}`;
-    units.push({
-      id,
+    const skills = content.skills.filter(
+      ({ id }) =>
+        definition.skillIds.includes(id) || definition.passiveIds.includes(id),
+    );
+    const enemy = compileEnemyPreset({
+      unitId: id,
       name: definition.name,
       side: participant.side,
-      kind: definition.kind,
       slot: participant.slot,
       level: definition.level,
-      attrs: { ...definition.attrs },
-      skills: [...definition.skillIds],
-      passives: [...definition.passiveIds],
-      skillLevels: { ...definition.skillLevels },
-      tags: [...definition.tags],
+      attrs: definition.attrs,
+      skills,
+      passives: definition.passiveIds,
+      portrait: definition.portrait,
+      plan: rotationPlan(definition.turns, 'attack', skills),
+      source: {
+        kind: 'template',
+        id: definition.id,
+        revision: versions.contentVersion,
+        seed: input.seed,
+        spawnKey: id,
+      },
+      facts: {
+        kind: definition.kind,
+        skillLevels: definition.skillLevels,
+        tags: definition.tags,
+      },
     });
-    npcStrategies[id] = clone(definition.strategy);
-    const icon = TRAINING_PVE_ICONS.get(definition.id);
-    if (icon) unitAppearances[id] = { icon };
+    entries.push(enemy);
   }
   if (diagnostics.some((item) => item.severity === 'error'))
     return { ok: false, diagnostics, versions };
 
-  units.push(
+  const enemies = assembleEnemies(entries);
+  const units: LineupUnit[] = [
+    { ...player.unit, side: Team.A, slot: encounter.playerSlot },
+    ...enemies.units,
     ...projectBeastRoster(
       input.player.beasts,
       player.unit.id!,
@@ -319,7 +344,7 @@ export function compileCombatV6TrainingEncounterV1(
       player.unit.level,
       'full',
     ),
-  );
+  ];
   const skills = mergeDefinitions(
     [...player.skills, ...content.skills, ...BEAST_SKILLS],
     '技能',
@@ -355,10 +380,10 @@ export function compileCombatV6TrainingEncounterV1(
       tier: input.tier,
       seed: input.seed,
       playerId: player.unit.id!,
-      npcStrategies,
-      unitAppearances,
+      enemyPlans: enemies.plans,
+      enemySources: enemies.sources,
+      unitAppearances: { ...playerAppearances(input.player), ...enemies.appearances },
       sourceProjectionVersions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS },
-      sourcePlayerInput: clone(input.player),
       playerAutoStrategy: input.player.autoStrategy,
       battleInput: {
         seed: input.seed,
@@ -390,48 +415,6 @@ function uniqueIds(
     ids.add(definition.id);
   }
   return ids;
-}
-
-function validateStrategy(
-  combatant: PveCombatantDefV1,
-  skillIds: Set<string>,
-  diagnostics: CombatV6EncounterDiagnostic[],
-  path: string,
-): void {
-  if (
-    combatant.strategy.type !== 'defend' &&
-    combatant.strategy.type !== 'attack' &&
-    combatant.strategy.type !== 'skill-rotation'
-  ) {
-    diagnostics.push(
-      error(
-        'INVALID_PVE_STRATEGY',
-        `训练单位 ${combatant.id} 的策略无效`,
-        `${path}.strategy`,
-      ),
-    );
-    return;
-  }
-  if (combatant.strategy.type === 'skill-rotation') {
-    if (combatant.strategy.skillIds.length === 0)
-      diagnostics.push(
-        error(
-          'INVALID_PVE_STRATEGY',
-          `训练单位 ${combatant.id} 的技能轮转不能为空`,
-          `${path}.strategy.skillIds`,
-        ),
-      );
-    for (const id of combatant.strategy.skillIds) {
-      if (!skillIds.has(id) || !combatant.skillIds.includes(id))
-        diagnostics.push(
-          error(
-            'INVALID_PVE_STRATEGY',
-            `训练单位 ${combatant.id} 无法轮转技能 ${id}`,
-            `${path}.strategy.skillIds`,
-          ),
-        );
-    }
-  }
 }
 
 function validateEffects(

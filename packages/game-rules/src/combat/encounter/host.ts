@@ -1,3 +1,4 @@
+import { daoyouRulesetV6 } from '../daoyou/index.js';
 import type {
   CompiledPveEncounter,
   PveRestoredState,
@@ -14,6 +15,7 @@ import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 
 import { combatSkillLabel } from '../seal-description.js';
+import { chooseEnemyCommand } from '../enemies/commands.js';
 import { automaticCommands } from '../auto.js';
 
 import {
@@ -95,13 +97,15 @@ export function restoreCombatV6TrainingHostV1(
       versions: runtime.state.versions,
     };
   }
-  const result = compileCombatV6TrainingEncounterV1(runtime.input);
-  if (!result.ok) return result;
+  const compiled = {
+    ...runtime.input,
+    battleInput: { ...runtime.input.battleInput, ruleset: daoyouRulesetV6 },
+  };
   return {
     ok: true,
-    host: new CombatV6TrainingHostSessionV1(result.compiled, runtime),
-    diagnostics: result.diagnostics,
-    versions: result.versions,
+    host: new CombatV6TrainingHostSessionV1(compiled, runtime),
+    diagnostics: [],
+    versions: compiled.battleInput.versions,
   };
 }
 
@@ -132,6 +136,20 @@ export class CombatV6PveHostSession {
       restored.state.versions.autoPolicyVersion !== AUTO_POLICY_VERSION
         ? undefined
         : compiled.playerAutoStrategy;
+    const plans = compiled.enemyPlans;
+    const owners = new Set([
+      compiled.playerId,
+      ...(compiled.automaticOwners ?? []),
+    ]);
+    if (
+      !plans ||
+      compiled.battleInput.units.some(
+        (unit) =>
+          !owners.has(unit.ownerId ?? unit.id!) &&
+          plans[unit.id!]?.version !== 1,
+      )
+    )
+      throw new Error('战局缺少冻结的 NPC 行动方案');
     this.initialUnits = clone(compiled.battleInput.units);
     this.skills = clone(compiled.battleInput.skills ?? []);
     this.statusDefs = clone(compiled.battleInput.statusDefs ?? []);
@@ -223,7 +241,23 @@ export class CombatV6PveHostSession {
       )
       .sort(stableUnitOrder);
     const state = this.battle.snapshot();
-    const owners = new Set(npcs.map((npc) => npc.ownerId ?? npc.id));
+    const owners = new Set<string>();
+    for (const unit of npcs) {
+      const plan = this.encounter.enemyPlans[unit.id];
+      if (plan) {
+        const command = chooseEnemyCommand(
+          state,
+          unit,
+          plan,
+          this.preselectCommands(unit.id),
+        );
+        if (command && !unit.command) this.battle.submit(unit.id, command);
+      } else if (
+        this.encounter.automaticOwners?.includes(unit.ownerId ?? unit.id)
+      ) {
+        owners.add(unit.ownerId ?? unit.id);
+      }
+    }
     const npcCommands = [...owners].flatMap((ownerId) =>
       automaticCommands(
         state,
@@ -381,15 +415,13 @@ export class CombatV6TrainingHostSessionV1
   }
 
   runtimeSnapshot(): CombatV6TrainingRuntimeSnapshotV1 {
+    const { battleInput, ...compiled } = this.compiled;
+    const { units, skills, statusDefs, seed, versions } = battleInput;
+    const frozen = { units, skills, statusDefs, seed, versions };
     return clone({
       schemaVersion: 1 as const,
-      hostVersion: 'combat_v6_training_runtime_v1' as const,
-      input: {
-        encounterId: this.compiled.encounterId,
-        tier: this.compiled.tier,
-        seed: this.compiled.seed,
-        player: this.compiled.sourcePlayerInput,
-      },
+      hostVersion: 'combat_v6_training_runtime_v2' as const,
+      input: { ...compiled, battleInput: frozen },
       timeline: this.timeline,
       state: this.battle.snapshot(),
       rounds: this.rounds,

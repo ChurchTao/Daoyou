@@ -56,7 +56,7 @@ describe('独立策略编译', () => {
             expect(result.units).toHaveLength(f.enemies.length);
             expect(result.units.every((u) => u.attrs.maxHp! > 0)).toBe(true);
             expect(
-              Object.values(result.plans).every((p) => p.cycle.length > 0),
+              Object.values(result.plans).every((p) => p.actions.length > 0),
             ).toBe(true);
           }
         }

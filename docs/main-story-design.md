@@ -1,5 +1,7 @@
 # 主线章节与演出的接入
 
+剧情战在 `story/data/battles.json` 引用 `battle-characters.json` 的固定角色预设。修改敌人的名字、头像或面板时编辑角色记录，胜负、救场和章幕续接由剧情战配置负责。[敌人配置](enemy-generation.md)
+
 玩家可体验到的文本以[演出目录](../packages/game-content/src/performance/catalog.ts)为准。世界观、卷纲和创作稿保存在本地文稿目录。
 
 设计剧情、改稿或审查玩家看到的演出时，先读[万界道友叙事规范](../.agents/skills/daoyou-story-narrative/SKILL.md)。本页用于核对演出、地点与玩法的接入。

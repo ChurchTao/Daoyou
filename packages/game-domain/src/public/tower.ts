@@ -21,7 +21,6 @@ export type {
   PublishedTowerWeek,
   StoredTowerWeek,
 } from '../tower/published.js';
-export type { TowerNpcPlan } from '../tower/npc-plan.js';
 export type { TowerBattleSnapshot, TowerBlessings } from '../tower/runtime.js';
 export type { TowerReward, TowerRewardPreview } from '../tower/reward.js';
 export type { CompiledTowerEncounter } from '../tower/encounter.js';

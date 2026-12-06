@@ -1,3 +1,4 @@
+import { enemyPlanSchema } from '@daoyou/game-domain/combat/enemies';
 import {
   CombatV6TerminalReasonSchema,
   VersionStampSchema,
@@ -88,13 +89,26 @@ export const CombatV6RedisRuntimeV1Schema = z
     host: z
       .object({
         schemaVersion: z.literal(1),
-        hostVersion: z.literal('combat_v6_training_runtime_v1'),
+        hostVersion: z.literal('combat_v6_training_runtime_v2'),
         input: z
           .object({
             encounterId: z.string().min(1),
             tier: z.union([z.literal(60), z.literal(120), z.literal(180)]),
             seed: z.number().int(),
-            player: z.record(z.string(), z.unknown()),
+            playerId: z.string().min(1),
+            enemyPlans: z.record(z.string(), enemyPlanSchema),
+            enemySources: z.record(z.string(), z.unknown()),
+            unitAppearances: z.record(z.string(), z.unknown()),
+            sourceProjectionVersions: VersionStampSchema,
+            battleInput: z
+              .object({
+                versions: VersionStampSchema,
+                units: z.array(z.record(z.string(), z.unknown())).min(2),
+                skills: z.array(z.record(z.string(), z.unknown())),
+                statusDefs: z.array(z.record(z.string(), z.unknown())),
+                seed: z.int(),
+              })
+              .passthrough(),
           })
           .passthrough(),
         state: z

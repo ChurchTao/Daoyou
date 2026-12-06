@@ -1,4 +1,7 @@
-import { DUNGEON_TEMPLATES } from '@daoyou/game-content/combat/dungeon';
+import {
+  DUNGEON_ENEMIES,
+  DUNGEON_ENEMY_PACK,
+} from '@daoyou/game-content/combat/dungeon';
 import type { DungeonTemplate, DungeonBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 
 import { playerAppearances } from '../unit-appearance.js';
@@ -15,7 +18,7 @@ import { BEAST_STATUS_DEFS, BEAST_SKILLS } from '@daoyou/game-content/beasts';
 
 import { projectBeastRoster } from '../../beasts/projection.js';
 
-import { UnitKind } from '@daoyou/combat-core/enums';
+import { assembleEnemies, generateEnemy } from '../enemies/generator.js';
 
 
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
@@ -32,7 +35,7 @@ import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 
 
-import { dungeonEnemyAttrs } from './enemy-attrs.js';
+import { dungeonEncounterBudget } from './budget.js';
 
 export const DUNGEON_VERSIONS = {
   ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
@@ -50,7 +53,7 @@ export class DungeonHost extends CombatV6PveHostSession {
     restored?: PveRestoredState,
   ) {
     if (
-      source.version !== 'dungeon-v6-v1' ||
+      source.version !== 'dungeon-v6-v2' ||
       source.input.versions?.contentVersion !== DUNGEON_VERSIONS.contentVersion
     )
       throw new Error('秘境战斗版本无法恢复');
@@ -61,11 +64,7 @@ export class DungeonHost extends CombatV6PveHostSession {
           ...structuredClone(source.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: Object.fromEntries(
-          source.input.units
-            .filter((u) => u.side === 1)
-            .map((u) => [u.id!, { type: 'attack' as const }]),
-        ),
+        enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -81,18 +80,7 @@ export class DungeonHost extends CombatV6PveHostSession {
   }
 }
 
-export function createDungeonHost(
-  player: CombatV6TrainingPlayerInput,
-  encounter: {
-    realm: RealmType;
-    stage: RealmStage;
-    template: DungeonTemplate;
-    tier: DungeonDifficultyTier;
-    enemyIcon?: string;
-  },
-  seed: number,
-) {
-  const level = getRealmStageLevel(encounter.realm, encounter.stage);
+export function dungeonBattleParty(player: CombatV6TrainingPlayerInput) {
   const projected = projectCharacterToCombatV6({
     ...player,
     side: 0,
@@ -100,61 +88,83 @@ export function createDungeonHost(
     resourcePolicy: 'persistent',
   });
   if (!projected.ok) throw new Error('请先完成新版宗门构筑');
-  const spec = DUNGEON_TEMPLATES[encounter.template];
-  const enemyAttrs = dungeonEnemyAttrs(encounter);
-  const mp = 100 + level * 10;
-  const enemies = Array.from({ length: spec.count }, (_, slot) => ({
-    id: `dungeon.enemy.${slot}`,
-    name: spec.name,
-    side: 1 as const,
-    slot,
-    kind: UnitKind.Npc,
-    level,
-    attrs: {
-      ...enemyAttrs,
-      mp,
-      maxMp: mp,
-      healPower: 0,
-      critRate: 0,
-      spellCritRate: 0,
-      physicalFuryRate: 0,
-      sealHit: 0,
-      sealResist: 0,
-      attackCultivate: 0,
-      defenseCultivate: 0,
-      spellCultivate: 0,
-      resistSpellCultivate: 0,
-    },
-    skills: [],
-    passives: [],
-    tags: [],
-  }));
-  return new DungeonHost({
-    version: 'dungeon-v6-v1',
+  return {
     playerId: projected.unit.id!,
+    autoStrategy: player.autoStrategy,
+    unitAppearances: playerAppearances(player),
+    units: [
+      projected.unit,
+      ...projectBeastRoster(
+        player.beasts,
+        projected.unit.id!,
+        0,
+        0,
+        projected.unit.level,
+        'persistent',
+      ),
+    ],
+    skills: [...projected.skills, ...BEAST_SKILLS],
+    statusDefs: [...projected.statusDefs, ...BEAST_STATUS_DEFS],
+  };
+}
+
+export function compileDungeonEncounter(
+  encounter: {
+    realm: RealmType;
+    stage: RealmStage;
+    template: DungeonTemplate;
+    tier: DungeonDifficultyTier;
+    enemyIcon?: string;
+    enemyName?: string;
+  },
+  seed: number,
+) {
+  const level = getRealmStageLevel(encounter.realm, encounter.stage);
+  const count = DUNGEON_ENEMY_PACK.kinds[encounter.template].count;
+  const basis = dungeonEncounterBudget(encounter);
+  const mp = 100 + level * 10;
+  return assembleEnemies(
+    Array.from({ length: count }, (_, slot) => {
+      const name =
+        encounter.enemyName && count > 1
+          ? `${encounter.enemyName}·${'甲乙丙丁戊'[slot] ?? slot + 1}`
+          : encounter.enemyName;
+      return generateEnemy(DUNGEON_ENEMIES, {
+        templateId: encounter.template,
+        seed,
+        spawnKey: String(slot),
+        unitId: `dungeon.enemy.${slot}`,
+        name: name?.slice(0, 40),
+        portrait: encounter.enemyIcon,
+        side: 1,
+        slot,
+        level,
+        basis: { ...basis, maxMp: mp },
+      });
+    }),
+  );
+}
+
+export function createDungeonHost(
+  player: CombatV6TrainingPlayerInput,
+  encounter: Parameters<typeof compileDungeonEncounter>[0],
+  seed: number,
+) {
+  const party = dungeonBattleParty(player);
+  const enemies = compileDungeonEncounter(encounter, seed);
+  return new DungeonHost({
+    version: 'dungeon-v6-v2',
+    playerId: party.playerId,
     input: {
-      autoStrategy: player.autoStrategy,
-      unitAppearances: {
-        ...playerAppearances(player),
-        ...Object.fromEntries(
-          enemies.map(({ id }) => [id, { icon: encounter.enemyIcon ?? spec.icon }]),
-        ),
-      },
+      autoStrategy: party.autoStrategy,
+      enemyPlans: enemies.plans,
+      enemySources: enemies.sources,
+      unitAppearances: { ...party.unitAppearances, ...enemies.appearances },
       seed,
       versions: DUNGEON_VERSIONS,
-      units: [
-        projected.unit,
-        ...projectBeastRoster(
-          player.beasts,
-          projected.unit.id!,
-          0,
-          0,
-          projected.unit.level, 'persistent'
-        ),
-        ...enemies,
-      ],
-      skills: [...projected.skills, ...BEAST_SKILLS],
-      statusDefs: [...projected.statusDefs, ...BEAST_STATUS_DEFS],
+      units: [...party.units, ...enemies.units],
+      skills: [...party.skills, ...enemies.skills],
+      statusDefs: [...party.statusDefs, ...enemies.statusDefs],
     },
   });
 }

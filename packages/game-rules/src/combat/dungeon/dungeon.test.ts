@@ -11,7 +11,7 @@ import {
   type CombatV6SectId,
   type SectCombatProgressV6,
 } from '@daoyou/game-domain/combat';
-import { DUNGEON_TEMPLATES } from '@daoyou/game-content/combat/dungeon';
+import { DUNGEON_ENEMY_PACK } from '@daoyou/game-content/combat/dungeon';
 import {
   DungeonHost,
   createDungeonHost,
@@ -121,8 +121,8 @@ describe('秘境遭遇与收益', () => {
       'dungeon.enemy.1': { icon: 'icon:portrait-manifest-earth' },
     });
   });
-  for (const template of Object.keys(DUNGEON_TEMPLATES) as Array<
-    keyof typeof DUNGEON_TEMPLATES
+  for (const template of Object.keys(DUNGEON_ENEMY_PACK.kinds) as Array<
+    keyof typeof DUNGEON_ENEMY_PACK.kinds
   >)
     it(`${template}: 保存恢复不改变结果、RNG 与逐行动差量`, () => {
       const input = player('youdu'),
@@ -134,7 +134,9 @@ describe('秘境遭遇与收益', () => {
       );
       expect(host.state.units[0].attrs.hp).toBe(100);
       expect(
-        host.preselectCommands().skills.some((s) => s.skillId.includes('capture')),
+        host
+          .preselectCommands()
+          .skills.some((s) => s.skillId.includes('capture')),
       ).toBe(false);
       host.submit(host.playerId, { type: 'defend' });
       const snapshot = host.runtimeSnapshot();

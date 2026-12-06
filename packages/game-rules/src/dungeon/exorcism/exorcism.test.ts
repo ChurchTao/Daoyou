@@ -360,7 +360,6 @@ function tanky(host: ExorcismHost) {
     version: snapshot.version,
     playerId: snapshot.playerId,
     input: snapshot.input,
-    npcPlans: snapshot.npcPlans,
   });
 }
 
@@ -460,7 +459,6 @@ describe('除祟战斗', () => {
       version: snapshot.version,
       playerId: snapshot.playerId,
       input: snapshot.input,
-      npcPlans: snapshot.npcPlans,
     });
   }
   const applied = (host: ExorcismHost, statusId: string) =>
@@ -616,7 +614,6 @@ describe('除祟战斗', () => {
       version: snapshot.version,
       playerId: snapshot.playerId,
       input: snapshot.input,
-      npcPlans: snapshot.npcPlans,
     });
     fight(host, 9);
     const hpAt9 = host.state.units.find((u) => u.id === host.playerId)!.attrs

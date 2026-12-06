@@ -33,7 +33,7 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema5"
+        "$ref": "#/$defs/__schema6"
       }
     },
     "statusDefs": {
@@ -139,7 +139,7 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema8"
+        "$ref": "#/$defs/__schema9"
       }
     }
   },
@@ -249,6 +249,11 @@
         "name": {
           "$ref": "#/$defs/__schema4"
         },
+        "portrait": {
+          "type": "string",
+          "maxLength": 100,
+          "pattern": "^icon:[a-z][a-z0-9_-]*$"
+        },
         "kind": {
           "type": "string",
           "enum": [
@@ -256,52 +261,13 @@
             "npc"
           ]
         },
-        "skillIds": {
+        "turns": {
+          "minItems": 1,
+          "maxItems": 30,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema3"
+            "$ref": "#/$defs/__schema5"
           }
-        },
-        "strategy": {
-          "oneOf": [
-            {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "defend",
-                    "attack"
-                  ]
-                }
-              },
-              "required": [
-                "type"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "type": {
-                  "type": "string",
-                  "const": "skill-rotation"
-                },
-                "skillIds": {
-                  "minItems": 1,
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/__schema3"
-                  }
-                }
-              },
-              "required": [
-                "type",
-                "skillIds"
-              ],
-              "additionalProperties": false
-            }
-          ]
         },
         "attrOverrides": {
           "type": "object",
@@ -356,9 +322,9 @@
       "required": [
         "id",
         "name",
+        "portrait",
         "kind",
-        "skillIds",
-        "strategy",
+        "turns",
         "attrOverrides"
       ],
       "additionalProperties": false
@@ -373,6 +339,20 @@
       "maxLength": 200
     },
     "__schema5": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "attack",
+            "defend"
+          ]
+        },
+        {
+          "$ref": "#/$defs/__schema3"
+        }
+      ]
+    },
+    "__schema6": {
       "type": "object",
       "properties": {
         "id": {
@@ -385,7 +365,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema6"
+            "$ref": "#/$defs/__schema7"
           }
         },
         "formula": {
@@ -453,7 +433,7 @@
                     "const": "wound"
                   },
                   "power": {
-                    "$ref": "#/$defs/__schema7"
+                    "$ref": "#/$defs/__schema8"
                   }
                 },
                 "required": [
@@ -474,7 +454,7 @@
                     "const": "fixed"
                   },
                   "power": {
-                    "$ref": "#/$defs/__schema7"
+                    "$ref": "#/$defs/__schema8"
                   },
                   "origin": {
                     "type": "string",
@@ -506,7 +486,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema6": {
+    "__schema7": {
       "type": "string",
       "enum": [
         "physical",
@@ -517,7 +497,7 @@
         "art"
       ]
     },
-    "__schema7": {
+    "__schema8": {
       "anyOf": [
         {
           "$ref": "#/$defs/__schema1"
@@ -527,7 +507,7 @@
         }
       ]
     },
-    "__schema8": {
+    "__schema9": {
       "type": "object",
       "properties": {
         "id": {
@@ -546,7 +526,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema9"
+            "$ref": "#/$defs/__schema10"
           }
         }
       },
@@ -558,7 +538,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema9": {
+    "__schema10": {
       "type": "object",
       "properties": {
         "combatantId": {

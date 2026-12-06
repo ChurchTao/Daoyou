@@ -7,11 +7,11 @@ export {
   compileExorcismEncounter,
   exorcismEncounterDef,
 } from '../dungeon/exorcism/encounter.js';
-export type { CompiledExorcismEncounter } from '../dungeon/exorcism/encounter.js';
 export {
   EXORCISM_VERSIONS,
   ExorcismHost,
   createExorcismHost,
+  createBaixiaoExaminerHost,
 } from '../dungeon/exorcism/host.js';
 export {
   exorcismExpRealm,

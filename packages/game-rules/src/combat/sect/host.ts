@@ -1,3 +1,8 @@
+import {
+  assembleEnemies,
+  compileEnemyPreset,
+  rotationPlan,
+} from '../enemies/generator.js';
 import { SECT_NPC_TEMPLATES } from '@daoyou/game-content/combat/sect-npc';
 import type { SectBattleResourcePolicy, SectBattleOpponent, SectBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 
@@ -27,7 +32,7 @@ import { characterBattleSkills } from '../projection/character-battle-skills.js'
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 
 
-import { presetEnemyAttrs } from '../encounter/preset-enemy.js';
+import { realmEncounterBudget } from '../enemies/realm-budget.js';
 
 export const SECT_BATTLE_VERSIONS = {
   ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
@@ -43,32 +48,50 @@ export function freezeSectNpcOpponent(
   if (!Number.isInteger(level) || level < 1 || level > 180)
     throw new Error('宗门试炼等级无效');
   const spec = SECT_NPC_TEMPLATES[template];
-  const attrs = presetEnemyAttrs(level, spec.kind);
-  const skills = BEAST_SKILLS.filter((skill) =>
-    template !== 'mine_patrol' && skill.id === 'beast.spirit-flame',
-  );
+  const attrs = realmEncounterBudget(level, spec.kind);
+  const skills = spec.skills.map((id) => {
+    const skill = BEAST_SKILLS.find((definition) => definition.id === id);
+    if (!skill) throw new Error(`未知宗门任务招式：${id}`);
+    return skill;
+  });
   const id = `sect.enemy.${template}`;
-  return {
-    version: 'sect-v6-opponent-v3',
-    unitAppearances: { [id]: { icon: spec.icon } },
-    units: [
-      {
-        id,
-        name: spec.name,
-        kind: 'npc',
-        side: 1,
-        slot: 0,
-        level,
-        attrs,
-        combatFacts: { isCharacter: template === 'elder_trial' ? 1 : 0 },
-        skills: skills.map((skill) => skill.id),
+  const enemies = assembleEnemies([
+    compileEnemyPreset({
+      unitId: id,
+      name: spec.name,
+      portrait: spec.icon,
+      side: 1,
+      slot: 0,
+      level,
+      attrs,
+      source: {
+        kind: 'character',
+        id: template,
+        presetId: template,
+        revision: SECT_BATTLE_VERSIONS.contentVersion,
+      },
+      plan: rotationPlan(
+        skills.map(({ id }) => id),
+        'attack',
+        skills,
+      ),
+      skills,
+      facts: {
+        combatFacts: { isCharacter: spec.isCharacter },
         skillLevels: Object.fromEntries(
           skills.map((skill) => [skill.id, level]),
         ),
       },
-    ],
-    skills: structuredClone(skills),
-    statusDefs: [],
+    }),
+  ]);
+  return {
+    version: 'sect-v6-opponent-v4',
+    units: enemies.units,
+    unitAppearances: enemies.appearances,
+    enemyPlans: enemies.plans,
+    enemySources: enemies.sources,
+    skills: enemies.skills,
+    statusDefs: enemies.statusDefs,
   };
 }
 
@@ -84,7 +107,9 @@ export function freezeSectBattleOpponent(
   if (!projected.ok) throw new Error('宗门战斗目标缺少有效的新版构筑');
   return structuredClone({
     unitAppearances: playerAppearances(player),
-    version: 'sect-v6-opponent-v3',
+    version: 'sect-v6-opponent-v4',
+    enemyPlans: {},
+    enemySources: {},
     units: [
       projected.unit,
       ...projectBeastRoster(
@@ -110,7 +135,7 @@ export class SectBattleHost extends CombatV6PveHostSession {
     restored?: PveRestoredState,
   ) {
     if (
-      source.version !== 'sect-v6-battle-v1' ||
+      source.version !== 'sect-v6-battle-v2' ||
       source.input.versions?.contentVersion !==
         SECT_BATTLE_VERSIONS.contentVersion
     )
@@ -122,11 +147,10 @@ export class SectBattleHost extends CombatV6PveHostSession {
           ...structuredClone(source.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: Object.fromEntries(
-          source.input.units
-            .filter((unit) => unit.side === 1)
-            .map((unit) => [unit.id!, { type: 'automatic' as const }]),
-        ),
+        enemyPlans: source.input.enemyPlans,
+        automaticOwners: source.input.units
+          .filter((unit) => unit.side === 1 && unit.kind === 'player')
+          .map((unit) => unit.id!),
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -150,7 +174,7 @@ export function createSectBattleHost(
   resourcePolicy: SectBattleResourcePolicy,
   seed: number,
 ): SectBattleHost {
-  if (opponent.version !== 'sect-v6-opponent-v3')
+  if (opponent.version !== 'sect-v6-opponent-v4')
     throw new Error('宗门战斗目标版本无效');
   const projected = projectCharacterToCombatV6({
     ...player,
@@ -195,12 +219,17 @@ export function createSectBattleHost(
     return [...result.values()];
   }
   return new SectBattleHost({
-    version: 'sect-v6-battle-v1',
+    version: 'sect-v6-battle-v2',
     playerId: projected.unit.id!,
     resourcePolicy,
     input: structuredClone({
+      enemyPlans: opponent.enemyPlans,
+      enemySources: opponent.enemySources,
       autoStrategy: player.autoStrategy,
-      unitAppearances: { ...playerAppearances(player), ...opponent.unitAppearances },
+      unitAppearances: {
+        ...playerAppearances(player),
+        ...opponent.unitAppearances,
+      },
       seed,
       versions: SECT_BATTLE_VERSIONS,
       units,
@@ -208,7 +237,11 @@ export function createSectBattleHost(
         ...battleSkills.values(),
         ...(opponent.units[0]?.kind === 'player' ? [] : opponent.skills),
       ]),
-      statusDefs: merge([...projected.statusDefs, ...opponent.statusDefs, ...BEAST_STATUS_DEFS]),
+      statusDefs: merge([
+        ...projected.statusDefs,
+        ...opponent.statusDefs,
+        ...BEAST_STATUS_DEFS,
+      ]),
     }),
   });
 }

@@ -1,4 +1,4 @@
-import type { PresentedBattleInput } from '../combat/battle-input.js';
+import type { EnemyBattleInput } from '../combat/battle-input.js';
 import type { PveRestoredState } from '../combat/runtime.js';
 
 /** 云游·除祟：一局四场，第四场为首领。 */
@@ -61,14 +61,9 @@ export interface ExorcismRunState {
   finalHpRatio?: number;
 }
 
-export interface ExorcismNpcPlan {
-  cycle: string[];
-  fallback: string;
-}
 
 export interface ExorcismBattleSnapshot extends PveRestoredState {
-  version: 'exorcism-v6-v1';
+  version: 'exorcism-v6-v2';
   playerId: string;
-  input: PresentedBattleInput;
-  npcPlans: Record<string, ExorcismNpcPlan>;
+  input: EnemyBattleInput;
 }

@@ -52,7 +52,6 @@ export type {
   CompileCombatV6TrainingEncounterV1Result,
   CompiledCombatV6TrainingEncounterV1,
   PveCombatantDefV1,
-  PveCommandStrategyV1,
   TrainingEncounterOutcome,
 } from '../combat/encounter.js';
 export { CombatV6CommandGroupSchema } from '../combat/commands.js';

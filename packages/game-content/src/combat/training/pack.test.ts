@@ -22,7 +22,7 @@ describe('训练遭遇配置', () => {
   });
   it('拒绝错误引用、玩家阵位冲突、缺失档位与无效表达式', () => {
     const ref = structuredClone(raw);
-    ref.templates[0].skillIds = ['combat.training.skill.missing'];
+    ref.templates[0].turns = ['combat.training.skill.missing'];
     expect(() => loadTrainingPack(ref)).toThrow('技能引用');
     const slots = structuredClone(raw);
     slots.encounters[0].participants[0].side = 0;
@@ -34,10 +34,7 @@ describe('训练遭遇配置', () => {
     expression.skills[3].effects[0].power = 'missing + 1';
     expect(() => loadTrainingPack(expression)).toThrow('power');
   });
-  it('拒绝轮转未持有技能、冲突配方和非法初始资源', () => {
-    const rotation = structuredClone(raw);
-    rotation.templates[4].strategy.skillIds = ['combat.training.skill.execute'];
-    expect(() => loadTrainingPack(rotation)).toThrow('轮转技能');
+  it('拒绝冲突配方和非法初始资源', () => {
     const conflict = structuredClone(raw);
     conflict.templates[2].initialHpFromLevel = true;
     expect(() => loadTrainingPack(conflict)).toThrow('不可同时配置');

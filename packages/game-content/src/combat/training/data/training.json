@@ -1,7 +1,7 @@
 {
   "$schema": "./training.schema.json",
   "formatVersion": 1,
-  "contentRevision": 1,
+  "contentRevision": 2,
   "tiers": [
     {
       "level": 60,
@@ -87,113 +87,99 @@
       "id": "combat.training.npc.dummy",
       "name": "演武木桩",
       "kind": "npc",
-      "skillIds": [],
-      "strategy": {
-        "type": "defend"
-      },
       "attrOverrides": {
         "physicalAtk": 1,
         "magicAtk": 1,
         "speed": 1
       },
-      "maxHpMultiplier": 5
+      "maxHpMultiplier": 5,
+      "turns": [
+        "defend"
+      ],
+      "portrait": "icon:portrait-training-dummy"
     },
     {
       "id": "combat.training.npc.sparring",
       "name": "演武陪练",
       "kind": "npc",
-      "skillIds": [],
-      "strategy": {
-        "type": "attack"
-      },
-      "attrOverrides": {}
+      "attrOverrides": {},
+      "turns": [
+        "attack"
+      ],
+      "portrait": "icon:portrait-disciple-m"
     },
     {
       "id": "combat.training.npc.wounded-ally",
       "name": "负伤同伴",
       "kind": "player",
-      "skillIds": [],
-      "strategy": {
-        "type": "defend"
-      },
       "attrOverrides": {
         "physicalAtk": 1,
         "magicAtk": 1
       },
-      "initialHpRatio": 0.25
+      "initialHpRatio": 0.25,
+      "turns": [
+        "defend"
+      ],
+      "portrait": "icon:portrait-wanderer-m"
     },
     {
       "id": "combat.training.npc.afflicted-ally",
       "name": "受术同伴",
       "kind": "player",
-      "skillIds": [],
-      "strategy": {
-        "type": "defend"
-      },
       "attrOverrides": {
         "physicalAtk": 1,
         "magicAtk": 1
-      }
+      },
+      "turns": [
+        "defend"
+      ],
+      "portrait": "icon:portrait-disciple-f"
     },
     {
       "id": "combat.training.npc.afflicter",
       "name": "术法陪练",
       "kind": "npc",
-      "skillIds": [
+      "attrOverrides": {
+        "physicalAtk": 1,
+        "magicAtk": 1
+      },
+      "speedBonus": 100,
+      "turns": [
         "combat.training.skill.control",
         "combat.training.skill.debuff",
         "combat.training.skill.dot",
         "combat.training.skill.wound"
       ],
-      "strategy": {
-        "type": "skill-rotation",
-        "skillIds": [
-          "combat.training.skill.control",
-          "combat.training.skill.debuff",
-          "combat.training.skill.dot",
-          "combat.training.skill.wound"
-        ]
-      },
-      "attrOverrides": {
-        "physicalAtk": 1,
-        "magicAtk": 1
-      },
-      "speedBonus": 100
+      "portrait": "icon:portrait-elder-f"
     },
     {
       "id": "combat.training.npc.fragile-ally",
       "name": "待援同伴",
       "kind": "player",
-      "skillIds": [],
-      "strategy": {
-        "type": "defend"
-      },
       "attrOverrides": {
         "physicalAtk": 1,
         "magicAtk": 1
       },
-      "initialHpFromLevel": true
+      "initialHpFromLevel": true,
+      "turns": [
+        "defend"
+      ],
+      "portrait": "icon:portrait-wanderer-f"
     },
     {
       "id": "combat.training.npc.executioner",
       "name": "击倒陪练",
       "kind": "npc",
-      "skillIds": [
-        "combat.training.skill.execute",
-        "combat.training.skill.pause"
-      ],
-      "strategy": {
-        "type": "skill-rotation",
-        "skillIds": [
-          "combat.training.skill.execute",
-          "combat.training.skill.pause"
-        ]
-      },
       "attrOverrides": {
         "physicalAtk": 1,
         "magicAtk": 1
       },
-      "speedBonus": 100
+      "speedBonus": 100,
+      "turns": [
+        "combat.training.skill.execute",
+        "combat.training.skill.pause"
+      ],
+      "portrait": "icon:portrait-puppet"
     }
   ],
   "skills": [

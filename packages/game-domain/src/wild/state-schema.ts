@@ -28,7 +28,7 @@ const WildRuntimeSchema = z
     host: z
       .object({
         schemaVersion: z.literal(1),
-        hostVersion: z.literal('combat_v6_wild_runtime_v1'),
+        hostVersion: z.literal('combat_v6_wild_runtime_v2'),
         nodeId: z.string().min(1),
         playerId: z.string().min(1),
         input: z
@@ -38,8 +38,19 @@ const WildRuntimeSchema = z
             autoStrategy: AutoStrategySchema.optional(),
             versions: z
               .object({
-                engineVersion: z.enum(['combat-v6', 'combat-v6.1', 'combat-v6.2']),
-                rulesetVersion: z.enum(['daoyou_rules_v8', 'daoyou_rules_v9', 'daoyou_rules_v10', 'daoyou_rules_v11', 'daoyou_rules_v12', 'daoyou_rules_v13']),
+                engineVersion: z.enum([
+                  'combat-v6',
+                  'combat-v6.1',
+                  'combat-v6.2',
+                ]),
+                rulesetVersion: z.enum([
+                  'daoyou_rules_v8',
+                  'daoyou_rules_v9',
+                  'daoyou_rules_v10',
+                  'daoyou_rules_v11',
+                  'daoyou_rules_v12',
+                  'daoyou_rules_v13',
+                ]),
                 contentVersion: z.literal('daoyou_wild_seeking_content_v2'),
                 projectionVersion: z.literal('wild_individual_v3'),
                 autoPolicyVersion: z.string().min(1).optional(),
@@ -50,20 +61,10 @@ const WildRuntimeSchema = z
             statusDefs: z.array(z.record(z.string(), z.unknown())),
           })
           .strict(),
-        npcStrategies: z.record(
-          z.string(),
-          z.discriminatedUnion('type', [
-            z.object({ type: z.literal('attack') }).strict(),
-            z.object({ type: z.literal('defend') }).strict(),
-            z
-              .object({
-                type: z.literal('skill-rotation'),
-                skillIds: z.array(z.string()).min(1),
-              })
-              .strict(),
-          ]),
-        ),
-        combatants: z.array(WildIndividualSchema).min(1).max(WILD_ENCOUNTER_LIMIT),
+        combatants: z
+          .array(WildIndividualSchema)
+          .min(1)
+          .max(WILD_ENCOUNTER_LIMIT),
         state: z
           .object({
             round: z.number().int().positive(),

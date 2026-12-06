@@ -6,7 +6,6 @@ import type { DungeonSessionView } from '@daoyou/contracts/combat/dungeon';
 import { EXORCISM_ENCOUNTER_PACK } from '@daoyou/game-content/dungeon/exorcism';
 import { getMapNode } from '@daoyou/game-content/world/map';
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
-import type { DungeonTemplate } from '@daoyou/game-domain/combat/challenges';
 import { type DungeonBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 import type { DungeonEncounterView } from '@daoyou/game-domain/dungeon';
 import type { ExorcismBattleSnapshot } from '@daoyou/game-domain/dungeon/exorcism';
@@ -18,7 +17,9 @@ import {
 import { publicUnitAppearances } from '@daoyou/game-rules/combat/appearance';
 import { automaticCommands } from '@daoyou/game-rules/combat/auto';
 import {
-  createDungeonHost,
+  compileDungeonEncounter,
+  DUNGEON_VERSIONS,
+  dungeonBattleParty,
   DungeonHost,
 } from '@daoyou/game-rules/combat/dungeon/host';
 import { liveReplayDelta } from '@daoyou/game-rules/combat/playback';
@@ -33,7 +34,8 @@ import { projectCharacterToCombatV6 } from '@daoyou/game-rules/combat/projection
 import { createCombatV6Replay } from '@daoyou/game-rules/combat/replay';
 import {
   applyExorcismBattle,
-  createExorcismHost,
+  compileExorcismEncounter,
+  EXORCISM_VERSIONS,
   exorcismCurrentStage,
   ExorcismHost,
   planExorcismWinReward,
@@ -76,13 +78,10 @@ type AnyDungeonSnapshot = DungeonBattleSnapshot | ExorcismBattleSnapshot;
 function hostOf(
   source:
     | Pick<DungeonBattleSnapshot, 'version' | 'playerId' | 'input'>
-    | Pick<
-        ExorcismBattleSnapshot,
-        'version' | 'playerId' | 'input' | 'npcPlans'
-      >,
+    | Pick<ExorcismBattleSnapshot, 'version' | 'playerId' | 'input'>,
   restored?: AnyDungeonSnapshot,
 ): DungeonHost | ExorcismHost {
-  return source.version === 'exorcism-v6-v1'
+  return source.version === 'exorcism-v6-v2'
     ? new ExorcismHost(source, restored)
     : new DungeonHost(source, restored);
 }
@@ -97,10 +96,7 @@ export interface DungeonBattlePayload {
 export interface DungeonEncounterPayload {
   encounter:
     | Pick<DungeonBattleSnapshot, 'version' | 'playerId' | 'input'>
-    | Pick<
-        ExorcismBattleSnapshot,
-        'version' | 'playerId' | 'input' | 'npcPlans'
-      >;
+    | Pick<ExorcismBattleSnapshot, 'version' | 'playerId' | 'input'>;
   preview: DungeonEncounterView;
 }
 export async function dungeonPlayer(owner: string, tx: DbExecutor = db) {
@@ -132,94 +128,70 @@ function dungeonBattleSetup(state: DungeonState) {
   const map = getMapNode(state.mapNodeId);
   if (!map || !('realm_requirement' in map)) throw new Error('秘境地图无效');
   const mapConfig = resolveDungeonMapConfig(map);
-  if (state.exorcism)
-    return {
-      realm: map.realm_requirement as RealmType,
-      stage: EXORCISM_ENCOUNTER_PACK.tiers[mapConfig.difficultyTier].enemyStage,
-      template: (['normal', 'normal', 'elite', 'boss'] as const)[
-        exorcismCurrentStage(state.exorcism) - 1
-      ],
-      tier: mapConfig.difficultyTier,
-    };
-  const battle = state.pendingAction?.costs.find(
-    (cost) => cost.type === 'battle',
-  );
-  const stage = clampDungeonEnemyRealmStage(
-    battle?.metadata?.realm_stage ?? '中期',
-    mapConfig,
-  );
-  // 解谜：结尾对决按首领强度，调查途中的守卫按精英强度。
-  const template: DungeonTemplate = state.mystery?.pendingGuard
-    ? 'elite'
-    : state.mystery?.verdict ||
-        battle?.metadata?.is_boss ||
-        state.currentRound >= state.maxRounds
-      ? 'boss'
-      : state.currentRound >= 3
-        ? 'elite'
-        : 'normal';
-  return {
-    realm: map.realm_requirement as RealmType,
-    stage,
-    template,
-    tier: mapConfig.difficultyTier,
-  };
+  const tier = mapConfig.difficultyTier;
+  const stage = state.exorcism
+    ? EXORCISM_ENCOUNTER_PACK.tiers[tier].enemyStage
+    : clampDungeonEnemyRealmStage(
+        state.pendingAction?.costs.find((cost) => cost.type === 'battle')
+          ?.metadata?.realm_stage ?? '中期',
+        mapConfig,
+      );
+  return { realm: map.realm_requirement as RealmType, stage, tier };
 }
-export async function prepareDungeonEncounter(
-  state: DungeonState,
-  narration?: { enemyName: string; description: string; portrait?: string },
-): Promise<DungeonEncounterPayload> {
+
+/** Freeze just the opposing side at preview. Opening the fight refreshes the player's build. */
+async function freezeDungeonEncounter(state: DungeonState, enemies: ReturnType<typeof compileDungeonEncounter>, seed: number, description: string): Promise<DungeonEncounterPayload> {
   const { player } = await dungeonPlayer(state.cultivatorId);
-  const encounter = dungeonBattleSetup(state);
-  const host = createDungeonHost(
-    player,
-    {
-      ...encounter,
-      enemyIcon: narration?.portrait
-        ? `icon:portrait-${narration.portrait}`
-        : undefined,
-    },
-    randomInt(0, 0x7fffffff),
-  );
-  const snapshot = host.runtimeSnapshot();
-  const narratedName =
-    narration?.enemyName ??
-    state.pendingAction?.costs.find((cost) => cost.type === 'battle')?.metadata
-      ?.enemy_name;
-  if (narratedName) {
-    const enemies = snapshot.input.units.filter((unit) => unit.side === 1);
-    // 解谜遭遇战整队都用叙事里的名字，多于一人时按甲乙丙区分，不出现模板的通用名。
-    const named = narration ? enemies : enemies.slice(0, 1);
-    named.forEach((enemy, i) => {
-      enemy.name = (
-        named.length > 1
-          ? `${narratedName}·${'甲乙丙丁戊'[i] ?? i + 1}`
-          : narratedName
-      ).slice(0, 40);
-    });
-  }
+  const party = dungeonBattleParty(player);
   return {
     encounter: {
-      version: snapshot.version,
-      playerId: snapshot.playerId,
-      input: { ...snapshot.input, units: snapshot.input.units.filter((unit) => unit.side === 1) },
+      version: state.exorcism ? 'exorcism-v6-v2' : 'dungeon-v6-v2',
+      playerId: party.playerId,
+      input: {
+        seed,
+        versions: state.exorcism ? EXORCISM_VERSIONS : DUNGEON_VERSIONS,
+        units: enemies.units,
+        skills: enemies.skills,
+        statusDefs: enemies.statusDefs,
+        enemyPlans: enemies.plans,
+        enemySources: enemies.sources,
+        unitAppearances: enemies.appearances,
+      },
     },
     preview: {
       id: randomUUID(),
-      description:
-        narration?.description ??
-        state.pendingAction?.costs.find((cost) => cost.type === 'battle')
-          ?.metadata?.description ??
-        '前路被守敌截住，战意已起。',
-      enemies: snapshot.input.units
-        .filter((unit) => unit.side === 1)
-        .map((unit) => unit.name ?? '秘境守敌'),
+      description,
+      enemies: enemies.units.map((unit) => unit.name!),
       beast:
-        snapshot.input.units.find(
-          (unit) => unit.ownerId === snapshot.playerId && !unit.benched,
+        party.units.find(
+          (unit) => unit.ownerId === party.playerId && !unit.benched,
         )?.name ?? null,
     },
   };
+}
+
+export function prepareDungeonEncounter(
+  state: DungeonState,
+  narration: {
+    template: 'elite' | 'boss';
+    enemyName: string;
+    description: string;
+    portrait?: string;
+  },
+) {
+  const seed = randomInt(0, 0x7fffffff);
+  const enemies = compileDungeonEncounter(
+    {
+      ...dungeonBattleSetup(state),
+      template: narration.template,
+      enemyName: narration.enemyName,
+      enemyIcon: narration.portrait
+        ? `icon:portrait-${narration.portrait}`
+        : undefined,
+    },
+    seed,
+  );
+  return freezeDungeonEncounter(state, enemies, seed, narration.description);
 }
 
 const EXORCISM_STAGE_LINES = [
@@ -235,35 +207,20 @@ export async function prepareExorcismEncounter(
 ): Promise<DungeonEncounterPayload> {
   const run = state.exorcism;
   if (!run || state.rewardSeed === undefined) throw new Error('除祟状态缺失');
-  const { player } = await dungeonPlayer(state.cultivatorId);
-  const setup = dungeonBattleSetup(state);
   const stage = exorcismCurrentStage(run);
-  const host = createExorcismHost(
-    player,
-    { realm: setup.realm, tier: setup.tier },
-    run,
-    (state.rewardSeed + stage * 7919) >>> 0,
+  const seed = (state.rewardSeed + stage * 7919) >>> 0;
+  const enemies = compileExorcismEncounter({
+    ...dungeonBattleSetup(state),
+    stage,
+    bossId: run.bossId,
+    lineageId: run.lineageId,
+  });
+  return freezeDungeonEncounter(
+    state,
+    enemies,
+    seed,
+    EXORCISM_STAGE_LINES[stage - 1],
   );
-  const snapshot = host.runtimeSnapshot();
-  return {
-    encounter: {
-      version: snapshot.version,
-      playerId: snapshot.playerId,
-      input: { ...snapshot.input, units: snapshot.input.units.filter((unit) => unit.side === 1) },
-      npcPlans: snapshot.npcPlans,
-    },
-    preview: {
-      id: randomUUID(),
-      description: EXORCISM_STAGE_LINES[stage - 1],
-      enemies: snapshot.input.units
-        .filter((u) => u.side === 1)
-        .map((u) => u.name ?? '祟物'),
-      beast:
-        snapshot.input.units.find(
-          (u) => u.ownerId === snapshot.playerId && !u.benched,
-        )?.name ?? null,
-    },
-  };
 }
 
 /** 以本场终局状态评定除祟评级。 */
@@ -309,23 +266,20 @@ export async function beginDungeonBattle(
   const { player } = await dungeonPlayer(state.cultivatorId);
   const input = prepared.encounter.input;
   const encounter = dungeonBattleSetup(state);
-  const fresh = prepared.encounter.version === 'exorcism-v6-v1'
-    ? createExorcismHost(player, encounter, state.exorcism!, input.seed!).runtimeSnapshot()
-    : createDungeonHost(player, encounter, input.seed!).runtimeSnapshot();
+  const party = dungeonBattleParty(player);
   const restored = hostOf({
     ...prepared.encounter,
+    playerId: party.playerId,
     input: {
-      ...fresh.input,
-      units: [
-        ...fresh.input.units.filter((unit) => unit.side === 0),
-        ...input.units.filter((unit) => unit.side === 1),
-      ],
-      unitAppearances: { ...input.unitAppearances, ...Object.fromEntries(
-        fresh.input.units.filter((unit) => unit.side === 0).flatMap((unit) => {
-          const appearance = unit.id && fresh.input.unitAppearances?.[unit.id];
-          return appearance ? [[unit.id!, appearance]] : [];
-        }),
-      ) },
+      ...input,
+      autoStrategy: party.autoStrategy,
+      units: [...party.units, ...input.units],
+      skills: [...party.skills, ...(input.skills ?? [])],
+      statusDefs: [...party.statusDefs, ...(input.statusDefs ?? [])],
+      unitAppearances: {
+        ...input.unitAppearances,
+        ...party.unitAppearances,
+      },
     },
   });
   const payload: DungeonBattlePayload = {
@@ -363,8 +317,8 @@ async function readRun(owner: string, battleId?: string, tx: DbExecutor = db) {
     return null;
   const payload = run.battlePayload as DungeonBattlePayload;
   if (
-    payload?.snapshot?.version !== 'dungeon-v6-v1' &&
-    payload?.snapshot?.version !== 'exorcism-v6-v1'
+    payload?.snapshot?.version !== 'dungeon-v6-v2' &&
+    payload?.snapshot?.version !== 'exorcism-v6-v2'
   )
     throw new Error('旧秘境会话不可续跑，请由维护流程处理');
   return { run, payload, state: run.runState as DungeonState };

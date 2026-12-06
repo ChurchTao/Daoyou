@@ -6,17 +6,10 @@ import type { CharacterCombatInput } from './projection.js';
 
 export type CombatV6TrainingTierV1 = 60 | 120 | 180;
 
-/** Historical content/snapshot shape; 10AB Host routes every NPC through shared AUTO. */
-export type PveCommandStrategyV1 =
-  | { type: 'automatic' }
-  | { type: 'ruleset' }
-  | { type: 'defend' }
-  | { type: 'attack' }
-  | { type: 'skill-rotation'; skillIds: string[] };
-
 export interface PveCombatantDefV1 {
   id: string;
   name: string;
+  portrait: string;
   level: CombatV6TrainingTierV1;
   /** 决定0气血时倒地还是死亡；训练友方使用player语义但不读取人物构筑。 */
   kind: UnitKind;
@@ -25,7 +18,7 @@ export interface PveCombatantDefV1 {
   passiveIds: string[];
   skillLevels: Record<string, number>;
   tags: string[];
-  strategy: PveCommandStrategyV1;
+  turns: string[];
 }
 
 export interface CombatV6EncounterDefV1 {
@@ -85,11 +78,11 @@ export type CompiledCombatV6TrainingEncounterV1 = {
   tier: CombatV6TrainingTierV1;
   seed: number;
   playerId: string;
-  npcStrategies: Record<string, PveCommandStrategyV1>;
+  enemyPlans: Record<string, import('./enemies.js').EnemyPlan>;
   battleInput: CreateBattleInput;
   unitAppearances: NonNullable<CombatV6ReplayTimeline['unitAppearances']>;
   sourceProjectionVersions: CombatV6VersionStamp;
-  sourcePlayerInput: CombatV6TrainingPlayerInput;
+  enemySources: Record<string, import('./enemies.js').CompiledEnemy['source']>;
   playerAutoStrategy?: AutoStrategy;
 };
 
@@ -134,8 +127,10 @@ export interface CombatV6EncounterTraceV1 {
 export interface CombatV6TrainingRuntimeSnapshotV1 {
   timeline: CombatV6ReplayTimeline;
   schemaVersion: 1;
-  hostVersion: 'combat_v6_training_runtime_v1';
-  input: CompileCombatV6TrainingEncounterV1Input;
+  hostVersion: 'combat_v6_training_runtime_v2';
+  input: Omit<CompiledCombatV6TrainingEncounterV1, 'battleInput'> & {
+    battleInput: Omit<CreateBattleInput, 'ruleset'>;
+  };
   state: BattleState;
   rounds: CombatV6EncounterTraceV1['rounds'];
   events: BattleEvent[];

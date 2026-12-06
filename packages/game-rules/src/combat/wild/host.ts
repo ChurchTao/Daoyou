@@ -28,7 +28,6 @@ import { CombatV6PveHostSession } from '../encounter/host.js';
 
 import type {
   CombatV6TrainingPlayerInput,
-  PveCommandStrategyV1,
 } from '@daoyou/game-domain/combat';
 
 import { projectCharacterToCombatV6 } from '../projection/project-character.js';
@@ -64,7 +63,8 @@ export class WildHost extends CombatV6PveHostSession {
           ...structuredClone(compiled.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: compiled.npcStrategies,
+        enemyPlans: {},
+        automaticOwners: compiled.combatants.map(({ unitId }) => unitId),
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: compiled.input.autoStrategy,
       },
@@ -106,7 +106,6 @@ export function createWildHost(
     combatants.some((c) => c.beast.ownerCultivatorId !== player.cultivator.id)
   )
     throw new Error('WILD_OWNER_MISMATCH');
-  const strategies: Record<string, PveCommandStrategyV1> = {};
   const units: LineupUnit[] = [
     projected.unit,
     ...projectBeastRoster(
@@ -138,9 +137,6 @@ export function createWildHost(
       passives: active.filter(isPassive),
       tags: [`beastSpecies.${c.beast.speciesId}`],
     });
-    strategies[c.unitId] = skills.length
-      ? { type: 'skill-rotation', skillIds: skills }
-      : { type: 'attack' };
   }
   const ids = [...projected.skills, ...projected.statusDefs].map((x) => x.id);
   if (
@@ -158,11 +154,10 @@ export function createWildHost(
   projected.unit.skills = [...(projected.unit.skills ?? []), capture.id];
   return new WildHost({
     schemaVersion: 1,
-    hostVersion: 'combat_v6_wild_runtime_v1',
+    hostVersion: 'combat_v6_wild_runtime_v2',
     nodeId,
     playerId: projected.unit.id!,
     combatants,
-    npcStrategies: strategies,
     input: {
       autoStrategy: player.autoStrategy,
       unitAppearances: {

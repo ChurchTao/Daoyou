@@ -1,3 +1,7 @@
+import {
+  assembleEnemies,
+  resolveCharacter,
+} from '../combat/enemies/generator.js';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import {
   COMBAT_V6_CHARACTER_BUILD_VERSIONS,
@@ -14,7 +18,7 @@ import type {
 import { projectBeastRoster } from '../beasts/projection.js';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { CombatV6PveHostSession } from '../combat/encounter/host.js';
-import { presetEnemyAttrs } from '../combat/encounter/preset-enemy.js';
+import { STORY_CHARACTERS } from '@daoyou/game-content/story/battles';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 import { playerAppearances } from '../combat/unit-appearance.js';
 
@@ -34,7 +38,7 @@ export class StoryBattleHost extends CombatV6PveHostSession {
     >,
     restored?: PveRestoredState,
   ) {
-    if (source.version !== 'story-v6-battle-v1')
+    if (source.version !== 'story-v6-battle-v2')
       throw new Error('剧情战版本无法恢复');
     super(
       {
@@ -43,11 +47,7 @@ export class StoryBattleHost extends CombatV6PveHostSession {
           ...structuredClone(source.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: Object.fromEntries(
-          source.input.units
-            .filter((unit) => unit.side === 1)
-            .map((unit) => [unit.id!, { type: 'automatic' as const }]),
-        ),
+        enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -76,42 +76,26 @@ export function createStoryBattleHost(
     resourcePolicy: 'persistent',
   });
   if (!projected.ok) throw new Error('眼下的状态还不能迎战');
-  const opponents = battle.opponents.map((spec, slot) => {
-    const attrs = presetEnemyAttrs(
-      spec.level,
-      spec.kind,
-      battle.opponents.length,
-    );
-    attrs.hp = attrs.maxHp = Math.max(1, Math.round(attrs.maxHp * spec.hp));
-    attrs.physicalAtk = Math.max(1, Math.round(attrs.physicalAtk * spec.attack));
-    attrs.magicAtk = Math.max(1, Math.round(attrs.magicAtk * spec.attack));
-    if (spec.speed !== undefined)
-      attrs.speed = Math.max(1, Math.round(attrs.speed * spec.speed));
-    return {
-      id: `story.enemy.${battle.id}.${slot}`,
-      name: spec.name,
-      kind: 'npc' as const,
-      side: 1 as const,
-      slot,
-      level: spec.level,
-      attrs,
-      skills: [],
-      passives: [],
-    };
-  });
+  const enemies = assembleEnemies(
+    battle.opponents.map((opponent, slot) =>
+      resolveCharacter(STORY_CHARACTERS, {
+        ...opponent,
+        unitId: `story.enemy.${battle.id}.${slot}`,
+        side: 1,
+        slot,
+      }),
+    ),
+  );
   return new StoryBattleHost({
-    version: 'story-v6-battle-v1',
+    version: 'story-v6-battle-v2',
     playerId: projected.unit.id!,
     input: structuredClone({
+      enemyPlans: enemies.plans,
+      enemySources: enemies.sources,
       autoStrategy: player.autoStrategy,
       unitAppearances: {
         ...playerAppearances(player),
-        ...Object.fromEntries(
-          opponents.flatMap((opponent, slot) => {
-            const icon = battle.opponents[slot]?.icon;
-            return icon ? [[opponent.id, { icon }]] : [];
-          }),
-        ),
+        ...enemies.appearances,
       },
       seed,
       versions: STORY_BATTLE_VERSIONS,
@@ -125,10 +109,14 @@ export function createStoryBattleHost(
           projected.unit.level!,
           'persistent',
         ),
-        ...opponents,
+        ...enemies.units,
       ],
-      skills: [...BEAST_SKILLS, ...projected.skills],
-      statusDefs: [...projected.statusDefs, ...BEAST_STATUS_DEFS],
+      skills: [...BEAST_SKILLS, ...projected.skills, ...enemies.skills],
+      statusDefs: [
+        ...projected.statusDefs,
+        ...BEAST_STATUS_DEFS,
+        ...enemies.statusDefs,
+      ],
     }),
   });
 }

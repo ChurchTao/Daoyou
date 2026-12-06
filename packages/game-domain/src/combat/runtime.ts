@@ -3,8 +3,12 @@ import type { CompiledCombatV6TrainingEncounterV1, CombatV6TrainingRuntimeSnapsh
 
 export type CompiledPveEncounter = Pick<
   CompiledCombatV6TrainingEncounterV1,
-  'playerId' | 'battleInput' | 'npcStrategies' | 'sourceProjectionVersions' | 'playerAutoStrategy'
->;
+  | 'playerId'
+  | 'battleInput'
+  | 'enemyPlans'
+  | 'sourceProjectionVersions'
+  | 'playerAutoStrategy'
+> & { automaticOwners?: string[] };
 
 export type PveRestoredState = Pick<
   CombatV6TrainingRuntimeSnapshotV1,

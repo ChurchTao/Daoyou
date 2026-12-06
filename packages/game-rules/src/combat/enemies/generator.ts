@@ -1,15 +1,22 @@
 import { SeededRng } from '@daoyou/combat-core/rng';
-import type { Attrs, SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import type {
+  Attrs,
+  LineupUnit,
+  SkillDef,
+  StatusDef,
+} from '@daoyou/combat-core/types';
 import { DEFAULT_ATTRS } from '@daoyou/combat-core/units';
 import {
   ENEMY_TRAINING_STATS,
   enemyActionSchema,
+  enemyPlanSchema,
   enemyPortraitSchema,
   enemySpawnScale,
   enemyStatValues,
   type CompiledEnemy,
   type EnemyCatalog,
   type EnemyPlacement,
+  type EnemyPlan,
   type EnemySpawn,
   type EnemyStatScale,
   type EnemyStatValues,
@@ -76,52 +83,50 @@ function compileLoadout(
     return kit;
   });
   const actionHints = new Map<string, { text: string; priority: number }>();
-  const actions = kits
-    .flatMap((kit) =>
-      (kit.actions ?? []).flatMap(({ optIn, ...action }) => {
-        const key = action.id ?? action.skill;
-        const adjustment = key && context?.tactics?.[kit.id]?.[key];
-        const enabled = adjustment ? adjustment.enabled : undefined;
-        if (!(enabled ?? !optIn)) return [];
-        if (
-          action.target.binding &&
-          !Object.hasOwn(placement.bindings ?? {}, action.target.binding)
-        ) {
-          throw new Error(
-            `${placement.unitId} 缺少行动目标绑定：${action.target.binding}`,
-          );
-        }
-        const hintKey = action.skill ?? kit.id;
-        if (
-          kit.hint &&
-          action.priority > (actionHints.get(hintKey)?.priority ?? -1)
-        )
-          actionHints.set(hintKey, {
-            text: kit.hint,
-            priority: action.priority,
-          });
-        if (!adjustment) return [action];
-        for (const id of adjustment.targetStatuses ?? []) {
-          if (!catalog.statusDefs.has(id))
-            throw new Error(`未知行动目标状态：${id}`);
-        }
-        return [
-          enemyActionSchema.parse({
-            ...action,
-            maxUses: adjustment.maxUses ?? action.maxUses,
-            round:
-              adjustment.round === null
-                ? undefined
-                : (adjustment.round ?? action.round),
-            target: {
-              ...action.target,
-              anyStatus: adjustment.targetStatuses ?? action.target.anyStatus,
-            },
-          }),
-        ];
-      }),
-    )
-    .sort((a, b) => b.priority - a.priority);
+  const actions = kits.flatMap((kit) =>
+    (kit.actions ?? []).flatMap(({ optIn, ...action }) => {
+      const key = action.id ?? action.skill;
+      const adjustment = key && context?.tactics?.[kit.id]?.[key];
+      const enabled = adjustment ? adjustment.enabled : undefined;
+      if (!(enabled ?? !optIn)) return [];
+      if (
+        action.target.binding &&
+        !Object.hasOwn(placement.bindings ?? {}, action.target.binding)
+      ) {
+        throw new Error(
+          `${placement.unitId} 缺少行动目标绑定：${action.target.binding}`,
+        );
+      }
+      const hintKey = action.skill ?? kit.id;
+      if (
+        kit.hint &&
+        action.priority > (actionHints.get(hintKey)?.priority ?? -1)
+      )
+        actionHints.set(hintKey, {
+          text: kit.hint,
+          priority: action.priority,
+        });
+      if (!adjustment) return [action];
+      for (const id of adjustment.targetStatuses ?? []) {
+        if (!catalog.statusDefs.has(id))
+          throw new Error(`未知行动目标状态：${id}`);
+      }
+      return [
+        enemyActionSchema.parse({
+          ...action,
+          maxUses: adjustment.maxUses ?? action.maxUses,
+          round:
+            adjustment.round === null
+              ? undefined
+              : (adjustment.round ?? action.round),
+          target: {
+            ...action.target,
+            anyStatus: adjustment.targetStatuses ?? action.target.anyStatus,
+          },
+        }),
+      ];
+    }),
+  );
   const skills = [
     ...new Set(
       kits.flatMap((kit) =>
@@ -161,6 +166,42 @@ function compileUnit(
   source: CompiledEnemy['source'],
   context?: Pick<EnemySpawn, 'tactics'>,
 ): CompiledEnemy {
+  const compiled = compileLoadout(catalog, kitIds, input, context);
+  const result = compileEnemyPreset({
+    ...input,
+    attrs: values,
+    source,
+    plan: compiled.plan,
+    skills: compiled.skillDefs,
+    statusDefs: compiled.statusDefs,
+    passives: compiled.passives,
+  });
+  result.appliedKits = [...new Set(kitIds)];
+  if (compiled.actionHints.length)
+    result.appearance.enemyHints = {
+      traits: [],
+      actions: compiled.actionHints,
+    };
+  return result;
+}
+
+/** Materialize an authored combatant with its budget, initial resources and frozen decisions. */
+export function compileEnemyPreset(
+  input: EnemyPlacement & {
+    name: string;
+    portrait: string;
+    level: number;
+    attrs: Partial<Attrs>;
+    source: CompiledEnemy['source'];
+    plan: EnemyPlan;
+    skills?: readonly SkillDef[];
+    statusDefs?: readonly StatusDef[];
+    passives?: readonly string[];
+    facts?: Partial<
+      Pick<LineupUnit, 'kind' | 'skillLevels' | 'tags' | 'combatFacts'>
+    >;
+  },
+): CompiledEnemy {
   if (
     !input.unitId ||
     !Number.isInteger(input.slot) ||
@@ -168,31 +209,90 @@ function compileUnit(
     (input.side !== 0 && input.side !== 1)
   )
     throw new Error('敌人入场位置无效');
-  const compiled = compileLoadout(catalog, kitIds, input, context);
+  if (!Number.isInteger(input.level) || input.level < 0 || input.level > 180)
+    throw new Error('敌人入场等级无效');
+  const plan = enemyPlanSchema.parse(input.plan);
+  plan.actions.sort((a, b) => b.priority - a.priority);
+  const { hp, mp, ...values } = input.attrs;
+  const attrs = panel(values);
+  attrs.hp = hp ?? attrs.maxHp;
+  attrs.mp = mp ?? attrs.maxMp;
+  if (
+    !Number.isFinite(attrs.hp) ||
+    !Number.isFinite(attrs.mp) ||
+    !(
+      attrs.hp >= 1 &&
+      attrs.hp <= attrs.maxHp &&
+      attrs.mp >= 0 &&
+      attrs.mp <= attrs.maxMp
+    )
+  )
+    throw new Error('敌人入场资源无效');
+  const skills = input.skills ?? [];
+  const passives = new Set(input.passives);
+  const known = new Set(skills.map(({ id }) => id));
+  for (const action of plan.actions)
+    if (action.skill && !known.has(action.skill))
+      throw new Error(`未知敌人招式：${action.skill}`);
+  for (const id of passives)
+    if (!known.has(id)) throw new Error(`未知敌人被动：${id}`);
   return {
     unit: {
       id: input.unitId,
       name: input.name,
       kind: 'npc',
+      ...input.facts,
       side: input.side,
       slot: input.slot,
       level: input.level,
-      attrs: panel(values),
-      skills: compiled.skills,
-      passives: compiled.passives,
+      attrs,
+      skills: skills.filter(({ id }) => !passives.has(id)).map(({ id }) => id),
+      passives: [...passives],
     },
-    appearance: {
-      icon: enemyPortraitSchema.parse(input.portrait),
-      ...(compiled.actionHints.length && {
-        enemyHints: { traits: [], actions: compiled.actionHints },
-      }),
-    },
-    plan: compiled.plan,
-    skills: compiled.skillDefs,
-    statusDefs: compiled.statusDefs,
-    source,
-    appliedKits: [...new Set(kitIds)],
+    appearance: { icon: enemyPortraitSchema.parse(input.portrait) },
+    plan,
+    skills: [...skills],
+    statusDefs: [...(input.statusDefs ?? [])],
+    source: input.source,
+    appliedKits: [],
   };
+}
+
+/** Compile authored turns to the same priority/cadence plan as a generated loadout. */
+export function rotationPlan(
+  turns: readonly string[],
+  fallback: string,
+  skills: readonly SkillDef[],
+): EnemyPlan {
+  const actions = [...turns, fallback].map(
+    (move, index): EnemyPlan['actions'][number] => {
+      const round =
+        turns.length > 1 && index < turns.length
+          ? { every: turns.length, offset: (index + 1) % turns.length }
+          : undefined;
+      const priority = index < turns.length ? 1 : 0;
+      if (move === 'defend')
+        return { priority, round, defend: true, target: { side: 'self' } };
+      if (move === 'attack')
+        return { priority, round, target: { side: 'enemy' } };
+      const definition = skills.find(({ id }) => id === move);
+      if (!definition) throw new Error(`未知敌人招式：${move}`);
+      const { side } = definition.targeting;
+      return {
+        skill: move,
+        priority,
+        round,
+        target: {
+          side: side === 'any' ? 'enemy' : side,
+          count:
+            typeof definition.targeting.count === 'number'
+              ? definition.targeting.count
+              : 'skill',
+        },
+      };
+    },
+  );
+  return { version: 1, actions, bindings: {} };
 }
 
 export function resolveCharacter(

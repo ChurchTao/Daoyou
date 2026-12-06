@@ -1,14 +1,17 @@
 import { earlyBaselines } from '@daoyou/game-content/combat/early-baselines';
-import { getLevelRealmStage, getRealmStageLevel } from '@daoyou/game-domain/progression';
+import {
+  getLevelRealmStage,
+  getRealmStageLevel,
+} from '@daoyou/game-domain/progression';
 
 import { TOWER_ENCOUNTER_PACK } from '@daoyou/game-content/tower';
 
-export type PresetEnemyKind = 'normal' | 'elite' | 'boss';
+export type EncounterBudgetKind = 'normal' | 'elite' | 'boss';
 
 /** A whole-encounter budget; multiple enemies split both health and output. */
-export function presetEnemyAttrs(
+export function realmEncounterBudget(
   level: number,
-  kind: PresetEnemyKind,
+  kind: EncounterBudgetKind,
   count = 1,
 ) {
   if (

@@ -3,7 +3,7 @@ import { DUNGEON_ENEMY_PACK } from '@daoyou/game-content/combat/dungeon';
 import type { DungeonTemplate } from '@daoyou/game-domain/combat/challenges';
 import type { DungeonDifficultyTier } from '@daoyou/game-domain/dungeon';
 
-export interface DungeonEnemyAttrInput {
+export interface DungeonBudgetInput {
   realm: RealmType;
   stage: RealmStage;
   tier: DungeonDifficultyTier;
@@ -15,7 +15,7 @@ function feel(scale: number, intensity: number) {
 }
 
 /** 整场预算。精英按模板人数平分气血和攻击超出参照防御的部分，双防不拆。 */
-export function dungeonEnemyAttrs(input: DungeonEnemyAttrInput) {
+export function dungeonEncounterBudget(input: DungeonBudgetInput) {
   const baseline = DUNGEON_ENEMY_PACK.baselines[input.realm];
   const intensity = DUNGEON_ENEMY_PACK.intensity[input.realm];
   if (!baseline || intensity === undefined) throw new Error('云游境界无效');
@@ -29,10 +29,12 @@ export function dungeonEnemyAttrs(input: DungeonEnemyAttrInput) {
     feel(stage, intensity) *
     feel(tier, intensity) *
     feel(kind.output, intensity);
-  const defenseScale = feel(stage, intensity * DUNGEON_ENEMY_PACK.defenseWeight);
+  const defenseScale = feel(
+    stage,
+    intensity * DUNGEON_ENEMY_PACK.defenseWeight,
+  );
   const maxHp = Math.max(1, Math.round((baseline.maxHp * hpScale) / count));
   return {
-    hp: maxHp,
     maxHp,
     physicalAtk: Math.max(
       1,

@@ -1,6 +1,8 @@
 export { chooseEnemyCommand } from '../../combat/enemies/commands.js';
 export {
   assembleEnemies,
+  compileEnemyPreset,
+  rotationPlan,
   enemyStatBounds,
   generateEnemy,
   resolveCharacter,

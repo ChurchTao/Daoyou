@@ -16,7 +16,6 @@ import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 
 import { projectBeastRoster } from '../beasts/projection.js';
 
-import { isStanding } from '@daoyou/combat-core/units';
 
 import { type Attrs, type SkillDef } from '@daoyou/combat-core/types';
 
@@ -148,14 +147,14 @@ export class TowerHost extends CombatV6PveHostSession {
   constructor(
     private readonly source: Pick<
       TowerBattleSnapshot,
-      'version' | 'playerId' | 'input' | 'npcPlans'
+      'version' | 'playerId' | 'input'
     >,
     restored?: PveRestoredState,
   ) {
     if (
-      source.version !== 'tower-v6-v9' ||
+      source.version !== 'tower-v6-v10' ||
       source.input.versions?.contentVersion !== TOWER_CONTENT_VERSION ||
-      !source.npcPlans
+      !source.input.enemyPlans
     )
       throw new Error('幻境内容已更新，请重新进入');
     super(
@@ -165,47 +164,13 @@ export class TowerHost extends CombatV6PveHostSession {
           ...structuredClone(source.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: {},
+        enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
       restored,
       source.input.unitAppearances,
     );
-  }
-  override resolveRound(
-    afterAction?: Parameters<CombatV6PveHostSession['resolveRound']>[0],
-  ) {
-    // Plans are frozen with the battle. Missed/sealed actions never shift the cycle.
-    // The shared engine still checks resources, status restrictions, targets and damage.
-    if (!this.finished && this.state.phase === 'command') {
-      for (const unit of this.state.units.filter(
-        (u) => u.side === 1 && isStanding(u),
-      )) {
-        if (unit.command) continue;
-        const plan = this.source.npcPlans?.[unit.id];
-        if (!plan) throw new Error('幻境缺少行动方案');
-        let action = plan.cycle[(this.state.round - 1) % plan.cycle.length];
-        const options = this.battle.queryCommands(unit.id, 'preselect');
-        const planned = options.skills.find((s) => s.skillId === action);
-        if (planned && unit.attrs.mp < planned.costs.mp) action = plan.fallback;
-        if (!options.canSubmit) continue;
-        const skill = options.skills.find((s) => s.skillId === action);
-        if (skill?.selectableTargetIds.length) {
-          this.battle.submit(unit.id, {
-            type: 'skill',
-            skillId: action,
-            targets: skill.selectableTargetIds.slice(0, skill.targetCount),
-          });
-        } else if (action === 'attack' && options.attackTargetIds[0]) {
-          this.battle.submit(unit.id, {
-            type: 'attack',
-            target: options.attackTargetIds[0],
-          });
-        } else this.battle.submit(unit.id, { type: 'defend' });
-      }
-    }
-    return super.resolveRound(afterAction);
   }
   runtimeSnapshot(): TowerBattleSnapshot {
     return structuredClone({ ...this.source, ...this.recordedState() });
@@ -239,10 +204,11 @@ export function createTowerHost(
     ? publishedTowerEncounter(published, realm, floor)
     : compileTowerEncounter(realm, floor, week!);
   return new TowerHost({
-    version: 'tower-v6-v9',
+    version: 'tower-v6-v10',
     playerId: unit.id!,
-    npcPlans: enemies.plans,
     input: {
+      enemyPlans: enemies.plans,
+      enemySources: enemies.sources,
       autoStrategy: player.autoStrategy,
       unitAppearances: {
         ...playerAppearances(player),

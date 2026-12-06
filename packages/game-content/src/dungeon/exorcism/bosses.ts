@@ -663,3 +663,21 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
     },
   },
 };
+
+export const BAIXIAO_EXAMINER: ExorcismEncounterDef = {
+  enemies: [
+    {
+      name: '百晓考官',
+      portrait: 'elder-m',
+      hpShare: 1,
+      outputShare: 1,
+      passives: ['exorcism.tide.cycle'],
+      cycle: [
+        'exorcism.water.bolt',
+        'exorcism.tide.surge',
+        'exorcism.water.bolt',
+      ],
+      fallback: 'attack',
+    },
+  ],
+};
