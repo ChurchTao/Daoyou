@@ -13,6 +13,14 @@ export const REALTIME_CHANNELS = [
   'social',
 ] as const;
 
+export const REALTIME_LIMIT_MESSAGES = {
+  REALTIME_ACCOUNT_FULL: '此账号的实时连接已满。',
+  REALTIME_IP_FULL: '当前网络的实时连接过多，请稍后重试。',
+} as const;
+
+export type RealtimeLimitCode = keyof typeof REALTIME_LIMIT_MESSAGES;
+export const REALTIME_REPLACED_REASON = 'connection replaced';
+
 export type RealtimeChannel = (typeof REALTIME_CHANNELS)[number];
 
 export type RealtimePlayerStatePayload = {

@@ -1,6 +1,9 @@
 import {
   REALTIME_CHANNELS,
+  REALTIME_LIMIT_MESSAGES,
+  REALTIME_REPLACED_REASON,
   type RealtimeChannel,
+  type RealtimeLimitCode,
   type RealtimeServerEvent,
 } from '@daoyou/contracts/realtime';
 import type { ResourceScope } from '@daoyou/contracts/resources';
@@ -32,7 +35,13 @@ import { SessionService } from '../auth/session.service.js';
 import { PlayVerificationService } from '../play-verification/play.service.js';
 import { subscribeRedPacketUpdates } from './infrastructure/redPacketBroadcaster.js';
 
+const ACCOUNT_LIMIT = 3;
+const IP_LIMIT = 40;
+
 type Reservation = {
+  id: string;
+  replace?: () => void;
+  previous?: Reservation;
   sessionId: string;
   userId: string;
   cultivatorId: string | null;
@@ -40,13 +49,26 @@ type Reservation = {
   release: () => void;
 };
 
-type Verification = (
-  { status: number; message: string } | { reservation: Reservation }
+type Admission<Granted> = (
+  | {
+      status: number;
+      message: string;
+      body?: {
+        success: false;
+        error: string;
+        code: RealtimeLimitCode;
+        replaceId?: string;
+      };
+    }
+  | Granted
 ) & { headers?: Headers };
+
+type Verification = Admission<{ reservation: Reservation }>;
+type AdmissionCheck = Admission<{ available: true }>;
 
 @Injectable()
 export class RealtimeService {
-  private readonly users = new Map<string, number>();
+  private readonly users = new Map<string, Set<Reservation>>();
   private readonly cultivators = new Map<string, number>();
   private readonly ips = new Map<string, number>();
   private readonly pending = new WeakMap<IncomingMessage, Reservation>();
@@ -61,7 +83,7 @@ export class RealtimeService {
 
   async verify(request: IncomingMessage): Promise<Verification> {
     const headers = fromNodeHeaders(request.headers);
-    const result = await this.reserveConnection(headers);
+    const result = await this.checkAdmission(headers, request);
     if ('status' in result) return result;
     const { reservation } = result;
     if (request.socket.destroyed) {
@@ -74,7 +96,15 @@ export class RealtimeService {
   }
 
   // HTTP fallback and upgrades share identity and connection quota checks.
-  async reserveConnection(headers: Headers): Promise<Verification> {
+  checkAdmission(headers: Headers): Promise<AdmissionCheck>;
+  checkAdmission(
+    headers: Headers,
+    upgrade: IncomingMessage,
+  ): Promise<Verification>;
+  async checkAdmission(
+    headers: Headers,
+    upgrade?: IncomingMessage,
+  ): Promise<Verification | AdmissionCheck> {
     if (!isAllowedRealtimeOrigin(headers.get('origin')))
       return { status: 403, message: 'Forbidden origin' };
     const session = await this.sessions.getSession(headers);
@@ -97,39 +127,96 @@ export class RealtimeService {
           ),
         })
       : undefined;
-    const counters: [Map<string, number>, string, number][] = [
-      [this.users, user.id, 3],
-      [this.ips, getRequestIp(headers) ?? 'unknown', 40],
-      ...(active
-        ? [
-            [this.cultivators, active.id, 3] as [
-              Map<string, number>,
-              string,
-              number,
-            ],
-          ]
-        : []),
-    ];
-    if (counters.some(([map, key, max]) => (map.get(key) ?? 0) >= max)) {
-      return { status: 429, message: '实时连接过多', headers: session.headers };
+    if (upgrade?.socket.destroyed)
+      return { status: 400, message: 'Connection closed' };
+    const ip = getRequestIp(headers) ?? 'unknown';
+    const ipCount = this.ips.get(ip) ?? 0;
+    const slots = this.users.get(user.id) ?? new Set<Reservation>();
+    const actorCount = active ? (this.cultivators.get(active.id) ?? 0) : 0;
+    const rejectLimit = (
+      code: RealtimeLimitCode,
+      count: number,
+      limit: number,
+      replaceId?: string,
+    ) => {
+      if (upgrade)
+        console.warn('[realtime] admission denied', {
+          code,
+          userId: user.id,
+          count,
+          limit,
+          ...(code === 'REALTIME_IP_FULL' ? { ip } : {}),
+        });
+      const message = REALTIME_LIMIT_MESSAGES[code];
+      return {
+        status: 429,
+        message,
+        body: { success: false as const, error: message, code, replaceId },
+        headers: session.headers,
+      };
+    };
+    if (ipCount >= IP_LIMIT)
+      return rejectLimit('REALTIME_IP_FULL', ipCount, IP_LIMIT);
+
+    let previous: Reservation | undefined;
+    if (slots.size >= ACCOUNT_LIMIT || actorCount >= ACCOUNT_LIMIT) {
+      // A pending handoff counts until its upgrade completes or the transport closes.
+      const candidates =
+        slots.size === ACCOUNT_LIMIT
+          ? [...slots].filter(
+              (slot) =>
+                slot.replace &&
+                (actorCount < ACCOUNT_LIMIT ||
+                  slot.cultivatorId === active?.id),
+            )
+          : [];
+      const counts = new Map<string, number>();
+      for (const slot of candidates)
+        counts.set(slot.sessionId, (counts.get(slot.sessionId) ?? 0) + 1);
+      // Set insertion order breaks ties in favour of the oldest connection.
+      const target = candidates.sort(
+        (a, b) => counts.get(b.sessionId)! - counts.get(a.sessionId)!,
+      )[0];
+      const requested =
+        upgrade &&
+        new URL(upgrade.url ?? '/', 'http://localhost').searchParams.get(
+          'replace',
+        );
+      if (!target || target.id !== requested) {
+        return rejectLimit(
+          'REALTIME_ACCOUNT_FULL',
+          slots.size,
+          ACCOUNT_LIMIT,
+          target?.id,
+        );
+      }
+      previous = target;
     }
-    for (const [map, key] of counters) map.set(key, (map.get(key) ?? 0) + 1);
-    let released = false;
+
+    if (!upgrade) return { available: true, headers: session.headers };
+
+    const counters: [Map<string, number>, string][] = [[this.ips, ip]];
+    if (active) counters.push([this.cultivators, active.id]);
     const reservation: Reservation = {
+      id: randomUUID(),
+      previous,
       sessionId: session.response!.session.id,
       userId: user.id,
       cultivatorId: active?.id ?? null,
       sectId: sect?.sectId ?? null,
       release: () => {
-        if (released) return;
-        released = true;
+        if (!slots.delete(reservation)) return;
+        if (!slots.size) this.users.delete(user.id);
         for (const [map, key] of counters) {
-          const next = (map.get(key) ?? 0) - 1;
-          if (next <= 0) map.delete(key);
+          const next = map.get(key)! - 1;
+          if (next === 0) map.delete(key);
           else map.set(key, next);
         }
       },
     };
+    for (const [map, key] of counters) map.set(key, (map.get(key) ?? 0) + 1);
+    slots.add(reservation);
+    this.users.set(user.id, slots);
     return { reservation, headers: session.headers };
   }
 
@@ -169,7 +256,7 @@ export class RealtimeService {
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     const setup = new AbortController();
     const unsubscribers: (() => void)[] = [];
-    const connectionId = randomUUID();
+    const connectionId = reservation.id;
     let pendingClock = Promise.resolve();
     const updatePlayClock = (online: boolean) => {
       if (!cultivatorId || !this.play.enabled) return;
@@ -191,6 +278,7 @@ export class RealtimeService {
     const cleanup = () => {
       if (closed) return;
       closed = true;
+      delete reservation.replace;
       setup.abort();
       if (heartbeat) clearInterval(heartbeat);
       for (const unsubscribe of unsubscribers) {
@@ -284,6 +372,15 @@ export class RealtimeService {
       }
       lastActivityAt = Date.now();
     });
+    // Commit the handoff only after ws has actually upgraded the new transport.
+    if (reservation.previous?.replace) {
+      reservation.previous.replace();
+      console.info('[realtime] connection replaced', {
+        userId: reservation.userId,
+      });
+    }
+    delete reservation.previous;
+    reservation.replace = () => close(1008, REALTIME_REPLACED_REASON);
     updatePlayClock(true);
     if (cultivatorId) {
       this.presence.recordConnectionOpen(cultivatorId);
