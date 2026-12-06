@@ -6,7 +6,7 @@ export {
   huntMapHref,
   huntTargetLabel,
 } from '../hunts/config.js';
-export { huntEnemies, huntEnemyIcon, huntNpcCommand } from '../hunts/content.js';
+export { compileHuntEncounter } from '../hunts/content.js';
 export {
   huntKickError,
   huntRealmAllowed,

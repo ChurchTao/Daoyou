@@ -25,7 +25,7 @@ function pair(
       portrait: portraits[index],
       hpShare: 0.5,
       outputShare: 0.5,
-      cycle,
+      cycle: index === 0 ? cycle : [cycle[cycle.length - 1], ...cycle.slice(0, -1)],
       fallback: 'attack' as const,
       ...(modifiers ? { modifiers } : {}),
     })),

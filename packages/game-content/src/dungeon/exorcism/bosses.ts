@@ -663,3 +663,9 @@ export const EXORCISM_BOSSES: Record<ExorcismBossId, ExorcismBossDef> = {
     },
   },
 };
+
+export const BAIXIAO_EXAMINER = {
+  name: '百晓考官', portrait: 'icon:portrait-elder-m',
+  budget: { rounds: 3.6, output: 0.78 },
+  kits: ['set-shield', 'measured-bolt'],
+} as const;

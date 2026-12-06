@@ -155,7 +155,7 @@ export function loadEnemyCatalog(
         );
         const limit = skill?.targeting.count ?? 1;
         check(
-          typeof limit !== 'number' || (action.target.count ?? 1) <= limit,
+          action.target.count === 'skill' || typeof limit !== 'number' || (action.target.count ?? 1) <= limit,
           actionPath,
           '行动选取数超出技能上限',
         );

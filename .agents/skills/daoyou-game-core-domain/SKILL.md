@@ -18,6 +18,7 @@ Use the current modules and their callers for runtime behavior. See `docs/archit
 | Equipment compilation and generation | `packages/game-rules/src/equipment`, `packages/game-rules/src/forging` |
 | Manual definitions and progression | Models/commands in `packages/game-domain/src/manuals`, numeric tables in `game-content/manuals`, calculations in `game-rules/manuals` |
 | Beasts, encounter orchestration, wild encounters | `packages/game-rules/src/beasts`, `packages/game-rules/src/combat/encounter`, `packages/game-rules/src/combat/wild` |
+| Authored enemies | Read `docs/enemy-generation.md`. Use the shared enemy compiler, freeze its plans, sources and definitions, and use `chooseEnemyCommand` in PvE and arena. Real cultivator and collectible beast projections retain their own identity. |
 | Tower, breakthrough, sect tasks and dungeon battles | `packages/game-rules/src/tower`, `packages/game-rules/src/combat/{breakthrough,sect,dungeon,ranking}`; models in game-domain and numeric presets in game-content |
 | Hunts and world map | `packages/game-rules/src/hunts`, `packages/game-rules/src/world`, `packages/game-content/src/hunts`, `packages/game-content/src/world`; event/team/map models in game-domain |
 | Inventory, item definitions, drops, rewards | `packages/game-rules/src/inventory`, `packages/game-content/src/items`, `packages/game-rules/src/drops`, `packages/game-rules/src/rewards`. Item library requests use `@daoyou/contracts/items/library`. |

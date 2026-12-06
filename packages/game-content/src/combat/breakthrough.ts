@@ -7,74 +7,66 @@ export const BREAKTHROUGH_CHALLENGES = {
   foundation_qi: {
     title: '伏息筑基',
     name: '伏息石蟾',
-    attackType: 'physical',
     fromRealm: '炼气',
-    hp: 2,
-    attack: 1.05,
-    skills: ['breakthrough.stale-breath'],
+    budget: { rounds: 4.2, output: 0.76 },
+    turns: ['attack', 'breakthrough.stale-breath', 'defend'],
+    passives: [],
   },
   core_condensation: {
     title: '离火凝丹',
     name: '离火丹螭',
-    attackType: 'spell',
     fromRealm: '筑基',
-    hp: 2.1,
-    attack: 1,
-    skills: ['breakthrough.furnace-flame'],
+    budget: { rounds: 4.8, output: 0.82 },
+    turns: ['breakthrough.furnace-flame', 'attack', 'defend'],
+    passives: [],
   },
   heart_demon_nascent: {
     title: '心魔劫',
     name: '照妄影',
-    attackType: 'spell',
     fromRealm: '金丹',
-    hp: 2.2,
-    attack: 1,
-    skills: ['breakthrough.delusion', 'breakthrough.obsession'],
+    budget: { rounds: 5.4, output: 0.9 },
+    turns: ['breakthrough.delusion', 'attack', 'breakthrough.delusion'],
+    passives: ['breakthrough.obsession'],
   },
   tribulation_deity: {
     title: '化神之扰',
     name: '叩神雷鹤',
-    attackType: 'spell',
     fromRealm: '元婴',
-    hp: 2.3,
-    attack: 1.05,
-    skills: ['breakthrough.thunder-wings'],
+    budget: { rounds: 5.8, output: 0.92 },
+    turns: ['attack', 'breakthrough.thunder-wings', 'defend'],
+    passives: [],
   },
   law_insight_void: {
     title: '法则试锋',
     name: '缚虚断碑',
-    attackType: 'spell',
     fromRealm: '化神',
-    hp: 2.5,
-    attack: 1.05,
-    skills: ['breakthrough.rift'],
+    budget: { rounds: 6.3, output: 0.98 },
+    turns: ['attack', 'breakthrough.rift', 'attack'],
+    passives: [],
   },
   tribulation_body: {
     title: '雷劫淬体',
     name: '负岳雷鼋',
-    attackType: 'physical',
     fromRealm: '炼虚',
-    hp: 2.5,
-    attack: 1.05,
-    skills: ['breakthrough.thunder-shell', 'breakthrough.mountain-strike'],
+    budget: { rounds: 6.6, output: 1 },
+    turns: ['attack', 'breakthrough.mountain-strike', 'defend'],
+    passives: ['breakthrough.thunder-shell'],
   },
   inner_demon_grand: {
     title: '大执念劫',
     name: '抱匣枯猿',
-    attackType: 'physical',
     fromRealm: '合体',
-    hp: 2.7,
-    attack: 1.1,
-    skills: ['breakthrough.empty-casket'],
+    budget: { rounds: 7, output: 1.02 },
+    turns: ['breakthrough.empty-casket', 'attack', 'attack'],
+    passives: [],
   },
   heavenly_tribulation_final: {
     title: '天劫前奏',
     name: '天衡残钟',
-    attackType: 'spell',
     fromRealm: '大乘',
-    hp: 2.9,
-    attack: 1.1,
-    skills: ['breakthrough.heavenly-chime', 'breakthrough.last-chime'],
+    budget: { rounds: 7.5, output: 1.06 },
+    turns: ['attack', 'breakthrough.heavenly-chime', 'attack'],
+    passives: ['breakthrough.last-chime'],
   },
 } as const satisfies Record<
   BreakthroughChallengeId,
@@ -82,10 +74,9 @@ export const BREAKTHROUGH_CHALLENGES = {
     title: string;
     name: string;
     fromRealm: RealmType;
-    hp: number;
-    attack: number;
-    attackType: 'physical' | 'spell';
-    skills: readonly string[];
+    budget: { rounds: number; output: number };
+    turns: readonly string[];
+    passives: readonly string[];
   }
 >;
 

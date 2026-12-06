@@ -19,7 +19,6 @@ import {
   DOMAIN_EVENT_STREAM,
 } from '@daoyou/contracts/events';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
-import { HUNT_SKILLS, HUNT_STATUSES } from '@daoyou/game-content/hunts';
 import type { CombatV6UnitAppearance } from '@daoyou/game-domain/combat';
 import { ARENA_PUBLIC_VIEW } from '@daoyou/game-domain/combat/arena';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -47,10 +46,8 @@ import {
   createCombatV6Replay,
 } from '@daoyou/game-rules/combat/replay';
 import {
-  huntEnemies,
-  huntEnemyIcon,
+  compileHuntEncounter,
   huntIsOpen,
-  huntNpcCommand,
   huntRealmAllowed,
 } from '@daoyou/game-rules/hunts';
 import { ArenaRoomService } from '@server/arena/application/ArenaRoomService.js';
@@ -243,35 +240,38 @@ export async function createArenaV6(
           });
           mergeDefinitions(statuses, projection.statusDefs);
         }
-        if (huntEvent) {
-          const enemies = huntEnemies(huntEvent, seats.length);
-          units.push(...enemies);
-          mergeDefinitions(skills, HUNT_SKILLS);
-          mergeDefinitions(statuses, HUNT_STATUSES);
-          for (const unit of enemies)
-            unitAppearances[unit.id!] = {
-              icon: huntEnemyIcon(huntEvent.bossId, unit.slot!),
-            };
-        }
-        let invasionEncounter: ReturnType<typeof compileInvasionEncounter> | undefined;
+        let enemies = huntEvent
+          ? compileHuntEncounter(huntEvent, seats.length)
+          : undefined;
         if (invasion) {
           if (highestInvasionRealm !== REALM_VALUES.indexOf(invasion.realm))
             throw new ArenaV6Error('队伍的最高境界已变化，请重新开阵');
           for (const unit of units) {
             if (unit.kind !== 'player') continue;
             const card = invasion.cards[unit.id!];
-            if (card) unit.passives = [...(unit.passives ?? []), `invasion.card.${card}`];
+            if (card)
+              unit.passives = [
+                ...(unit.passives ?? []),
+                `invasion.card.${card}`,
+              ];
           }
           const enemySeed = createHash('sha256')
-            .update(`invasion:enemies:${invasion.week}:${invasion.realm}:${invasion.wave}`)
-            .digest().readUInt32LE();
-          invasionEncounter = compileInvasionEncounter(
-            invasion.realm, invasion.wave, enemySeed,
+            .update(
+              `invasion:enemies:${invasion.week}:${invasion.realm}:${invasion.wave}`,
+            )
+            .digest()
+            .readUInt32LE();
+          enemies = compileInvasionEncounter(
+            invasion.realm,
+            invasion.wave,
+            enemySeed,
           );
-          units.push(...invasionEncounter.units);
-          mergeDefinitions(skills, invasionEncounter.skills);
-          mergeDefinitions(statuses, invasionEncounter.statusDefs);
-          Object.assign(unitAppearances, invasionEncounter.appearances);
+        }
+        if (enemies) {
+          units.push(...enemies.units);
+          mergeDefinitions(skills, enemies.skills);
+          mergeDefinitions(statuses, enemies.statusDefs);
+          Object.assign(unitAppearances, enemies.appearances);
         }
         units.sort((a, b) => a.side - b.side || (a.slot ?? 0) - (b.slot ?? 0));
         const formed = playerFormation && compileFormation(playerFormation, units, 0);
@@ -297,8 +297,8 @@ export async function createArenaV6(
           hunt: huntEvent,
           playerFormation,
           invasion: invasionBattle,
-          npcPlans: invasionEncounter?.plans,
-          npcSources: invasionEncounter?.sources,
+          npcPlans: enemies?.plans,
+          npcSources: enemies?.sources,
           huntResourcePolicy: huntEvent ? 'persistent' : undefined,
           huntRewards: huntEvent ? huntRewards : undefined,
           protocol: ARENA_V6_PROTOCOL,
@@ -692,12 +692,16 @@ export async function stopArenaV6Coordinator() {
 }
 
 function fillPveCommands(runtime: ArenaRuntime) {
-  const battle = runtime.invasion ? arenaBattle(runtime) : undefined;
+  const battle = arenaBattle(runtime);
   for (const unit of arenaWaitingUnits(runtime).filter((u) => u.side === 1)) {
     const plan = runtime.npcPlans?.[unit.id];
-    const command = battle && plan
-      ? chooseEnemyCommand(runtime.state, unit, plan, battle.queryCommands(unit.id, 'preselect'))
-      : runtime.hunt ? huntNpcCommand(runtime, unit.id) : undefined;
+    if (!plan) throw new ArenaV6Error('敌方战局缺少冻结行动方案');
+    const command = chooseEnemyCommand(
+      runtime.state,
+      unit,
+      plan,
+      battle.queryCommands(unit.id, 'preselect'),
+    );
     if (!command) continue;
     runtime.commands[unit.id] = {
       requestId: `npc:${runtime.state.round}:${unit.id}`,

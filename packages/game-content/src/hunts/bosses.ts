@@ -4,7 +4,7 @@ export const HUNT_BOSSES = {
   heretic: {
     name: '噬灵邪修',
     icon: 'icon:portrait-heretic',
-    hint: '护法每回合都会替邪修疗伤。先封住护法的招式，或合力除去护法，便能断了他的援手。',
+    hint: '邪修气血降至四分之三时，护法每三回合有一次疗伤机会，最多三次。可在施术前封住护法，或先击倒他。',
   },
   demon: {
     name: '六目古魔',
@@ -19,7 +19,7 @@ export const HUNT_BOSSES = {
   bloodPython: {
     name: '血河妖蟒',
     icon: 'icon:beast-ink-jiao',
-    hint: '妖蟒气血绵长，却无坚甲护身。先清除随从，再合力猛攻，留意长战中的疗伤与回灵。',
+    hint: '妖蟒气血绵长，每四回合盘身，下一回合扫向两位道友。可驱散蓄势，或让同伴防御接应。',
   },
   ironTurtle: {
     name: '铁背玄鼋',

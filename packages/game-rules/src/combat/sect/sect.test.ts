@@ -1,7 +1,6 @@
 import { SectV6TargetSchema } from '@daoyou/game-domain/combat/challenges';
 import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import { describe, expect, it } from 'vitest';
-import { automaticCommands } from '../auto.js';
 import { generateStarterBeast } from '../../beasts/generator.js';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
@@ -116,10 +115,12 @@ describe('宗门任务原生 V6 Host', () => {
     const host = createSectBattleHost(player('player'), opponent, 'full', 1);
     host.submit(host.playerId, { type: 'defend' });
     host.resolveRound();
+    host.submit(host.playerId, { type: 'defend' });
+    host.resolveRound();
     expect(
       host
         .trace()
-        .rounds[0].commands.find((entry) => entry.unitId !== host.playerId)
+        .rounds[1].commands.find((entry) => entry.unitId !== host.playerId)
         ?.command.type,
     ).toBe('attack');
   });
@@ -197,19 +198,20 @@ describe('宗门任务原生 V6 Host', () => {
       const snapshot = host.runtimeSnapshot();
       const restored = new SectBattleHost(snapshot, snapshot);
       const npc = host.state.units.find((unit) => unit.side === 1)!;
-      const expected = automaticCommands(
-        host.state,
-        npc.id,
-        snapshot.input.skills ?? [],
-        (id) => host.currentCommands(id),
-        { statusDefs: snapshot.input.statusDefs },
-      );
+      const expected =
+        template === 'mine_patrol'
+          ? {
+              type: 'skill',
+              skillId: 'duel.poised',
+              targets: [npc.id],
+            }
+          : { type: 'attack', target: host.playerId };
       host.resolveRound();
       restored.resolveRound();
       expect(restored.runtimeSnapshot()).toEqual(host.runtimeSnapshot());
       expect(
         host.trace().rounds[0].commands.filter((c) => c.unitId === npc.id),
-      ).toEqual(expected);
+      ).toEqual([{ unitId: npc.id, command: expected }]);
       expect(
         host.preselectCommands().skills.some((s) => s.skillId.includes('capture')),
       ).toBe(false);

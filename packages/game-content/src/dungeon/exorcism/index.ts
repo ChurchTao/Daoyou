@@ -1,4 +1,4 @@
-export { EXORCISM_BOSSES } from './bosses.js';
+export { BAIXIAO_EXAMINER, EXORCISM_BOSSES } from './bosses.js';
 export type {
   ExorcismBossDef,
   ExorcismEncounterDef,

@@ -101,6 +101,8 @@ pnpm run db:migrate
 
 ## Data And Domain Rules
 
+- 内容敌人共用生成底座和冻结的 `EnemyPlan`，单人和多人战局调用 `chooseEnemyCommand`。真实玩家构筑与可捕获灵兽使用各自投影。新增遭遇沿用[敌人配置指南](docs/enemy-generation.md)。
+
 - 设计或接入主线章节时遵循 [主线章节与演出的接入](docs/main-story-design.md)。逐幕落实地点、NPC 或设施入口、完成依据及返回落点。复用已有地点，重要通路与真实玩法由对应系统结算，迁移时保留已上线的章幕 ID。
 - Do not create parallel `src/db` or `apps/api/src/db`; DB entrypoints are `apps/api/src/lib/drizzle/db.ts` and `schema.ts`.
 - The main Drizzle Kit flow manages only `wanjiedaoyou_*` business tables. `drizzle.auth.config.ts` independently manages the fixed `better_auth` schema.

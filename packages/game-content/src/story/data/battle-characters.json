@@ -1,0 +1,98 @@
+{
+  "formatVersion": 1,
+  "revision": "story-characters-v2",
+  "templates": [],
+  "characters": [
+    {
+      "id": "red-eyed-boar",
+      "name": "红眼山豕",
+      "portrait": "icon:beast-rock-boar",
+      "defaultPreset": "story",
+      "presets": {
+        "story": {
+          "kits": ["windup"],
+          "level": 1,
+          "stats": {
+            "maxHp": 40,
+            "maxMp": 110,
+            "physicalAtk": 58,
+            "magicAtk": 64,
+            "physicalDef": 74,
+            "magicDef": 82,
+            "speed": 62,
+            "hit": 100,
+            "dodge": 35
+          }
+        }
+      }
+    },
+    {
+      "id": "shield-dummy",
+      "name": "举盾木人",
+      "portrait": "icon:portrait-training-dummy",
+      "defaultPreset": "story",
+      "presets": {
+        "story": {
+          "kits": ["set-shield"],
+          "level": 1,
+          "stats": {
+            "maxHp": 100,
+            "maxMp": 110,
+            "physicalAtk": 93,
+            "magicAtk": 103,
+            "physicalDef": 74,
+            "magicDef": 82,
+            "speed": 37,
+            "hit": 100,
+            "dodge": 35
+          }
+        }
+      }
+    },
+    {
+      "id": "swift-dummy",
+      "name": "矮木人",
+      "portrait": "icon:portrait-training-dummy",
+      "defaultPreset": "story",
+      "presets": {
+        "story": {
+          "level": 1,
+          "stats": {
+            "maxHp": 76,
+            "maxMp": 110,
+            "physicalAtk": 73,
+            "magicAtk": 81,
+            "physicalDef": 74,
+            "magicDef": 82,
+            "speed": 81,
+            "hit": 100,
+            "dodge": 35
+          }
+        }
+      }
+    },
+    {
+      "id": "baishui-rogue",
+      "name": "炼气散修",
+      "portrait": "icon:portrait-wanderer-m",
+      "defaultPreset": "story",
+      "presets": {
+        "story": {
+          "kits": ["measured-bolt"],
+          "level": 1,
+          "stats": {
+            "maxHp": 332,
+            "maxMp": 110,
+            "physicalAtk": 141,
+            "magicAtk": 156,
+            "physicalDef": 74,
+            "magicDef": 82,
+            "speed": 62,
+            "hit": 100,
+            "dodge": 35
+          }
+        }
+      }
+    }
+  ]
+}

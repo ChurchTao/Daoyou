@@ -8,3 +8,8 @@ export type PresentedBattleInput = Omit<CreateBattleInput, 'ruleset'> & {
   unitAppearances?: Record<string, CombatV6UnitAppearance>;
   autoStrategy?: AutoStrategy;
 };
+
+export type EnemyBattleInput = PresentedBattleInput & {
+  enemySources: Record<string, import('./enemies.js').CompiledEnemy['source']>;
+  enemyPlans: Record<string, import('./enemies.js').EnemyPlan>;
+};

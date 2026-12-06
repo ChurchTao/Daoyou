@@ -295,21 +295,37 @@ describe('地点剧情与通路', () => {
     expect(resolveStory(chapter, atSpring, { ...facts, condition_restored: true }).progress.beatId).toBe('reflect');
   });
 
-  it('备料只领一次，普通成丹和看教学都不能跳到筑基丹出炉', () => {
+  it('备料只领一次，看教学后仍须实际炼出任意一炉丹', () => {
     const chapter = getStoryChapter('mine-foundation-pill');
     const facts = emptyStoryFacts();
     const asked = acknowledgePerformance(chapter, openingStoryProgress(chapter.id), facts, 'mine-foundation-ask', 'done');
     expect(asked.grants).toEqual(['foundation-furnace-lesson']);
     expect(resolveStory(chapter, asked.progress, facts).grants).toEqual([]);
     const watched = acknowledgeGuide(chapter, asked.progress, facts, 'foundation-first-furnace').progress;
-    const ordinary = noteStoryFact(chapter, watched, facts, 'alchemy_crafted');
-    expect(ordinary.progress.beatId).toBe('furnace');
-    expect(() => acknowledgePerformance(chapter, ordinary.progress, facts, 'mine-foundation-ready', 'done'))
+    expect(watched.beatId).toBe('furnace');
+    expect(() => acknowledgePerformance(chapter, watched, facts, 'mine-foundation-ready', 'done'))
       .toThrow('当前没有这场演出');
-    const made = noteStoryFact(chapter, ordinary.progress, facts, 'foundation_pill_crafted');
+    const made = noteStoryFact(chapter, watched, facts, 'alchemy_crafted');
     expect(made.progress.beatId).toBe('pill-ready');
     expect(acknowledgePerformance(chapter, made.progress, facts, 'mine-foundation-ready', 'done').progress.beatId)
       .toBe('prepared');
+  });
+
+  it('旧教学炉存档按本章成丹记录续接长老，不重复发料', () => {
+    const chapter = getStoryChapter('mine-foundation-pill');
+    const facts = emptyStoryFacts();
+    const asked = acknowledgePerformance(chapter, openingStoryProgress(chapter.id), facts, 'mine-foundation-ask', 'done');
+    for (const mark of ['alchemy_crafted', 'foundation_pill_crafted']) {
+      const saved = { ...asked.progress, marks: [mark] };
+      const resumed = rewindToUnwatchedPerformance(chapter, saved, facts);
+      expect(presentStory(chapter, resumed, facts).beatId).toBe('pill-ready');
+      const ready = acknowledgePerformance(chapter, resumed, facts, 'mine-foundation-ready', 'done');
+      expect(ready.progress.beatId).toBe('prepared');
+      expect(ready.grants).toEqual([]);
+    }
+    const early = { ...openingStoryProgress(chapter.id), marks: ['alchemy_crafted'] };
+    expect(acknowledgePerformance(chapter, early, facts, 'mine-foundation-ask', 'done').progress.beatId)
+      .toBe('furnace');
   });
 
   it('旧筑基丹章末存档可续读，认炉后才开放洞府和宗门的炼器入口', () => {

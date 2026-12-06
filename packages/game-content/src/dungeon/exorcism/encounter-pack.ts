@@ -49,7 +49,6 @@ export const ExorcismEncounterPackShape = z.strictObject({
   bossSealResist: z.number().min(0).max(1000),
   /**
    * 按境界调整强度：低境界是刚上手的新玩家，化神以上的玩家经验丰富。
-   * 炼气基线明显偏低，所以系数大于 1 仍比其他境界容易。
    */
   realmFactors: z.partialRecord(z.enum(REALM_VALUES), positive),
 });

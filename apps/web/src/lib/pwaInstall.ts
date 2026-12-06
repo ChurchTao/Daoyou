@@ -1,3 +1,5 @@
+import { browserDevice } from './browserDevice';
+
 export type PwaInstallStatus =
   | 'installed'
   | 'promptable'
@@ -31,19 +33,13 @@ export interface PwaInstallSnapshot {
 let deferredPrompt: BeforeInstallPromptEvent | undefined;
 let initialized = false;
 let installObserved = false;
+let iosDevice = false;
 let snapshot: PwaInstallSnapshot = {
   status: 'unavailable',
   standalone: false,
   ios: false,
 };
 const subscribers = new Set<() => void>();
-
-function isIosDevice(): boolean {
-  return (
-    /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  );
-}
 
 function isStandalone(): boolean {
   return (
@@ -57,7 +53,7 @@ function createSnapshot(): PwaInstallSnapshot {
   const standalone = isStandalone();
   return {
     standalone,
-    ios: isIosDevice(),
+    ios: iosDevice,
     status: standalone || installObserved
       ? 'installed'
       : deferredPrompt
@@ -94,7 +90,10 @@ export function initializePwaInstallCapture() {
   window.addEventListener('appinstalled', handleInstalled);
   displayMode.addEventListener('change', publish);
   fullscreenMode.addEventListener('change', publish);
-  publish();
+  void browserDevice.then(({ vendor, type }) => {
+    iosDevice = vendor === 'Apple' && (type === 'mobile' || type === 'tablet');
+    publish();
+  });
 }
 
 export function subscribePwaInstall(listener: () => void) {

@@ -4,12 +4,7 @@
     "title": "窄路",
     "opponents": [
       {
-        "name": "红眼山豕",
-        "icon": "icon:beast-rock-boar",
-        "level": 1,
-        "kind": "normal",
-        "hp": 0.06,
-        "attack": 0.35
+        "characterId": "red-eyed-boar"
       }
     ],
     "defeat": "pass",
@@ -21,12 +16,7 @@
     "solo": true,
     "opponents": [
       {
-        "name": "红眼山豕",
-        "icon": "icon:beast-rock-boar",
-        "level": 1,
-        "kind": "normal",
-        "hp": 0.06,
-        "attack": 0.35
+        "characterId": "red-eyed-boar"
       }
     ],
     "defeat": "pass",
@@ -37,22 +27,10 @@
     "title": "木人试手",
     "opponents": [
       {
-        "name": "举盾木人",
-        "icon": "icon:portrait-training-dummy",
-        "level": 1,
-        "kind": "normal",
-        "hp": 0.30,
-        "attack": 0.70,
-        "speed": 0.60
+        "characterId": "shield-dummy"
       },
       {
-        "name": "矮木人",
-        "icon": "icon:portrait-training-dummy",
-        "level": 1,
-        "kind": "normal",
-        "hp": 0.23,
-        "attack": 0.55,
-        "speed": 1.30
+        "characterId": "swift-dummy"
       }
     ],
     "defeat": "pass"
@@ -62,12 +40,7 @@
     "title": "芦苇口的散修",
     "opponents": [
       {
-        "name": "炼气散修",
-        "icon": "icon:portrait-wanderer-m",
-        "level": 1,
-        "kind": "normal",
-        "hp": 0.50,
-        "attack": 0.85
+        "characterId": "baishui-rogue"
       }
     ],
     "defeat": "pass"

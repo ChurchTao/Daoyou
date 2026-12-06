@@ -1,3 +1,4 @@
+import { enemyPlanSchema } from './enemies.js';
 import { z } from 'zod';
 import type { SectBattleOpponent } from './sect-battle.js';
 import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
@@ -21,7 +22,9 @@ export const SectV6TargetSchema = z
     opponent: z.custom<SectBattleOpponent>((value) => {
       const opponent = value as SectBattleOpponent | undefined;
       return (
-        opponent?.version === 'sect-v6-opponent-v3' &&
+        opponent?.version === 'sect-v6-opponent-v4' &&
+        opponent.enemyPlans != null &&
+        opponent.enemySources != null &&
         Array.isArray(opponent.units) &&
         opponent.units.length > 0 &&
         opponent.units.every(
@@ -32,6 +35,17 @@ export const SectV6TargetSchema = z
       );
     }),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ kind, opponent }) =>
+      opponent.units.every((unit) =>
+        kind === 'cultivator'
+          ? !opponent.enemyPlans[unit.id!] &&
+            (unit.kind === 'player' || !!unit.ownerId)
+          : enemyPlanSchema.safeParse(opponent.enemyPlans[unit.id!]).success &&
+            !!opponent.enemySources[unit.id!],
+      ),
+    '宗门目标缺少行动依据',
+  );
 
 export type SectV6Target = z.infer<typeof SectV6TargetSchema>;

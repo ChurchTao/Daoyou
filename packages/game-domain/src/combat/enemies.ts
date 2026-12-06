@@ -15,7 +15,7 @@ const id = z
 const name = z.string().trim().min(1).max(80);
 const portrait = z
   .string()
-  .regex(/^icon:[a-z][a-z0-9-]*$/)
+  .regex(/^icon:[a-z][a-z0-9_-]*$/)
   .max(100);
 const ids = z
   .array(id)
@@ -132,13 +132,14 @@ const selector = z
     preferKind: z.enum(['player', 'pet', 'npc']).optional(),
     onlyPreferredWhenPresent: z.boolean().optional(),
     hpAtMost: ratio.optional(),
+    injured: z.literal(true).optional(),
     anyStatus: ids.optional(),
     withoutStatus: id.optional(),
     min: count.optional(),
-    count: count.optional(),
+    count: z.union([count, z.literal('skill')]).optional(),
   })
   .refine(
-    (value) => (value.min ?? 1) <= (value.count ?? 1),
+    (value) => value.count === 'skill' || (value.min ?? 1) <= (value.count ?? 1),
     '最少目标数高于选取数',
   );
 
@@ -171,6 +172,7 @@ export const enemyActionSchema = z
     priority: z.number().int().min(0).max(1000),
     optIn: z.literal(true).optional(),
     skill: id.optional(),
+    defend: z.literal(true).optional(),
     target: selector,
     selfHpAtMost: ratio.optional(),
     selfHas: id.optional(),
@@ -181,11 +183,13 @@ export const enemyActionSchema = z
     round: cadence.optional(),
   })
   .refine(
-    ({ skill, maxUses, target }) =>
-      skill !== undefined ||
-      (maxUses === undefined &&
-        target.side === 'enemy' &&
-        (target.count ?? 1) === 1),
+    ({ skill, defend, maxUses, target }) =>
+      defend
+        ? skill === undefined && maxUses === undefined && target.side === 'self'
+        : skill !== undefined ||
+          (maxUses === undefined &&
+            target.side === 'enemy' &&
+            (target.count ?? 1) === 1),
     '普攻规则只能选取单个敌方目标',
   );
 
@@ -373,6 +377,12 @@ export type EnemySpawn = EnemyPlacement & {
   /** Wave scales raise positive attack margins without weakening low-output roles. */
   positiveAttackMargins?: boolean;
 };
+
+export const enemyPlanSchema = z.strictObject({
+  version: z.literal(1),
+  actions: z.array(enemyActionSchema),
+  bindings: z.record(z.string(), z.string().min(1)),
+});
 
 export type EnemyPlan = {
   version: 1;

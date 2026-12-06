@@ -54,18 +54,45 @@ function recipe(
   validateTowerFloorStrategy(result);
   return result;
 }
-/** Ordinary floors preview the next key floor. Key floors keep their own late cycle. */
+/** Publish practice floors, a preview of one threat, and the full key encounter. */
 export function expandTowerFloor(
   week: TowerWeek,
   floor: number,
 ): TowerFloorStrategy {
-  const keyFloor = [5, 10, 15, 20].find((value) => value >= floor);
-  const row = week.floors.find((r) => r.floor === keyFloor);
+  const ordinary = generation.normalFloors[floor];
+  if (ordinary) {
+    return recipe(
+      floor,
+      ordinary.formation,
+      ordinary.archetype,
+      ordinary.behavior,
+      generation.behaviorTraits[ordinary.behavior] ?? [],
+      false,
+    );
+  }
+  const leadIn = generation.leadIns[floor];
+  const row = week.floors.find(
+    (entry) => entry.floor === (leadIn?.source ?? floor),
+  );
   const combo = generation.combinations.find(
     (c) => c.id === row?.combinationId,
   );
   if (!row?.formationId || !combo) throw new Error('幻境关键层缺少配置');
-  const late = floor === keyFloor && generation.lateFloors.includes(floor);
+  if (leadIn) {
+    const preview =
+      generation.preludes[leadIn.mode === 'leader' ? 'solo' : row.formationId];
+    const behavior =
+      preview.behavior === 'source' ? combo.behavior : preview.behavior;
+    return recipe(
+      floor,
+      preview.formation,
+      preview.archetype ?? combo.archetype,
+      behavior,
+      generation.behaviorTraits[behavior] ?? [],
+      false,
+    );
+  }
+  const late = generation.lateFloors.includes(floor);
   return recipe(
     floor,
     row.formationId,

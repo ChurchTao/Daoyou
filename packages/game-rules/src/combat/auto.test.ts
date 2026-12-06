@@ -1562,59 +1562,65 @@ describe('通用效用策略与观察边界', () => {
     battle.unit('player').resources[0].current = 100;
     expect(choose().type).toBe('attack');
   });
-  for (const type of ['attack', 'defend', 'ruleset', 'automatic'] as const) {
-    it(`NPC 的旧 ${type} 配置统一接入效用策略，玩家手动防御保留`, () => {
-      const strong: SkillDef = {
-        id: 'strong',
-        name: '强击',
-        tags: ['spell'],
-        targeting: { side: 'enemy' },
-        effects: [{ type: 'fixedHit', power: 600 }],
-      };
-      const attrs = {
-        hp: 1000,
-        maxHp: 1000,
-        mp: 100,
-        maxMp: 100,
-        speed: 50,
-        physicalAtk: 50,
-        physicalDef: 50,
-      };
-      const host = new CombatV6PveHostSession({
-        playerId: 'player',
-        npcStrategies: { enemy: { type } },
-        sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
-        battleInput: {
-          seed: 1,
-          ruleset: daoyouRulesetV6,
-          versions: {
-            ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
-            autoPolicyVersion: AUTO_POLICY_VERSION,
-          },
-          skills: [strong],
-          units: [
-            { id: 'player', name: '玩家', kind: 'player', side: 0, attrs },
-            {
-              id: 'enemy',
-              name: '敌人',
-              kind: 'npc',
-              side: 1,
-              attrs,
-              skills: ['strong'],
-            },
+  it('固定敌人执行冻结招式，玩家手动防御保留', () => {
+    const strong: SkillDef = {
+      id: 'strong',
+      name: '强击',
+      tags: ['spell'],
+      targeting: { side: 'enemy' },
+      effects: [{ type: 'fixedHit', power: 600 }],
+    };
+    const attrs = {
+      hp: 1000,
+      maxHp: 1000,
+      mp: 100,
+      maxMp: 100,
+      speed: 50,
+      physicalAtk: 50,
+      physicalDef: 50,
+    };
+    const host = new CombatV6PveHostSession({
+      playerId: 'player',
+      enemyPlans: {
+        enemy: {
+          version: 1,
+          bindings: {},
+          actions: [
+            { priority: 1, skill: 'strong', target: { side: 'enemy' } },
           ],
         },
-      });
-      host.submit('player', { type: 'defend' });
-      host.resolveRound();
-      expect(
-        host.state.units.find((unit) => unit.id === 'enemy')?.lastCommand,
-      ).toMatchObject({ type: 'skill', skillId: 'strong' });
-      expect(
-        host.state.units.find((unit) => unit.id === 'player')?.lastCommand,
-      ).toEqual({ type: 'defend' });
+      },
+      sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
+      battleInput: {
+        seed: 1,
+        ruleset: daoyouRulesetV6,
+        versions: {
+          ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
+          autoPolicyVersion: AUTO_POLICY_VERSION,
+        },
+        skills: [strong],
+        units: [
+          { id: 'player', name: '玩家', kind: 'player', side: 0, attrs },
+          {
+            id: 'enemy',
+            name: '敌人',
+            kind: 'npc',
+            side: 1,
+            attrs,
+            skills: ['strong'],
+          },
+        ],
+      },
     });
-  }
+    host.submit('player', { type: 'defend' });
+    host.resolveRound();
+    expect(
+      host.state.units.find((unit) => unit.id === 'enemy')?.lastCommand,
+    ).toMatchObject({ type: 'skill', skillId: 'strong' });
+    expect(
+      host.state.units.find((unit) => unit.id === 'player')?.lastCommand,
+    ).toEqual({ type: 'defend' });
+  });
 
   it('群体随机分支不会按每个目标重复展开整组效果', () => {
     const base: SkillDef = {

@@ -56,7 +56,7 @@ describe('独立策略编译', () => {
             expect(result.units).toHaveLength(f.enemies.length);
             expect(result.units.every((u) => u.attrs.maxHp! > 0)).toBe(true);
             expect(
-              Object.values(result.plans).every((p) => p.cycle.length > 0),
+              Object.values(result.plans).every((p) => p.actions.length > 0),
             ).toBe(true);
           }
         }
@@ -173,4 +173,18 @@ it('非法策略在编译前拒绝', () => {
     expect(() => validateTowerFloorStrategy(f)).toThrow();
   }
   expect(hasTowerTrait(sample().enemies[1], 'limited_healing')).toBe(true);
+});
+
+it('普通层按课目入场，铺垫层只预演护卫或主敌，关键层展开完整阵容', () => {
+  const selection = {
+    ...week,
+    floors: week.floors.map(row => row.floor === 15
+      ? { ...row, combinationId: 'warrior-armor-charge', formationId: 'solo' as const }
+      : { ...row, combinationId: 'mage-vital-swift', formationId: 'guarded' as const }),
+  };
+  expect(expandTowerFloor(selection, 1).enemies.map(enemy => enemy.behaviorId)).toEqual(['basic']);
+  expect(expandTowerFloor(selection, 2).enemies).toHaveLength(2);
+  expect(expandTowerFloor(selection, 9).enemies.map(enemy => enemy.behaviorId)).toEqual(['basic', 'support']);
+  expect(expandTowerFloor(selection, 14).enemies.map(enemy => enemy.behaviorId)).toEqual(['charge']);
+  expect(expandTowerFloor(selection, 20).enemies.map(enemy => enemy.behaviorId)).toEqual(['spell_late', 'support', 'support']);
 });

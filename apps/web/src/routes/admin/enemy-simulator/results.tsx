@@ -421,7 +421,7 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
       (target.onlyPreferredWhenPresent
         ? `有${kinds[target.preferKind]}时仅选该类`
         : `${kinds[target.preferKind]}优先`),
-    target.count && target.count > 1 && `最多 ${target.count} 个目标`,
+    target.count === 'skill' ? '按技能可选人数' : target.count && target.count > 1 && `最多 ${target.count} 个目标`,
     target.min && target.min > 1 && `至少 ${target.min} 个目标`,
     target.hpAtMost !== undefined &&
       `目标气血 ≤ ${formatPercent.format(target.hpAtMost)}`,
@@ -685,7 +685,11 @@ function ExampleDetails({
               <li className="py-2" key={index}>
                 <div className="flex items-start justify-between gap-2 text-sm">
                   <span className="font-semibold">
-                    {action.skill ? skillName(action.skill) : '普攻'}
+                    {action.skill
+                      ? skillName(action.skill)
+                      : action.defend
+                        ? '防御'
+                        : '普攻'}
                   </span>
                   <span className="text-ink-secondary shrink-0 font-mono text-xs">
                     优先级 {action.priority}

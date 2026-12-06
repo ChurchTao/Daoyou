@@ -708,6 +708,13 @@
       "when": 1796470335658,
       "tag": "0101_wanderer_item_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796540675452,
+      "tag": "0102_frozen_enemy_plans",
+      "breakpoints": true
     }
   ]
 }

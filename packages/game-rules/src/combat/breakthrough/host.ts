@@ -1,4 +1,9 @@
 import {
+  assembleEnemies,
+  compileEnemyPreset,
+  rotationPlan,
+} from '../enemies/generator.js';
+import {
   BREAKTHROUGH_CHALLENGES,
   BREAKTHROUGH_SKILLS,
   BREAKTHROUGH_STATUS_DEFS,
@@ -30,7 +35,7 @@ import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 
 import { daoyouRulesetV6 } from '../daoyou/index.js';
 
-import { presetEnemyAttrs } from '../encounter/preset-enemy.js';
+import { realmEncounterBudget } from '../enemies/realm-budget.js';
 
 export const BREAKTHROUGH_VERSIONS = {
   ...COMBAT_V6_CHARACTER_BUILD_VERSIONS,
@@ -48,11 +53,9 @@ export class BreakthroughHost extends CombatV6PveHostSession {
     restored?: PveRestoredState,
   ) {
     if (
-      source.version !== 'breakthrough-v6-battle-v1' ||
-      ![
-        'combat-v6-breakthrough-v1',
-        BREAKTHROUGH_VERSIONS.contentVersion,
-      ].includes(source.input.versions?.contentVersion ?? '')
+      source.version !== 'breakthrough-v6-battle-v2' ||
+      source.input.versions?.contentVersion !==
+        BREAKTHROUGH_VERSIONS.contentVersion
     )
       throw new Error('突破战斗版本无法恢复');
     super(
@@ -62,11 +65,7 @@ export class BreakthroughHost extends CombatV6PveHostSession {
           ...structuredClone(source.input),
           ruleset: daoyouRulesetV6,
         },
-        npcStrategies: Object.fromEntries(
-          source.input.units
-            .filter((unit) => unit.side === 1)
-            .map((unit) => [unit.id!, { type: 'automatic' as const }]),
-        ),
+        enemyPlans: source.input.enemyPlans,
         sourceProjectionVersions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
         playerAutoStrategy: source.input.autoStrategy,
       },
@@ -97,47 +96,47 @@ export function createBreakthroughHost(
   if (!projected.ok) throw new Error('请先完成新版宗门构筑并恢复气血');
   const spec = BREAKTHROUGH_CHALLENGES[challengeId];
   const level = getRealmStageLevel(spec.fromRealm, '圆满');
-  const attrs = presetEnemyAttrs(level, 'boss');
-  const mindFactor =
-    challengeId === 'heart_demon_nascent' && !clearMind ? 1.1 : 1;
-  attrs.hp = attrs.maxHp = Math.round(
-    ((attrs.maxHp * spec.hp) / 2.5) * mindFactor,
-  );
-  attrs.physicalAtk = Math.round(
-    ((attrs.physicalAtk * spec.attack) / 1.3) *
-      mindFactor *
-      (spec.attackType === 'spell' ? 0.65 : 1),
-  );
-  attrs.magicAtk = Math.round(
-    ((attrs.magicAtk * spec.attack) / 1.3) * mindFactor,
-  );
-  const enemySkills = BREAKTHROUGH_SKILLS.filter((skill) =>
-    spec.skills.some((id) => id === skill.id),
-  );
-  const opponent = {
-    id: `breakthrough.enemy.${challengeId}`,
-    name: spec.name,
-    kind: 'npc' as const,
-    side: 1 as const,
-    slot: 0,
-    level,
-    attrs,
-    skills: enemySkills
-      .filter((skill) => !skill.tags.includes('passive'))
-      .map((skill) => skill.id),
-    passives: enemySkills
-      .filter((skill) => skill.tags.includes('passive'))
-      .map((skill) => skill.id),
-    skillLevels: Object.fromEntries(spec.skills.map((id) => [id, level])),
-  };
+  const mindFactor = challengeId === 'heart_demon_nascent' && !clearMind ? 1.1 : 1;
+  const attrs = realmEncounterBudget(level, {
+    rounds: spec.budget.rounds * mindFactor,
+    output: spec.budget.output * mindFactor,
+  });
+  const enabled = new Set<string>([...spec.turns, ...spec.passives]);
+  const enemySkills = BREAKTHROUGH_SKILLS.filter(({ id }) => enabled.has(id));
+  const enemies = assembleEnemies([
+    compileEnemyPreset({
+      unitId: `breakthrough.enemy.${challengeId}`,
+      name: spec.name,
+      portrait: `icon:breakthrough-${challengeId}`,
+      side: 1,
+      slot: 0,
+      level,
+      attrs,
+      source: {
+        kind: 'character',
+        id: challengeId,
+        presetId: challengeId,
+        revision: 'breakthrough-opponents-v3',
+      },
+      plan: rotationPlan(spec.turns, 'attack', enemySkills),
+      skills: enemySkills,
+      statusDefs: BREAKTHROUGH_STATUS_DEFS,
+      passives: spec.passives,
+      facts: {
+        skillLevels: Object.fromEntries(enemySkills.map(({ id }) => [id, level])),
+      },
+    }),
+  ]);
   return new BreakthroughHost({
-    version: 'breakthrough-v6-battle-v1',
+    version: 'breakthrough-v6-battle-v2',
     playerId: projected.unit.id!,
     input: structuredClone({
+      enemyPlans: enemies.plans,
+      enemySources: enemies.sources,
       autoStrategy: player.autoStrategy,
       unitAppearances: {
         ...playerAppearances(player),
-        [opponent.id]: { icon: `icon:breakthrough-${challengeId}` },
+        ...enemies.appearances,
       },
       seed,
       versions: BREAKTHROUGH_VERSIONS,
@@ -151,13 +150,13 @@ export function createBreakthroughHost(
           projected.unit.level!,
           'persistent',
         ),
-        opponent,
+        ...enemies.units,
       ],
-      skills: [...BEAST_SKILLS, ...projected.skills, ...BREAKTHROUGH_SKILLS],
+      skills: [...BEAST_SKILLS, ...projected.skills, ...enemies.skills],
       statusDefs: [
         ...projected.statusDefs,
         ...BEAST_STATUS_DEFS,
-        ...BREAKTHROUGH_STATUS_DEFS,
+        ...enemies.statusDefs,
       ],
     }),
   });

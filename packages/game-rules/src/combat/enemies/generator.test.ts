@@ -3,12 +3,15 @@ import {
   STANDARD_ENEMY_DEFINITIONS,
   STANDARD_ENEMY_KITS,
 } from '@daoyou/game-content/combat/enemies';
+import type { SkillDef } from '@daoyou/combat-core/types';
 import type { EnemySpawn } from '@daoyou/game-domain/combat/enemies';
 import { describe, expect, it } from 'vitest';
 import { arenaBattle } from '../arena.js';
 import { chooseEnemyCommand } from './commands.js';
 import {
   assembleEnemies,
+  compileEnemyPreset,
+  rotationPlan,
   enemyStatBounds,
   generateEnemy,
   resolveCharacter,
@@ -558,6 +561,68 @@ describe('通用战斗单位生成', () => {
     battle.submit('guard', command!);
     battle.lockAndResolve();
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'guard', reason: 'seal-all' }));
+  });
+
+  it('轮转保留实际可选人数、初始法力与缺蓝时的防御', () => {
+    const skill: SkillDef = {
+      id: 'trial.sweep',
+      name: '扫阵',
+      tags: ['spell'],
+      targeting: { side: 'enemy', count: '1 + 1' },
+      effects: [],
+      costMp: 30,
+    };
+    const skills = [skill];
+    const caster = (mp: number) =>
+      compileEnemyPreset({
+        unitId: 'caster',
+        name: '守阵者',
+        portrait: appearance.portrait,
+        side: 1,
+        slot: 0,
+        level: 10,
+        attrs: { maxHp: 100, maxMp: 60, mp },
+        source: {
+          kind: 'character',
+          id: 'caster',
+          presetId: 'trial',
+          revision: 'test',
+        },
+        plan: rotationPlan([skill.id], 'defend', skills),
+        skills,
+      });
+    const foes = [0, 1].map((slot) =>
+      generateEnemy(catalog, {
+        ...spawn,
+        side: 0,
+        slot,
+        spawnKey: String(slot),
+        unitId: 'foe' + slot,
+      }),
+    );
+    for (const mp of [15, 60]) {
+      const npc = caster(mp);
+      const battle = arenaBattle({
+        seed: 7,
+        ...assembleEnemies([npc, ...foes]),
+      });
+      const options = battle.queryCommands(npc.unit.id, 'preselect');
+      const command = chooseEnemyCommand(
+        battle.state,
+        battle.unit(npc.unit.id),
+        npc.plan,
+        options,
+      );
+      expect(command).toEqual(
+        mp < 30
+          ? { type: 'defend' }
+          : {
+              type: 'skill',
+              skillId: skill.id,
+              targets: ['foe0', 'foe1'],
+            },
+      );
+    }
   });
 
   it('按引擎的施法限制回退普攻', () => {

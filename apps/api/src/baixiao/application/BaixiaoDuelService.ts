@@ -17,7 +17,7 @@ import {
   visibleUnitNames,
 } from '@daoyou/game-rules/combat/presentation';
 import {
-  createExorcismHost,
+  createBaixiaoExaminerHost,
   ExorcismHost,
 } from '@daoyou/game-rules/dungeon/exorcism';
 import {
@@ -103,13 +103,7 @@ export class BaixiaoDuelService {
     endsAt: number,
     seat: Seat,
   ) {
-    const host = createExorcismHost(
-      player,
-      { realm: player.cultivator.realm, tier: 'normal' },
-      { wins: 3, bossId: 'tide_serpent', lineageId: 'water' },
-      randomInt(0, 0x7fffffff),
-      { name: '百晓考官', appearance: { icon: 'icon:portrait-elder-m' } },
-    );
+    const host = createBaixiaoExaminerHost(player, randomInt(0, 0x7fffffff));
     const remaining = endsAt - Date.now();
     if (remaining <= 0) throw new ConflictException('本场作答时间已尽。');
     const duel: Duel = {

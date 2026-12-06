@@ -175,6 +175,14 @@ function normalizeChapterProgress(
   facts?: StoryFacts,
 ): StoryProgress {
   if (progress.storyId !== chapter.id) return progress;
+  // 长老交代开炉之前，角色可能已在本章自行炼过丹。
+  if (
+    chapter.id === 'mine-foundation-pill' &&
+    progress.beatId === 'ask-pill' &&
+    progress.marks.includes('alchemy_crafted')
+  ) {
+    return { ...progress, marks: progress.marks.filter((mark) => mark !== 'alchemy_crafted') };
+  }
   // 旧版的找咪咪演出已经交代过下工。读过它的存档直接从原处续读。
   if (
     chapter.id === 'mine-shift' &&
@@ -518,6 +526,10 @@ export function rewindToUnwatchedPerformance(
     if (!progress.acks.includes(key)) {
       return { ...progress, beatId: beat.id, status: 'active' };
     }
+  }
+  // 旧存档可能已记下成丹，但当时只有筑基丹才能离开教学炉。
+  if (facts && chapter.id === 'mine-foundation-pill' && progress.beatId === 'furnace') {
+    return resolveStory(chapter, progress, facts).progress;
   }
   return progress;
 }

@@ -38,7 +38,7 @@ export interface TowerWeek {
   }>;
 }
 
-export const TOWER_GENERATOR_VERSION = 'tower-week-v2';
+export const TOWER_GENERATOR_VERSION = 'tower-week-v3';
 
 export const TOWER_ENCOUNTERS = TOWER_COMBINATIONS.flatMap((combo) =>
   allowedTowerFormations('boss', combo).map((formationId) => ({

@@ -311,8 +311,16 @@ export default function TowerEnemySetsRoute() {
                     ))}
                   </dl>
                   <p className="text-sm">
-                    行动循环：{plan.cycle.map(skillName).join(' → ')}；备用：
-                    {skillName(plan.fallback)}
+                    {plan.actions
+                      .map((action) => {
+                        const move = skillName(
+                          action.skill ?? (action.defend ? 'defend' : 'attack'),
+                        );
+                        if (action.round)
+                          return `每 ${action.round.every} 回合的第 ${action.round.offset || action.round.every} 回合：${move}`;
+                        return action.priority === 0 ? `备用：${move}` : move;
+                      })
+                      .join(' · ')}
                   </p>
                   <p className="text-sm">
                     主动技能：{unit.skills?.map(skillName).join('、') || '无'}

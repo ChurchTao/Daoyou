@@ -28,6 +28,7 @@
     "./application-settings": "./dist/applicationSettings.js",
     "./arena": "./dist/arena.js",
     "./auction": "./dist/auction.js",
+    "./baixiao/device": "./dist/baixiao-device.js",
     "./baixiao/meet": "./dist/baixiao-meet.js",
     "./background-commands": "./dist/backgroundCommands.js",
     "./beasts": "./dist/combatV6Beasts.js",

@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "contentRevision": 1,
+  "contentRevision": 2,
   "stages": [
     {
       "stage": 1,
@@ -61,8 +61,8 @@
   },
   "bossSealResist": 50,
   "realmFactors": {
-    "炼气": 1.1,
-    "筑基": 0.85,
+    "炼气": 0.8,
+    "筑基": 0.9,
     "炼虚": 1.04,
     "合体": 1.06,
     "大乘": 1.08,

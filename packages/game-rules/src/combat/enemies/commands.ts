@@ -65,6 +65,7 @@ function targetsFor(
   }
   return eligible.filter(
     (target) =>
+      (!selector.injured || target.attrs.hp < target.attrs.maxHp) &&
       (selector.hpAtMost === undefined ||
         hpRatio(target) <= selector.hpAtMost) &&
       (!selector.anyStatus?.length ||
@@ -94,12 +95,17 @@ export function chooseEnemyCommand(
       const matches = tick % action.round.every === action.round.offset;
       if (matches === (action.round.except ?? false)) continue;
     }
+    if (action.defend) {
+      if (options.canDefend) return { type: 'defend' };
+      continue;
+    }
     const skill = action.skill
       ? options.skills.find(({ skillId }) => skillId === action.skill)
       : undefined;
     if (
       action.skill &&
       (!skill?.canPreselect ||
+        unit.attrs.mp < skill.costs.mp ||
         (action.maxUses !== undefined &&
           (unit.skillUses?.[action.skill] ?? 0) >= action.maxUses))
     )
@@ -111,7 +117,8 @@ export function chooseEnemyCommand(
       skill?.selectableTargetIds ?? options.attackTargetIds,
       plan.bindings,
     );
-    const count = Math.min(action.target.count ?? 1, skill?.targetCount ?? 1);
+    const limit = skill?.targetCount ?? 1;
+    const count = action.target.count === 'skill' ? limit : Math.min(action.target.count ?? 1, limit);
     if (
       count < (action.target.min ?? 1) ||
       targets.length < (action.target.min ?? 1)

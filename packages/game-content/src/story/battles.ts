@@ -1,9 +1,31 @@
 import { StoryBattleSchema, type StoryBattle } from '@daoyou/game-domain/story';
 import raw from './data/battles.json' with { type: 'json' };
 
+import { loadEnemyCatalog } from '../combat/enemies/catalog.js';
+import { DUEL_DEFINITIONS, DUEL_KITS } from '../combat/enemies/duel-arts.js';
+import characters from './data/battle-characters.json' with { type: 'json' };
+
+export const STORY_CHARACTERS = loadEnemyCatalog(
+  { ...characters, kits: DUEL_KITS },
+  DUEL_DEFINITIONS,
+  '剧情战角色',
+);
 const battles = new Map<string, StoryBattle>();
 for (const entry of raw) {
   const battle = StoryBattleSchema.parse(entry);
+  const seen = new Set<string>();
+  for (const { characterId, presetId } of battle.opponents) {
+    const character = STORY_CHARACTERS.characters?.find(
+      (row) => row.id === characterId,
+    );
+    if (
+      !character ||
+      !Object.hasOwn(character.presets, presetId ?? character.defaultPreset) ||
+      seen.has(characterId)
+    )
+      throw new Error(`剧情战 ${battle.id} 的角色预设无效：${characterId}`);
+    seen.add(characterId);
+  }
   if (battles.has(battle.id)) throw new Error(`剧情战重复：${battle.id}`);
   battles.set(battle.id, battle);
 }

@@ -12,7 +12,6 @@ export type {
   ExorcismEndReason,
   ExorcismGrade,
   ExorcismLineageId,
-  ExorcismNpcPlan,
   ExorcismPhase,
   ExorcismRunState,
   ExorcismSupplyChoice,

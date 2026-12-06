@@ -7,11 +7,13 @@ import {
 } from '@daoyou/game-content/hunts';
 import { huntEventsAt } from './config.js';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { type Command, type LineupUnit, type Unit } from '@daoyou/combat-core/types';
-import { presetEnemyAttrs } from '../combat/encounter/preset-enemy.js';
+import { type Command, type LineupUnit, type SkillDef, type Unit } from '@daoyou/combat-core/types';
+import { realmEncounterBudget } from '../combat/enemies/realm-budget.js';
 import { createDaoyouRuleset, daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS } from '@daoyou/game-domain/combat';
-import { huntEnemies, huntNpcCommand } from './content.js';
+import { chooseEnemyCommand } from '../combat/enemies/commands.js';
+import type { EnemyPlan } from '@daoyou/game-domain/combat/enemies';
+import { compileHuntEncounter } from './content.js';
 const ruleset = createDaoyouRuleset({
   formulas: {
     physicalHitChance: () => 1,
@@ -37,18 +39,20 @@ function fixture(bossId: HuntBossId) {
       physicalDef: 100,
     },
   }));
+  const encounter = compileHuntEncounter(event, 2);
   const input = {
     seed: 9,
     ruleset,
     versions: COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS,
-    units: [...players, ...huntEnemies(event, 2)],
+    units: [...players, ...encounter.units],
     skills: HUNT_SKILLS,
     statusDefs: HUNT_STATUSES,
   };
-  return { input, battle: createBattle(input) };
+  return { input, battle: createBattle(input), plans: encounter.plans };
 }
 function round(
   battle: ReturnType<typeof createBattle>,
+  plans: Record<string, EnemyPlan>,
   playerCommands: Record<string, Command> = {},
 ) {
   const state = battle.snapshot();
@@ -57,15 +61,20 @@ function round(
       battle.submit(
         unit.id,
         unit.side === 1
-          ? huntNpcCommand({ state }, unit.id)
+          ? chooseEnemyCommand(
+              state,
+              unit,
+              plans[unit.id],
+              battle.queryCommands(unit.id, 'preselect'),
+            )!
           : (playerCommands[unit.id] ?? { type: 'defend' }),
       );
   battle.lockAndResolve();
 }
 describe('讨伐遭遇机制', () => {
   it('古魔先标记，下一回合重击可由队友保护；恢复快照保留目标与结果', () => {
-    const { battle, input } = fixture('demon');
-    round(battle);
+    const { battle, input, plans } = fixture('demon');
+    round(battle, plans);
     expect(
       battle.unit('p0').statuses.some((s) => s.id === 'hunt.demon.mark'),
     ).toBe(true);
@@ -74,19 +83,46 @@ describe('讨伐遭遇机制', () => {
       p0: { type: 'defend' },
       p1: { type: 'protect', target: 'p0' },
     };
-    round(battle, commands);
-    round(restored, commands);
+    round(battle, plans, commands);
+    round(restored, plans, commands);
     expect(battle.log().some((e) => e.type === 'protectTrigger')).toBe(true);
     expect(battle.unit('p1').attrs.hp).toBeLessThan(100000);
     expect(battle.snapshot()).toEqual(restored.snapshot());
     expect(battle.log()).toEqual(restored.log());
   });
+  it.each([false, true])('妖蟒先蓄势再扫两人，出手前驱散可打断两段伤害（驱散 %s）', (interrupt) => {
+    const { input, plans } = fixture('bloodPython');
+    const dispel: SkillDef = {
+      id: 'test.dispel', name: '驱散', tags: ['support'], targeting: { side: 'enemy' },
+      effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
+    };
+    input.units[0].skills = [dispel.id];
+    const battle = createBattle({ ...input, skills: [...input.skills, dispel] });
+    round(battle, plans);
+    expect(battle.unit('hunt.enemy.0').statuses.some(s => s.id === 'hunt.python.coiled')).toBe(true);
+    round(battle, plans, interrupt ? { p0: { type: 'skill', skillId: dispel.id, targets: ['hunt.enemy.0'] } } : {});
+    const targets = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 'hunt.enemy.0' ? [e.targetId] : []);
+    expect(targets.sort()).toEqual(interrupt ? [] : ['p0', 'p1']);
+  });
+
+  it('护法只在三个治疗回合实际治疗，受伤也有可预测的空档', () => {
+    const { battle, plans } = fixture('heretic');
+    const heals: number[] = [];
+    for (let turn = 1; turn <= 10; turn++) {
+      const boss = battle.unit('hunt.enemy.0');
+      boss.attrs.hp = Math.floor(boss.attrs.maxHp / 2);
+      const start = battle.log().length;
+      round(battle, plans);
+      if (battle.log().slice(start).some(e => e.type === 'heal' && e.sourceId === 'hunt.enemy.1')) heals.push(turn);
+    }
+    expect(heals).toEqual([1, 4, 7]);
+  });
   it('邪修受伤后护法恢复其气血，护法阵亡后不再提供恢复', () => {
-    const { battle } = fixture('heretic');
+    const { battle, plans } = fixture('heretic');
     const boss = battle.unit('hunt.enemy.0');
     boss.attrs.hp = Math.floor(boss.attrs.maxHp / 2);
     const before = boss.attrs.hp;
-    round(battle);
+    round(battle, plans);
     expect(battle.unit('hunt.enemy.0').attrs.hp).toBeGreaterThan(before);
     const state = battle.snapshot();
     const guard = state.units.find((u) => u.id === 'hunt.enemy.1')!;
@@ -98,12 +134,12 @@ describe('讨伐遭遇机制', () => {
       battle.log(),
     );
     const hp = restored.unit('hunt.enemy.0').attrs.hp;
-    round(restored);
+    round(restored, plans);
     expect(restored.unit('hunt.enemy.0').attrs.hp).toBe(hp);
   });
   it('双生冥虎给同伴护体，状态为可驱散增益', () => {
-    const { battle } = fixture('beast');
-    round(battle);
+    const { battle, plans } = fixture('beast');
+    round(battle, plans);
     expect(
       battle
         .unit('hunt.enemy.0')
@@ -114,48 +150,28 @@ describe('讨伐遭遇机制', () => {
     expect(ward.dispellable).not.toBe(false);
   });
   it('另一只冥虎阵亡后，不给填充的小怪施加护体', () => {
-    const { battle } = fixture('beast');
+    const { battle, plans } = fixture('beast');
     const state = battle.snapshot();
     state.round = 3;
     const mate = state.units.find((u) => u.id === 'hunt.enemy.1')!;
     mate.flags.dead = true;
     mate.attrs.hp = 0;
-    expect(huntNpcCommand({ state }, 'hunt.enemy.0').type).toBe('attack');
-  });
-  it('旧战局冻结的普通攻击和妖焰仍可执行，不引用新增技能', () => {
-    const { input } = fixture('heretic');
-    const isNew = (id: string) =>
-      id === 'hunt.strike' || id.startsWith('hunt.minion.');
-    const legacy = {
-      ...input,
-      skills: input.skills.filter((s) => !isNew(s.id)),
-      units: input.units.map((u) => ({
-        ...u,
-        skills:
-          u.slot >= 6 && u.side === 1
-            ? ['hunt.bolt']
-            : u.skills?.filter((id) => !isNew(id)),
-      })),
-    };
-    const battle = createBattle(legacy);
-    for (let turn = 0; turn < 4; turn++) {
-      const state = battle.snapshot();
-      expect(huntNpcCommand({ state }, 'hunt.enemy.2')).toMatchObject({
-        type: 'attack',
-      });
-      expect(huntNpcCommand({ state }, 'hunt.enemy.6')).toMatchObject({
-        type: 'skill',
-        skillId: 'hunt.bolt',
-      });
-      round(battle);
-    }
-    expect(battle.snapshot().round).toBe(5);
+    expect(
+      chooseEnemyCommand(
+        state,
+        state.units.find((u) => u.id === 'hunt.enemy.0')!,
+        plans['hunt.enemy.0'],
+        battle.queryCommands('hunt.enemy.0'),
+      )?.type,
+    ).toBe('attack');
   });
   it('人数缩放不足等比例，增加队友仍有收益；拒绝单人装配', () => {
     const event = huntEventsAt(100000)[0];
-    const two = huntEnemies(event, 2)[0].attrs!.maxHp!;
-    expect(huntEnemies(event, 4)[0].attrs!.maxHp!).toBeLessThan(two * 2);
-    expect(() => huntEnemies(event, 1)).toThrow();
+    const two = compileHuntEncounter(event, 2).units[0].attrs!.maxHp!;
+    expect(compileHuntEncounter(event, 4).units[0].attrs!.maxHp!).toBeLessThan(
+      two * 2,
+    );
+    expect(() => compileHuntEncounter(event, 1)).toThrow();
   });
 });
 
@@ -166,7 +182,10 @@ describe('八人讨伐敌阵', () => {
     (bossId) => {
       for (const event of huntEventsAt(100000)) {
         for (const players of [2, 3, 4]) {
-          const enemies = huntEnemies({ ...event, bossId }, players);
+          const { units: enemies, plans } = compileHuntEncounter(
+            { ...event, bossId },
+            players,
+          );
           expect(enemies).toHaveLength(8);
           expect(enemies.map((u) => u.slot)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
           expect(new Set(enemies.map((u) => u.id)).size).toBe(8);
@@ -197,10 +216,12 @@ describe('八人讨伐敌阵', () => {
             expect(enemy.attrs!.hp).toBe(enemy.attrs!.maxHp);
             expect(enemy.attrs!.physicalAtk).toBeGreaterThan(0);
             expect(enemy.attrs!.magicAtk).toBeGreaterThan(0);
-            const command = huntNpcCommand(
-              { state: battle.snapshot() },
-              enemy.id!,
-            );
+            const command = chooseEnemyCommand(
+              battle.snapshot(),
+              battle.unit(enemy.id),
+              plans[enemy.id],
+              battle.queryCommands(enemy.id),
+            )!;
             expect(() => battle.submit(enemy.id!, command)).not.toThrow();
           }
           battle.lockAndResolve();
@@ -210,12 +231,12 @@ describe('八人讨伐敌阵', () => {
     },
   );
   it.each(bosses)('%s 补满小怪后仍可确定性恢复战斗', (bossId) => {
-    const { battle, input } = fixture(bossId);
-    round(battle);
+    const { battle, input, plans } = fixture(bossId);
+    round(battle, plans);
     const restored = restoreBattle(input, battle.snapshot(), battle.log());
     for (let i = 0; i < 3; i++) {
-      round(battle);
-      round(restored);
+      round(battle, plans);
+      round(restored, plans);
     }
     expect(restored.snapshot()).toEqual(battle.snapshot());
     expect(restored.log()).toEqual(battle.log());
@@ -227,7 +248,10 @@ describe('八人讨伐敌阵', () => {
       const unit = (bossId: HuntBossId) =>
         createBattle({
           ...input,
-          units: [input.units[0], ...huntEnemies({ ...event, bossId }, 2)],
+          units: [
+            input.units[0],
+            ...compileHuntEncounter({ ...event, bossId }, 2).units,
+          ],
         }).unit('hunt.enemy.0');
       const ordinary = unit('heretic');
       const source = {
@@ -235,7 +259,7 @@ describe('八人讨伐敌阵', () => {
         kind: 'player' as const,
         attrs: {
           ...ordinary.attrs,
-          ...presetEnemyAttrs(event.level, 'normal'),
+          ...realmEncounterBudget(event.level, { rounds: 4.5, output: 1 }),
         },
       };
       const damage = (target: Unit, kind: 'physical' | 'spell' | 'fixed') =>
@@ -280,7 +304,10 @@ describe('八人讨伐敌阵', () => {
         formulas.physicalHitChance(source, ordinary),
       ).toBeGreaterThanOrEqual(0.9);
       expect(formulas.spellHitChance(source, marten)).toBe(1);
-      const enemies = huntEnemies({ ...event, bossId: 'heretic' }, 2);
+      const enemies = compileHuntEncounter(
+        { ...event, bossId: 'heretic' },
+        2,
+      ).units;
       for (const minion of enemies.slice(2)) {
         expect(minion.attrs!.maxHp!).toBeLessThan(enemies[1].attrs!.maxHp!);
         expect(minion.attrs!.physicalAtk!).toBeLessThan(
