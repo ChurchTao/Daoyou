@@ -30,6 +30,7 @@ interface WorldChatMessageItemProps {
   onReply?: (message: WorldChatMessageDTO) => void;
   onLocateReply?: (messageId: string) => void;
   onSelectRedPacket?: (packetId: string) => void;
+  worldClearSequence?: number;
   grouped?: boolean;
   highlighted?: boolean;
   claimed?: boolean;
@@ -43,6 +44,7 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
   onReply,
   onLocateReply,
   onSelectRedPacket,
+  worldClearSequence = 0,
   grouped = false,
   highlighted = false,
   claimed = false,
@@ -50,7 +52,27 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
   onModerateSender,
 }: WorldChatMessageItemProps) {
   const cultivator = useCultivatorIdentity(!readOnly).data?.cultivator;
-  const isSystemRumor =
+  if (message.sequence === worldClearSequence && message.messageType === 'world_clear') {
+    return (
+      <p
+        data-message-id={message.id}
+        className="text-ink-secondary flex items-baseline justify-center gap-2 py-3 text-sm"
+      >
+        <time dateTime={message.createdAt} className="font-mono text-xs">
+          {new Date(message.createdAt).toLocaleTimeString('zh-CN', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+        </time>
+        <span>此前消息已由系统清屏</span>
+      </p>
+    );
+  }
+  const replyAvailability = message.reply?.sequence !== undefined &&
+    message.reply.sequence < worldClearSequence ? 'hidden' : message.reply?.availability;
+  const isSystemSender =
+    message.messageType === 'world_clear' ||
+    message.messageType === 'system_notice' ||
     message.channel === 'system' ||
     (message.senderCultivatorId === null &&
       message.senderName === '修仙界传闻');
@@ -104,10 +126,10 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
         own={isOwn}
         grouped={grouped}
         highlighted={highlighted}
-        system={isSystemRumor}
+        system={isSystemSender}
         ownBackground={!packet}
         sender={
-          isSystemRumor ? (
+          isSystemSender ? (
             <>
               <span className="text-wood font-semibold">
                 {message.senderName}
@@ -151,7 +173,7 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
           )
         }
         trailing={
-          !isSystemRumor ? (
+          !isSystemSender ? (
             <>
               {onModerateSender ? (
                 <InkButton
@@ -178,15 +200,15 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
           message.reply ? (
             <button
               type="button"
-              disabled={message.reply.availability !== 'available'}
+              disabled={replyAvailability !== 'available'}
               className="border-teal bg-ink/4 text-ink-secondary mb-1.5 block w-full min-w-0 border-l-2 px-2.5 py-1.5 text-left text-sm disabled:cursor-default"
               onClick={() => onLocateReply?.(message.reply!.messageId)}
             >
               <span className="text-teal mr-2">{message.reply.senderName}</span>
               <span className="block truncate">
-                {message.reply.availability === 'hidden'
+                {replyAvailability === 'hidden'
                   ? '原消息不可见'
-                  : message.reply.availability === 'expired'
+                  : replyAvailability === 'expired'
                     ? '原消息已过期'
                     : message.reply.summary}
               </span>
@@ -196,7 +218,7 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
         onBodyClick={(event) => {
           if (
             message.messageType === 'text' &&
-            !isSystemRumor &&
+            !isSystemSender &&
             !grouped &&
             !(
               event.target instanceof Element &&

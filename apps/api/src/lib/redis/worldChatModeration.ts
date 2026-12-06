@@ -47,27 +47,35 @@ export async function assertWorldChatCanSend(userId: string) {
   throw new ChatError(`世界频道已被禁言至 ${until}，原因：${mute.reason}`, 403);
 }
 
-export async function setWorldChatMute(
-  userId: string,
+export async function setWorldChatMutes(
+  userIds: string[],
   createdBy: string,
   input: AdminWorldChatMuteRequest,
-): Promise<AdminWorldChatMute> {
+): Promise<Record<string, AdminWorldChatMute>> {
   const now = Date.now();
-  const mute: AdminWorldChatMute = {
-    userId,
+  const durationSeconds = input.durationMinutes * 60;
+  const details = {
     createdBy,
     reason: input.reason,
     createdAt: new Date(now).toISOString(),
-    expiresAt: new Date(now + input.durationMinutes * 60_000).toISOString(),
+    expiresAt: new Date(now + durationSeconds * 1000).toISOString(),
   };
-  // SET with EX is atomic: creating/replacing a mute always also sets its TTL.
-  await redis.set(
-    muteKey(userId),
-    JSON.stringify(mute),
-    'EX',
-    input.durationMinutes * 60,
-  );
-  return mute;
+  const mutes: Record<string, AdminWorldChatMute> = {};
+  const transaction = redis.multi();
+  for (const userId of userIds) {
+    const mute = { ...details, userId };
+    mutes[userId] = mute;
+    transaction.set(
+      muteKey(userId),
+      JSON.stringify(mute),
+      'EX',
+      durationSeconds,
+    );
+  }
+  const replies = await transaction.exec();
+  if (!replies || replies.some(([error, result]) => error || result !== 'OK'))
+    throw new Error('写入世界频道禁言失败');
+  return mutes;
 }
 
 export async function removeWorldChatMute(userId: string) {

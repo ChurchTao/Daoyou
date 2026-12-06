@@ -26,3 +26,13 @@ in the source distribution for selection details and source file hashes.
 
 This notice records attribution and modifications. It does not change the
 upstream licenses or imply upstream endorsement of Daoyou's filtering policy.
+
+World chat supplement, 2026-12-06
+apps/api/src/config/world-chat-text-filter.dictionary.json includes a selection
+from houbb/sensitive-word-data, revision fe6fc2921836217b8c90619db81b24af8b22d80f,
+src/main/resources/sensitive_word_dict.txt and sensitive_word_tags.txt.
+https://github.com/houbb/sensitive-word-data
+Apache License 2.0. The upstream license is included in houbb-Apache-2.0.txt.
+Daoyou selected political terms, removed duplicates, added local entries and
+traditional Chinese spellings, and converted the result to JSON. Some spellings
+derive from the fwwdn and Konsheng selections credited above.

@@ -12,7 +12,7 @@ import {
   createCombatV6ReplayShare,
   findOwnedCombatV6Replay,
 } from '@server/lib/repositories/combatV6ReplayRepository.js';
-import { textFilter } from '@server/social/application/textFilter.js';
+import { chatTextFilter } from '@server/social/application/textFilter.js';
 import { ChatError, chatRequestFingerprint } from './chatError.js';
 import { buildChatShowcase } from './chatShowcase.js';
 
@@ -101,13 +101,14 @@ export async function createCultivatorChatMessage(params: {
     replyToMessageId: params.request.replyToMessageId,
   };
 
+  const filter = chatTextFilter(params.channel);
   if (params.request.messageType === 'text') {
     const text = normalizeText(params.request);
     const textLength = countChars(text);
     if (textLength < 1 || textLength > 100) {
       throw new ChatMessageApplicationError('消息长度需在 1-100 字之间', 400);
     }
-    const filteredText = textFilter.mask(text).text;
+    const filteredText = filter.mask(text).text;
     return persist({
       ...senderBase,
       messageType: 'text',
@@ -139,7 +140,7 @@ export async function createCultivatorChatMessage(params: {
     );
     if (!shareCode)
       throw new ChatMessageApplicationError('战斗回放不存在', 404);
-    const text = textFilter.mask(params.request.textContent?.trim() ?? '').text;
+    const text = filter.mask(params.request.textContent?.trim() ?? '').text;
     const payload = {
       version: 1 as const,
       shareCode,
@@ -159,6 +160,7 @@ export async function createCultivatorChatMessage(params: {
     params.cultivatorId,
     params.request,
     params.database,
+    filter,
   );
   return persist({
     ...senderBase,

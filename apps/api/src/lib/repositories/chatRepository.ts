@@ -19,12 +19,15 @@ import {
 import { encodeNatsSubjectToken } from '@server/realtime/infrastructure/natsCorePubSub.js';
 import { ChatError } from '@server/social/application/chatError.js';
 import { publicCultivatorPortrait } from '@server/cultivator/facts.js';
-import { and, asc, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { createTransactionalMessage } from './transactionalMessageRepository.js';
 import { assertWorldChatCanSend } from '@server/lib/redis/worldChatModeration.js';
+import {
+  CHAT_RETENTION_DAYS,
+  readWorldClearSequence,
+} from '@server/lib/redis/worldChatClear.js';
 
-export const CHAT_RETENTION_DAYS = 30;
 export type ChatScope = {
   channel: 'world' | 'system' | 'sect' | 'all';
   sectId?: string | null;
@@ -44,6 +47,10 @@ export function chatScopePredicate(scope: ChatScope) {
           ? eq(chatMessages.sectId, scope.sectId!)
           : undefined,
       );
+}
+
+function isModerationMessage(type: WorldChatMessageType) {
+  return type === 'world_clear' || type === 'system_notice';
 }
 
 function cutoff() {
@@ -76,7 +83,9 @@ function messageFromRow(
     sequence: row.sequence,
     channel: row.channel,
     sectId: row.sectId,
-    senderUserId: row.senderUserId,
+    senderUserId: isModerationMessage(row.messageType)
+      ? 'system'
+      : row.senderUserId,
     senderCultivatorId: row.senderCultivatorId,
     senderName: row.senderName,
     senderTitle: sender?.title ?? null,
@@ -147,6 +156,8 @@ async function createReply(
   tx: DbTransaction,
 ): Promise<WorldChatReply | null> {
   if (!id) return null;
+  const worldClearSequence =
+    scope.channel === 'world' ? await readWorldClearSequence() : 0;
   const [target] = await tx
     .select()
     .from(chatMessages)
@@ -154,15 +165,21 @@ async function createReply(
       and(
         eq(chatMessages.id, id),
         chatScopePredicate(scope),
+        gte(chatMessages.sequence, worldClearSequence),
         eq(chatMessages.status, 'active'),
         gt(chatMessages.createdAt, cutoff()),
       ),
     )
     .limit(1);
-  if (!target || target.channel === 'system')
+  if (
+    !target ||
+    target.channel === 'system' ||
+    isModerationMessage(target.messageType)
+  )
     throw new ChatError('原消息已过期或无权回复', 404);
   return {
     messageId: target.id,
+    sequence: target.sequence,
     senderName: target.senderName,
     messageType: target.messageType,
     summary: replySummary(target),
@@ -241,7 +258,8 @@ export async function insertChatMessage(
     { channel: input.channel, sectId: input.sectId },
     tx,
   );
-  if (input.channel === 'world') await assertWorldChatCanSend(input.senderUserId);
+  if (input.channel === 'world' && !isModerationMessage(input.messageType))
+    await assertWorldChatCanSend(input.senderUserId);
   const [row] = await tx
     .insert(chatMessages)
     .values({
@@ -265,15 +283,22 @@ export async function insertChatMessage(
     .returning();
   const message = await toChatMessage(row!, tx);
   if (!notify) return { message, outboxId: undefined };
-  const outbox = await queueChatNotification(tx, {
+  const notification = {
     destination: chatSubject(input.channel, input.sectId),
     payload: message,
     deduplicationKey: `message:${message.id}`,
-  });
+  };
+  const outbox =
+    message.messageType === 'world_clear'
+      ? await createTransactionalMessage(
+          { ...notification, id: message.id, messageKey: 'world-chat.clear' },
+          tx,
+        )
+      : await queueChatNotification(tx, notification);
   return { message, outboxId: outbox.id };
 }
 
-async function hydrateMessages(rows: MessageRow[], q: DbExecutor) {
+async function hydrateMessages(rows: MessageRow[], q: DbExecutor, worldClearSequence: number) {
   const senders = await readChatSenders(
     rows.map((row) => row.senderCultivatorId),
     q,
@@ -285,6 +310,7 @@ async function hydrateMessages(rows: MessageRow[], q: DbExecutor) {
     ? await q
         .select({
           id: chatMessages.id,
+          sequence: chatMessages.sequence,
           status: chatMessages.status,
           createdAt: chatMessages.createdAt,
         })
@@ -310,7 +336,10 @@ async function hydrateMessages(rows: MessageRow[], q: DbExecutor) {
     );
     if (message.reply) {
       const target = targetById.get(message.reply.messageId);
-      if (target && target.status !== 'active')
+      if (target && (
+        target.status !== 'active' ||
+        (row.channel === 'world' && target.sequence < worldClearSequence)
+      ))
         message.reply = {
           ...message.reply,
           summary: '原消息不可见',
@@ -347,6 +376,7 @@ export function redPacketSummary(row: typeof chatRedPackets.$inferSelect) {
 
 export async function listChatMessages(
   options: ChatScope & {
+    includeCleared?: boolean;
     pageSize: number;
     beforeCursor?: string;
     afterCursor?: string;
@@ -358,8 +388,17 @@ export async function listChatMessages(
   messages: WorldChatMessageDTO[];
   pagination: WorldChatPagination;
 }> {
+  const publicWorld = !options.includeCleared &&
+    (options.channel === 'world' || options.channel === 'all');
+  const worldClearSequence = publicWorld ? await readWorldClearSequence() : 0;
+  const sinceClear = gte(chatMessages.sequence, worldClearSequence);
   const base = and(
     chatScopePredicate(options),
+    worldClearSequence
+      ? options.channel === 'all'
+        ? or(ne(chatMessages.channel, 'world'), sinceClear)
+        : sinceClear
+      : undefined,
     eq(chatMessages.status, 'active'),
     gt(chatMessages.createdAt, cutoff()),
   );
@@ -419,8 +458,9 @@ export async function listChatMessages(
     if (forward) rows.reverse();
   }
   return {
-    messages: await hydrateMessages(rows, q),
+    messages: await hydrateMessages(rows, q, worldClearSequence),
     pagination: {
+      ...(publicWorld ? { worldClearSequence } : {}),
       beforeCursor: rows.at(-1)?.sequence.toString() ?? null,
       afterCursor: rows[0]?.sequence.toString() ?? options.afterCursor ?? null,
       hasMore,

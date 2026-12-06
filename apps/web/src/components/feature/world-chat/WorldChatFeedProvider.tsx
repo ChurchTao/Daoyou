@@ -10,6 +10,7 @@ import type {
   WorldChatChannel,
   WorldChatCreateMessageRequest,
   WorldChatMessageDTO,
+  WorldChatPagination,
 } from '@daoyou/contracts/world-chat';
 import { WorldChatRedPacketMessageSchema } from '@daoyou/contracts/world-chat';
 import {
@@ -56,13 +57,7 @@ type ListResponse = {
   error?: string;
   data: WorldChatMessageDTO[];
   cooldownRemainingSeconds?: number;
-  pagination?: {
-    beforeCursor: string | null;
-    afterCursor: string | null;
-    hasMore: boolean;
-    hasMoreBefore?: boolean;
-    hasMoreAfter?: boolean;
-  };
+  pagination?: WorldChatPagination;
 };
 type ReadMode = 'latest' | 'before' | 'after' | 'around' | 'sync';
 const CHANNELS: WorldChatChannel[] = ['world', 'sect', 'system'];
@@ -186,6 +181,9 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   const [deadlines, setDeadlines] = useState(emptySeen);
   const [now, setNow] = useState(Date.now);
   const requests = useRef(new Map<string, Promise<ListResponse | null>>());
+  const clearSequence = useRef(0);
+  const boundaryRevision = useRef(0);
+  const [worldClearSequence, setWorldClearSequence] = useState(0);
   const windowEpoch = useRef(emptySeen());
 
   useLayoutEffect(() => {
@@ -258,6 +256,64 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [deadlines]);
 
+  const applyWorldClear = useCallback((sequence: number) => {
+    if (sequence === clearSequence.current) return;
+    const restoresHistory = sequence < clearSequence.current;
+    clearSequence.current = sequence;
+    boundaryRevision.current += 1;
+    setWorldClearSequence(sequence);
+    if (restoresHistory) {
+      setFeeds((current) => ({
+        ...current,
+        world: {
+          ...current.world,
+          hasMore: true,
+          loading: false,
+          loadingMore: false,
+          loadingNewer: false,
+        },
+      }));
+      return;
+    }
+    setFeeds((current) => {
+      const recent = mergeWorldChatMessages(
+        current.world.messages,
+        current.world.recent,
+      )
+        .filter((message) => message.sequence >= sequence)
+        .slice(0, MAX_CHAT_WINDOW);
+      return {
+        ...current,
+        world: { ...emptyFeed(), recent, messages: recent },
+      };
+    });
+    setPreviewMessages((current) =>
+      current.filter(
+        (message) =>
+          message.channel !== 'world' || message.sequence >= sequence,
+      ),
+    );
+    setPending((current) => current.filter((item) => item.channel !== 'world'));
+  }, []);
+
+  const reconcilePage = useCallback(
+    (payload: ListResponse, requestedRevision: number) => {
+      const sequence = payload.pagination?.worldClearSequence;
+      if (sequence !== undefined) {
+        if (
+          requestedRevision !== boundaryRevision.current &&
+          sequence !== clearSequence.current
+        )
+          return null;
+        applyWorldClear(sequence);
+      }
+      return payload.data.filter(
+        (m) => m.channel !== 'world' || m.sequence >= clearSequence.current,
+      );
+    },
+    [applyWorldClear],
+  );
+
   const readPage = useCallback(
     (channel: WorldChatChannel, mode: ReadMode, cursor?: string) => {
       if (channel === 'sect' && !sectId) return Promise.resolve(null);
@@ -278,6 +334,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
       if (mode === 'latest' || mode === 'around')
         windowEpoch.current[channel] += 1;
       const requestedWindow = windowEpoch.current[channel];
+      const requestedRevision = boundaryRevision.current;
       const task = (async (): Promise<ListResponse | null> => {
         setFeeds((current) => ({
           ...current,
@@ -316,6 +373,9 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
             identityEpoch.current !== requestedEpoch
           )
             return null;
+          const visible = reconcilePage(payload, requestedRevision);
+          if (!visible) return null;
+          payload.data = visible;
           if (
             mode !== 'sync' &&
             windowEpoch.current[channel] !== requestedWindow
@@ -426,7 +486,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
       requests.current.set(key, task);
       return task;
     },
-    [identity, sectId, setCooldown],
+    [identity, reconcilePage, sectId, setCooldown],
   );
 
   const synchronize = useCallback(async () => {
@@ -478,6 +538,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
 
   const refreshPreview = useCallback(async () => {
     const requestedIdentity = identity;
+    const requestedRevision = boundaryRevision.current;
     try {
       const response = await apiFetch(
         '/api/world-chat/messages?channel=all&limit=30',
@@ -490,6 +551,9 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
         identityRef.current !== requestedIdentity
       )
         return;
+      const visible = reconcilePage(payload, requestedRevision);
+      if (!visible) return;
+      payload.data = visible;
       setPreviewMessages((current) =>
         mergeWorldChatMessages(current, payload.data).slice(0, PAGE_SIZE),
       );
@@ -509,7 +573,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
     } catch {
       /* The preview keeps its last known message while offline. */
     }
-  }, [identity]);
+  }, [identity, reconcilePage]);
 
   useEffect(() => {
     if (!isWorldChatRoute) void refreshPreview();
@@ -523,6 +587,14 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   const acceptMessage = useCallback(
     (message: WorldChatMessageDTO) => {
       if (message.channel === 'sect' && message.sectId !== sectId) return;
+      if (message.channel === 'world') {
+        if (
+          message.messageType === 'world_clear' &&
+          message.sequence > clearSequence.current
+        )
+          applyWorldClear(message.sequence);
+        if (message.sequence < clearSequence.current) return;
+      }
       setFeeds((current) => {
         const feed = current[message.channel];
         const shouldAppend = feed.following && !feed.hasNewer;
@@ -558,7 +630,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
         );
       }
     },
-    [sectId, user?.id],
+    [applyWorldClear, sectId, user?.id],
   );
 
   const refreshRedPacket = useCallback((packet: RedPacketSummary) => {
@@ -612,7 +684,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
       const chat = status.channels['world-chat'];
       if (chat.state !== 'online' || chat.lastConnectedAt === lastConnectedAt)
         return;
-      if (lastConnectedAt !== null && !restoring) {
+      if (!restoring) {
         restoring = true;
         void (isWorldChatRoute ? synchronize() : refreshPreview()).finally(
           () => {
@@ -811,9 +883,18 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   const loadMore = useCallback(async () => {
     const feed = feedsRef.current[activeChannel];
     const oldest = feed.messages.at(-1);
-    if (feed.hasMore && !feed.loadingMore && oldest)
-      await readPage(activeChannel, 'before', String(oldest.sequence));
-    else if (!feed.initialized || feed.error)
+    if (feed.hasMore && !feed.loadingMore && oldest) {
+      const result = await readPage(
+        activeChannel,
+        'before',
+        String(oldest.sequence),
+      );
+      if (
+        activeChannel === 'world' &&
+        oldest.sequence < (result?.pagination?.worldClearSequence ?? 0)
+      )
+        await readPage('world', 'latest');
+    } else if (!feed.initialized || feed.error)
       await readPage(activeChannel, 'latest');
   }, [activeChannel, readPage]);
   const loadNewer = useCallback(async () => {
@@ -871,6 +952,8 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
   );
   const value = useMemo<WorldChatFeedModel>(
     () => ({
+      worldClearSequence,
+      historyInitialized: activeFeed.initialized,
       messages: activeFeed.messages,
       latestMessage: previewMessages[0] ?? null,
       newMessageCount: unreadCounts.world + unreadCounts.system,
@@ -917,6 +1000,7 @@ export function WorldChatFeedProvider({ children }: { children: ReactNode }) {
     [
       activeChannel,
       activeFeed,
+      worldClearSequence,
       deadlines,
       isWorldChatRoute,
       loadMore,

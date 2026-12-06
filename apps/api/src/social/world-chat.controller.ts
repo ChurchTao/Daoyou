@@ -7,6 +7,7 @@ import {
 import {
   Controller,
   Get,
+  Header,
   HttpCode,
   Inject,
   Post,
@@ -75,6 +76,7 @@ export class WorldChatController {
   ) {}
 
   @Get('messages')
+  @Header('Cache-Control', 'private, no-store')
   @Access('public')
   @UseFilters(ReadErrors)
   async list(

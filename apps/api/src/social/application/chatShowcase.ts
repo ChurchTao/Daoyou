@@ -17,11 +17,12 @@ export async function buildChatShowcase(
     { messageType: 'item_showcase' | 'beast_showcase' }
   >,
   database: DbExecutor,
+  filter = textFilter,
 ): Promise<ChatShowcase> {
   const caption = request.textContent?.trim() ?? '';
   if (Array.from(caption).length > 100)
     throw new ChatError('附言长度需在 100 字以内');
-  const text = textFilter.mask(caption).text || undefined;
+  const text = filter.mask(caption).text || undefined;
   if (request.messageType === 'beast_showcase') {
     const roster = await readBeastRoster(cultivatorId, database);
     const beast = roster.beasts.find((entry) => entry.id === request.beastId);

@@ -1,7 +1,9 @@
+import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
 import {
   getJetStreamClient,
   getNatsConnection,
 } from '@server/lib/nats/index.js';
+import { advanceWorldClearSequence } from '@server/lib/redis/worldChatClear.js';
 import {
   findPendingTransactionalMessage,
   markTransactionalMessagePublished,
@@ -21,9 +23,21 @@ export async function publishTransactionalMessage(
   await recordTransactionalMessagePublishAttempt(row.id);
   try {
     if (
+      row.messageKey === 'world-chat.clear' ||
       row.messageKey === 'chat.notification' ||
       row.messageKey === 'social.notification'
     ) {
+      if (row.messageKey === 'world-chat.clear') {
+        const message = row.payload as WorldChatMessageDTO;
+        const active = await advanceWorldClearSequence(
+          message.sequence,
+          message.createdAt,
+        );
+        if (!active) {
+          await markTransactionalMessagePublished(row.id);
+          return;
+        }
+      }
       const connection = await getNatsConnection();
       connection.publish(row.destination, codec.encode(row.payload));
       await connection.flush();

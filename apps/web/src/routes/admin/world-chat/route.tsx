@@ -6,9 +6,12 @@ import { InkButton } from '@app/components/ui/InkButton';
 import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
 import { apiFetch } from '@app/lib/api/fetch';
-import type {
-  AdminWorldChatMessagesResponse,
-  AdminWorldChatMute,
+import {
+  MAX_WORLD_CHAT_MUTE_ACCOUNTS,
+  type AdminWorldChatAction,
+  type AdminWorldChatBatchMuteRequest,
+  type AdminWorldChatMessagesResponse,
+  type AdminWorldChatMute,
 } from '@daoyou/contracts/admin/world-chat';
 import type {
   RedPacketSummary,
@@ -58,6 +61,15 @@ export default function AdminWorldChatPage() {
   const [error, setError] = useState('');
   const [highlight, setHighlight] = useState<string | null>(null);
   const [target, setTarget] = useState<WorldChatMessageDTO | null>(null);
+  const [selectedAccounts, setSelectedAccounts] = useState<Map<
+    string,
+    string
+  > | null>(null);
+  const [reviewBatch, setReviewBatch] = useState(false);
+  const muteRevision = useRef(0);
+  const [action, setAction] = useState<AdminWorldChatAction['action'] | null>(
+    null,
+  );
   const [packet, setPacket] = useState<RedPacketSummary | null>(null);
   const [now, setNow] = useState(Date.now);
   const listRef = useRef<HTMLDivElement>(null);
@@ -78,6 +90,7 @@ export default function AdminWorldChatPage() {
     async (mode: ReadMode, messageId?: string, signal?: AbortSignal) => {
       if (busy.current) return;
       const current = stateRef.current;
+      const requestedMuteRevision = muteRevision.current;
       const query = new URLSearchParams({ pageSize: '50', channel: 'world' });
       if (mode === 'before' && current.pagination.beforeCursor)
         query.set('beforeCursor', current.pagination.beforeCursor);
@@ -153,11 +166,13 @@ export default function AdminWorldChatPage() {
         stateRef.current = { messages: windowed, pagination: nextPagination };
         setMessages(windowed);
         setPagination(nextPagination);
-        setMutes((previous) => {
-          const next = { ...previous };
-          for (const message of result.data) delete next[message.senderUserId];
-          return { ...next, ...result.mutes };
-        });
+        if (requestedMuteRevision === muteRevision.current)
+          setMutes((previous) => {
+            const next = { ...previous };
+            for (const message of result.data)
+              delete next[message.senderUserId];
+            return { ...next, ...result.mutes };
+          });
         setError('');
         if (mode === 'around' && messageId) setHighlight(messageId);
       } catch (cause) {
@@ -229,6 +244,17 @@ export default function AdminWorldChatPage() {
     } else void read('around', id);
   }
 
+  function toggleAccount(message: WorldChatMessageDTO) {
+    setSelectedAccounts((previous) => {
+      if (!previous) return previous;
+      const next = new Map(previous);
+      if (next.has(message.senderUserId)) next.delete(message.senderUserId);
+      else if (next.size < MAX_WORLD_CHAT_MUTE_ACCOUNTS)
+        next.set(message.senderUserId, message.senderName);
+      return next;
+    });
+  }
+
   const chronological = [...messages].reverse();
   return (
     <div className="space-y-4">
@@ -249,10 +275,40 @@ export default function AdminWorldChatPage() {
             世界频道 ·{' '}
             {pagination.hasMoreAfter ? '历史记录' : '最新消息（每 5 秒更新）'}
           </span>
-          <InkButton disabled={loading} onClick={() => void read('latest')}>
-            回到最新
-          </InkButton>
+          <div className="flex flex-wrap gap-2">
+            {selectedAccounts ? (
+              <>
+                <InkButton
+                  variant="primary"
+                  disabled={!selectedAccounts.size}
+                  onClick={() => setReviewBatch(true)}
+                >
+                  禁言所选账号（{selectedAccounts.size}）
+                </InkButton>
+                <InkButton onClick={() => setSelectedAccounts(null)}>
+                  取消选择
+                </InkButton>
+              </>
+            ) : (
+              <InkButton onClick={() => setSelectedAccounts(new Map())}>
+                批量禁言
+              </InkButton>
+            )}
+            <InkButton variant="primary" onClick={() => setAction('announce')}>
+              系统发言
+            </InkButton>
+            <InkButton onClick={() => setAction('clear')}>清屏</InkButton>
+            <InkButton disabled={loading} onClick={() => void read('latest')}>
+              回到最新
+            </InkButton>
+          </div>
         </div>
+        {selectedAccounts && (
+          <p className="text-ink-secondary px-3 pt-2 text-sm">
+            勾选要禁言的发言账号，最多 {MAX_WORLD_CHAT_MUTE_ACCOUNTS}{' '}
+            个。同一账号只计一次。
+          </p>
+        )}
         {error ? (
           <div role="alert" className="text-crimson px-4 py-2 text-sm">
             {error}{' '}
@@ -307,6 +363,22 @@ export default function AdminWorldChatPage() {
                     {date}
                   </p>
                 ) : null}
+                {selectedAccounts &&
+                  message.senderCultivatorId &&
+                  message.senderUserId !== 'system' && (
+                    <label className="text-ink-secondary mt-1 inline-flex min-h-9 items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={selectedAccounts.has(message.senderUserId)}
+                        disabled={
+                          !selectedAccounts.has(message.senderUserId) &&
+                          selectedAccounts.size >= MAX_WORLD_CHAT_MUTE_ACCOUNTS
+                        }
+                        onChange={() => toggleAccount(message)}
+                      />
+                      选择 {message.senderName}
+                    </label>
+                  )}
                 <WorldChatMessageItem
                   message={message}
                   readOnly
@@ -337,6 +409,36 @@ export default function AdminWorldChatPage() {
           ) : null}
         </div>
       </section>
+      {action && (
+        <ChannelActionDialog
+          action={action}
+          onClose={() => setAction(null)}
+          onSuccess={() => {
+            pushToast({
+              message: action === 'clear' ? '世界频道已清屏' : '系统消息已发送',
+              tone: 'success',
+            });
+            setAction(null);
+            void read('latest');
+          }}
+        />
+      )}
+      {reviewBatch && selectedAccounts && (
+        <BatchMuteDialog
+          accounts={selectedAccounts}
+          onClose={() => setReviewBatch(false)}
+          onSuccess={(updated) => {
+            muteRevision.current++;
+            setMutes((previous) => ({ ...previous, ...updated }));
+            setReviewBatch(false);
+            setSelectedAccounts(null);
+            pushToast({
+              message: `已禁言 ${Object.keys(updated).length} 个账号`,
+              tone: 'success',
+            });
+          }}
+        />
+      )}
       {target ? (
         <ModerationDialog
           key={target.senderUserId}
@@ -344,6 +446,7 @@ export default function AdminWorldChatPage() {
           now={now}
           onClose={() => setTarget(null)}
           onChanged={(mute) => {
+            muteRevision.current++;
             setMutes((previous) => {
               const next = { ...previous };
               if (mute) next[target.senderUserId] = mute;
@@ -396,6 +499,91 @@ export default function AdminWorldChatPage() {
         </InkModal>
       ) : null}
     </div>
+  );
+}
+
+function ChannelActionDialog({
+  action,
+  onClose,
+  onSuccess,
+}: {
+  action: AdminWorldChatAction['action'];
+  onClose(): void;
+  onSuccess(): void;
+}) {
+  const [text, setText] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [clientMessageId, setClientMessageId] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const clear = action === 'clear';
+  async function submit() {
+    if (pending || (!clear && !text.trim())) return;
+    setPending(true);
+    setError('');
+    try {
+      const body: AdminWorldChatAction = clear
+        ? { action, clientMessageId }
+        : { action, clientMessageId, text: text.trim() };
+      await request(API + '/moderation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      onSuccess();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '操作失败，请重试');
+      setPending(false);
+    }
+  }
+  return (
+    <InkModal
+      isOpen
+      title={clear ? '清屏世界频道' : '世界频道系统发言'}
+      onClose={() => {
+        if (!pending) onClose();
+      }}
+      footer={
+        <div className="flex justify-end gap-3">
+          <InkButton disabled={pending} onClick={onClose}>
+            取消
+          </InkButton>
+          <InkButton
+            variant="primary"
+            pending={pending}
+            disabled={!clear && !text.trim()}
+            onClick={() => void submit()}
+          >
+            {clear ? '确认清屏' : '以系统身份发送'}
+          </InkButton>
+        </div>
+      }
+    >
+      {clear ? (
+        <p>
+          所有玩家将立即看不到此前的世界频道消息。后台仍可查阅最近 30 天的记录。
+        </p>
+      ) : (
+        <InkInput
+          multiline
+          label="发言内容"
+          hint="世界频道的所有玩家都将看到这条系统消息，最多 500 字。"
+          maxLength={500}
+          value={text}
+          disabled={pending}
+          onChange={(value) => {
+            setText(value);
+            setClientMessageId(crypto.randomUUID());
+          }}
+        />
+      )}
+      {error && (
+        <p role="alert" className="text-crimson mt-2 text-sm">
+          {error}
+        </p>
+      )}
+    </InkModal>
   );
 }
 
@@ -536,29 +724,150 @@ function ModerationDialog({
             </InkButton>
           </div>
         ) : null}
-        <InkSelect
-          label="禁言时长"
-          value={duration}
-          onChange={setDuration}
+        <MuteFields
+          duration={duration}
+          setDuration={setDuration}
+          reason={reason}
+          setReason={setReason}
           disabled={loading || pending}
-        >
-          <option value="5">5 分钟</option>
-          <option value="30">30 分钟</option>
-          <option value="60">1 小时</option>
-          <option value="360">6 小时</option>
-          <option value="720">12 小时</option>
-          <option value="1440">24 小时</option>
-        </InkSelect>
-        <InkInput
-          label="禁言原因"
-          multiline
-          rows={3}
-          maxLength={200}
-          value={reason}
-          onChange={setReason}
-          disabled={loading || pending}
-          placeholder="说明违规行为，最多 200 字"
         />
+      </div>
+    </InkModal>
+  );
+}
+
+function MuteFields({
+  duration,
+  setDuration,
+  reason,
+  setReason,
+  disabled,
+}: {
+  duration: string;
+  setDuration(value: string): void;
+  reason: string;
+  setReason(value: string): void;
+  disabled: boolean;
+}) {
+  return (
+    <>
+      <InkSelect
+        label="禁言时长"
+        value={duration}
+        onChange={setDuration}
+        disabled={disabled}
+      >
+        <option value="5">5 分钟</option>
+        <option value="30">30 分钟</option>
+        <option value="60">1 小时</option>
+        <option value="360">6 小时</option>
+        <option value="720">12 小时</option>
+        <option value="1440">24 小时</option>
+      </InkSelect>
+      <InkInput
+        label="禁言原因"
+        multiline
+        rows={3}
+        maxLength={200}
+        value={reason}
+        onChange={setReason}
+        disabled={disabled}
+        placeholder="说明违规行为，最多 200 字"
+      />
+    </>
+  );
+}
+
+function BatchMuteDialog({
+  accounts,
+  onClose,
+  onSuccess,
+}: {
+  accounts: Map<string, string>;
+  onClose(): void;
+  onSuccess(mutes: Record<string, AdminWorldChatMute>): void;
+}) {
+  const [duration, setDuration] = useState('60');
+  const [reason, setReason] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit() {
+    if (pending || !accounts.size || !reason.trim()) return;
+    setPending(true);
+    setError('');
+    try {
+      const body: AdminWorldChatBatchMuteRequest = {
+        userIds: [...accounts.keys()],
+        durationMinutes: Number(duration),
+        reason: reason.trim(),
+      };
+      const result = await request<{
+        data: Record<string, AdminWorldChatMute>;
+      }>(API + '/mutes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      onSuccess(result.data);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '批量禁言失败，请重试');
+      setPending(false);
+    }
+  }
+
+  return (
+    <InkModal
+      isOpen
+      title={`批量禁言 · ${accounts.size} 个账号`}
+      onClose={() => {
+        if (!pending) onClose();
+      }}
+      footer={
+        <div className="flex flex-wrap justify-end gap-3">
+          <InkButton disabled={pending} onClick={onClose}>
+            返回选择
+          </InkButton>
+          <InkButton
+            variant="primary"
+            pending={pending}
+            disabled={!reason.trim()}
+            onClick={() => void submit()}
+          >
+            确认禁言 {accounts.size} 个账号
+          </InkButton>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <ul
+          aria-label="所选账号"
+          className="battle-scroll max-h-36 space-y-1 overflow-auto text-sm"
+        >
+          {[...accounts].map(([id, name]) => (
+            <li key={id}>
+              {name}{' '}
+              <span className="text-ink-secondary font-mono text-xs">
+                #{id.slice(-8)}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-ink-secondary text-sm">
+          所选账号的所有角色都将被限制在世界频道发言。已有禁言将按本次原因和时长重新计时。
+        </p>
+        <MuteFields
+          duration={duration}
+          setDuration={setDuration}
+          reason={reason}
+          setReason={setReason}
+          disabled={pending}
+        />
+        {error && (
+          <p role="alert" className="text-crimson text-sm">
+            {error}
+          </p>
+        )}
       </div>
     </InkModal>
   );
