@@ -69,10 +69,15 @@ export async function baixiaoView(
   actor: ActiveCultivatorRef,
   round?: Pick<Round, 'settledAt'>,
   entry?: Entry,
-  questions?: {
+  {
+    active,
+    answered,
+    deviceCanPlay = true,
+  }: {
+    deviceCanPlay?: boolean;
     active?: BaixiaoQuestionData;
     answered?: BaixiaoQuestionData;
-  },
+  } = {},
 ): Promise<BaixiaoStatus> {
   const otherCharacter = Boolean(
     entry && entry.cultivatorId !== actor.cultivatorId,
@@ -91,16 +96,17 @@ export async function baixiaoView(
   const position = player?.answers.length ?? 0;
   let question: BaixiaoQuestionView | null = null;
   let review: BaixiaoQuestionReview | null = null;
-  if (player?.issuedAt && !finished && !challengeId) {
+  if (deviceCanPlay && player?.issuedAt && !finished && !challengeId) {
     const slot = player.paper[position];
-    const active = questions?.active ?? (await readBaixiaoQuestion(tx, slot));
+    const current = active ?? (await readBaixiaoQuestion(tx, slot));
     question = {
-      ...questionHeading(active, position),
-      kind: active.kind,
-      options: slot.order.map((index) => active.options[index]),
+      ...questionHeading(current, position),
+      kind: current.kind,
+      options: slot.order.map((index) => current.options[index]),
       deadline: baixiaoQuestionDeadline(player),
     };
   } else if (
+    deviceCanPlay &&
     player &&
     !player.issuedAt &&
     !challengeId &&
@@ -108,8 +114,7 @@ export async function baixiaoView(
     last.verdict !== 'correct'
   ) {
     const reviewed =
-      questions?.answered ??
-      (await readBaixiaoQuestion(tx, player.paper[position - 1]));
+      answered ?? (await readBaixiaoQuestion(tx, player.paper[position - 1]));
     review = {
       ...questionHeading(reviewed, position - 1),
       verdict: last.verdict,
@@ -119,6 +124,7 @@ export async function baixiaoView(
   }
   return {
     ...clock,
+    deviceCanPlay,
     phase: baixiaoPhase(clock, now, round),
     serverTime: now,
     otherCharacter,
@@ -128,11 +134,12 @@ export async function baixiaoView(
           position,
           question,
           review,
-          challengeId,
+          challengeId: deviceCanPlay ? challengeId : null,
           ...cards,
-          latest: last
-            ? { ...last, position: player.answers.length - 1 }
-            : null,
+          latest:
+            deviceCanPlay && last
+              ? { ...last, position: player.answers.length - 1 }
+              : null,
           finished,
           score,
           earned: player.earned,

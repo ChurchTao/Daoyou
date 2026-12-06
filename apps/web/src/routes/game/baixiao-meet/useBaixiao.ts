@@ -66,7 +66,7 @@ export function useBaixiao() {
       body?: object,
       keepalive = false,
     ) => {
-      if (working.current) return;
+      if (working.current || (action && !fresh.current?.deviceCanPlay)) return;
       working.current = true;
       retry.current = action && body ? { action, body } : null;
       setBusy(true);
@@ -148,7 +148,13 @@ export function useBaixiao() {
       200,
     );
     const lobbyPoll = window.setInterval(() => {
-      if (!fresh.current?.session && isForeground()) void send();
+      const current = fresh.current;
+      if (
+        (!current?.session ||
+          (!current.deviceCanPlay && !current.session.finished)) &&
+        isForeground()
+      )
+        void send();
     }, 15_000);
     const onBlur = () => {
       if (!wasForeground.current) return;
@@ -193,7 +199,13 @@ export function useBaixiao() {
   const expired = Boolean(session && now >= session.endsAt);
 
   const advance = useEffectEvent(() => {
-    if (!status || !session || session.finished || working.current || error)
+    if (
+      !status?.deviceCanPlay ||
+      !session ||
+      session.finished ||
+      working.current ||
+      error
+    )
       return;
     const pendingFocus = focusQueue.current[0];
     if (pendingFocus) {
