@@ -1,3 +1,7 @@
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
+import { DUEL_ARTS } from '@daoyou/game-content/combat/enemies';
+import { realmEncounterBudget } from '../../combat/enemies/realm-budget.js';
+import { assembleEnemies, compileEnemyWithKits } from '../../combat/enemies/generator.js';
 import { BAIXIAO_EXAMINER } from '@daoyou/game-content/dungeon/exorcism';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
@@ -93,17 +97,17 @@ export function createBaixiaoExaminerHost(
   player: CombatV6TrainingPlayerInput,
   seed: number,
 ) {
-  return createExorcismBattle(
-    player,
-    compileExorcismEncounter({
-      realm: player.cultivator.realm,
-      tier: 'normal',
-      stage: 4,
-      encounterId: 'baixiao.examiner',
-      encounter: BAIXIAO_EXAMINER,
-    }),
-    seed,
+  const { realm, realm_stage } = player.cultivator;
+  const level = getRealmStageLevel(realm, realm_stage);
+  const exam = BAIXIAO_EXAMINER;
+  const examiner = compileEnemyWithKits(
+    DUEL_ARTS,
+    { unitId: 'exorcism.enemy.0', name: exam.name, portrait: exam.portrait, level, side: 1, slot: 0 },
+    realmEncounterBudget(level, exam.budget),
+    exam.kits,
+    { kind: 'character', id: 'baixiao.examiner', presetId: 'exam', revision: 'baixiao-exam-v2' },
   );
+  return createExorcismBattle(player, assembleEnemies([examiner]), seed);
 }
 
 function createExorcismBattle(

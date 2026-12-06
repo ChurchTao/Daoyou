@@ -158,7 +158,7 @@ function compileLoadout(
   };
 }
 
-function compileUnit(
+export function compileEnemyWithKits(
   catalog: EnemyCatalog,
   input: EnemyPlacement & { name: string; portrait: string; level: number },
   values: EnemyStatValues,
@@ -307,7 +307,7 @@ export function resolveCharacter(
   const preset =
     Object.hasOwn(character.presets, presetId) && character.presets[presetId];
   if (!preset) throw new Error(`未知角色预设：${character.id}.${presetId}`);
-  return compileUnit(
+  return compileEnemyWithKits(
     catalog,
     {
       ...input,
@@ -432,7 +432,7 @@ export function generateEnemy(
     (stat, spread) => rng(`stat:${stat}`).range(1 - spread, 1 + spread),
     (spread) => Math.floor(rng('training').range(-spread, spread + 1)),
   );
-  const result = compileUnit(
+  const result = compileEnemyWithKits(
     catalog,
     {
       ...input,

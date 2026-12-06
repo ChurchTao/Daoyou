@@ -115,10 +115,12 @@ describe('宗门任务原生 V6 Host', () => {
     const host = createSectBattleHost(player('player'), opponent, 'full', 1);
     host.submit(host.playerId, { type: 'defend' });
     host.resolveRound();
+    host.submit(host.playerId, { type: 'defend' });
+    host.resolveRound();
     expect(
       host
         .trace()
-        .rounds[0].commands.find((entry) => entry.unitId !== host.playerId)
+        .rounds[1].commands.find((entry) => entry.unitId !== host.playerId)
         ?.command.type,
     ).toBe('attack');
   });
@@ -197,11 +199,11 @@ describe('宗门任务原生 V6 Host', () => {
       const restored = new SectBattleHost(snapshot, snapshot);
       const npc = host.state.units.find((unit) => unit.side === 1)!;
       const expected =
-        template === 'elder_trial'
+        template === 'mine_patrol'
           ? {
               type: 'skill',
-              skillId: 'beast.spirit-flame',
-              targets: [host.playerId],
+              skillId: 'duel.poised',
+              targets: [npc.id],
             }
           : { type: 'attack', target: host.playerId };
       host.resolveRound();

@@ -5,8 +5,36 @@ import type { HuntBossId } from '@daoyou/game-domain/hunts';
 export const mark = 'hunt.demon.mark';
 
 const ward = 'hunt.beast.ward';
+const coiled = 'hunt.python.coiled';
 
 export const HUNT_SKILLS: SkillDef[] = [
+  {
+    id: coiled,
+    name: '蟠身蓄势',
+    tags: ['support'],
+    targeting: { side: 'self' },
+    effects: [
+      { type: 'applyStatus', statusId: coiled, duration: 2, self: true },
+    ],
+  },
+  {
+    id: 'hunt.tail',
+    name: '横江摆尾',
+    tags: ['physical'],
+    targeting: { side: 'enemy', count: 2 },
+    effects: [
+      {
+        type: 'physicalHit',
+        coeff: 1.15,
+        when: { requireStatusIds: [coiled] },
+      },
+      {
+        type: 'removeStatus',
+        statusIds: [coiled],
+        targeting: { side: 'self' },
+      },
+    ],
+  },
   {
     id: 'hunt.minion.strike',
     name: '凶爪',
@@ -71,6 +99,13 @@ export const HUNT_SKILLS: SkillDef[] = [
 ];
 
 export const HUNT_STATUSES: StatusDef[] = [
+  {
+    id: coiled,
+    name: '盘身·下一回合扫击二人',
+    kind: coiled,
+    category: 'buff',
+    dispellable: true,
+  },
   {
     id: mark,
     name: '魔眼标记·下回合重击',
@@ -138,9 +173,26 @@ export const HUNT_ACTIONS = {
     {
       priority: 1,
       skill: 'hunt.heal',
-      target: { side: 'ally', binding: 'boss', injured: true },
+      round: { every: 3, offset: 1 },
+      maxUses: 3,
+      target: { side: 'ally', binding: 'boss', hpAtMost: 0.75 },
     },
     { priority: 0, target: playersFirst },
+  ],
+  python: [
+    {
+      priority: 3,
+      skill: 'hunt.tail',
+      selfHas: coiled,
+      target: { ...playersFirst, count: 2 },
+    },
+    {
+      priority: 2,
+      skill: coiled,
+      round: { every: 4, offset: 1 },
+      target: { side: 'self' },
+    },
+    ...offense('hunt.strike', playersFirst),
   ],
   tigerBoss: tigerWard(0),
   tigerElite: tigerWard(1),
@@ -186,7 +238,8 @@ export const formations: Record<
     minions: ['冥虎幼兽', '幽火虎妖'],
   },
   bloodPython: {
-    bossScale: { maxHp: 2.8 },
+    bossScale: { maxHp: 2.6 },
+    bossActions: 'python',
     elite: '血鳞蟒卫',
     minions: ['血鳞幼蟒', '赤焰蛇妖'],
   },

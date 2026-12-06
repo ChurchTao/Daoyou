@@ -1,5 +1,6 @@
 import {
   DUNGEON_ENEMIES,
+  dungeonEnemyKits,
   DUNGEON_ENEMY_PACK,
 } from '@daoyou/game-content/combat/dungeon';
 import type { DungeonTemplate, DungeonBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
@@ -131,6 +132,7 @@ export function compileDungeonEncounter(
           : encounter.enemyName;
       return generateEnemy(DUNGEON_ENEMIES, {
         templateId: encounter.template,
+        addKits: dungeonEnemyKits(encounter.template, slot, level),
         seed,
         spawnKey: String(slot),
         unitId: `dungeon.enemy.${slot}`,

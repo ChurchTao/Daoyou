@@ -47,12 +47,10 @@ export function compileExorcismEncounter(
     realm: RealmType;
     tier: DungeonDifficultyTier;
     stage: number;
-
+    bossId: ExorcismBossId;
+    lineageId: ExorcismLineageId;
     pack?: typeof EXORCISM_ENCOUNTER_PACK;
-  } & (
-    | { encounterId: string; encounter: ExorcismEncounterDef }
-    | { bossId: ExorcismBossId; lineageId: ExorcismLineageId }
-  ),
+  },
 ) {
   const pack = input.pack ?? EXORCISM_ENCOUNTER_PACK;
   const budget = pack.stages[input.stage - 1];
@@ -62,16 +60,8 @@ export function compileExorcismEncounter(
   const factor = tier.factor * realmFactor;
   const base = baselineOf(input.realm);
   const level = getRealmStageLevel(input.realm, tier.enemyStage);
-  const def =
-    'encounter' in input
-      ? input.encounter
-      : exorcismEncounterDef(input.stage, input.bossId, input.lineageId);
-  const rosterId =
-    'encounterId' in input
-      ? input.encounterId
-      : input.stage <= 2
-        ? input.lineageId
-        : input.bossId;
+  const def = exorcismEncounterDef(input.stage, input.bossId, input.lineageId);
+  const rosterId = input.stage <= 2 ? input.lineageId : input.bossId;
   const mp = 100 + level * 10;
   return assembleEnemies(
     def.enemies.map((enemy, slot) => {
@@ -105,7 +95,7 @@ export function compileExorcismEncounter(
           kind: 'character',
           id: `${rosterId}.${input.stage}.${slot}`,
           presetId: String(input.stage),
-          revision: 'exorcism-v2',
+          revision: 'exorcism-v3',
         },
         plan: rotationPlan(enemy.cycle, enemy.fallback, EXORCISM_SKILLS),
         name: enemy.name,

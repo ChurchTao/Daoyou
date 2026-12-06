@@ -7,7 +7,7 @@ import {
 } from '@daoyou/game-content/hunts';
 import { huntEventsAt } from './config.js';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { type Command, type LineupUnit, type Unit } from '@daoyou/combat-core/types';
+import { type Command, type LineupUnit, type SkillDef, type Unit } from '@daoyou/combat-core/types';
 import { realmEncounterBudget } from '../combat/enemies/realm-budget.js';
 import { createDaoyouRuleset, daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS } from '@daoyou/game-domain/combat';
@@ -89,6 +89,33 @@ describe('讨伐遭遇机制', () => {
     expect(battle.unit('p1').attrs.hp).toBeLessThan(100000);
     expect(battle.snapshot()).toEqual(restored.snapshot());
     expect(battle.log()).toEqual(restored.log());
+  });
+  it.each([false, true])('妖蟒先蓄势再扫两人，出手前驱散可打断两段伤害（驱散 %s）', (interrupt) => {
+    const { input, plans } = fixture('bloodPython');
+    const dispel: SkillDef = {
+      id: 'test.dispel', name: '驱散', tags: ['support'], targeting: { side: 'enemy' },
+      effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
+    };
+    input.units[0].skills = [dispel.id];
+    const battle = createBattle({ ...input, skills: [...input.skills, dispel] });
+    round(battle, plans);
+    expect(battle.unit('hunt.enemy.0').statuses.some(s => s.id === 'hunt.python.coiled')).toBe(true);
+    round(battle, plans, interrupt ? { p0: { type: 'skill', skillId: dispel.id, targets: ['hunt.enemy.0'] } } : {});
+    const targets = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 'hunt.enemy.0' ? [e.targetId] : []);
+    expect(targets.sort()).toEqual(interrupt ? [] : ['p0', 'p1']);
+  });
+
+  it('护法只在三个治疗回合实际治疗，受伤也有可预测的空档', () => {
+    const { battle, plans } = fixture('heretic');
+    const heals: number[] = [];
+    for (let turn = 1; turn <= 10; turn++) {
+      const boss = battle.unit('hunt.enemy.0');
+      boss.attrs.hp = Math.floor(boss.attrs.maxHp / 2);
+      const start = battle.log().length;
+      round(battle, plans);
+      if (battle.log().slice(start).some(e => e.type === 'heal' && e.sourceId === 'hunt.enemy.1')) heals.push(turn);
+    }
+    expect(heals).toEqual([1, 4, 7]);
   });
   it('邪修受伤后护法恢复其气血，护法阵亡后不再提供恢复', () => {
     const { battle, plans } = fixture('heretic');
@@ -232,7 +259,7 @@ describe('八人讨伐敌阵', () => {
         kind: 'player' as const,
         attrs: {
           ...ordinary.attrs,
-          ...realmEncounterBudget(event.level, 'normal'),
+          ...realmEncounterBudget(event.level, { rounds: 4.5, output: 1 }),
         },
       };
       const damage = (target: Unit, kind: 'physical' | 'spell' | 'fixed') =>

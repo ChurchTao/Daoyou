@@ -66,7 +66,7 @@ export function compileHuntEncounter(event: HuntEvent, players: number) {
           kind: 'character',
           id: unitId,
           presetId: event.bossId,
-          revision: 'hunt-v1',
+          revision: 'hunt-v2',
         },
         name:
           slot === 0

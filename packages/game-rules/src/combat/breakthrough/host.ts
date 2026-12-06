@@ -96,24 +96,13 @@ export function createBreakthroughHost(
   if (!projected.ok) throw new Error('请先完成新版宗门构筑并恢复气血');
   const spec = BREAKTHROUGH_CHALLENGES[challengeId];
   const level = getRealmStageLevel(spec.fromRealm, '圆满');
-  const attrs = realmEncounterBudget(level, 'boss');
-  const mindFactor =
-    challengeId === 'heart_demon_nascent' && !clearMind ? 1.1 : 1;
-  attrs.hp = attrs.maxHp = Math.round(
-    ((attrs.maxHp * spec.hp) / 2.5) * mindFactor,
-  );
-  attrs.physicalAtk = Math.round(
-    ((attrs.physicalAtk * spec.attack) / 1.3) *
-      mindFactor *
-      (spec.attackType === 'spell' ? 0.65 : 1),
-  );
-  attrs.magicAtk = Math.round(
-    ((attrs.magicAtk * spec.attack) / 1.3) * mindFactor,
-  );
-  const enemySkills = BREAKTHROUGH_SKILLS.filter((skill) =>
-    spec.skills.some((id) => id === skill.id),
-  );
-  const active = enemySkills.filter((skill) => !skill.tags.includes('passive'));
+  const mindFactor = challengeId === 'heart_demon_nascent' && !clearMind ? 1.1 : 1;
+  const attrs = realmEncounterBudget(level, {
+    rounds: spec.budget.rounds * mindFactor,
+    output: spec.budget.output * mindFactor,
+  });
+  const enabled = new Set<string>([...spec.turns, ...spec.passives]);
+  const enemySkills = BREAKTHROUGH_SKILLS.filter(({ id }) => enabled.has(id));
   const enemies = assembleEnemies([
     compileEnemyPreset({
       unitId: `breakthrough.enemy.${challengeId}`,
@@ -127,20 +116,14 @@ export function createBreakthroughHost(
         kind: 'character',
         id: challengeId,
         presetId: challengeId,
-        revision: BREAKTHROUGH_VERSIONS.contentVersion,
+        revision: 'breakthrough-opponents-v3',
       },
-      plan: rotationPlan(
-        active.map(({ id }) => id),
-        'attack',
-        active,
-      ),
+      plan: rotationPlan(spec.turns, 'attack', enemySkills),
       skills: enemySkills,
       statusDefs: BREAKTHROUGH_STATUS_DEFS,
-      passives: enemySkills
-        .filter((skill) => skill.tags.includes('passive'))
-        .map(({ id }) => id),
+      passives: spec.passives,
       facts: {
-        skillLevels: Object.fromEntries(spec.skills.map((id) => [id, level])),
+        skillLevels: Object.fromEntries(enemySkills.map(({ id }) => [id, level])),
       },
     }),
   ]);

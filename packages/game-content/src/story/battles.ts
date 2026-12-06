@@ -2,11 +2,12 @@ import { StoryBattleSchema, type StoryBattle } from '@daoyou/game-domain/story';
 import raw from './data/battles.json' with { type: 'json' };
 
 import { loadEnemyCatalog } from '../combat/enemies/catalog.js';
+import { DUEL_DEFINITIONS, DUEL_KITS } from '../combat/enemies/duel-arts.js';
 import characters from './data/battle-characters.json' with { type: 'json' };
 
 export const STORY_CHARACTERS = loadEnemyCatalog(
-  characters,
-  { skills: [], statuses: [] },
+  { ...characters, kits: DUEL_KITS },
+  DUEL_DEFINITIONS,
   '剧情战角色',
 );
 const battles = new Map<string, StoryBattle>();

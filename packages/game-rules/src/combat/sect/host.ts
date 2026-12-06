@@ -1,8 +1,8 @@
 import {
   assembleEnemies,
-  compileEnemyPreset,
-  rotationPlan,
+  compileEnemyWithKits,
 } from '../enemies/generator.js';
+import { DUEL_ARTS } from '@daoyou/game-content/combat/enemies';
 import { SECT_NPC_TEMPLATES } from '@daoyou/game-content/combat/sect-npc';
 import type { SectBattleResourcePolicy, SectBattleOpponent, SectBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 
@@ -48,42 +48,17 @@ export function freezeSectNpcOpponent(
   if (!Number.isInteger(level) || level < 1 || level > 180)
     throw new Error('宗门试炼等级无效');
   const spec = SECT_NPC_TEMPLATES[template];
-  const attrs = realmEncounterBudget(level, spec.kind);
-  const skills = spec.skills.map((id) => {
-    const skill = BEAST_SKILLS.find((definition) => definition.id === id);
-    if (!skill) throw new Error(`未知宗门任务招式：${id}`);
-    return skill;
-  });
-  const id = `sect.enemy.${template}`;
-  const enemies = assembleEnemies([
-    compileEnemyPreset({
-      unitId: id,
-      name: spec.name,
-      portrait: spec.icon,
-      side: 1,
-      slot: 0,
-      level,
-      attrs,
-      source: {
-        kind: 'character',
-        id: template,
-        presetId: template,
-        revision: SECT_BATTLE_VERSIONS.contentVersion,
-      },
-      plan: rotationPlan(
-        skills.map(({ id }) => id),
-        'attack',
-        skills,
-      ),
-      skills,
-      facts: {
-        combatFacts: { isCharacter: spec.isCharacter },
-        skillLevels: Object.fromEntries(
-          skills.map((skill) => [skill.id, level]),
-        ),
-      },
-    }),
-  ]);
+  const attrs = realmEncounterBudget(level, spec.budget);
+  const enemy = compileEnemyWithKits(
+    DUEL_ARTS,
+    { unitId: `sect.enemy.${template}`, name: spec.name, portrait: spec.icon, level, side: 1, slot: 0 },
+    attrs,
+    spec.kits,
+    { kind: 'character', id: template, presetId: template, revision: 'sect-opponents-v2' },
+    { tactics: spec.tactics },
+  );
+  enemy.unit.combatFacts = { isCharacter: spec.isCharacter };
+  const enemies = assembleEnemies([enemy]);
   return {
     version: 'sect-v6-opponent-v4',
     units: enemies.units,

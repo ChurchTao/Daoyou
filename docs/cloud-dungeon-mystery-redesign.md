@@ -1,5 +1,8 @@
 # 云游探秘重构：剧本杀式解谜副本设计
 
+调查守卫与结案首领按境界、地图难度、阵型分别定标。守卫分前后排，结案首领有蓄劲和收势破绽，高境界另有残血全体招式。[现行战斗设计与实战样本](enemy-generation.md#玩法强度与反制)
+
+
 > 现行 AI 调用已统一为原生 `AiService`，旧 `aiClient`、加权路由与 LLM 观测已退役；下文旧入口、配置及测量结果保留为历史记录，当前接入见 [开发说明](development.md#ai-能力)。
 
 状态：设计已确认（2026-11-02），第 15 节各项按“建议默认”拍板；实施进度见第 17 节。后续开发路线见 [cloud-dungeon-roadmap.md](cloud-dungeon-roadmap.md)，上线前事项见 [cloud-dungeon-launch-checklist.md](cloud-dungeon-launch-checklist.md)。

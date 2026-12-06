@@ -68,6 +68,8 @@ function support(
   };
 }
 
+export const CHARGED_SPELL_KIT = charge('charged-spell', 'enemy.charged-spell');
+
 export const STANDARD_ENEMY_KITS: EnemyPack['kits'] = [
   {
     id: 'cleave',
@@ -166,7 +168,7 @@ export const STANDARD_ENEMY_KITS: EnemyPack['kits'] = [
       },
     ],
   },
-  charge('charged-spell', 'enemy.charged-spell'),
+  CHARGED_SPELL_KIT,
   charge('charged-sweep', 'enemy.charged-sweep'),
   { id: 'focus-players', actions: [{ priority: 1, target: playersFirst }] },
 ];

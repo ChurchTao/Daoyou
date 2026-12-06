@@ -1,8 +1,7 @@
 {
   "formatVersion": 1,
-  "revision": "story-characters-v1",
+  "revision": "story-characters-v2",
   "templates": [],
-  "kits": [],
   "characters": [
     {
       "id": "red-eyed-boar",
@@ -11,6 +10,7 @@
       "defaultPreset": "story",
       "presets": {
         "story": {
+          "kits": ["windup"],
           "level": 1,
           "stats": {
             "maxHp": 40,
@@ -33,6 +33,7 @@
       "defaultPreset": "story",
       "presets": {
         "story": {
+          "kits": ["set-shield"],
           "level": 1,
           "stats": {
             "maxHp": 100,
@@ -77,6 +78,7 @@
       "defaultPreset": "story",
       "presets": {
         "story": {
+          "kits": ["measured-bolt"],
           "level": 1,
           "stats": {
             "maxHp": 332,

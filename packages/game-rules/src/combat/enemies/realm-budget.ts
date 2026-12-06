@@ -1,17 +1,18 @@
+import { REALM_VALUES } from '@daoyou/constants/realms';
 import { earlyBaselines } from '@daoyou/game-content/combat/early-baselines';
-import {
-  getLevelRealmStage,
-  getRealmStageLevel,
-} from '@daoyou/game-domain/progression';
-
 import { TOWER_ENCOUNTER_PACK } from '@daoyou/game-content/tower';
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 
-export type EncounterBudgetKind = 'normal' | 'elite' | 'boss';
+const baselines = { ...TOWER_ENCOUNTER_PACK.baselines, ...earlyBaselines };
+const anchors = REALM_VALUES.map((realm) => ({
+  level: getRealmStageLevel(realm, '中期'),
+  stats: baselines[realm],
+}));
 
-/** A whole-encounter budget; multiple enemies split both health and output. */
+/** Interpolate between mid-realm anchors. Each scene owns its duration and output margin. */
 export function realmEncounterBudget(
   level: number,
-  kind: EncounterBudgetKind,
+  budget: { rounds: number; output: number },
   count = 1,
 ) {
   if (
@@ -22,42 +23,34 @@ export function realmEncounterBudget(
     count < 1
   )
     throw new Error('预设敌人等级或数量无效');
-  const { realm } = getLevelRealmStage(level);
-  const baseline =
-    realm === '炼气' || realm === '筑基'
-      ? earlyBaselines[realm]
-      : TOWER_ENCOUNTER_PACK.baselines[realm];
-  const middle = getRealmStageLevel(realm, '中期');
-  const stageScale = 1 + (level - middle) * 0.02;
-  const budget = TOWER_ENCOUNTER_PACK.scaling.types[kind];
-  const maxHp = Math.round(
-    (baseline.damagePerRound * budget.rounds * stageScale) / count,
+  const next = anchors.findIndex((anchor) => anchor.level >= level);
+  const right = next === -1 ? anchors.length - 1 : Math.max(1, next);
+  const low = anchors[right - 1],
+    high = anchors[right];
+  const fraction = (level - low.level) / (high.level - low.level);
+  function at(stat: keyof typeof low.stats) {
+    return low.stats[stat] + (high.stats[stat] - low.stats[stat]) * fraction;
+  }
+  const maxHp = Math.max(
+    1,
+    Math.round((at('damagePerRound') * budget.rounds) / count),
   );
-  const physicalAtk = Math.round(
-    baseline.referencePhysicalDef +
-      ((baseline.physicalAtk - baseline.referencePhysicalDef) *
-        budget.output *
-        stageScale) /
-        count,
-  );
-  const magicAtk = Math.round(
-    baseline.referenceMagicDef +
-      ((baseline.magicAtk - baseline.referenceMagicDef) *
-        budget.output *
-        stageScale) /
-        count,
-  );
+  const output = budget.output / count;
+  const physicalRef = at('referencePhysicalDef');
+  const magicRef = at('referenceMagicDef');
   return {
     hp: maxHp,
     maxHp,
     mp: 100 + level * 10,
     maxMp: 100 + level * 10,
-    physicalAtk,
-    magicAtk,
-    physicalDef: Math.round(baseline.physicalDef * stageScale),
-    magicDef: Math.round(baseline.magicDef * stageScale),
-    speed: Math.round(baseline.speed * stageScale),
-    hit: baseline.hit,
-    dodge: baseline.dodge,
+    physicalAtk: Math.round(
+      physicalRef + (at('physicalAtk') - physicalRef) * output,
+    ),
+    magicAtk: Math.round(magicRef + (at('magicAtk') - magicRef) * output),
+    physicalDef: Math.round(at('physicalDef')),
+    magicDef: Math.round(at('magicDef')),
+    speed: Math.round(at('speed')),
+    hit: Math.round(at('hit')),
+    dodge: Math.round(at('dodge')),
   };
 }
