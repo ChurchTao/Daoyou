@@ -6,17 +6,22 @@ import {
 } from '@app/components/feature/combat-v6/request';
 import type { CombatV6Session } from '@app/components/feature/combat-v6/session';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
-import { isBaixiaoMobileDevice } from '@daoyou/contracts/baixiao/meet';
+import { browserDevice } from '@app/lib/browserDevice';
+import { isBaixiaoPlayableDeviceType } from '@daoyou/contracts/baixiao/device';
 import { useEffect, useEffectEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { replace, useNavigate, useParams } from 'react-router';
 
 const back = '/game/baixiao-meet';
 const title = '与百晓考官交手';
 
+export async function loader() {
+  return isBaixiaoPlayableDeviceType((await browserDevice).type)
+    ? null
+    : replace(back);
+}
+
 export default function BaixiaoBattleRoute() {
   const { battleId = '' } = useParams();
-  if (!isBaixiaoMobileDevice(navigator.userAgent))
-    return <Navigate to={back} replace />;
   return <BaixiaoBattle key={battleId} battleId={battleId} />;
 }
 

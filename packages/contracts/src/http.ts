@@ -1,3 +1,5 @@
+export const DEVICE_TYPE_HINT_HEADER = 'x-daoyou-device-type';
+
 export type ApiSuccess<TData, TMeta = undefined> = {
   success: true;
   data: TData;

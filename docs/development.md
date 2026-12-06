@@ -109,6 +109,8 @@ Nest `ThrottlerGuard` 只在显式挂载它的路由上检查频率。蓝绿实�
 | `POST /api/sponsorship/claims` | 已验证账号 | 8 次 / 10 分钟 |
 | `GET /api/cultivator/:id/card` | 活跃角色 | 30 次 / 分钟 |
 
+需要按设备区分访问的玩法可调用 `getRequestDeviceType(request)`。服务端使用 UAParser.js v2 解析设备类型。iPad 的桌面模式可能上报 Mac 标识；此时前端 `apiFetch` 将浏览器特征检测补出的 `tablet` 通过通用请求头 `x-daoyou-device-type` 发给本项目 API。服务端仅在识别为 Macintosh 且缺少类型时采纳该提示，各玩法自行决定允许的设备类型。
+
 `/api/auth/*` 走 Better Auth 自己的限流，实时连接配额在 WebSocket 握手服务中检查。通用实时连接按单个 API 实例限制，同一账号或角色最多 3 条，同一 IP 最多 40 条。拒绝握手时记录账号 ID、配额类型、计数和上限。IP 满额优先返回 `REALTIME_IP_FULL`，账号满额返回 `REALTIME_ACCOUNT_FULL`。浏览器通过已登录的 `GET /api/realtime/admission` 查询拒绝原因，名额释放后可自动重连。账号满额时，玩家可点「在此页继续」替换一条连接。服务端优先选择连接最多的登录会话，再选择最早的连接；接管成功后，旧页面暂停自动重连，直至玩家主动重试。
 
 ### 生产 cron 必需

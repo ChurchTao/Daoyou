@@ -1,3 +1,5 @@
+import { DEVICE_TYPE_HINT_HEADER } from '@daoyou/contracts/http';
+import { deviceTypeHint } from '../browserDevice';
 import { resolveApiUrl } from './url';
 
 export const PLAY_VERIFICATION_REQUIRED_EVENT =
@@ -43,6 +45,8 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
     input instanceof Request ? input.headers : undefined,
   );
   new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
+  const hint = await deviceTypeHint;
+  if (hint) headers.set(DEVICE_TYPE_HINT_HEADER, hint);
   const credentials =
     init?.credentials ??
     (input instanceof Request && input.credentials !== 'same-origin'

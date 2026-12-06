@@ -17,19 +17,6 @@ import {
 import { z } from 'zod';
 import type { WeeklyRankingPeriod } from './weekly-activity.js';
 
-/** Desktop-mode browsers without a handheld identifier must switch to mobile view. */
-export function isBaixiaoMobileDevice(userAgent: string | undefined): boolean {
-  if (
-    !userAgent ||
-    /Android TV|SmartTV|HbbTV|Watch OS|Wear OS/i.test(userAgent)
-  )
-    return false;
-  return (
-    /\b(?:iPhone|iPad|iPod|Android|HarmonyOS)\b/i.test(userAgent) ||
-    (/Macintosh/i.test(userAgent) && /Mobile\//i.test(userAgent))
-  );
-}
-
 export const BaixiaoWeekCommandSchema = z
   .object({
     week: z.iso.date(),

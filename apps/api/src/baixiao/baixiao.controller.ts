@@ -2,7 +2,6 @@ import {
   BaixiaoResolveCommandSchema,
   BaixiaoTurnCommandSchema,
   BaixiaoWeekCommandSchema,
-  isBaixiaoMobileDevice,
   type BaixiaoResolveCommand,
   type BaixiaoStatus,
 } from '@daoyou/contracts/baixiao/meet';
@@ -10,10 +9,10 @@ import {
   Controller,
   Get,
   Header,
-  Headers,
   HttpCode,
   Inject,
   Post,
+  Req,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -23,10 +22,14 @@ import { FirstQuery } from '@server/http/first-query.js';
 import { JsonBody } from '@server/http/json-body.js';
 import { ZodPipe } from '@server/http/zod.pipe.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import type { Request } from 'express';
 import { ZodError } from 'zod';
 import { BaixiaoMeetService } from './application/BaixiaoMeetService.js';
 import { BaixiaoStandings } from './application/BaixiaoStandings.js';
-import { BaixiaoDeviceGuard } from './baixiao-device.guard.js';
+import {
+  BaixiaoDeviceGuard,
+  canPlayBaixiaoOnDevice,
+} from './baixiao-device.guard.js';
 
 async function timedStatus(load: () => Promise<BaixiaoStatus>) {
   const startedAt = performance.now();
@@ -60,10 +63,10 @@ export class BaixiaoController {
   @Header('Cache-Control', 'no-store')
   status(
     @CurrentCultivator() actor: ActiveCultivatorRef,
-    @Headers('user-agent') userAgent: string | undefined,
+    @Req() request: Request,
   ) {
     return timedStatus(() =>
-      this.meet.status(actor, isBaixiaoMobileDevice(userAgent)),
+      this.meet.status(actor, canPlayBaixiaoOnDevice(request)),
     );
   }
 
