@@ -7,6 +7,7 @@ import { InkInput } from '@app/components/ui/InkInput';
 import { InkSelect } from '@app/components/ui/InkSelect';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
+  AdminWorldChatAction,
   AdminWorldChatMessagesResponse,
   AdminWorldChatMute,
 } from '@daoyou/contracts/admin/world-chat';
@@ -58,6 +59,9 @@ export default function AdminWorldChatPage() {
   const [error, setError] = useState('');
   const [highlight, setHighlight] = useState<string | null>(null);
   const [target, setTarget] = useState<WorldChatMessageDTO | null>(null);
+  const [action, setAction] = useState<AdminWorldChatAction['action'] | null>(
+    null,
+  );
   const [packet, setPacket] = useState<RedPacketSummary | null>(null);
   const [now, setNow] = useState(Date.now);
   const listRef = useRef<HTMLDivElement>(null);
@@ -249,9 +253,15 @@ export default function AdminWorldChatPage() {
             世界频道 ·{' '}
             {pagination.hasMoreAfter ? '历史记录' : '最新消息（每 5 秒更新）'}
           </span>
-          <InkButton disabled={loading} onClick={() => void read('latest')}>
-            回到最新
-          </InkButton>
+          <div className="flex flex-wrap gap-2">
+            <InkButton variant="primary" onClick={() => setAction('announce')}>
+              系统发言
+            </InkButton>
+            <InkButton onClick={() => setAction('clear')}>清屏</InkButton>
+            <InkButton disabled={loading} onClick={() => void read('latest')}>
+              回到最新
+            </InkButton>
+          </div>
         </div>
         {error ? (
           <div role="alert" className="text-crimson px-4 py-2 text-sm">
@@ -337,6 +347,20 @@ export default function AdminWorldChatPage() {
           ) : null}
         </div>
       </section>
+      {action && (
+        <ChannelActionDialog
+          action={action}
+          onClose={() => setAction(null)}
+          onSuccess={() => {
+            pushToast({
+              message: action === 'clear' ? '世界频道已清屏' : '系统消息已发送',
+              tone: 'success',
+            });
+            setAction(null);
+            void read('latest');
+          }}
+        />
+      )}
       {target ? (
         <ModerationDialog
           key={target.senderUserId}
@@ -396,6 +420,91 @@ export default function AdminWorldChatPage() {
         </InkModal>
       ) : null}
     </div>
+  );
+}
+
+function ChannelActionDialog({
+  action,
+  onClose,
+  onSuccess,
+}: {
+  action: AdminWorldChatAction['action'];
+  onClose(): void;
+  onSuccess(): void;
+}) {
+  const [text, setText] = useState('');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [clientMessageId, setClientMessageId] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const clear = action === 'clear';
+  async function submit() {
+    if (pending || (!clear && !text.trim())) return;
+    setPending(true);
+    setError('');
+    try {
+      const body: AdminWorldChatAction = clear
+        ? { action, clientMessageId }
+        : { action, clientMessageId, text: text.trim() };
+      await request(API + '/moderation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      onSuccess();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '操作失败，请重试');
+      setPending(false);
+    }
+  }
+  return (
+    <InkModal
+      isOpen
+      title={clear ? '清屏世界频道' : '世界频道系统发言'}
+      onClose={() => {
+        if (!pending) onClose();
+      }}
+      footer={
+        <div className="flex justify-end gap-3">
+          <InkButton disabled={pending} onClick={onClose}>
+            取消
+          </InkButton>
+          <InkButton
+            variant="primary"
+            pending={pending}
+            disabled={!clear && !text.trim()}
+            onClick={() => void submit()}
+          >
+            {clear ? '确认清屏' : '以系统身份发送'}
+          </InkButton>
+        </div>
+      }
+    >
+      {clear ? (
+        <p>
+          所有玩家将立即看不到此前的世界频道消息。后台仍可查阅最近 30 天的记录。
+        </p>
+      ) : (
+        <InkInput
+          multiline
+          label="发言内容"
+          hint="世界频道的所有玩家都将看到这条系统消息，最多 500 字。"
+          maxLength={500}
+          value={text}
+          disabled={pending}
+          onChange={(value) => {
+            setText(value);
+            setClientMessageId(crypto.randomUUID());
+          }}
+        />
+      )}
+      {error && (
+        <p role="alert" className="text-crimson mt-2 text-sm">
+          {error}
+        </p>
+      )}
+    </InkModal>
   );
 }
 

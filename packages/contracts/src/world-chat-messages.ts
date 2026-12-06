@@ -7,6 +7,8 @@ export type WorldChatMessageChannel = 'system' | 'world' | 'sect';
 export type WorldChatChannel = WorldChatMessageChannel;
 
 export const WORLD_CHAT_MESSAGE_TYPES = [
+  'world_clear',
+  'system_notice',
   'hunt_rumor',
   'alchemy_contest_rumor',
   'baixiao_rumor',
@@ -92,6 +94,7 @@ export type RedPacketClaim = RedPacketClaimDTO;
 
 export interface WorldChatReply {
   messageId: string;
+  sequence?: number;
   senderName: string;
   messageType: WorldChatMessageType;
   summary: string;
@@ -102,11 +105,14 @@ export interface WorldChatPagination {
   beforeCursor: string | null;
   afterCursor: string | null;
   hasMore: boolean;
+  worldClearSequence?: number;
   hasMoreBefore?: boolean;
   hasMoreAfter?: boolean;
 }
 
 export interface WorldChatPayloadMap {
+  world_clear: WorldChatTextPayload;
+  system_notice: WorldChatTextPayload;
   invasion_rumor: { text: string; week: string; nodeId: string };
   baixiao_rumor: { text: string; week: string; nodeId: string };
   alchemy_contest_rumor: { text: string; week: string; nodeId: string };

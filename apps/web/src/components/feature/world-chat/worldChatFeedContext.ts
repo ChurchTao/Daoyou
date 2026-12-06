@@ -36,6 +36,8 @@ export interface SendRedPacketInput {
 }
 
 export interface WorldChatFeedModel {
+  worldClearSequence: number;
+  historyInitialized: boolean;
   messages: WorldChatMessageDTO[];
   latestMessage: WorldChatMessageDTO | null;
   newMessageCount: number;

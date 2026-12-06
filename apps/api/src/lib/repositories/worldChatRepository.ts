@@ -1,6 +1,9 @@
 import type { WorldChatChannel } from '@daoyou/contracts/world-chat';
 import { db } from '@server/lib/drizzle/db.js';
-import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactionalMessagePublisher.js';
+import {
+  publishTransactionalMessage,
+  publishTransactionalMessageBestEffort,
+} from '@server/lib/mq/transactionalMessagePublisher.js';
 import {
   insertChatMessage,
   listChatMessages,
@@ -20,6 +23,11 @@ export async function createMessage(
       tx,
     ),
   );
+  if (committed.message.messageType === 'world_clear') {
+    // Clear notifications use the chat ID as their outbox ID, including on retry.
+    await publishTransactionalMessage(committed.message.id);
+    return committed.message;
+  }
   publishTransactionalMessageBestEffort(committed.outboxId, {
     context: 'world-chat',
     messageId: committed.message.id,
@@ -35,6 +43,12 @@ export async function listMessages(options: {
   afterCursor?: string;
   aroundMessageId?: string;
 }) {
+  if (options.aroundMessageId && options.channel !== 'system') {
+    return db.transaction((tx) => listChatMessages(options, tx), {
+      isolationLevel: 'repeatable read',
+      accessMode: 'read only',
+    });
+  }
   return listChatMessages(options);
 }
 
@@ -42,5 +56,5 @@ export async function listLatestMessages(
   limit: number,
   channel: WorldChatListChannel = 'world',
 ) {
-  return (await listChatMessages({ channel, pageSize: limit })).messages;
+  return (await listMessages({ channel, pageSize: limit })).messages;
 }

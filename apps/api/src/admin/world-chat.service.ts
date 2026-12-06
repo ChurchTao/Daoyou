@@ -1,4 +1,5 @@
 import type {
+  AdminWorldChatAction,
   AdminWorldChatMessagesResponse,
   AdminWorldChatMuteRequest,
 } from '@daoyou/contracts/admin/world-chat';
@@ -13,6 +14,8 @@ import {
   setWorldChatMute,
 } from '@server/lib/redis/worldChatModeration.js';
 import { listChatMessages } from '@server/lib/repositories/chatRepository.js';
+import { createMessage } from '@server/lib/repositories/worldChatRepository.js';
+import { chatRequestFingerprint } from '@server/social/application/chatError.js';
 import { eq } from 'drizzle-orm';
 
 @Injectable()
@@ -23,11 +26,20 @@ export class AdminWorldChatService {
     query: WorldChatListQuery,
   ): Promise<AdminWorldChatMessagesResponse> {
     const result = await listChatMessages(
-      { ...query, channel: 'world', pageSize: query.limit ?? query.pageSize },
+      {
+        ...query,
+        channel: 'world',
+        includeCleared: true,
+        pageSize: query.limit ?? query.pageSize,
+      },
       this.database,
     );
     const users = [
-      ...new Set(result.messages.map((message) => message.senderUserId)),
+      ...new Set(
+        result.messages
+          .map((message) => message.senderUserId)
+          .filter((id) => id !== 'system'),
+      ),
     ];
     return {
       success: true,
@@ -35,6 +47,24 @@ export class AdminWorldChatService {
       pagination: result.pagination,
       mutes: await listWorldChatMutes(users),
     };
+  }
+
+  async moderate(adminId: string, input: AdminWorldChatAction) {
+    const text = input.action === 'clear' ? '世界频道已清屏。' : input.text;
+    const data = await createMessage({
+      channel: 'world',
+      senderUserId: adminId,
+      senderCultivatorId: null,
+      senderName: '系统',
+      senderRealm: '',
+      senderRealmStage: '',
+      messageType: input.action === 'clear' ? 'world_clear' : 'system_notice',
+      textContent: text,
+      payload: { text },
+      clientMessageId: input.clientMessageId,
+      requestFingerprint: chatRequestFingerprint(input),
+    });
+    return { success: true, data };
   }
 
   async muteStatus(userId: string) {

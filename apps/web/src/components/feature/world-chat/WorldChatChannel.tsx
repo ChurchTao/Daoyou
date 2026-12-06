@@ -153,10 +153,18 @@ function WorldChatChannelBody({
     useState<RealtimeConnectionState>('connecting');
   const { height, keyboardViewport } = useWorldChatViewport(workspaceRef);
   const view = views[feed.activeChannel];
+  const reply =
+    activeChannel === 'world' &&
+    view.reply &&
+    view.reply.sequence < feed.worldClearSequence
+      ? null
+      : view.reply;
   const displayMessages = useMemo(
     () => [...feed.messages].reverse(),
     [feed.messages],
   );
+  const reachedClearMarker = activeChannel === 'world' &&
+    displayMessages[0]?.sequence === feed.worldClearSequence;
   const unreadCount = feed.unreadCounts[feed.activeChannel];
   const unreadStart =
     !feed.hasNewer && unreadCount > 0 && unreadCount <= displayMessages.length
@@ -401,7 +409,12 @@ function WorldChatChannelBody({
     setViews({ ...current });
   }
   async function older() {
-    if (!feed.hasMore || feed.loadingMore || loadingHistoryRef.current) return;
+    if (
+      reachedClearMarker ||
+      !feed.hasMore ||
+      feed.loadingMore ||
+      loadingHistoryRef.current
+    ) return;
     loadingHistoryRef.current = true;
     const anchor = captureAnchor();
     if (anchor) pendingPosition.current = { anchor };
@@ -509,7 +522,7 @@ function WorldChatChannelBody({
     )
       return;
     const channel = feed.activeChannel;
-    const replyToMessageId = view.reply?.id;
+    const replyToMessageId = reply?.id;
     changeDraft('');
     setViews((current) => ({
       ...current,
@@ -615,7 +628,7 @@ function WorldChatChannelBody({
                   </InkButton>
                 </InkNotice>
               ) : null}
-              {feed.hasMore ? (
+              {reachedClearMarker ? null : feed.hasMore ? (
                 <div className="flex min-h-11 justify-center">
                   <InkButton
                     onClick={() => void older()}
@@ -626,7 +639,7 @@ function WorldChatChannelBody({
                     查看更早消息
                   </InkButton>
                 </div>
-              ) : feed.messages.length ? (
+              ) : feed.historyInitialized && feed.messages.length ? (
                 <p className="text-ink-secondary py-3 text-center text-xs">
                   已到历史起点 · 可查看近 30 天消息
                 </p>
@@ -684,6 +697,7 @@ function WorldChatChannelBody({
                     ) : null}
                     <WorldChatMessageItem
                       message={message}
+                      worldClearSequence={activeChannel === 'world' ? feed.worldClearSequence : 0}
                       grouped={grouped}
                       highlighted={highlight === message.id}
                       claimed={!!packet && claimedPackets.has(packet.id)}
@@ -777,7 +791,7 @@ function WorldChatChannelBody({
                 sendDisabled={
                   connection === 'offline' || connection === 'blocked'
                 }
-                reply={view.reply}
+                reply={reply}
                 onDraftChange={changeDraft}
                 onClearReply={() =>
                   setViews((current) => ({
@@ -835,7 +849,7 @@ function WorldChatChannelBody({
           send={async (input) => {
             const sent = await feed.sendShowcaseMessage({
               ...input,
-              replyToMessageId: view.reply?.id,
+              replyToMessageId: reply?.id,
             });
             if (sent) {
               setViews((current) => ({

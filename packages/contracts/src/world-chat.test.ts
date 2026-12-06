@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { WorldChatCreateMessageSchema } from './world-chat.js';
 
 describe('chat message creation', () => {
+  it('rejects moderation messages at the player entry point', () => {
+    for (const messageType of ['system_notice', 'world_clear']) {
+      expect(
+        WorldChatCreateMessageSchema.safeParse({ messageType, textContent: '公告' }).success,
+      ).toBe(false);
+    }
+  });
   it('accepts text and rejects the retired battle record message', () => {
     expect(
       WorldChatCreateMessageSchema.safeParse({

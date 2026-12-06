@@ -4,6 +4,17 @@ import type {
   WorldChatPagination,
 } from './world-chat-messages.js';
 
+export const AdminWorldChatActionSchema = z.discriminatedUnion('action', [
+  z.strictObject({ action: z.literal('clear'), clientMessageId: z.uuid() }),
+  z.strictObject({
+    action: z.literal('announce'),
+    clientMessageId: z.uuid(),
+    text: z.string().trim().min(1).max(500),
+  }),
+]);
+
+export type AdminWorldChatAction = z.infer<typeof AdminWorldChatActionSchema>;
+
 export const AdminWorldChatMuteRequestSchema = z.strictObject({
   durationMinutes: z.number().int().min(1).max(1_440),
   reason: z.string().trim().min(1, '请填写禁言原因').max(200),

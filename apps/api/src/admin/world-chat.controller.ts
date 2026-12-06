@@ -1,4 +1,6 @@
 import {
+  AdminWorldChatActionSchema,
+  type AdminWorldChatAction,
   AdminWorldChatMuteRequestSchema,
   type AdminWorldChatMuteRequest,
 } from '@daoyou/contracts/admin/world-chat';
@@ -41,6 +43,16 @@ export class AdminWorldChatController {
     query: WorldChatListQuery,
   ) {
     return this.chat.list(query);
+  }
+
+  @Post('moderation')
+  @HttpCode(200)
+  moderate(
+    @CurrentUser() actor: AuthUser,
+    @JsonBody({ fallback: undefined }, new ZodPipe(AdminWorldChatActionSchema))
+    input: AdminWorldChatAction,
+  ) {
+    return this.chat.moderate(actor.id, input);
   }
 
   @Get('mutes/:userId')
