@@ -608,7 +608,7 @@
     {
       "id": "xiaoyue.status.spell_rest_pending",
       "kind": "xiaoyue.status.spell_rest_pending",
-      "name": "镇形禁法待生效",
+      "name": "禁法将至",
       "school": "xiaoyue",
       "category": "control",
       "description": "施放镇形后的回气限制，将在自身下一回合转为镇形禁法。",

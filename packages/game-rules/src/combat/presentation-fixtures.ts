@@ -30,6 +30,7 @@ export function presentationBattle(
       {
         id: 'guard',
         name: '护体',
+        description: '物理防御提高 20 点。',
         kind: 'guard',
         expireSameRound: true,
         attrMods: { physicalDef: 20 },

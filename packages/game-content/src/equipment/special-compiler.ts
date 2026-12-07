@@ -391,6 +391,7 @@ export function compileEquipmentEssence(
           {
             id: statusId,
             name: entry.name,
+            description: `速度提高基础速度的 ${Number((effect.factor * 100).toFixed(6))}%，向下取整。`,
             kind: entry.id,
             category: StatusCategory.Buff,
             dispelClass: 'art',
@@ -609,6 +610,7 @@ export function compileEquipmentArt(
         {
           id: effect.statusId,
           name: entry.name,
+          description,
           kind: effect.group,
           category:
             side === TargetSide.Enemy

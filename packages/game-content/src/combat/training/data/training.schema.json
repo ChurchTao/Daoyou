@@ -47,6 +47,9 @@
           "name": {
             "$ref": "#/$defs/__schema4"
           },
+          "description": {
+            "$ref": "#/$defs/__schema4"
+          },
           "kind": {
             "$ref": "#/$defs/__schema3"
           },

@@ -65,6 +65,30 @@ function record(scenario: (typeof presentationScenarios)[number]) {
   return { replay, snapshots, battle };
 }
 describe('historical presentation replay', () => {
+  it('preserves frozen status descriptions through projection, deltas and archive parsing while accepting older timelines', () => {
+    const { replay } = record('16-status');
+    const parsed = parseCombatV6Replay(JSON.parse(JSON.stringify(replay)));
+    const view = combatV6ReplayView(parsed, id, 'user');
+    const statuses = view.timeline.frames.flatMap((frame) =>
+      frame.updates.flatMap((update) => update.set.statuses ?? []),
+    );
+    const guards = statuses.filter((status) => status.id === 'guard');
+    expect(guards.length).toBeGreaterThan(0);
+    for (const status of guards) {
+      expect(status.description).toBe(replay.statusDefs[0].description);
+      expect(status).not.toHaveProperty('attrMods');
+      expect(status).not.toHaveProperty('sourceId');
+    }
+    expect(
+      statuses.some((status) => status.id === 'swift' && !status.description),
+    ).toBe(true);
+
+    const legacy = structuredClone(replay);
+    for (const frame of legacy.timeline.frames)
+      for (const update of frame.updates)
+        for (const status of update.set.statuses ?? []) delete status.description;
+    expect(() => parseCombatV6Replay(legacy)).not.toThrow();
+  });
   it('preserves mutant portraits through archive parsing and replay views', () => {
     const { replay } = record('1v3');
     const appearance = {

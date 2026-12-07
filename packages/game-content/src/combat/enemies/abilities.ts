@@ -82,12 +82,14 @@ function chargedAttack(
         kind: warning,
         name: warningName,
         category: 'buff',
+        description: `下一回合施展${name}，攻击所有敌人。不可驱散。`,
         dispellable: false,
       },
       {
         id: spent,
         kind: spent,
-        name: `${name}已施放`,
+        name: `${name}已发`,
+        description: `${name}已施放，本场战斗不再蓄势施放。`,
         category: 'buff',
         dispellable: false,
       },
@@ -99,7 +101,8 @@ const sealId = 'enemy.seal';
 const sealStatus: StatusDef = {
   id: sealId,
   kind: sealId,
-  name: '禁术·封印神通并强制普攻',
+  name: '禁术',
+  description: '无法施展神通，行动时强制普通攻击。',
   category: 'control',
   isSeal: true,
   commandPolicy: 'storedAttack',
@@ -125,20 +128,22 @@ const seal = (
 const armorId = 'enemy.armor-break';
 const slowId = 'enemy.slow-strike';
 const bundles = [
-  buff('enemy.damage-share', '借甲·护法分担伤势', {
+  buff('enemy.damage-share', '借甲', {
+    description: '受到伤害时，自身承受 75%；施术护法在场时，另承受 25%。',
     sourceBound: true,
     redirectTaken: { keep: 0.75, toCaster: 0.25 },
   }),
   buff('enemy.damage-boost', '助焰', {
+    description: '造成的物理与法术伤害提高 20%。',
     damageDealtPhysical: 1.2,
     damageDealtSpell: 1.2,
   }),
-  chargedAttack('enemy.charged-spell', '裂阵冲击', '裂阵蓄势·下回合冲击', {
+  chargedAttack('enemy.charged-spell', '裂阵冲击', '裂阵蓄势', {
     type: 'spellHit',
     coeff: 1.4,
     power: 'level * 1.4',
   }),
-  chargedAttack('enemy.charged-sweep', '震阵横扫', '震阵蓄势·下回合横扫', {
+  chargedAttack('enemy.charged-sweep', '震阵横扫', '震阵蓄势', {
     type: 'physicalHit',
     coeff: 0.9,
   }),
@@ -185,6 +190,7 @@ export const STANDARD_ENEMY_STATUSES: StatusDef[] = [
     kind: armorId,
     name: '裂甲',
     category: 'debuff',
+    description: '受到的物理伤害提高 13%。',
     damageTakenPhysical: 1.13,
   },
   {
@@ -192,6 +198,7 @@ export const STANDARD_ENEMY_STATUSES: StatusDef[] = [
     kind: slowId,
     name: '缚足',
     category: 'debuff',
+    description: '速度降低基础速度的 15%，向下取整。',
     speedMod: '-floor(target.speed * 0.15)',
   },
   ...bundles.flatMap(({ statuses }) => statuses),
@@ -241,6 +248,7 @@ export function roundEscalation(
         kind: warningId,
         name: warningName,
         category: 'buff',
+        description: `第 ${warningRound + 1} 回合起，造成的物理与法术伤害每回合增加 ${Math.round(increment * 100)}%（按原伤害累加）。不可驱散。`,
         dispellable: false,
       },
     ],

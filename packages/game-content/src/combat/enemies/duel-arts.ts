@@ -63,14 +63,17 @@ const statuses: StatusDef[] = [
   {
     id: poised,
     kind: poised,
-    name: '蓄劲·下一回合重击',
+    name: '蓄劲',
+    description:
+      '下一回合施展破势一击，对单个敌人造成重击。可驱散蓄劲，或提前防御。',
     category: 'buff',
     dispellable: true,
   },
   {
     id: opening,
     kind: opening,
-    name: '收势破绽·所受伤害提高',
+    name: '收势破绽',
+    description: '受到的物理与法术伤害提高 20%。',
     category: 'debuff',
     damageTakenPhysical: 1.2,
     damageTakenSpell: 1.2,
@@ -78,7 +81,8 @@ const statuses: StatusDef[] = [
   {
     id: 'duel.screen',
     kind: 'duel.screen',
-    name: '掩阵·受伤减轻',
+    name: '掩阵',
+    description: '受到的物理与法术伤害降低 18%。',
     category: 'buff',
     dispelClass: 'numeric-buff',
     damageTakenPhysical: 0.82,

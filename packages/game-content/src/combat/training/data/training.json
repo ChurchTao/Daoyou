@@ -294,7 +294,8 @@
   "statusDefs": [
     {
       "id": "combat.training.status.control",
-      "name": "训练·封印神通",
+      "name": "封印神通",
+      "description": "无法施展神通。",
       "kind": "combat.training.status.control",
       "category": "control",
       "sealScope": "skills"
@@ -302,6 +303,7 @@
     {
       "id": "combat.training.status.debuff",
       "name": "训练衰弱",
+      "description": "物理攻击与法术攻击各降低 20 点。",
       "kind": "combat.training.status.debuff",
       "category": "debuff",
       "attrMods": {
@@ -312,6 +314,7 @@
     {
       "id": "combat.training.status.dot",
       "name": "训练灼伤",
+      "description": "每回合结束损失最大气血的 2%。",
       "kind": "combat.training.status.dot",
       "category": "dot",
       "ticks": "roundEnd",
