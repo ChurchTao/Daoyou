@@ -18,6 +18,7 @@ import {
   isRedisLockContention,
   redisLockKeys,
   withRedisLock,
+  type RedisLeaseContext,
 } from '@server/lib/redis/lock.js';
 import { getTopRankingCultivatorIds } from '@server/lib/redis/rankings.js';
 import { COMBAT_V6_REPLAY_RETENTION_MS } from '@server/lib/repositories/combatV6ReplayRepository.js';
@@ -44,11 +45,16 @@ import {
 } from '@server/sponsorship/application/SponsorshipApplicationService.js';
 import { reconcileSubscriptionTerms } from '@server/sponsorship/application/SubscriptionPassService.js';
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
 
 const RANK_REWARD_SETTLED_PREFIX = 'golden_rank:weekly_rewards:settled:';
+const RANK_REWARD_SNAPSHOT_PREFIX = 'golden_rank:weekly_rewards:snapshot:';
 const LOCK_TTL_SECONDS = 15 * 60;
 const MATERIAL_LIBRARY_DAILY_GENERATION_LOCK_TTL_SECONDS = 2 * 60 * 60;
 const SETTLED_TTL_SECONDS = 7 * 24 * 60 * 60;
+const rankRewardSnapshotSchema = z
+  .array(z.array(z.uuid()).max(MAX_WEEKLY_REPUTATION_RANK))
+  .length(REALM_VALUES.length);
 const RESOURCE_REPLAY_RETENTION_MS = 2 * 24 * 60 * 60 * 1000;
 const MAIL_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
 const QI_LOG_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
@@ -174,10 +180,11 @@ function isSettlementMondayCN(now = new Date()): boolean {
 
 async function withJobLock<T extends CronJobResult>(
   jobName: string,
-  run: () => Promise<T>,
+  run: (lease: RedisLeaseContext) => Promise<T>,
   ttlSeconds: number = LOCK_TTL_SECONDS,
 ): Promise<T | CronJobResult> {
   const startedAt = Date.now();
+  let jobLockAcquired = false;
 
   console.info(`[cron] ${jobName} started`);
 
@@ -190,8 +197,9 @@ async function withJobLock<T extends CronJobResult>(
         retries: 0,
       },
       async (lease) => {
+        jobLockAcquired = true;
         try {
-          const result = await run();
+          const result = await run(lease);
           lease.assertHeld();
           console.info(`[cron] ${jobName} finished`, {
             processed: result.processed,
@@ -210,7 +218,8 @@ async function withJobLock<T extends CronJobResult>(
       },
     );
   } catch (error) {
-    if (!isRedisLockContention(error)) {
+    // Contention inside the job must reach the worker so it can retry.
+    if (jobLockAcquired || !isRedisLockContention(error)) {
       throw error;
     }
     const result: CronJobResult = {
@@ -252,7 +261,7 @@ export async function runAuctionExpireJob(
 export async function runRankRewardsJob(
   scheduledAt = new Date(),
 ): Promise<RankRewardsJobResult> {
-  return withJobLock('rank-rewards', async () => {
+  return withJobLock('rank-rewards', async (lease) => {
     const settlementDate = getSettlementDateCN(scheduledAt);
     if (!isSettlementMondayCN(scheduledAt)) {
       return {
@@ -276,17 +285,35 @@ export async function runRankRewardsJob(
       };
     }
 
+    const snapshotKey = `${RANK_REWARD_SNAPSHOT_PREFIX}${settlementDate}`;
+    const savedSnapshot = await redis.get(snapshotKey);
+    const rankingSnapshot = savedSnapshot
+      ? rankRewardSnapshotSchema.parse(JSON.parse(savedSnapshot))
+      : [];
+    if (!savedSnapshot) {
+      for (const realm of REALM_VALUES) {
+        rankingSnapshot.push(
+          await getTopRankingCultivatorIds(realm, MAX_WEEKLY_REPUTATION_RANK),
+        );
+      }
+      lease.assertHeld();
+      await redis.set(
+        snapshotKey,
+        JSON.stringify(rankingSnapshot),
+        'EX',
+        SETTLED_TTL_SECONDS,
+      );
+    }
+
     const logs: string[] = [];
     let processed = 0;
 
-    for (const realm of REALM_VALUES) {
-      const topCultivatorIds = await getTopRankingCultivatorIds(
-        realm,
-        MAX_WEEKLY_REPUTATION_RANK,
-      );
+    for (const [realmIndex, realm] of REALM_VALUES.entries()) {
+      const topCultivatorIds = rankingSnapshot[realmIndex]!;
       processed += topCultivatorIds.length;
 
       for (let index = 0; index < topCultivatorIds.length; index += 1) {
+        lease.assertHeld();
         const cultivatorId = topCultivatorIds[index]!;
         const rank = index + 1;
         const reward = weeklyReputationForRank(rank);
@@ -324,6 +351,7 @@ export async function runRankRewardsJob(
       }
     }
 
+    lease.assertHeld();
     await redis.set(
       settledKey,
       Date.now().toString(),
