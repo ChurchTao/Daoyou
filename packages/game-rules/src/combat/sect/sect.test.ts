@@ -1,12 +1,12 @@
 import { SectV6TargetSchema } from '@daoyou/game-domain/combat/challenges';
 import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import { describe, expect, it } from 'vitest';
-import { generateStarterBeast } from '../../beasts/generator.js';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
+import type { SectBattleOpponent } from '@daoyou/game-domain/combat/challenges';
+import { projectCharacterToCombatV6 } from '../projection/project-character.js';
 import {
   createSectBattleHost,
-  freezeSectBattleOpponent,
   freezeSectNpcOpponent,
   SectBattleHost,
 } from './host.js';
@@ -69,6 +69,24 @@ function player(id: string): CombatV6TrainingPlayerInput {
   };
 }
 
+function legacyOpponent(id: string): SectBattleOpponent {
+  const projected = projectCharacterToCombatV6({
+    ...player(id),
+    side: 1,
+    slot: 0,
+    resourcePolicy: 'full',
+  });
+  if (!projected.ok) throw new Error('旧任务对手构筑无效');
+  return {
+    version: 'sect-v6-opponent-v4',
+    enemyPlans: {},
+    enemySources: {},
+    units: [projected.unit],
+    skills: projected.skills,
+    statusDefs: projected.statusDefs,
+  };
+}
+
 describe('宗门任务原生 V6 Host', () => {
   it('持久化重排对象字段后，同一技能定义仍可合并', () => {
     const opponent = freezeSectNpcOpponent('mine_patrol', 5);
@@ -127,7 +145,7 @@ describe('宗门任务原生 V6 Host', () => {
   it('现实资源保留零法力，演武满资源隔离，不修改角色输入', () => {
     const input = player('player');
     const before = structuredClone(input);
-    const opponent = freezeSectBattleOpponent(player('enemy'));
+    const opponent = freezeSectNpcOpponent('weekly_tournament', 5);
     const real = createSectBattleHost(input, opponent, 'persistent', 31);
     const full = createSectBattleHost(input, opponent, 'full', 31);
     expect(real.state.units[0].attrs).toMatchObject({ hp: 100, mp: 0 });
@@ -137,8 +155,8 @@ describe('宗门任务原生 V6 Host', () => {
     expect(input).toEqual(before);
   });
 
-  it('同门同 ID 技能定义不同时，各自保留冻结的技能', () => {
-    const opponent = freezeSectBattleOpponent(player('enemy'));
+  it('旧任务同门技能定义不同时，仍各自保留冻结的技能', () => {
+    const opponent = legacyOpponent('enemy');
     const skill = opponent.skills[0]!;
     const changed = { ...skill, name: `${skill.name}·对手` };
     opponent.skills[0] = changed;
@@ -155,35 +173,32 @@ describe('宗门任务原生 V6 Host', () => {
     ).toBe(changed.name);
   });
 
-  it('领取后目标构筑和首发灵兽冻结，排除后备宠', () => {
-    const owner = '10000000-0000-4000-8000-000000000001';
-    const target = player(owner);
-    const beasts = [1, 2].map((i) =>
-      generateStarterBeast(
-        `20000000-0000-4000-8000-00000000000${i}`,
-        owner,
-        'combat.wild.species.spirit-fox',
-        i,
-      ),
+  it('小比与悬赏取名只改变显示名，任务和难度决定属性与行动', () => {
+    const tournament = freezeSectNpcOpponent('weekly_tournament', 5, {
+      difficulty: 'hard',
+    });
+    const named = freezeSectNpcOpponent('weekly_tournament', 5, {
+      name: '同门名字',
+      difficulty: 'hard',
+    });
+    expect(named).toEqual({
+      ...tournament,
+      units: [{ ...tournament.units[0], name: '同门名字' }],
+    });
+    const bounty = freezeSectNpcOpponent('weekly_bounty_battle', 5, {
+      difficulty: 'hard',
+    });
+    const eliteBounty = freezeSectNpcOpponent('weekly_bounty_battle', 5, {
+      difficulty: 'elite',
+    });
+    expect(bounty.units[0]!.attrs!.maxHp).toBeGreaterThan(
+      tournament.units[0]!.attrs!.maxHp,
     );
-    target.beasts = {
-      beasts,
-      lineup: {
-        carriedBeastIds: beasts.map((b) => b.id),
-        leadBeastId: beasts[0].id,
-        revision: 0,
-      },
-    };
-    const frozen = freezeSectBattleOpponent(target);
-    const before = structuredClone(frozen);
-    target.cultivator.name = '改名';
-    beasts[0].name = '换名';
-    target.beasts.lineup.leadBeastId = beasts[1].id;
-    expect(frozen).toEqual(before);
-    expect(frozen.units.map((u) => u.id)).toEqual([
-      owner,
-      `beast:${beasts[0].id}`,
-    ]);
+    expect(eliteBounty.units[0]!.attrs!.maxHp).toBeGreaterThan(
+      bounty.units[0]!.attrs!.maxHp,
+    );
+    expect(tournament.skills.map((skill) => skill.id)).toEqual(['duel.bolt']);
+    expect(bounty.skills.map((skill) => skill.id)).toContain('duel.crush');
   });
 
   for (const template of ['mine_patrol', 'elder_trial'] as const) {
@@ -221,7 +236,7 @@ describe('宗门任务原生 V6 Host', () => {
   it('拒绝自身副本和错误版本，不能把旧快照当作新版恢复', () => {
     const input = player('player');
     expect(() =>
-      createSectBattleHost(input, freezeSectBattleOpponent(input), 'full', 1),
+      createSectBattleHost(input, legacyOpponent(input.cultivator.id), 'full', 1),
     ).toThrow();
     const host = createSectBattleHost(
       input,

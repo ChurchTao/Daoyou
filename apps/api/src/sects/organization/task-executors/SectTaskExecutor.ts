@@ -522,6 +522,7 @@ export class BattleTaskExecutor extends BaseTaskExecutor<
         ...context.record.payload,
         executorData: {
           ...context.record.payload.executorData,
+          battleTarget: battle.battleTarget,
           activeBattleId: battle.battleId,
           battleSettled: false,
         },

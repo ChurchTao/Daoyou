@@ -244,7 +244,10 @@ export interface SectBattleGateway {
   ): Promise<import('@daoyou/game-domain/combat/challenges').SectV6Target>;
   start(
     context: import('@server/sects/organization/task-executors/SectTaskExecutor.js').SectTaskExecutionContext,
-  ): Promise<{ battleId: string }>;
+  ): Promise<{
+    battleId: string;
+    battleTarget: import('@daoyou/game-domain/combat/challenges').SectV6Target;
+  }>;
 }
 
 export interface SectRewardGateway {

@@ -318,7 +318,7 @@ const tasks: readonly SectTaskDefinition[] = [
     fulfillment: [],
     presentation: taskPresentation(
       '宗门小比',
-      '与本周演武名册中同境或低一境的同门切磋。',
+      '到演武场与本周安排的同门切磋。',
       '参加宗门小比',
       {
         offeredReply: '本周小比，我来应战',
@@ -354,7 +354,7 @@ const tasks: readonly SectTaskDefinition[] = [
     fulfillment: [],
     presentation: taskPresentation(
       '悬赏令·讨伐',
-      '追缉一名与自身同境或低一境的外宗修士。',
+      '循悬赏令前往目标宗门，讨伐山门外的修士。',
       '前往讨伐',
       {
         offeredReply: '这份讨伐悬赏由我来办',

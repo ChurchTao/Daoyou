@@ -1,4 +1,5 @@
 import type { SectTaskViewData } from '@daoyou/contracts/sect';
+import { upgradeWeeklySectTaskTarget } from '@server/combat/application/CombatV6SectTaskAdmission.js';
 import {
   resolveSectTaskClaimReward,
   resolveSectTaskAbandonAvailability,
@@ -80,9 +81,14 @@ export function toSectTaskView(args: {
 }): SectTaskViewData {
   const offer = args.record.payload.offer;
   const reward = resolveSectTaskClaimReward(args.record.payload);
-  const battleTarget = readSectBattleTargetSnapshot(
+  const storedTarget = readSectBattleTargetSnapshot(
     args.record.payload.executorData,
   );
+  const battleActive = args.record.payload.executorData.battleSettled === false;
+  const battleTarget =
+    storedTarget && args.state === 'active' && !battleActive
+      ? upgradeWeeklySectTaskTarget(args.definition.id, offer, storedTarget)
+      : storedTarget;
   const executionLocation = resolveSectTaskExecutionLocationParameters(
     args.definition,
   );
@@ -90,7 +96,6 @@ export function toSectTaskView(args: {
     args.record.createdAt,
     args.now,
   );
-  const battleActive = args.record.payload.executorData.battleSettled === false;
   const actions =
     args.state === 'claimed'
       ? []

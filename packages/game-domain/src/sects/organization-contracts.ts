@@ -175,8 +175,6 @@ export interface SectConstructionPolicy {
   upgradeTarget(currentLevel: number): number | null;
 }
 
-export type SectBattleTargetAcquisition = 'preset' | 'same-sect' | 'other-sect';
-
 export interface SectRankPolicy {
   nextRank(rank: SectDiscipleRank): SectDiscipleRank | null;
   methodLevelCap(rank: SectDiscipleRank): number;

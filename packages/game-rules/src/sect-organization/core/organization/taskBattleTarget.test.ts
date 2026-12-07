@@ -1,28 +1,44 @@
 import { describe, expect, it } from 'vitest';
+import { freezeSectNpcOpponent } from '../../../combat/sect/host.js';
 import {
   readSectBattleTargetSnapshot,
-  resolveSectBattleTargetRealmCandidates,
   summarizeSectBattleTarget,
 } from './taskBattleTarget.js';
 
 describe('sect battle target snapshot', () => {
-  it.each([
-    ['preset', '金丹', ['金丹']],
-    ['same-sect', '炼气', ['炼气']],
-    ['same-sect', '金丹', ['金丹', '筑基']],
-    ['other-sect', '炼气', ['炼气']],
-    ['other-sect', '金丹', ['金丹', '筑基']],
-    ['other-sect', '渡劫', ['渡劫', '大乘']],
-  ] as const)(
-    'resolves %s target realm candidates from %s',
-    (acquisition, realm, expected) => {
-      expect(
-        resolveSectBattleTargetRealmCandidates(realm, acquisition),
-      ).toEqual(expected);
-    },
-  );
+  it('keeps the foreign gate destination and preset portrait for a named opponent', () => {
+    const target = readSectBattleTargetSnapshot({
+      battleTarget: {
+        schemaVersion: 2,
+        kind: 'preset',
+        sourceSectId: 'foreign-sect',
+        sourceSectName: '外宗',
+        lockedAt: '2026-07-29T08:00:00.000Z',
+        challengeTitle: '悬赏令·讨伐',
+        name: '名册姓名',
+        description: '山门外的悬赏目标。',
+        realm: '炼气',
+        realmStage: '后期',
+        seed: 1,
+        contentVersion: 'combat-v6-sect-task-v1',
+        resourcePolicy: 'persistent',
+        opponent: freezeSectNpcOpponent('weekly_bounty_battle', 5, {
+          name: '名册姓名',
+          difficulty: 'hard',
+        }),
+      },
+    });
+    expect(target).toBeDefined();
+    expect(summarizeSectBattleTarget(target!)).toMatchObject({
+      kind: 'preset',
+      name: '名册姓名',
+      sectId: 'foreign-sect',
+      sectName: '外宗',
+      portrait: 'icon:cultivator-male-avatar',
+    });
+  });
 
-  it('reads current V6 target metadata', () => {
+  it('reads saved V6 cultivator targets', () => {
     const target = {
       schemaVersion: 2,
       kind: 'cultivator',
