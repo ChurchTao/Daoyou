@@ -102,10 +102,9 @@ const sealStatus: StatusDef = {
   id: sealId,
   kind: sealId,
   name: '禁术',
-  description: '无法施展神通，行动时强制普通攻击。',
+  description: '无法施展神通。',
   category: 'control',
   isSeal: true,
-  commandPolicy: 'storedAttack',
   sealScope: 'skills',
 };
 const seal = (
