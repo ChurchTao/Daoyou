@@ -130,16 +130,15 @@ Nest `ThrottlerGuard` 只在显式挂载它的路由上检查频率。蓝绿实�
 
 前端使用 `/api/captcha/:action/challenge` 和 `/api/captcha/:action/redeem` 完成验证，再把用途绑定的一次性凭证放入 `x-cap-token`。Redis 原子消费挑战和凭证。百晓复用 Cap，验证通过状态写入参赛记录。
 
-账号和玩法共享 `apps/api/src/lib/captcha/cap-scenes.ts` 中的场景配置。新增用途时在清单注册场景，签发与验签传入同一个场景和服务端生成的业务作用域。玩法继续负责检查参与资格和提交结果。PostgreSQL 的 `wanjiedaoyou_captcha_events` 存签发和验签事件，`/admin/captcha` 从该表读取明细与近 7 个北京时间自然日的概况。明细可按日期、场景、阶段、结果和拒绝原因筛选，保留 30 天。记录包括 UA 解析摘要、可信 IP 网段、处理时间、策略版本和 Cap 判定摘要。与挑战签发至验签完成的经过时间一并显示的服务端耗时，是 API 内 Cap 操作的用时。
+账号和玩法共享 `apps/api/src/lib/captcha/cap-scenes.ts` 中的场景配置。新增用途时在清单注册场景，签发与验签传入同一个场景和服务端生成的业务作用域。玩法继续负责检查参与资格和提交结果。PostgreSQL 的 `wanjiedaoyou_captcha_events` 存签发和验签事件，`/admin/captcha` 从该表读取明细与近 7 个北京时间自然日的概况。明细可按日期、场景、阶段、结果和拒绝原因筛选，保留 30 天。记录包括 UA 解析摘要、客户端 IP 网段、处理时间、策略版本和 Cap 判定摘要。与挑战签发至验签完成的经过时间一并显示的服务端耗时，是 API 内 Cap 操作的用时。
 
-原始 UA 和完整 IP 单独存入 `wanjiedaoyou_captcha_event_details`，过期时间 48 小时，到期由现有数据清理任务回收。查看需要 `ADMIN_USER_IDS` 中的管理员账号，并在服务端写入查看日志。生产需确认反代覆盖所配置的请求头，并只信任列出的直接连接来源地址。配置缺失、直连代理不在名单内或转发值无效时，事件的 IP 保持为空。
+原始 UA 和完整 IP 单独存入 `wanjiedaoyou_captcha_event_details`，过期时间 48 小时，到期由现有数据清理任务回收。查看需要 `ADMIN_USER_IDS` 中的管理员账号，并在服务端写入查看日志。生产由反代覆盖写入 `X-Cap-Client-IP`。`api.daoyou.org` 使用 Cloudflare 的 `CF-Connecting-IP`，`api.idaoyou.cn` 使用 EdgeOne 的 `EO-Connecting-IP`。API 校验头值是单个合法 IP，缺失或无效时生产事件的 IP 留空。这个字段只供后台排查，直连源站时上游 IP 头可被伪造。
 
 | 变量 | 说明 |
 | --- | --- |
 | `VITE_API_BASE_URL` | 前端构建时注入的后端 API 基地址，如 `https://api.example.com` |
 | `CAP_SECRET` | 服务端签发和验证 Cap 挑战的独立密钥。所有 API 实例使用同一个值，可用 `openssl rand -hex 32` 生成。 |
-| `CAP_EVENT_IP_HEADER` | 可选。由可信入口覆盖写入的单值客户端 IP 头，须与下项一同配置。 |
-| `CAP_EVENT_TRUSTED_PROXIES` | 可选。允许读取上述头的直接连接来源 IP，使用逗号分隔的 IPv4／IPv6 地址。 |
+| `CAP_EVENT_IP_HEADER` | 可选。覆盖 Cap 日志使用的单值客户端 IP 头，默认 `X-Cap-Client-IP`。 |
 
 前端从自有域提供组件、WASM 与旧浏览器解压回退脚本。启用 Cap 的环境依赖 Redis，验证不可用时，受保护的请求返回错误。
 

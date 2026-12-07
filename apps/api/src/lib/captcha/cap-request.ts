@@ -17,24 +17,14 @@ function normalizeIp(input: string | undefined) {
 
 export function readCapRequest(request: Request) {
   const config = getRuntimeEnvironment();
-  const peer = normalizeIp(request.socket.remoteAddress);
-  let ip: string | null = null;
-  let ipSource: 'proxy' | 'local' | null = null;
-  if (
-    peer &&
-    config.CAP_EVENT_IP_HEADER &&
-    config.CAP_EVENT_TRUSTED_PROXIES?.split(',').some(
-      (value) => normalizeIp(value.trim()) === peer,
-    )
-  ) {
-    ip = normalizeIp(request.get(config.CAP_EVENT_IP_HEADER)?.trim());
-    if (ip) ipSource = 'proxy';
-  } else if (
-    config.APP_ENV === 'local' &&
-    (peer === '127.0.0.1' || peer === '::1')
-  ) {
-    ip = peer;
-    ipSource = 'local';
+  let ip = normalizeIp(request.get(config.CAP_EVENT_IP_HEADER)?.trim());
+  let ipSource: 'proxy' | 'local' | null = ip ? 'proxy' : null;
+  if (!ip && config.APP_ENV === 'local') {
+    const peer = normalizeIp(request.socket.remoteAddress);
+    if (peer === '127.0.0.1' || peer === '::1') {
+      ip = peer;
+      ipSource = 'local';
+    }
   }
 
   const userAgent =
