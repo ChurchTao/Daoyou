@@ -14,7 +14,9 @@ import {
   Inject,
   Post,
   UseFilters,
+  UseGuards,
 } from '@nestjs/common';
+import { seconds, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { BeastError } from '@server/combat/application/BeastMutationGuard.js';
 import { InventoryError } from '@server/inventory/operations.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
@@ -78,6 +80,8 @@ export class WandererController {
 
   @Post('mystery-bag')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 1, ttl: seconds(3) } })
   buyMysteryBag(
     @CurrentCultivator() actor: ActiveCultivatorRef,
     @JsonBody(new ZodPipe(WandererMysteryBagPurchaseSchema))
