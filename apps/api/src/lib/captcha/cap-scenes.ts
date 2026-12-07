@@ -75,7 +75,7 @@ export const CAP_SCENES = {
       instrumentation: {
         blockAutomatedBrowsers: true,
         detectAutomatedInteractions: true,
-        blockAutomatedInteractions: false,
+        blockAutomatedInteractions: true,
       },
       behavior: {
         block: true,

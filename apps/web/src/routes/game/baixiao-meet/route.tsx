@@ -347,6 +347,7 @@ function SeatVerification({
           error instanceof Error &&
           (('code' in error && error.code === 'instr_blocked') ||
             error.message === 'instr_automated_browser' ||
+            error.message === 'instr_automated_interaction' ||
             error.message === 'behavior_automated' ||
             error.message === 'behavior_agent');
         setState(blocked ? 'blocked' : 'retry');
