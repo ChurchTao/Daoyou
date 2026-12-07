@@ -82,18 +82,29 @@ export function HomeTradeDock() {
   const { data, error, reload } = useCurrentTrades(!!owner);
   const [openedFor, setOpenedFor] = useState<string>();
   if (!owner || !data) return null;
+  const active = data.trade?.status === 'open';
   const count = data.incoming.length;
   const unread = data.incoming.filter((invite) => invite.unread).length;
+  const label = active ? '交易进行中' : '交易';
   return (
     <>
-      {count > 0 && (
+      {(active || count > 0) && (
         <FloatingDock
           id="trade"
           initialEdge="right"
           initialRatio={0.24}
           title="交易"
-          label={`交易，${count} 条待处理申请，${unread} 条未读`}
+          label={
+            count ? `${label}，${count} 条待处理申请，${unread} 条未读` : label
+          }
           icon={<GameIcon value="🤝" className="text-lg grayscale" />}
+          status={
+            active ? (
+              <span className="text-crimson text-[0.625rem] leading-none whitespace-nowrap">
+                进行中
+              </span>
+            ) : undefined
+          }
           notificationCount={unread}
           expanded={openedFor === owner}
           onOpen={() => setOpenedFor(owner)}

@@ -137,11 +137,17 @@ export function TradeInboxDialog({
       className={showSearch ? 'max-w-2xl' : 'max-w-md'}
       title={
         <span className="flex flex-wrap items-baseline gap-x-3">
-          <span className="text-2xl font-semibold">交易申请</span>
-          <span className="text-ink-secondary font-sans text-sm">
-            待处理{' '}
-            <b className="text-ink font-mono tabular-nums">{pending.length}</b>
+          <span className="text-2xl font-semibold">
+            {active ? '交易' : '交易申请'}
           </span>
+          {pending.length > 0 && (
+            <span className="text-ink-secondary font-sans text-sm">
+              待处理{' '}
+              <b className="text-ink font-mono tabular-nums">
+                {pending.length}
+              </b>
+            </span>
+          )}
         </span>
       }
       headerAction={
@@ -158,101 +164,99 @@ export function TradeInboxDialog({
         if (!submitting.current) onClose();
       }}
       footer={
-        <>
-          {pages > 1 && (
-            <nav
-              aria-label="申请列表分页"
-              className="mb-2 flex items-center justify-between gap-2"
-            >
-              <InkButton
-                variant="secondary"
-                className="min-h-11"
-                disabled={busy || currentPage === 0}
-                onClick={() => turn(currentPage - 1)}
+        status || pending.length > 0 ? (
+          <>
+            {pages > 1 && (
+              <nav
+                aria-label="申请列表分页"
+                className="mb-2 flex items-center justify-between gap-2"
               >
-                上一页
-              </InkButton>
-              <InkSelect
-                aria-label="跳至申请页"
-                size="sm"
-                variant="underlined"
-                className="min-h-11 text-center font-mono text-sm tabular-nums"
-                value={String(currentPage)}
-                disabled={busy}
-                onChange={(value) => turn(Number(value))}
-              >
-                {Array.from({ length: pages }, (_, i) => (
-                  <option key={i} value={i}>
-                    {i + 1} / {pages}
-                  </option>
-                ))}
-              </InkSelect>
-              <InkButton
-                variant="secondary"
-                className="min-h-11"
-                disabled={busy || currentPage + 1 >= pages}
-                onClick={() => turn(currentPage + 1)}
-              >
-                下一页
-              </InkButton>
-            </nav>
-          )}
-          {active && (
-            <p className="mb-2 text-sm">
-              当前交易进行中{' '}
-              <InkButton href={'/game/trades/' + active.id}>返回交易</InkButton>
-            </p>
-          )}
-          {status && (
-            <p
-              role={error || loadError ? 'alert' : 'status'}
-              className="mb-2 text-sm"
-            >
-              {status}{' '}
-              {loadError && (
-                <InkButton onClick={() => void reload()}>重试</InkButton>
-              )}
-            </p>
-          )}
-          {pending.length > 0 && (
-            <div className="bg-paper-dark border-ink/35 flex min-h-14 items-center justify-between gap-2 border-l-2 px-2 sm:px-3">
-              <div className="min-w-0">
-                {selected ? (
-                  <>
-                    <span className="text-ink-secondary block text-xs">
-                      交易对象
-                    </span>
-                    <strong className="block text-sm wrap-anywhere">
-                      {selected.senderName}
-                    </strong>
-                  </>
-                ) : (
-                  <span className="text-ink-secondary text-sm">请选择道友</span>
-                )}
-              </div>
-              <div className="flex shrink-0 gap-1">
                 <InkButton
-                  className="min-h-11"
                   variant="secondary"
-                  pending={sending === 'reject'}
-                  disabled={!selected || busy || !!loadError}
-                  onClick={() => void answer('reject')}
-                >
-                  拒绝
-                </InkButton>
-                <InkButton
                   className="min-h-11"
-                  variant="primary"
-                  pending={sending === 'accept'}
-                  disabled={!selected || busy || !!active || !!loadError}
-                  onClick={() => void answer('accept')}
+                  disabled={busy || currentPage === 0}
+                  onClick={() => turn(currentPage - 1)}
                 >
-                  同意交易
+                  上一页
                 </InkButton>
+                <InkSelect
+                  aria-label="跳至申请页"
+                  size="sm"
+                  variant="underlined"
+                  className="min-h-11 text-center font-mono text-sm tabular-nums"
+                  value={String(currentPage)}
+                  disabled={busy}
+                  onChange={(value) => turn(Number(value))}
+                >
+                  {Array.from({ length: pages }, (_, i) => (
+                    <option key={i} value={i}>
+                      {i + 1} / {pages}
+                    </option>
+                  ))}
+                </InkSelect>
+                <InkButton
+                  variant="secondary"
+                  className="min-h-11"
+                  disabled={busy || currentPage + 1 >= pages}
+                  onClick={() => turn(currentPage + 1)}
+                >
+                  下一页
+                </InkButton>
+              </nav>
+            )}
+            {status && (
+              <p
+                role={error || loadError ? 'alert' : 'status'}
+                className="mb-2 text-sm"
+              >
+                {status}{' '}
+                {loadError && (
+                  <InkButton onClick={() => void reload()}>重试</InkButton>
+                )}
+              </p>
+            )}
+            {pending.length > 0 && (
+              <div className="bg-paper-dark border-ink/35 flex min-h-14 items-center justify-between gap-2 border-l-2 px-2 sm:px-3">
+                <div className="min-w-0">
+                  {selected ? (
+                    <>
+                      <span className="text-ink-secondary block text-xs">
+                        交易对象
+                      </span>
+                      <strong className="block text-sm wrap-anywhere">
+                        {selected.senderName}
+                      </strong>
+                    </>
+                  ) : (
+                    <span className="text-ink-secondary text-sm">
+                      请选择道友
+                    </span>
+                  )}
+                </div>
+                <div className="flex shrink-0 gap-1">
+                  <InkButton
+                    className="min-h-11"
+                    variant="secondary"
+                    pending={sending === 'reject'}
+                    disabled={!selected || busy || !!loadError}
+                    onClick={() => void answer('reject')}
+                  >
+                    拒绝
+                  </InkButton>
+                  <InkButton
+                    className="min-h-11"
+                    variant="primary"
+                    pending={sending === 'accept'}
+                    disabled={!selected || busy || !!active || !!loadError}
+                    onClick={() => void answer('accept')}
+                  >
+                    同意交易
+                  </InkButton>
+                </div>
               </div>
-            </div>
-          )}
-        </>
+            )}
+          </>
+        ) : undefined
       }
     >
       <div
@@ -261,6 +265,18 @@ export function TradeInboxDialog({
           (showSearch ? ' h-[60dvh] md:h-[min(60dvh,21rem)]' : '')
         }
       >
+        {active && (
+          <div className="border-ink-border flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
+            <p className="text-sm">当前交易进行中</p>
+            <InkButton
+              className="min-h-11"
+              variant="primary"
+              href={'/game/trades/' + active.id}
+            >
+              返回交易
+            </InkButton>
+          </div>
+        )}
         {showSearch && (
           <div className="flex shrink-0 items-center gap-2 py-2">
             <InkInput
@@ -343,14 +359,14 @@ export function TradeInboxDialog({
               })}
             </ul>
           </>
-        ) : (
+        ) : !active || showSearch ? (
           <p
             role="status"
             className="text-ink-secondary py-7 text-center text-sm"
           >
             {pending.length ? '没有匹配的道友' : '暂无待处理的交易申请'}
           </p>
-        )}
+        ) : null}
       </div>
     </InkModal>
   );
