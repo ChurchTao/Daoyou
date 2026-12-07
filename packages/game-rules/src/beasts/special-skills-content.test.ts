@@ -71,14 +71,11 @@ it('观照万象在其他物种中仍正常投影为主动技能', () => {
 it.each([
   'beast.all-seeing',
   'beast.mountain-breaker',
-  'beast.karmic-retribution',
   'beast.radiant-barrier',
   'beast.auspicious-vitality',
   'beast.surprise-spell',
   'beast.innate-wisdom',
   'beast.overwhelming-might',
-  'beast.spirit-guard',
-  'beast.wind-strike',
   'beast.unanticipated',
 ])('特殊技能%s不注册灵印，不能通过伪造灵印ID领悟', (skillId) => {
   const definitionId = `book.${skillId}`;
@@ -171,9 +168,12 @@ it.each([
   'mind-shatter',
   'bloodthirsty-pursuit',
   'barrier-breaker',
+  'karmic-retribution',
+  'spirit-guard',
+  'wind-strike',
 ])('御兽师灵印 %s 可以在其他物种上领悟', (name) => {
   const skill = `beast.${name}`;
   expect(
-    learnBeastSkill(beast('鸣蛇', [], 0), `book.${skill}`, 180, 0).skills,
+    learnBeastSkill(beast('钢背猪', [], 0), `book.${skill}`, 180, 0).skills,
   ).toEqual([skill]);
 });

@@ -37,6 +37,9 @@ export const BEASTMASTER_EXCLUSIVE_SKILL_IDS: ReadonlySet<string> = new Set([
   'beast.mind-shatter',
   'beast.bloodthirsty-pursuit',
   'beast.barrier-breaker',
+  'beast.karmic-retribution',
+  'beast.spirit-guard',
+  'beast.wind-strike',
 ]);
 export const STANDARD_SUPERIOR_BOOK_IDS = [...BEAST_SUPERIOR_BOOK_SKILL_IDS]
   .filter((id) => !BEASTMASTER_EXCLUSIVE_SKILL_IDS.has(id))

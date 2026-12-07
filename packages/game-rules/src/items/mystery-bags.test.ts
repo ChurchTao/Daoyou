@@ -1,4 +1,7 @@
-import { STANDARD_SUPERIOR_BOOK_IDS } from '@daoyou/game-content/beasts';
+import {
+  BEAST_SUPERIOR_BOOK_SKILL_IDS,
+  STANDARD_SUPERIOR_BOOK_IDS,
+} from '@daoyou/game-content/beasts';
 import { findItemDefinition } from '@daoyou/game-content/items';
 import { MYSTERY_BAG_REWARD_DATA } from '@daoyou/game-content/items/mystery-bags';
 import { DAO_EQUIPMENT_SLOTS } from '@daoyou/game-domain/equipment';
@@ -70,14 +73,14 @@ describe('神秘储物袋奖池', () => {
     expect(() => loadMysteryBagRewards(data)).toThrow('奖池不能包含神秘储物袋');
   });
 
-  it('御兽师袋的灵印含高级号令，四枚专属灵印可传承并各占单袋 2%', () => {
+  it('御兽师袋的常规灵印含高级号令，七枚专属上品灵印等权抽取', () => {
     const pool = loadMysteryBagRewards(MYSTERY_BAG_REWARD_DATA).pools[
       'mystery-bag.beastmaster'
     ];
     for (const type of ['superior_book', 'special_book'] as const) {
       const entry = pool.find((row) => row.type === type)!;
       if (entry.type !== type) throw new Error('缺少灵印');
-      const count = type === 'special_book' ? 4 : 36;
+      const count = type === 'special_book' ? 7 : 36;
       const ids = Array.from(
         { length: count },
         (_, index) =>
@@ -96,11 +99,20 @@ describe('神秘储物袋奖池', () => {
               'mind-shatter',
               'bloodthirsty-pursuit',
               'barrier-breaker',
+              'karmic-retribution',
+              'spirit-guard',
+              'wind-strike',
             ].map((id) => `book.beast.${id}`),
           ),
         );
-        for (const id of ids)
-          expect(findItemDefinition(id)?.kind).toBe('beast_book');
+        for (const id of ids) {
+          const definition = findItemDefinition(id);
+          expect(definition?.kind).toBe('beast_book');
+          expect(
+            BEAST_SUPERIOR_BOOK_SKILL_IDS.has(definition?.skillId ?? ''),
+          ).toBe(true);
+          expect(STANDARD_SUPERIOR_BOOK_IDS).not.toContain(id);
+        }
       } else {
         expect(ids).toContain('book.beast.advanced-coordination');
         expect(ids).toEqual(STANDARD_SUPERIOR_BOOK_IDS);
