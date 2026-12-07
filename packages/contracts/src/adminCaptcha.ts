@@ -16,6 +16,8 @@ export interface AdminCaptchaScene {
   challengeTtlMs: number;
   tokenTtlMs: number;
   blockAutomatedBrowsers: boolean;
+  blockAutomatedBehavior: boolean;
+  automatedInteractions: 'off' | 'observe' | 'block';
   blockAgents: false | 'identified' | 'all';
   counts: AdminCaptchaCounts | null;
 }
