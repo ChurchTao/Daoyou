@@ -46,6 +46,7 @@ export function AuctionConsignmentDrawer({
   const [price, setPrice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [beastDetailsOpen, setBeastDetailsOpen] = useState(false);
   const pending = useRef(false);
   const attempt = useRef<{ key: string; id: string }>(undefined);
   const { mutate } = useResourceMutation();
@@ -173,12 +174,6 @@ export function AuctionConsignmentDrawer({
       }
     >
       <div className="space-y-3">
-        {asset.kind === 'beast' && (
-          <details>
-            <summary className="cursor-pointer text-sm">灵兽详情</summary>
-            <BeastTradeDetails beast={asset.beast} />
-          </details>
-        )}
         <div
           className={
             max > 1
@@ -229,6 +224,23 @@ export function AuctionConsignmentDrawer({
         </p>
         {(block || error) && (
           <InkNotice tone="warning">{block || error}</InkNotice>
+        )}
+        {asset.kind === 'beast' && (
+          <details
+            onToggle={(event) => {
+              if (event.target === event.currentTarget) {
+                setBeastDetailsOpen(event.currentTarget.open);
+              }
+            }}
+          >
+            <summary className="cursor-pointer text-sm">灵兽详情</summary>
+            {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
+            {beastDetailsOpen && (
+              <div className="mt-2">
+                <BeastTradeDetails beast={asset.beast} />
+              </div>
+            )}
+          </details>
         )}
       </div>
     </InkDetailDrawer>
