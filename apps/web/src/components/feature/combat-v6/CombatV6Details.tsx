@@ -130,6 +130,7 @@ export function CombatV6Details({
                 <StatusMention
                   id={s.id}
                   name={s.name ?? display?.statuses[s.id] ?? '未知状态'}
+                  description={s.description}
                 />
                 {' · '}
                 {s.untilBattleEnd ? (

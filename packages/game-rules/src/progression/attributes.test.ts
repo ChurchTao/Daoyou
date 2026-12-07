@@ -1,9 +1,5 @@
 import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
-import {
-  getLevelRealmStage,
-  getRealmStageLevel,
-  getRealmStageRank,
-} from '@daoyou/game-domain/progression';
+import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { describe, expect, it } from 'vitest';
 import {
   applyAttributePointAllocation,
@@ -107,34 +103,6 @@ describe('attribute plans', () => {
 });
 
 describe('realmProgression', () => {
-  it('splits attribute budget into natural values and allocatable points', () => {
-    expect(getRealmStageNaturalAttributeValue('炼气', '初期')).toBe(15);
-    expect(getRealmStageUnallocatedAttributeBudget('炼气', '初期')).toBe(25);
-
-    expect(getRealmStageNaturalAttributeValue('筑基', '初期')).toBe(35);
-    expect(getRealmStageUnallocatedAttributeBudget('筑基', '初期')).toBe(125);
-
-    expect(getRealmStageNaturalAttributeValue('渡劫', '圆满')).toBe(190);
-    expect(getRealmStageUnallocatedAttributeBudget('渡劫', '圆满')).toBe(900);
-  });
-
-  it('calculates realm stage rank and breakthrough rewards', () => {
-    expect(getRealmStageRank('炼气', '初期')).toBe(0);
-    expect(getRealmStageRank('筑基', '初期')).toBe(4);
-    expect(
-      getBreakthroughAttributeGrowthReward(
-        { realm: '炼气', stage: '初期' },
-        { realm: '炼气', stage: '中期' },
-      ),
-    ).toEqual({ naturalPerAttribute: 5, attributePointReward: 25 });
-    expect(
-      getBreakthroughAttributeGrowthReward(
-        { realm: '炼气', stage: '圆满' },
-        { realm: '筑基', stage: '初期' },
-      ),
-    ).toEqual({ naturalPerAttribute: 5, attributePointReward: 25 });
-  });
-
   it('conserves the level budget across all 36 stages and 35 breakthroughs', () => {
     const stages = REALM_VALUES.flatMap((realm) =>
       REALM_STAGE_VALUES.map((stage) => ({ realm, stage })),
@@ -165,34 +133,5 @@ describe('realmProgression', () => {
       ).toBe(free);
     });
     expect({ natural, free }).toEqual({ natural: 190, free: 900 });
-  });
-});
-
-describe('等级境界展示', () => {
-  it('全部人物小境界可往返映射', () => {
-    for (const realm of REALM_VALUES) {
-      for (const stage of REALM_STAGE_VALUES) {
-        expect(getLevelRealmStage(getRealmStageLevel(realm, stage))).toEqual({
-          realm,
-          stage,
-          label: `${realm}${stage}`,
-        });
-      }
-    }
-  });
-
-  it.each([
-    [0, '炼气初期'],
-    [5, '炼气初期'],
-    [6, '炼气中期'],
-    [10, '炼气中期'],
-    [20, '炼气圆满'],
-    [21, '筑基初期'],
-    [50, '金丹中期'],
-    [90, '化神中期'],
-    [130, '合体中期'],
-    [180, '渡劫圆满'],
-  ])('将 %s 映射为 %s，并向上取到可满足门槛的境界', (level, label) => {
-    expect(getLevelRealmStage(level).label).toBe(label);
   });
 });

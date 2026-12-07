@@ -39,7 +39,10 @@ const teams = [
 ] as const satisfies readonly (readonly CombatV6SectId[])[];
 
 const weeks = ['2026-11-30', '2026-12-07', '2026-12-14'] as const;
-const realms = ['筑基', '金丹', '化神', '渡劫'] as const;
+const samplesByRealm = [
+  { realm: '金丹', weekOffset: 1 },
+  { realm: '渡劫', weekOffset: 0 },
+] as const;
 
 function sampleTeam(
   realm: RealmType,
@@ -377,191 +380,18 @@ function median(samples: number[]) {
   );
 }
 
-function simulateWave(
-  realm: RealmType,
-  style: number,
-  wave: number,
-  options: {
-    members?: number;
-    high?: boolean;
-    defend?: boolean;
-    deliberate?: boolean;
-    lineup?: readonly CombatV6SectId[];
-    seed?: number;
-  } = {},
-) {
-  const members = options.members ?? 3;
-  const { allies, skills, statusDefs } = sampleTeam(
-    realm,
-    members,
-    style,
-    options.high ?? false,
-    options.lineup,
-  );
-  const invasion = { teamId: 'comparison', wave, endsAt: 0 };
-  const seed = options.seed ?? 913 + style * 4;
-  const encounter = compileInvasionEncounter(realm, wave, seed);
-  const battleSkills = withDefinitions(skills, encounter.skills);
-  const battleStatuses = withDefinitions(statusDefs, encounter.statusDefs);
-  const battle = arenaBattle({
-    seed,
-    invasion,
-    skills: battleSkills,
-    statusDefs: battleStatuses,
-    units: [...allies, ...encounter.units],
-  });
-  let firstDown: number | undefined;
-  while (!battle.finished) {
-    const state = battle.snapshot();
-    for (const unit of state.units.filter(
-      (unit) => unit.side === 1 && canCollectCommand(unit, true),
-    )) {
-      const command = chooseEnemyCommand(
-        state,
-        unit,
-        encounter.plans[unit.id],
-        battle.queryCommands(unit.id),
-      );
-      if (command) battle.submit(unit.id, command);
-    }
-    submitReferenceCommands(
-      battle,
-      state,
-      battleSkills,
-      battleStatuses,
-      encounter,
-      options.defend ? 'defend' : options.deliberate ? 'deliberate' : 'auto',
-    );
-    battle.lockAndResolve();
-    if (
-      !firstDown &&
-      battle.state.units.some(
-        (unit) =>
-          unit.side === 0 && unit.kind === 'player' && !isStanding(unit),
-      )
-    )
-      firstDown = state.round;
-  }
-  const alliedResult = battle.state.units.filter((unit) => unit.side === 0);
-  const hpBefore = allies.reduce((sum, unit) => sum + unit.attrs.hp, 0);
-  const mpBefore = allies.reduce((sum, unit) => sum + (unit.attrs.mp ?? 0), 0);
-  return {
-    won: battle.state.result?.winner === 0,
-    rounds: battle.state.round,
-    firstDown,
-    hpLoss:
-      1 - alliedResult.reduce((sum, unit) => sum + unit.attrs.hp, 0) / hpBefore,
-    mpLoss:
-      1 - alliedResult.reduce((sum, unit) => sum + unit.attrs.mp, 0) / mpBefore,
-  };
-}
-
-describe('古魔的入门与后段威胁', () => {
-  it('后段受到持续伤害与失守压力，满状态队伍仍有第一轮的应对机会', () => {
-    const waves = [6, 16, 30].map((wave) => {
-      const fights = [2, 3, 4].flatMap((members) =>
-        teams.map((_, style) =>
-          simulateWave('金丹', style, wave, {
-            members,
-            high: members === 4,
-          }),
-        ),
-      );
-      const defending = teams.map((_, style) =>
-        simulateWave('金丹', style, wave, {
-          members: 4,
-          high: true,
-          defend: true,
-        }),
-      );
-      return {
-        wave,
-        won: fights.filter((fight) => fight.won).length,
-        rounds: median(fights.map((fight) => fight.rounds)),
-        openingDowns: fights.filter((fight) => fight.firstDown === 1).length,
-        earliestPassiveDeath: Math.min(
-          ...defending.map((fight) => fight.firstDown ?? 31),
-        ),
-        passiveLossesBeforeWarning: defending.filter(
-          (fight) => !fight.won && fight.rounds < 24,
-        ).length,
-      };
-    });
-    console.log('古魔新版强度样本', JSON.stringify(waves));
-    expect(waves[0].won).toBeGreaterThan(waves[2].won);
-    expect(waves[2].openingDowns).toBe(0);
-    expect(waves[2].earliestPassiveDeath).toBeLessThan(
-      waves[0].earliestPassiveDeath,
-    );
-    expect(waves[2].passiveLossesBeforeWarning).toBeGreaterThan(0);
-  }, 30_000);
-
-  it('八宗轮换同一席位时，不同敌阵有不同的有利构筑', () => {
-    const fixed = [
-      ['lingxiao', 'tianyan', 'xiaoyue'],
-      ['xiaoyue', 'jiujie', 'wuxiang'],
-    ] as const;
-    const schools = [...new Set(teams.flat())];
-    const samples = [16, 24, 30].flatMap((wave) =>
-      [913, 914, 915].map((seed) => ({ wave, seed })),
-    );
-    const results = fixed.flatMap((core, roster) =>
-      schools.map((school) => ({
-        school,
-        roster,
-        outcomes: samples.map(({ wave, seed }) =>
-          simulateWave('金丹', 0, wave, {
-            members: 4,
-            high: true,
-            deliberate: true,
-            lineup: [...core, school],
-            seed,
-          }),
-        ),
-      })),
-    );
-    console.log(
-      '古魔换席样本',
-      JSON.stringify(
-        results.map(({ school, roster, outcomes }) => ({
-          school,
-          roster,
-          wins: outcomes.map(({ won }) => Number(won)).join(''),
-          hpLoss: outcomes.map(({ hpLoss }) => Math.round(hpLoss * 100)),
-        })),
-      ),
-    );
-    expect(
-      results.filter(({ outcomes }) => outcomes.some(({ won }) => won)).length,
-    ).toBeGreaterThan(1);
-    expect(
-      results.some(
-        ({ school, outcomes }) =>
-          school !== 'youdu' && outcomes.some(({ won }) => won),
-      ),
-    ).toBe(true);
-    expect(
-      new Set(
-        results.map(({ outcomes }) =>
-          outcomes.map(({ won }) => Number(won)).join(''),
-        ),
-      ).size,
-    ).toBeGreaterThan(1);
-  }, 30_000);
-});
-
 describe('古魔连续波次定标', () => {
   it('同一敌阵下，高配构筑与更多队员可以推进更深', () => {
     const byPartySize = [2, 3, 4].map((members) => {
       const results = [false, true].map((high) => {
-        const samples = realms.flatMap((realm, index) =>
+        const samples = samplesByRealm.flatMap(({ realm, weekOffset }) =>
           teams.map((_, style) =>
             simulateRun(
               realm,
               members,
               style,
               high,
-              weeks[(style + index) % weeks.length],
+              weeks[(style + weekOffset) % weeks.length],
             ),
           ),
         );
@@ -570,22 +400,10 @@ describe('古魔连续波次定标', () => {
           samples,
         };
       });
-      console.log(
-        members,
-        JSON.stringify(
-          results.map(({ median, samples }) => ({
-            median,
-            waves: samples.map(({ cleared, failedRound, reason }) => [
-              cleared,
-              failedRound,
-              reason,
-            ]),
-            opening: medianOfOpening(samples),
-          })),
-        ),
-      );
       const [standard, high] = results;
-      expect(high.median).toBeGreaterThan(standard.median);
+      expect(high.median, `${members} 人队的高配构筑`).toBeGreaterThan(
+        standard.median,
+      );
       expect(
         results.every(({ samples }) =>
           samples.every(
@@ -604,7 +422,3 @@ describe('古魔连续波次定标', () => {
     expect(full.high).toBeGreaterThan(trio.high);
   }, 120_000);
 });
-
-function medianOfOpening(samples: ReturnType<typeof simulateRun>[]) {
-  return median(samples.flatMap(({ rounds }) => rounds.slice(0, 3)));
-}

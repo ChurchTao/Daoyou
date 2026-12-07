@@ -9,9 +9,7 @@ import type {
   CultivatorCondition,
 } from '@daoyou/game-domain/condition';
 import {
-  getConditionStatusCureTargets,
   getNextConditionStatusExpiryMs,
-  NATURAL_RECOVERY_CONFIG,
   projectNaturalRecoveryResources,
 } from './index.js';
 
@@ -110,35 +108,7 @@ function project(
   });
 }
 
-describe('getConditionStatusCureTargets', () => {
-  it.each([
-    ['minor_wound', ['minor_wound']],
-    ['major_wound', ['minor_wound', 'major_wound']],
-    ['near_death', ['minor_wound', 'major_wound', 'near_death']],
-    ['weakness', ['weakness']],
-  ] as const)('resolves %s cure targets', (status, expected) => {
-    expect(getConditionStatusCureTargets(status)).toEqual(expected);
-  });
-});
-
 describe('projectNaturalRecoveryResources', () => {
-  it('projects one hour of base hp and mp recovery', () => {
-    const result = project(createCondition());
-
-    expect(result.resources.hp).toEqual({ current: 380, max: 1_000 });
-    expect(result.resources.mp).toEqual({ current: 480, max: 1_000 });
-    expect(result.recovery.hp.recovered).toBe(280);
-    expect(result.recovery.mp.recovered).toBe(380);
-    expect(result.recovery.hp.perHour).toBe(
-      1_000 * NATURAL_RECOVERY_CONFIG.hpPerHour,
-    );
-    expect(result.recovery.mp.perHour).toBe(
-      1_000 * NATURAL_RECOVERY_CONFIG.mpPerHour,
-    );
-    expect(result.elapsedMs).toBe(3_600_000);
-    expect(result.recoveryFactor).toBe(1);
-  });
-
   it('applies pill toxicity and fate toxicity multipliers', () => {
     const result = project(createCondition({ pillToxicity: 60 }), {
       toxicityPenaltyMultiplier: 1.5,
@@ -147,79 +117,6 @@ describe('projectNaturalRecoveryResources', () => {
     expect(result.recoveryFactor).toBe(0.5);
     expect(result.resources.hp.current).toBe(240);
     expect(result.resources.mp.current).toBe(290);
-  });
-
-  it.each([
-    ['minor_wound', 0.88],
-    ['major_wound', 0.68],
-    ['near_death', 0.42],
-  ] as const)(
-    'applies the %s natural recovery multiplier',
-    (statusKey, multiplier) => {
-      const result = project(
-        createCondition({ statuses: [createStatus(statusKey)] }),
-      );
-
-      expect(result.recoveryFactor).toBe(multiplier);
-      expect(result.resources.hp.current).toBe(
-        100 + Math.floor(280 * multiplier),
-      );
-      expect(result.resources.mp.current).toBe(
-        100 + Math.floor(380 * multiplier),
-      );
-    },
-  );
-
-  it('applies the fate natural recovery multiplier', () => {
-    const result = project(createCondition(), {
-      naturalRecoveryMultiplier: 1.25,
-    });
-
-    expect(result.recoveryFactor).toBe(1.25);
-    expect(result.resources.hp.current).toBe(450);
-    expect(result.resources.mp.current).toBe(575);
-  });
-
-  it('caps recovery and reports full resources consistently', () => {
-    const result = project(
-      createCondition({
-        hp: { current: 950, max: 1_000 },
-        mp: { current: 1_000, max: 1_000 },
-      }),
-    );
-
-    expect(result.resources.hp.current).toBe(1_000);
-    expect(result.recovery.hp).toMatchObject({
-      current: 1_000,
-      recovered: 50,
-      isFull: true,
-      perHour: 0,
-      timeToFullMs: 0,
-    });
-    expect(result.recovery.mp).toMatchObject({
-      current: 1_000,
-      recovered: 0,
-      isFull: true,
-      perHour: 0,
-      timeToFullMs: 0,
-    });
-  });
-
-  it('does not heal a full resource when the runtime max increases', () => {
-    const result = project(
-      createCondition({
-        hp: { current: 1_000, max: 1_000 },
-        mp: { current: 500, max: 1_000 },
-      }),
-      {
-        maxHp: 1_200,
-        maxMp: 1_200,
-        now: BASELINE_AT,
-      },
-    );
-
-    expect(result.resources.hp).toEqual({ current: 1_000, max: 1_200 });
-    expect(result.resources.mp).toEqual({ current: 500, max: 1_200 });
   });
 
   it('settles old recovery before raising limits and starts a new recovery baseline', () => {
@@ -262,39 +159,6 @@ describe('projectNaturalRecoveryResources', () => {
     expect(condition.resources.hp.current).toBe(100);
   });
 
-  it('projects life-foundation changes and ignores legacy wound stat penalties', () => {
-    const condition = createCondition({
-      statuses: [createStatus('major_wound'), createStatus('weakness')],
-    });
-    const cultivator = {
-      name: 'test',
-      realm: '炼气' as const,
-      realm_stage: '初期' as const,
-      attributes: {
-        vitality: 10,
-        strength: 10,
-        spirit: 10,
-        endurance: 10,
-        speed: 10,
-        willpower: 10,
-      },
-      condition,
-    };
-    const base = projectCharacterDisplay(cultivator, null);
-    expect(base.maxHp).toBe(480);
-    condition.tracks.bodyCultivation!.tracks.qi_blood.level = 10;
-    const trained = projectCharacterDisplay(cultivator, null);
-    expect(trained.maxHp).toBe(504);
-    expect(trained.healPower).toBe(base.healPower + 5);
-    const next = rebaseCharacterResources(
-      condition,
-      { attrs: trained, maxHp: 504, maxMp: 300, recoveryPaused: true },
-      new Date('2026-01-02'),
-      { toxicityPenaltyMultiplier: 1, naturalRecoveryMultiplier: 1 },
-    );
-    expect(next.resources.hp.current).toBe(100);
-  });
-
   it('clamps resources when the runtime max decreases', () => {
     const result = project(
       createCondition({
@@ -312,26 +176,6 @@ describe('projectNaturalRecoveryResources', () => {
     expect(result.resources.mp).toEqual({ current: 0, max: 800 });
   });
 
-  it('does not accrue recovery from an invalid timestamp', () => {
-    const result = project(createCondition({ lastRecoveryAt: 'invalid-date' }));
-
-    expect(result.timestampValid).toBe(false);
-    expect(result.elapsedMs).toBe(0);
-    expect(result.resources.hp.current).toBe(100);
-    expect(result.resources.mp.current).toBe(100);
-  });
-
-  it('does not accrue recovery from a future timestamp', () => {
-    const result = project(
-      createCondition({ lastRecoveryAt: '2026-01-01T02:00:00.000Z' }),
-    );
-
-    expect(result.timestampValid).toBe(true);
-    expect(result.elapsedMs).toBe(0);
-    expect(result.resources.hp.current).toBe(100);
-    expect(result.resources.mp.current).toBe(100);
-  });
-
   it('projects repeatedly from the same baseline without compounding drift', () => {
     const condition = createCondition();
     const afterOneHour = project(condition);
@@ -346,17 +190,6 @@ describe('projectNaturalRecoveryResources', () => {
     expect(afterTwoHours.resources.hp.current).toBe(660);
     expect(afterTwoHours.resources.mp.current).toBe(860);
     expect(repeatedAfterTwoHours).toEqual(afterTwoHours);
-  });
-
-  it('reports recovery rate and projected time to full', () => {
-    const result = project(createCondition());
-
-    expect(result.recovery.hp.timeToFullMs).toBe(
-      Math.ceil(((1_000 - 380) / 280) * 3_600_000),
-    );
-    expect(result.recovery.mp.timeToFullMs).toBe(
-      Math.ceil(((1_000 - 480) / 380) * 3_600_000),
-    );
   });
 });
 

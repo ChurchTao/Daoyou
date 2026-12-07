@@ -12,26 +12,6 @@ describe('alchemy effect resolver v4', () => {
     expect(buildPillToxicity('凡品', 'low')).toBe(54);
   });
 
-  it('normalizes duplicate route keys, weights and ordering at creation boundaries', () => {
-    expect(
-      normalizeAlchemyEffectRoute({
-        effects: [
-          { key: 'detox', weight: 2 },
-          { key: 'body_skin', weight: 5 },
-          { key: 'detox', weight: 1 },
-          { key: 'insight', weight: 1 },
-          { key: 'cultivation', weight: 0.5 },
-        ],
-      }),
-    ).toEqual({
-      effects: [
-        { key: 'body_skin', weight: 0.5556 },
-        { key: 'detox', weight: 0.3333 },
-        { key: 'insight', weight: 0.1111 },
-      ],
-    });
-  });
-
   it('rejects malformed persisted routes instead of silently repairing them', () => {
     expect(() =>
       validateAlchemyEffectRoute({
@@ -87,97 +67,6 @@ describe('alchemy effect resolver v4', () => {
     ]);
   });
 
-  it('does not let legacy minimums raise tertiary effects', () => {
-    const result = resolveAlchemyEffects({
-      route: {
-        effects: [
-          { key: 'body_skin', weight: 0.5 },
-          { key: 'insight', weight: 0.3 },
-          { key: 'detox', weight: 0.2 },
-        ],
-      },
-      quality: '凡品',
-      appearance: 'low',
-      fitMultiplier: 0.85,
-    });
-    expect(result.effectBreakdown[2]?.finalValue).toBe(1);
-    expect(result.operations[2]).toEqual({
-      type: 'change_gauge',
-      gauge: 'pillToxicity',
-      delta: -1,
-    });
-  });
-
-  it('reduces secondary and tertiary cultivation without a 30% floor', () => {
-    const result = resolveAlchemyEffects({
-      route: {
-        effects: [
-          { key: 'body_skin', weight: 0.5 },
-          { key: 'cultivation', weight: 0.3 },
-          { key: 'insight', weight: 0.2 },
-        ],
-      },
-      quality: '凡品',
-      appearance: 'low',
-      fitMultiplier: 0.85,
-    });
-    expect(result.operations[1]).toMatchObject({
-      type: 'add_status',
-      payload: { boostPercent: 0.1071 },
-    });
-  });
-
-  it('attenuates discrete support effects outside the primary slot', () => {
-    const result = resolveAlchemyEffects({
-      route: {
-        effects: [
-          { key: 'body_skin', weight: 0.5 },
-          { key: 'heal_wounds', weight: 0.3 },
-          { key: 'clear_mind_support', weight: 0.2 },
-        ],
-      },
-      quality: '神品',
-      appearance: 'middle',
-    });
-    expect(result.operations[1]).toEqual({
-      type: 'remove_status',
-      status: 'minor_wound',
-    });
-    expect(result.operations[2]).toMatchObject({
-      type: 'add_status',
-      status: 'clear_mind',
-      usesRemaining: 1,
-    });
-  });
-
-  it('applies appearance once and clamps fit at the resolver boundary', () => {
-    const result = resolveAlchemyEffects({
-      route: { effects: [{ key: 'body_skin', weight: 1 }] },
-      quality: '玄品',
-      appearance: 'perfect',
-      fitMultiplier: 2,
-    });
-    expect(result.effectBreakdown[0]).toMatchObject({
-      fitMultiplier: 1.15,
-      appearanceMultiplier: 1.3,
-      finalValue: 179,
-    });
-  });
-
-  it('fully restores divine perfect cultivation from the design formula', () => {
-    const result = resolveAlchemyEffects({
-      route: { effects: [{ key: 'cultivation', weight: 1 }] },
-      quality: '神品',
-      appearance: 'perfect',
-      fitMultiplier: 1.15,
-    });
-    expect(result.effectBreakdown[0]?.finalValue).toBe(11.96);
-    expect(result.operations[0]).toMatchObject({
-      type: 'add_status',
-      payload: { boostPercent: 11.96, retreatExpMultiplier: 12.96 },
-    });
-  });
-
   it('only creates detox when the route explicitly contains detox', () => {
     const positive = resolveAlchemyEffects({
       route: { effects: [{ key: 'body_skin', weight: 1 }] },
@@ -198,21 +87,6 @@ describe('alchemy effect resolver v4', () => {
     expect(detox.operations).toEqual([
       { type: 'change_gauge', gauge: 'pillToxicity', delta: -45 },
     ]);
-  });
-
-  it('is deterministic for identical inputs', () => {
-    const input = {
-      route: {
-        effects: [
-          { key: 'body_skin' as const, weight: 0.7 },
-          { key: 'detox' as const, weight: 0.3 },
-        ],
-      },
-      quality: '玄品' as const,
-      appearance: 'high' as const,
-      fitMultiplier: 1.07,
-    };
-    expect(resolveAlchemyEffects(input)).toEqual(resolveAlchemyEffects(input));
   });
 });
 

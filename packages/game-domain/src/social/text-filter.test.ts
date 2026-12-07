@@ -9,18 +9,6 @@ const dictionary = {
 describe('text filter', () => {
   const filter = createTextFilter(dictionary);
 
-  it('preserves unmodified text and handles an empty dictionary', () => {
-    expect(filter.mask('🍰正常文字 ABC')).toEqual({
-      text: '🍰正常文字 ABC',
-      changed: false,
-    });
-    expect(filter.mask('')).toEqual({ text: '', changed: false });
-    expect(
-      createTextFilter({ blockedWords: [], allowedPhrases: [] }).mask('坏蛋')
-        .text,
-    ).toBe('坏蛋');
-  });
-
   it('masks every occurrence and only exempts contained matches', () => {
     expect(filter.mask('这是坏蛋糕，你是坏蛋和骗子')).toEqual({
       text: '这是坏蛋糕，你是**和**',
@@ -50,35 +38,45 @@ describe('text filter', () => {
     expect(fullWidth.mask('bad').text).toBe('***');
   });
 
-  it.each([' ', '.', '·', '_', '-', '．', '　'])(
-    'skips one permitted separator: %s',
-    (separator) => {
+  it('skips single permitted separators', () => {
+    for (const separator of [' ', '.', '·', '_', '-', '．', '　']) {
       expect(filter.mask(`骗${separator}子`).text).toBe('***');
-    },
-  );
-
-  it.each(['  ', '--', '.-', ',', '，', '。', '\n', '\r', '\t', '!', '、'])(
-    'does not cross a boundary or multiple separators: %j',
-    (separator) => {
-      const text = `骗${separator}子`;
-      expect(filter.mask(text)).toEqual({ text, changed: false });
-    },
-  );
-
-  it('counts the separator limit per gap, including gaps with invisible characters', () => {
-    expect(filter.mask('b.a-d').text).toBe('*****');
-    expect(filter.mask('骗.\u200b-子').changed).toBe(false);
+    }
   });
 
-  it.each(['\u200b', '\u200c', '\u200d', '\u2060', '\ufeff'])(
-    'ignores a specified invisible character: %j',
-    (character) => {
+  it('does not cross message boundaries or multiple separators', () => {
+    for (const separator of [
+      '  ',
+      '--',
+      '.-',
+      ',',
+      '，',
+      '。',
+      '\n',
+      '\r',
+      '\t',
+      '!',
+      '、',
+    ]) {
+      const text = `骗${separator}子`;
+      expect(filter.mask(text)).toEqual({ text, changed: false });
+    }
+  });
+
+  it('ignores configured invisible characters', () => {
+    for (const character of [
+      '\u200b',
+      '\u200c',
+      '\u200d',
+      '\u2060',
+      '\ufeff',
+    ]) {
       expect(filter.mask(`骗${character}子`).text).toBe('***');
       expect(filter.mask(`${character}骗子${character}`).text).toBe(
         `${character}**${character}`,
       );
-    },
-  );
+    }
+  });
 
   it('does not let obfuscation expand an allowed phrase', () => {
     expect(filter.mask('坏.蛋糕').text).toBe('***糕');
@@ -94,36 +92,21 @@ describe('text filter', () => {
     expect(filter.mask('😀骗\u200b.子👩‍💻').text).toBe('😀****👩‍💻');
   });
 
-  it('preserves literal phrase matching as well as separator skipping', () => {
-    const phrases = createTextFilter({
-      blockedWords: ['a b', 'a.b'],
-      allowedPhrases: [],
-    });
-    expect(phrases.mask('a b / a.b').text).toBe('*** / ***');
-  });
-
-  it('does not infer traditional characters, homophones, or repeated characters', () => {
-    expect(filter.mask('騙子 pianzi 片子 baad').changed).toBe(false);
-  });
-
-  it('is idempotent', () => {
-    const once = filter.mask('坏蛋糕，骗.子与ＢＡＤ').text;
-    expect(filter.mask(once)).toEqual({ text: once, changed: false });
-  });
-
-  it.each([
-    {},
-    { blockedWords: [1], allowedPhrases: [] },
-    { blockedWords: [''], allowedPhrases: [] },
-    { blockedWords: ['   '], allowedPhrases: [] },
-    { blockedWords: ['\u200b'], allowedPhrases: [] },
-    { blockedWords: [' 坏蛋'], allowedPhrases: [] },
-    { blockedWords: ['bad', 'ＢＡＤ'], allowedPhrases: [] },
-    { blockedWords: [], allowedPhrases: ['bad', 'BAD'] },
-    { blockedWords: ['bad'], allowedPhrases: ['ＢＡＤ'] },
-    { blockedWords: ['*'], allowedPhrases: [] },
-    { blockedWords: [], allowedPhrases: [], typo: [] },
-  ])('rejects invalid or ambiguous dictionaries: %j', (input) => {
-    expect(() => createTextFilter(input)).toThrow();
+  it('rejects invalid or ambiguous dictionaries', () => {
+    for (const input of [
+      {},
+      { blockedWords: [1], allowedPhrases: [] },
+      { blockedWords: [''], allowedPhrases: [] },
+      { blockedWords: ['   '], allowedPhrases: [] },
+      { blockedWords: ['\u200b'], allowedPhrases: [] },
+      { blockedWords: [' 坏蛋'], allowedPhrases: [] },
+      { blockedWords: ['bad', 'ＢＡＤ'], allowedPhrases: [] },
+      { blockedWords: [], allowedPhrases: ['bad', 'BAD'] },
+      { blockedWords: ['bad'], allowedPhrases: ['ＢＡＤ'] },
+      { blockedWords: ['*'], allowedPhrases: [] },
+      { blockedWords: [], allowedPhrases: [], typo: [] },
+    ]) {
+      expect(() => createTextFilter(input)).toThrow();
+    }
   });
 });

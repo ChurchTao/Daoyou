@@ -6,7 +6,6 @@ export {
   resolveSectTaskExecutionLocationParameters,
 } from '../../sects/organization-contracts.js';
 export type {
-  SectBattleTargetAcquisition,
   SectBenefitMetric,
   SectBenefitPolicy,
   SectBenefitSnapshot,

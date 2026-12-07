@@ -101,14 +101,17 @@ export const HUNT_SKILLS: SkillDef[] = [
 export const HUNT_STATUSES: StatusDef[] = [
   {
     id: coiled,
-    name: '盘身·下一回合扫击二人',
+    name: '盘身',
+    description:
+      '下一回合施展横江摆尾，扫击两名敌人。可驱散盘身，或提前防御。',
     kind: coiled,
     category: 'buff',
     dispellable: true,
   },
   {
     id: mark,
-    name: '魔眼标记·下回合重击',
+    name: '魔眼标记',
+    description: '被魔眼锁定，下一回合将成为摧山重击的目标。不可驱散。',
     kind: mark,
     category: 'debuff',
     dispellable: false,
@@ -116,6 +119,7 @@ export const HUNT_STATUSES: StatusDef[] = [
   {
     id: ward,
     name: '双生护体',
+    description: '受到的物理与法术伤害降低 55%。',
     kind: ward,
     category: 'buff',
     damageTakenPhysical: 0.45,

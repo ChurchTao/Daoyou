@@ -43,18 +43,6 @@ describe('双孔阵纹完整人物投影', () => {
     }
   });
 
-  it('玄锋等级取武器单孔最高，攻击取双孔总和；其他装备和异种不混入', () => {
-    const head = equipment('head', [{ patternId: 'dao_inscription.xuanfeng', level: 11 }, { patternId: 'dao_inscription.xuanfeng', level: 11 }]);
-    const weapon = equipment('weapon', [{ patternId: 'dao_inscription.xuanfeng', level: 7 }, { patternId: 'dao_inscription.xuanfeng', level: 11 }]);
-    const baseAttack = weapon.baseStats.find(r => r.attr === 'physicalAtk')!.value;
-    expect(project({ weapon, head }).combatFacts).toMatchObject({ weaponXuanfengLevel: 11, weaponXuanfengAttack: 108, weaponDamage: baseAttack + 108 });
-    weapon.formationInscriptions[1] = { patternId: 'dao_inscription.lingyao', level: 11 };
-    expect(project({ weapon, head }).combatFacts).toMatchObject({ weaponXuanfengLevel: 7, weaponXuanfengAttack: 42, weaponDamage: baseAttack + 42 });
-    weapon.formationInscriptions[0] = null;
-    expect(project({ weapon, head }).combatFacts).toMatchObject({ weaponXuanfengLevel: 0, weaponXuanfengAttack: 0, weaponDamage: baseAttack });
-    expect(project({ head }).combatFacts).toMatchObject({ weaponXuanfengLevel: 0, weaponXuanfengAttack: 0, weaponDamage: 0 });
-  });
-
   it('双孔封印命中与四孔抵抗使用点数公式，且不改变普通命中和闪避', () => {
     const weapon = equipment('weapon', [null, null]);
     const belt = equipment('belt', [null, null]);

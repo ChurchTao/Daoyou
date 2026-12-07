@@ -222,6 +222,7 @@ export function useBaixiao() {
       !question &&
       !session.review &&
       !session.challengeId &&
+      !session.verificationRequired &&
       foreground &&
       isForeground()
     ) {
@@ -268,6 +269,19 @@ export function useBaixiao() {
     }
   }, [send]);
 
+  const resumeFromVerification = useCallback(
+    (week: string, position: number) => {
+      const current = fresh.current;
+      if (
+        current?.week === week &&
+        current.session?.position === position &&
+        isForeground()
+      )
+        void send('next', { week, position });
+    },
+    [send],
+  );
+
   function nextAfterReview() {
     const current = fresh.current;
     const seat = current?.session;
@@ -286,6 +300,8 @@ export function useBaixiao() {
     answer: (option: number) => play({ action: 'answer', option }),
     useCard: (card: BaixiaoCard) => play({ action: 'card', card }),
     nextAfterReview,
+    resumeFromVerification,
+    refresh: () => void send(),
     recover,
     start: () => status && void send('start', { week: status.week }),
   };

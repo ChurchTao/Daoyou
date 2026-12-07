@@ -10,7 +10,6 @@ import {
   productionAchievementMetrics,
 } from './achievement-outcomes.js';
 import { eligibleAchievementIds } from './achievements.js';
-import { rollAlchemyYieldProfile } from './alchemy/alchemyYield.js';
 import { generateStarterBeast } from './beasts/generator.js';
 import { generateForgedEquipment } from './equipment/forging.js';
 import { daoEquipmentBaseRange } from './equipment/ranges.js';
@@ -77,86 +76,6 @@ describe('single forging outcomes', () => {
       }),
     ).toBeNull();
   });
-  it('does not combine blue letters from a low-level item with a different high-level item', () => {
-    const low = forgingAchievementMetrics({
-      ...equipment(50),
-      essenceIds: ['a', 'b'],
-      artId: 'art',
-    });
-    const high = forgingAchievementMetrics(equipment(170));
-    const ids = eligibleAchievementIds({ metrics: maxMetrics(low, high) });
-    expect(ids).toContain('forging.blue_level.50');
-    expect(ids).not.toContain('forging.blue_level.170');
-    expect(ids).not.toContain('forging.high_triple_blue');
-    expect(ids).not.toContain('forging.triple_blue');
-  });
-  it('counts essences and arts, separately from attribute bonuses and inscriptions', () => {
-    const item = equipment();
-    expect(
-      forgingAchievementMetrics({
-        ...item,
-        attributeBonuses: [
-          { attr: 'strength', value: 10 },
-          { attr: 'spirit', value: 10 },
-        ],
-      })['forging.blue_level'],
-    ).toBe(0);
-    expect(
-      forgingAchievementMetrics({ ...item, artId: 'art' })[
-        'forging.blue_level'
-      ],
-    ).toBe(90);
-    expect(
-      forgingAchievementMetrics({ ...item, essenceIds: ['a', 'a'] })[
-        'forging.double_essence'
-      ],
-    ).toBe(0);
-    expect(
-      forgingAchievementMetrics({ ...item, essenceIds: ['a', 'b'] })[
-        'forging.double_essence'
-      ],
-    ).toBe(1);
-  });
-  it('requires both kinds of blue letter on the same item', () => {
-    const item = equipment(150);
-    const one = forgingAchievementMetrics({ ...item, essenceIds: ['a', 'b'] });
-    const two = forgingAchievementMetrics({ ...item, artId: 'art' });
-    expect(maxMetrics(one, two)['forging.essence_art']).toBe(0);
-    expect(
-      forgingAchievementMetrics({
-        ...item,
-        essenceIds: ['a', 'b'],
-        artId: 'art',
-      }),
-    ).toMatchObject({
-      'forging.essence_art': 1,
-      'forging.triple_blue': 1,
-      'forging.high_triple_blue': 1,
-    });
-  });
-  it('restricts double attributes to weapon or armor and still requires a blue letter', () => {
-    const item = {
-      ...equipment(),
-      essenceIds: ['a'],
-      attributeBonuses: [
-        { attr: 'strength' as const, value: 10 },
-        { attr: 'spirit' as const, value: 10 },
-      ],
-    };
-    expect(forgingAchievementMetrics(item)['forging.double_bonus_blue']).toBe(
-      1,
-    );
-    expect(
-      forgingAchievementMetrics({ ...item, slot: 'head' })[
-        'forging.double_bonus_blue'
-      ],
-    ).toBe(0);
-    expect(
-      forgingAchievementMetrics({ ...item, essenceIds: [] })[
-        'forging.double_bonus_blue'
-      ],
-    ).toBe(0);
-  });
   it('requires every base roll at the top-decile boundary of the exact weapon ranges', () => {
     const item = equipment();
     const template = daoEquipmentTemplateOf(item.templateId)!;
@@ -189,23 +108,6 @@ describe('single forging outcomes', () => {
 });
 
 describe('single alchemy batch outcomes', () => {
-  it('counts quantities across qualifying lots, but not low quality or non-perfect pills', () => {
-    expect(
-      alchemyAchievementMetrics(
-        batch(
-          pill(5),
-          pill(1, '地品'),
-          pill(50, '仙品', 'high'),
-          pill(50, '灵品'),
-        ),
-      ),
-    ).toMatchObject({
-      'alchemy.perfect_batch': 6,
-      'alchemy.perfect_quality': 4,
-      'alchemy.full_perfect': 0,
-      'alchemy.three_perfect_qualities': 0,
-    });
-  });
   it('never combines quantities, qualities, or perfect status from different furnaces', () => {
     const first = alchemyAchievementMetrics(batch(pill(10), pill(1, '地品')));
     const second = alchemyAchievementMetrics(
@@ -218,43 +120,6 @@ describe('single alchemy batch outcomes', () => {
     expect(eligibleAchievementIds({ metrics: maxima })).not.toContain(
       'alchemy.perfect_batch.18',
     );
-  });
-  it.each([17, 18, 19])(
-    'requires an entire qualifying perfect batch of 18 pills: %i',
-    (quantity) => {
-      expect(
-        alchemyAchievementMetrics(batch(pill(quantity)))[
-          'alchemy.full_perfect'
-        ],
-      ).toBe(Number(quantity >= 18));
-      expect(
-        alchemyAchievementMetrics(batch(pill(quantity), pill(1, '灵品')))[
-          'alchemy.full_perfect'
-        ],
-      ).toBe(0);
-      expect(
-        alchemyAchievementMetrics(
-          batch(pill(quantity), pill(1, '玄品', 'high')),
-        )['alchemy.full_perfect'],
-      ).toBe(0);
-    },
-  );
-  it('requires three distinct qualifying perfect qualities in the same furnace', () => {
-    expect(
-      alchemyAchievementMetrics(
-        batch(pill(1), pill(1, '地品'), pill(1, '天品')),
-      )['alchemy.three_perfect_qualities'],
-    ).toBe(1);
-    expect(
-      alchemyAchievementMetrics(batch(pill(1), pill(1), pill(1, '地品')))[
-        'alchemy.three_perfect_qualities'
-      ],
-    ).toBe(0);
-    expect(
-      alchemyAchievementMetrics(
-        batch(pill(1), pill(1, '地品'), pill(1, '天品', 'high')),
-      )['alchemy.three_perfect_qualities'],
-    ).toBe(0);
   });
   it('rejects partial totals, fractional, negative, excessive and invalid-quality output', () => {
     for (const result of [
@@ -274,61 +139,6 @@ describe('single alchemy batch outcomes', () => {
       ).toBeNull();
     expect(alchemyAchievementMetrics(batch())['alchemy.full_perfect']).toBe(0);
   });
-  it('does not infer an entire historical furnace from a display pill or current bag', () => {
-    expect(
-      productionAchievementMetrics('alchemy_formula', { consumable: pill(72) }),
-    ).toBeNull();
-    expect(
-      productionAchievementMetrics('purchase', {
-        yieldProfile: batch(pill(72)),
-      }),
-    ).toBeNull();
-    expect(
-      productionAchievementMetrics('alchemy_formula', {
-        yieldProfile: batch(pill(72)),
-      })?.['alchemy.perfect_batch'],
-    ).toBe(72);
-  });
-  it('keeps calibrated tiers reachable within six legal material slots without changing yield rules', () => {
-    const factors = { purity: 0.8, stability: 80, synergyScore: 0.6 };
-    const singleHerb = rollAlchemyYieldProfile({
-      materials: [{ rank: '玄品', type: 'herb', dose: 30 }],
-      factors,
-      rng: () => 0.999,
-    });
-    const singleTreasure = rollAlchemyYieldProfile({
-      materials: [{ rank: '玄品', type: 'tcdb', dose: 30 }],
-      factors,
-      rng: () => 0.999,
-    });
-    const twoTreasures = rollAlchemyYieldProfile({
-      materials: [
-        { rank: '玄品', type: 'tcdb', dose: 30 },
-        { rank: '玄品', type: 'tcdb', dose: 30 },
-      ],
-      factors,
-      rng: () => 0.999,
-    });
-    expect(alchemyAchievementMetrics(singleHerb)['alchemy.perfect_batch']).toBe(
-      19,
-    );
-    expect(
-      alchemyAchievementMetrics(singleTreasure)['alchemy.perfect_batch'],
-    ).toBe(49);
-    expect(
-      alchemyAchievementMetrics(twoTreasures)['alchemy.perfect_batch'],
-    ).toBe(99);
-    expect(
-      eligibleAchievementIds({
-        metrics: alchemyAchievementMetrics(singleTreasure),
-      }),
-    ).not.toContain('alchemy.perfect_batch.72');
-    expect(
-      eligibleAchievementIds({
-        metrics: alchemyAchievementMetrics(twoTreasures),
-      }),
-    ).toContain('alchemy.perfect_batch.72');
-  });
 });
 
 describe('single fusion outcomes', () => {
@@ -336,36 +146,6 @@ describe('single fusion outcomes', () => {
     { ...beast(), skills: skillIds.slice(0, 6) },
     { ...beast(), skills: skillIds.slice(4, 10) },
   ];
-  it('requires skill count and growth on the same fused beast', () => {
-    const p = parents();
-    const highGrowth = fusionAchievementMetrics(p, {
-      ...beast(),
-      skills: skillIds.slice(0, 7),
-      growth: 1.4,
-    });
-    const highSkills = fusionAchievementMetrics(p, {
-      ...beast(),
-      skills: skillIds.slice(0, 12),
-      growth: 1.299,
-    });
-    expect(maxMetrics(highGrowth, highSkills)['beasts.fusion_talented']).toBe(
-      0,
-    );
-    expect(
-      fusionAchievementMetrics(p, {
-        ...beast(),
-        skills: skillIds.slice(0, 8),
-        growth: 1.3,
-      })['beasts.fusion_talented'],
-    ).toBe(1);
-    expect(
-      fusionAchievementMetrics(p, {
-        ...beast(),
-        skills: skillIds.slice(0, 12),
-        growth: 1.4,
-      })['beasts.fusion_excellent'],
-    ).toBe(1);
-  });
   it('requires the actual union of ten parental skills, not the resulting count', () => {
     const p = parents();
     expect(

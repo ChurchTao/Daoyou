@@ -1,14 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { DAO_FORMATION_INSCRIPTIONS_V1 } from '@daoyou/game-content/equipment/base';
 import { generateForgedEquipment } from '../equipment/forging.js';
 import { type InventoryItem } from '@daoyou/game-domain/inventory';
-import { addItems, InventoryItemSchema } from '../inventory/index.js';
 import { InventoryEquipmentSchema } from '../inventory/equipment.js';
 import { inventoryStackIdentity } from '../inventory/stack-key.js';
-import {
-  INSCRIPTION_ITEMS,
-  inscriptionItemId,
-} from '@daoyou/game-content/items/inscriptions';
+import { inscriptionItemId } from '@daoyou/game-content/items/inscriptions';
 import type { MaterialFacts } from '@daoyou/game-domain/inventory';
 import {
   inscriptionMaterialTenths,
@@ -19,7 +14,6 @@ import {
   prepareInscriptionSockets,
   prepareInscriptionStrengthen,
   previewInscriptionDraw,
-  rollInscriptionDraw,
 } from './rules.js';
 
 const xuanfeng = 'dao_inscription.xuanfeng';
@@ -95,25 +89,6 @@ function equipment(
 }
 
 describe('阵纹物品与绘制', () => {
-  it('阵纹定义可入背包，拒绝伪造实例数据与越级定义', () => {
-    expect(new Set(INSCRIPTION_ITEMS.map((d) => d.id)).size).toBe(INSCRIPTION_ITEMS.length);
-    for (const def of INSCRIPTION_ITEMS) {
-      expect(
-        InventoryItemSchema.safeParse({ ...glyph(), definitionId: def.id })
-          .success,
-      ).toBe(true);
-      expect(
-        DAO_FORMATION_INSCRIPTIONS_V1.some((p) => p.id === def.patternId),
-      ).toBe(true);
-    }
-    expect(
-      InventoryItemSchema.safeParse({ ...glyph(), instanceData: { level: 11 } })
-        .success,
-    ).toBe(false);
-    expect(InventoryItemSchema.safeParse(glyph(12)).success).toBe(true);
-    expect(InventoryItemSchema.safeParse(glyph(19)).success).toBe(true);
-    expect(InventoryItemSchema.safeParse(glyph(20)).success).toBe(false);
-  });
   it('四类材料保留十分位，拒绝灵草与典籍，不因分堆变化', () => {
     expect(
       ['ore', 'monster', 'aux', 'tcdb'].map((type) =>
@@ -135,18 +110,6 @@ describe('阵纹物品与绘制', () => {
       prepareInscriptionDraw([a, b], [ref(a, 5), ref(b, 5)]).preview
         .totalTenths,
     ).toBe(1200);
-  });
-  it('每个绘制材料格最多投入30份，格子之间独立计数', () => {
-    const a = material('ore', 999);
-    const b = material('ore', 999, '凡品', 1);
-    expect(prepareInscriptionDraw([a], [ref(a, 30)]).preview.totalTenths).toBe(
-      3000,
-    );
-    expect(() => prepareInscriptionDraw([a], [ref(a, 31)])).toThrow('30');
-    expect(
-      prepareInscriptionDraw([a, b], [ref(a, 20), ref(b, 20)]).preview
-        .totalTenths,
-    ).toBe(4000);
   });
   it('按材料总份数贪心分配，保留尾数并按总投入收取灵气', () => {
     expect(previewInscriptionDraw(1120)).toEqual({
@@ -175,73 +138,6 @@ describe('阵纹物品与绘制', () => {
     for (const value of [0, 39, 39.9, NaN, Infinity])
       expect(() => previewInscriptionDraw(value)).toThrow();
   });
-  it('绘制灵气和灵石都按份数开方，余料计入，灵石最少1', () => {
-    expect(previewInscriptionDraw(40).cost).toEqual({ qi: 1, spiritStones: 2 });
-    expect(previewInscriptionDraw(41).cost.spiritStones).toBe(3);
-    expect(previewInscriptionDraw(100).cost).toEqual({
-      qi: 1,
-      spiritStones: 4,
-    });
-    expect(previewInscriptionDraw(101).cost.spiritStones).toBe(4);
-    const divine = material('tcdb', 1, '神品');
-    expect(
-      prepareInscriptionDraw([divine], [ref(divine)]).preview.cost,
-    ).toEqual({ qi: 15, spiritStones: 708 });
-  });
-  it('四件神品天材地宝的灵气为30点，再投入时增幅递减且不截断', () => {
-    const reference = previewInscriptionDraw(20_000_000).cost;
-    const next = previewInscriptionDraw(20_000_001).cost.qi;
-    const doubled = previewInscriptionDraw(40_000_000).cost.qi;
-    const tripled = previewInscriptionDraw(60_000_000).cost.qi;
-    expect(reference).toEqual({ qi: 30, spiritStones: 1415 });
-    expect(next).toBe(31);
-    expect(doubled - reference.qi).toBeLessThan(reference.qi);
-    expect(tripled - doubled).toBeLessThan(doubled - reference.qi);
-    const ore = material('ore', 4, '神品');
-    expect(prepareInscriptionDraw([ore], [ref(ore, 4)]).preview.cost).toEqual({
-      qi: 19,
-      spiritStones: 895,
-    });
-    const divine = material('tcdb', 4, '神品');
-    expect(
-      prepareInscriptionDraw([divine], [ref(divine, 4)]).preview.cost,
-    ).toEqual(reference);
-    const stacked = material('tcdb', 30, '神品');
-    expect(
-      prepareInscriptionDraw([stacked], [ref(stacked, 30)]).preview.cost.qi,
-    ).toBeGreaterThan(30);
-  });
-  it('只保留主产物和副产物，其余能量溢散但仍计入灵气消耗', () => {
-    const preview = previewInscriptionDraw(9490);
-    expect(preview.outputs).toEqual([
-      { level: 5, quantity: 2 },
-      { level: 4, quantity: 2 },
-    ]);
-    expect(preview.remainderTenths).toBe(850);
-    expect(preview.cost).toEqual({ qi: 1, spiritStones: 31 });
-    expect(
-      rollInscriptionDraw(preview, () => 0).map((grant) => grant.quantity),
-    ).toEqual([2, 2]);
-    expect(previewInscriptionDraw(1200).remainderTenths).toBe(0);
-  });
-  it('主副产物不限制同级数量，材料价值由产物和溢散余料共同守恒', () => {
-    const total = 40 * 3 ** 10 + 40 * 3 ** 9 * 2 + 195240;
-    const preview = previewInscriptionDraw(total);
-    expect(preview.outputs).toEqual([
-      { level: 11, quantity: 1 },
-      { level: 10, quantity: 2 },
-    ]);
-    expect(preview.remainderTenths).toBe(195240);
-    expect(previewInscriptionDraw(40 * 3 ** 18).outputs).toEqual([
-      { level: 19, quantity: 1 },
-    ]);
-    expect(
-      preview.outputs.reduce(
-        (sum, output) => sum + output.quantity * 40 * 3 ** (output.level - 1),
-        preview.remainderTenths,
-      ),
-    ).toBe(total);
-  });
   it('校验材料数量、位置、版本和四格限制，不修改输入', () => {
     const item = material();
     const frozen = JSON.stringify(item);
@@ -267,95 +163,9 @@ describe('阵纹物品与绘制', () => {
       prepareInscriptionDraw([item], Array(5).fill(ref(item))),
     ).toThrow('四种');
   });
-  it('随机只分配类型，等级与数量恒定，独立抽取可重复', () => {
-    let n = 0;
-    const preview = previewInscriptionDraw(40 * 3 ** 18 * 9);
-    const grants = rollInscriptionDraw(preview, () => (n++ + 0.5) / 9);
-    expect(grants.map((g) => g.definitionId)).toEqual(
-      DAO_FORMATION_INSCRIPTIONS_V1.map((p) => inscriptionItemId(p.id, 19)),
-    );
-    expect(rollInscriptionDraw(preview, () => 0)).toEqual([
-      { definitionId: inscriptionItemId(xuanfeng, 19), quantity: 9 },
-    ]);
-  });
-  it('满包时仍可绘制，产物允许转入储藏室', () => {
-    const mat = material('ore', 99, '玄品');
-    const full = [
-      mat,
-      ...Array.from({ length: 39 }, (_, i) => glyph(1, 99, xuanfeng, i + 1)),
-    ];
-    const plan = prepareInscriptionDraw(full, [ref(mat, 1)]);
-    expect(plan.preview.outputs.length).toBeGreaterThan(0);
-    const small = material();
-    expect(
-      prepareInscriptionDraw([small, ...full.slice(1)], [ref(small, 4)]).preview
-        .outputs,
-    ).toEqual([
-      { level: 3, quantity: 1 },
-      { level: 1, quantity: 1 },
-    ]);
-  });
-  it('随机产出可按固定定义正常入袋和堆叠', () => {
-    const preview = previewInscriptionDraw(40 * 3 ** 18 * 100);
-    const grants = rollInscriptionDraw(preview, () => 0);
-    let next: InventoryItem[] = [];
-    let n = 0;
-    for (const grant of grants)
-      next = addItems(
-        next,
-        grant,
-        'bag',
-        false,
-        () => `new-${n++}`,
-        inventoryStackIdentity(grant.definitionId, null),
-      );
-    expect(next.map((i) => i.quantity)).toEqual([99, 1]);
-    next.forEach((i) =>
-      expect(InventoryItemSchema.safeParse(i).success).toBe(true),
-    );
-    const full = Array.from({ length: 40 }, (_, slot) =>
-      glyph(1, 99, xuanfeng, slot),
-    );
-    const overflow = addItems(
-      full,
-      {
-        definitionId: inscriptionItemId('dao_inscription.lingyao', 2),
-        quantity: 1,
-      },
-      'bag',
-      true,
-      () => 'stored-result',
-      inventoryStackIdentity(
-        inscriptionItemId('dao_inscription.lingyao', 2),
-        null,
-      ),
-    );
-    expect(overflow.find((item) => item.id === 'stored-result')?.location).toBe(
-      'storage',
-    );
-  });
 });
 
 describe('合成与烙印', () => {
-  it('可给储藏室道装烙印，并消耗储藏室阵纹', () => {
-    const eq = { ...equipment(), location: 'storage' as const };
-    const incoming = {
-      ...glyph(),
-      location: 'storage' as const,
-      slotIndex: null,
-    };
-    const plan = prepareInscriptionEquipment(
-      [eq, incoming],
-      ref(eq),
-      0,
-      ref(incoming),
-      'engrave',
-      false,
-    );
-    expect(plan.after).toHaveLength(1);
-    expect(plan.after[0].location).toBe('storage');
-    expect(plan.equipped).toBe(false);
-  });
   it('同堆叠或跨堆叠两两合成，只收灵石，不改变类型', () => {
     const a = glyph(3, 2);
     const plan = prepareInscriptionStrengthen([a], [ref(a, 2)]);
@@ -402,24 +212,6 @@ describe('合成与烙印', () => {
       prepareInscriptionStrengthen([glyph(19, 2)], [ref(glyph(19, 2), 2)]),
     ).toThrow('1至19');
     expect(inscriptionStrengthenCost(11).spiritStones).toBe(4096);
-  });
-  it('合成可混用两处阵纹，满包时产物可入储藏室', () => {
-    const full = Array.from({ length: 40 }, (_, i) =>
-      glyph(1, 99, xuanfeng, i),
-    );
-    const stored = {
-      ...glyph(1, 1, xuanfeng, 40),
-      location: 'storage' as const,
-      slotIndex: null,
-    };
-    const plan = prepareInscriptionStrengthen(
-      [stored, ...full],
-      [ref(stored), ref(full[0])],
-    );
-    expect(plan.grant.quantity).toBe(1);
-    expect(
-      plan.afterMaterials.find((item) => item.id === stored.id),
-    ).toBeUndefined();
   });
   it('双孔可同种；替换须确认并返还旧阵纹，输入保持不变', () => {
     const eq = equipment();

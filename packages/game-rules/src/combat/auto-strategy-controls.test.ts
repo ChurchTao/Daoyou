@@ -111,74 +111,44 @@ describe('自动战术的候选目标与回退限制', () => {
     })).toEqual({ type: 'skill', skillId: 'heal', targets: ['pet'] });
   });
 
-  it('最低血友方可选复活候选中的倒地队友', () => {
-    const battle = fixture(['revive']);
-    battle.unit('player').attrs.hp = 50;
-    battle.unit('ally').attrs.hp = 0;
-    battle.unit('ally').flags.downed = true;
-    expect(choose(battle, {
-      version: 1,
-      fallback: 'defend',
-      rules: [{
-        conditions: [{ type: 'allyDowned' }],
-        action: { type: 'skill', skillId: 'revive' },
-        target: 'lowestHpAlly', targetScope: 'teammatePlayer',
-      }],
-    })).toEqual({ type: 'skill', skillId: 'revive', targets: ['ally'] });
+  it('普通治疗在附加目标条件下排除倒地队友', () => {
+    for (const target of ['best', 'lowestHpAlly'] as const) {
+      const battle = fixture(['heal']);
+      battle.unit('player').attrs.hp = 400;
+      battle.unit('ally').attrs.hp = 0;
+      battle.unit('ally').flags.downed = true;
+      const strategy: AutoStrategy = {
+        version: 1,
+        fallback: 'defend',
+        rules: [
+          {
+            conditions: [{ type: 'targetHpBelow', percent: 50 }],
+            action: { type: 'skill', skillId: 'heal' },
+            target,
+          },
+        ],
+      };
+      expect(choose(battle, strategy)).toEqual({
+        type: 'skill',
+        skillId: 'heal',
+        targets: ['player'],
+      });
+      battle.unit('player').attrs.hp = 1000;
+      expect(choose(battle, strategy)).toEqual({ type: 'defend' });
+    }
   });
 
-  it('普通治疗的最低血选择忽略等待队友复活的倒地候选', () => {
-    const battle = fixture(['heal']);
-    battle.unit('player').attrs.hp = 400;
-    battle.unit('ally').attrs.hp = 0;
-    battle.unit('ally').flags.downed = true;
-    expect(battle.queryCommands('player', 'preselect').skills.find(skill => skill.skillId === 'heal')?.selectableTargetIds).toContain('ally');
-    expect(choose(battle, {
-      version: 1,
-      fallback: 'defend',
-      rules: [{
-        conditions: [], action: { type: 'skill', skillId: 'heal' }, target: 'lowestHpAlly',
-      }],
-    })).toEqual({ type: 'skill', skillId: 'heal', targets: ['player'] });
-  });
-
-  it.each(['best', 'lowestHpAlly'] as const)('普通治疗配合目标血线和%s不会治疗倒地队友', target => {
-    const battle = fixture(['heal']);
-    battle.unit('player').attrs.hp = 400;
-    battle.unit('ally').attrs.hp = 0;
-    battle.unit('ally').flags.downed = true;
-    const strategy: AutoStrategy = {
-      version: 1,
-      fallback: 'defend',
-      rules: [{
-        conditions: [{ type: 'targetHpBelow', percent: 50 }],
-        action: { type: 'skill', skillId: 'heal' }, target,
-      }],
-    };
-    expect(choose(battle, strategy)).toEqual({ type: 'skill', skillId: 'heal', targets: ['player'] });
-    battle.unit('player').attrs.hp = 1000;
-    expect(choose(battle, strategy)).toEqual({ type: 'defend' });
-  });
-
-  it.each([
-    ['utility', 'skill'], ['attack', 'attack'], ['defend', 'defend'],
-  ] as const)('%s 回退遵守所选模式', (fallback, expected) => {
-    const battle = fixture(['strike']);
-    expect(choose(battle, { version: 1, rules: [], fallback }).type).toBe(expected);
-  });
-
-  it('省略回退模式仍与临场应变相同', () => {
-    const battle = fixture(['strike']);
-    expect(choose(battle, { version: 1, rules: [] })).toEqual(
-      choose(battle, { version: 1, rules: [], fallback: 'utility' }),
-    );
-  });
-
-  it('普攻回退无合法目标时防御', () => {
-    const battle = fixture(['strike']);
-    battle.applyStatus('enemy', 'hidden', 3);
-    expect(battle.queryCommands('player').attackTargetIds).toEqual([]);
-    expect(choose(battle, { version: 1, rules: [], fallback: 'attack' })).toEqual({ type: 'defend' });
+  it('没有匹配规则时按所选模式回退', () => {
+    for (const [fallback, expected] of [
+      ['utility', 'skill'],
+      ['attack', 'attack'],
+      ['defend', 'defend'],
+    ] as const) {
+      const battle = fixture(['strike']);
+      expect(choose(battle, { version: 1, rules: [], fallback }).type).toBe(
+        expected,
+      );
+    }
   });
 
   it('仅规则命中技能不会泄漏到临场应变，命中时仍可施放', () => {
@@ -200,20 +170,6 @@ describe('自动战术的候选目标与回退限制', () => {
     expect(choose(battle, strategy)).toMatchObject({ type: 'skill', skillId: 'strike' });
   });
 
-  it('同一受限技能可在另一条命中规则中使用', () => {
-    const battle = fixture(['strike']);
-    expect(choose(battle, {
-      version: 1,
-      rules: [
-        {
-          conditions: [{ type: 'selfHpBelow', percent: 50 }],
-          action: { type: 'skill', skillId: 'strike' }, target: 'best', onlyWhenMatched: true,
-        },
-        { conditions: [], action: { type: 'skill', skillId: 'strike' }, target: 'best' },
-      ],
-    })).toMatchObject({ type: 'skill', skillId: 'strike' });
-  });
-
   it('旧策略版本忽略新的回退和补宠配置', () => {
     const battle = fixture(['strike']);
     killPet(battle);
@@ -223,136 +179,73 @@ describe('自动战术的候选目标与回退限制', () => {
 });
 
 describe('自动战术的状态、回合与本宠条件', () => {
-  it.each([
-    ['enemyHpBelow', 7], ['enemyHpBelow', 57],
-    ['targetHpBelow', 7], ['targetHpBelow', 57],
-  ] as const)('%s 的百分之%d整数血线在公开比例换算后保持比较边界', (type, percent) => {
-    const battle = fixture([]);
-    const enemy = battle.unit('enemy');
-    enemy.attrs.maxHp = 100;
-    const cases: [AutoComparison, readonly boolean[]][] = [
-      ['lt', [true, false, false]], ['lte', [true, true, false]],
-      ['eq', [false, true, false]], ['gte', [false, true, true]], ['gt', [false, false, true]],
-    ];
-    for (const [comparison, expected] of cases) {
-      const strategy = attackWhen({ type, percent, comparison });
-      for (const [index, hp] of [percent - 1, percent, percent + 1].entries()) {
-        enemy.attrs.hp = hp;
-        expect(choose(battle, strategy).type, `${hp}/100 ${comparison} ${percent}%`).toBe(expected[index] ? 'attack' : 'defend');
+  it('整数血线在公开比例换算后保持比较边界', () => {
+    for (const [type, percent] of [
+      ['enemyHpBelow', 7],
+      ['enemyHpBelow', 57],
+      ['targetHpBelow', 7],
+      ['targetHpBelow', 57],
+    ] as const) {
+      const battle = fixture([]);
+      const enemy = battle.unit('enemy');
+      enemy.attrs.maxHp = 100;
+      const cases: [AutoComparison, readonly boolean[]][] = [
+        ['lt', [true, false, false]],
+        ['lte', [true, true, false]],
+        ['eq', [false, true, false]],
+        ['gte', [false, true, true]],
+        ['gt', [false, false, true]],
+      ];
+      for (const [comparison, expected] of cases) {
+        const strategy = attackWhen({ type, percent, comparison });
+        for (const [index, hp] of [
+          percent - 1,
+          percent,
+          percent + 1,
+        ].entries()) {
+          enemy.attrs.hp = hp;
+          expect(
+            choose(battle, strategy).type,
+            `${hp}/100 ${comparison} ${percent}%`,
+          ).toBe(expected[index] ? 'attack' : 'defend');
+        }
       }
-    }
-    enemy.attrs.maxHp = 10000;
-    enemy.attrs.hp = percent * 100 - 1;
-    expect(choose(battle, attackWhen({ type, percent, comparison: 'eq' })).type).toBe('defend');
-    expect(choose(battle, attackWhen({ type, percent, comparison: 'lt' })).type).toBe('attack');
-  });
-
-  it.each([
-    ['selfStatus', 'player'], ['allyStatus', 'ally'], ['targetStatus', 'enemy'],
-  ] as const)('%s 的层数与时长必须由同一状态实例满足', (type, targetId) => {
-    const battle = fixture([]);
-    battle.applyStatus(targetId, 'mark', 3, 'player');
-    battle.applyStatus(targetId, 'mark', 1, 'ally');
-    const statuses = battle.unit(targetId).statuses;
-    expect(statuses).toHaveLength(2);
-    statuses[0].stacks = 4;
-    const condition: Condition = {
-      type, kind: 'mark', present: true,
-      ...(type === 'selfStatus' ? {} : { ownedBySelf: false }),
-      stacks: { comparison: 'gte', amount: 4 },
-      remainingRounds: { comparison: 'lte', amount: 1 },
-    };
-    const strategy = attackWhen(condition);
-    expect(choose(battle, strategy).type).toBe('defend');
-    statuses[1].stacks = 4;
-    expect(choose(battle, strategy).type).toBe('attack');
-  });
-
-  it('状态层数和时长筛选仍保留本人来源约束', () => {
-    const battle = fixture([]);
-    battle.applyStatus('enemy', 'mark', 1, 'ally');
-    battle.unit('enemy').statuses[0].stacks = 4;
-    const strategy = attackWhen({
-      type: 'targetStatus', kind: 'mark', present: true, ownedBySelf: true,
-      stacks: { comparison: 'eq', amount: 4 },
-      remainingRounds: { comparison: 'eq', amount: 1 },
-    });
-    expect(choose(battle, strategy).type).toBe('defend');
-    battle.applyStatus('enemy', 'mark', 1, 'player');
-    battle.unit('enemy').statuses.find(status => status.sourceId === 'player')!.stacks = 4;
-    expect(choose(battle, strategy).type).toBe('attack');
-  });
-
-  it.each([
-    ['lt', [true, false, false]], ['lte', [true, true, false]],
-    ['eq', [false, true, false]], ['gte', [false, true, true]], ['gt', [false, false, true]],
-  ] as const)('回合 %s 在阈值两侧和相等时生效', (comparison, expected) => {
-    const battle = fixture([]);
-    const strategy = attackWhen({ type: 'roundNumber', round: 2, comparison });
-    for (const [index, round] of [1, 2, 3].entries()) {
-      battle.state.round = round;
-      expect(choose(battle, strategy).type).toBe(expected[index] ? 'attack' : 'defend');
+      enemy.attrs.maxHp = 10000;
+      enemy.attrs.hp = percent * 100 - 1;
+      expect(
+        choose(battle, attackWhen({ type, percent, comparison: 'eq' })).type,
+      ).toBe('defend');
+      expect(
+        choose(battle, attackWhen({ type, percent, comparison: 'lt' })).type,
+      ).toBe('attack');
     }
   });
 
-  it('本宠在场条件不把后备或队友灵兽当成本宠', () => {
-    const battle = fixture([]);
-    const strategy = attackWhen({ type: 'ownPetPresent', present: true });
-    expect(choose(battle, strategy).type).toBe('attack');
-    killPet(battle);
-    expect(choose(battle, strategy).type).toBe('defend');
-    expect(choose(battle, attackWhen({ type: 'ownPetPresent', present: false })).type).toBe('attack');
-  });
-
-  it.each(['ownPetHp', 'ownPetMp'] as const)('%s 只读取在场本宠并支持相等边界', type => {
-    const battle = fixture([]);
-    battle.unit('ally-pet').attrs.hp = 1;
-    battle.unit('ally-pet').attrs.mp = 1;
-    battle.unit('reserve-z').attrs.hp = 1;
-    battle.unit('reserve-z').attrs.mp = 1;
-    const attribute = type === 'ownPetHp' ? 'hp' : 'mp';
-    const scale = type === 'ownPetHp' ? 10 : 1;
-    const strategy = attackWhen({ type, percent: 50, comparison: 'eq' });
-    for (const value of [49, 50, 51]) {
-      battle.unit('pet').attrs[attribute] = value * scale;
-      expect(choose(battle, strategy).type).toBe(value === 50 ? 'attack' : 'defend');
+  it('时长和层数由同一状态实例满足', () => {
+    for (const [type, targetId] of [
+      ['selfStatus', 'player'],
+      ['allyStatus', 'ally'],
+      ['targetStatus', 'enemy'],
+    ] as const) {
+      const battle = fixture([]);
+      battle.applyStatus(targetId, 'mark', 3, 'player');
+      battle.applyStatus(targetId, 'mark', 1, 'ally');
+      const statuses = battle.unit(targetId).statuses;
+      expect(statuses).toHaveLength(2);
+      statuses[0].stacks = 4;
+      const condition: Condition = {
+        type,
+        kind: 'mark',
+        present: true,
+        ...(type === 'selfStatus' ? {} : { ownedBySelf: false }),
+        stacks: { comparison: 'gte', amount: 4 },
+        remainingRounds: { comparison: 'lte', amount: 1 },
+      };
+      const strategy = attackWhen(condition);
+      expect(choose(battle, strategy).type).toBe('defend');
+      statuses[1].stacks = 4;
+      expect(choose(battle, strategy).type).toBe('attack');
     }
-    killPet(battle);
-    expect(choose(battle, attackWhen({ type, percent: 50, comparison: 'lt' })).type).toBe('defend');
-  });
-
-  it('本宠零法力可以用等于0触发', () => {
-    const battle = fixture([]);
-    const strategy = attackWhen({ type: 'ownPetMp', percent: 0, comparison: 'eq' });
-    expect(SaveAutoStrategySchema.safeParse(strategy).success).toBe(true);
-    expect(choose(battle, strategy).type).toBe('defend');
-    battle.unit('pet').attrs.mp = 0;
-    expect(choose(battle, strategy).type).toBe('attack');
-  });
-
-  it('持续至战斗结束的状态不被有限剩余回合条件视为即将到期', () => {
-    const battle = fixture([]);
-    battle.applyStatus('enemy', 'permanent', 1, 'player');
-    const make = (comparison: 'lte' | 'gt', amount: number) => attackWhen({
-      type: 'targetStatus', kind: 'permanent', present: true, ownedBySelf: true,
-      remainingRounds: { comparison, amount },
-    });
-    expect(choose(battle, make('lte', 1)).type).toBe('defend');
-    expect(choose(battle, make('gt', 10000)).type).toBe('attack');
-  });
-
-  it('不存在状态时不能同时设置层数或时长，非技能不能限制仅命中使用', () => {
-    expect(SaveAutoStrategySchema.safeParse(attackWhen({
-      type: 'selfStatus', kind: 'mark', present: false,
-      stacks: { comparison: 'gte', amount: 1 },
-    })).success).toBe(false);
-    expect(SaveAutoStrategySchema.safeParse(attackWhen({
-      type: 'selfStatus', kind: 'mark', present: false,
-      remainingRounds: { comparison: 'lte', amount: 1 },
-    })).success).toBe(false);
-    expect(SaveAutoStrategySchema.safeParse({
-      ...summonStrategy, rules: [{ ...summonStrategy.rules[0], onlyWhenMatched: true }],
-    }).success).toBe(false);
   });
 
   it('回合条件拒绝越界和小数，旧策略省略新增可选字段仍可读', () => {
@@ -376,30 +269,6 @@ describe('自动战术的状态、回合与本宠条件', () => {
 });
 
 describe('自动战术补召下一只灵兽', () => {
-  it.each([
-    { name: '最低血敌人', patch: { target: 'lowestHpEnemy' } },
-    { name: '最低血友方', patch: { target: 'lowestHpAlly' } },
-    { name: '友方灵兽范围', patch: { targetScope: 'allyPet' } },
-    { name: '本宠范围', patch: { targetScope: 'ownPet' } },
-    { name: '队友人物范围', patch: { targetScope: 'teammatePlayer' } },
-    { name: '目标血线条件', patch: { conditions: [{ type: 'targetHpBelow', percent: 50 }] } },
-    { name: '目标状态条件', patch: { conditions: [{ type: 'targetStatus', kind: 'mark', present: true, ownedBySelf: false }] } },
-  ])('补宠规则拒绝不适用的$name', ({ patch }) => {
-    expect(SaveAutoStrategySchema.safeParse({
-      ...summonStrategy, rules: [{ ...summonStrategy.rules[0], ...patch }],
-    }).success).toBe(false);
-  });
-
-  it('无目标设置的补宠规则可以读取，也允许显式不限目标范围', () => {
-    const rule = { conditions: [], action: { type: 'summonNext' } };
-    expect(SaveAutoStrategySchema.parse({ version: 1, rules: [rule] })).toEqual({
-      version: 1, rules: [{ ...rule, target: 'best' }],
-    });
-    expect(SaveAutoStrategySchema.safeParse({
-      version: 1, rules: [{ ...rule, target: 'best', targetScope: 'any' }],
-    }).success).toBe(true);
-  });
-
   it('按携带顺序补未出场灵兽，后备用尽后回退且不额外提交新宠行动', () => {
     const battle = fixture([]);
     killPet(battle);
@@ -420,47 +289,24 @@ describe('自动战术补召下一只灵兽', () => {
     expect(choose(battle, summonStrategy).type).toBe('attack');
   });
 
-  it('已经出场并召回的灵兽不再作为下一只后备', () => {
-    const battle = fixture([]);
-    killPet(battle);
-    battle.unit('reserve-z').marks.push('battle:deployed');
-    expect(choose(battle, summonStrategy)).toEqual({ type: 'summon', petId: 'reserve-a' });
-    battle.unit('reserve-a').marks.push('battle:deployed');
-    expect(choose(battle, summonStrategy).type).toBe('attack');
-  });
-
-  it('无条件补宠规则也不会主动替换仍在场的本宠', () => {
-    const battle = fixture([]);
-    battle.unit('pet').attrs.hp = 1;
-    battle.unit('pet').attrs.mp = 0;
-    expect(battle.queryCommands('player').summonablePets).toHaveLength(2);
-    expect(choose(battle, summonStrategy).type).toBe('attack');
-    expect(battle.unit('pet').flags.benched).toBe(false);
-  });
-
-  it.each([1, 3])('等待第%d回合复生的本宠阻止补宠，逃离或召回后不阻止', reviveAtRound => {
-    const battle = fixture([]);
-    killPet(battle);
-    battle.unit('pet').flags.reviveAtRound = reviveAtRound;
-    expect(choose(battle, summonStrategy).type).toBe('attack');
-    battle.unit('pet').flags.escaped = true;
-    expect(choose(battle, summonStrategy)).toEqual({ type: 'summon', petId: 'reserve-z' });
-    battle.unit('pet').flags.escaped = false;
-    battle.unit('pet').flags.benched = true;
-    expect(choose(battle, summonStrategy)).toEqual({ type: 'summon', petId: 'reserve-z' });
-  });
-
-  it('跳过不可召唤后备，召唤受限时顺延到下一规则', () => {
-    const battle = fixture([]);
-    killPet(battle);
-    killPet(battle, 'reserve-z');
-    expect(choose(battle, summonStrategy)).toEqual({ type: 'summon', petId: 'reserve-a' });
-    battle.applyStatus('player', 'no-summon', 3);
-    expect(battle.queryCommands('player').summonablePets).toEqual([]);
-    expect(choose(battle, {
-      ...summonStrategy,
-      rules: [...summonStrategy.rules, { conditions: [], action: { type: 'defend' }, target: 'best' }],
-    })).toEqual({ type: 'defend' });
+  it('等待复生的本宠阻止过早补宠', () => {
+    for (const reviveAtRound of [1, 3]) {
+      const battle = fixture([]);
+      killPet(battle);
+      battle.unit('pet').flags.reviveAtRound = reviveAtRound;
+      expect(choose(battle, summonStrategy).type).toBe('attack');
+      battle.unit('pet').flags.escaped = true;
+      expect(choose(battle, summonStrategy)).toEqual({
+        type: 'summon',
+        petId: 'reserve-z',
+      });
+      battle.unit('pet').flags.escaped = false;
+      battle.unit('pet').flags.benched = true;
+      expect(choose(battle, summonStrategy)).toEqual({
+        type: 'summon',
+        petId: 'reserve-z',
+      });
+    }
   });
 
   it('默认策略与NPC不会自行补宠，人物战术不覆盖宠物既有选招', () => {

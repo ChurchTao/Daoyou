@@ -4,23 +4,6 @@ import type {
 } from '@daoyou/game-domain/sects/tasks';
 import { SectV6TargetSchema } from '@daoyou/game-domain/combat/challenges';
 
-import { REALM_VALUES } from '@daoyou/constants/realms';
-
-import type { RealmType } from '@daoyou/constants/realms';
-
-import type { SectBattleTargetAcquisition } from '@daoyou/game-domain/sects/commands';
-
-export function resolveSectBattleTargetRealmCandidates(
-  realm: RealmType,
-  acquisition: SectBattleTargetAcquisition,
-): readonly RealmType[] {
-  if (acquisition === 'preset') return [realm];
-
-  const realmIndex = REALM_VALUES.indexOf(realm);
-  const previousRealm = REALM_VALUES[realmIndex - 1];
-  return previousRealm ? [realm, previousRealm] : [realm];
-}
-
 export function readSectBattleTargetSnapshot(
   executorData: Record<string, unknown>,
 ): SectBattleTargetSnapshot | undefined {
@@ -31,9 +14,11 @@ export function readSectBattleTargetSnapshot(
 export function summarizeSectBattleTarget(
   snapshot: SectBattleTargetSnapshot,
 ): SectBattleTargetSummary {
-  const portrait = snapshot.sourceCultivatorId
-    ? snapshot.opponent.unitAppearances?.[snapshot.sourceCultivatorId]?.icon
-    : undefined;
+  const unitId = snapshot.sourceCultivatorId ?? snapshot.opponent.units[0]?.id;
+  const portrait =
+    unitId && snapshot.sourceSectId
+      ? snapshot.opponent.unitAppearances?.[unitId]?.icon
+      : undefined;
   return {
     kind: snapshot.kind,
     name: snapshot.name,
@@ -41,11 +26,7 @@ export function summarizeSectBattleTarget(
     realm: snapshot.realm,
     realmStage: snapshot.realmStage,
     ...(typeof portrait === 'string' && portrait ? { portrait } : {}),
-    ...(snapshot.kind === 'cultivator'
-      ? {
-          sectId: snapshot.sourceSectId,
-          sectName: snapshot.sourceSectName,
-        }
-      : {}),
+    ...(snapshot.sourceSectId ? { sectId: snapshot.sourceSectId } : {}),
+    ...(snapshot.sourceSectName ? { sectName: snapshot.sourceSectName } : {}),
   };
 }

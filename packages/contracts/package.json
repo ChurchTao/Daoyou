@@ -17,6 +17,7 @@
     "./admin/accounts": "./dist/adminAccounts.js",
     "./admin/ai-pricing": "./dist/adminAiPricing.js",
     "./admin/ai-usage": "./dist/adminAiUsage.js",
+    "./admin/captcha": "./dist/adminCaptcha.js",
     "./admin/dungeon-scenarios": "./dist/adminDungeonScenarios.js",
     "./admin/enemy-simulator": "./dist/adminEnemySimulator.js",
     "./admin/item-generation": "./dist/adminItemGeneration.js",

@@ -1,7 +1,7 @@
 {
   "$schema": "./skills.schema.json",
   "formatVersion": 1,
-  "contentRevision": 21,
+  "contentRevision": 22,
   "skills": [
     {
       "id": "beast.spirit-flame",
@@ -920,7 +920,7 @@
     {
       "id": "beast.karmic-retribution",
       "name": "善恶有报",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "karmicRetribution",
@@ -1011,7 +1011,7 @@
     {
       "id": "beast.spirit-guard",
       "name": "灵罡护体",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "spellDefense",
@@ -1026,7 +1026,7 @@
     {
       "id": "beast.wind-strike",
       "name": "凌风掠影",
-      "book": false,
+      "book": true,
       "advanced": true,
       "effect": {
         "type": "swiftStrike",

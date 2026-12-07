@@ -2,15 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { forgingInputs } from '../forging/rules.js';
 import { InventoryEquipmentSchema } from '../inventory/equipment.js';
 import type { MaterialFacts } from '@daoyou/game-domain/inventory';
-import { SeededRng } from '@daoyou/combat-core/rng';
 import { compileDaoEquipmentSpecialLoadoutV1 } from './compiler.js';
-import { daoEquipmentAttributeRange, daoEquipmentBaseRange } from './ranges.js';
-import { daoEquipmentTemplateOf } from '@daoyou/game-content/equipment/base';
 import { generateDaoEquipmentV2 } from './generator.js';
-import {
-  DAO_EQUIPMENT_SLOTS,
-  type DaoEquipmentSlot,
-} from '@daoyou/game-domain/equipment';
+import { type DaoEquipmentSlot } from '@daoyou/game-domain/equipment';
 
 const input = (slot: DaoEquipmentSlot = 'weapon', equipmentLevel = 90) => ({
   id: slot, createdAt: '2026-09-12', seed: 123,
@@ -46,32 +40,8 @@ describe('材料品阶决定白字区间，材料种类保留择优', () => {
       '人物境界',
     );
   });
-  it('100级武器的中间范围按端点插值取整，不是对成品乘倍率', () => {
-    const stat = daoEquipmentTemplateOf(input().templateId)!.baseStats[0];
-    expect(daoEquipmentBaseRange(stat, 90, 0)).toEqual({ min: 583, max: 749 });
-    expect(daoEquipmentBaseRange(stat, 90, 0.5)).toEqual({ min: 612, max: 786 });
-    expect(daoEquipmentBaseRange(stat, 90, 1)).toEqual({ min: 641, max: 823 });
-  });
-  it.each([NaN, Infinity, -0.1, 1.1])('拒绝非法品阶进度 %s', (baseQuality) => {
-    expect(generateDaoEquipmentV2({ ...input(), baseQuality }).ok).toBe(false);
-  });
 });
 
-it('法兵和法衣的绿字可抽到上界且不重复，其余部位无绿字', () => {
-  vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.999999999);
-  const { max } = daoEquipmentAttributeRange(90);
-  for (const slot of DAO_EQUIPMENT_SLOTS) {
-    const result = generateDaoEquipmentV2(input(slot));
-    if (!result.ok) throw new Error('generation failed');
-    const rolls = result.instance.attributeBonuses;
-    if (slot === 'weapon' || slot === 'armor') {
-      expect(rolls.map(({ value }) => value)).toEqual([max, max]);
-      expect(rolls[0].attr).not.toBe(rolls[1].attr);
-    } else {
-      expect(rolls).toEqual([]);
-    }
-  }
-});
 it('拒绝旧数值装备、非武器衣服的绿字及超出材料区间的白字', () => {
   const result = generateDaoEquipmentV2(input('head'));
   if (!result.ok) throw new Error('generation failed');

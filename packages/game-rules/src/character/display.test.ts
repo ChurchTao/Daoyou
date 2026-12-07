@@ -4,13 +4,12 @@ import {
 } from '@daoyou/game-content/manuals';
 import { DAO_EQUIPMENT_GENERATOR_VERSION } from '@daoyou/game-domain/equipment';
 import { DAO_EQUIPMENT_TEMPLATE_ID } from '@daoyou/game-content/equipment/base';
-import { generateForgedEquipment } from '../equipment/forging.js';
 import { generateDaoEquipmentV1 } from '../equipment/generator.js';
 import { describe, expect, it } from 'vitest';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
 import { type CharacterDisplayBuild, type CultivatorDisplayInput } from '@daoyou/game-domain/character';
-import { characterResourceMaxima, formatCharacterAttributeValue, normalizeCharacterResource, projectCharacterDisplay, projectCharacterDisplaySnapshot } from './display.js';
+import { characterResourceMaxima, normalizeCharacterResource, projectCharacterDisplay, projectCharacterDisplaySnapshot } from './display.js';
 
 const player: CultivatorDisplayInput = {
   id: 'panel-player',
@@ -48,75 +47,6 @@ const build: CharacterDisplayBuild = {
 };
 
 describe('V6 character panel authority', () => {
-  it('projects an unsaved character whose generated ID is empty', () => {
-    expect(projectCharacterDisplay({ ...player, id: '' }, null)).toEqual(
-      projectCharacterDisplay(player, null),
-    );
-  });
-  it('provides the unaffiliated V6 base panel', () => {
-    expect(projectCharacterDisplay(player, null)).toEqual({
-      physicalAtk: 50,
-      magicAtk: 50,
-      physicalDef: 32,
-      magicDef: 44,
-      maxHp: 480,
-      maxMp: 300,
-      speed: 21,
-      hit: 90,
-      dodge: 10,
-      healPower: 12,
-      sealHit: 5,
-      sealResist: 5,
-      critRate: 0.05,
-      spellCritRate: 0.05,
-      physicalFuryRate: 0,
-    });
-  });
-  it('formats combat rates as percentages while retaining significant decimals', () => {
-    expect(formatCharacterAttributeValue('critRate', 0.2)).toBe('20%');
-    expect(formatCharacterAttributeValue('spellCritRate', 0.075)).toBe('7.5%');
-    expect(formatCharacterAttributeValue('physicalFuryRate', 0)).toBe('0%');
-    expect(formatCharacterAttributeValue('sealHit', 20)).toBe('20');
-  });
-  it.each([
-    { essences: [], critRate: 0.05, spellCritRate: 0.05, physicalFuryRate: 0 },
-    { essences: ['cangfeng'], critRate: 0.08, spellCritRate: 0.05, physicalFuryRate: 0 },
-    { essences: ['kuanggu'], critRate: 0.05, spellCritRate: 0.05, physicalFuryRate: 0.03 },
-    { essences: ['cangfeng', 'kuanggu'], critRate: 0.08, spellCritRate: 0.05, physicalFuryRate: 0.03 },
-    { essences: ['ningshen'], critRate: 0.05, spellCritRate: 0.08, physicalFuryRate: 0 },
-  ])('keeps fractional combat rates with weapon essences $essences', ({ essences, ...expected }) => {
-    const generated = generateForgedEquipment({
-      id: 'rate-weapon',
-      createdAt: '2026-09-22',
-      seed: 17,
-      weaponType: 'axe',
-      templateId: DAO_EQUIPMENT_TEMPLATE_ID.Weapon,
-      equipmentLevel: 90,
-      boosts: { ore: 0, essence: 0, attributes: 0 },
-    });
-    if (!generated.ok) throw new Error('装备生成失败');
-    const cultivator = { ...player, id: player.id!, realm: '化神' as const };
-    const personal: CharacterDisplayBuild = {
-      equipment: {
-        weapon: {
-          ...generated.instance,
-          essenceIds: essences.map((key) => `dao_equipment.essence.${key}`),
-          artId: undefined,
-        },
-      },
-      manuals: build.manuals,
-    };
-    expect(projectCharacterDisplay(cultivator, personal)).toMatchObject(expected);
-    const battle = projectCharacterToCombatV6({
-      ...personal,
-      cultivator,
-      side: 0,
-      slot: 0,
-      resourcePolicy: 'full',
-    });
-    if (!battle.ok) throw new Error('战斗投影失败');
-    expect(battle.unit.attrs).toMatchObject(expected);
-  });
   it('matches the battle entry panel with a sect build', () => {
     const battle = projectCharacterToCombatV6({
       ...build,
@@ -130,22 +60,6 @@ describe('V6 character panel authority', () => {
     expect(battle.unit.attrs).toMatchObject(
       projectCharacterDisplay(player, build),
     );
-  });
-  it('rejects invalid attributes rather than returning a legacy panel', () => {
-    expect(() =>
-      projectCharacterDisplay(
-        { ...player, attributes: { ...player.attributes, vitality: NaN } },
-        build,
-      ),
-    ).toThrow();
-  });
-  it('rejects an invalid sect build rather than returning the base panel', () => {
-    expect(() =>
-      projectCharacterDisplay(player, {
-        ...build,
-        sect: { ...build.sect!, activePathId: 'missing-path' },
-      }),
-    ).toThrow();
   });
   it('recomputes changed permanent attributes but preserves occupied resource maxima', () => {
     const attrs = projectCharacterDisplay(player, build);

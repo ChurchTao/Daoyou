@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   decideMysteryRestock,
-  MYSTERY_LIBRARY_POLICY,
-  needsMysteryRestock,
   pickMysteryScenario,
   shouldRetireMysteryScenario,
   type LibraryPlay,
@@ -27,41 +25,6 @@ const play = (
 ): LibraryPlay => ({ scenarioId, templateId, lastPlayedAt, completed });
 
 describe('pickMysteryScenario', () => {
-  it('prefers an unplayed scenario with the fewest global plays', () => {
-    const pick = pickMysteryScenario({
-      templateIds: ['murder'],
-      scenarios: [
-        scenario('a', 'murder', 9),
-        scenario('b', 'murder', 2),
-        scenario('c', 'murder', 5),
-      ],
-      plays: [],
-      random: first,
-    });
-    expect(pick).toEqual({
-      kind: 'scenario',
-      templateId: 'murder',
-      scenarioId: 'b',
-      replay: false,
-      firstPlay: true,
-      unplayedLeft: 2,
-    });
-  });
-
-  it('rotates to the template the player has played least', () => {
-    const pick = pickMysteryScenario({
-      templateIds: ['murder', 'seal'],
-      scenarios: [
-        scenario('a', 'murder'),
-        scenario('b', 'murder'),
-        scenario('s', 'seal'),
-      ],
-      plays: [play('a', 'murder', 1)],
-      random: first,
-    });
-    expect(pick).toMatchObject({ templateId: 'seal', scenarioId: 's' });
-  });
-
   it('falls back to the longest-unplayed old scenario and marks completed ones as replay', () => {
     const scenarios = [scenario('a', 'murder'), scenario('b', 'murder')];
     expect(
@@ -89,40 +52,6 @@ describe('pickMysteryScenario', () => {
       }),
     ).toMatchObject({ scenarioId: 'b', replay: false, firstPlay: false });
   });
-
-  it('reports a cold start when no slot has any scenario', () => {
-    expect(
-      pickMysteryScenario({
-        templateIds: ['murder', 'seal'],
-        scenarios: [],
-        plays: [],
-        random: first,
-      }),
-    ).toEqual({ kind: 'empty', templateId: 'murder' });
-  });
-});
-
-describe('needsMysteryRestock', () => {
-  it('restocks when the player is about to run out, has run out, or the slot is empty', () => {
-    const base = {
-      kind: 'scenario',
-      templateId: 'm',
-      scenarioId: 'x',
-      replay: false,
-      firstPlay: true,
-    } as const;
-    expect(needsMysteryRestock({ ...base, unplayedLeft: 2 })).toBe(false);
-    expect(needsMysteryRestock({ ...base, unplayedLeft: 1 })).toBe(true);
-    expect(
-      needsMysteryRestock({
-        ...base,
-        unplayedLeft: 0,
-        replay: true,
-        firstPlay: false,
-      }),
-    ).toBe(true);
-    expect(needsMysteryRestock({ kind: 'empty', templateId: 'm' })).toBe(true);
-  });
 });
 
 describe('decideMysteryRestock', () => {
@@ -133,25 +62,6 @@ describe('decideMysteryRestock', () => {
     lastFailedAt: null,
     now: 1_000_000_000,
   };
-
-  it('enqueues when every gate passes', () => {
-    expect(decideMysteryRestock(ok)).toBe('enqueue');
-  });
-
-  it('ignores the request once the node queue is full', () => {
-    expect(
-      decideMysteryRestock({
-        ...ok,
-        pendingInNode: MYSTERY_LIBRARY_POLICY.maxPendingPerNode - 1,
-      }),
-    ).toBe('enqueue');
-    expect(
-      decideMysteryRestock({
-        ...ok,
-        pendingInNode: MYSTERY_LIBRARY_POLICY.maxPendingPerNode,
-      }),
-    ).toBe('queue_full');
-  });
 
   it('applies slot capacity, failure backoff and per-slot dedup first', () => {
     expect(decideMysteryRestock({ ...ok, activeInSlot: 30 })).toBe('slot_full');

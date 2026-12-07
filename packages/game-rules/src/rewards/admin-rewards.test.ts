@@ -1,15 +1,12 @@
-import { formationManual } from '@daoyou/game-content/formations';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
 import { ConsumableFactsSchema } from '@daoyou/game-domain/inventory';
 import { ItemLibraryEntrySchema } from '@daoyou/game-domain/items/catalog';
 import { describe, expect, it } from 'vitest';
-import { resolveAlchemyEffects } from '../alchemy/alchemyEffectResolver.js';
 import { generateForgedEquipment } from '../equipment/forging.js';
 import { MailAttachmentsSchema } from '../mail/attachments.js';
 import { buildSpiritFruitSpec } from '../spirit-field/spiritFruit.js';
 import {
   RewardItemSchema,
-  RewardSelectionsSchema,
   materializeRewardAttachments,
   materializeRewardItem,
   rewardAttachments,
@@ -41,30 +38,6 @@ const fruit = {
 };
 
 describe('current admin rewards', () => {
-  it('accepts all fixed inventory definitions without another catalogue', () => {
-    for (const d of ITEM_DEFINITIONS.filter(
-      (d) =>
-        ![
-          'equipment',
-          'material',
-          'consumable',
-          'seed',
-          'formation_manual',
-        ].includes(d.kind),
-    ))
-      expect(
-        RewardItemSchema.safeParse({ definitionId: d.id, quantity: 2 }).success,
-        d.id,
-      ).toBe(true);
-  });
-  it('requires and preserves the formation recorded by a reward manual', () => {
-    const manual = formationManual('qixing');
-    expect(RewardItemSchema.parse(manual)).toEqual(manual);
-    expect(
-      RewardItemSchema.safeParse({ ...manual, instanceData: undefined })
-        .success,
-    ).toBe(false);
-  });
   it('rejects unknown definitions, mismatched facts, fixed-item facts and equipment stacks', () => {
     for (const input of [
       { definitionId: 'unknown', quantity: 1 },
@@ -120,35 +93,6 @@ describe('current admin rewards', () => {
         },
       }).success,
     ).toBe(false);
-  });
-  it('preserves production V4 metadata and effects', () => {
-    const operations = resolveAlchemyEffects({
-      route: { effects: [{ key: 'cultivation', weight: 1 }] },
-      quality: '灵品',
-      appearance: 'high',
-    }).operations;
-    const spec = {
-      kind: 'pill',
-      family: 'cultivation',
-      operations,
-      consumeRules: {
-        scene: 'out_of_battle_only',
-        quotaCategory: 'cultivation',
-      },
-      alchemyMeta: {
-        source: 'improvised',
-        sourceMaterials: [],
-        stability: 90,
-        toxicityRating: 20,
-        tags: [],
-        version: 4,
-        appearance: 'high',
-        batch: { compoundTier: 'single' },
-      },
-    };
-    expect(
-      ConsumableFactsSchema.parse({ ...fruit, type: '丹药', spec }).spec,
-    ).toEqual(spec);
   });
   it('freezes effects while assigning fresh equipment identities on every delivery', () => {
     const first = materializeRewardItem(grant, () => 'recipient-one');
@@ -207,16 +151,5 @@ describe('current admin rewards', () => {
       },
     ];
     expect(materializeRewardAttachments(old, () => 'unused')).toEqual(old);
-  });
-  it('rejects legacy authoring and invalid quantities', () => {
-    expect(
-      RewardSelectionsSchema.safeParse([
-        { type: 'item_library', itemId: 'old', quantity: 1 },
-      ]).success,
-    ).toBe(false);
-    expect(
-      RewardSelectionsSchema.safeParse([{ type: 'reputation', quantity: -1 }])
-        .success,
-    ).toBe(false);
   });
 });

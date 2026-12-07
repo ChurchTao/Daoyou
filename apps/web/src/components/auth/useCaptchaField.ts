@@ -1,8 +1,8 @@
+import type { CapCaptchaHandle } from '@app/components/ui/captcha/CapCaptcha';
 import { useCallback, useRef, useState } from 'react';
-import type { AltchaCaptchaHandle } from './AltchaCaptcha';
 
 export function useCaptchaField() {
-  const captchaRef = useRef<AltchaCaptchaHandle | null>(null);
+  const captchaRef = useRef<CapCaptchaHandle | null>(null);
   const [captchaPayload, setCaptchaPayload] = useState<string | null>(null);
   const [captchaError, setCaptchaError] = useState('');
 
@@ -15,7 +15,7 @@ export function useCaptchaField() {
 
   const ensureCaptcha = () => {
     if (captchaPayload === null) {
-      setCaptchaError('请先完成人机验证');
+      setCaptchaError('道友，先点一下验证再继续。');
       return null;
     }
 
@@ -25,6 +25,7 @@ export function useCaptchaField() {
 
   const resetCaptcha = () => {
     captchaRef.current?.reset();
+    setCaptchaPayload((payload) => (payload === '' ? '' : null));
     setCaptchaError('');
   };
 

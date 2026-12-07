@@ -32,6 +32,7 @@ export interface CombatV6TrainingUnitViewV1 {
   statuses: Array<{
     id: string;
     name?: string;
+    description?: string;
     remainingRounds: number;
     untilBattleEnd?: boolean;
     importance?: 'control' | 'harmful';

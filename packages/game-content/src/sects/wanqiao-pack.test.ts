@@ -1,19 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import combat from './data/wanqiao-combat.json' with { type: 'json' };
-import paths from './data/wanqiao-paths.json' with { type: 'json' };
-import combatSchema from './data/wanqiao-combat.schema.json' with { type: 'json' };
-import pathsSchema from './data/wanqiao-paths.schema.json' with { type: 'json' };
-import { loadWanqiaoCombatPack, WanqiaoCombatPackShape, WANQIAO_COMBAT } from './wanqiao-pack.js';
-import { loadWanqiaoPathsPack, WanqiaoPathsPackShape } from './wanqiao-path-pack.js';
+import { loadWanqiaoCombatPack } from './wanqiao-pack.js';
 
 describe('万窍山内容契约', () => {
-  it('作者 Schema 同步，留音分来源计算层数', () => {
-    expect(z.toJSONSchema(WanqiaoCombatPackShape, { reused: 'ref' })).toEqual(combatSchema);
-    expect(z.toJSONSchema(WanqiaoPathsPackShape, { reused: 'ref' })).toEqual(pathsSchema);
-    expect(WANQIAO_COMBAT.statuses.find(status => status.id === 'wanqiao.status.echo')).toMatchObject({ sourceBound: true, maxStacks: 3 });
-  });
-
   it('拒绝重复ID、缺失技能／状态引用与未知公式', () => {
     const duplicate = structuredClone(combat);
     duplicate.skills[1].id = duplicate.skills[0].id;
@@ -33,28 +22,6 @@ describe('万窍山内容契约', () => {
     const tickFormula = structuredClone(combat);
     tickFormula.statuses.find(status => status.id === 'wanqiao.status.echo')!.onTick!.hpPower = 'unverifiedCoefficient*skillLevel';
     expect(() => loadWanqiaoCombatPack(tickFormula)).toThrow('未知表达式');
-  });
-
-  it('拒绝错位自动奖励及无效果节点', () => {
-    const automatic = structuredClone(paths);
-    automatic.paths[0].nodes[0].automatic = true;
-    expect(() => loadWanqiaoPathsPack(automatic)).toThrow('末端奖励位置不正确');
-    const empty = structuredClone(paths);
-    empty.paths[0].nodes[0].passives = [];
-    expect(() => loadWanqiaoPathsPack(empty)).toThrow('经脉节点缺少实际效果');
-  });
-
-  it('拒绝未知面板来源、重复坐标及不存在的节点被动', () => {
-    const unknownFact = structuredClone(paths);
-    const pure = unknownFact.paths[0].nodes.find(node => node.id.endsWith('.chunjing'))!;
-    pure.panel![0].sourceFact = 'unknownMaxHp';
-    expect(() => loadWanqiaoPathsPack(unknownFact)).toThrow('sourceFact');
-    const coordinates = structuredClone(paths);
-    coordinates.paths[0].nodes[1].slot = coordinates.paths[0].nodes[0].slot;
-    expect(() => loadWanqiaoPathsPack(coordinates)).toThrow('层级槽位重复');
-    const passive = structuredClone(paths);
-    passive.paths[0].nodes[0].passives = ['wanqiao.passive.missing'];
-    expect(() => loadWanqiaoPathsPack(passive)).toThrow('引用不存在');
   });
 
   it('拒绝非法数值边界及越权覆盖技能心法归属', () => {

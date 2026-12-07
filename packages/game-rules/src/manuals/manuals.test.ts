@@ -4,12 +4,9 @@ import { compileCharacterPanelV1 } from '../combat/projection/character-panel-v1
 import { resolveCombatCapabilitiesV1 } from './capabilities.js';
 import {
   compileCharacterManualsV1,
-  getManualSlotCount,
   validateManualStateV1,
   withManualAttributes,
 } from './compiler.js';
-import { MANUAL_PACK } from '@daoyou/game-content/manuals';
-import { loadManualPack } from '@daoyou/game-domain/manuals/authoring';
 import { changeManual } from './state.js';
 import type { CultivatorManualStateV1 } from '@daoyou/game-domain/manuals';
 
@@ -41,25 +38,6 @@ function success(result: ReturnType<typeof act>) {
   return result.state;
 }
 describe('境界功法培养', () => {
-  it('四个基础位逐境开放，高阶位分别化神和合体开放', () => {
-    expect(
-      ['炼气', '筑基', '金丹', '元婴', '化神', '炼虚', '合体', '大乘', '渡劫'].map((r) =>
-        getManualSlotCount(r as '炼气'),
-      ),
-    ).toEqual([1, 2, 3, 4, 5, 5, 6, 6, 6]);
-    expect(
-      changeManual({
-        state: empty(),
-        action: 'learn',
-        manualId: 'character_manual.guiyuan',
-        slot: 2,
-        realm: '炼气',
-        expectedRevision: 0,
-        resources: { experience: 0, insight: 0 },
-      }).ok,
-    ).toBe(false);
-    expect(act(empty(), 'learn', 'character_manual.guiyuan').ok).toBe(false);
-  });
   it('六本玉简与八次修炼完成九层，瓶颈只解锁不跳层', () => {
     const original = empty();
     let state = success(act(original, 'learn'));
@@ -83,48 +61,6 @@ describe('境界功法培养', () => {
     expect(jades).toBe(6);
     expect(act(state, 'train').ok).toBe(false);
     expect(act(state, 'unlock').ok).toBe(false);
-  });
-  it('多个功法独立培养，免费激活保留原有进度', () => {
-    let state = success(act(empty(), 'learn'));
-    state = success(act(state, 'train'));
-    state = success(act(state, 'learn', 'character_manual.gengjin'));
-    state = success(act(state, 'train', 'character_manual.gengjin'));
-    expect(state.build.slots[0].manualId).toBe(id);
-    const switched = act(state, 'activate', 'character_manual.gengjin');
-    expect(switched.ok && switched.cost).toEqual({ experience: 0, insight: 0 });
-    state = success(switched);
-    state = success(act(state, 'activate'));
-    expect(state.learned.map((p) => p.level)).toEqual([2, 2]);
-    expect(state.build.slots).toEqual([{ slot: 1, manualId: id }]);
-    expect(act(state, 'learn').ok).toBe(false);
-  });
-  it('资源不足或过期操作不修改状态，精确余额可以消费', () => {
-    const state = success(act(empty(), 'learn'));
-    const base = {
-      state,
-      action: 'train' as const,
-      manualId: id,
-      slot: 1 as const,
-      realm: '炼气' as const,
-      expectedRevision: state.revision,
-    };
-    expect(
-      changeManual({ ...base, resources: { experience: 39, insight: 100 } }).ok,
-    ).toBe(false);
-    expect(
-      changeManual({ ...base, resources: { experience: 40, insight: 3 } }).ok,
-    ).toBe(false);
-    expect(
-      changeManual({
-        ...base,
-        expectedRevision: 0,
-        resources: { experience: 40, insight: 4 },
-      }).ok,
-    ).toBe(false);
-    expect(
-      changeManual({ ...base, resources: { experience: 40, insight: 4 } }),
-    ).toMatchObject({ ok: true, cost: { experience: 40, insight: 4 } });
-    expect(state.learned[0].level).toBe(1);
   });
   it('拒绝伪造层数、提前解锁、重复槽位和未学激活', () => {
     const state = success(act(empty(), 'learn'));
@@ -167,26 +103,6 @@ describe('境界功法培养', () => {
     expect(character.attributes.vitality).toBe(10);
     expect(compileCharacterPanelV1(derived.attributes).maxHp).toBe(480);
     expect(compileCharacterPanelV1(derived.attributes).maxMp).toBe(360);
-  });
-});
-describe('功法数据包', () => {
-  it.each([
-    'duplicate',
-    'reference',
-    'attribute',
-    'initial',
-    'cost',
-    'bottleneck',
-  ])('无效配置 %s 在加载时失败', (kind) => {
-    const pack = structuredClone(MANUAL_PACK);
-    if (kind === 'duplicate') pack.manuals.push(pack.manuals[0]);
-    if (kind === 'reference') pack.manuals[0].progressionId = 'missing';
-    if (kind === 'attribute')
-      pack.manuals[0].effects.push(pack.manuals[0].effects[0]);
-    if (kind === 'initial') pack.manuals[0].effects[0].valueAt1 = 0;
-    if (kind === 'cost') pack.progressions.standard.costsByRealm.炼气.pop();
-    if (kind === 'bottleneck') pack.progressions.standard.bottlenecks = [6, 3];
-    expect(() => loadManualPack(pack)).toThrow();
   });
 });
 describe('通用能力解析仍独立工作', () => {

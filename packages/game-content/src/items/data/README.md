@@ -7,7 +7,7 @@
 | `spirit_stones` | `min`、`max` | 在包含上下限的整数区间内等概率抽取 |
 | `item` | `item.definitionId`、`item.quantity`，可选 `maxQuantity`、`item.instanceData` | 发放指定的已注册奖励道具。配置 `maxQuantity` 时，在 `item.quantity` 至 `maxQuantity` 的含端点整数区间内等概率抽取数量 |
 | `superior_book` | `quantity` | 等概率抽取一种常规高级传承灵印 |
-| `special_book` | `quantity` | 御兽师袋专属，四种特殊灵印等权 |
+| `special_book` | `quantity` | 御兽师袋专属，七种特殊灵印等权，单袋合计 8% |
 | `formation_manual` | 无 | 等权抽取一部已注册阵法的秘籍 |
 | `blueprint` | `quantity`、`minRealm`、`maxRealm` | 在指定境界范围（含上下限）内的已注册道装图纸中等概率抽取一种 |
 | `material` | `rank`、`quantity` | 从已发布的同品级草药、矿石、天材地宝、辅助材料和妖兽材料中抽取一种。可指定 `materialType: "ore"` 只取矿石。无匹配材料时使用 `materialFallbacks` |

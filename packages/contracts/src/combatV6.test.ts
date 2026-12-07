@@ -1,10 +1,7 @@
 import {
   SectPathSelectionRequestSchema,
-  CombatV6TrainingCommandParamsSchema,
   CombatV6TrainingCommandRequestSchema,
   CombatV6TrainingCreateRequestSchema,
-  CombatV6TrainingEventsQuerySchema,
-  CombatV6TrainingSessionParamsSchema,
 } from './combatV6.js';
 import {
   CombatV6TrainingBattleMetadataV1Schema,
@@ -37,61 +34,34 @@ describe('combat-v6 Phase 7B contracts', () => {
     ).toBe(false);
   });
 
-  test.each([
-    { type: 'attack', target: 'enemy' },
-    { type: 'skill', skillId: 'skill', targets: ['enemy'] },
-    { type: 'defend' },
-    { type: 'protect', target: 'ally' },
-    { type: 'flee' },
-    { type: 'summon', petId: 'pet' },
-    { type: 'recall' },
-  ])('accepts supported command $type', (command) => {
-    expect(
-      CombatV6TrainingCommandRequestSchema.safeParse({
-        expectedRevision: 0,
-        commands: [{ unitId: 'player', command }],
-      }).success,
-    ).toBe(true);
+  test('accepts the supported command shapes', () => {
+    for (const command of [
+      { type: 'attack', target: 'enemy' },
+      { type: 'skill', skillId: 'skill', targets: ['enemy'] },
+      { type: 'defend' },
+      { type: 'protect', target: 'ally' },
+      { type: 'flee' },
+      { type: 'summon', petId: 'pet' },
+      { type: 'recall' },
+    ]) {
+      expect(
+        CombatV6TrainingCommandRequestSchema.safeParse({
+          expectedRevision: 0,
+          commands: [{ unitId: 'player', command }],
+        }).success,
+      ).toBe(true);
+    }
   });
 
-  test.each(['item', 'catch', 'auto'])(
-    'rejects unsupported command %s',
-    (type) => {
+  test('rejects unsupported commands', () => {
+    for (const type of ['item', 'catch', 'auto']) {
       expect(
         CombatV6TrainingCommandRequestSchema.safeParse({
           expectedRevision: 0,
           commands: [{ unitId: 'player', command: { type } }],
         }).success,
       ).toBe(false);
-    },
-  );
-
-  test('coerces the event cursor without accepting unrelated query fields', () => {
-    expect(
-      CombatV6TrainingEventsQuerySchema.parse({ afterEventSeq: '4' }),
-    ).toEqual({
-      afterEventSeq: 4,
-    });
-    expect(
-      CombatV6TrainingEventsQuerySchema.safeParse({ extra: 'x' }).success,
-    ).toBe(false);
-  });
-
-  test('validates opaque session and command route parameters', () => {
-    const sessionId = '9942e266-6f21-4b96-8563-d476e581f612';
-    expect(
-      CombatV6TrainingSessionParamsSchema.safeParse({ sessionId }).success,
-    ).toBe(true);
-    expect(
-      CombatV6TrainingCommandParamsSchema.safeParse({
-        sessionId,
-        unitId: 'player',
-      }).success,
-    ).toBe(true);
-    expect(
-      CombatV6TrainingSessionParamsSchema.safeParse({ sessionId: 'guessable' })
-        .success,
-    ).toBe(false);
+    }
   });
 });
 

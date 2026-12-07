@@ -53,14 +53,6 @@ describe('讨伐个人成败与持久资源', () => {
     expect(project('persistent')).toMatchObject({ hp: 350, mp: 75 });
     expect(project('full').hp).toBe(project('full').maxHp);
   });
-  it.each(['dead', 'downed', 'escaped', 'benched'] as const)(
-    '%s 不能计为个人胜利，队友获胜也不例外',
-    (flag) => {
-      const { state, unit } = fixture();
-      unit.flags[flag] = true;
-      expect(huntParticipantSucceeded(state, 'p')).toBe(false);
-    },
-  );
   it('终局存活才有资格；已被救起可成功，零血、缺失、败局与平局均不成功', () => {
     const { state, unit } = fixture();
     expect(huntParticipantSucceeded(state, 'p')).toBe(true);

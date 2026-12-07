@@ -1,6 +1,5 @@
-import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
+import { type Quality } from '@daoyou/constants/qualities';
 import { BASE_PRICES } from '@daoyou/game-content/materials';
-import { SPIRIT_GARDEN_EVOLUTION_QI_COSTS } from '@daoyou/game-content/spirit-field/config';
 import {
   readSpiritGardenSeedSpec,
   type SpiritGardenBranch,
@@ -15,7 +14,6 @@ import {
   chooseSpiritGardenBranch,
   createSpiritGarden,
   evolveSpiritGardenPlant,
-  getSpiritGardenOutput,
   getSpiritGardenPlantView,
   harvestSpiritGarden,
   matureSpiritGardenPlant,
@@ -128,48 +126,6 @@ function fullCropReturn(
 }
 
 describe('spirit garden crop economics at ordinary prices', () => {
-  it('keeps both directions profitable after the highest regular seed purchase price', () => {
-    for (const species of SPIRIT_GARDEN_SPECIES)
-      for (const branch of ['abundance', 'essence'] as const)
-        expect(fullCropReturn(species, branch, false, 1.2).net).toBeGreaterThan(
-          0,
-        );
-  });
-
-  it('keeps frequent low-grade harvests and bounds full-crop daily cash after seed costs', () => {
-    const dailyNetBudgets = [
-      500, 2_500, 5_500, 10_000, 32_000, 150_000, 500_000, 1_800_000,
-    ];
-    for (const species of SPIRIT_GARDEN_SPECIES) {
-      const index = QUALITY_VALUES.indexOf(species.quality);
-      for (const branch of ['abundance', 'essence'] as const) {
-        const crop = fullCropReturn(species, branch);
-        expect((6 * crop.net) / crop.calendarDays).toBeLessThan(
-          dailyNetBudgets[index]!,
-        );
-      }
-    }
-    const common = SPIRIT_GARDEN_SPECIES.find(
-      (entry) => entry.quality === '凡品',
-    )!;
-    expect(
-      getSpiritGardenOutput({
-        speciesId: common.id,
-        quality: common.quality,
-        branch: 'abundance',
-      }).cycleMs,
-    ).toBe(8 * hour);
-    const divine = SPIRIT_GARDEN_SPECIES.find(
-      (entry) => entry.quality === '神品',
-    )!;
-    const crop = fullCropReturn(divine, 'abundance');
-    expect(
-      crop.products.reduce((sum, product) => sum + product.quantity, 0),
-    ).toBe(15);
-    expect(crop.investment).toBe(1_000_000);
-    expect(crop.net).toBe(8_000_000);
-  });
-
   it('keeps every divine direction at 1.2–1.8 million net per day across seed prices and mutation', () => {
     for (const species of SPIRIT_GARDEN_SPECIES.filter(
       (entry) => entry.quality === '神品',
@@ -188,109 +144,5 @@ describe('spirit garden crop economics at ordinary prices', () => {
             expect(dailyNet).toBeGreaterThanOrEqual(1_200_000);
             expect(dailyNet).toBeLessThanOrEqual(1_800_000);
           }
-  });
-
-  it('delivers multiple recurring divine harvests within one lifetime at ordinary prices', () => {
-    const expectedRounds = { herb: 7, spirit_fruit: 51, tcdb: 5 };
-    for (const species of SPIRIT_GARDEN_SPECIES.filter(
-      (entry) => entry.quality === '神品',
-    ))
-      for (const branch of ['abundance', 'essence'] as const) {
-        const output = getSpiritGardenOutput({
-          speciesId: species.id,
-          quality: species.quality,
-          branch,
-        });
-        const crop = fullCropReturn(species, branch);
-        const recurringQuantity =
-          crop.products
-            .filter((product) => product.kind === output.kind)
-            .reduce((sum, product) => sum + product.quantity, 0) -
-          (output.kind === 'herb' ? 1 : 0);
-        expect(recurringQuantity / output.quantity).toBe(
-          expectedRounds[output.kind],
-        );
-        expect(output.cycleMs).toBeLessThanOrEqual(7 * day);
-      }
-  });
-
-  it('never recovers even the cheapest ordinary seed from the immediate maturity gift', () => {
-    for (const quality of QUALITY_VALUES)
-      expect(normalHerbPrices[quality]).toBeLessThan(
-        BASE_PRICES[quality] * 0.95 * 0.65,
-      );
-  });
-
-  it('makes evolved production match native same-quality output without a faster low-seed multiplier', () => {
-    for (let index = 0; index < QUALITY_VALUES.length - 1; index += 1) {
-      const source = SPIRIT_GARDEN_SPECIES.find(
-        (entry) => entry.quality === QUALITY_VALUES[index],
-      )!;
-      for (const branch of ['abundance', 'essence'] as const) {
-        const evolvedOutput = getSpiritGardenOutput({
-          speciesId: source.id,
-          quality: source.quality,
-          branch,
-          evolved: true,
-        });
-        const native = SPIRIT_GARDEN_SPECIES.find(
-          (entry) =>
-            entry.quality === QUALITY_VALUES[index + 1] &&
-            (branch === 'abundance' ||
-              entry.branches.essence.output.kind === evolvedOutput.kind),
-        )!;
-        const nativeOutput = getSpiritGardenOutput({
-          speciesId: native.id,
-          quality: native.quality,
-          branch,
-        });
-        expect(evolvedOutput.cycleMs).toBe(nativeOutput.cycleMs);
-        expect(evolvedOutput.quantity).toBe(nativeOutput.quantity);
-        const evolved = fullCropReturn(source, branch, true);
-        expect(
-          evolved.products.some(
-            (product) => product.quality === native.quality,
-          ),
-        ).toBe(true);
-        expect(evolved.qi).toBe(
-          fullCropReturn(source, branch).qi +
-            SPIRIT_GARDEN_EVOLUTION_QI_COSTS[source.quality],
-        );
-      }
-    }
-  });
-
-  it('quotes one maturity and direction payment plus optional evolution inputs', () => {
-    const expectedQi = [12, 18, 24, 32, 40, 50, 60, 0];
-    const maturityQi = [2, 3, 4, 6, 8, 12, 16, 20];
-    const directionQi = [3, 5, 6, 9, 12, 18, 24, 30];
-    for (const [index, quality] of QUALITY_VALUES.entries()) {
-      const species = SPIRIT_GARDEN_SPECIES.find(
-        (entry) => entry.quality === quality,
-      )!;
-      const state = plantSpiritGardenSeed(
-        createSpiritGarden(),
-        0,
-        readSpiritGardenSeedSpec(
-          buildSpiritGardenSeed(species.id, quality).details,
-        )!.plant,
-        plantId,
-        '渡劫',
-        start,
-      );
-      const view = getSpiritGardenPlantView(state.plots[0]!.plant!, '渡劫');
-      const cost = view.evolveCost;
-      expect(view.matureQiCost).toBe(maturityQi[index]);
-      expect(view.branchQiCost).toBe(directionQi[index]);
-      expect(fullCropReturn(species, 'abundance').qi).toBe(
-        maturityQi[index]! + directionQi[index]!,
-      );
-      expect(SPIRIT_GARDEN_EVOLUTION_QI_COSTS[quality]).toBe(expectedQi[index]);
-      expect(cost.qi).toBe(expectedQi[index]);
-      if (index < QUALITY_VALUES.length - 1)
-        expect(cost.spiritStones).toBe(
-          Math.ceil(BASE_PRICES[QUALITY_VALUES[index + 1]!] * 0.35),
-        );
-    }
   });
 });

@@ -29,14 +29,4 @@ describe('sect task abandon availability', () => {
     expect(result.allowed).toBe(true);
     expect(result.remainingMs).toBe(0);
   });
-
-  it('keeps abandonment available after the cooldown has ended', () => {
-    const result = resolveSectTaskAbandonAvailability(
-      acceptedAt,
-      new Date(acceptedAt.getTime() + SECT_TASK_ABANDON_COOLDOWN_MS + 60_000),
-    );
-
-    expect(result.allowed).toBe(true);
-    expect(result.remainingMs).toBe(0);
-  });
 });

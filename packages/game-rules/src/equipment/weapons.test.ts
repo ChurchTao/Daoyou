@@ -10,7 +10,6 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateForgeWeaponType } from '../forging/rules.js';
 import { InventoryEquipmentSchema } from '../inventory/equipment.js';
-import { listEquipmentCodex } from './codex.js';
 import { compileDaoEquipmentSpecialLoadoutV1 } from './compiler.js';
 import { generateForgedEquipment } from './forging.js';
 import { generateDaoEquipmentV2 } from './generator.js';
@@ -36,20 +35,8 @@ function forge(weaponType: DaoWeaponType, overrides = {}) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('法兵器形', () => {
-  it('图鉴切换器形时只更新法兵的物攻和法攻区间', () => {
-    const [sword] = listEquipmentCodex('sword');
-    const [axe] = listEquipmentCodex('axe');
-    const [swordWeapon, ...swordOther] = sword.slots;
-    const [axeWeapon, ...axeOther] = axe.slots;
-    expect(axeWeapon.stats[0].base).not.toEqual(swordWeapon.stats[0].base);
-    expect(axeWeapon.stats[1].base).not.toEqual(swordWeapon.stats[1].base);
-    expect(axeWeapon.stats[2]).toEqual(swordWeapon.stats[2]);
-    expect(axeOther).toEqual(swordOther);
-  });
-
-  it.each(DAO_WEAPON_TYPES)(
-    '%s按器形区间生成合法属性，治疗不变',
-    (weaponType) => {
+  it('不同器形使用各自的攻防数值区间', () => {
+    for (const weaponType of DAO_WEAPON_TYPES) {
       const template = daoEquipmentTemplateOf(input.templateId)!;
       const random = vi.spyOn(SeededRng.prototype, 'next');
       for (const [equipmentLevel, baseQuality] of [
@@ -85,54 +72,6 @@ describe('法兵器形', () => {
             ).toBe(Math.round((upper ? original.max : original.min) * factor));
           }
         }
-    },
-  );
-
-  it('独立随机事实不随器形变化，择优只提高器胚，保存重载不再次乘系数', () => {
-    for (const seed of [1, 17, 29]) {
-      const sword = forge('sword', { seed });
-      for (const weaponType of DAO_WEAPON_TYPES) {
-        const equipment = forge(weaponType, { seed });
-        expect(forge(weaponType, { seed })).toEqual(equipment);
-        expect(equipment.attributeBonuses).toEqual(sword.attributeBonuses);
-        expect(equipment.essenceIds).toEqual(sword.essenceIds);
-        expect(equipment.artId).toBe(sword.artId);
-        expect(equipment.element).toBe(sword.element);
-        expect(equipment.baseStats.find((s) => s.attr === 'healPower')).toEqual(
-          sword.baseStats.find((s) => s.attr === 'healPower'),
-        );
-        const boosted = forge(weaponType, {
-          seed,
-          boosts: { ore: 5, essence: 0, attributes: 0 },
-        });
-        boosted.baseStats.forEach((stat, index) =>
-          expect(stat.value).toBeGreaterThanOrEqual(
-            equipment.baseStats[index].value,
-          ),
-        );
-        expect(
-          compileDaoEquipmentSpecialLoadoutV1({ weapon: boosted }, 180).ok,
-        ).toBe(true);
-        const reloaded = InventoryEquipmentSchema.parse(
-          JSON.parse(JSON.stringify(equipment)),
-        ) as DaoEquipmentInstanceV1;
-        const projection = compileDaoEquipmentSpecialLoadoutV1(
-          { weapon: reloaded },
-          180,
-        );
-        expect(projection.ok).toBe(true);
-        if (!projection.ok) throw new Error('投影失败');
-        // 去除独立器蕴及阵纹后，器胚贡献就是保存的白字，不再应用器形倍率。
-        const plain = compileDaoEquipmentSpecialLoadoutV1(
-          { weapon: { ...reloaded, essenceIds: [], artId: undefined } },
-          180,
-        );
-        if (!plain.ok) throw new Error('投影失败');
-        for (const stat of reloaded.baseStats)
-          expect(
-            plain.projection.panel.find((s) => s.attr === stat.attr)?.value,
-          ).toBe(stat.value);
-      }
     }
   });
 

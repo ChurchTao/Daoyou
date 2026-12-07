@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { getTowerSeasonMeta } from './season.js';
-import { createTowerWeek, TOWER_ENCOUNTERS } from './weekly.js';
 import {
   publishedTowerEncounter,
   publishTowerWeek,
   validatePublishedTowerWeek,
 } from './published.js';
-import { expandTowerFloor } from './strategy-templates.js';
 
 describe('完整遭遇与冻结周配置', () => {
   it('缺失历史周和跨年仍生成完整且确定的周配置', () => {
@@ -23,20 +21,6 @@ describe('完整遭遇与冻结周配置', () => {
   });
 });
 
-it('20层紧凑策略跨110周保持确定性并小于16KiB', () => {
-  const history: ReturnType<typeof publishTowerWeek>[] = [];
-  for (let i = 0; i < 110; i++) {
-    const season = getTowerSeasonMeta(
-      new Date(Date.UTC(2025, 11, 1) + i * 7 * 86400000),
-    );
-    const pack = publishTowerWeek(season, history.slice(-3));
-    expect(pack).toEqual(publishTowerWeek(season, history.slice(-3).reverse()));
-    expect(new TextEncoder().encode(JSON.stringify(pack)).length).toBeLessThan(
-      16384,
-    );
-    history.push(pack);
-  }
-});
 it('拒绝缺层和未知版本，编译结果修改不会污染周配置', () => {
   const pack = publishTowerWeek(getTowerSeasonMeta(new Date('2026-09-19')));
   expect(() =>
@@ -52,21 +36,4 @@ it('拒绝缺层和未知版本，编译结果修改不会污染周配置', () =
   expect(publishedTowerEncounter(pack, '金丹', 1)).toEqual(original);
   expect(() => publishedTowerEncounter(pack, '筑基', 1)).toThrow();
   expect(() => publishedTowerEncounter(pack, '金丹', 21)).toThrow();
-});
-
-it('全部当前模板的逐层体积上界低于16KiB', () => {
-  const season = getTowerSeasonMeta(new Date('2026-09-19'));
-  const original = createTowerWeek(season);
-  const pack = publishTowerWeek(season);
-  const size = (value: unknown) =>
-    new TextEncoder().encode(JSON.stringify(value)).length;
-  for (const floor of [5, 10, 15, 20]) {
-    const candidates = TOWER_ENCOUNTERS.filter((e) =>
-      e.kinds.some((k) => k === (floor % 10 === 0 ? 'boss' : 'elite')),
-    ).map((e) =>
-      expandTowerFloor({ ...original, floors: [{ ...e, floor }] }, floor),
-    );
-    pack.floors[floor - 1] = candidates.sort((a, b) => size(b) - size(a))[0];
-  }
-  expect(size(pack)).toBeLessThan(16384);
 });

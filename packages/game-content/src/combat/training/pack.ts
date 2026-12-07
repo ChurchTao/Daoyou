@@ -81,6 +81,7 @@ export const TrainingPackShape = z.strictObject({
     z.strictObject({
       id,
       name: text,
+      description: text.optional(),
       kind: id,
       category: z.enum(StatusCategory),
       sealScope: z.enum(SealScope).optional(),

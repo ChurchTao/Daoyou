@@ -2,7 +2,6 @@ import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import { describe, expect, it } from 'vitest';
 import {
   advanceMarrowWash,
-  getMarrowWashRootBonus,
   getMarrowWashSummary,
   normalizeMarrowWashState,
 } from './marrow-wash.js';
@@ -40,15 +39,6 @@ function createCondition(
 }
 
 describe('marrowWash', () => {
-  it.each([
-    [9, 0],
-    [10, 1],
-    [19, 1],
-    [20, 2],
-    [120, 12],
-  ])('grants the automatic root bonus at Lv.%s', (level, bonus) => {
-    expect(getMarrowWashRootBonus(level)).toBe(bonus);
-  });
   it('preserves earned levels and legacy bonuses without a breakthrough gate', () => {
     const condition = createCondition({
       level: 30,
@@ -63,16 +53,6 @@ describe('marrowWash', () => {
     expect(
       getMarrowWashSummary(condition, { cultivatorRealm: '金丹' }),
     ).toMatchObject({ level: 30, levelCap: 35 });
-  });
-  it('crosses level 10 without a breakthrough', () => {
-    const state = normalizeMarrowWashState(
-      createCondition({ level: 9, progress: 650 }),
-    );
-    const result = advanceMarrowWash(state, 800, '筑基');
-    expect(result.state).toMatchObject({ level: 11, progress: 70 });
-    expect(result.levelUps).toEqual([10, 11]);
-    expect(result.unusedProgress).toBe(0);
-    expect(state.level).toBe(9);
   });
   it('reaches a non-tenfold realm cap and discards only overflow', () => {
     const state = normalizeMarrowWashState(

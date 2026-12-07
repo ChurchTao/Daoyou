@@ -25,6 +25,7 @@ const unitSchema = z
         .object({
           id: z.string(),
           name: z.string().optional(),
+          description: z.string().optional(),
           remainingRounds: z.number(),
           untilBattleEnd: z.boolean().optional(),
           importance: z.enum(['control', 'harmful']).optional(),

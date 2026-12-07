@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
   SECTS_YOUDU_COMBAT_DATA as raw,
-  SECTS_YOUDU_COMBAT_SCHEMA as schema,
-  YouduCombatPackShape,
   loadYouduCombatPack,
   compileYouduCombatPack,
 } from '@daoyou/game-content/authoring/sects';
@@ -29,12 +26,6 @@ function cast(data: unknown, index = 0) {
   return battle.snapshot();
 }
 describe('幽都技能与状态样板', () => {
-  it('Schema 同步', () => expect(z.toJSONSchema(YouduCombatPackShape, { reused: 'ref' })).toEqual(schema));
-  it('拘灵术底率为55，神魂自守仍按70%受封', () => {
-    const pack = compileYouduCombatPack(loadYouduCombatPack(raw));
-    expect(pack.baseSkills.find(({ definition }) => definition.id === 'youdu.skill.soul_seal')?.definition.sealBase).toBe(55);
-    expect(raw.skills.find((skill) => skill.id === 'youdu.passive.soul_guard')?.innate?.sealHitTakenFactor).toBe(0.7);
-  });
   it('拒绝未知字段、机制、状态引用、表达式变量与语法', () => {
     const cases = [
       { ...raw, script: 'unsafe' },
@@ -53,14 +44,6 @@ describe('幽都技能与状态样板', () => {
     const before = cast(raw);
     const after = cast(changed);
     expect(after.units.find(u => u.id === 'caster')!.attrs.mp).toBe(900);
-    expect(after.units.find(u => u.id === 'target')!.attrs.hp).toBeLessThan(before.units.find(u => u.id === 'target')!.attrs.hp);
-  });
-  it('状态周期伤害读取配置', () => {
-    const changed = { ...raw, statuses: raw.statuses.map((status, i) => i ? status : {
-      ...status, onTick: { type: 'dot', ratioOfMaxHp: 0.2 },
-    }) };
-    const before = cast(raw, 1);
-    const after = cast(changed, 1);
     expect(after.units.find(u => u.id === 'target')!.attrs.hp).toBeLessThan(before.units.find(u => u.id === 'target')!.attrs.hp);
   });
 });

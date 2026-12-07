@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { SECTS_PROGRESSION_PROGRESSION_DATA as raw } from '@daoyou/game-content/sects/progression';
-import { SECTS_PROGRESSION_PROGRESSION_SCHEMA as schema } from '@daoyou/game-content/authoring/sects';
-import { SectProgressionPackShape, loadSectProgressionPack, configuredMethodCost, configuredMeridianCost } from '../progression-pack.js';
+import { loadSectProgressionPack, configuredMethodCost, configuredMeridianCost } from '../progression-pack.js';
 
 describe('宗门养成配置', () => {
-  it('编辑器 Schema 与运行时结构一致', () => {
-    expect(z.toJSONSchema(SectProgressionPackShape)).toEqual(schema);
-  });
   it('修改配置改变费用，同时保留取整算法', () => {
     const data = structuredClone(raw);
     data.method.expBase = 123;

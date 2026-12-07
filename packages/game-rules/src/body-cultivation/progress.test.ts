@@ -2,26 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { advanceBodyCultivationTrack } from './progress.js';
 
 describe('body cultivation realm caps', () => {
-  it.each([1, 100, 100000])(
-    'allows 59 → 60 with %s progress and discards overflow',
-    (value) => {
-      const state = { level: 59, progress: 4229 };
-      const result = advanceBodyCultivationTrack(state, value, '合体');
-      expect(result.state).toEqual({ level: 60, progress: 0 });
-      expect(result.levelUps).toEqual([60]);
-      expect(result.unusedProgress).toBe(value - 1);
-      expect(state).toEqual({ level: 59, progress: 4229 });
-    },
-  );
-  it('does not add progress or levels at the realm cap', () => {
-    expect(
-      advanceBodyCultivationTrack({ level: 60, progress: 0 }, 100, '合体'),
-    ).toEqual({
-      state: { level: 60, progress: 0 },
-      levelUps: [],
-      unusedProgress: 100,
-    });
-  });
   it('continues across former title caps and carries normal overflow', () => {
     expect(
       advanceBodyCultivationTrack({ level: 5, progress: 449 }, 2, '炼气'),

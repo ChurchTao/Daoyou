@@ -85,6 +85,7 @@ export const BREAKTHROUGH_STATUS_DEFS: StatusDef[] = [
     id: 'breakthrough.obsession',
     name: '妄念炽盛',
     kind: 'breakthrough.obsession',
+    description: '造成的物理与法术伤害提高 15%，持续至战斗结束。',
     category: 'buff',
     untilBattleEnd: true,
     damageDealtPhysical: 1.15,
@@ -93,6 +94,7 @@ export const BREAKTHROUGH_STATUS_DEFS: StatusDef[] = [
   {
     id: 'breakthrough.rift-exposed',
     name: '法环裂隙',
+    description: '受到的物理与法术伤害提高 25%。',
     kind: 'breakthrough.rift-exposed',
     category: 'debuff',
     damageTakenPhysical: 1.25,
@@ -102,6 +104,8 @@ export const BREAKTHROUGH_STATUS_DEFS: StatusDef[] = [
     id: 'breakthrough.thunder-shell',
     name: '负岳雷甲',
     kind: 'breakthrough.thunder-shell',
+    description:
+      '受到的物理伤害降低 15%、法术伤害降低 10%，持续至战斗结束，不可驱散。',
     category: 'buff',
     untilBattleEnd: true,
     dispellable: false,
@@ -111,6 +115,7 @@ export const BREAKTHROUGH_STATUS_DEFS: StatusDef[] = [
   {
     id: 'breakthrough.empty-casket',
     name: '空匣执念',
+    description: '受到的治疗降低 30%。',
     kind: 'breakthrough.empty-casket',
     category: 'debuff',
     healTaken: 0.7,
@@ -119,6 +124,7 @@ export const BREAKTHROUGH_STATUS_DEFS: StatusDef[] = [
     id: 'breakthrough.last-chime',
     name: '末劫余响',
     kind: 'breakthrough.last-chime',
+    description: '造成的物理与法术伤害提高 20%，持续至战斗结束。',
     category: 'buff',
     untilBattleEnd: true,
     damageDealtPhysical: 1.2,

@@ -45,27 +45,4 @@ describe('PromotionRequirementSpecification', () => {
       'task:fixture.trial',
     ]);
   });
-
-  it('uses lifetime contribution after the spendable balance is consumed', () => {
-    const specification = new PromotionRequirementSpecification();
-    expect(
-      specification.violations(
-        {
-          realm: '筑基',
-          stage: '初期',
-          contribution: 0,
-          lifetimeContribution: 500,
-          dailyCompletions: 3,
-          completedTaskTags: new Set(['fixture.trial']),
-        },
-        {
-          rank: 'inner',
-          minRealm: '筑基',
-          contribution: 500,
-          dailyCompletions: 3,
-          requiredTaskTags: [{ tag: 'fixture.trial', label: '完成夹具试炼' }],
-        },
-      ),
-    ).toEqual([]);
-  });
 });

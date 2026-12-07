@@ -13,5 +13,14 @@ export type ApiFailure = {
 };
 
 export type ApiResult<TData, TMeta = undefined> =
-  | ApiSuccess<TData, TMeta>
-  | ApiFailure;
+  ApiSuccess<TData, TMeta> | ApiFailure;
+
+export const CAP_TOKEN_HEADER = 'x-cap-token';
+
+export const AUTH_CAP_ACTIONS = [
+  'sign-in',
+  'sign-up',
+  'password-reset',
+  'email-otp',
+] as const;
+export type AuthCapAction = (typeof AUTH_CAP_ACTIONS)[number];

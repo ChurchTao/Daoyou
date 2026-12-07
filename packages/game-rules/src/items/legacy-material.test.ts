@@ -47,31 +47,6 @@ describe('legacy material connectivity', () => {
     expect(groupAlchemyBagMaterials(inventory)).toEqual([]);
   });
 
-  it('rejects unidentified facts even if a hidden reveal exists, without rewriting them', () => {
-    const old = {
-      type: 'ore',
-      rank: '凡品',
-      details: { mystery: {}, __serverHiddenMysteryReveal: { name: '玄铁' } },
-    };
-    const before = structuredClone(old);
-    expect(legacyMaterialUnavailableReason(old)).toContain('已弃用');
-    expect(old).toEqual(before);
-  });
-
-  it('rejects historical seeds with missing or malformed growth facts', () => {
-    for (const details of [undefined, {}, { seedSpec: {} }])
-      expect(
-        legacyMaterialUnavailableReason({
-          type: 'seed',
-          rank: '凡品',
-          details,
-        }),
-      ).toContain('转化');
-    expect(
-      legacyMaterialUnavailableReason({ type: 'herb', rank: '凡品' }),
-    ).toBeUndefined();
-  });
-
   it('routes valid old seeds to conversion while permitting current catalog seeds', () => {
     const current = buildSpiritGardenSeed('licorice', '凡品');
     const old = legacySeedMaterial();

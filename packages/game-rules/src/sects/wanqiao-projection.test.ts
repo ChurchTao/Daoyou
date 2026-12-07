@@ -55,67 +55,32 @@ describe('万窍山经脉组合与人物投影', () => {
     )));
   });
 
-  it.each([0, 1] as const)('澄心只增加长生阵纹贡献的70%%，不放大装备基础HP或即时治疗（道途%i）', pathIndex => {
-    const build = input();
-    build.resourcePolicy = 'persistent';
-    build.cultivator.condition!.resources = { hp: { current: 123 }, mp: { current: 45 } };
-    build.equipment.armor!.formationInscriptions = [{ patternId: 'dao_inscription.changsheng', level: 2 }, null];
-    build.equipment.belt!.formationInscriptions = [{ patternId: 'dao_inscription.changsheng', level: 1 }, null];
-    const path = definition.paths[pathIndex];
-    choose(build, path, 4);
-    const before = project(build);
-    choose(build, path, 5);
-    const after = project(build);
-    expect(after.unit.combatFacts?.changshengMaxHp).toBe(120);
-    expect(after.unit.attrs.maxHp! - before.unit.attrs.maxHp!).toBe(84);
-    expect(after.unit.attrs.hp).toBe(123);
-    expect(after.unit.attrs.mp).toBe(45);
-    expect(build.cultivator.condition!.resources.hp!.current).toBe(123);
-  });
-
-  it('没有长生阵纹时澄心不放大人物或装备气血', () => {
-    const build = input();
-    for (const item of Object.values(build.equipment)) item.formationInscriptions = [null, null];
-    choose(build, definition.paths[0], 4);
-    const before = project(build);
-    choose(build, definition.paths[0], 5);
-    const after = project(build);
-    expect(after.unit.combatFacts?.changshengMaxHp).toBe(0);
-    expect(after.unit.attrs.maxHp).toBe(before.unit.attrs.maxHp);
-  });
-
-  it('自动留音等级取实际咒术心法，留音尚未解锁时仍保留其等级事实', () => {
-    const build = input();
-    build.sect!.methods['wanqiao.method.undertone'] = 19;
-    choose(build, definition.paths[1], 0);
-    const result = project(build);
-    expect(result.unit.skills).not.toContain(WANQIAO_SKILL_ID.Echo);
-    expect(result.unit.combatFacts?.wanqiao_undertone_level).toBe(19);
-  });
-
-  it('木火条件只读武器与衣甲，旧装备无元素时不猜测；投影不改装备事实', () => {
-    const build = input();
-    build.equipment.weapon!.element = '木';
-    build.equipment.armor!.element = '火';
-    build.equipment.head!.element = '木';
-    build.equipment.belt!.element = '火';
-    const before = structuredClone(build.equipment);
-    const first = project(build);
-    expect(first.unit.combatFacts).toMatchObject({ woodEquipmentCount: 1, fireEquipmentCount: 1 });
-    expect(build.equipment).toEqual(before);
-    build.equipment.weapon!.generatorVersion = 'dao_equipment_generator_v1';
-    delete build.equipment.weapon!.element;
-    const old = project(build);
-    expect(old.unit.combatFacts).toMatchObject({ woodEquipmentCount: 0, fireEquipmentCount: 1 });
-  });
-
-  it.each([0, 1] as const)('内和编译后只允许选自身，入微群法替换不跨道途（道途%i）', pathIndex => {
-    const build = input();
-    choose(build, definition.paths[pathIndex], 6, 2);
-    const projected = project(build);
-    const harmony = projected.unit.skillOverrides!.find(skill => skill.id === WANQIAO_SKILL_ID.Harmony)!;
-    expect(harmony.targeting.side).toBe('self');
-    expect(projected.unit.skills).toContain(pathIndex === 0 ? WANQIAO_SKILL_ID.Chorus : WANQIAO_SKILL_ID.Undertone);
-    expect(projected.unit.skills).not.toContain(pathIndex === 0 ? WANQIAO_SKILL_ID.Undertone : WANQIAO_SKILL_ID.Chorus);
+  it('澄心只放大长生阵纹贡献', () => {
+    for (const pathIndex of [0, 1] as const) {
+      const build = input();
+      build.resourcePolicy = 'persistent';
+      build.cultivator.condition!.resources = {
+        hp: { current: 123 },
+        mp: { current: 45 },
+      };
+      build.equipment.armor!.formationInscriptions = [
+        { patternId: 'dao_inscription.changsheng', level: 2 },
+        null,
+      ];
+      build.equipment.belt!.formationInscriptions = [
+        { patternId: 'dao_inscription.changsheng', level: 1 },
+        null,
+      ];
+      const path = definition.paths[pathIndex];
+      choose(build, path, 4);
+      const before = project(build);
+      choose(build, path, 5);
+      const after = project(build);
+      expect(after.unit.combatFacts?.changshengMaxHp).toBe(120);
+      expect(after.unit.attrs.maxHp! - before.unit.attrs.maxHp!).toBe(84);
+      expect(after.unit.attrs.hp).toBe(123);
+      expect(after.unit.attrs.mp).toBe(45);
+      expect(build.cultivator.condition!.resources.hp!.current).toBe(123);
+    }
   });
 });

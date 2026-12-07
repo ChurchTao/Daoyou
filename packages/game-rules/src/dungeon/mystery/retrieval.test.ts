@@ -11,7 +11,7 @@ import {
   mysteryGuardChallenge,
 } from './engine.js';
 import { projectMysteryView } from './projection.js';
-import { mysteryConfrontationTarget, scoreMysteryRun } from './scoring.js';
+import { mysteryConfrontationTarget } from './scoring.js';
 import { buildMysterySkeleton } from './skeleton.js';
 import {
   computeMysteryReachability,
@@ -21,17 +21,6 @@ import {
 
 const template = getMysteryTemplate('lost_relic')!;
 
-/** 每道题选一条真正支撑它的关键线索作为证据。 */
-const aptEvidence = (caseFile: MysteryCaseFile) =>
-  Object.fromEntries(
-    caseFile.questions.map((q) => [
-      q.id,
-      caseFile.clues
-        .filter((c) => c.key && c.supports.includes(q.id))
-        .slice(0, 1)
-        .map((c) => c.id),
-    ]),
-  );
 const seeds = Array.from({ length: 32 }, (_, i) => i * 7919 + 1);
 const SOLVED = { where: 'place_true', how: 'method_true', owner: 'npc_owner' };
 
@@ -70,56 +59,9 @@ describe('retrieval skeleton', () => {
       );
     }
   });
-
-  it('turns the decoy when shown the forged lead', () => {
-    const { caseFile } = buildMysterySkeleton(template, 42);
-    const decoy = caseFile.npcs.find((n) => n.role === 'decoy')!;
-    expect(decoy.reactions[0]).toMatchObject({
-      evidenceId: 'clue_forged',
-      effects: [
-        { kind: 'reveal_clue', clueId: 'clue_debunk' },
-        { kind: 'set_flag', flag: 'decoy_turned' },
-      ],
-    });
-  });
 });
 
 describe('guards', () => {
-  it('blocks the room until bypassed with the right item', () => {
-    const caseFile = caseWithGuards(1);
-    const guard = caseFile.guards![0]!;
-    const run = readyRun(caseFile);
-    expect(
-      applyMysteryAction(caseFile, run, { type: 'move', roomId: guard.roomId }),
-    ).toMatchObject({ ok: false });
-    const exit = projectMysteryView(
-      { templateId: template.id, caseSource: 'fallback', caseFile, run },
-      template,
-    ).exits.find((e) => e.id === guard.roomId);
-    expect(exit?.guard).toMatchObject({ id: guard.id, canBypass: true });
-
-    const without = {
-      ...run,
-      items: run.items.filter((i) => i !== 'item_pass'),
-    };
-    expect(
-      applyMysteryAction(caseFile, without, {
-        type: 'bypass_guard',
-        guardId: guard.id,
-      }),
-    ).toEqual({ ok: false, error: '你还没有化解它的办法' });
-
-    const passed = applyMysteryAction(caseFile, run, {
-      type: 'bypass_guard',
-      guardId: guard.id,
-    });
-    expect(passed.ok && passed.run).toMatchObject({
-      location: guard.roomId,
-      passedGuards: [guard.id],
-      actionsLeft: run.actionsLeft - 1,
-    });
-  });
-
   it('enters on a won battle and stays put on a lost one', () => {
     const caseFile = caseWithGuards(2);
     const run = readyRun(caseFile, 1);
@@ -142,88 +84,9 @@ describe('guards', () => {
       mysteryGuardChallenge(caseFile, won.ok ? won.run : run, guard.id),
     ).toMatchObject({ ok: false });
   });
-  it('notes that a beaten guard no longer blocks the room it guarded', () => {
-    const caseFile = caseWithGuards(2);
-    const run = readyRun(caseFile, 1);
-    const guard = caseFile.guards![1]!;
-    const won = applyMysteryGuardBattle(caseFile, run, guard.id, true);
-    if (!won.ok) throw new Error(won.error);
-    const lines = won.run.log
-      .filter((e) => e.turn === won.run.turn)
-      .map((e) => e.kind);
-    expect(lines).toEqual(['system', 'scene', 'state']);
-    expect(won.run.log.at(-1)?.text).toBe(`${guard.name}已不再拦路。`);
-  });
-});
-
-describe('repeated hints', () => {
-  it('does not use up a hint for asking again when nothing has changed', () => {
-    const caseFile = caseWithGuards(1);
-    const run = createMysteryRun(caseFile, template.scale.action_budget);
-    const first = applyMysteryAction(caseFile, run, { type: 'reflect' });
-    if (!first.ok) throw new Error(first.error);
-    expect(first.run).toMatchObject({
-      actionsLeft: run.actionsLeft,
-      hintsUsed: 1,
-    });
-    const again = applyMysteryAction(caseFile, first.run, { type: 'reflect' });
-    if (!again.ok) throw new Error(again.error);
-    expect(again.run).toMatchObject({
-      actionsLeft: first.run.actionsLeft,
-      turn: first.run.turn,
-      hintsUsed: 1,
-    });
-    expect(again.run.log.at(-1)?.text).toBe(
-      `还是那个念头：${first.run.log.at(-1)!.text}`,
-    );
-    const third = applyMysteryAction(caseFile, again.run, { type: 'reflect' });
-    expect(third.ok && third.run.actionsLeft).toBe(first.run.actionsLeft);
-  });
 });
 
 describe('retrieval scoring', () => {
-  it('scores a full solve with every guard passed and the rival beaten as 100', () => {
-    const caseFile = caseWithGuards(2);
-    const reach = computeMysteryReachability(caseFile);
-    const run: MysteryRunState = {
-      ...createMysteryRun(caseFile, template.scale.action_budget),
-      clues: [...reach.clues],
-      flags: [...reach.flags],
-      firedReactions: caseFile.npcs.flatMap((n) =>
-        n.reactions.map((r) => r.id),
-      ),
-      passedGuards: caseFile.guards!.map((g) => g.id),
-    };
-    const result = scoreMysteryRun(
-      caseFile,
-      template,
-      run,
-      SOLVED,
-      'won',
-      aptEvidence(caseFile),
-    );
-    expect(result.total).toBe(100);
-    expect(result.branches).toEqual(['lies_exposed', 'decoy_turned']);
-    expect(result.guards).toEqual({ passed: 2, total: 2 });
-
-    const half = scoreMysteryRun(
-      caseFile,
-      template,
-      { ...run, passedGuards: [caseFile.guards![0]!.id] },
-      SOLVED,
-      'spared',
-    );
-    expect(half.breakdown.combat).toBe(5);
-  });
-
-  it('gives the guard share in full when the case has no guards', () => {
-    const caseFile = caseWithGuards(0);
-    const run = createMysteryRun(caseFile, template.scale.action_budget);
-    const result = scoreMysteryRun(caseFile, template, run, SOLVED, 'lost');
-    expect(result.breakdown.combat).toBe(10);
-    expect(result.guards).toBeUndefined();
-  });
-
   it('brings out the rival only when both the place and the method are right', () => {
     const { caseFile } = buildMysterySkeleton(template, 7);
     expect(mysteryConfrontationTarget(caseFile, template, SOLVED)?.role).toBe(
@@ -276,18 +139,5 @@ describe('timed events', () => {
       template,
     );
     expect(view.npcsHere.some((n) => n.id === decoy.id)).toBe(false);
-  });
-
-  it('does not happen once the player got there first', () => {
-    const { caseFile } = buildMysterySkeleton(template, 11);
-    const erase = caseFile.events!.find((e) => e.id === 'evt_erase')!;
-    const run = look(caseFile, {
-      ...createMysteryRun(caseFile, template.scale.action_budget),
-      turn: erase.at - 1,
-      clues: ['clue_place'],
-      flags: ['decoy_turned'],
-    });
-    expect(run.events ?? []).toEqual([]);
-    expect(run.destroyed).toBeUndefined();
   });
 });

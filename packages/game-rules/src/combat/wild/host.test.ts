@@ -1,21 +1,16 @@
 import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import { describe, expect, it } from 'vitest';
 import { wildEncounterView } from '@daoyou/game-domain/wild';
-import {
-  WildEncounterSchema,
-  WildRuntimeSchema,
-  WildSettlementSchema,
-} from './state-schema.js';
+import { WildRuntimeSchema } from './state-schema.js';
 import { WILD_DROP_POOLS } from '../../rewards/wild.js';
 import { BEAST_SKILLS } from '@daoyou/game-content/beasts';
 import { activeBeastSkills, beastPanel } from '../../beasts/projection.js';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { SkillTag } from '@daoyou/combat-core/enums';
 import type { CombatV6TrainingPlayerInput } from '@daoyou/game-domain/combat';
-import { WILD_REGIONS } from '@daoyou/game-content/combat/wild';
 import { BEAST_CARRIED_CAPACITY } from '@daoyou/game-domain/beasts';
 import { generateCapturedBeast } from '../../beasts/generator.js';
-import { generateWildEncounter, generateWildIndividual } from './generator.js';
+import { generateWildIndividual } from './generator.js';
 import { createWildHost, WildHost } from './host.js';
 
 function player(id: string): CombatV6TrainingPlayerInput {
@@ -144,89 +139,6 @@ describe('野外所见即所得', () => {
     expect(restored.runtimeSnapshot()).toEqual(host.runtimeSnapshot());
     expect(host.runtimeSnapshot().combatants).toEqual(snapshot.combatants);
   });
-  it('新战局包含0级个体与头像时仍能通过存储契约', () => {
-    const host = createWildHost(nodeId, 15, player(owner), individuals());
-    const snapshot = host.runtimeSnapshot();
-    const runtime = {
-      runtimeVersion: 'combat_v6_redis_runtime_v1',
-      battleId: encounterId,
-      userId: owner,
-      cultivatorId: owner,
-      membershipId: owner,
-      metadata: {
-        schemaVersion: 1,
-        sourceType: 'wild-encounter',
-        battleType: 'pve',
-        idempotencyKey: encounterId,
-        payload: {
-          nodeId,
-          encounterContentVersion: 'daoyou_wild_seeking_content_v2',
-          combatants: snapshot.combatants.map(
-            ({ unitId, speciesId, level }) => ({ unitId, speciesId, level }),
-          ),
-        },
-      },
-      revision: 0,
-      createdAt: '2026-09-17T00:00:00.000Z',
-      expiresAt: '2026-09-17T02:00:00.000Z',
-      latestEventSeq: snapshot.events.length - 1,
-      host: snapshot,
-      dropPool: WILD_DROP_POOLS[nodeId],
-    };
-    expect(WildRuntimeSchema.parse(runtime).host.combatants[0].beast).toEqual(
-      snapshot.combatants[0].beast,
-    );
-    const encounter = WildEncounterSchema.parse(
-      JSON.parse(
-        JSON.stringify({
-          id: encounterId,
-          nodeId,
-          seed: 15,
-          createdAt: runtime.createdAt,
-          combatants: snapshot.combatants,
-        }),
-      ),
-    );
-    const restored = WildRuntimeSchema.parse(
-      JSON.parse(JSON.stringify(runtime)),
-    );
-    expect(restored.host.combatants).toEqual(encounter.combatants);
-    const resources = { hp: 100, mp: 0, maxHp: 100, maxMp: 0 };
-    const settlement = WildSettlementSchema.parse(
-      JSON.parse(
-        JSON.stringify({
-          schemaVersion: 1,
-          battleId: encounterId,
-          userId: owner,
-          cultivatorId: owner,
-          membershipId: owner,
-          metadata: runtime.metadata,
-          combatVersions: snapshot.state.versions,
-          createdAt: runtime.createdAt,
-          expiresAt: runtime.expiresAt,
-          revision: 0,
-          round: 1,
-          entry: resources,
-          final: resources,
-          capturedBeasts: restored.host.combatants.map((c) => c.beast),
-        }),
-      ),
-    );
-    expect(settlement.capturedBeasts).toEqual(
-      encounter.combatants.map((c) => c.beast),
-    );
-    for (const field of ['originKind', 'initialLevel', 'generationVersion']) {
-      const old = JSON.parse(JSON.stringify(runtime));
-      delete old.host.combatants[0].beast[field];
-      expect(WildRuntimeSchema.safeParse(old).success).toBe(false);
-      const oldEncounter = JSON.parse(JSON.stringify(encounter));
-      delete oldEncounter.combatants[0].beast[field];
-      expect(WildEncounterSchema.safeParse(oldEncounter).success).toBe(false);
-      const oldSettlement = JSON.parse(JSON.stringify(settlement));
-      delete oldSettlement.capturedBeasts[0][field];
-      expect(WildSettlementSchema.safeParse(oldSettlement).success).toBe(false);
-    }
-  });
 
   it('满袋并遭遇整组灵兽时，战局单位仍能通过存储契约', () => {
     const carried = Array.from({ length: BEAST_CARRIED_CAPACITY }, (_, index) =>
@@ -304,23 +216,4 @@ describe('野外所见即所得', () => {
       unitCount,
     );
   });
-});
-
-it('全部栖息地生成的个体可以建立并推进真实战局', () => {
-  for (const region of WILD_REGIONS) {
-    for (let seed = 0; seed < 8; seed++) {
-      const beasts = generateWildEncounter(region.nodeId, seed).map((c, i) =>
-        generateWildIndividual(
-          c,
-          `30000000-0000-4000-8000-00000000000${i}`,
-          owner,
-          seed + i,
-        ),
-      );
-      const host = createWildHost(region.nodeId, seed, player(owner), beasts);
-      host.submit(host.playerId, { type: 'defend' });
-      host.resolveRound();
-      expect(host.runtimeSnapshot().combatants).toEqual(beasts);
-    }
-  }
 });

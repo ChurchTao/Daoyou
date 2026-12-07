@@ -34,7 +34,7 @@
     "@nestjs/throttler": "6.8.0",
     "@nestjs/websockets": "^12.3.3",
     "ai": "^7.0.163",
-    "altcha-lib": "^2.8.0",
+    "capjs-core": "0.1.23",
     "better-auth": "^1.7.16",
     "better-call": "1.4.5",
     "cors": "^2.8.6",

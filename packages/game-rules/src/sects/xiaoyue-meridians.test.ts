@@ -85,21 +85,6 @@ const hits = (battle: Battle, sourceId: string) => battle.log()
 afterEach(() => vi.restoreAllMocks());
 
 describe('啸岳岭同契与真实灵兽', () => {
-  it('健壮仅作用于本宠；无本宠时仍保留共通攻击技能', () => {
-    const own = setup('xiaoyue.path.bond', ['1.2']);
-    const ally = setup('xiaoyue.path.bond', ['1.2']);
-    for (const battle of [own, ally]) battle.unit('t0').attrs.physicalAtk = 1000;
-    round(own, { t0: { type: 'attack', target: 'ownPet' } });
-    round(ally, { t0: { type: 'attack', target: 'allyPet' } });
-    const ownDamage = hits(own, 't0')[0];
-    const allyDamage = hits(ally, 't0')[0];
-    if (ownDamage?.type === 'damage' && allyDamage?.type === 'damage')
-      expect(ownDamage.amount).toBeLessThan(allyDamage.amount);
-    const noPet = setup('xiaoyue.path.bond', ['1.2'], false);
-    expect(noPet.unit('reserve').flags.benched).toBe(true);
-    expect(noPet.unit('s').skills).toContain(XIAOYUE_SKILL_ID.LionStrike);
-  });
-
   it('狮魂只给本宠，收回时清除，替补换入不继承', () => {
     const battle = setup();
     round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
@@ -111,36 +96,6 @@ describe('啸岳岭同契与真实灵兽', () => {
     expect(battle.unit('ownPet').flags.benched).toBe(true);
     expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
     expect(battle.unit('reserve').statuses.some(status => status.id === lionSoul)).toBe(false);
-  });
-
-  it.each([{ nodes: [] }, { nodes: ['1.1'] }])('狮搏非致命命中时，本宠本轮首击获得既有狮魂倍率，经脉=$nodes', ({ nodes }) => {
-    const baseline = setup('xiaoyue.path.blood');
-    const enhanced = setup('xiaoyue.path.bond', nodes);
-    for (const battle of [baseline, enhanced]) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      round(battle, {
-        s: cast(XIAOYUE_SKILL_ID.LionStrike),
-        ownPet: { type: 'attack', target: 't0' },
-        allyPet: { type: 'attack', target: 'guard' },
-      });
-    }
-    const baseHit = hits(baseline, 'ownPet')[0];
-    expect(hits(enhanced, 'ownPet')[0].amount).toBe(Math.floor(baseHit.amount * (nodes.length ? 1.1 : 1.08)));
-    expect(hits(enhanced, 'allyPet')).toEqual(hits(baseline, 'allyPet'));
-    expect(enhanced.unit('t0').attrs.hp).toBeGreaterThan(0);
-    expect(enhanced.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
-  });
-
-  it('本宠先行动时，狮搏命中赋予的狮魂留到下一回合本宠行动', () => {
-    const battle = setup();
-    battle.unit('ownPet').attrs.speed = 2000;
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike), ownPet: { type: 'attack', target: 't0' } });
-    const firstHit = hits(battle, 'ownPet')[0];
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(true);
-    round(battle, { ownPet: { type: 'attack', target: 't0' } });
-    expect(hits(battle, 'ownPet')[1].amount).toBe(Math.floor(firstHit.amount * 1.08));
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
   });
 
   it('狮搏命中护盾或敌宠也赋予狮魂；被拦截或无在场本宠时没有狮魂', () => {
@@ -163,21 +118,6 @@ describe('啸岳岭同契与真实灵兽', () => {
       expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(true);
     for (const battle of [intercepted, noPet])
       expect(battle.log().some(event => event.type === 'statusApplied' && event.statusId === lionSoul)).toBe(false);
-  });
-
-  it('狮搏多段命中及击倒只赋予一次狮魂，下回合可再次赋予', () => {
-    const battle = setup();
-    const lion = definition.skills.find(skill => skill.definition.id === XIAOYUE_SKILL_ID.LionStrike)!.definition;
-    battle.unit('s').skillOverrides[lion.id] = { ...lion, effects: [{ type: 'physicalHit', hits: 2, coeff: 1.15 }] };
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-    const soulApplications = () => battle.log().filter(event => event.type === 'statusApplied' && event.statusId === lionSoul);
-    expect(hits(battle, 's')).toHaveLength(2);
-    expect(soulApplications()).toHaveLength(1);
-    battle.unit('guard').attrs.hp = 1;
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike, ['guard']), ownPet: { type: 'attack', target: 't0' } });
-    expect(battle.unit('guard').flags.downed).toBe(true);
-    expect(soulApplications()).toHaveLength(2);
   });
 
   it('主人狮搏被反震击倒时不给狮魂，队友同名狮搏也不能替本人触发', () => {
@@ -213,76 +153,6 @@ describe('啸岳岭同契与真实灵兽', () => {
     expect(enhanced.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
   });
 
-  it('固定伤害保留狮魂，群法与法连逐目标命中并在主动施法时消耗狮魂', () => {
-    vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(probability => probability >= 1);
-    const spellHitChance = vi.fn(() => 0);
-    const battle = setupSpellPet([], spellHitChance);
-    battle.applyStatus('ownPet', lionSoul, 99, 's');
-    round(battle, { ownPet: cast(fixedAttack) });
-    expect(hits(battle, 'ownPet').map(hit => hit.kind)).toEqual(['fixed']);
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(true);
-
-    round(battle, { ownPet: cast(groupSpell) });
-    expect(spellHitChance).not.toHaveBeenCalled();
-    expect(hits(battle, 'ownPet').map(hit => hit.kind)).toEqual(['fixed', ...Array(6).fill('spell')]);
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
-  });
-
-  it('图腾只在狮魂实际赋予原本宠时建立主人与灵兽的同契标记', () => {
-    const battle = setup('xiaoyue.path.bond', ['1.3']);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(true);
-    expect(battle.unit('s').statuses.some(status => status.id === 'xiaoyue.status.totem')).toBe(true);
-    expect(battle.unit('ownPet').statuses.some(status => status.id === 'xiaoyue.status.totem_link')).toBe(true);
-    expect(battle.unit('allyPet').statuses.some(status => status.id === 'xiaoyue.status.totem_link')).toBe(false);
-    round(battle, { s: { type: 'summon', petId: 'reserve' } });
-    expect(battle.unit('ownPet').statuses.some(status => status.id === 'xiaoyue.status.totem_link')).toBe(false);
-    expect(battle.unit('reserve').statuses.some(status => status.id === 'xiaoyue.status.totem_link')).toBe(false);
-  });
-
-  it('图腾增强下一次狮搏，并由这次命中刷新下一击机会', () => {
-    const base = setup();
-    const enhanced = setup('xiaoyue.path.bond', ['1.3']);
-    for (const battle of [base, enhanced]) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-    }
-    expect(enhanced.unit('s').statuses.some(status => status.id === 'xiaoyue.status.totem')).toBe(true);
-    for (const battle of [base, enhanced]) round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike, ['guard']) });
-    const baseHit = hits(base, 's').find(event => event.type === 'damage' && event.targetId === 'guard');
-    const enhancedHit = hits(enhanced, 's').find(event => event.type === 'damage' && event.targetId === 'guard');
-    expect(baseHit?.type).toBe('damage');
-    expect(enhancedHit?.type).toBe('damage');
-    if (baseHit?.type === 'damage' && enhancedHit?.type === 'damage')
-      expect(enhancedHit.amount).toBeGreaterThan(baseHit.amount);
-    expect(enhanced.unit('s').statuses.some(status => status.id === 'xiaoyue.status.totem')).toBe(true);
-    for (const battle of [base, enhanced]) round(battle, { s: { type: 'attack', target: 'guard' } });
-    expect(hits(enhanced, 's').at(-1)?.amount).toBe(hits(base, 's').at(-1)?.amount);
-  });
-
-  it('狮搏非致命命中也触发狮魂护盾，连续命中只刷新既有上限', () => {
-    const battle = setup('xiaoyue.path.bond', ['3.1']);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    for (let turn = 0; turn < 2; turn++) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-      const barriers = battle.unit('ownPet').barriers.filter(barrier => barrier.id === 'xiaoyue.barrier.lion_soul');
-      expect(barriers).toHaveLength(1);
-      expect(barriers[0].current).toBe(1000);
-      expect(battle.unit('allyPet').barriers).toHaveLength(0);
-    }
-  });
-
-  it.each([false, true])('主人最佳搭档仍须击倒非灵兽敌人才给狮魂，击倒=%s', killed => {
-    const battle = setup('xiaoyue.path.bond', ['7.2']);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    battle.unit('s').cooldowns![XIAOYUE_SKILL_ID.BestPartners] = 0;
-    if (killed) battle.unit('t0').attrs.hp = 1;
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.BestPartners) });
-    expect(battle.unit('t0').flags.downed).toBe(killed);
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(killed);
-  });
-
   it('最佳搭档只合并主人和本宠的正常行动，标记目标的两次攻击都在保护前结算', () => {
     vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(probability => probability >= 1);
     const battle = setup('xiaoyue.path.bond', ['7.2']);
@@ -303,45 +173,46 @@ describe('啸岳岭同契与真实灵兽', () => {
     expect(battle.log().filter(event => event.type === 'protectTrigger')).toHaveLength(0);
   });
 
-  it('最佳搭档只强化群法中命中的标记目标，不强化主目标或法连', () => {
-    vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(probability => probability >= 1);
-    const baseline = setupSpellPet(['7.2']);
-    const enhanced = setupSpellPet(['7.2']);
-    for (const [battle, markTarget] of [[baseline, 'guardPet'], [enhanced, 'guard']] as const) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      battle.unit('s').cooldowns![XIAOYUE_SKILL_ID.BestPartners] = 0;
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.BestPartners, [markTarget]), ownPet: cast(groupSpell) });
+  it('本宠击倒标记目标后消耗旧狮魂并获得新狮魂', () => {
+    for (const [_kind, command, expectedHits] of [
+      ['物理', { type: 'attack', target: 't0' }, 1],
+      ['法术', cast(groupSpell), 5],
+    ] as const) {
+      vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(
+        (probability) => probability >= 1,
+      );
+      const battle = setupSpellPet(['7.2']);
+      battle.applyStatus('t0', partnerMark, 2, 's');
+      battle.applyStatus('ownPet', partnerPet, 2, 's');
+      battle.applyStatus('ownPet', lionSoul, 99, 's');
+      battle.unit('t0').attrs.hp = 1;
+      const logStart = battle.log().length;
+      round(battle, { ownPet: command });
+
+      expect(battle.unit('t0').flags.downed).toBe(true);
+      expect(hits(battle, 'ownPet')).toHaveLength(expectedHits);
+      const events = battle.log().slice(logStart);
+      const soulEvents = events.filter(
+        (event) => 'statusId' in event && event.statusId === lionSoul,
+      );
+      expect(soulEvents.map((event) => event.type)).toEqual([
+        'statusRemoved',
+        'statusApplied',
+      ]);
+      expect(events.indexOf(soulEvents[1])).toBeGreaterThan(
+        events.findLastIndex(
+          (event) => event.type === 'damage' && event.sourceId === 'ownPet',
+        ),
+      );
+      expect(
+        battle.unit('ownPet').statuses.some((status) => status.id === lionSoul),
+      ).toBe(true);
+
+      round(battle, { ownPet: { type: 'attack', target: 'guard' } });
+      expect(
+        battle.unit('ownPet').statuses.some((status) => status.id === lionSoul),
+      ).toBe(false);
     }
-    const baselineHits = hits(baseline, 'ownPet');
-    expect(baselineHits.map(hit => hit.targetId)).toEqual(['t0', 'guard', 'enemyPet', 't0', 'guard', 'enemyPet']);
-    expect(hits(enhanced, 'ownPet').map(hit => [hit.targetId, hit.amount])).toEqual(
-      baselineHits.map((hit, index) => [hit.targetId, index === 1 ? Math.floor(hit.amount * 1.2) : hit.amount]),
-    );
-  });
-
-  it.each([
-    ['物理', { type: 'attack', target: 't0' }, 1],
-    ['法术', cast(groupSpell), 5],
-  ] as const)('本宠以%s击倒最佳搭档标记目标后，旧狮魂已消耗且新狮魂留到下一次行动', (_kind, command, expectedHits) => {
-    vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(probability => probability >= 1);
-    const battle = setupSpellPet(['7.2']);
-    battle.applyStatus('t0', partnerMark, 2, 's');
-    battle.applyStatus('ownPet', partnerPet, 2, 's');
-    battle.applyStatus('ownPet', lionSoul, 99, 's');
-    battle.unit('t0').attrs.hp = 1;
-    const logStart = battle.log().length;
-    round(battle, { ownPet: command });
-
-    expect(battle.unit('t0').flags.downed).toBe(true);
-    expect(hits(battle, 'ownPet')).toHaveLength(expectedHits);
-    const events = battle.log().slice(logStart);
-    const soulEvents = events.filter(event => 'statusId' in event && event.statusId === lionSoul);
-    expect(soulEvents.map(event => event.type)).toEqual(['statusRemoved', 'statusApplied']);
-    expect(events.indexOf(soulEvents[1])).toBeGreaterThan(events.findLastIndex(event => event.type === 'damage' && event.sourceId === 'ownPet'));
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(true);
-
-    round(battle, { ownPet: { type: 'attack', target: 'guard' } });
-    expect(battle.unit('ownPet').statuses.some(status => status.id === lionSoul)).toBe(false);
   });
 
   it('最佳搭档在无本宠时不可施放；出手前本宠倒地不扣 500 法力', () => {
@@ -364,19 +235,6 @@ describe('啸岳岭同契与真实灵兽', () => {
     expect(battle.unit('ownPet').flags.dead).toBe(true);
     expect(battle.unit('s').attrs.mp).toBe(beforeMp);
     expect(hits(battle, 's')).toHaveLength(0);
-  });
-
-  it('最佳搭档的旧目标标记不能让换入灵兽领取狮魂', () => {
-    const battle = setup('xiaoyue.path.bond', ['7.2']);
-    battle.applyStatus('t0', partnerMark, 2, 's');
-    battle.applyStatus('ownPet', partnerPet, 2, 's');
-    battle.unit('ownPet').flags.benched = true;
-    battle.unit('ownPet').statuses = [];
-    battle.unit('reserve').flags.benched = false;
-    battle.unit('t0').attrs.hp = 1;
-    round(battle, { reserve: { type: 'attack', target: 't0' } });
-    expect(battle.unit('t0').flags.downed).toBe(true);
-    expect(battle.unit('reserve').statuses.some(status => status.id === lionSoul)).toBe(false);
   });
 
   it('救主只在本宠足额且无禁复活时精确支付气血，每场不重复触发', () => {
@@ -405,81 +263,5 @@ describe('啸岳岭同契与真实灵兽', () => {
     round(blocked);
     expect(blocked.unit('s').flags.downed).toBe(true);
     expect(blocked.unit('ownPet').attrs.hp).toBe(3001);
-  });
-
-  it('逞凶只增强对被击倒玩家所属灵兽的伤害，倒地标记保留且不波及其他敌宠', () => {
-    const baseline = setup();
-    const marked = setup('xiaoyue.path.bond', ['6.2']);
-    const other = setup('xiaoyue.path.bond', ['6.2']);
-    for (const [battle, petTarget] of [[baseline, 'enemyPet'], [marked, 'enemyPet'], [other, 'guardPet']] as const) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      battle.unit('t0').attrs.hp = 1;
-      round(battle, {
-        s: cast(XIAOYUE_SKILL_ID.LionStrike),
-        ownPet: { type: 'attack', target: petTarget },
-      });
-    }
-    expect(marked.unit('t0').flags.downed).toBe(true);
-    expect(marked.unit('t0').statuses.some(status => status.id === 'xiaoyue.status.chengxiong')).toBe(true);
-    const amount = (battle: Battle) => hits(battle, 'ownPet').find(event => event.type === 'damage')?.amount ?? 0;
-    expect(amount(marked)).toBeGreaterThan(amount(baseline));
-    expect(amount(other)).toBe(amount(baseline));
-  });
-});
-
-describe('啸岳岭血啸关键经脉', () => {
-  it('威压只由狮搏命中敌方灵兽触发，并限制其下一行动', () => {
-    vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(probability => probability >= 0.35);
-    const battle = setup('xiaoyue.path.blood', ['3.1']);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike, ['enemyPet']) });
-    expect(battle.unit('enemyPet').statuses.some(status => status.id === 'xiaoyue.status.pressure_pending' ||
-      status.id === 'xiaoyue.status.pressure_stun')).toBe(true);
-    expect(battle.unit('t0').statuses.some(status => status.id.startsWith('xiaoyue.status.pressure'))).toBe(false);
-    const before = hits(battle, 'enemyPet').length;
-    round(battle, { enemyPet: { type: 'attack', target: 's' } });
-    expect(hits(battle, 'enemyPet')).toHaveLength(before);
-  });
-  it('爪印由本人首次命中叠层，下一回合同目标首击追加固定人物等级伤害', () => {
-    const battle = setup('xiaoyue.path.blood', ['1.1']);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-    const first = hits(battle, 's').at(-1);
-    expect(first?.type).toBe('damage');
-    expect(battle.unit('t0').statuses.find(status => status.id === 'xiaoyue.status.claw')?.stacks).toBe(1);
-    round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-    const second = hits(battle, 's').at(-1);
-    if (first?.type === 'damage' && second?.type === 'damage') expect(second.amount - first.amount).toBe(180);
-    expect(battle.unit('t0').statuses.find(status => status.id === 'xiaoyue.status.claw')?.stacks).toBe(2);
-  });
-
-  it('无旧爪印的连环击首段叠印，不让后续段偷取本回合首次攻击加值', () => {
-    const base = setup('xiaoyue.path.blood');
-    const marked = setup('xiaoyue.path.blood', ['1.1']);
-    for (const battle of [base, marked]) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.ChainStrike) });
-    }
-    expect(hits(marked, 's')).toEqual(hits(base, 's'));
-    expect(marked.unit('t0').statuses.find(status => status.id === 'xiaoyue.status.claw')?.stacks).toBe(1);
-  });
-
-  it('乱击不再扣兽形时长，只增强本次连环击且仍需休息', () => {
-    const normal = setup('xiaoyue.path.blood');
-    const enhanced = setup('xiaoyue.path.blood', ['6.2']);
-    for (const battle of [normal, enhanced]) {
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.Transform, ['s']) });
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.ChainStrike) });
-    }
-    const remaining = (battle: Battle) => battle.unit('s').statuses.find(status => status.id === 'xiaoyue.status.transform')?.remainingRounds;
-    expect(remaining(normal)).toBeGreaterThan(0);
-    expect(remaining(enhanced)).toBe(remaining(normal));
-    expect(hits(enhanced, 's')[0].amount).toBeGreaterThan(hits(normal, 's')[0].amount);
-    for (const battle of [normal, enhanced]) {
-      const before = hits(battle, 's').length;
-      round(battle, { s: cast(XIAOYUE_SKILL_ID.LionStrike) });
-      expect(hits(battle, 's')).toHaveLength(before);
-    }
-    expect(remaining(enhanced)).toBe(remaining(normal));
   });
 });

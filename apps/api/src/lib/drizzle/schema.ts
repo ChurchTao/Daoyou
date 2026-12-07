@@ -11,6 +11,7 @@ import type { ContestAttempt, ContestCompletionReward, ContestPaper, ContestStan
 import type { PlayerJournalEvent } from '@daoyou/contracts/player/journal';
 import type { AvatarFailure, AvatarJobStatus } from '@daoyou/contracts/player/avatar';
 import type { AiUsageCredentialSource, AiUsagePricingSnapshot } from '@daoyou/contracts/admin/ai-usage';
+import type { AdminCaptchaOutcome, AdminCaptchaRejectionReason, AdminCaptchaSignals, AdminCaptchaStage } from '@daoyou/contracts/admin/captcha';
 import type { CultivatorManualStateV1 } from '@daoyou/game-domain/manuals';
 import type { StoryStatus, StoryTrack } from '@daoyou/game-domain/story';
 import type {
@@ -56,10 +57,12 @@ import {
   bigserial,
   boolean,
   check,
+  cidr,
   date,
   doublePrecision,
   foreignKey,
   index,
+  inet,
   integer,
   jsonb,
   numeric,
@@ -74,6 +77,43 @@ import {
 
 // ===== 新一代修仙游戏数据库 Schema =====
 // 基于 basic.md 中的新 Cultivator 模型设计
+
+export const captchaEvents = pgTable('wanjiedaoyou_captcha_events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  occurredAt: timestamp('occurred_at', { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  sceneId: varchar('scene_id', { length: 64 }).notNull(),
+  stage: varchar('stage', { length: 12 }).$type<AdminCaptchaStage>().notNull(),
+  outcome: varchar('outcome', { length: 12 }).$type<AdminCaptchaOutcome>().notNull(),
+  reason: varchar('reason', { length: 32 }).$type<AdminCaptchaRejectionReason>(),
+  reasonCode: varchar('reason_code', { length: 64 }),
+  policyVersion: varchar('policy_version', { length: 16 }).notNull(),
+  challengeRef: varchar('challenge_ref', { length: 32 }),
+  serverMs: integer('server_ms'),
+  challengeAgeMs: integer('challenge_age_ms'),
+  browser: varchar('browser', { length: 64 }),
+  os: varchar('os', { length: 64 }),
+  device: varchar('device', { length: 32 }),
+  ipNetwork: cidr('ip_network'),
+  ipSource: varchar('ip_source', { length: 12 }).$type<'proxy' | 'local'>(),
+  signals: jsonb('signals').$type<AdminCaptchaSignals>(),
+  accountId: uuid('account_id'),
+  matchWeek: date('match_week'),
+  questionPosition: integer('question_position'),
+}, (table) => [
+  index('captcha_events_time_idx').on(table.occurredAt, table.id),
+  index('captcha_events_scene_time_idx').on(table.sceneId, table.occurredAt, table.id),
+  index('captcha_events_outcome_time_idx').on(table.outcome, table.occurredAt, table.id),
+  check('captcha_events_stage_outcome_check', sql`(${table.stage} = 'challenge' and ${table.outcome} in ('issued', 'unavailable')) or (${table.stage} = 'redeem' and ${table.outcome} in ('passed', 'rejected', 'unavailable'))`),
+]);
+
+export const captchaEventDetails = pgTable('wanjiedaoyou_captcha_event_details', {
+  eventId: uuid('event_id').primaryKey().references(() => captchaEvents.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true, precision: 3 }).notNull(),
+  userAgent: varchar('user_agent', { length: 512 }),
+  ip: inet('ip'),
+}, (table) => [
+  index('captcha_event_details_expiry_idx').on(table.expiresAt),
+]);
 
 export const aiUsageEvents = pgTable(
   'wanjiedaoyou_ai_usage_events',
@@ -2918,6 +2958,8 @@ export const baixiaoEntries = pgTable('wanjiedaoyou_baixiao_entries', {
   endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
   issuedAt: timestamp('issued_at', { withTimezone: true }),
   challengeId: uuid('challenge_id'),
+  verificationPosition: integer('verification_position'),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
   paper: jsonb('paper').$type<BaixiaoPaperSlot[]>().notNull(),
   answers: jsonb('answers').$type<BaixiaoAnswer[]>().notNull().default([]),
   focusPenalties: integer('focus_penalties').notNull().default(0),

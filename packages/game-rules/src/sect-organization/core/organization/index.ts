@@ -27,7 +27,6 @@ export {
   type SectTaskCatalog,
   type SectEconomyPolicy,
   type SectConstructionPolicy,
-  type SectBattleTargetAcquisition,
   type SectRankPolicy,
   type SectBenefitMetric,
   type SectFacilityEffectSnapshot,

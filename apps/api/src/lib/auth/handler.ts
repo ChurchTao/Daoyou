@@ -1,39 +1,9 @@
-import {
-  isAltchaServerEnabled,
-  verifyAltchaPayload,
-  type AltchaAction,
-} from '@server/lib/auth/altcha.js';
+import { CAP_TOKEN_HEADER } from '@daoyou/contracts/http';
 import { auth } from '@server/lib/auth/auth.js';
+import { AUTH_CAP_ACTION_BY_PATH } from '@server/lib/captcha/cap-scenes.js';
+import { consumeAuthCapToken, isCapEnabled } from '@server/lib/captcha/cap.js';
 
-const CAPTCHA_ACTION_BY_PATH = new Map<string, AltchaAction>([
-  ['/api/auth/sign-in/email', 'sign-in'],
-  ['/api/auth/sign-up/email', 'sign-up'],
-  ['/api/auth/request-password-reset', 'password-reset'],
-  ['/api/auth/email-otp/send-verification-otp', 'email-otp'],
-]);
 const ADMIN_AUTH_PATH = '/api/auth/admin';
-
-async function readRequestBody(
-  request: Request,
-): Promise<Record<string, unknown>> {
-  const contentType = request.headers.get('content-type') || '';
-
-  if (contentType.includes('application/json')) {
-    const body = (await request
-      .clone()
-      .json()
-      .catch(() => null)) as Record<string, unknown> | null;
-
-    return body ?? {};
-  }
-
-  if (contentType.includes('application/x-www-form-urlencoded')) {
-    const form = await request.clone().formData();
-    return Object.fromEntries(form.entries());
-  }
-
-  return {};
-}
 
 function authError(message: string, status = 400) {
   return Response.json(
@@ -46,37 +16,17 @@ function authError(message: string, status = 400) {
 }
 
 async function validateCaptcha(request: Request): Promise<Response | null> {
-  const action = CAPTCHA_ACTION_BY_PATH.get(new URL(request.url).pathname);
-  if (!action) {
-    return null;
-  }
+  const pathname = new URL(request.url).pathname.replace(/\/+$/, '');
+  const action = AUTH_CAP_ACTION_BY_PATH.get(pathname);
+  if (!action || !isCapEnabled()) return null;
 
-  if (!isAltchaServerEnabled()) {
-    return null;
-  }
-
-  const body = await readRequestBody(request);
-  const captchaPayloadHeader = request.headers.get('x-altcha-payload');
-  const captchaPayloadBody =
-    typeof body.altcha === 'string'
-      ? body.altcha
-      : typeof body.captchaPayload === 'string'
-        ? body.captchaPayload
-        : '';
-  const captchaPayload = captchaPayloadHeader || captchaPayloadBody;
-
-  if (!captchaPayload) {
-    return authError('请先完成人机验证');
-  }
-
-  const verification = await verifyAltchaPayload(captchaPayload, action);
-
-  if (verification === 'unavailable') {
+  const token = request.headers.get(CAP_TOKEN_HEADER);
+  if (!token) return authError('请先完成人机验证');
+  try {
+    if (!(await consumeAuthCapToken(action, token)))
+      return authError('人机验证失败，请重试');
+  } catch {
     return authError('人机验证服务暂不可用，请稍后重试', 503);
-  }
-
-  if (verification !== 'verified') {
-    return authError('人机验证失败，请重试');
   }
 
   return null;

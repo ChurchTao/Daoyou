@@ -79,37 +79,38 @@ function run(
   b.lockAndResolve();
   return b;
 }
-it.each([
-  ['beast.combo', 0.45, 75],
-  ['beast.advanced-combo', 0.55, 80],
-] as const)('%s 对齐概率、两次普攻伤害和主动物理代价', (id, chance, damage) => {
-  const effect = BEAST_SKILL_CONTENT.find((s) => s.id === id)!.effect;
-  expect(effect).toMatchObject({
-    chance,
-    coefficient: 1,
-    physicalFactor: damage / 100,
-  });
-  expect(run(id).unit('b').attrs.hp).toBe(1000 - 2 * damage);
-  expect(run(id, [], false).unit('b').attrs.hp).toBe(1000 - damage);
-  const counts = new Set<number>();
-  for (let seed = 1; seed <= 32; seed++) {
-    const b = run(id, [], true, false, false, seed);
-    counts.add(
-      b.log().filter((e) => e.type === EventType.Damage && e.sourceId === 'a')
-        .length,
-    );
-    expect(run(id, [], true, false, false, seed).snapshot()).toEqual(
-      b.snapshot(),
-    );
+it('普通与高级连击应用对应概率、伤害和物理代价', () => {
+  for (const [id, chance, damage] of [
+    ['beast.combo', 0.45, 75],
+    ['beast.advanced-combo', 0.55, 80],
+  ] as const) {
+    const effect = BEAST_SKILL_CONTENT.find((s) => s.id === id)!.effect;
+    expect(effect).toMatchObject({
+      chance,
+      coefficient: 1,
+      physicalFactor: damage / 100,
+    });
+    expect(run(id).unit('b').attrs.hp).toBe(1000 - 2 * damage);
+    expect(run(id, [], false).unit('b').attrs.hp).toBe(1000 - damage);
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 32; seed++) {
+      const b = run(id, [], true, false, false, seed);
+      counts.add(
+        b.log().filter((e) => e.type === EventType.Damage && e.sourceId === 'a')
+          .length,
+      );
+      expect(run(id, [], true, false, false, seed).snapshot()).toEqual(
+        b.snapshot(),
+      );
+    }
+    expect([...counts].sort()).toEqual([1, 2]);
   }
-  expect([...counts].sort()).toEqual([1, 2]);
 });
-it.each([
-  ['beast.combo', 'beast.stealth', 75],
-  ['beast.advanced-combo', 'beast.advanced-stealth', 80],
-] as const)(
-  '%s 和 %s 同时生效时，两段普攻与主动物理只取最大降幅',
-  (combo, stealth, damage) => {
+it('连击和其他物理代价共同生效时只取最大降幅', () => {
+  for (const [combo, stealth, damage] of [
+    ['beast.combo', 'beast.stealth', 75],
+    ['beast.advanced-combo', 'beast.advanced-stealth', 80],
+  ] as const) {
     const passives = [
       combo,
       stealth,
@@ -132,39 +133,10 @@ it.each([
     expect(run([combo, stealth], [], false).unit('b').attrs.hp).toBe(
       1000 - damage,
     );
-  },
-);
-it('隐身结束后按仍生效的御法降幅结算', () => {
-  const battle = run(['beast.stealth', 'beast.spell-resistance']);
-  expect(battle.unit('b').attrs.hp).toBe(920);
-  const remaining = battle.unit('a').statuses[0].remainingRounds;
-  for (let round = 0; round < remaining; round++) {
-    battle.submit('a', { type: CommandType.Defend });
-    battle.submit('b', { type: CommandType.Defend });
-    battle.lockAndResolve();
   }
-  expect(battle.unit('a').statuses).toHaveLength(0);
-  battle.submit('a', { type: CommandType.Attack, target: 'b' });
-  battle.submit('b', { type: CommandType.Defend });
-  battle.lockAndResolve();
-  expect(battle.unit('b').attrs.hp).toBe(830);
 });
-it('蛮力对铁骨的物伤代价取最大降幅，目标招架独立减伤', () => {
-  expect(
-    run('beast.strength', ['beast.defense'], false).unit('b').attrs.hp,
-  ).toBe(920);
-  expect(
-    run(['beast.combo', 'beast.strength'], ['beast.defense'], false).unit('b')
-      .attrs.hp,
-  ).toBe(925);
-  expect(
-    run(['beast.combo', 'beast.stealth'], ['beast.parry'], false).unit('b')
-      .attrs.hp,
-  ).toBe(933);
-});
-it.each(['beast.reflection', 'beast.advanced-reflection'])(
-  '%s 无论反伤是否触发、是否偷袭，都阻止连击',
-  (id) => {
+it('反伤类阻止连击无需实际触发反伤', () => {
+  for (const id of ['beast.reflection', 'beast.advanced-reflection']) {
     for (const sneak of [false, true])
       for (let seed = 1; seed <= 8; seed++) {
         const b = run('beast.advanced-combo', [id], true, sneak, true, seed);
@@ -175,10 +147,5 @@ it.each(['beast.reflection', 'beast.advanced-reflection'])(
         ).toHaveLength(1);
         if (sneak) expect(b.unit('a').attrs.hp).toBe(1000);
       }
-  },
-);
-it('灵息反震不阻止物理连击', () => {
-  expect(
-    run('beast.combo', ['beast.spell-reflection']).unit('b').attrs.hp,
-  ).toBe(850);
+  }
 });

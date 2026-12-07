@@ -24,16 +24,26 @@ const pill: Consumable = {
 };
 
 describe('秘境休整用药边界', () => {
-  it.each([
-    ['mystery', 'LOOTING', 'WAITING_BATTLE'],
-    ['exorcism', 'WAITING_BATTLE', 'LOOTING'],
-  ] as const)('%s 仅在探索及对应的战间阶段允许服药', (mode, rest, blocked) => {
-    for (const status of ['EXPLORING', rest]) {
-      expect(canUseDungeonFood({ mode, status }, pill)).toBe(true);
-      expect(canUseDungeonFood({ mode, status, activeBattleId: 'battle' }, pill)).toBe(false);
-    }
-    for (const status of [blocked, 'IN_BATTLE', 'SETTLING', 'RECOVERABLE_ERROR', 'FINISHED']) {
-      expect(canUseDungeonFood({ mode, status }, pill)).toBe(false);
+  it('仅在允许的探索和战间阶段服药', () => {
+    for (const [mode, rest, blocked] of [
+      ['mystery', 'LOOTING', 'WAITING_BATTLE'],
+      ['exorcism', 'WAITING_BATTLE', 'LOOTING'],
+    ] as const) {
+      for (const status of ['EXPLORING', rest]) {
+        expect(canUseDungeonFood({ mode, status }, pill)).toBe(true);
+        expect(
+          canUseDungeonFood({ mode, status, activeBattleId: 'battle' }, pill),
+        ).toBe(false);
+      }
+      for (const status of [
+        blocked,
+        'IN_BATTLE',
+        'SETTLING',
+        'RECOVERABLE_ERROR',
+        'FINISHED',
+      ]) {
+        expect(canUseDungeonFood({ mode, status }, pill)).toBe(false);
+      }
     }
   });
   it('允许储物袋的人物丹药和灵果，包括护脉复合丹及单独延寿，灵兽口粮除外', () => {

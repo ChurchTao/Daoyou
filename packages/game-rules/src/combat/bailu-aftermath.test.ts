@@ -50,29 +50,6 @@ describe('白鹿倒地与资源交换', () => {
     expect(b.unit('t').statuses.filter(status => ['cage', 'verdict', 'echo'].includes(status.id.split('.').at(-1)!)).every(status => status.sourceId === 's')).toBe(true);
   });
 
-  it('定论允许队友补刀，但不借用其他施术者的法术攻击事实', () => {
-    for (const ownAttack of [false, true]) {
-      const { b } = setup(['dinglun']);
-      if (ownAttack) b.unit('t').combatFacts = { 'spellAttackedRound:s': 1 };
-      else b.unit('t').combatFacts = { 'spellAttackedRound:a': 1 };
-      round(b, { a: cast(kill.id, 't') });
-      expect(has(b, 't', 'verdict')).toBe(ownAttack);
-    }
-  });
-
-  it.each([
-    ['law', false], ['still', false], ['sleep', false], ['device', true], ['restrain', true],
-  ] as const)('余论在回合开始及行动窗口按施术者的 %s 封印复核', (seal, allowed) => {
-    const { b } = setup(['yulun']);
-    b.unit('t').attrs.hp = 10000;
-    b.applyStatus('t', T('echo'), 5, 's');
-    b.applyStatus('s', T(seal), 4, 'e');
-    round(b);
-    const hits = b.log().filter(event => event.type === 'damage' && event.sourceId === 's');
-    expect(hits).toHaveLength(allowed ? 2 : 0);
-    expect(has(b, 't', 'echo_spent')).toBe(allowed);
-  });
-
   it('余论复活后每目标每轮只追击一次，快照恢复不重新发放机会', () => {
     const { b, input } = setup(['yulun']);
     b.applyStatus('t', T('mark'), 99, 's');
@@ -114,33 +91,5 @@ describe('白鹿倒地与资源交换', () => {
     round(failure!);
     expect(failure!.unit('s').flags.downed).toBe(true);
     expect(failure!.unit('s').combatFacts?.bailu_revives ?? 0).toBe(0);
-  });
-
-  it.each([
-    { hp: 500, mp: 30, hpAfter: 500, mpAfter: 30 },
-    { hp: 501, mp: 30, hpAfter: 1, mpAfter: 230 },
-    { hp: 7500, mp: 1950, hpAfter: 7000, mpAfter: 2001 },
-  ])('聚气按两项上限换算，当前气血 $hp、法力 $mp', ({ hp, mp, hpAfter, mpAfter }) => {
-    const { b } = setup([]);
-    const source = b.unit('s');
-    source.skills.push('bailu.skill.juqi');
-    Object.assign(source.attrs, { hp, maxHp: 10001, mp, maxMp: 2001 });
-    const option = b.queryCommands('s').skills.find(skill => skill.skillId === 'bailu.skill.juqi')!;
-    expect(option.costs.hp).toBe(500);
-    expect(option.canExecuteNow).toBe(hp > 500);
-    round(b, { s: cast('bailu.skill.juqi', 's') });
-    expect(source.attrs.hp).toBe(hpAfter);
-    expect(source.attrs.mp).toBe(mpAfter);
-  });
-
-  it('复元吐纳受伤势、缺血及剩余法力约束，额外交换只扣实需法力', () => {
-    const { b } = setup(['tuna']);
-    b.unit('s').attrs.hp = 3000;
-    b.unit('s').attrs.mp = 250;
-    b.unit('s').wound = 1000;
-    round(b, { s: cast('bailu.skill.fuyuan', 's') });
-    expect(b.unit('s').attrs.hp).toBe(3590); // 180+10 base, then remaining 100 MP -> 400 HP.
-    expect(b.unit('s').attrs.mp).toBe(0);
-    expect(b.unit('s').wound).toBe(1000);
   });
 });

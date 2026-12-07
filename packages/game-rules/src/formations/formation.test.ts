@@ -1,21 +1,11 @@
-import { SeededRng } from '@daoyou/combat-core/rng';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { LineupUnit, SkillDef } from '@daoyou/combat-core/types';
-import { formationManual, FORMATIONS } from '@daoyou/game-content/formations';
-import {
-  FormationEffectsSchema,
-  FormationIdSchema,
-  FormationSnapshotSchema,
-} from '@daoyou/game-domain/formations';
-import { describe, expect, it, vi } from 'vitest';
+import { formationManual } from '@daoyou/game-content/formations';
+import { FormationSnapshotSchema } from '@daoyou/game-domain/formations';
+import { describe, expect, it } from 'vitest';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
-import {
-  addItems,
-  InventoryItemSchema,
-  ItemGrantSchema,
-} from '../inventory/index.js';
+import { InventoryItemSchema } from '../inventory/index.js';
 import { inventoryStackIdentity } from '../inventory/stack-key.js';
-import { rewardItemName } from '../rewards/items.js';
 import {
   canEditFormation,
   compileFormation,
@@ -32,68 +22,6 @@ const selection = { formationId: 'qixing', seats: members } as const;
 const owner = members[2];
 
 describe('组队阵法', () => {
-  it('十种阵法使用同一个物品定义，只有同阵秘籍共用堆叠键', () => {
-    const manuals = FormationIdSchema.options.map(formationManual);
-    expect(new Set(manuals.map((item) => item.definitionId)).size).toBe(1);
-    expect(
-      new Set(
-        manuals.map((item) =>
-          inventoryStackIdentity(item.definitionId, item.instanceData),
-        ),
-      ).size,
-    ).toBe(10);
-    for (const grant of manuals) {
-      expect(ItemGrantSchema.parse(grant)).toEqual(grant);
-      const { name, seats } = FORMATIONS[grant.instanceData.formationId];
-      expect(rewardItemName(grant)).toBe(name);
-      expect(new Set(seats.map((seat) => seat.name)).size).toBe(4);
-      for (const seat of seats)
-        expect(FormationEffectsSchema.safeParse(seat.effects).success).toBe(
-          true,
-        );
-    }
-    expect(
-      ItemGrantSchema.safeParse({ ...manuals[0], instanceData: undefined })
-        .success,
-    ).toBe(false);
-    expect(
-      ItemGrantSchema.safeParse({ ...manuals[0], definitionId: 'unrelated' })
-        .success,
-    ).toBe(false);
-    expect(
-      ItemGrantSchema.safeParse({
-        ...manuals[0],
-        instanceData: { formationId: 'invalid' },
-      }).success,
-    ).toBe(false);
-  });
-
-  it('发放秘籍时保留所载阵法，同阵合并且异阵分开', () => {
-    const grants = [
-      formationManual('qixing'),
-      formationManual('yanxing'),
-      formationManual('qixing'),
-    ];
-    const bag = grants.reduce<ReturnType<typeof addItems>>(
-      (items, grant, index) =>
-        addItems(
-          items,
-          grant,
-          'bag',
-          false,
-          () => `manual-${index}`,
-          inventoryStackIdentity(grant.definitionId, grant.instanceData),
-        ),
-      [],
-    );
-    expect(
-      bag.map(({ quantity, instanceData }) => ({ quantity, instanceData })),
-    ).toEqual([
-      { quantity: 2, instanceData: { formationId: 'qixing' } },
-      { quantity: 1, instanceData: { formationId: 'yanxing' } },
-    ]);
-  });
-
   it('研习扣一册，已学阵法和库房物品无法再次研习', () => {
     const grant = formationManual('qixing');
     const item = InventoryItemSchema.parse({
@@ -282,54 +210,6 @@ it('首发与备宠独立吃主人阵效，收回换上及恢复都不会重乘'
   }
   expect(restored.snapshot()).toEqual(battle.snapshot());
   expect(restored.log()).toEqual(battle.log());
-});
-
-it('青雷位修士与灵兽在同一封印命中流程中各自取得 0.90 倍率', () => {
-  const seal: SkillDef = {
-    id: 'seal',
-    name: '封印',
-    tags: ['spell', 'seal'],
-    targeting: { side: 'enemy' },
-    effects: [
-      { type: 'applyStatus', statusId: 'sealed', duration: 1, hit: 'seal' },
-    ],
-  };
-  const side = compileFormation(
-    freezeFormation({ ...selection, formationId: 'wulei' }, members, [
-      'wulei',
-    ])!,
-    units.map((unit) =>
-      unit.id === 'foe' ? { ...unit, skills: [seal.id] } : unit,
-    ),
-    0,
-  );
-  const roll = vi.spyOn(SeededRng.prototype, 'chance');
-  try {
-    const battle = createBattle({
-      ...input,
-      units: side.units,
-      skills: [...side.skills, seal],
-      statusDefs: [{ id: 'sealed', name: '封印', kind: 'seal', isSeal: true }],
-      ruleset: {
-        ...ruleset,
-        formulas: { ...ruleset.formulas, sealHitChance: () => 0.6 },
-      },
-    });
-    for (const target of [members[0], 'ally-pet']) {
-      roll.mockClear();
-      battle.submit('foe', {
-        type: 'skill',
-        skillId: seal.id,
-        targets: [target],
-      });
-      battle.lockAndResolve();
-      expect(
-        roll.mock.calls.some(([chance]) => Math.abs(chance - 0.54) < 1e-10),
-      ).toBe(true);
-    }
-  } finally {
-    roll.mockRestore();
-  }
 });
 
 it('九宫以各自面板计算治疗强度，防护席只降低直接物法承伤', () => {

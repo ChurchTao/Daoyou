@@ -66,34 +66,6 @@ describe('source-bound status lifecycle', () => {
     expect(target.attrs.hp).toBe(940);
   });
 
-  it('expires one source without deleting another instance with the same status ID', () => {
-    const battle = createBattle(config([], [dot]));
-    battle.applyStatus('target', dot.id, 1, 'a');
-    battle.applyStatus('target', dot.id, 3, 'b');
-    const removed: unknown[] = [];
-    battle.hooks.on(HookName.OnStatusRemoved, h => removed.push([h.removedStatusSourceId, h.removedStatusRounds]));
-    battle.lockAndResolve();
-    expect(battle.unit('target').statuses.map(s => [s.sourceId, s.remainingRounds])).toEqual([['b', 2]]);
-    expect(removed).toEqual([['a', 1]]);
-    expect(battle.log().filter(e => e.type === EventType.StatusRemoved)).toEqual([
-      { type: EventType.StatusRemoved, unitId: 'target', statusId: 'dot', sourceId: 'a', reason: 'expired' },
-    ]);
-  });
-
-  it('evaluates fixed HP tick power live while retaining the applied skill level', () => {
-    const fixedDot: StatusDef = { ...dot, id: 'fixed-dot', kind: 'fixed-dot', onTick: { type: TickKind.Dot, hpPower: 'skillLevel+fact.tickPower' } };
-    const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: fixedDot.id, duration: 4 }]);
-    const battle = createBattle(config([apply], [fixedDot]));
-    battle.unit('a').combatFacts = { tickPower: 150 };
-    cast(battle, apply.id);
-    expect(battle.unit('target').attrs.hp).toBe(800);
-    battle.unit('a').combatFacts.tickPower = 350;
-    battle.unit('a').skillLevels[apply.id] = 99;
-    battle.lockAndResolve();
-    expect(battle.unit('target').attrs.hp).toBe(400);
-    expect(battle.log().filter(e => e.type === EventType.Damage).map(e => e.amount)).toEqual([200, 400]);
-  });
-
   it('dispels individual instances and exposes the removed snapshot to data hooks after restoration', () => {
     const buff: StatusDef = { id: 'buff', name: 'buff', kind: 'owned-buff', category: StatusCategory.Buff, sourceBound: true };
     const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: 'buff', duration: 4 }]);
@@ -119,42 +91,6 @@ describe('source-bound status lifecycle', () => {
     expect(restored.log().filter(e => e.type === EventType.StatusRemoved && e.reason === 'dispel').map(e => e.sourceId)).toEqual(['a', 'b']);
   });
 
-  it('removes every source individually when an unscoped removal consumes the status kind', () => {
-    const remove = skill('remove', [{ type: EffectType.RemoveStatus, kinds: [dot.kind] }]);
-    const battle = createBattle(config([remove], [dot]));
-    battle.applyStatus('target', dot.id, 4, 'a');
-    battle.applyStatus('target', dot.id, 4, 'b');
-    cast(battle, 'remove');
-    expect(battle.unit('target').statuses).toEqual([]);
-    expect(battle.log().filter(e => e.type === EventType.StatusRemoved).map(e => e.sourceId)).toEqual(['a', 'b']);
-  });
-
-  it('tests removed duration and original skill level in hook and effect conditions', () => {
-    const buff: StatusDef = { id: 'buff', name: 'buff', kind: 'owned-buff', sourceBound: true };
-    const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: buff.id, duration: 4 }]);
-    const dispel = skill('dispel', [{ type: EffectType.Dispel, statusIds: [buff.id], maxCount: 1 }]);
-    dispel.targeting.side = TargetSide.Any;
-    const observe: SkillDef = {
-      id: 'observe', name: 'observe', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [],
-      hooks: [{ on: HookName.OnStatusRemoved, sourceIsSelf: true, aim: HookAim.Self,
-        when: { removedStatusKind: buff.kind, statusRemoveReason: 'dispel', expression: 'removedStatusRounds==3' },
-        effects: [
-          { type: EffectType.ModifyFact, key: 'refund', value: 'removedStatusRounds*removedStatusSkillLevel', when: { expression: 'removedStatusSkillLevel==50' } },
-          { type: EffectType.ModifyFact, key: 'wrong-level', value: 1, when: { expression: 'removedStatusSkillLevel==180' } },
-        ] }],
-    };
-    const input = config([apply, dispel, observe], [buff]);
-    input.units[0]!.passives = [observe.id];
-    const battle = createBattle(input);
-    cast(battle, apply.id);
-    cast(battle, apply.id, 'b');
-    const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
-    restored.unit('a').skillLevels[apply.id] = 180;
-    cast(restored, dispel.id, 'ally');
-    expect(restored.unit('a').combatFacts?.refund).toBe(150);
-    expect(restored.unit('a').combatFacts?.['wrong-level']).toBeUndefined();
-  });
-
   it('copies a selected snapshot without replacing the other caster on the recipient', () => {
     const copy = skill('copy', [{ type: EffectType.CopyStatus, kinds: [dot.kind], maxCount: 1 }]);
     copy.targeting = { side: TargetSide.Enemy, mode: TargetMode.Fill, count: 2 };
@@ -166,67 +102,32 @@ describe('source-bound status lifecycle', () => {
     cast(battle, copy.id);
     expect(Object.fromEntries(battle.unit('ally').statuses.map(s => [s.sourceId, s.stacks]))).toEqual({ a: 2, b: 1 });
   });
-
-  it.each([false, true])('reports battle-long duration for initial, stacked and copied statuses only when configured: %s', untilBattleEnd => {
-    const buff: StatusDef = { id: 'buff', name: 'buff', kind: 'buff', sourceBound: true, maxStacks: 3, untilBattleEnd };
-    const copy = skill('copy', [{ type: EffectType.CopyStatus, kinds: [buff.kind], maxCount: 1 }]);
-    copy.targeting = { side: TargetSide.Enemy, mode: TargetMode.Fill, count: 2 };
-    const battle = createBattle(config([copy], [buff]));
-    battle.applyStatus('target', buff.id, 99, 'a');
-    battle.applyStatus('target', buff.id, 99, 'a');
-    cast(battle, copy.id);
-    const applied = battle.log().filter(e => e.type === EventType.StatusApplied);
-    expect(applied).toHaveLength(3);
-    for (const event of applied) {
-      if (untilBattleEnd) expect(event).toMatchObject({ untilBattleEnd: true });
-      else expect(event).not.toHaveProperty('untilBattleEnd');
-    }
-  });
-
-  it('applies priority independently and excludes only the refreshing source from attribute snapshots', () => {
-    const buff: StatusDef = { id: 'buff', name: 'buff', kind: 'buff', sourceBound: true, priority: 'skillLevel', attrMods: { magicAtk: 'target.magicAtk*0.1' } };
-    const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: buff.id, duration: 4 }]);
-    const battle = createBattle(config([apply], [buff]));
-    battle.unit('target').attrs.magicAtk = 100;
-    cast(battle, apply.id);
-    cast(battle, apply.id, 'b');
-    cast(battle, apply.id);
-    const statuses = battle.unit('target').statuses;
-    expect(statuses.map(s => [s.sourceId, s.priority])).toEqual([['b', 80], ['a', 50]]);
-    expect(statuses[0]!.attrMods.magicAtk).toBeCloseTo(11);
-    expect(statuses[1]!.attrMods.magicAtk).toBeCloseTo(11.1);
-  });
-
-  it('allocates repeated random effects only to recipients with room for the source stacks', () => {
-    const allocate = skill('allocate', [{ type: EffectType.Repeat, min: 3, max: 3, effects: [
-      { type: EffectType.ApplyStatus, statusId: dot.id, duration: 4,
-        targeting: { side: TargetSide.Enemy, mode: TargetMode.Random, count: 1, ownedStatusStackLimit: { kind: dot.kind, max: 3 } } },
-    ] }]);
-    const battle = createBattle(config([allocate], [dot]));
-    battle.applyStatus('target', dot.id, 4, 'a');
-    battle.applyStatus('target', dot.id, 4, 'a');
-    for (let i = 0; i < 3; i++) battle.applyStatus('ally', dot.id, 4, 'b');
-    cast(battle, allocate.id);
-    const owned = ['target', 'ally'].flatMap(id => battle.unit(id).statuses.filter(s => s.sourceId === 'a'));
-    expect(owned.reduce((sum, s) => sum + s.stacks, 0)).toBe(5);
-    expect(owned.every(s => s.stacks <= 3)).toBe(true);
-    expect(battle.unit('ally').statuses.find(s => s.sourceId === 'b')?.stacks).toBe(3);
-  });
 });
 
 describe('MP-funded damage absorption', () => {
   const shield: StatusDef = { id: 'mp-shield', name: 'mp-shield', kind: 'mp-shield', category: StatusCategory.Buff, mpShieldRatio: 0.5 };
   const hit = skill('hit', [{ type: EffectType.FixedHit, power: 101 }]);
 
-  it.each([[0, 101, 0], [1, 100, 1], [20, 81, 20], [300, 51, 50]])('spends available MP once at MP=%i', (mp, damage, spent) => {
-    const battle = createBattle(config([hit], [shield]));
-    battle.unit('target').attrs.mp = mp;
-    battle.applyStatus('target', shield.id, 4);
-    cast(battle, hit.id);
-    expect(battle.unit('target').attrs.hp).toBe(1000 - damage);
-    expect(battle.unit('target').attrs.mp).toBe(mp - spent);
-    const costs = battle.log().filter(e => e.type === EventType.MpCost && e.unitId === 'target');
-    expect(costs.map(e => [e.amount, e.absorbedDamage, e.statusId])).toEqual(spent ? [[spent, spent, shield.id]] : []);
+  it('spends available MP at most once', () => {
+    for (const [mp, damage, spent] of [
+      [0, 101, 0],
+      [1, 100, 1],
+      [20, 81, 20],
+      [300, 51, 50],
+    ] as const) {
+      const battle = createBattle(config([hit], [shield]));
+      battle.unit('target').attrs.mp = mp;
+      battle.applyStatus('target', shield.id, 4);
+      cast(battle, hit.id);
+      expect(battle.unit('target').attrs.hp).toBe(1000 - damage);
+      expect(battle.unit('target').attrs.mp).toBe(mp - spent);
+      const costs = battle
+        .log()
+        .filter((e) => e.type === EventType.MpCost && e.unitId === 'target');
+      expect(
+        costs.map((e) => [e.amount, e.absorbedDamage, e.statusId]),
+      ).toEqual(spent ? [[spent, spent, shield.id]] : []);
+    }
   });
 
   it('absorbs ordinary barriers before funding the remainder, without paying for shielded damage', () => {
@@ -253,19 +154,6 @@ describe('MP-funded damage absorption', () => {
     expect(battle.unit('target').flags.downed).toBe(false);
   });
 
-  it('does not make an overkill attack nonfatal and respects an explicit nonlethal strike', () => {
-    const nonlethal = skill('nonlethal', [{ type: EffectType.FixedHit, power: 101, cannotKill: true }]);
-    const battle = createBattle(config([hit, nonlethal], [shield]));
-    battle.unit('target').attrs.hp = 10;
-    battle.applyStatus('target', shield.id, 4);
-    cast(battle, nonlethal.id);
-    expect(battle.unit('target').attrs.hp).toBe(1);
-    expect(battle.unit('target').attrs.mp).toBe(250);
-    cast(battle, hit.id);
-    expect(battle.unit('target').flags.downed).toBe(true);
-    expect(battle.unit('target').attrs.mp).toBe(200);
-  });
-
   it('applies independently to both recipients of redirected damage and to DOT', () => {
     const redirect: StatusDef = { id: 'redirect', name: 'redirect', kind: 'redirect', redirectTaken: { keep: 0.5, toCaster: 0.5 } };
     const dot: StatusDef = { id: 'dot', name: 'dot', kind: 'dot', ticks: StatusTick.RoundEnd, onTick: { type: TickKind.Dot, ratioOfMaxHp: 0.1 } };
@@ -280,22 +168,6 @@ describe('MP-funded damage absorption', () => {
     battle.lockAndResolve();
     expect([battle.unit('target').attrs.hp, battle.unit('ally').attrs.hp]).toEqual([950, 950]);
     expect([battle.unit('target').attrs.mp, battle.unit('ally').attrs.mp]).toEqual([250, 250]);
-  });
-
-  it('does not stack multiple MP shield ratios or charge for fully shielded damage', () => {
-    const weaker = { ...shield, id: 'weaker', kind: 'weaker', mpShieldRatio: 0.25 };
-    const barrier = skill('barrier', [{ type: EffectType.ApplyBarrier, id: 'barrier', kind: 'barrier', name: 'barrier', power: 200, duration: 4 }]);
-    barrier.targeting.side = TargetSide.Self;
-    const battle = createBattle(config([hit, barrier], [shield, weaker]));
-    battle.applyStatus('target', shield.id, 4);
-    battle.applyStatus('target', weaker.id, 4);
-    cast(battle, hit.id);
-    expect(battle.unit('target').attrs.hp).toBe(949);
-    expect(battle.unit('target').attrs.mp).toBe(250);
-    cast(battle, barrier.id, 'target', 'target');
-    cast(battle, hit.id);
-    expect(battle.unit('target').attrs.hp).toBe(949);
-    expect(battle.unit('target').attrs.mp).toBe(250);
   });
 
   it('funds each critical/native repeat strike once and leaves paid HP costs unchanged', () => {

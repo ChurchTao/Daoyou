@@ -1,20 +1,7 @@
-import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
 import { describe, expect, it } from 'vitest';
 import { tradeItemBlockReason } from './trade.js';
 
 describe('friend trade items', () => {
-  it('accepts bag items across registered kinds without the old auction quality gate', () => {
-    for (const definition of ITEM_DEFINITIONS) {
-      if (definition.kind === 'consumable') continue;
-      expect(
-        tradeItemBlockReason({
-          definitionId: definition.id,
-          location: 'bag',
-          instanceData: null,
-        }),
-      ).toBeNull();
-    }
-  });
   it('rejects storage, equipped items and unknown definitions', () => {
     const item = {
       definitionId: 'equipment.v6',

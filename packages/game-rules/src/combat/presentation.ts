@@ -52,6 +52,7 @@ export function combatV6Units(
   statuses: StatusDef[],
 ): CombatV6TrainingUnitViewV1[] {
   const names = new Map(statuses.map((s) => [s.id, s.name]));
+  const descriptions = new Map(statuses.map((s) => [s.id, s.description]));
   const importance = new Map(
     statuses.map((s) => [
       s.id,
@@ -99,6 +100,9 @@ export function combatV6Units(
         statuses: u.statuses.map((s) => ({
           id: s.id,
           name: names.get(s.id) ?? '未知状态',
+          ...(descriptions.get(s.id)
+            ? { description: descriptions.get(s.id) }
+            : {}),
           importance: importance.get(s.id),
           remainingRounds: s.remainingRounds,
           ...(permanentIds.has(s.id) ? { untilBattleEnd: true } : {}),

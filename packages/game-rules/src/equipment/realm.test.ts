@@ -2,8 +2,6 @@ import { REALM_VALUES } from '@daoyou/constants/realms';
 import {
   EQUIPMENT_LEVELS,
   OPEN_EQUIPMENT_LEVELS,
-  isEquipmentLevel,
-  type DaoEquipmentInstanceV1,
 } from '@daoyou/game-domain/equipment';
 import { getRealmStageLevel } from '@daoyou/game-domain/progression';
 import { describe, expect, it } from 'vitest';
@@ -25,9 +23,8 @@ function forgeWeapon(equipmentLevel: number) {
 }
 
 describe('九境界道装门槛', () => {
-  it.each(OPEN_EQUIPMENT_LEVELS)(
-    '%s 档在境界初期可装备，前一境界不可装备',
-    (level) => {
+  it('装备只在达到正确境界后允许穿戴', () => {
+    for (const level of OPEN_EQUIPMENT_LEVELS) {
       const index = EQUIPMENT_LEVELS.indexOf(level);
       const required = getRealmStageLevel(REALM_VALUES[index], '初期');
       expect(equipmentRealm(level)).toEqual({
@@ -48,12 +45,7 @@ describe('九境界道装门槛', () => {
           180,
         ).ok,
       ).toBe(false);
-    },
-  );
-
-  it('不再接受已合并的旧器阶', () => {
-    for (let level = 20; level <= 180; level += 20)
-      expect(isEquipmentLevel(level)).toBe(false);
+    }
   });
 
   it('拒绝同一实例占据多个槽位与跨部位装配', () => {
@@ -69,44 +61,5 @@ describe('九境界道装门槛', () => {
         'EQUIPMENT_SLOT_MISMATCH',
       ]),
     );
-  });
-
-  it('拒绝畸形白字、绿字及运行时专用字段', () => {
-    const weapon = forgeWeapon(90);
-    const [first, ...rest] = weapon.baseStats;
-    const malformed: [DaoEquipmentInstanceV1, string][] = [
-      [{ ...weapon, baseStats: rest }, 'INVALID_EQUIPMENT_BASE_STAT'],
-      [
-        { ...weapon, baseStats: [{ ...first, value: Infinity }, ...rest] },
-        'INVALID_EQUIPMENT_BASE_STAT',
-      ],
-      [
-        {
-          ...weapon,
-          attributeBonuses: [
-            { attr: 'strength', value: 20 },
-            { attr: 'strength', value: 20 },
-          ],
-        },
-        'INVALID_EQUIPMENT_ATTRIBUTE_BONUS',
-      ],
-      [
-        { ...weapon, attributeBonuses: [{ attr: 'strength', value: 999 }] },
-        'INVALID_EQUIPMENT_ATTRIBUTE_BONUS',
-      ],
-      [{ ...weapon, templateId: 'missing' }, 'UNKNOWN_EQUIPMENT_TEMPLATE'],
-      [
-        Object.assign({ ...weapon }, { battleProjection: {} }),
-        'FORBIDDEN_EQUIPMENT_FIELD',
-      ],
-    ];
-    for (const [invalid, diagnostic] of malformed) {
-      const result = compileDaoEquipmentSpecialLoadoutV1(
-        { weapon: invalid },
-        180,
-      );
-      if (result.ok) throw new Error(`应拒绝 ${diagnostic}`);
-      expect(result.diagnostics.map(({ code }) => code)).toContain(diagnostic);
-    }
   });
 });

@@ -10,7 +10,8 @@ export async function sendWeeklyRankingRewardCommand(args: {
   content: string;
   attachments: MailAttachment[];
 }) {
-  return playerCommandExecutor.executeWithLock({
+  return playerCommandExecutor.execute({
+    coordination: { mode: 'database-only' },
     userId: args.userId,
     cultivatorId: args.cultivatorId,
     source: 'rank_weekly_rewards',

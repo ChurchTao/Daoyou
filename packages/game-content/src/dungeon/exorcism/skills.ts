@@ -66,6 +66,7 @@ export const EXORCISM_STATUS_DEFS: StatusDef[] = [
   {
     id: 'exorcism.mirror-anchor',
     name: '镜阵核心',
+    description: '镜侍护持的目标；镜侍在场时，每回合为其施加镜侍护主。',
     kind: 'exorcism.mirror-anchor',
     untilBattleEnd: true,
     dispellable: false,

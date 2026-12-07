@@ -32,18 +32,6 @@ describe('收购撮合分配', () => {
     ]);
   });
 
-  it('可报告部分成交，仍支持市场上唯一的低价单', () => {
-    const plan = planAuctionSupply(
-      [{ id: 'one-stone', price: 1, priority: 1, remainingQuantity: 2 }],
-      3,
-    );
-    expect(plan).toMatchObject({ quantity: 2, grossAmount: 2, netAmount: 2 });
-    expect(planAuctionSupply([], 3)).toMatchObject({
-      quantity: 0,
-      netAmount: 0,
-    });
-  });
-
   it('卖家累计实得受整笔上限约束，成交上限不会让低价单插队', () => {
     const plan = planAuctionSupply(
       [

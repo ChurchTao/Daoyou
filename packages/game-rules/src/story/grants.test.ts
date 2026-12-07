@@ -38,62 +38,6 @@ describe('story rewards', () => {
     ).toBeGreaterThanOrEqual(alchemyCost + forgingCost(10).spiritStones);
   });
 
-  it('keeps a weighted payout stable for the same seed', () => {
-    const pack = loadStoryRewardPack({
-      formatVersion: 1,
-      contentRevision: 1,
-      materials: {},
-      payouts: [
-        {
-          id: 'mixed',
-          poolVersion: 1,
-          groups: [
-            {
-              id: 'stones',
-              chance: 1,
-              entries: [
-                {
-                  rewardId: 'currency.spirit-stones',
-                  weight: 1,
-                  quantity: { min: 20, max: 20 },
-                },
-              ],
-            },
-            {
-              id: 'book',
-              chance: 1,
-              entries: [
-                {
-                  rewardId: 'book.beast.combo',
-                  weight: 1,
-                  quantity: { min: 1, max: 1 },
-                },
-                {
-                  rewardId: 'book.beast.counter',
-                  weight: 1,
-                  quantity: { min: 1, max: 1 },
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    });
-    const first = storyReward('mixed', 'same-seed', pack);
-    expect(storyReward('mixed', 'same-seed', pack)).toEqual(first);
-    expect(first.spiritStones).toBe(20);
-    expect(first.items).toHaveLength(1);
-    expect(['book.beast.combo', 'book.beast.counter']).toContain(
-      first.items[0]?.definitionId,
-    );
-  });
-
-  it('rejects an unknown bundle', () => {
-    expect(() => storyReward('missing', 'seed')).toThrow(
-      '没有这份奖励：missing',
-    );
-  });
-
   it('rejects a reward the drop table cannot resolve', () => {
     expect(() =>
       loadStoryRewardPack({

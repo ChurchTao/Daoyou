@@ -69,11 +69,14 @@ export function compileManualStatusDefs(manual: Manual, value: number): StatusDe
   switch (manual.mechanism.type) {
     case 'sealRecovery':
       return [{ id: strengthStatusId(manual, 'respite', value), kind: `${manual.id}.respite`, name: '神念澄明',
+        description: `受到封印时的命中概率降低 ${Number((value * 100).toFixed(6))}%。`,
         category: StatusCategory.Buff, dispelClass: 'numeric-buff', sealHitTakenFactor: 1 - value }];
     case 'defendWeaken':
       return [
-        { id: `${manual.id}.ready`, kind: `${manual.id}.ready`, name: '金刚待发', category: StatusCategory.Buff },
+        { id: `${manual.id}.ready`, kind: `${manual.id}.ready`, name: '金刚待发', category: StatusCategory.Buff,
+          description: '防御蓄势，下一回合首次主动物理攻击命中主目标时，对其施加折锋。' },
         { id: strengthStatusId(manual, 'weaken', value), kind: `${manual.id}.weaken`, name: '折锋', category: StatusCategory.Debuff,
+          description: `造成的物理与法术伤害降低 ${Number((value * 100).toFixed(6))}%，完成一次伤害行动后消耗。`,
           dispelClass: 'numeric-debuff', damageDealtPhysical: 1 - value, damageDealtSpell: 1 - value,
           consumeAfterDamagingAction: true, priority: value },
       ];

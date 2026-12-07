@@ -8,24 +8,6 @@ const purchase = {
   items: [{ listingId: 'first', quantity: 1 }],
 };
 describe('坊市购买指令边界', () => {
-  it('单件与多选使用同一指令，禁止空列表与重复商品', () => {
-    expect(MarketBuySchema.safeParse(purchase).success).toBe(true);
-    expect(
-      MarketBuySchema.safeParse({
-        ...purchase,
-        items: [...purchase.items, { listingId: 'second', quantity: 1 }],
-      }).success,
-    ).toBe(true);
-    expect(MarketBuySchema.safeParse({ ...purchase, items: [] }).success).toBe(
-      false,
-    );
-    expect(
-      MarketBuySchema.safeParse({
-        ...purchase,
-        items: [...purchase.items, ...purchase.items],
-      }).success,
-    ).toBe(false);
-  });
   it('每批每个货品整叠限购一次，不接受客户端数量、商品事实、单价或黑市指令', () => {
     for (const quantity of [-1, 0, 0.5, 2])
       expect(

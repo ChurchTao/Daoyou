@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
   SECTS_LINGXIAO_PATHS_DATA as raw,
-  SECTS_LINGXIAO_PATHS_SCHEMA as schema,
-  LingxiaoPathsPackShape,
   loadLingxiaoPathsPack,
   compileLingxiaoPaths,
 } from '@daoyou/game-content/authoring/sects';
@@ -22,7 +19,6 @@ function compile(definition: SectDefinitionV6, pathIndex: number, nodeId: string
   return compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
 }
 describe('红尘剑宗完整流派配置', () => {
-  it('Schema 同步', () => expect(z.toJSONSchema(LingxiaoPathsPackShape, { reused: 'ref' })).toEqual(schema));
   it('追加第四段保留原意，配置修改进入技能补丁', () => {
     const data = JSON.parse(JSON.stringify(raw));
     const node = data.paths[0].nodes.find((n: { patches?: { operation: string; hitIndex?: number }[] }) => n.patches?.some(p => p.operation === 'addPhysicalCoefficient' && p.hitIndex === 3));

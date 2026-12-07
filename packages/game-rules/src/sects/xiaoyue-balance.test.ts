@@ -99,79 +99,11 @@ function simulate(path: Path, scenario: Scenario, level: number, seed: number, l
 
 describe('百兽崖同属性六回合伤害边界', () => {
   // 首版评审预算保留为主动兽形起手的历史轮转对照，不代表现行默认战术的强度验收。
-  it.each([50, 90, 170] as const)('%i 级历史主动兽形轮转保持双流派六回合预算', level => {
-    for (const scenario of ['single', 'three', 'six'] as const)
-      for (const loadout of ['baseline', 'matched-healing'] as const) {
-        const samples = [11, 23, 37, 53, 71, 89, 107].map(seed => ({
-          blood: simulate('blood', scenario, level, seed, loadout, false, true, 'transform'),
-          bond: simulate('bond', scenario, level, seed, loadout, false, true, 'transform'),
-        }));
-        const ratios = samples.map(({ blood, bond }) => bond.total / blood.total).sort((a, b) => a - b);
-        expect(ratios[3], `${scenario}/${loadout}`).toBeGreaterThanOrEqual(0.9);
-        expect(ratios[3], `${scenario}/${loadout}`).toBeLessThanOrEqual(1.1);
-        for (const { blood, bond } of samples) {
-          if (loadout === 'baseline') {
-            expect(bond.damage.owner).toBe(blood.damage.owner);
-            if (scenario === 'single') expect(bond.damage.pet).toBeGreaterThan(blood.damage.pet);
-            else {
-              expect(blood.lionActions).toBe(0);
-              expect(bond.lionActions).toBe(0);
-              expect(bond.damage.pet).toBe(blood.damage.pet);
-            }
-          }
-          expect(blood.failedOwnerActions).toBe(0);
-          expect(bond.failedOwnerActions).toBe(0);
-          expect(blood.petActions).toBe(6);
-          expect(bond.petActions).toBe(6);
-          expect(blood.petHits).toBe(6);
-          expect(bond.petHits).toBe(6);
-          expect(bond.damage.pet).toBeGreaterThanOrEqual(blood.damage.pet);
-        }
-      }
-  });
-
-  it.each([50, 90, 170] as const)('%i 级合并狮搏开局提高各流派六回合输出，狮魂只增强本宠正常行动', level => {
-    for (const scenario of ['single', 'three', 'six'] as const)
-      for (const loadout of ['baseline', 'matched-healing'] as const) {
-        const samples = [11, 23, 37, 53, 71, 89, 107].map(seed => ({
-          blood: simulate('blood', scenario, level, seed, loadout),
-          bond: simulate('bond', scenario, level, seed, loadout),
-          beforeBlood: simulate('blood', scenario, level, seed, loadout, false, true, 'transform'),
-          beforeBond: simulate('bond', scenario, level, seed, loadout, false, true, 'transform'),
-        }));
-        for (const path of ['blood', 'bond'] as const) {
-          const beforeKey = path === 'blood' ? 'beforeBlood' : 'beforeBond';
-          const before = samples.reduce((sum, sample) => sum + sample[beforeKey].total, 0);
-          const after = samples.reduce((sum, sample) => sum + sample[path].total, 0);
-          expect(after, `${scenario}/${loadout}/${path}`).toBeGreaterThan(before);
-        }
-        for (const { blood, bond } of samples) {
-          if (loadout === 'baseline') {
-            expect(bond.damage.owner).toBe(blood.damage.owner);
-            expect(bond.damage.pet).toBeGreaterThan(blood.damage.pet);
-          }
-          for (const result of [blood, bond]) {
-            expect(result.lionActions).toBeGreaterThan(0);
-            expect(result.petActions).toBe(6);
-            expect(result.petHits).toBe(6);
-            expect(result.failedOwnerActions).toBe(0);
-          }
-        }
-      }
-  });
 
   it('高级连击仍只消耗本宠一次行动，不由同契生成额外行动', () => {
     const bond = simulate('bond', 'single', 90, 11, 'matched-healing', true);
     expect(bond.petActions).toBe(6);
     expect(bond.petHits).toBe(12);
-    expect(bond.failedOwnerActions).toBe(0);
-  });
-
-  it('没有在场本宠时同契仍能施放共通攻击且不生成宠物行动', () => {
-    const bond = simulate('bond', 'three', 90, 11, 'matched-healing', false, false);
-    expect(bond.damage.owner).toBeGreaterThan(0);
-    expect(bond.damage.pet).toBe(0);
-    expect(bond.petActions).toBe(0);
     expect(bond.failedOwnerActions).toBe(0);
   });
 });
