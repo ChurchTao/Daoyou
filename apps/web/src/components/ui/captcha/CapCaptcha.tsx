@@ -14,6 +14,10 @@ export interface CapCaptchaHandle {
   reset: () => void;
 }
 
+const verifyLabel = '道友，点一下验证';
+const verifiedLabel = '好啦，验证通过';
+const retryLabel = '这次没通过，点一下再试';
+
 interface CapCaptchaProps {
   endpoint: string;
   ref?: Ref<CapCaptchaHandle>;
@@ -63,8 +67,8 @@ export function CapCaptcha({
     return (
       <p className="text-ink-secondary text-sm" role="status">
         {state === 'error'
-          ? '无法加载验证组件，请刷新后重试。'
-          : '正在加载验证…'}
+          ? '验证没能加载出来，刷新页面再试一下。'
+          : '正在准备验证…'}
       </p>
     );
   }
@@ -76,9 +80,16 @@ export function CapCaptcha({
       data-cap-api-endpoint={resolveApiUrl(endpoint)}
       data-cap-lang="zh-cn"
       data-cap-disable-haptics=""
-      data-cap-i18n-initial-state="完成人机验证"
-      data-cap-i18n-verify-aria-label="完成人机验证"
-      data-cap-i18n-error-label="验证未通过，点击重试"
+      data-cap-i18n-initial-state={verifyLabel}
+      data-cap-i18n-verify-aria-label={verifyLabel}
+      data-cap-i18n-verifying-label="稍等一下，正在验证…"
+      data-cap-i18n-verifying-aria-label="正在验证，请稍候"
+      data-cap-i18n-solved-label={verifiedLabel}
+      data-cap-i18n-verified-aria-label={verifiedLabel}
+      data-cap-i18n-error-label={retryLabel}
+      data-cap-i18n-error-aria-label={retryLabel}
+      data-cap-i18n-csp-error-label="这页暂时无法验证"
+      data-cap-i18n-wasm-disabled="这次验证可能慢一些，请稍候"
       data-cap-troubleshooting-url={helpHref}
       data-cap-i18n-troubleshooting-label={helpLabel}
       onsolve={(event) => onSolve(event.detail.token)}

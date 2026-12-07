@@ -5,8 +5,9 @@ import { redis } from '@server/lib/redis/index.js';
 import { generateChallenge, validateChallenge } from 'capjs-core';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import type { CapRequestContext } from './cap-request.js';
 import { CAP_SCENES, authCapContext, type CapContext } from './cap-scenes.js';
-import { recordCapOutcome } from './cap-stats.js';
+import { recordCapEvent } from './cap-stats.js';
 
 export const CAP_REDEEM_BODY_LIMIT = 256 * 1024;
 
@@ -57,26 +58,58 @@ function capSecret() {
 }
 
 export async function createCapChallenge(
-  { scene, scope }: CapContext,
+  context: CapContext,
+  request: CapRequestContext,
   remainingMs?: number,
 ) {
-  const policy = CAP_SCENES[scene];
-  const challenge = await generateChallenge(capSecret(), {
+  const policy = CAP_SCENES[context.scene];
+  const secret = capSecret();
+  const startedAt = performance.now();
+  const event = {
+    context,
+    request,
+    secret,
+    startedAt,
+    stage: 'challenge' as const,
+  };
+  const challenge = await generateChallenge(secret, {
     ...policy.challenge,
-    scope,
+    scope: context.scope,
     expiresMs: Math.min(policy.challengeTtlMs, remainingMs ?? Infinity),
+  }).catch((error: unknown) => {
+    void recordCapEvent({
+      ...event,
+      outcome: 'unavailable',
+      reasonCode: 'service_unavailable',
+    });
+    throw error;
   });
-  void recordCapOutcome(scene, 'issued');
+  void recordCapEvent({
+    ...event,
+    outcome: 'issued',
+    challengeToken: challenge.token,
+  });
   return challenge;
 }
 
 export async function redeemCapChallenge(
-  { scene, scope }: CapContext,
+  context: CapContext,
+  request: CapRequestContext,
   solution: CapSolution,
 ) {
-  const result = await validateChallenge(capSecret(), solution, {
-    scope,
-    tokenTtlMs: CAP_SCENES[scene].tokenTtlMs,
+  const secret = capSecret();
+  const startedAt = performance.now();
+  const event = {
+    context,
+    request,
+    secret,
+    startedAt,
+    stage: 'redeem' as const,
+    challengeToken: solution.token,
+  };
+  const result = await validateChallenge(secret, solution, {
+    scope: context.scope,
+    tokenTtlMs: CAP_SCENES[context.scene].tokenTtlMs,
     consumeNonce: async (signature, ttlMs) =>
       (await redis.set(
         `captcha:cap:nonce:${signature}`,
@@ -85,10 +118,31 @@ export async function redeemCapChallenge(
         ttlMs,
         'NX',
       )) === 'OK',
+  }).catch((error: unknown) => {
+    void recordCapEvent({
+      ...event,
+      outcome: 'unavailable',
+      reasonCode: 'service_unavailable',
+    });
+    throw error;
   });
-  if (!result.success && result.reason === 'nonce_store_error')
+  if (result.success) {
+    void recordCapEvent({ ...event, outcome: 'passed', result });
+  } else if (result.reason === 'nonce_store_error') {
+    void recordCapEvent({
+      ...event,
+      outcome: 'unavailable',
+      reasonCode: result.reason,
+    });
     throw new ServiceUnavailableException('人机验证服务暂不可用，请稍后重试。');
-  void recordCapOutcome(scene, result.success ? 'passed' : 'rejected');
+  } else {
+    void recordCapEvent({
+      ...event,
+      outcome: 'rejected',
+      reasonCode: result.reason,
+      result,
+    });
+  }
   return result;
 }
 

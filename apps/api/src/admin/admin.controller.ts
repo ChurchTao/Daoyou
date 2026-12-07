@@ -2,7 +2,12 @@ import type {
   AdminAiUsageQuery,
   AdminAiUsageResponse,
 } from '@daoyou/contracts/admin/ai-usage';
-import type { AdminCaptchaOverview } from '@daoyou/contracts/admin/captcha';
+import type {
+  AdminCaptchaEventDetail,
+  AdminCaptchaEventsPage,
+  AdminCaptchaOverview,
+  AdminCaptchaSensitiveDetail,
+} from '@daoyou/contracts/admin/captcha';
 import type { ApiSuccess } from '@daoyou/contracts/http';
 import {
   AdminOnlineCharactersQuerySchema,
@@ -16,11 +21,19 @@ import {
   Header,
   Inject,
   Param,
+  ParseUUIDPipe,
   Patch,
   UseFilters,
 } from '@nestjs/common';
+import { isAdminUserId } from '@server/lib/auth/adminAccess.js';
 import type { AuthUser } from '@server/lib/auth/types.js';
-import { readCapOverview } from '@server/lib/captcha/cap-stats.js';
+import {
+  AdminCaptchaEventsQuerySchema,
+  readCapEvent,
+  readCapEvents,
+  readCapOverview,
+  readCapSensitiveDetail,
+} from '@server/lib/captcha/cap-stats.js';
 import { isCapEnabled } from '@server/lib/captcha/cap.js';
 import { AiUsageService } from '@server/llm/ai-usage.service.js';
 import { Access, CurrentUser } from '../auth/access.js';
@@ -54,6 +67,34 @@ export class AdminController {
   @Header('Cache-Control', 'private, no-store')
   async captcha(): Promise<ApiSuccess<AdminCaptchaOverview>> {
     return { success: true, data: await readCapOverview(isCapEnabled()) };
+  }
+
+  @Get('captcha/events')
+  @Header('Cache-Control', 'private, no-store')
+  async captchaEvents(
+    @FirstQuery(new ZodPipe(AdminCaptchaEventsQuerySchema))
+    query: Parameters<typeof readCapEvents>[0],
+  ): Promise<ApiSuccess<AdminCaptchaEventsPage>> {
+    return { success: true, data: await readCapEvents(query) };
+  }
+
+  @Get('captcha/events/:id')
+  @Header('Cache-Control', 'private, no-store')
+  async captchaEvent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<ApiSuccess<AdminCaptchaEventDetail>> {
+    return { success: true, data: await readCapEvent(id, isAdminUserId(user.id)) };
+  }
+
+  @Get('captcha/events/:id/sensitive')
+  @Access('account-admin')
+  @Header('Cache-Control', 'private, no-store')
+  async captchaSensitiveDetail(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<ApiSuccess<AdminCaptchaSensitiveDetail>> {
+    return { success: true, data: await readCapSensitiveDetail(id, user.id) };
   }
 
   @Get('announcement')

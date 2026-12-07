@@ -24,6 +24,7 @@ import { FirstQuery } from '@server/http/first-query.js';
 import { JsonBody } from '@server/http/json-body.js';
 import { ZodPipe } from '@server/http/zod.pipe.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import { readCapRequest } from '@server/lib/captcha/cap-request.js';
 import {
   CAP_REDEEM_BODY_LIMIT,
   CapSolutionSchema,
@@ -126,9 +127,10 @@ export class BaixiaoController {
   @Header('Cache-Control', 'no-store')
   verificationChallenge(
     @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Req() request: Request,
     @Param(new ZodPipe(CapTurnParams)) command: z.infer<typeof CapTurnParams>,
   ) {
-    return this.meet.createVerification(command.week, command.position, actor);
+    return this.meet.createVerification(command.week, command.position, actor, readCapRequest(request));
   }
 
   @Post('verification/:week/:position/redeem')
@@ -137,6 +139,7 @@ export class BaixiaoController {
   @Header('Cache-Control', 'no-store')
   verificationRedeem(
     @CurrentCultivator() actor: ActiveCultivatorRef,
+    @Req() request: Request,
     @Param(new ZodPipe(CapTurnParams)) command: z.infer<typeof CapTurnParams>,
     @JsonBody(
       { limit: CAP_REDEEM_BODY_LIMIT, fallback: undefined },
@@ -148,6 +151,7 @@ export class BaixiaoController {
       command.week,
       command.position,
       actor,
+      readCapRequest(request),
       solution,
     );
   }

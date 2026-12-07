@@ -55,8 +55,8 @@ export function AuthCaptchaField({
       ) : (
         <p className="text-ink-secondary text-sm" role="status">
           {config === 'error'
-            ? '无法加载验证配置，请刷新重试。'
-            : '正在加载验证配置…'}
+            ? '验证没能加载出来，刷新页面再试一下。'
+            : '正在准备验证…'}
         </p>
       )}
       {error && (

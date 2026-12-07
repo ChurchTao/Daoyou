@@ -7,15 +7,18 @@ import {
   Inject,
   Param,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { readCapRequest } from '@server/lib/captcha/cap-request.js';
 import {
   AuthCapActionSchema,
   CAP_REDEEM_BODY_LIMIT,
   CapSolutionSchema,
   type CapSolution,
 } from '@server/lib/captcha/cap.js';
+import type { Request } from 'express';
 import { JsonBody } from '../http/json-body.js';
 import { ZodPipe } from '../http/zod.pipe.js';
 import { Access } from './access.js';
@@ -40,8 +43,9 @@ export class CaptchaController {
   @UseGuards(ThrottlerGuard)
   challenge(
     @Param('action', new ZodPipe(AuthCapActionSchema)) action: AuthCapAction,
+    @Req() request: Request,
   ) {
-    return this.captcha.challenge(action);
+    return this.captcha.challenge(action, readCapRequest(request));
   }
 
   @Post(':action/redeem')
@@ -50,12 +54,13 @@ export class CaptchaController {
   @UseGuards(ThrottlerGuard)
   redeem(
     @Param('action', new ZodPipe(AuthCapActionSchema)) action: AuthCapAction,
+    @Req() request: Request,
     @JsonBody(
       { limit: CAP_REDEEM_BODY_LIMIT, fallback: undefined },
       new ZodPipe(CapSolutionSchema),
     )
     solution: CapSolution,
   ) {
-    return this.captcha.redeem(action, solution);
+    return this.captcha.redeem(action, readCapRequest(request), solution);
   }
 }

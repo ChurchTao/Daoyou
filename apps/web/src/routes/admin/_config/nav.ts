@@ -22,7 +22,7 @@ export const adminNavItems: AdminNavItem[] = [
   },
   {
     title: '人机验证',
-    description: '查看各场景的生效参数和验证次数',
+    description: '查看验证明细、统计和场景参数',
     href: '/admin/captcha',
   },
   {

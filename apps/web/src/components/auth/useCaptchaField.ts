@@ -15,7 +15,7 @@ export function useCaptchaField() {
 
   const ensureCaptcha = () => {
     if (captchaPayload === null) {
-      setCaptchaError('请先完成人机验证');
+      setCaptchaError('道友，先点一下验证再继续。');
       return null;
     }
 

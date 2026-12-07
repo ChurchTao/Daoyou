@@ -80,6 +80,9 @@ export type CapScene = keyof typeof CAP_SCENES;
 export interface CapContext {
   scene: CapScene;
   scope: string;
+  accountId?: string;
+  matchWeek?: string;
+  questionPosition?: number;
 }
 
 export const AUTH_CAP_ACTION_BY_PATH = new Map<string, AuthCapAction>(

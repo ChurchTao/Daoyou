@@ -30,6 +30,7 @@ import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildServ
 import { DRIZZLE_DATABASE } from '@server/database/database.service.js';
 import { dungeonPlayer } from '@server/dungeon/combat-player.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import type { CapRequestContext } from '@server/lib/captcha/cap-request.js';
 import type { CapContext } from '@server/lib/captcha/cap-scenes.js';
 import {
   createCapChallenge,
@@ -93,7 +94,13 @@ function verificationContext(entry: Entry): CapContext {
       ]),
     )
     .digest('hex');
-  return { scene: 'baixiao-meet', scope: `baixiao:${scope}` };
+  return {
+    scene: 'baixiao-meet',
+    scope: `baixiao:${scope}`,
+    accountId: entry.userId,
+    matchWeek: entry.week,
+    questionPosition: entry.verificationPosition ?? undefined,
+  };
 }
 
 @Injectable()
@@ -293,18 +300,20 @@ export class BaixiaoMeetService {
     week: string,
     position: number,
     actor: ActiveCultivatorRef,
+    request: CapRequestContext,
   ) {
     const entry = await this.db.transaction((tx) =>
       this.lockEntry(tx, week, actor),
     );
     const remainingMs = this.checkVerification(entry, position);
-    return createCapChallenge(verificationContext(entry), remainingMs);
+    return createCapChallenge(verificationContext(entry), request, remainingMs);
   }
 
   async redeemVerification(
     week: string,
     position: number,
     actor: ActiveCultivatorRef,
+    request: CapRequestContext,
     solution: CapSolution,
   ) {
     const entry = await this.db.transaction((tx) =>
@@ -313,6 +322,7 @@ export class BaixiaoMeetService {
     this.checkVerification(entry, position);
     const result = await redeemCapChallenge(
       verificationContext(entry),
+      request,
       solution,
     ).catch(() => {
       throw new ServiceUnavailableException(

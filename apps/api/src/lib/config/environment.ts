@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 const positiveInteger = (fallback: string, max = Number.MAX_SAFE_INTEGER) =>
@@ -43,6 +44,11 @@ const environmentSchema = z
     CAP_SECRET: z.string().trim()
       .refine((value) => value.length === 0 || value.length >= 16, 'must be at least 16 characters when configured')
       .optional(),
+    CAP_EVENT_IP_HEADER: z.string().trim().regex(/^[A-Za-z0-9-]{1,64}$/).optional(),
+    CAP_EVENT_TRUSTED_PROXIES: z.string().refine(
+      (value) => value.split(',').every((ip) => isIP(ip.trim()) !== 0),
+      'must be a comma-separated list of proxy IP addresses',
+    ).optional(),
     PLAY_VERIFICATION: z.enum(['on', 'off']).default('on'),
     /** 后台模型任务（剧本库、材料库生成）：缺省时只在 production 运行，其他环境须显式设为 on。 */
     BACKGROUND_LLM_JOBS: z.enum(['on', 'off']).optional(),
@@ -58,6 +64,13 @@ const environmentSchema = z
   })
   .catchall(z.string().optional())
   .superRefine((env, ctx) => {
+    if (Boolean(env.CAP_EVENT_IP_HEADER) !== Boolean(env.CAP_EVENT_TRUSTED_PROXIES)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CAP_EVENT_IP_HEADER'],
+        message: 'configure the header and trusted proxy IP addresses together',
+      });
+    }
     const transferValues = [env.TRANSFER_SERVER_ID, env.TRANSFER_SIGNING_PRIVATE_KEY_B64, env.TRANSFER_ENCRYPTION_PRIVATE_KEY_B64];
     if (transferValues.some(Boolean) && !transferValues.every(Boolean)) {
       ctx.addIssue({ code: 'custom', path: ['TRANSFER_SERVER_ID'], message: 'transfer identity and both private keys must be configured together' });

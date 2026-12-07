@@ -722,6 +722,13 @@
       "when": 1796617500195,
       "tag": "0103_baixiao_cap_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796631699574,
+      "tag": "0104_captcha_events",
+      "breakpoints": true
     }
   ]
 }

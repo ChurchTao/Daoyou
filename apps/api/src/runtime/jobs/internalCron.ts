@@ -10,6 +10,7 @@ import {
 } from '@server/admin/application/MaterialLibraryService.js';
 import type { AuctionBuyOrderOperations } from '@server/auction/application/AuctionBuyOrderService.js';
 import type { AuctionOperations } from '@server/auction/application/AuctionService.js';
+import { pruneCapEvents } from '@server/lib/captcha/cap-stats.js';
 import { isBackgroundLlmEnabled } from '@server/lib/config/environment.js';
 import { db, getExecutor } from '@server/lib/drizzle/db.js';
 import { cultivators } from '@server/lib/drizzle/schema.js';
@@ -134,6 +135,7 @@ export type ExpiredDataCleanupJobResult = CronJobResult & {
   deleted: ExpiredDataCleanupResult & {
     transactionalMessages: number;
     messageConsumptions: number;
+    captchaEvents: number;
   };
 };
 
@@ -469,7 +471,8 @@ export async function runExpiredDataCleanupJob(): Promise<
         tx,
       ),
     }));
-    const processed = Object.values(deleted).reduce(
+    const allDeleted = { ...deleted, captchaEvents: await pruneCapEvents(now) };
+    const processed = Object.values(allDeleted).reduce(
       (sum, count) => sum + count,
       0,
     );
@@ -478,7 +481,7 @@ export async function runExpiredDataCleanupJob(): Promise<
       success: true,
       processed,
       skipped: false,
-      deleted,
+      deleted: allDeleted,
     };
   });
 }

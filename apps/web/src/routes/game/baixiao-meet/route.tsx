@@ -360,12 +360,12 @@ function SeatVerification({
   ) {
     return state === 'checking' ? (
       <SeatLoading
-        message="正在验证，请留在本页"
-        note="验证通过后自动进入下一题，届时开始单题计时。"
+        message="道友稍候，考官正在核验"
+        note="通过后自动进入下一题，出题时才开始单题计时。"
       />
     ) : (
       <SeatLoading
-        message="验证通过，正在加载下一题"
+        message="核验通过，考官正在发题"
         note="下一题发出时开始计时。"
       />
     );
@@ -375,11 +375,11 @@ function SeatVerification({
     <div className="baixiao-between gap-3 px-4">
       {state === 'blocked' ? (
         <p className="text-crimson text-sm" role="status">
-          当前浏览器未通过检查。请使用手机或平板上的浏览器继续。
+          这个浏览器没能通过核验。请换用手机或平板的浏览器继续答题。
         </p>
       ) : state === 'retry' ? (
         <p className="text-crimson text-sm" role="status">
-          暂时无法完成验证，请重试。
+          刚才的核验没能完成。
         </p>
       ) : (
         <p className="text-ink-secondary text-sm" role="status">
@@ -387,7 +387,7 @@ function SeatVerification({
             ? '本场时间已到。'
             : meet.error
               ? '重连后继续。'
-              : '返回作答窗口后继续。'}
+              : '回到作答页，就能接着答。'}
         </p>
       )}
       {state === 'retry' && !meet.error && (
@@ -401,7 +401,7 @@ function SeatVerification({
             setState('checking');
           }}
         >
-          重试验证
+          再试一次
         </InkButton>
       )}
     </div>
