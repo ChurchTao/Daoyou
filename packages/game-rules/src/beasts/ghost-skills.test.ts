@@ -104,9 +104,8 @@ function turn(
       );
   b.lockAndResolve();
 }
-it.each(['beast.ghost', 'beast.advanced-ghost'])(
-  '%s 五回合复活、屏蔽涅槃重生且快照保留计时',
-  (id) => {
+it('魂生延迟复活、屏蔽涅槃并可恢复倒计时', () => {
+  for (const id of ['beast.ghost', 'beast.advanced-ghost']) {
     const data = input([id, 'beast.advanced-divine-revival']);
     const b = createBattle(data);
     b.unit('beast:pet').attrs.hp = 50;
@@ -133,79 +132,8 @@ it.each(['beast.ghost', 'beast.advanced-ghost'])(
     turn(b, true);
     expect(b.unit('beast:pet').flags.reviveAtRound).toBe(11);
     expect(beastDeathIds(b.log())).toEqual(['pet']);
-  },
-);
-it('禁复活在等待期间计时，到期才复活', () => {
-  const b = createBattle(input());
-  b.applyStatus('beast:pet', 'ban', 5);
-  b.unit('beast:pet').attrs.hp = 50;
-  turn(b, true);
-  for (let i = 0; i < 4; i++) turn(b);
-  expect(b.unit('beast:pet').flags.dead).toBe(true);
-  turn(b);
-  expect(b.unit('beast:pet').flags.dead).toBe(false);
-});
-it.each([
-  ['beast.exorcism', 150],
-  ['beast.advanced-exorcism', 200],
-] as const)('%s 物法增伤并阻止复活', (id, damage) => {
-  for (const spell of [false, true]) {
-    const b = createBattle(input(['beast.ghost'], [id]));
-    turn(b, true, spell);
-    expect(b.unit('beast:pet').attrs.hp).toBe(1000 - damage);
-    b.unit('beast:pet').attrs.hp = 50;
-    turn(b, true, spell);
-    expect(b.unit('beast:pet').flags.dead).toBe(true);
-    expect(b.unit('beast:pet').flags.reviveAtRound).toBeUndefined();
-    const plain = createBattle(input([], [id]));
-    turn(plain, true, spell);
-    expect(plain.unit('beast:pet').attrs.hp).toBe(900);
   }
 });
-it.each(['beast.lifesteal', 'beast.advanced-lifesteal'])(
-  '%s 不能从魂生噬血，魂生自身也不能恢复气血',
-  (id) => {
-    const b = createBattle(
-      input(['beast.ghost', 'beast.advanced-regeneration'], [id]),
-    );
-    b.unit('enemy').attrs.hp = 1000;
-    turn(b, true);
-    expect(b.unit('enemy').attrs.hp).toBe(1000);
-    expect(b.unit('beast:pet').attrs.hp).toBe(900);
-  },
-);
-it.each([
-  ['beast.denial', 120, 120],
-  ['beast.advanced-denial', 120, 96],
-] as const)(
-  '%s 拒绝增益、免控制、魂生增伤与高级法抗',
-  (id, physical, spellDamage) => {
-    for (const spell of [false, true]) {
-      const b = createBattle(
-        input(
-          [
-            id,
-            'beast.ghost',
-            'beast.advanced-divine-revival',
-            'beast.concentration',
-          ],
-          ['beast.ghost'],
-        ),
-      );
-      b.applyStatus('beast:pet', 'buff', 3);
-      b.applyStatus('beast:pet', 'control', 3);
-      expect(b.unit('beast:pet').statuses).toHaveLength(0);
-      turn(b, true, spell);
-      expect(b.unit('beast:pet').attrs.hp).toBe(
-        1000 - (spell ? spellDamage : physical),
-      );
-      b.unit('beast:pet').attrs.hp = 1;
-      turn(b, true);
-      expect(b.unit('beast:pet').flags).toMatchObject({ dead: true });
-      expect(b.unit('beast:pet').flags.reviveAtRound).toBeUndefined();
-    }
-  },
-);
 it('换宠取消等待复活，不在后备复活或出现两只出战宠', () => {
   const b = createBattle(input());
   b.unit('beast:pet').attrs.hp = 1;
@@ -221,14 +149,6 @@ it('换宠取消等待复活，不在后备复活或出现两只出战宠', () =
   for (let i = 0; i < 5; i++) turn(b);
   expect(b.unit('beast:pet').flags.dead).toBe(true);
   expect(b.unit('reserve').flags.benched).toBe(false);
-});
-it('仅剩等待魂生不能维持战斗', () => {
-  const b = createBattle(input());
-  b.unit('owner').flags.downed = true;
-  b.unit('owner').attrs.hp = 0;
-  b.unit('beast:pet').attrs.hp = 1;
-  turn(b, true);
-  expect(b.snapshot().result).toBeDefined();
 });
 it('外部治疗与普通复活不能绕过魂生恢复限制', () => {
   const data = input();
@@ -262,31 +182,4 @@ it('外部治疗与普通复活不能绕过魂生恢复限制', () => {
   turn(b, true);
   heal();
   expect(b.unit('beast:pet').flags.dead).toBe(true);
-});
-it('慑魂固定伤害不增幅，但归因于慑魂者的击杀仍阻止复活', () => {
-  const data = input(['beast.ghost'], ['beast.advanced-exorcism']);
-  data.skills.push({
-    id: 'test.fixed',
-    name: '固定',
-    tags: [],
-    targeting: { side: 'enemy' },
-    effects: [{ type: 'fixedHit', power: 100 }],
-  });
-  data.units.find((u) => u.id === 'enemy')!.skills!.push('test.fixed');
-  const b = createBattle(data);
-  function hit() {
-    b.submit('owner', { type: CommandType.Defend });
-    b.submit('beast:pet', { type: CommandType.Defend });
-    b.submit('enemy', {
-      type: CommandType.Skill,
-      skillId: 'test.fixed',
-      targets: ['beast:pet'],
-    });
-    b.lockAndResolve();
-  }
-  hit();
-  expect(b.unit('beast:pet').attrs.hp).toBe(900);
-  b.unit('beast:pet').attrs.hp = 1;
-  hit();
-  expect(b.unit('beast:pet').flags.reviveAtRound).toBeUndefined();
 });

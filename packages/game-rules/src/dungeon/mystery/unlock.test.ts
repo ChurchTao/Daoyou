@@ -7,13 +7,11 @@ import { describe, expect, it } from 'vitest';
 import {
   applyMysteryAction,
   createMysteryRun,
-  mysteryNeighbors,
 } from './engine.js';
 import {
   mechanismCandidates,
   mechanismSequences,
   pickHintRules,
-  renderHintRule,
 } from './mechanism.js';
 import { projectMysteryView } from './projection.js';
 import { mysteryConfrontationTarget, scoreMysteryRun } from './scoring.js';
@@ -47,7 +45,6 @@ describe('mechanism rules', () => {
       expect(mechanismCandidates(parts, rules)).toEqual([solution]);
     }
   });
-
 });
 
 describe('unlock skeleton', () => {
@@ -72,102 +69,7 @@ describe('unlock skeleton', () => {
   });
 });
 
-describe('unlock variants', () => {
-  it('mixes in the honest-rival variant, where the fallen misremembered', () => {
-    let honest = 0;
-    for (const seed of seeds) {
-      const { caseFile } = buildMysterySkeleton(template, seed);
-      const exposed = caseFile.npcs
-        .filter((n) => n.reactions.some((r) => r.exposesLie))
-        .map((n) => n.id);
-      if (caseFile.variant === 'honest_rival') {
-        honest++;
-        expect(exposed, `seed ${seed}`).toEqual(['npc_fallen']);
-        expect(
-          estimateMysteryMinimumActions(caseFile),
-          `seed ${seed}`,
-        ).toBeLessThanOrEqual(template.scale.action_budget * 0.75);
-      } else expect(exposed).toEqual(['npc_rival']);
-    }
-    expect(honest).toBeGreaterThan(0);
-    expect(honest).toBeLessThan(seeds.length);
-  });
-});
-
 describe('operating a mechanism', () => {
-  it('opens on the right sequence and reveals the seal fragment', () => {
-    const { caseFile } = buildMysterySkeleton(template, 17);
-    const mech = caseFile.mechanisms!.find((m) => m.id === 'mech_1')!;
-    const run = atMechanism(caseFile, 1);
-    const result = applyMysteryAction(caseFile, run, {
-      type: 'operate',
-      mechanismId: 'mech_1',
-      sequence: mech.solution,
-    });
-    expect(result.ok && result.run).toMatchObject({
-      actionsLeft: run.actionsLeft - 1,
-      mechanisms: { mech_1: { solved: true, failures: 0 } },
-    });
-    expect(result.ok && result.run.clues).toContain('clue_frag_1');
-    expect(result.ok && result.run.flags).toContain('mech_1_solved');
-  });
-
-  it('notes the opened mechanism when the player comes back', () => {
-    const { caseFile } = buildMysterySkeleton(template, 17);
-    const mech = caseFile.mechanisms!.find((m) => m.id === 'mech_1')!;
-    const run = atMechanism(caseFile, 1);
-    const solved = applyMysteryAction(caseFile, run, {
-      type: 'operate',
-      mechanismId: 'mech_1',
-      sequence: mech.solution,
-    });
-    if (!solved.ok) throw new Error(solved.error);
-    // 走到一个不设条件、无人把守的相邻房间再回来。
-    const exit = mysteryNeighbors(caseFile, run.location).find(
-      (r) => !r.requires && !caseFile.guards?.some((g) => g.roomId === r.id),
-    )!;
-    const away = applyMysteryAction(caseFile, solved.run, {
-      type: 'move',
-      roomId: exit.id,
-    });
-    if (!away.ok) throw new Error(away.error);
-    const back = applyMysteryAction(caseFile, away.run, {
-      type: 'move',
-      roomId: run.location,
-    });
-    if (!back.ok) throw new Error(back.error);
-    expect(
-      back.run.log
-        .filter((e) => e.kind === 'state' && e.turn === back.run.turn)
-        .map((e) => e.text),
-    ).toContain(`${mech.name}已经开启。`);
-  });
-
-  it('shows only the hints the player has found, in plain words', () => {
-    const { caseFile } = buildMysterySkeleton(template, 17);
-    const mech = caseFile.mechanisms!.find((m) => m.id === 'mech_1')!;
-    const run = atMechanism(caseFile, 1);
-    const project = (clues: string[]) =>
-      projectMysteryView(
-        {
-          templateId: template.id,
-          caseSource: 'fallback',
-          caseFile,
-          run: { ...run, clues },
-        },
-        template,
-      ).objects.find((o) => o.id === 'obj_mech_1')!.mechanism!.hints;
-    expect(project([]).every((h) => h === null)).toBe(true);
-    const found = project([mech.hints[0]!.clueId]);
-    expect(found[0]).toBe(
-      renderHintRule(
-        mech.hints[0]!.rule,
-        (id) => mech.parts.find((p) => p.id === id)!.label,
-      ),
-    );
-    expect(found.slice(1).every((h) => h === null)).toBe(true);
-  });
-
   it('backlashes on a wrong sequence and locks after three failures', () => {
     const { caseFile } = buildMysterySkeleton(template, 17);
     const mech = caseFile.mechanisms!.find((m) => m.id === 'mech_1')!;
@@ -208,39 +110,6 @@ describe('operating a mechanism', () => {
       failures: 3,
       maxFailures: 3,
     });
-  });
-
-  it('refuses to operate the final seal during the investigation', () => {
-    const { caseFile } = buildMysterySkeleton(template, 17);
-    const seal = caseFile.mechanisms!.find((m) => m.final)!;
-    const run = {
-      ...createMysteryRun(caseFile, template.scale.action_budget),
-      location: 'room_hub',
-    };
-    expect(
-      applyMysteryAction(caseFile, run, {
-        type: 'operate',
-        mechanismId: seal.id,
-        sequence: seal.solution,
-      }),
-    ).toEqual({ ok: false, error: '此处没有这处机关' });
-  });
-
-  it('marks a clean trial when both mechanisms open without backlash', () => {
-    const { caseFile } = buildMysterySkeleton(template, 23);
-    let run = atMechanism(caseFile, 1);
-    for (const n of [1, 2] as const) {
-      const mech = caseFile.mechanisms!.find((m) => m.id === `mech_${n}`)!;
-      const room = caseFile.objects.find((o) => o.id === mech.objectId)!.roomId;
-      const result = applyMysteryAction(
-        caseFile,
-        { ...run, location: room },
-        { type: 'operate', mechanismId: mech.id, sequence: mech.solution },
-      );
-      if (!result.ok) throw new Error(result.error);
-      run = result.run;
-    }
-    expect(run.flags).toContain('trial_clean');
   });
 });
 

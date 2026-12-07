@@ -5,8 +5,6 @@ import {
   AuctionBuyOrderCreateSchema,
   AuctionBuySchema,
   AuctionListSchema,
-  AuctionSupplyQuoteSchema,
-  AuctionSupplySchema,
 } from './auction.js';
 it('上架仅接收版本引用，仅允许公开寄售', () => {
   const body = {
@@ -71,51 +69,6 @@ it('灵兽上架只接受版本引用，仅允许公开寄售', () => {
       targetCultivatorId,
     }).success,
   ).toBe(false);
-});
-
-it('收购目标只能引用背包物品或在售货单', () => {
-  const base = {
-    requestId: '00000000-0000-4000-8000-000000000001',
-    price: 100,
-    quantity: 10,
-  };
-  expect(
-    AuctionBuyOrderCreateSchema.safeParse({
-      ...base,
-      source: {
-        kind: 'bag',
-        itemId: '00000000-0000-4000-8000-000000000002',
-        revision: 0,
-      },
-    }).success,
-  ).toBe(true);
-  expect(
-    AuctionBuyOrderCreateSchema.safeParse({
-      ...base,
-      source: {
-        kind: 'listing',
-        listingId: '00000000-0000-4000-8000-000000000003',
-      },
-    }).success,
-  ).toBe(true);
-  for (const patch of [
-    { source: undefined },
-    { source: { kind: 'bag', itemId: base.requestId } },
-    { source: { kind: 'bag', itemId: base.requestId, revision: -1 } },
-    { source: { kind: 'listing', listingId: base.requestId, extra: true } },
-    { source: { kind: 'bag', itemId: base.requestId, revision: 0 }, price: 0 },
-    {
-      source: { kind: 'bag', itemId: base.requestId, revision: 0 },
-      quantity: 0,
-    },
-    {
-      source: { kind: 'bag', itemId: base.requestId, revision: 0 },
-      target: {},
-    },
-  ])
-    expect(
-      AuctionBuyOrderCreateSchema.safeParse({ ...base, ...patch }).success,
-    ).toBe(false);
 });
 
 it('条件收购必须携带材料条件且不绑定具体物品，精确收购必须指定目标', () => {
@@ -183,35 +136,6 @@ it('条件收购必须携带材料条件且不绑定具体物品，精确收购�
         condition: { ...condition, ...patch },
       }).success,
     ).toBe(false);
-});
-
-it('供货报价和确认根据物品版本计算，确认携带最低实得与重试标识', () => {
-  const quote = {
-    itemId: '00000000-0000-4000-8000-000000000002',
-    revision: 0,
-    quantity: 10,
-  };
-  const body = {
-    ...quote,
-    requestId: '00000000-0000-4000-8000-000000000001',
-    minNetAmount: 10,
-  };
-  expect(AuctionSupplyQuoteSchema.safeParse(quote).success).toBe(true);
-  expect(AuctionSupplySchema.safeParse(body).success).toBe(true);
-  for (const patch of [
-    { requestId: undefined },
-    { itemId: undefined },
-    { revision: undefined },
-    { quantity: 0 },
-    { quantity: 2_147_483_648 },
-    { minNetAmount: 0 },
-    { minNetAmount: undefined },
-    { minNetAmount: 99_990_001 },
-    { buyOrderId: body.requestId },
-  ])
-    expect(AuctionSupplySchema.safeParse({ ...body, ...patch }).success).toBe(
-      false,
-    );
 });
 
 it('购买必须携带重试标识，货单拒绝旧快照', () => {

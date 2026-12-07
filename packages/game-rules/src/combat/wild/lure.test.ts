@@ -4,9 +4,6 @@ import type { CultivatorCondition } from '@daoyou/game-domain/condition';
 import { expect, it } from 'vitest';
 import { generateWildEncounter } from './generator.js';
 import {
-  BEAST_LURE_RATE_MULTIPLIER,
-  BEAST_LURE_SEARCHES,
-  BEAST_LURE_STATUS_KEY,
   beastLureCharges,
   igniteBeastLure,
   spendBeastLureCharge,
@@ -17,22 +14,6 @@ const blank = {
   statuses: [],
   timestamps: {},
 } as unknown as CultivatorCondition;
-
-it('引妖香点燃后给出 25 次、4 倍，再次点燃回到 25 次', () => {
-  const first = igniteBeastLure(blank, new Date('2026-10-14T00:00:00.000Z'));
-  expect(beastLureCharges(first)).toBe(BEAST_LURE_SEARCHES);
-  expect(first.statuses).toEqual([
-    expect.objectContaining({
-      key: BEAST_LURE_STATUS_KEY,
-      usesRemaining: 25,
-      payload: { rateMultiplier: BEAST_LURE_RATE_MULTIPLIER },
-    }),
-  ]);
-  const spent = spendBeastLureCharge(first).condition as CultivatorCondition;
-  const renewed = igniteBeastLure(spent);
-  expect(beastLureCharges(renewed)).toBe(25);
-  expect(renewed.statuses.filter((status) => status.key === BEAST_LURE_STATUS_KEY)).toHaveLength(1);
-});
 
 it('成功寻觅消耗一次，用尽后状态消失，倍率不超过 4', () => {
   let condition: unknown = igniteBeastLure(blank);

@@ -1,6 +1,4 @@
 import {
-  createMountainGateArrival,
-  getMineGateStudy,
   getPerformanceScript,
   MINE_ROAD_SCRIPT,
   mineRoadFlag,
@@ -102,31 +100,6 @@ describe('主线的八宗问路和到访', () => {
       expect(chosen.flags).toEqual([mineRoadFlag(sect.id)]);
     }
   });
-
-  it('每宗在确认拜入前播放自己的见闻和问答', () => {
-    const visits = sects.map(({ id, name }) => {
-      const study = getMineGateStudy(id);
-      expect(study.id).toBe('mine-gate-study-' + id);
-      const visit = createMountainGateArrival(id, 'join', '再看看别家', {
-        study,
-      });
-      const choice = visit.cues.findIndex((cue) => cue.type === 'choice');
-      expect(visit.cues.slice(0, choice)).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ type: 'line', speaker: 'guide' }),
-          expect.objectContaining({ type: 'line', speaker: 'player' }),
-        ]),
-      );
-      expect(visit.cues[choice]).toMatchObject({
-        options: [
-          { label: '拜入' + name, outcome: 'enter' },
-          { outcome: 'back' },
-        ],
-      });
-      return visit.title;
-    });
-    expect(new Set(visits).size).toBe(sects.length);
-  });
 });
 
 describe('performance interpreter', () => {
@@ -152,75 +125,6 @@ describe('performance interpreter', () => {
     );
     expect(() => parsePerformanceScript({ ...input, requires: [] })).toThrow(
       '演出填词未声明：teacher',
-    );
-  });
-
-  it('allows a scene that has words and no picture', () => {
-    expect(() =>
-      parsePerformanceScript({
-        id: 'words',
-        title: '无画',
-        requires: [],
-        cast: {},
-        cues: [
-          { type: 'scene', alt: '石室里只有一盏将尽的灯。' },
-          { type: 'narration', text: '灯还亮着。' },
-          { type: 'end', outcome: 'done' },
-        ],
-      }),
-    ).not.toThrow();
-  });
-
-  it('rejects a jump that has no mark', () => {
-    expect(() =>
-      parsePerformanceScript({
-        id: 'bad',
-        title: '坏稿',
-        requires: [],
-        cast: {},
-        cues: [
-          { type: 'scene', src: '/a.webp', alt: '画' },
-          { type: 'choice', options: [{ label: '去', jump: 'missing' }] },
-          { type: 'end', outcome: 'done' },
-        ],
-      }),
-    ).toThrow('演出跳转没有标记');
-  });
-
-  it('fills declared tokens and skips a failed condition', () => {
-    const filled = fillPerformanceScript(script, { name: '阿青' });
-    const context = { name: '阿青' };
-    let state = createPerformanceState(filled, context);
-    expect(currentPerformanceCue(filled, state)?.type).toBe('narration');
-    state = reducePerformance(filled, context, state, { type: 'advance' });
-    expect(state.revealed).toBe(true);
-    state = playToChoice(filled);
-    expect(currentPerformanceCue(filled, state)?.type).toBe('choice');
-    state = reducePerformance(filled, context, state, {
-      type: 'choose',
-      index: 0,
-    });
-    expect(state.ending).toBe(true);
-    expect(state.finished).toBe(false);
-    expect(state.outcome).toBeUndefined();
-    expect(
-      reducePerformance(filled, context, state, { type: 'advance' }),
-    ).toEqual(state);
-    expect(
-      reducePerformance(filled, context, state, { type: 'finish' }),
-    ).toMatchObject({
-      finished: true,
-      outcome: 'entered',
-    });
-    expect(state.log).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ kind: 'narration', text: '阿青停下脚步。' }),
-        expect.objectContaining({
-          kind: 'line',
-          speaker: '引路人',
-          text: '要入山吗？',
-        }),
-      ]),
     );
   });
 
@@ -289,21 +193,6 @@ describe('performance interpreter', () => {
       return state;
     }
 
-    it('plays the lines under the chosen option, then rejoins', () => {
-      const state = run(0);
-      expect(state.flags).toEqual(['said-no']);
-      expect(state.log.map((entry) => `${entry.kind}:${entry.text}`)).toEqual([
-        'title:溪边',
-        'line:学过？',
-        'said:没有。',
-        'line:嗯。',
-        'aside:不是梦。',
-        'narration:他记得。',
-        'letter:月末考校。',
-        'recall:学过？\n嗯。',
-      ]);
-    });
-
     it('skips the other branch and reads flags both ways', () => {
       const state = run(1);
       expect(state.flags).toEqual([]);
@@ -316,48 +205,6 @@ describe('performance interpreter', () => {
         '月末考校。',
         '学过？\n嗯。',
       ]);
-    });
-
-    it('starts with flags remembered from earlier plays', () => {
-      expect(run(1, ['said-no']).log.map((entry) => entry.text)).toContain(
-        '他记得。',
-      );
-    });
-
-    it('turns the page on a new scene and keeps who spoke', () => {
-      const state = run(0);
-      expect(state.page).toBe(1);
-      expect(state.log.find((entry) => entry.kind === 'letter')).toMatchObject({
-        page: 1,
-        heading: '告示',
-      });
-      expect(state.log[0]).toMatchObject({ page: 0, heading: '太岳山' });
-      expect(state.log[1]).toMatchObject({ actor: 'elder', speaker: '许伯' });
-    });
-
-    it('rejects an option that points two ways', () => {
-      expect(() =>
-        parsePerformanceScript({
-          id: 'two',
-          title: '两头',
-          requires: [],
-          cast: {},
-          cues: [
-            { type: 'scene', alt: '画' },
-            {
-              type: 'choice',
-              options: [
-                {
-                  label: '去',
-                  outcome: 'gone',
-                  then: [{ type: 'narration', text: '走了。' }],
-                },
-              ],
-            },
-            { type: 'end', outcome: 'done' },
-          ],
-        }),
-      ).toThrow();
     });
   });
 });

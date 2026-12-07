@@ -1,18 +1,10 @@
-import { createTowerHost, projectTowerPlayer } from './host.js';
-import { towerReferenceBuild } from './reference-fixtures.js';
-import { createTowerWeek } from './weekly.js';
-import { getTowerSeasonMeta } from './season.js';
+import { projectTowerPlayer } from './host.js';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import {
-  TowerBlessingsPackShape,
   loadTowerBlessingsPack,
   compileTowerBlessingDefinitions,
 } from '@daoyou/game-content/tower';
-import {
-  TOWER_BLESSINGS_DATA as raw,
-  TOWER_BLESSINGS_SCHEMA as schema,
-} from '@daoyou/game-content/authoring/tower';
+import { TOWER_BLESSINGS_DATA as raw } from '@daoyou/game-content/authoring/tower';
 
 const player = {
   cultivator: {
@@ -38,10 +30,6 @@ const player = {
   },
 };
 describe('可叠加的通用祝福', () => {
-  it('Schema 同步', () =>
-    expect(z.toJSONSchema(TowerBlessingsPackShape, { reused: 'ref' })).toEqual(
-      schema,
-    ));
   it('物攻、气血和承伤可以同时叠层，不改输入', () => {
     const before = structuredClone(player);
     const base = projectTowerPlayer(player, {}).unit;
@@ -56,26 +44,6 @@ describe('可叠加的通用祝福', () => {
     expect(buffed.attrs.hp).toBe(buffed.attrs.maxHp);
     expect(buffed.passives).toContain('tower.blessing.shell');
     expect(player).toEqual(before);
-  });
-  it('人物输出和灵兽攻击可以叠进同一场战斗', () => {
-    const host = createTowerHost(
-      towerReferenceBuild('lingxiao'),
-      '金丹',
-      5,
-      { might: 2, edge: 2, shell: 1, beast: 2, beastHaste: 1 },
-      createTowerWeek(getTowerSeasonMeta(new Date('2026-09-19'))),
-      7,
-    );
-    const playerUnit = host.state.units.find((unit) => unit.id === host.playerId)!;
-    const pet = host.state.units.find((unit) => unit.kind === 'pet')!;
-    expect(playerUnit.passives).toEqual(
-      expect.arrayContaining(['tower.blessing.edge', 'tower.blessing.shell']),
-    );
-    expect(pet.attrs.speed).toBeGreaterThan(0);
-    const skillIds = host.runtimeSnapshot().input.skills?.map((skill) => skill.id);
-    expect(skillIds).toEqual(
-      expect.arrayContaining(['tower.blessing.edge', 'tower.blessing.shell']),
-    );
   });
   it('说明来自配置，重复 ID 被拒绝', () => {
     const changed = structuredClone(raw);

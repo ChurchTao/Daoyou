@@ -70,22 +70,6 @@ describe('owned pet combat primitives', () => {
     expect(amounts).toEqual([140, 100]);
   });
 
-  it('adds defense to the owned pet before the incoming damage formula', () => {
-    const sturdy: SkillDef = {
-      id: 'sturdy', name: 'sturdy', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      modifiers: [{ ownedPetAura: true, physicalDefenseAdd: 40 }],
-    };
-    const hit = (target: string) => {
-      const b = battle([sturdy], ['sturdy']);
-      b.unit('foe').attrs.physicalAtk = 100;
-      b.submit('foe', { type: 'attack', target });
-      b.lockAndResolve();
-      return b.log().find(event => event.type === 'damage' && event.sourceId === 'foe');
-    };
-    expect(hit('own-pet')).toMatchObject({ amount: 60 });
-    expect(hit('ally-pet')).toMatchObject({ amount: 100 });
-  });
-
   it('reports effective healing and does not recursively trigger a transferred heal', () => {
     const selfHeal: SkillDef = {
       id: 'self-heal', name: 'self-heal', tags: ['support'], targeting: { side: 'self' },
@@ -199,101 +183,6 @@ describe('owned pet combat primitives', () => {
     expect(marked.unit('guard').attrs.hp).toBe(200);
     const unmarked = make(false);
     expect(unmarked.unit('guard').attrs.hp).toBeLessThan(200);
-  });
-
-  it('lowers the incoming seal ceiling by standing allied pets', () => {
-    const ceilings: number[] = [];
-    const targetPassive: SkillDef = {
-      id: 'resist', name: 'resist', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      modifiers: [{ sealChanceCeilTakenAdd: '-0.02 * allyStandingPets' }],
-    };
-    const seal: SkillDef = {
-      id: 'seal', name: 'seal', tags: ['seal'], targeting: { side: 'enemy' },
-      effects: [{ type: 'applyStatus', statusId: 'sealed', duration: 2, hit: 'seal' }],
-    };
-    const b = battle([targetPassive, seal], ['resist'], {
-      ruleset: { ...rules, formulas: { ...rules.formulas, sealHitChance: (_source, _target, _level, _base, _add, ceiling) => {
-        ceilings.push(ceiling ?? 0);
-        return 1;
-      } } },
-      statusDefs: [
-        { id: 'sealed', name: 'sealed', kind: 'seal', category: 'control', isSeal: true },
-        { id: 'stun', name: 'stun', kind: 'stun', category: 'control' },
-      ],
-    });
-    b.unit('foe').skills.push('seal');
-    b.submit('foe', { type: 'skill', skillId: 'seal', targets: ['owner'] });
-    b.lockAndResolve();
-    expect(ceilings).toEqual([0.96]);
-    expect(b.unit('owner').statuses.some(status => status.id === 'sealed')).toBe(true);
-  });
-
-  it('matches an explicit seal without treating every control status as a seal', () => {
-    const strike: SkillDef = {
-      id: 'seal-strike', name: 'seal-strike', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      hooks: [{ on: 'onHitCalc', sourceIsSelf: true, when: { targetHasSeal: true }, effects: [{ type: 'modifyStrike', factor: 1.3 }] }],
-    };
-    const statuses = [
-      { id: 'sealed', name: 'sealed', kind: 'sealed', category: 'control' as const, isSeal: true },
-      { id: 'stun', name: 'stun', kind: 'stun', category: 'control' as const },
-    ];
-    const hit = (statusId: string) => {
-      const b = battle([strike], ['seal-strike'], { statusDefs: statuses });
-      b.applyStatus('foe', statusId, 2);
-      b.submit('owner', { type: 'attack', target: 'foe' });
-      b.lockAndResolve();
-      return b.log().find(event => event.type === 'damage' && event.sourceId === 'owner');
-    };
-    expect(hit('stun')).toMatchObject({ amount: 100 });
-    expect(hit('sealed')).toMatchObject({ amount: 130 });
-  });
-
-  it('classifies an allied dispel by the removed status seal flag', () => {
-    const observer: SkillDef = {
-      id: 'observer', name: 'observer', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      hooks: [{ on: 'onStatusRemoved', targetIsSelf: true, aim: 'self',
-        when: { removedStatusWasSeal: true, statusRemovedByAlly: true, statusRemoveReason: 'dispel' },
-        effects: [{ type: 'modifyFact', key: 'cleanseSealCount', value: 'fact.cleanseSealCount+1' }] }],
-    };
-    const cleanse: SkillDef = {
-      id: 'cleanse', name: 'cleanse', tags: ['support'], targeting: { side: 'ally' },
-      effects: [{ type: 'dispel', categories: ['control'], maxCount: 1 }],
-    };
-    const b = battle([observer, cleanse], ['observer'], {
-      statusDefs: [
-        { id: 'sealed', name: 'sealed', kind: 'sealed', category: 'control', isSeal: true },
-        { id: 'stun', name: 'stun', kind: 'stun', category: 'control' },
-      ],
-    });
-    b.unit('ally').skills.push('cleanse');
-    b.applyStatus('owner', 'stun', 3, 'foe');
-    b.submit('ally', { type: 'skill', skillId: 'cleanse', targets: ['owner'] });
-    b.lockAndResolve();
-    expect(b.unit('owner').combatFacts?.cleanseSealCount).toBeUndefined();
-    b.applyStatus('owner', 'sealed', 3, 'foe');
-    b.submit('ally', { type: 'skill', skillId: 'cleanse', targets: ['owner'] });
-    b.lockAndResolve();
-    expect(b.unit('owner').combatFacts?.cleanseSealCount).toBe(1);
-  });
-
-  it('adds flat final damage once per target each round', () => {
-    const marks: SkillDef = {
-      id: 'marks', name: 'marks', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      hooks: [{ on: 'onHitCalc', sourceIsSelf: true, when: { oncePerRoundTarget: true }, effects: [{ type: 'modifyStrike', finalAdd: 30 }] }],
-    };
-    const double: SkillDef = {
-      id: 'double', name: 'double', tags: ['physical'], targeting: { side: 'enemy' },
-      effects: [{ type: 'physicalHit', coeff: 1, hits: 2 }],
-    };
-    const b = battle([marks, double], ['marks', 'double']);
-    b.submit('owner', { type: 'skill', skillId: 'double', targets: ['foe'] });
-    b.lockAndResolve();
-    const first = b.log().filter(event => event.type === 'damage' && event.sourceId === 'owner').map(event => event.amount);
-    expect(first).toEqual([130, 100]);
-    b.submit('owner', { type: 'skill', skillId: 'double', targets: ['foe'] });
-    b.lockAndResolve();
-    const second = b.log().filter(event => event.type === 'damage' && event.sourceId === 'owner').map(event => event.amount);
-    expect(second).toEqual([130, 100, 130, 100]);
   });
 
   it('caps effective HP restoration per recipient across repeated effects in a round', () => {

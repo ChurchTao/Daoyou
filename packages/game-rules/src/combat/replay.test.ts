@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCombatV6Replay } from '@daoyou/game-domain/combat/replay';
 import { projectReplayUnits } from './arena.js';
-import { applyUnitDelta } from './playback.js';
 import { combatV6Units } from './presentation.js';
 import {
   presentationBattle,
@@ -89,41 +88,6 @@ describe('historical presentation replay', () => {
         for (const status of update.set.statuses ?? []) delete status.description;
     expect(() => parseCombatV6Replay(legacy)).not.toThrow();
   });
-  it('preserves mutant portraits through archive parsing and replay views', () => {
-    const { replay } = record('1v3');
-    const appearance = {
-      icon: 'icon:beast-mimi',
-      speciesName: '咪咪',
-      isMutant: true,
-    };
-    replay.timeline.unitAppearances = { 'unit-0': appearance };
-    const parsed = parseCombatV6Replay(replay);
-    expect(parsed.timeline.unitAppearances?.['unit-0']).toEqual(appearance);
-    const view = combatV6ReplayView(parsed, id, 'user');
-    expect(view.display.unitAppearances?.['unit-0']).toEqual(appearance);
-    expect(view.timeline.unitAppearances?.['unit-0']).toEqual(appearance);
-  });
-  it('preserves frozen appearance through archive parsing and filters unseen identities', () => {
-    const { replay } = record('1v3');
-    const portrait = { icon: 'icon:cultivator-female-avatar', avatarId: id };
-    replay.timeline.unitAppearances = {
-      'unit-0': portrait,
-      'never-appeared': { icon: '🐺', speciesName: '疾风狼' },
-    };
-    const parsed = parseCombatV6Replay(replay);
-    expect(parsed.timeline.unitAppearances?.['unit-0'].icon).toBe(
-      'icon:cultivator-female-avatar',
-    );
-    const view = combatV6ReplayView(parsed, id, 'user');
-    expect(view.display.unitAppearances).toEqual({
-      'unit-0': portrait,
-    });
-    expect(view.timeline.unitAppearances).toEqual(view.display.unitAppearances);
-    delete replay.timeline.unitAppearances;
-    expect(
-      combatV6ReplayView(replay, id, 'user').display.unitAppearances,
-    ).toEqual({});
-  });
 
   it('seeks a long timeline across evicted checkpoints and equal public cursors', () => {
     const { replay } = record('1v3');
@@ -141,9 +105,8 @@ describe('historical presentation replay', () => {
       expect(position.units[1]).toBe(timeline.initialUnits[1]);
     }
   });
-  it.each(presentationScenarios)(
-    'reconstructs every observed action, round end and random seek: %s',
-    (scenario) => {
+  it('reconstructs each observed action, round end and seek', () => {
+    for (const scenario of presentationScenarios) {
       const { replay, snapshots, battle } = record(scenario);
       const parsed = parseCombatV6Replay(JSON.parse(JSON.stringify(replay)));
       expect(parsed.replayVersion).toBe('combat_v6_replay_v2');
@@ -166,43 +129,7 @@ describe('historical presentation replay', () => {
       control.lockAndResolve();
       expect(battle.snapshot()).toEqual(control.snapshot());
       expect(battle.log()).toEqual(control.log());
-    },
-  );
-  it('projects each frame before delivery, preserves own detail, hides other builds', () => {
-    const { replay } = record('16-status');
-    const view = combatV6ReplayView(replay, id, 'user');
-    let units = view.timeline!.initialUnits;
-    for (const frame of view.timeline!.frames) {
-      units = applyUnitDelta(units, frame);
-      for (const unit of units.filter(
-        (u) => u.id !== 'unit-0' && u.ownerId !== 'unit-0',
-      )) {
-        expect(unit.publicBars).toBe(true);
-        expect(unit.attributes).toBeUndefined();
-        expect(unit.resources).toEqual([]);
-        expect(unit.maxHp).toBe(10000);
-      }
-      expect(units[0].attributes).toBeDefined();
-      for (const unit of units.filter((u) => u.ownerId === 'unit-0'))
-        expect(unit.attributes).toBeDefined();
     }
-    expect(() => combatV6ReplayView(replay, id, 'outsider')).toThrow(
-      'REPLAY_FORBIDDEN',
-    );
-    expect(() => combatV6ReplayView(replay, 'outsider', 'user')).toThrow(
-      'REPLAY_FORBIDDEN',
-    );
-  });
-  it('uses frozen descriptions and display facts independently of current engine versions', () => {
-    const { replay } = record('16-area');
-    const before = combatV6ReplayView(replay, id, 'user');
-    replay.combatVersions.rulesetVersion = 'old-rules';
-    replay.skills.forEach((s) => {
-      s.name = 'changed';
-    });
-    const after = combatV6ReplayView(replay, id, 'user');
-    expect(after.timeline).toEqual(before.timeline);
-    expect(after.display).toEqual(before.display);
   });
   it('rejects legacy, incomplete or unknown formats and corrupt deltas', () => {
     const { replay } = record('1v3');

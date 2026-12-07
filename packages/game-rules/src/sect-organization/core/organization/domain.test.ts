@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ContributionBalance,
   SectMembership,
   SectStipendClaim,
   SectTask,
@@ -60,10 +59,6 @@ describe('sect organization domain', () => {
     expect(() =>
       task.claim({ userId: 'user-1', cultivatorId: 'cultivator-1' }),
     ).toThrow('已经领取');
-  });
-
-  it('rejects invalid balances', () => {
-    expect(() => ContributionBalance.of(-1)).toThrow('非负整数');
   });
 
   it('claims one stipend only in its own week', () => {

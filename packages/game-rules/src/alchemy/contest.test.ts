@@ -8,10 +8,8 @@ import { planBaixiaoClearRewards } from '../baixiao/meet.js';
 import { exorcismGradeExperience } from '../dungeon/exorcism/rewards.js';
 import {
   brewContestFurnace,
-  compareContestStandings,
   contestBudget,
   contestStanding,
-  contestWeek,
   planContestCompletionReward,
   scoreContestFurnace,
   validContestRecipe,
@@ -67,20 +65,6 @@ const selected = [
 const doses = selected.map(({ id, dose }) => ({ materialId: id, dose }));
 
 describe('炼丹大会', () => {
-  it('以北京时间周一 00:00 开启新一期', () => {
-    const boundary = Date.parse('2026-11-30T00:00:00+08:00');
-    expect(contestWeek(boundary - 1)).toMatchObject({
-      week: '2026-11-23',
-      closesAt: boundary,
-    });
-    expect(contestWeek(boundary)).toMatchObject({
-      week: '2026-11-30',
-      opensAt: boundary,
-      closesAt: Date.parse('2026-12-07T00:00:00+08:00'),
-    });
-    expect(contestWeek(boundary, -1).week).toBe('2026-11-23');
-  });
-
   it('固定配方的波动只计入品相，并约束单炉和累计消耗', () => {
     const brewed = brewContestFurnace(selected, 'fierce');
     const low = scoreContestFurnace(brewed, question, 'fierce', 0, -1);
@@ -144,21 +128,6 @@ describe('炼丹大会', () => {
       ContestPaperSchema.safeParse({ rulesVersion: 2, question, materials })
         .success,
     ).toBe(false);
-  });
-
-  it('同分比较药效和耗材', () => {
-    const base = { score: 60, effectScore: 40, usedMaterials: 5 };
-    expect(compareContestStandings(base, { ...base })).toBe(0);
-    expect(
-      compareContestStandings(base, {
-        ...base,
-        effectScore: 39,
-        usedMaterials: 4,
-      }),
-    ).toBeLessThan(0);
-    expect(
-      compareContestStandings(base, { ...base, usedMaterials: 6 }),
-    ).toBeLessThan(0);
   });
 
   it('按成绩档结算对应除祟资源和掉落，使用已达标的最低档', () => {

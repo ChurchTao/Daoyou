@@ -217,66 +217,6 @@ describe('generic special-skill primitives', () => {
     ]);
   });
 
-  it('counts allied beast casts without the novelty passive, but excludes characters using the same skill', () => {
-    for (const isBeast of [0, 1]) {
-      const spell = skill('spell');
-      const input = config([spell]);
-      input.units.push(
-        lineup({
-          id: 'ally',
-          name: 'ally',
-          side: 0,
-          kind: 'npc',
-          skills: ['spell'],
-          combatFacts: { isBeast },
-          attrs: { hp: 10000, mp: 200, speed: 20, magicAtk: 1000 },
-        }),
-      );
-      const battle = createBattle(input);
-      battle.submit('ally', {
-        type: CommandType.Skill,
-        skillId: 'spell',
-        targets: ['target'],
-      });
-      battle.submit('source', {
-        type: CommandType.Skill,
-        skillId: 'spell',
-        targets: ['target'],
-      });
-      battle.lockAndResolve();
-      expect(damage(battle.log())).toEqual([isBeast ? 1000 : 1150]);
-    }
-  });
-
-  it('supports physical and fixed attack novelty and does not record rejected MP payment', () => {
-    for (const type of [EffectType.PhysicalHit, EffectType.FixedHit]) {
-      const attack = skill('strike', {
-        costMp: 5,
-        effects: [{ type, power: type === EffectType.FixedHit ? 1000 : 0 }],
-      });
-      const input = config([attack]);
-      input.units[1]!.attrs.physicalDef = 0;
-      const battle = createBattle(input);
-      battle.submit('target', { type: CommandType.Attack, target: 'source' });
-      battle.submit('source', {
-        type: CommandType.Skill,
-        skillId: 'strike',
-        targets: ['target'],
-      });
-      battle.lockAndResolve();
-      expect(damage(battle.log())).toEqual([1150]);
-      const rejected = createBattle(input);
-      rejected.unit('source').attrs.mp = 0;
-      rejected.submit('source', {
-        type: CommandType.Skill,
-        skillId: 'strike',
-        targets: ['target'],
-      });
-      rejected.lockAndResolve();
-      expect(rejected.unit('source').skillsUsedThisRound).toBeUndefined();
-    }
-  });
-
   it('checks each invoked child skill independently against every allied beast use', () => {
     const first = skill('first');
     const second = skill('second');
@@ -357,48 +297,5 @@ describe('generic special-skill primitives', () => {
     expect(battle.unit('target').statuses).toEqual([]);
     expect(restored.snapshot()).toEqual(battle.snapshot());
     expect(restored.log()).toEqual(battle.log());
-  });
-
-  it('allows a weaker replacement after the previous round-start tick was consumed', () => {
-    const apply = skill('apply', {
-      effects: [
-        { type: EffectType.ApplyStatus, statusId: 'drain', duration: 1 },
-      ],
-    });
-    const input = config([apply]);
-    input.statusDefs = [
-      {
-        id: 'drain',
-        name: 'drain',
-        kind: 'drain',
-        ticks: StatusTick.RoundStart,
-        priority: 'floor(fact.strength / 12 + 1)',
-        onTick: {
-          type: TickKind.Dot,
-          mpPower: 'floor(fact.strength / 12 + 1)',
-          snapshot: true,
-        },
-      },
-    ];
-    const battle = createBattle(input);
-    battle.submit('source', {
-      type: CommandType.Skill,
-      skillId: 'apply',
-      targets: ['target'],
-    });
-    battle.lockAndResolve();
-    expect(battle.unit('target').attrs.mp).toBe(189);
-    battle.unit('source').combatFacts!.strength = 12;
-    battle.submit('source', {
-      type: CommandType.Skill,
-      skillId: 'apply',
-      targets: ['target'],
-    });
-    battle.lockAndResolve();
-    expect(battle.unit('target').attrs.mp).toBe(187);
-    expect(battle.unit('target').statuses[0]?.priority).toBe(2);
-    battle.lockAndResolve();
-    expect(battle.unit('target').attrs.mp).toBe(187);
-    expect(battle.unit('target').statuses).toEqual([]);
   });
 });

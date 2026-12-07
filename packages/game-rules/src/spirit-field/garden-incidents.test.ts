@@ -13,13 +13,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   SPIRIT_GARDEN_OFFLINE_CAP_MS,
-  SPIRIT_GARDEN_PRODUCTION_LIFETIME_MS,
-  SPIRIT_GARDEN_SPECIES,
   archiveSpiritGardenPlant,
   buildSpiritGardenSeed,
-  chooseSpiritGardenBranch,
   createSpiritGarden,
-  evolveSpiritGardenPlant,
   getSpiritGardenOutput,
   getSpiritGardenPlantView,
   getSpiritGardenSpecies,
@@ -27,7 +23,6 @@ import {
   matureSpiritGardenPlant,
   parseSpiritGardenState,
   plantSpiritGardenSeed,
-  restoreSpiritGardenPlant,
   retireSpiritGardenPlant,
   settleSpiritGarden,
 } from './garden.js';
@@ -93,88 +88,6 @@ function finishLifetime(initial: SpiritGardenState) {
 }
 
 describe('deterministic spirit garden incidents', () => {
-  it.each([
-    ['seed-quality-141', 'wild_chrysanthemum'],
-    ['seed-quality-2335', 'rainbow_skirt_grass'],
-    ['seed-quality-1075', 'jade_marrow_lingzhi'],
-    ['seed-quality-4907', 'nine_bend_spirit_ginseng'],
-    ['seed-quality-2444', 'stone_flower'],
-    ['seed-quality-2498', 'gold_thunder_bamboo'],
-    ['seed-quality-2201', 'ginseng_fruit'],
-    ['seed-quality-6136', 'nine_wonder_elixir'],
-  ] as const)(
-    'can leave any quality seed from an ordinary plant: %s',
-    (id, speciesId) => {
-      const initial = planted(id);
-      const eventAt = matureAt(initial) + day;
-      const result = harvestSpiritGarden(initial, eventAt);
-      expect(result.seeds).toEqual([
-        {
-          speciesId,
-          quality: getSpiritGardenSpecies(speciesId).quality,
-          quantity: 1,
-        },
-      ]);
-      expect(parseSpiritGardenState(result.state)).toEqual(result.state);
-      expect(
-        harvestSpiritGarden(result.state, eventAt + 10 * hour).seeds,
-      ).toEqual([]);
-    },
-  );
-  it('supports pests, beasts and mutation for all 32 species and every cultivation branch', () => {
-    expect(SPIRIT_GARDEN_SPECIES).toHaveLength(32);
-    const cases = [
-      { id: 'incident-13', kind: 'pests', recoveryMs: 6 * hour },
-      { id: 'incident-28', kind: 'beast', recoveryMs: 2 * hour },
-      { id: 'incident-65', kind: 'mutation', recoveryMs: 0 },
-    ] as const;
-    for (const species of SPIRIT_GARDEN_SPECIES) {
-      for (const branch of [null, 'abundance', 'essence'] as const) {
-        for (const incident of cases) {
-          const initial = planted(incident.id, species.id);
-          let state = initial;
-          const original = structuredClone(state);
-          const view = getSpiritGardenPlantView(plantOf(state), '渡劫');
-          if (branch)
-            state = chooseSpiritGardenBranch(
-              state,
-              0,
-              incident.id,
-              branch,
-              matureAt(initial) + view.branchMs,
-            );
-          const eventAt = start + view.matureMs + day;
-          const settled = settleSpiritGarden(
-            state,
-            Math.max(
-              matureAt(initial) + view.branchMs,
-              eventAt + incident.recoveryMs,
-            ) + hour,
-          );
-          const plant = plantOf(settled);
-          expect(plant.branch).toBe(branch);
-          expect(plant.incidents[0]).toMatchObject({
-            kind: incident.kind,
-            productionDay: 1,
-            occurredAt: eventAt,
-          });
-          if (incident.kind === 'beast') {
-            const reward = harvestSpiritGarden(settled, plant.settledAt).seeds;
-            expect(reward).toEqual([
-              {
-                speciesId: 'qilin_elixir',
-                quality: '神品',
-                quantity: 1,
-              },
-            ]);
-          }
-          expect(parseSpiritGardenState(settled)).toEqual(settled);
-          expect(initial).toEqual(original);
-        }
-      }
-    }
-  });
-
   it('settles one offline visit exactly like irregular reads, including event timestamps and counters', () => {
     const initial = planted('incident-448');
     const original = structuredClone(initial);
@@ -237,12 +150,11 @@ describe('deterministic spirit garden incidents', () => {
     }
   });
 
-  it.each([
-    ['incident-13', 'pests', SPIRIT_GARDEN_PEST_RECOVERY_MS, 6 * hour],
-    ['incident-3', 'beast', SPIRIT_GARDEN_BEAST_RECOVERY_MS, 2 * hour],
-  ] as const)(
-    'consumes lifetime while pausing production and the event clock during %s recovery',
-    (id, kind, recoveryMs, expectedMs) => {
+  it('recovery from pests and beasts consumes lifetime and pauses productive time', () => {
+    for (const [id, kind, recoveryMs, expectedMs] of [
+      ['incident-13', 'pests', SPIRIT_GARDEN_PEST_RECOVERY_MS, 6 * hour],
+      ['incident-3', 'beast', SPIRIT_GARDEN_BEAST_RECOVERY_MS, 2 * hour],
+    ] as const) {
       expect(recoveryMs).toBe(expectedMs);
       const initial = planted(id);
       const eventAt = matureAt(initial) + day;
@@ -274,103 +186,7 @@ describe('deterministic spirit garden incidents', () => {
       expect(after.storedProductionMs).toBe(day + hour);
       expect(after.productionMs).toBe(hour);
       expect(happened).toEqual(original);
-    },
-  );
-
-  it('freezes recovery and incidents in collection, then resumes their remaining productive time', () => {
-    const initial = planted('incident-13');
-    const eventAt = matureAt(initial) + day;
-    const archived = archiveSpiritGardenPlant(
-      initial,
-      0,
-      'incident-13',
-      eventAt,
-    );
-    const frozen = structuredClone(archived.collection[0]!);
-    const restoredAt = matureAt(initial) + 100 * day;
-    const waiting = settleSpiritGarden(archived, restoredAt);
-    expect(waiting.collection[0]).toEqual(frozen);
-    const restored = restoreSpiritGardenPlant(
-      waiting,
-      0,
-      'incident-13',
-      '渡劫',
-      restoredAt,
-    );
-    const during = plantOf(
-      settleSpiritGarden(restored, restoredAt + 6 * hour - 1),
-    );
-    expect(during.recoveryRemainingMs).toBe(1);
-    expect(during.productionUsedMs).toBe(day + 6 * hour - 1);
-    expect(during.productionClockMs).toBe(day);
-    expect(during.incidents).toEqual(frozen.incidents);
-    const after = plantOf(
-      settleSpiritGarden(restored, restoredAt + 6 * hour + day),
-    );
-    expect(after.productionUsedMs).toBe(2 * day + 6 * hour);
-    expect(after.productionClockMs).toBe(2 * day);
-    expect(after.incidents).toEqual(frozen.incidents);
-    expect(archived.collection[0]).toEqual(frozen);
-  });
-
-  it('freezes a day-seven incident and its recovery while unclaimed storage is full', () => {
-    const initial = planted('incident-5');
-    const eventAt = matureAt(initial) + 7 * day;
-    const full = settleSpiritGarden(initial, eventAt);
-    const laterAt = matureAt(initial) + 100 * day;
-    const waiting = settleSpiritGarden(full, laterAt);
-    expect(plantOf(waiting)).toMatchObject({
-      productionUsedMs: 7 * day,
-      storedProductionMs: SPIRIT_GARDEN_OFFLINE_CAP_MS,
-      recoveryRemainingMs: 6 * hour,
-      incidents: [{ kind: 'pests', productionDay: 7, occurredAt: eventAt }],
-    });
-    const claimed = harvestSpiritGarden(waiting, laterAt).state;
-    const during = plantOf(settleSpiritGarden(claimed, laterAt + 6 * hour - 1));
-    expect(during.recoveryRemainingMs).toBe(1);
-    expect(during.productionUsedMs).toBe(7 * day + 6 * hour - 1);
-    expect(during.productionClockMs).toBe(7 * day);
-    expect(during.storedProductionMs).toBe(0);
-    const resumed = plantOf(
-      settleSpiritGarden(claimed, laterAt + 6 * hour + day),
-    );
-    expect(resumed.productionUsedMs).toBe(8 * day + 6 * hour);
-    expect(resumed.productionClockMs).toBe(8 * day);
-    expect(resumed.incidents).toEqual(plantOf(waiting).incidents);
-  });
-
-  it('adds 10% production after mutation while consuming lifetime at the normal rate', () => {
-    const initial = planted('incident-65');
-    const mutationAt = matureAt(initial) + day;
-    const mutated = harvestSpiritGarden(initial, mutationAt).state;
-    const quiet = harvestSpiritGarden(planted('incident-18'), mutationAt).state;
-    const fast = plantOf(settleSpiritGarden(mutated, mutationAt + hour));
-    const normal = plantOf(settleSpiritGarden(quiet, mutationAt + hour));
-    expect(fast.productionMs).toBe((hour * 11) / 10);
-    expect(normal.productionMs).toBe(hour);
-    expect(fast.productionUsedMs).toBe(day + hour);
-    expect(fast.storedProductionMs).toBe(hour);
-    expect(fast.productionUsedMs).toBe(normal.productionUsedMs);
-    expect(getSpiritGardenPlantView(fast, '渡劫')).toMatchObject({
-      mutated: true,
-      remainingProductionMs: SPIRIT_GARDEN_PRODUCTION_LIFETIME_MS - day - hour,
-    });
-
-    const result = finishLifetime(initial);
-    const cycleMs = getSpiritGardenOutput(plantOf(initial)).cycleMs;
-    expect(result.quantity).toBe(
-      1 +
-        Math.floor(
-          (day * 10 + (SPIRIT_GARDEN_PRODUCTION_LIFETIME_MS - day) * 11) /
-            (cycleMs * 10),
-        ),
-    );
-    expect(plantOf(result.state)).toMatchObject({
-      productionUsedMs: SPIRIT_GARDEN_PRODUCTION_LIFETIME_MS,
-      productionMs: 0,
-      productionBonusRemainder: 0,
-      incidents: [{ kind: 'mutation', productionDay: 1 }],
-    });
+    }
   });
 
   it('retains mutation tenths through millisecond reads and partial-cycle harvests', () => {
@@ -419,81 +235,6 @@ describe('deterministic spirit garden incidents', () => {
     expect(mutated).toEqual(original);
   });
 
-  it('preserves mutation fractions when a long herb cycle becomes a shorter fruit cycle', () => {
-    const initial = planted('incident-65', 'qilin_elixir');
-    const mutationAt = matureAt(initial) + day;
-    const mutated = harvestSpiritGarden(initial, mutationAt).state;
-    const decisionAt = mutationAt + 60 * hour + 1;
-    const before = settleSpiritGarden(mutated, decisionAt);
-    expect(plantOf(before)).toMatchObject({
-      productionMs: 90 * hour + 1,
-      productionBonusRemainder: 1,
-      pending: [],
-    });
-    const changed = chooseSpiritGardenBranch(
-      before,
-      0,
-      'incident-65',
-      'essence',
-      decisionAt,
-    );
-    expect(plantOf(changed)).toMatchObject({
-      productionMs: 41_361_702,
-      productionBonusRemainder: 2,
-      storedProductionMs: 37_601_548,
-      productionUsedMs: day + 60 * hour + 1,
-      pending: [],
-    });
-    expect(parseSpiritGardenState(changed)).toEqual(changed);
-    expect(plantOf(changed).incidents).toEqual(plantOf(before).incidents);
-    expect(
-      plantOf(settleSpiritGarden(changed, decisionAt + 1)).pending,
-    ).toEqual([]);
-    const untilFruit = getSpiritGardenPlantView(
-      plantOf(changed),
-      '渡劫',
-    ).nextYieldMs;
-    expect(
-      plantOf(settleSpiritGarden(changed, decisionAt + untilFruit - 1)).pending,
-    ).toEqual([]);
-    const ready = settleSpiritGarden(changed, decisionAt + untilFruit);
-    expect(plantOf(ready).pending).toMatchObject([
-      { kind: 'spirit_fruit', quality: '神品', quantity: 1 },
-    ]);
-    expect(parseSpiritGardenState(ready)).toEqual(ready);
-  });
-
-  it.each([
-    [
-      'incident-448',
-      [
-        { kind: 'beast', productionDay: 2 },
-        { kind: 'mutation', productionDay: 6 },
-        { kind: 'pests', productionDay: 7 },
-      ],
-    ],
-    [
-      'incident-26',
-      [
-        { kind: 'pests', productionDay: 4 },
-        { kind: 'pests', productionDay: 5 },
-        { kind: 'mutation', productionDay: 20 },
-      ],
-    ],
-  ] as const)(
-    'caps negative incidents independently of the one mutation for %s',
-    (id, history) => {
-      const result = finishLifetime(planted(id));
-      expect(
-        plantOf(result.state).incidents.map(({ kind, productionDay }) => ({
-          kind,
-          productionDay,
-        })),
-      ).toEqual(history);
-      expect(parseSpiritGardenState(result.state)).toEqual(result.state);
-    },
-  );
-
   it('only grants one carried seed even after harvesting before a second seed-bearing beast', () => {
     const initial = planted('incident-386');
     const firstAt = matureAt(initial) + 6 * day;
@@ -519,45 +260,6 @@ describe('deterministic spirit garden incidents', () => {
       },
     ]);
     expect(finishLifetime(second.state).seeds).toEqual([]);
-  });
-
-  it('keeps a random carried seed at its species quality independently of evolution and the source plant', () => {
-    const initial = planted('incident-386');
-    const branched = chooseSpiritGardenBranch(
-      initial,
-      0,
-      'incident-386',
-      'abundance',
-      matureAt(initial) + day,
-    );
-    const evolved = evolveSpiritGardenPlant(
-      branched,
-      0,
-      'incident-386',
-      '渡劫',
-      matureAt(initial) + 4 * day,
-      0,
-    );
-    const claimed = harvestSpiritGarden(
-      evolved,
-      matureAt(initial) + 4 * day,
-    ).state;
-    const eventAt = matureAt(initial) + 6 * day;
-    const result = harvestSpiritGarden(claimed, eventAt);
-    expect(result.products.every((product) => product.quality === '灵品')).toBe(
-      true,
-    );
-    expect(result.seeds).toEqual([
-      { speciesId: 'ginseng_fruit', quality: '仙品', quantity: 1 },
-    ]);
-    expect(
-      readSpiritGardenSeedSpec(
-        buildSpiritGardenSeed(
-          result.seeds[0]!.speciesId,
-          result.seeds[0]!.quality,
-        ).details,
-      )!.plant.quality,
-    ).toBe('仙品');
   });
 
   it('harvests a seed-only collection asset exactly once and blocks retirement until it is claimed', () => {

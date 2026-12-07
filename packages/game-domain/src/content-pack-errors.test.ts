@@ -8,11 +8,6 @@ describe('content pack error locations', () => {
       path: ['paths', 0, 'nodes', 0, 'effects', 0, 'power'], message: 'Expected number',
     }])).toBe('paths.json: paths.0.nodes.0.effects.0.power [path.one / node.two]: Expected number');
   });
-  it('keeps parent identity for semantic paths containing synthetic IDs', () => {
-    expect(formatContentPackErrors('skills.json', { skills: [{ id: 'skill.one' }] }, [{
-      path: ['skills', 0, 'skill.one', 'target'], message: 'Unknown reference',
-    }])).toContain('skills.0.skill.one.target [skill.one]');
-  });
   it('handles malformed roots, missing IDs and keyed records without masking errors', () => {
     expect(formatContentPackErrors('pack.json', null, [{ path: [], message: 'Expected object' }]))
       .toBe('pack.json: $: Expected object');

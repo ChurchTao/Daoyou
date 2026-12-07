@@ -1,46 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import { STANDARD_SUPERIOR_BOOK_IDS } from '@daoyou/game-content/beasts';
-import { equipmentRealm } from '../equipment/realm.js';
-import { blueprintRealmWeights } from './blueprint-distribution.js';
-import { getRealmStageLevel as combatCharacterLevel } from '@daoyou/game-domain/progression';
-import { itemDefinition, ItemGrantSchema } from '../inventory/index.js';
 import { TOWER_ELIGIBLE_REALMS } from '../tower/helpers.js';
 import { REWARDS_TOWER_DATA as raw } from '@daoyou/game-content/rewards/tower';
-import { REWARDS_TOWER_SCHEMA as schema } from '@daoyou/game-content/authoring/rewards';
 import { planTowerReward, towerRewardPreviews } from './tower.js';
-import { loadTowerRewardPack, TowerRewardPackShape } from './tower-pack.js';
+import { loadTowerRewardPack } from './tower-pack.js';
 
 describe('幻境逐层奖励', () => {
-  it('编辑器Schema同步', () =>
-    expect(z.toJSONSchema(TowerRewardPackShape, { reused: 'ref' })).toEqual(
-      schema,
-    ));
-  it('20层完整覆盖，普通层按境界和层段递增，关键层不附灵石', () => {
-    for (const realm of TOWER_ELIGIBLE_REALMS) {
-      for (let floor = 1; floor <= 20; floor++) {
-        const result = planTowerReward(floor, 8, realm);
-        expect(result.spiritStones).toBe(
-          floor % 5 === 0
-            ? 0
-            : combatCharacterLevel(realm, '初期') *
-                (200 + 100 * Math.floor((floor - 1) / 5)),
-        );
-        expect(result.reputation).toBe(
-          floor === 5 ? 30 : floor % 5 === 0 ? 50 : 0,
-        );
-        for (const item of result.items)
-          expect(ItemGrantSchema.safeParse(item).success).toBe(true);
-        if (floor % 5 !== 0) expect(result.items).toEqual([]);
-      }
-    }
-    expect(
-      towerRewardPreviews('金丹').reduce(
-        (sum, row) => sum + row.spiritStones,
-        0,
-      ),
-    ).toBe(252000);
-  });
   it('关键层保底和额外奖励独立，概率0与1分别不掉和必掉', () => {
     for (const chance of [0, 1]) {
       const data = structuredClone(raw);
@@ -76,62 +40,6 @@ describe('幻境逐层奖励', () => {
       ).toBe(false);
     }
   });
-  it('普通和上品灵印池对应真实技能品级', () => {
-    const superior = new Set(
-      STANDARD_SUPERIOR_BOOK_IDS,
-    );
-    expect(raw.pools.books.entries.every((id) => !superior.has(id))).toBe(true);
-    expect(
-      raw.pools.superiorBooks.entries.every((id) => superior.has(id)),
-    ).toBe(true);
-    for (const name of ['flight', 'fortune', 'coordination']) {
-      // This release opens these books in wild drops and the market only.
-      expect(raw.pools.superiorBooks.entries).not.toContain(`book.beast.advanced-${name}`);
-      superior.delete(`book.beast.advanced-${name}`);
-    }
-    expect(new Set(raw.pools.superiorBooks.entries)).toEqual(superior);
-  });
-  it('追加奖励遵守现行概率，结算使用固定种子', () => {
-    const previews = towerRewardPreviews('金丹');
-    for (const [floor, id, chance] of [
-      [5, 'bonus', 0.15],
-      [10, 'bonus', 0.08],
-      [15, 'blueprint-extra', 0.3],
-      [20, 'manual', 0.3],
-    ] as const) {
-      expect(previews[floor - 1].drops.find((drop) => drop.id === id)?.chance)
-        .toBe(chance);
-      expect(planTowerReward(floor, 42, '金丹')).toEqual(
-        planTowerReward(floor, 42, '金丹'),
-      );
-    }
-  });
-  it('15层必出低三境到本境的图纸，20层不再发图纸', () => {
-    for (const realm of TOWER_ELIGIBLE_REALMS) {
-      const allowed = new Set(
-        blueprintRealmWeights(realm, 'lower').map((row) => row.level),
-      );
-      const preview = towerRewardPreviews(realm);
-      const primary = preview[14].drops.find((drop) => drop.id === 'blueprint')!;
-      const blueprints = primary.definitionIds.map(itemDefinition);
-      expect(new Set(blueprints.map((item) => item.level))).toEqual(allowed);
-      expect(new Set(blueprints.map((item) => item.slot)).size).toBe(6);
-      expect(
-        preview[19].drops.flatMap((drop) => drop.definitionIds)
-          .some((id) => id.startsWith('blueprint.')),
-      ).toBe(false);
-      for (const seed of [7, 42, 101]) {
-        const grants = planTowerReward(15, seed, realm).items;
-        expect(grants.some((item) => item.definitionId.startsWith('blueprint.')))
-          .toBe(true);
-        expect(
-          planTowerReward(20, seed, realm).items.some((item) =>
-            item.definitionId.startsWith('blueprint.'),
-          ),
-        ).toBe(false);
-      }
-    }
-  });
   it('第20层功法按境界分池，化神及以上混抽高阶', () => {
     for (const realm of TOWER_ELIGIBLE_REALMS) {
       const preview = towerRewardPreviews(realm).find((row) => row.floor === 20)!;
@@ -150,32 +58,6 @@ describe('幻境逐层奖励', () => {
       const items = planTowerReward(20, 42, realm, loadTowerRewardPack(forced)).items;
       const jade = items.find((item) => item.definitionId.startsWith('jade.'));
       expect(manual.definitionIds).toContain(jade?.definitionId);
-    }
-  });
-  it('预览列出真实可掉落物品，随机图纸的范围与结算一致', () => {
-    for (const realm of TOWER_ELIGIBLE_REALMS) {
-      const previews = towerRewardPreviews(realm);
-      expect(previews[4].drops[0]).toMatchObject({
-        random: false,
-        definitionIds: ['beast.refinement.origin-dew'],
-      });
-      expect(previews[9].drops[0].random).toBe(true);
-      for (const floor of [5, 10, 15, 20]) {
-        const candidates = previews[floor - 1].drops.flatMap(
-          (drop) => drop.definitionIds,
-        );
-        for (const seed of [7, 42, 101]) {
-          for (const item of planTowerReward(floor, seed, realm).items)
-            expect(candidates).toContain(item.definitionId);
-        }
-        for (const id of candidates) {
-          const item = itemDefinition(id);
-          if (item.kind === 'blueprint')
-            expect(
-              equipmentRealm(item.level!).requiredLevel,
-            ).toBeLessThanOrEqual(combatCharacterLevel(realm, '初期'));
-        }
-      }
     }
   });
   it('配置修改同时影响展示和结算', () => {

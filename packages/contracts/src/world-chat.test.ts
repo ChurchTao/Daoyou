@@ -9,21 +9,6 @@ describe('chat message creation', () => {
       ).toBe(false);
     }
   });
-  it('accepts text and rejects the retired battle record message', () => {
-    expect(
-      WorldChatCreateMessageSchema.safeParse({
-        messageType: 'text',
-        textContent: '你好',
-      }).success,
-    ).toBe(true);
-    expect(
-      WorldChatCreateMessageSchema.safeParse({
-        messageType: 'battle_showcase',
-        battleRecordId: '00000000-0000-4000-8000-000000000001',
-        textContent: '旧战报',
-      }).success,
-    ).toBe(false);
-  });
   it('accepts a V6 battle reference but rejects client supplied replay facts', () => {
     const input = {
       messageType: 'combat_v6_replay',

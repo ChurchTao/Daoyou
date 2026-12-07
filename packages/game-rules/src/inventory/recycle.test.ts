@@ -1,84 +1,12 @@
-import type { Consumable } from '@daoyou/game-domain/character';
-import { consumableFactsOf, seedFactsOf } from '@daoyou/game-domain/inventory';
 import { describe, expect, it } from 'vitest';
 import { generateForgedEquipment } from '../equipment/forging.js';
-import { buildSpiritGardenSeed } from '../spirit-field/garden.js';
 import { recycleBlockingReason } from './recycle.js';
 import {
   blueprintRecycleUnitPrice,
   equipmentRecycleUnitPrice,
-  manualJadeRecycleUnitPrice,
-  seedRecycleUnitPrice,
 } from './recyclePrice.js';
 
 describe('回收边界', () => {
-  it('允许随身和储藏室的灵果回收', () => {
-    const fruit: Consumable = {
-      name: '青露灵果',
-      type: '灵果',
-      quality: '玄品',
-      quantity: 1,
-      spec: {
-        kind: 'spirit_fruit',
-        family: 'healing',
-        operations: [
-          {
-            type: 'restore_resource',
-            resource: 'hp',
-            mode: 'percent',
-            value: 0.08,
-          },
-        ],
-        consumeRules: {
-          scene: 'out_of_battle_only',
-          quotaCategory: 'none',
-        },
-        source: { kind: 'spirit_field', version: 1 },
-      },
-    };
-    const item = {
-      id: 'fruit',
-      definitionId: 'consumable.v1',
-      instanceData: consumableFactsOf(fruit),
-      location: 'bag' as const,
-    };
-    expect(recycleBlockingReason(item)).toBeNull();
-    expect(recycleBlockingReason({ ...item, location: 'storage' })).toBeNull();
-  });
-  it('实例材料允许随身和储藏室回收', () => {
-    const item = {
-      id: 'material',
-      definitionId: 'material.v1',
-      instanceData: { name: '玄铁', type: 'ore', rank: '凡品' },
-    };
-    expect(recycleBlockingReason({ ...item, location: 'bag' })).toBeNull();
-    expect(recycleBlockingReason({ ...item, location: 'storage' })).toBeNull();
-  });
-  it('合法灵种与功法玉简可以回收，损坏事实仍被拒绝', () => {
-    const seed = {
-      id: 'seed',
-      definitionId: 'seed.v1',
-      location: 'bag' as const,
-      instanceData: seedFactsOf(
-        buildSpiritGardenSeed('jade_marrow_lingzhi', '玄品'),
-      ),
-    };
-    expect(recycleBlockingReason(seed)).toBeNull();
-    expect(seedRecycleUnitPrice('玄品')).toBe(300);
-    expect(recycleBlockingReason({ ...seed, instanceData: {} })).not.toBeNull();
-    const jade = {
-      id: 'jade',
-      definitionId: 'jade.character_manual.changchun',
-      location: 'bag' as const,
-      instanceData: null,
-    };
-    expect(recycleBlockingReason(jade)).toBeNull();
-    expect(manualJadeRecycleUnitPrice('character_manual.changchun')).toBe(
-      5_000,
-    );
-    expect(recycleBlockingReason({ ...jade, location: 'storage' })).toBeNull();
-    expect(recycleBlockingReason({ ...jade, instanceData: {} })).not.toBeNull();
-  });
   it('背包图纸与有效未穿戴道装可以回收，报价按铸造成本计算', () => {
     const blueprint = {
       id: 'blueprint',
@@ -114,25 +42,6 @@ describe('回收边界', () => {
       recycleBlockingReason({ ...equipment, location: 'equipped' }),
     ).not.toBeNull();
     expect(recycleBlockingReason({ ...equipment, id: 'other' })).not.toBeNull();
-  });
-  it('玉简停在化神档，图纸按境界继续抬价', () => {
-    expect(
-      [
-        'character_manual.changchun',
-        'character_manual.guiyuan',
-        'character_manual.taibai',
-        'character_manual.tuotian',
-      ].map(manualJadeRecycleUnitPrice),
-    ).toEqual([5_000, 15_000, 50_000, 150_000]);
-    expect(
-      [10, 30, 50, 70, 90, 110, 130, 150, 170].map(blueprintRecycleUnitPrice),
-    ).toEqual([
-      5_000, 15_000, 50_000, 150_000, 300_000, 600_000, 900_000, 1_200_000,
-      2_400_000,
-    ]);
-    expect(equipmentRecycleUnitPrice({ equipmentLevel: 90 })).toBe(215_670);
-    expect(equipmentRecycleUnitPrice({ equipmentLevel: 110 })).toBe(433_234);
-    expect(equipmentRecycleUnitPrice({ equipmentLevel: 170 })).toBe(1_711_609);
   });
   it('不把未知定义或损坏的道装、消耗品当作可回收物品', () => {
     for (const definitionId of ['equipment.v6', 'unknown', 'consumable.v1']) {

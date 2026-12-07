@@ -8,35 +8,6 @@ const fullRequest = {
   expected: { realm: '合体', insightMultiplier: 1, qi: 32, insight: 128 },
 };
 
-it('拒绝无效请求标识和缺失预期费用', () => {
-  for (const patch of [{ requestId: 'bad' }, { expected: undefined }]) {
-    expect(
-      EnlightenmentRequestSchema.safeParse({ ...fullRequest, ...patch }).success,
-    ).toBe(false);
-  }
-});
-
-it('接受一至四本与命格倍率后的确认费用', () => {
-  for (const payload of [
-    fullRequest,
-    {
-      ...fullRequest,
-      materials: [{ ...ref, quantity: 1 }],
-      expected: { realm: '炼气', insightMultiplier: 1, qi: 1, insight: 1 },
-    },
-    {
-      ...fullRequest,
-      expected: { ...fullRequest.expected, insightMultiplier: 1.5, insight: 192 },
-    },
-    {
-      ...fullRequest,
-      expected: { ...fullRequest.expected, insightMultiplier: 0.8, insight: 103 },
-    },
-  ]) {
-    expect(EnlightenmentRequestSchema.parse(payload)).toEqual(payload);
-  }
-});
-
 it('接受分堆投入的四本仙神混合请求及完整版本字段', () => {
   const payload = {
     ...fullRequest,

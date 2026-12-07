@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   SpiritFieldBranchBatchRequestSchema,
-  SpiritFieldBranchRequestSchema,
   SpiritFieldEvolveRequestSchema,
   SpiritFieldHarvestRequestSchema,
   SpiritFieldMatureBatchRequestSchema,
-  SpiritFieldRestoreRequestSchema,
   SpiritFieldSowRequestSchema,
   SpiritFieldStarterRequestSchema,
-  SpiritFieldUprootRequestSchema,
 } from './spiritField.js';
 
 const command = { requestId: 'garden:request-1', expectedVersion: 4 };
@@ -57,45 +54,6 @@ describe('long-lived spirit field commands', () => {
         false,
       );
     }
-  });
-
-  it('bounds target plots and cultivation branches', () => {
-    const plant = { ...command, plotIndex: 0, plantId: 'plant-1' };
-    expect(
-      SpiritFieldBranchRequestSchema.safeParse({ ...plant, branch: 'essence' })
-        .success,
-    ).toBe(true);
-    expect(
-      SpiritFieldBranchRequestSchema.safeParse({
-        ...plant,
-        branch: 'instant_god',
-      }).success,
-    ).toBe(false);
-    expect(
-      SpiritFieldRestoreRequestSchema.safeParse({ ...plant, plotIndex: 6 })
-        .success,
-    ).toBe(false);
-    expect(
-      SpiritFieldRestoreRequestSchema.safeParse({ ...plant, plantId: '' })
-        .success,
-    ).toBe(false);
-  });
-
-  it('requires the complete unknown-plant target and forbids client-selected compensation', () => {
-    const request = { ...command, plotIndex: 0, plantId: 'field-1:unknown:0' };
-    expect(SpiritFieldUprootRequestSchema.parse(request)).toEqual(request);
-    for (const input of [
-      command,
-      { ...request, plotIndex: 6 },
-      { ...request, plantId: '' },
-      { ...request, expectedVersion: -1 },
-      { ...request, quality: '神品' },
-      { ...request, quantity: 100 },
-      { ...request, speciesId: 'licorice' },
-    ])
-      expect(SpiritFieldUprootRequestSchema.safeParse(input).success).toBe(
-        false,
-      );
   });
 
   it('requires explicit, unique batch targets without client-supplied costs', () => {

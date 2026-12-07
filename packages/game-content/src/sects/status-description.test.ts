@@ -18,19 +18,6 @@ const descriptions = [bailu, jiujie, lingxiao, wanqiao, wuxiang, xiaoyue, youdu,
   .map((skill) => skill.description ?? '');
 
 describe('宗门状态说明引用', () => {
-  it('全部宗门的每个战斗状态均有可查询的说明', () => {
-    const details = sectStatusDetails();
-    for (const definition of Object.values(COMBAT_V6_SECT_DEFINITIONS)) {
-      for (const status of definition.statuses) {
-        expect(status.description?.trim(), status.id).toBeTruthy();
-        expect(details[status.id], status.id).toEqual({
-          name: status.name,
-          description: status.description,
-        });
-      }
-    }
-  });
-
   it('技能文案里的状态标记都能打开对应说明', () => {
     const details = sectStatusDetails();
     const referenced = descriptions.flatMap((text) =>

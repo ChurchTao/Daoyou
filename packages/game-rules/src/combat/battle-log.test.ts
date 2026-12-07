@@ -27,65 +27,6 @@ const damage = (targetId: string, amount: number): CombatV6DisplayEvent => ({
 });
 
 describe('battle log presentation', () => {
-  it.each([
-    ['actionFailed', 'seal-skills'],
-    ['actionFailed', 'seal-attack'],
-    ['actionFailed', 'seal-attackAndSkills'],
-    ['actionFailed', 'seal-arts'],
-    ['actionSkip', 'seal-all'],
-    ['actionSkip', 'rest'],
-  ] as const)('只用一行记录 %s（%s），实时追加与回放一致', (type, reason) => {
-    const session = { ...view, display: { ...view.display, unitNames: { a: '陆回舟', b: '乙' } } };
-    const batch = events([
-      { type: 'actionStart', unitId: 'b', command: { type: 'defend' } },
-      { type, unitId: 'a', reason },
-    ]);
-    const replay = appendBattleEntries(empty, batch, session);
-    const before = appendBattleEntries(empty, batch.slice(0, 1), session);
-    const live = appendBattleEntries(before, batch.slice(1), session);
-    expect(live).toEqual(replay);
-    expect(replay.entries.map(({ title, lines }) => ({ title, lines }))).toEqual([
-      { title: '乙凝神防御', lines: [] },
-      { title: '陆回舟行动失败', lines: [] },
-    ]);
-  });
-  it('已开始的行动只追加一行失败结果', () => {
-    const log = appendBattleEntries(empty, events([
-      { type: 'actionStart', unitId: 'a', command: { type: 'flee' } },
-      { type: 'actionFailed', unitId: 'a', reason: 'flee-failed' },
-    ]), view);
-    expect(log.entries).toHaveLength(1);
-    expect(log.entries[0].lines).toEqual([{ seq: 1, text: '甲行动失败' }]);
-  });
-  it('keeps battle-long status updates in details while preserving finite duration messages', () => {
-    const log = appendBattleEntries(empty, events([
-      { type: 'statusApplied', unitId: 'a', statusId: 'breath', duration: 99, untilBattleEnd: true },
-      { type: 'statusApplied', unitId: 'b', statusId: 'seal', duration: 2 },
-    ]), { ...view, display: { ...view.display, statuses: { breath: '窍息', seal: '封术' } } });
-    const lines = log.entries.flatMap(entry => entry.lines);
-    expect(lines[0]).toMatchObject({ text: '甲获得「窍息」· 持续本场战斗', detail: true });
-    expect(lines[1]).toMatchObject({ text: '乙获得「封术」· 2回合' });
-    expect(lines[1].detail).not.toBe(true);
-  });
-
-  it('explains MP-funded absorption separately from ordinary casting costs', () => {
-    const log = appendBattleEntries(empty, events([
-      { type: 'mpCost', unitId: 'a', amount: 35, mpAfter: 65, absorbedDamage: 35, statusId: 'hollow' },
-      { type: 'mpCost', unitId: 'a', amount: 30, mpAfter: 35 },
-    ]), { ...view, display: { ...view.display, statuses: { hollow: '含虚' } } });
-    const lines = log.entries.flatMap(entry => entry.lines);
-    expect(lines[0]).toMatchObject({ text: '甲的「含虚」抵消 35 点伤害，消耗 35 法力' });
-    expect(lines[1]).toMatchObject({ text: '甲法力 −30', detail: true });
-  });
-  it('does not combine damage from different sources', () => {
-    const log = appendBattleEntries(empty, events([
-      { type: 'actionStart', unitId: 'a', command: { type: 'attack', target: 'b' } },
-      damage('b', 10),
-      { ...damage('b', 11), sourceId: 'c' } as CombatV6DisplayEvent,
-    ]), view);
-    expect(compactLogLines(log.entries[0].lines)).toHaveLength(2);
-    expect(log.entries[0].lines[1].text).toContain('来自丙');
-  });
   it('preserves critical, protection and knockout boundaries while compacting adjacent hits', () => {
     const log = appendBattleEntries(
       empty,

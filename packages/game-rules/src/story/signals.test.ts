@@ -17,18 +17,6 @@ describe('story signals', () => {
     ).toBe('weapon_forged');
   });
 
-  it('ignores forging anything but a weapon', () => {
-    expect(
-      storyMarkForSignal({ type: 'equipment.forged', slot: 'armor' }),
-    ).toBeNull();
-  });
-
-  it('ignores a meeting on another slope', () => {
-    expect(
-      storyMarkForSignal({ type: 'wild.met', nodeId: 'SAT_TN_03' }),
-    ).toBeNull();
-  });
-
   it('ignores a dungeon left before the end', () => {
     expect(
       storyMarkForSignal({

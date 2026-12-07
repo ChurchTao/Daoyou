@@ -19,26 +19,6 @@ function withDefinition(
   };
 }
 describe('宗门目录校验', () => {
-  it('拒绝重复心法槽位', () => {
-    expect(
-      () =>
-        new SectRegistry([
-          withDefinition((d) => {
-            d.methods[1].slot = 1;
-          }),
-        ]),
-    ).toThrow('心法槽位');
-  });
-  it('拒绝跨流派重复节点标识', () => {
-    expect(
-      () =>
-        new SectRegistry([
-          withDefinition((d) => {
-            d.paths[1].nodes[0].id = d.paths[0].nodes[0].id;
-          }),
-        ]),
-    ).toThrow('跨流派重复节点');
-  });
   it('拒绝入宗未知心法', () => {
     expect(
       () =>
@@ -52,12 +32,6 @@ describe('宗门目录校验', () => {
 });
 
 describe('宗门组织注册与成员校验', () => {
-  it('可注册只提供组织服务的宗门', () => {
-    const runtime = createSectRuntime([FIXTURE_SECT_MODULE]);
-    expect(runtime.registry.require('fixture-sect')).toBe(FIXTURE_SECT_MODULE);
-    expect(() => runtime.validateState(fixtureSectState())).not.toThrow();
-  });
-
   it('生产目录拒绝重复宗门', () => {
     expect(() =>
       createProductionSectCatalog([

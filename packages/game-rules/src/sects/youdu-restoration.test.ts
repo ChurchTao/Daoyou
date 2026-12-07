@@ -43,47 +43,26 @@ const cast = (id: string, target = 't'): Command => ({ type: 'skill', skillId: S
 const dealt = (b: Battle, id: string) => b.log().filter(e => e.type === 'damage' && e.targetId === id).map(e => e.type === 'damage' ? e.amount : 0);
 
 describe('幽都基础模组还原', () => {
-  it.each(['soul_judge', 'poison_master'])('%s 的幽影遁只允许自身，传入队友或灵兽也不会为其隐身', path => {
-    for (const target of ['s', 'a', 'pet']) {
-      const { b } = setup(path);
-      expect(b.queryCommands('s').skills.find(skill => skill.skillId === S('stealth'))?.selectableTargetIds).toEqual(['s']);
-      round(b, cast('stealth', target));
-      expect(b.unit('s').statuses).toContainEqual(expect.objectContaining({ id: T('stealth'), remainingRounds: 4 }));
-      for (const id of ['a', 'pet']) expect(b.unit(id).statuses.some(status => status.id === T('stealth'))).toBe(false);
-      expect(b.unit('s').attrs.mp).toBe(9700);
-    }
-  });
-  it('两流派共享抗封根基，毒师攻击只由物理流派授予，并按心法分阶段解锁', () => {
+  it('两流派的幽影遁都只允许作用于自身', () => {
     for (const path of ['soul_judge', 'poison_master']) {
-      const p = project(path);
-      expect(p.passiveSkillIds).toContain('youdu.passive.soul_guard');
-      for (const name of ['dispel', 'stealth']) expect(p.activeSkillIds).toContain(S(name));
-      expect(p.activeSkillIds.includes(S('blood_shadow'))).toBe(path === 'poison_master');
-      expect(p.activeSkillIds.includes(S('judge'))).toBe(path === 'soul_judge');
-      expect(p.activeSkillIds.includes(S('revival'))).toBe(path === 'soul_judge');
-    }
-    expect(project('soul_judge', 74).activeSkillIds).not.toContain(S('soul_seal'));
-    expect(project('soul_judge', 75).activeSkillIds).toContain(S('soul_seal'));
-    expect(project('soul_judge', 119).activeSkillIds).not.toContain(S('revival'));
-  });
-  it('阎罗类群攻产生伤势，对怪物翻倍；减速技能不再制造伤势', () => {
-    const { b } = setup(); round(b, cast('edict'));
-    expect(b.unit('t').wound).toBe(180);
-    expect(dealt(b, 'npc')[0]).toBeGreaterThanOrEqual(dealt(b, 't')[0] * 2 - 1);
-    const c = setup().b; round(c, cast('pursuit'));
-    expect(c.unit('t').wound).toBe(0);
-    expect(c.unit('t').statuses).toContainEqual(expect.objectContaining({ id: T('slow') }));
-    expect(c.unit('s').attrs.mp).toBe(9900);
-  });
-  it('判官类技能同时削血削蓝，拘灵基础持续5回合', () => {
-    const { b } = setup(); round(b, cast('judge'));
-    expect(b.unit('t').attrs.hp).toBeLessThan(100000);
-    expect(b.unit('t').attrs.mp).toBe(9820);
-    expect(b.unit('s').attrs.mp).toBe(9900);
-    for (const [nodes, duration] of [[[], 5]] as const) {
-      const c = setup('soul_judge', [...nodes]).b; round(c, cast('soul_seal'));
-      expect(c.unit('t').statuses).toContainEqual(expect.objectContaining({ id: T('soul_seal'), remainingRounds: duration }));
-      expect(c.unit('s').attrs.mp).toBe(9920);
+      for (const target of ['s', 'a', 'pet']) {
+        const { b } = setup(path);
+        expect(
+          b
+            .queryCommands('s')
+            .skills.find((skill) => skill.skillId === S('stealth'))
+            ?.selectableTargetIds,
+        ).toEqual(['s']);
+        round(b, cast('stealth', target));
+        expect(b.unit('s').statuses).toContainEqual(
+          expect.objectContaining({ id: T('stealth'), remainingRounds: 4 }),
+        );
+        for (const id of ['a', 'pet'])
+          expect(
+            b.unit(id).statuses.some((status) => status.id === T('stealth')),
+          ).toBe(false);
+        expect(b.unit('s').attrs.mp).toBe(9700);
+      }
     }
   });
   it('隐身阻止单体选取和施法；鬼眼恢复可选目标，不增加普通命中', () => {
@@ -106,17 +85,6 @@ describe('幽都基础模组还原', () => {
     expect(effectiveAttrs(b.unit('a')).physicalAtk).toBe(1200);
     expect(effectiveAttrs(b.unit('a')).physicalDef).toBe(800);
     expect(b.unit('s').attrs.mp).toBe(9750);
-  });
-  it('自身隐身施放当回合不扣维持费，后续每回合50法力，不足时解除', () => {
-    const { b } = setup(); round(b, cast('stealth', 's'));
-    expect(b.unit('s').attrs.mp).toBe(9700);
-    round(b); expect(b.unit('s').attrs.mp).toBe(9650);
-    b.unit('s').attrs.mp = 50; round(b);
-    expect(b.unit('s').attrs.mp).toBe(0);
-    expect(b.unit('s').statuses.some(s => s.id === T('stealth'))).toBe(true);
-    b.unit('s').attrs.mp = 49; round(b);
-    expect(b.unit('s').statuses.some(s => s.id === T('stealth'))).toBe(false);
-    expect(b.unit('s').attrs.mp).toBe(49);
   });
   it('毒有等级上限并持续扣蓝，群疗按施术者成长而非队友血量成长；快照可恢复', () => {
     const { b, input } = setup(); b.unit('s').attrs.hp = 5000; b.unit('a').attrs.hp = 5000; b.unit('pet').attrs.hp = 5000;

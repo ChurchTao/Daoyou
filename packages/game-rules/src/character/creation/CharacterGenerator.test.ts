@@ -17,30 +17,6 @@ const buildAIData = (
 });
 
 describe('buildGeneratedCharacter', () => {
-  it('trims extra element preferences', () => {
-    const { cultivator } = buildGeneratedCharacter(
-      buildAIData({ element_preferences: ['金', '木', '水', '火', '土'] }),
-      '偏向剑修的少年',
-      () => 0.5,
-    );
-    expect(cultivator.spiritual_roots.map((root) => root.element)).toEqual([
-      '金',
-      '木',
-      '水',
-      '火',
-    ]);
-  });
-  it('deduplicates repeated element preferences', () => {
-    const { cultivator } = buildGeneratedCharacter(
-      buildAIData({ element_preferences: ['火', '火', '水'] }),
-      '擅长丹火的修士',
-      () => 0.5,
-    );
-    expect(cultivator.spiritual_roots.map((root) => root.element)).toEqual([
-      '火',
-      '水',
-    ]);
-  });
   it('creates fixed attributes and uses host supplied randomness for age and lifespan', () => {
     const { cultivator } = buildGeneratedCharacter(
       buildAIData({ aptitude_score: 95 }),

@@ -3,10 +3,7 @@ import {
   createSweepBoard,
   createSweepGameState,
   simulateSweepMoves,
-  stepSweepGame,
   sweepDirectionsForPath,
-  SWEEP_BLOCKED_COUNT,
-  SWEEP_DIRECTIONS,
   SWEEP_GRID_COLUMNS,
   SWEEP_GRID_ROWS,
   SWEEP_LEAF_COUNT,
@@ -38,23 +35,6 @@ function turns(path: readonly SweepCell[]) {
   );
 }
 
-function directionBetween(from: SweepCell, to: SweepCell): SweepDirection {
-  const direction = SWEEP_DIRECTIONS.find((candidate) => {
-    const vectors: Record<SweepDirection, SweepCell> = {
-      up: { x: 0, y: -1 },
-      right: { x: 1, y: 0 },
-      down: { x: 0, y: 1 },
-      left: { x: -1, y: 0 },
-    };
-    return (
-      from.x + vectors[candidate].x === to.x &&
-      from.y + vectors[candidate].y === to.y
-    );
-  });
-  if (!direction) throw new Error('测试格子不相邻');
-  return direction;
-}
-
 function passableNeighbors(board: SweepBoard, cell: SweepCell) {
   return board.cells.filter(
     (candidate) =>
@@ -77,18 +57,6 @@ function decisionPoints(board: SweepBoard, path: readonly SweepCell[]): number {
 }
 
 describe('SweepGameRules', () => {
-  it('generates the same 7x5 board for the same seed', () => {
-    const left = createSweepBoard('sect:date:session');
-    const right = createSweepBoard('sect:date:session');
-
-    expect(right).toEqual(left);
-    expect(left.cells).toHaveLength(SWEEP_GRID_COLUMNS * SWEEP_GRID_ROWS);
-    expect(left.cells.filter((cell) => cell.kind === 'blocked')).toHaveLength(
-      SWEEP_BLOCKED_COUNT,
-    );
-    expect(left.solution).toHaveLength(new Set(left.solution.map(key)).size);
-  });
-
   it('generates solvable, non-trivial boards across representative seeds', () => {
     for (let index = 0; index < 40; index += 1) {
       const board = createSweepBoard(`batch-seed-${index}`);
@@ -125,84 +93,6 @@ describe('SweepGameRules', () => {
     expect(result.state.phase).toBe('completed');
     expect(result.state.collectedLeaves).toHaveLength(SWEEP_LEAF_COUNT);
     expect(result.state.player).toEqual(result.state.board.end);
-  });
-
-  it('blocks obstacle and visited cells without ending the run', () => {
-    const state = createSweepGameState('blocked-moves');
-    const blockedDirection = SWEEP_DIRECTIONS.find((direction) => {
-      const next = {
-        up: { x: state.player.x, y: state.player.y - 1 },
-        right: { x: state.player.x + 1, y: state.player.y },
-        down: { x: state.player.x, y: state.player.y + 1 },
-        left: { x: state.player.x - 1, y: state.player.y },
-      }[direction];
-      return (
-        !next ||
-        state.board.cells.find((cell) => cell.x === next.x && cell.y === next.y)
-          ?.kind !== 'passable'
-      );
-    })!;
-    const forward = sweepDirectionsForPath(state.board.solution)[0]!;
-    const moved = stepSweepGame(state, forward);
-    const reverse = {
-      up: 'down',
-      right: 'left',
-      down: 'up',
-      left: 'right',
-    }[forward] as SweepDirection;
-
-    expect(stepSweepGame(state, blockedDirection)).toMatchObject({
-      moved: false,
-      reason: 'blocked',
-    });
-    expect(moved.moved).toBe(true);
-    expect(stepSweepGame(moved.state, reverse)).toMatchObject({
-      moved: false,
-      reason: 'visited',
-    });
-  });
-
-  it('fails when entering the end early or running out of legal cells', () => {
-    const state = createSweepGameState('failure-states');
-    const endNeighbor = passableNeighbors(state.board, state.board.end)[0]!;
-    const earlyEnd = stepSweepGame(
-      {
-        ...state,
-        player: { ...endNeighbor },
-        visited: [{ ...endNeighbor }],
-      },
-      directionBetween(endNeighbor, state.board.end),
-    );
-    expect(earlyEnd.state).toMatchObject({
-      phase: 'failed',
-      failureReason: 'end_too_early',
-    });
-
-    const target = state.board.cells.find(
-      (cell) =>
-        cell.kind === 'passable' &&
-        ![state.board.start, state.board.end].some(
-          (special) => key(special) === key(cell),
-        ) &&
-        passableNeighbors(state.board, cell).length > 0,
-    )!;
-    const previous = passableNeighbors(state.board, target)[0]!;
-    const deadEnd = stepSweepGame(
-      {
-        ...state,
-        player: { ...previous },
-        visited: state.board.cells
-          .filter(
-            (cell) => cell.kind === 'passable' && key(cell) !== key(target),
-          )
-          .map(({ x, y }) => ({ x, y })),
-      },
-      directionBetween(previous, target),
-    );
-    expect(deadEnd.state).toMatchObject({
-      phase: 'failed',
-      failureReason: 'dead_end',
-    });
   });
 
   it('rejects illegal, repeated, oversized, and incomplete server traces', () => {

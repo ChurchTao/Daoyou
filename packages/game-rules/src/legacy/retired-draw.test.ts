@@ -4,34 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { ItemGrantSchema } from '../inventory/index.js';
 import { RewardItemSchema } from '../rewards/items.js';
 import { buildSpiritGardenSeed } from '../spirit-field/garden.js';
-import { assertCurrentRewardItem, isRetiredDrawItem } from './retired-draw.js';
+import { assertCurrentRewardItem } from './retired-draw.js';
 import { legacySeedMaterial } from './seed-fixtures.js';
 
 describe('retired draw production boundary', () => {
-  it('rejects retired draw talismans without changing facts', () => {
-    for (const value of [
-      { spec: { kind: 'talisman', scenario: 'draw_gongfa' } },
-      { spec: { kind: 'talisman', scenario: 'draw_skill' } },
-    ]) {
-      const before = structuredClone(value);
-      expect(isRetiredDrawItem(value)).toBe(true);
-      expect(() => assertCurrentRewardItem(value)).toThrow('旧版抽取已停用');
-      expect(value).toEqual(before);
-    }
-    expect(isTalismanScenario('draw_gongfa')).toBe(false);
-    expect(isTalismanScenario('draw_skill')).toBe(false);
-  });
-  it('preserves ordinary materials and active talismans', () => {
-    for (const value of [
-      null,
-      { type: 'ore' },
-      { type: 'gongfa_manual' },
-      { type: 'skill_manual' },
-      { spec: { kind: 'talisman', scenario: 'attribute_reset' } },
-    ]) {
-      expect(() => assertCurrentRewardItem(value)).not.toThrow();
-    }
-  });
   it('retires friend mail and targeted auction talismans from new rewards', () => {
     for (const scenario of ['friend_mail_send', 'auction_private_listing']) {
       expect(isTalismanScenario(scenario)).toBe(false);

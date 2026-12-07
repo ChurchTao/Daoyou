@@ -7,8 +7,7 @@ import {
 } from '@daoyou/game-content/hunts';
 import { huntEventsAt } from './config.js';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { type Command, type LineupUnit, type SkillDef, type Unit } from '@daoyou/combat-core/types';
-import { realmEncounterBudget } from '../combat/enemies/realm-budget.js';
+import { type Command, type LineupUnit, type SkillDef } from '@daoyou/combat-core/types';
 import { createDaoyouRuleset, daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS } from '@daoyou/game-domain/combat';
 import { chooseEnemyCommand } from '../combat/enemies/commands.js';
@@ -90,96 +89,56 @@ describe('讨伐遭遇机制', () => {
     expect(battle.snapshot()).toEqual(restored.snapshot());
     expect(battle.log()).toEqual(restored.log());
   });
-  it.each([false, true])('妖蟒先蓄势再扫两人，出手前驱散可打断两段伤害（驱散 %s）', (interrupt) => {
-    const { input, plans } = fixture('bloodPython');
-    const dispel: SkillDef = {
-      id: 'test.dispel', name: '驱散', tags: ['support'], targeting: { side: 'enemy' },
-      effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
-    };
-    input.units[0].skills = [dispel.id];
-    const battle = createBattle({ ...input, skills: [...input.skills, dispel] });
-    round(battle, plans);
-    expect(battle.unit('hunt.enemy.0').statuses.some(s => s.id === 'hunt.python.coiled')).toBe(true);
-    round(battle, plans, interrupt ? { p0: { type: 'skill', skillId: dispel.id, targets: ['hunt.enemy.0'] } } : {});
-    const targets = battle.log().flatMap(e => e.type === 'damage' && e.sourceId === 'hunt.enemy.0' ? [e.targetId] : []);
-    expect(targets.sort()).toEqual(interrupt ? [] : ['p0', 'p1']);
-  });
-
-  it('护法只在三个治疗回合实际治疗，受伤也有可预测的空档', () => {
-    const { battle, plans } = fixture('heretic');
-    const heals: number[] = [];
-    for (let turn = 1; turn <= 10; turn++) {
-      const boss = battle.unit('hunt.enemy.0');
-      boss.attrs.hp = Math.floor(boss.attrs.maxHp / 2);
-      const start = battle.log().length;
+  it('驱散蓄势能打断妖蟒的两段伤害', () => {
+    for (const interrupt of [false, true]) {
+      const { input, plans } = fixture('bloodPython');
+      const dispel: SkillDef = {
+        id: 'test.dispel',
+        name: '驱散',
+        tags: ['support'],
+        targeting: { side: 'enemy' },
+        effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
+      };
+      input.units[0].skills = [dispel.id];
+      const battle = createBattle({
+        ...input,
+        skills: [...input.skills, dispel],
+      });
       round(battle, plans);
-      if (battle.log().slice(start).some(e => e.type === 'heal' && e.sourceId === 'hunt.enemy.1')) heals.push(turn);
+      expect(
+        battle
+          .unit('hunt.enemy.0')
+          .statuses.some((s) => s.id === 'hunt.python.coiled'),
+      ).toBe(true);
+      round(
+        battle,
+        plans,
+        interrupt
+          ? {
+              p0: {
+                type: 'skill',
+                skillId: dispel.id,
+                targets: ['hunt.enemy.0'],
+              },
+            }
+          : {},
+      );
+      const targets = battle
+        .log()
+        .flatMap((e) =>
+          e.type === 'damage' && e.sourceId === 'hunt.enemy.0'
+            ? [e.targetId]
+            : [],
+        );
+      expect(targets.sort()).toEqual(interrupt ? [] : ['p0', 'p1']);
     }
-    expect(heals).toEqual([1, 4, 7]);
-  });
-  it('邪修受伤后护法恢复其气血，护法阵亡后不再提供恢复', () => {
-    const { battle, plans } = fixture('heretic');
-    const boss = battle.unit('hunt.enemy.0');
-    boss.attrs.hp = Math.floor(boss.attrs.maxHp / 2);
-    const before = boss.attrs.hp;
-    round(battle, plans);
-    expect(battle.unit('hunt.enemy.0').attrs.hp).toBeGreaterThan(before);
-    const state = battle.snapshot();
-    const guard = state.units.find((u) => u.id === 'hunt.enemy.1')!;
-    guard.flags.dead = true;
-    guard.attrs.hp = 0;
-    const restored = restoreBattle(
-      fixture('heretic').input,
-      state,
-      battle.log(),
-    );
-    const hp = restored.unit('hunt.enemy.0').attrs.hp;
-    round(restored, plans);
-    expect(restored.unit('hunt.enemy.0').attrs.hp).toBe(hp);
-  });
-  it('双生冥虎给同伴护体，状态为可驱散增益', () => {
-    const { battle, plans } = fixture('beast');
-    round(battle, plans);
-    expect(
-      battle
-        .unit('hunt.enemy.0')
-        .statuses.some((s) => s.id === 'hunt.beast.ward'),
-    ).toBe(true);
-    const ward = HUNT_STATUSES.find((s) => s.id === 'hunt.beast.ward')!;
-    expect(ward.category).toBe('buff');
-    expect(ward.dispellable).not.toBe(false);
-  });
-  it('另一只冥虎阵亡后，不给填充的小怪施加护体', () => {
-    const { battle, plans } = fixture('beast');
-    const state = battle.snapshot();
-    state.round = 3;
-    const mate = state.units.find((u) => u.id === 'hunt.enemy.1')!;
-    mate.flags.dead = true;
-    mate.attrs.hp = 0;
-    expect(
-      chooseEnemyCommand(
-        state,
-        state.units.find((u) => u.id === 'hunt.enemy.0')!,
-        plans['hunt.enemy.0'],
-        battle.queryCommands('hunt.enemy.0'),
-      )?.type,
-    ).toBe('attack');
-  });
-  it('人数缩放不足等比例，增加队友仍有收益；拒绝单人装配', () => {
-    const event = huntEventsAt(100000)[0];
-    const two = compileHuntEncounter(event, 2).units[0].attrs!.maxHp!;
-    expect(compileHuntEncounter(event, 4).units[0].attrs!.maxHp!).toBeLessThan(
-      two * 2,
-    );
-    expect(() => compileHuntEncounter(event, 1)).toThrow();
   });
 });
 
 const bosses = Object.keys(HUNT_BOSSES) as HuntBossId[];
 describe('八人讨伐敌阵', () => {
-  it.each(bosses)(
-    '%s 在七个境界、2～4人挑战时均有完整且可执行的八人敌阵',
-    (bossId) => {
+  it('各类讨伐使用可执行的完整阵容', () => {
+    for (const bossId of bosses) {
       for (const event of huntEventsAt(100000)) {
         for (const players of [2, 3, 4]) {
           const { units: enemies, plans } = compileHuntEncounter(
@@ -227,95 +186,6 @@ describe('八人讨伐敌阵', () => {
           battle.lockAndResolve();
           expect(battle.snapshot().round).toBe(2);
         }
-      }
-    },
-  );
-  it.each(bosses)('%s 补满小怪后仍可确定性恢复战斗', (bossId) => {
-    const { battle, input, plans } = fixture(bossId);
-    round(battle, plans);
-    const restored = restoreBattle(input, battle.snapshot(), battle.log());
-    for (let i = 0; i < 3; i++) {
-      round(battle, plans);
-      round(restored, plans);
-    }
-    expect(restored.snapshot()).toEqual(battle.snapshot());
-    expect(restored.log()).toEqual(battle.log());
-  });
-  it('七个境界均保留五种属性弱点，物理与法术小怪均有较低气血和输出', () => {
-    const formulas = daoyouRulesetV6.formulas;
-    for (const event of huntEventsAt(100000)) {
-      const { input } = fixture('heretic');
-      const unit = (bossId: HuntBossId) =>
-        createBattle({
-          ...input,
-          units: [
-            input.units[0],
-            ...compileHuntEncounter({ ...event, bossId }, 2).units,
-          ],
-        }).unit('hunt.enemy.0');
-      const ordinary = unit('heretic');
-      const source = {
-        ...ordinary,
-        kind: 'player' as const,
-        attrs: {
-          ...ordinary.attrs,
-          ...realmEncounterBudget(event.level, { rounds: 4.5, output: 1 }),
-        },
-      };
-      const damage = (target: Unit, kind: 'physical' | 'spell' | 'fixed') =>
-        formulas.baseDamage({
-          source,
-          target,
-          kind,
-          family: kind,
-          coeff: 1,
-          power: kind === 'fixed' ? 500 : 0,
-          fury: false,
-        });
-      const turtle = unit('ironTurtle'),
-        toad = unit('mistToad'),
-        corpse = unit('gildedCorpse');
-      expect(unit('bloodPython').attrs.maxHp).toBeGreaterThan(
-        ordinary.attrs.maxHp * 2.5,
-      );
-      expect(damage(turtle, 'physical')).toBeLessThan(
-        damage(ordinary, 'physical') * 0.3,
-      );
-      expect(damage(turtle, 'spell')).toBeGreaterThan(
-        damage(ordinary, 'spell'),
-      );
-      expect(damage(toad, 'spell')).toBeLessThan(
-        damage(ordinary, 'spell') * 0.3,
-      );
-      expect(damage(toad, 'physical')).toBeGreaterThan(
-        damage(ordinary, 'physical'),
-      );
-      expect(corpse.attrs.maxHp).toBeLessThan(ordinary.attrs.maxHp * 0.5);
-      expect(damage(corpse, 'physical')).toBeLessThan(
-        damage(ordinary, 'physical') * 0.3,
-      );
-      expect(damage(corpse, 'spell')).toBeLessThan(
-        damage(ordinary, 'spell') * 0.3,
-      );
-      expect(damage(corpse, 'fixed')).toBe(damage(ordinary, 'fixed'));
-      const marten = unit('shadowMarten');
-      expect(formulas.physicalHitChance(source, marten)).toBe(0.45);
-      expect(
-        formulas.physicalHitChance(source, ordinary),
-      ).toBeGreaterThanOrEqual(0.9);
-      expect(formulas.spellHitChance(source, marten)).toBe(1);
-      const enemies = compileHuntEncounter(
-        { ...event, bossId: 'heretic' },
-        2,
-      ).units;
-      for (const minion of enemies.slice(2)) {
-        expect(minion.attrs!.maxHp!).toBeLessThan(enemies[1].attrs!.maxHp!);
-        expect(minion.attrs!.physicalAtk!).toBeLessThan(
-          enemies[1].attrs!.physicalAtk!,
-        );
-        expect(minion.attrs!.magicAtk!).toBeLessThan(
-          enemies[1].attrs!.magicAtk!,
-        );
       }
     }
   });

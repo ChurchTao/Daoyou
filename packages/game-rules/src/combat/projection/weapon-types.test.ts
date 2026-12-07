@@ -26,9 +26,8 @@ const input: CharacterCombatInput = {
   manuals: { version: 1, revision: 0, learned: [], build: { slots: [] } },
 };
 
-it.each(DAO_WEAPON_TYPES)(
-  '%s通过完整人物投影只增加保存的器胚数值',
-  (weaponType) => {
+it('各器形通过完整人物投影只增加保存的器胚数值', () => {
+  for (const weaponType of DAO_WEAPON_TYPES) {
     const generated = generateForgedEquipment({
       id: 'weapon',
       createdAt: '2026-09-22',
@@ -57,5 +56,5 @@ it.each(DAO_WEAPON_TYPES)(
         equipment.baseStats.find((stat) => stat.attr === attr)!.value,
       );
     }
-  },
-);
+  }
+});

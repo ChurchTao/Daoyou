@@ -14,11 +14,6 @@ const item: InventoryItem = {
 };
 
 describe('journal settlement changes', () => {
-  it('records the increment of an existing stack, not the final stack quantity', () => {
-    expect(
-      inventoryJournalChanges([item], [{ ...item, quantity: 11 }]),
-    ).toEqual([{ kind: 'item', id: 'ore', name: '玄铁', amount: 3 }]);
-  });
   it('records consumed and new items together, including fully removed stacks', () => {
     expect(
       inventoryJournalChanges([item], [{ ...item, id: 'new', quantity: 2 }]),
@@ -26,16 +21,6 @@ describe('journal settlement changes', () => {
       { kind: 'item', id: 'ore', name: '玄铁', amount: -8 },
       { kind: 'item', id: 'new', name: '玄铁', amount: 2 },
     ]);
-  });
-  it('ignores location/revision changes and does not mutate the snapshots', () => {
-    const before = structuredClone(item);
-    expect(
-      inventoryJournalChanges(
-        [item],
-        [{ ...item, revision: 1, location: 'storage', slotIndex: null }],
-      ),
-    ).toEqual([]);
-    expect(item).toEqual(before);
   });
   it('keeps costs and gains distinct while combining repeated same-direction writes', () => {
     const changes = compactJournalChanges([

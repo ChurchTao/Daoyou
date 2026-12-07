@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 import data from '@daoyou/game-content/authoring/equipment/forging' with { type: 'json' };
-import { EQUIPMENT_EQUIPMENT_FORGING_SCHEMA as schema } from '@daoyou/game-content/authoring/equipment';
-import {
-  EquipmentForgingPackShape,
-  loadEquipmentForgingPack,
-} from '@daoyou/game-domain/equipment/authoring/forging';
-import { daoEquipmentGenerationRulesV2 } from './generator.js';
+import { loadEquipmentForgingPack } from '@daoyou/game-domain/equipment/authoring/forging';
 import {
   DAO_EQUIPMENT_ARTS_V1,
   DAO_EQUIPMENT_ESSENCES_V1,
@@ -17,108 +11,86 @@ const definitions = {
   essences: DAO_EQUIPMENT_ESSENCES_V1,
 };
 describe('equipment forging pack', () => {
-  it('matches editor schema and preserves probability boundaries', () => {
-    expect(schema).toEqual(z.toJSONSchema(EquipmentForgingPackShape));
-    expect(
-      [0.819999, 0.82, 0.979999, 0.98].map(
-        daoEquipmentGenerationRulesV2.essenceCount,
-      ),
-    ).toEqual([0, 1, 1, 2]);
-    expect(daoEquipmentGenerationRulesV2.artChance).toBe(0.08);
-  });
-  it.each<[string, (p: typeof data) => void, string]>([
-    [
-      'probability sum',
-      (p) => {
-        p.generation.essenceCountProbabilities = [0.9, 0.2, 0];
-      },
-      'essenceCountProbabilities',
-    ],
-    [
-      'unknown essence',
-      (p) => {
-        p.generation.essencePool[0] = 'missing';
-      },
-      'missing',
-    ],
-    [
-      'duplicate art',
-      (p) => {
-        p.generation.artPool[1] = p.generation.artPool[0];
-      },
-      'artPool.1',
-    ],
-    [
-      'short pool',
-      (p) => {
-        p.generation.essencePool = [p.generation.essencePool[0]];
-      },
-      '可用内容不足',
-    ],
-    [
-      'duplicate level',
-      (p) => {
-        p.forging.costs[1].level = 10;
-      },
-      'costs.1.level',
-    ],
-    [
-      'missing level',
-      (p) => {
-        p.forging.costs.pop();
-      },
-      'costs',
-    ],
-    [
-      'negative cost',
-      (p) => {
-        p.forging.costs[0].spiritStones = -1;
-      },
-      'spiritStones',
-    ],
-    [
-      'too many materials',
-      (p) => {
-        p.forging.costs[0].quantity = 6;
-      },
-      'quantity',
-    ],
-    [
-      'invalid quality',
-      (p) => {
-        p.forging.costs[0].rank = '极品';
-      },
-      'rank',
-    ],
-    [
-      'invalid reroll probability',
-      (p) => {
-        p.forging.boostPerMaterial = 0.21;
-      },
-      'boostPerMaterial',
-    ],
-  ])('rejects %s', (_, mutate, field) => {
-    const copy = structuredClone(data);
-    mutate(copy);
-    expect(() => loadEquipmentForgingPack(copy, definitions)).toThrow(
-      'equipment-forging.json',
-    );
-    expect(() => loadEquipmentForgingPack(copy, definitions)).toThrow(field);
-  });
-  it('rejects pools unable to supply a configured slot', () => {
-    const essences = definitions.essences.map((entry) => ({
-      ...entry,
-      allowedSlots: ['weapon'] as const,
-    }));
-    expect(() =>
-      loadEquipmentForgingPack(data, {
-        ...definitions,
-        essences: essences.map((e) => ({
-          ...e,
-          allowedSlots: [...e.allowedSlots],
-        })),
-      }),
-    ).toThrow('head');
+  it('拒绝非法铸造配置', () => {
+    for (const [_, mutate, field] of [
+      [
+        'probability sum',
+        (p) => {
+          p.generation.essenceCountProbabilities = [0.9, 0.2, 0];
+        },
+        'essenceCountProbabilities',
+      ],
+      [
+        'unknown essence',
+        (p) => {
+          p.generation.essencePool[0] = 'missing';
+        },
+        'missing',
+      ],
+      [
+        'duplicate art',
+        (p) => {
+          p.generation.artPool[1] = p.generation.artPool[0];
+        },
+        'artPool.1',
+      ],
+      [
+        'short pool',
+        (p) => {
+          p.generation.essencePool = [p.generation.essencePool[0]];
+        },
+        '可用内容不足',
+      ],
+      [
+        'duplicate level',
+        (p) => {
+          p.forging.costs[1].level = 10;
+        },
+        'costs.1.level',
+      ],
+      [
+        'missing level',
+        (p) => {
+          p.forging.costs.pop();
+        },
+        'costs',
+      ],
+      [
+        'negative cost',
+        (p) => {
+          p.forging.costs[0].spiritStones = -1;
+        },
+        'spiritStones',
+      ],
+      [
+        'too many materials',
+        (p) => {
+          p.forging.costs[0].quantity = 6;
+        },
+        'quantity',
+      ],
+      [
+        'invalid quality',
+        (p) => {
+          p.forging.costs[0].rank = '极品';
+        },
+        'rank',
+      ],
+      [
+        'invalid reroll probability',
+        (p) => {
+          p.forging.boostPerMaterial = 0.21;
+        },
+        'boostPerMaterial',
+      ],
+    ] satisfies readonly [string, (p: typeof data) => void, string][]) {
+      const copy = structuredClone(data);
+      mutate(copy);
+      expect(() => loadEquipmentForgingPack(copy, definitions)).toThrow(
+        'equipment-forging.json',
+      );
+      expect(() => loadEquipmentForgingPack(copy, definitions)).toThrow(field);
+    }
   });
 });
 

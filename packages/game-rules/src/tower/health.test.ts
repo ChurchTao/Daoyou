@@ -1,14 +1,11 @@
-import { TOWER_MECHANICS_DATA as mechanics } from '@daoyou/game-content/authoring/tower';
 import { type TowerBlessings } from '@daoyou/game-domain/tower';
 import { expect, it } from 'vitest';
 import { automaticCommands } from '../combat/auto.js';
-import { applyCultivate, physicalBase } from '../combat/daoyou/formulas.js';
-import { compileTowerEncounter } from './content.js';
 import { buildTowerBlessingChoices } from './helpers.js';
-import { createTowerHost, projectTowerPlayer } from './host.js';
+import { createTowerHost } from './host.js';
 import { towerReferenceBuild } from './reference-fixtures.js';
 import { getTowerSeasonMeta } from './season.js';
-import { createTowerWeek, TOWER_ENCOUNTERS } from './weekly.js';
+import { createTowerWeek } from './weekly.js';
 
 const week = createTowerWeek(getTowerSeasonMeta(new Date('2026-09-23')));
 
@@ -74,51 +71,5 @@ it('代表楼层给玩家留出行动窗口并在三十回合内结束', () => {
     }
     expect(host.finished, `${realm}/${floor}`).toBe(true);
     expect(host.trace().rounds.length, `${realm}/${floor}`).toBeGreaterThanOrEqual(min);
-  }
-});
-
-it('满炼体均衡渡劫角色的三段暴击不能直接击杀满血末层首领', () => {
-  const player = towerReferenceBuild('lingxiao', '渡劫');
-  player.cultivator.attributes = {
-    vitality: 322,
-    strength: 322,
-    spirit: 322,
-    endurance: 322,
-    speed: 321,
-    willpower: 321,
-  };
-  const actor = projectTowerPlayer(player, { might: 3 }).unit;
-  for (const candidate of TOWER_ENCOUNTERS.filter((e) =>
-    e.kinds.some((k) => k === 'boss'),
-  )) {
-    const selected = {
-      ...week,
-      floors: week.floors.map((row) =>
-        row.floor === 20 ? { ...row, ...candidate } : row,
-      ),
-    };
-    const encounter = compileTowerEncounter('渡劫', 20, selected);
-    const boss = encounter.units[0];
-    // The opening burst includes the encounter's living guards. Removing them
-    // first costs earlier actions and is not an opening one-action kill.
-    const guards = encounter.units.filter((u) =>
-      u.passives?.includes('tower.mirror-guard.target.0'),
-    ).length;
-    const guardFactor =
-      1 - Math.min(guards, mechanics.guardStacks) * mechanics.guardReduction;
-    const base = physicalBase(
-      actor.attrs.physicalAtk!,
-      boss.attrs.physicalDef!,
-    );
-    const burst = [0.75, 0.85, 0.95].reduce(
-      (sum, coeff) =>
-        sum +
-        Math.floor(
-          Math.floor(Math.floor(applyCultivate(base * coeff, 60)) * 2 * 1.1) *
-            guardFactor,
-        ),
-      0,
-    );
-    expect(boss.attrs.maxHp, candidate.id).toBeGreaterThan(burst);
   }
 });

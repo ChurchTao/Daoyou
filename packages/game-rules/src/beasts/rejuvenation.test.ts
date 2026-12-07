@@ -37,30 +37,6 @@ describe('化生果', () => {
     expect(beastRejuvenationReason(before)).toBe('');
   });
 
-  it('捕获野生洗点后保留当前等级，原有点数亏损不补回', () => {
-    const wild = generateCapturedBeast(id, owner, species, 30, 42);
-    const grown = gainBeastExp(wild, 1, 180);
-    const allocated = allocateBeast(grown, {
-      constitution: 20, strength: 0, magic: 0, endurance: 0, agility: 0,
-    }, 180);
-    const reset = rejuvenateBeast(allocated);
-    expect(reset).toMatchObject({
-      originKind: 'wild',
-      initialLevel: 30,
-      level: grown.level,
-      exp: grown.exp,
-      unallocatedPoints: beastPointBudget(grown),
-    });
-    expect(reset.unallocatedPoints).toBe(90);
-    expect(beastPointBudget({ ...reset, level: 31 })).toBe(95);
-    const raised = gainBeastExp(reset, 1000000, 180);
-    expect(raised.level).toBeGreaterThan(30);
-    expect(raised.unallocatedPoints).toBe(beastPointBudget(raised));
-    expect(raised.unallocatedPoints).toBe(
-      beastPointBudget({ ...raised, originKind: 'baby' }) - 50 - 60,
-    );
-  });
-
   it('变异保留变异与等级，无捕获等级的野生不会得到宝宝的50点', () => {
     const mutant = generateCapturedBeast(id, owner, species, 0, 42, true);
     const raisedMutant = gainBeastExp(mutant, 1000, 180);

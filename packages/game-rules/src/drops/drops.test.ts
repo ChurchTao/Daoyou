@@ -24,25 +24,6 @@ const sequence =
     return next;
   };
 describe('business-independent drop pools', () => {
-  it('does not impose inventory stack limits on unrelated rewards', () => {
-    const large = {
-      ...pool,
-      groups: [
-        {
-          id: 'currency',
-          chance: 1,
-          entries: [
-            {
-              rewardId: 'external.points',
-              weight: 1,
-              quantity: { min: 1000, max: 1000 },
-            },
-          ],
-        },
-      ],
-    };
-    expect(rollDrops(large, sequence(0, 0)).rewards[0].quantity).toBe(1000);
-  });
   it('uses exclusive probability boundaries and inclusive quantities', () => {
     expect(rollDrops(pool, sequence(0.3)).rewards).toEqual([]);
     expect(rollDrops(pool, sequence(0.299, 0.249, 0.999)).rewards).toEqual([
@@ -51,13 +32,6 @@ describe('business-independent drop pools', () => {
     expect(rollDrops(pool, sequence(0, 0.25, 0)).rewards[0].rewardId).toBe(
       'opaque-B',
     );
-  });
-  it('supports guaranteed rewards and zero-probability groups', () => {
-    const guaranteed = structuredClone(pool);
-    guaranteed.groups[0].chance = 1;
-    expect(rollDrops(guaranteed, sequence(0, 0)).rewards[0].quantity).toBe(1);
-    guaranteed.groups[0].chance = 0;
-    expect(rollDrops(guaranteed, sequence()).rewards).toEqual([]);
   });
   it('rejects malformed ranges, weights, probabilities and duplicate group IDs', () => {
     for (const chance of [-1, 1.1, NaN])

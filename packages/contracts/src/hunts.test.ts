@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
 import { HuntCreateTeamSchema } from './hunts.js';
-it.each([1, 2, 3, 4])('创建队伍接受 v%i 讨伐事件', (version) => {
-  expect(
-    HuntCreateTeamSchema.safeParse({
-      eventId: `hunt-v${version}-100-0`,
-      minRealm: '金丹',
-      maxRealm: '渡劫',
-    }).success,
-  ).toBe(true);
+it('创建队伍兼容当前和历史讨伐事件', () => {
+  for (const version of [1, 2, 3, 4]) {
+    expect(
+      HuntCreateTeamSchema.safeParse({
+        eventId: `hunt-v${version}-100-0`,
+        minRealm: '金丹',
+        maxRealm: '渡劫',
+      }).success,
+    ).toBe(true);
+  }
 });
 it('创建队伍可以先不选定目标', () => {
   expect(

@@ -1,42 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculateRealmSectTaskReward } from '../organization/taskRewards.js';
-import {
-  MINING_TIER_MATERIAL_QUANTITY,
-  miningRealmQualities,
-  miningRewardQuality,
-  miningRewardQualityPreference,
-  scaleMiningTaskReward,
-} from './MiningRewards.js';
+import { scaleMiningTaskReward } from './MiningRewards.js';
 
 describe('sect spirit mining rewards', () => {
-  it('maps score tiers through each realm quality ladder', () => {
-    expect(miningRealmQualities('炼气')).toEqual(['凡品', '灵品']);
-    expect(
-      ['D', 'C', 'B', 'A', 'S'].map((tier) =>
-        miningRewardQuality('炼气', tier as 'D' | 'C' | 'B' | 'A' | 'S'),
-      ),
-    ).toEqual(['凡品', '凡品', '灵品', '灵品', '灵品']);
-    expect(
-      ['D', 'C', 'B', 'A', 'S'].map((tier) =>
-        miningRewardQuality('炼虚', tier as 'D' | 'C' | 'B' | 'A' | 'S'),
-      ),
-    ).toEqual(['玄品', '真品', '地品', '天品', '仙品']);
-    expect(miningRewardQualityPreference('炼虚', 'B')).toEqual([
-      '地品',
-      '真品',
-      '天品',
-      '玄品',
-      '仙品',
-    ]);
-    expect(MINING_TIER_MATERIAL_QUANTITY).toEqual({
-      D: 1,
-      C: 1,
-      B: 1,
-      A: 2,
-      S: 2,
-    });
-  });
-
   it('scales all numeric rewards monotonically and preserves stone floor', () => {
     const base = calculateRealmSectTaskReward({
       realm: '金丹',

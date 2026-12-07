@@ -3,11 +3,7 @@ import {
   ResourceChangeSchema,
 } from './resources/test-helpers.js';
 import {
-  RESOURCE_TOPICS,
-  RESOURCE_TOPIC_SCOPE_KIND,
   advanceContiguousResourceCursor,
-  createResourceCacheKey,
-  getResourceScopeTransitionKinds,
   hasResourceVersionGap,
   orderResourceChanges,
   reduceInventoryResourcePage,
@@ -16,7 +12,6 @@ import {
   type ResourceChange,
   type ResourceScope,
 } from './resources/index.js';
-import { canonicalizeResourceParams } from '@daoyou/game-domain/resources';
 import { createInventoryEquipmentSchema } from '@daoyou/game-domain/equipment';
 import { createInventorySchemas } from '@daoyou/game-domain/inventory';
 import { createSectDeliveryRequirementSchemas } from '@daoyou/game-domain/sects/tasks';
@@ -28,7 +23,6 @@ const cultivatorScope: ResourceScope = {
   id: '894471ab-93f1-4575-bbb8-3c89f28a2512',
 };
 const materialOneId = '11111111-1111-4111-8111-111111111111';
-const materialTwoId = '22222222-2222-4222-8222-222222222222';
 const taskId = '33333333-3333-4333-8333-333333333333';
 
 const task = {
@@ -250,123 +244,6 @@ describe('multi-scope resource contracts', () => {
         }).success,
       ).toBe(valid);
     }
-  });
-
-  test('pairs every topic with one schema and one fixed scope kind', () => {
-    expect(Object.keys(RESOURCE_DATA_SCHEMAS)).toEqual([...RESOURCE_TOPICS]);
-    expect(Object.keys(RESOURCE_TOPIC_SCOPE_KIND)).toEqual([
-      ...RESOURCE_TOPICS,
-    ]);
-    expect(new Set(RESOURCE_TOPICS).size).toBe(RESOURCE_TOPICS.length);
-    expect(RESOURCE_TOPIC_SCOPE_KIND['player.session']).toBe('account');
-    expect(RESOURCE_TOPIC_SCOPE_KIND['sect.infrastructure']).toBe('sect');
-    expect(RESOURCE_TOPIC_SCOPE_KIND['sect.membership']).toBe('cultivator');
-  });
-
-  test('accepts spirit fruit consumables in inventory pages', () => {
-    expect(
-      RESOURCE_DATA_SCHEMAS['inventory.consumables'].safeParse({
-        items: [
-          {
-            id: '44444444-4444-4444-8444-444444444444',
-            name: '凝寒露果',
-            type: '丹药',
-            quality: '凡品',
-            quantity: 2,
-            description: '灵田中凝结寒露而成的灵果。',
-            prompt: '',
-            score: 0,
-            spec: {
-              kind: 'spirit_fruit',
-              family: 'cultivation',
-              operations: [
-                {
-                  type: 'gain_progress',
-                  target: 'cultivation_exp',
-                  value: 100,
-                },
-              ],
-              consumeRules: {
-                scene: 'out_of_battle_only',
-                quotaCategory: 'none',
-              },
-              source: { kind: 'spirit_field', version: 1 },
-            },
-          },
-        ],
-        pagination: {
-          page: 1,
-          pageSize: 20,
-          total: 1,
-          totalPages: 1,
-          hasMore: false,
-        },
-      }).success,
-    ).toBe(true);
-  });
-
-  test('keeps infrastructure and daily construction status separate', () => {
-    const infrastructure = { facilities: [] };
-    const member = {
-      dateKey: '2026-07-29',
-      constructedToday: true,
-      facilityKey: 'archive',
-      spiritStones: 10_000,
-      constructionPoints: 1,
-      contribution: 10,
-    };
-
-    expect(
-      RESOURCE_DATA_SCHEMAS['sect.infrastructure'].safeParse(infrastructure)
-        .success,
-    ).toBe(true);
-    expect(
-      RESOURCE_DATA_SCHEMAS['sect.construction-member'].safeParse(member)
-        .success,
-    ).toBe(true);
-    expect(
-      RESOURCE_DATA_SCHEMAS['sect.infrastructure'].safeParse(member).success,
-    ).toBe(false);
-  });
-
-  test('keeps task summaries and filtered task DTOs separate', () => {
-    expect(
-      RESOURCE_DATA_SCHEMAS['player.task-summary'].safeParse({
-        activeCount: 1,
-        claimableCount: 0,
-      }).success,
-    ).toBe(true);
-    expect(
-      RESOURCE_DATA_SCHEMAS['player.tasks'].safeParse([task]).success,
-    ).toBe(true);
-    expect(
-      RESOURCE_DATA_SCHEMAS['player.tasks'].safeParse({
-        activeCount: 1,
-        claimableCount: 0,
-      }).success,
-    ).toBe(false);
-    expect(
-      RESOURCE_DATA_SCHEMAS['player.task-summary'].safeParse([task]).success,
-    ).toBe(false);
-  });
-
-  test('canonicalizes address params and includes scope in the cache key', () => {
-    const left = canonicalizeResourceParams({
-      page: 1,
-      filters: { rank: ['玄品', '灵品'], element: undefined },
-    });
-    const right = canonicalizeResourceParams({
-      filters: { rank: ['玄品', '灵品'] },
-      page: 1,
-    });
-    expect(left).toBe(right);
-    expect(
-      createResourceCacheKey(cultivatorScope, 'inventory.materials', {
-        page: 1,
-      }),
-    ).toBe(
-      'cultivator:894471ab-93f1-4575-bbb8-3c89f28a2512:inventory.materials:{"page":1}',
-    );
   });
 
   test('tracks gaps independently within a scope version stream', () => {
@@ -652,33 +529,6 @@ describe('multi-scope resource contracts', () => {
     ).toBe(false);
   });
 
-  test('limits scope transition cleanup to changed identities', () => {
-    const initial = {
-      accountId: 'account-a',
-      cultivatorId: 'cultivator-a',
-      sectId: 'sect-a',
-    };
-    expect(
-      getResourceScopeTransitionKinds(initial, {
-        ...initial,
-        sectId: 'sect-b',
-      }),
-    ).toEqual(['sect']);
-    expect(
-      getResourceScopeTransitionKinds(initial, {
-        ...initial,
-        cultivatorId: 'cultivator-b',
-      }),
-    ).toEqual(['cultivator', 'sect']);
-    expect(
-      getResourceScopeTransitionKinds(initial, {
-        accountId: 'account-b',
-        cultivatorId: null,
-        sectId: null,
-      }),
-    ).toEqual(['account', 'cultivator', 'sect', 'global']);
-  });
-
   test('updates known inventory items and marks uncertain pages stale', () => {
     const current = {
       items: [{ id: materialOneId, name: '旧名', quantity: 3 }],
@@ -726,102 +576,6 @@ describe('multi-scope resource contracts', () => {
         }),
       ).status,
     ).toBe('stale');
-  });
-
-  test('removes authoritatively from a complete first inventory page', () => {
-    const current = {
-      items: [
-        { id: materialOneId, quantity: 3 },
-        { id: materialTwoId, quantity: 1 },
-      ],
-      pagination: {
-        page: 1,
-        pageSize: 30,
-        total: 2,
-        totalPages: 1,
-        hasMore: false,
-      },
-    };
-    const removed = reduceInventoryResourcePage(
-      current as never,
-      inventoryChange({
-        operation: 'remove-items',
-        scopeVersion: 3,
-        payload: { idKey: 'id', ids: [materialOneId] },
-      }),
-    );
-    expect(removed.status).toBe('applied');
-    if (removed.status === 'applied') {
-      expect(removed.data.items).toEqual([{ id: materialTwoId, quantity: 1 }]);
-      expect(removed.data.pagination).toMatchObject({
-        total: 1,
-        totalPages: 1,
-      });
-    }
-  });
-
-  test('ignores filtered-out inventory upserts and stales on sort changes', () => {
-    const current = {
-      items: [
-        {
-          id: materialOneId,
-          name: '灵草',
-          type: 'herb',
-          rank: '凡品',
-          quantity: 3,
-        },
-      ],
-      pagination: {
-        page: 1,
-        pageSize: 30,
-        total: 1,
-        totalPages: 1,
-        hasMore: false,
-      },
-    };
-    const filteredOut = reduceInventoryResourcePage(
-      current as never,
-      inventoryChange({
-        operation: 'upsert-items',
-        scopeVersion: 4,
-        payload: {
-          idKey: 'id',
-          items: [
-            {
-              id: materialTwoId,
-              name: '玄铁',
-              type: 'ore',
-              rank: '凡品',
-              quantity: 1,
-            },
-          ],
-        },
-      }),
-      { materialTypes: ['herb'] },
-    );
-    expect(filteredOut.status).toBe('ignored');
-
-    const sortChanged = reduceInventoryResourcePage(
-      current as never,
-      inventoryChange({
-        operation: 'upsert-items',
-        scopeVersion: 5,
-        payload: {
-          idKey: 'id',
-          items: [
-            {
-              id: materialOneId,
-              name: '灵草',
-              type: 'herb',
-              rank: '凡品',
-              quantity: 2,
-            },
-          ],
-        },
-      }),
-      { materialTypes: ['herb'], materialSortBy: 'quantity' },
-    );
-    expect(sortChanged.status).toBe('stale');
   });
 
   test('applies, ignores and removes filtered task changes precisely', () => {

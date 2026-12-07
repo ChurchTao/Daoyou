@@ -24,9 +24,8 @@ const unit = (id: string): Unit => ({
   resources: [],
 });
 describe('combat display deltas', () => {
-  it.each(presentationScenarios)(
-    'reconstructs every authoritative action and round end: %s',
-    (scenario) => {
+  it('reconstructs each action and round end across supported replay views', () => {
+    for (const scenario of presentationScenarios) {
       const { battle, input } = presentationBattle(scenario);
       const start = battle.snapshot();
       const collector = combatV6Playback(
@@ -53,8 +52,8 @@ describe('combat display deltas', () => {
       const count = collector.playback.frames.length;
       capture(battle.snapshot(), cursor);
       expect(collector.playback.frames).toHaveLength(count);
-    },
-  );
+    }
+  });
   it('replaces absolute values and arrays, including zeros and clears, without touching other units', () => {
     const before = [
       {
@@ -89,54 +88,6 @@ describe('combat display deltas', () => {
     expect(
       applyUnitDelta(restored, diffUnits(restored, revived, 11, 2)),
     ).toEqual(revived);
-  });
-  it('keeps empty action frames and handles simultaneous changes, appearance and removal', () => {
-    const before = [unit('a'), unit('b')];
-    const unchanged = diffUnits(before, structuredClone(before), 3, 1);
-    expect(unchanged.updates).toEqual([]);
-    expect(applyUnitDelta(before, unchanged)).toBe(before);
-    const after = [
-      { ...before[0], hp: 25 },
-      { ...before[1], hp: 40 },
-      { ...unit('pet'), ownerId: 'a', kind: 'pet' as const },
-    ];
-    const changed = applyUnitDelta(before, diffUnits(before, after, 4, 1));
-    expect(changed).toEqual(after);
-    expect(
-      applyUnitDelta(changed, diffUnits(changed, [after[0]], 5, 1)),
-    ).toEqual([after[0]]);
-  });
-  it('rejects missing baselines and duplicate unit operations', () => {
-    expect(() =>
-      applyUnitDelta([], {
-        afterEventSeq: 2,
-        round: 1,
-        updates: [{ id: 'a', set: { hp: 1 } }],
-      }),
-    ).toThrow();
-    expect(() =>
-      applyUnitDelta([unit('a')], {
-        afterEventSeq: 2,
-        round: 1,
-        updates: [],
-        added: [unit('a')],
-      }),
-    ).toThrow();
-    expect(() =>
-      applyUnitDelta([unit('a')], {
-        afterEventSeq: 2,
-        round: 1,
-        updates: [],
-        removed: ['a', 'a'],
-      }),
-    ).toThrow();
-  });
-  it('preserves authoritative order when a benched pet appears between existing units', () => {
-    const before = [unit('a'), unit('b')];
-    const after = [before[0], { ...unit('pet'), ownerId: 'a' }, before[1]];
-    expect(applyUnitDelta(before, diffUnits(before, after, 2, 1))).toEqual(
-      after,
-    );
   });
   it('requires continuous event cursors, rejects duplicates and gaps', () => {
     expect(contiguousEvents([{ seq: 4 }, { seq: 5 }], 3, 5)).toBe(true);

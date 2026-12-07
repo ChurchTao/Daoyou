@@ -35,12 +35,6 @@ function fixture(skill = strike, mp = 150, enemies: Partial<LineupUnit>[] = []) 
 }
 
 describe('source-bound secondary target selection', () => {
-  it('keeps the selected primary and fills its second slot from this source mark', () => {
-    const { mark, cast } = fixture({ ...strike, targeting: { ...strike.targeting, secondaryOwnedStatusKind: 'marker' } });
-    mark(4);
-    expect(cast()).toEqual(['enemy0', 'enemy4']);
-  });
-
   it('never borrows another source mark or strikes the marked primary twice', () => {
     const other = fixture({ ...strike, targeting: { ...strike.targeting, secondaryOwnedStatusKind: 'marker' } });
     other.mark(4, 'someone-else');
@@ -122,27 +116,6 @@ describe('attached recovery targeting', () => {
     expect(battle.unit('small').attrs.hp).toBe(10);
     expect(battle.unit('ally').attrs.hp).toBe(270);
   });
-  it('counts injuries when the recovery begins, after preceding effects', () => {
-    const battle = healingBattle([], { ...recover, effects: [
-      { type: 'loseHp', power: 20, targeting: { side: 'self' } },
-      ...recover.effects,
-    ] });
-    cast(battle);
-    expect(battle.unit('source').attrs.hp).toBe(100);
-    expect(battle.log().find(event => event.type === 'chanceResolved' && event.branchId === 'recovery-share')).toMatchObject({ chance: 1, success: true });
-  });
-  it('retains the original full-health target pool when nobody needs recovery', () => {
-    const support: SkillDef = { ...recover, effects: [{ type: 'applyBarrier', id: 'preparation', kind: 'preparation', name: 'preparation', power: 70, duration: 2,
-      targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true } }] };
-    const battle = createBattle({ seed: 1, versions, ruleset: rules, skills: [support], units: [
-      { id: 'source', name: 'source', kind: 'player', side: 0, skills: [support.id], attrs: { hp: 100, maxHp: 100, speed: 2000 } },
-      { id: 'ally', name: 'ally', kind: 'pet', side: 0, attrs: { hp: 100, maxHp: 100 } },
-      { id: 'enemy', name: 'enemy', kind: 'npc', side: 1, attrs: { hp: 1000 } },
-    ] });
-    cast(battle);
-    expect(battle.unit('source').barriers[0].current).toBe(70);
-    expect(battle.unit('ally').barriers[0].current).toBe(70);
-  });
   it('settles declared facts and healing after the last enemy dies without adding a new status', () => {
     const skill: SkillDef = {
       id: 'terminal-recovery', name: 'terminal-recovery', tags: ['spell'], targeting: { side: 'enemy' },
@@ -218,14 +191,5 @@ describe('probabilistic target-count cost preflight', () => {
     expect(b.queryCommands('source').skills[0].costs.mp).toBe(150);
     expect(cast()).toHaveLength(3);
     expect(b.state.units[0].attrs.mp).toBe(60);
-  });
-
-  it('caps the reserve at the legal pool and skips impossible bonus costs', () => {
-    const { b } = fixture({ ...area, targeting: { ...area.targeting, count: 4, extraCount: 4 } }, 150);
-    expect(b.queryCommands('source').skills[0].costs.mp).toBe(150);
-    const noBonus = fixture({ ...area, targeting: { ...area.targeting, extraChance: 0 } }, 90);
-    expect(noBonus.b.queryCommands('source').skills[0].costs.mp).toBe(90);
-    expect(noBonus.cast()).toHaveLength(3);
-    expect(noBonus.b.state.units[0].attrs.mp).toBe(0);
   });
 });

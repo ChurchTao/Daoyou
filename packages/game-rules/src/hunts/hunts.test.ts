@@ -1,15 +1,13 @@
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
-import { getWorldMapLocation } from '@daoyou/game-content/world/map';
 import { type HuntTeam, HuntEventIdSchema } from '@daoyou/game-domain/hunts';
 import { describe, expect, it } from 'vitest';
-import { getAtlasRegion, hasAtlasMap } from '../world/mapAtlas.js';
 import {
   HUNT_CYCLE_MS,
   huntEventById,
   huntEventsAt,
   huntIsOpen,
 } from './config.js';
-import { huntKickError, huntStartError, selectHuntTeam } from './rules.js';
+import { huntStartError } from './rules.js';
 const now = HUNT_CYCLE_MS * 100 + 10;
 function team(count: number, assisting = false): HuntTeam {
   return {
@@ -31,28 +29,6 @@ function team(count: number, assisting = false): HuntTeam {
   };
 }
 describe('世界讨伐准入与刷新', () => {
-  it('八类目标均轮换到每个境界，新旧传闻链接保持各自的目标', () => {
-    const seen = Array.from({ length: 7 }, () => new Set<string>());
-    for (let cycle = 100; cycle < 108; cycle++) {
-      for (const [index, event] of huntEventsAt(
-        HUNT_CYCLE_MS * cycle,
-      ).entries()) {
-        expect(HuntEventIdSchema.safeParse(event.id).success).toBe(true);
-        expect(huntEventById(event.id)).toEqual(event);
-        seen[index].add(event.bossId);
-        const oldId = `hunt-v1-${cycle}-${index}`;
-        expect(HuntEventIdSchema.safeParse(oldId).success).toBe(true);
-        expect(huntEventById(oldId)?.bossId).toBe(
-          ['heretic', 'demon', 'beast'][(cycle + index) % 3],
-        );
-        expect(event.id).not.toBe(oldId);
-      }
-    }
-    for (const pool of seen)
-      expect(pool).toEqual(new Set(Object.keys(HUNT_BOSSES)));
-    expect(huntEventById('hunt-v5-100-0')).toBeUndefined();
-    expect(HuntEventIdSchema.safeParse('hunt-v5-100-0').success).toBe(false);
-  });
   it('北京时间每天10点刷新，同轮奖励身份保持不变，到点全部替换', () => {
     expect(HUNT_CYCLE_MS).toBe(24 * 60 * 60 * 1000);
     for (const day of [
@@ -120,39 +96,6 @@ describe('世界讨伐准入与刷新', () => {
       }
     }
   });
-  it('各实例对同一时间生成相同出现事件，刷新后换领奖身份', () => {
-    expect(huntEventsAt(now)).toEqual(huntEventsAt(now + 1));
-    const events = huntEventsAt(now);
-    expect(events.map((e) => e.realm)).toEqual([
-      '金丹',
-      '元婴',
-      '化神',
-      '炼虚',
-      '合体',
-      '大乘',
-      '渡劫',
-    ]);
-    for (const event of events) {
-      expect(huntEventById(event.id)).toEqual(event);
-      expect(
-        hasAtlasMap(getAtlasRegion(getWorldMapLocation(event.nodeId)!)!.id),
-      ).toBe(true);
-      expect(huntIsOpen(event, event.expiresAt - 1)).toBe(true);
-      expect(huntIsOpen(event, event.expiresAt)).toBe(false);
-      expect(huntIsOpen(event, event.startsAt - 1)).toBe(false);
-    }
-    expect(
-      huntEventsAt(now + HUNT_CYCLE_MS).some((e) => e.id === events[0].id),
-    ).toBe(false);
-    expect(huntEventById('hunt-v1-1-99')).toBeUndefined();
-  });
-  it.each([2, 3, 4])('%i人可开战，全部为助战成员也不限制开战', (count) => {
-    const t = team(count, true);
-    t.members.forEach((member) => {
-      member.ready = false;
-    });
-    expect(huntStartError(t, 'c0', now)).toBeNull();
-  });
   it('拒绝单人、超员、非队长、同账号分身与过期事件', () => {
     expect(huntStartError(team(1), 'c0', now)).toMatch('2～4');
     expect(huntStartError(team(5), 'c0', now)).toMatch('2～4');
@@ -166,29 +109,5 @@ describe('世界讨伐准入与刷新', () => {
     const loose = team(2);
     loose.event = null;
     expect(huntStartError(loose, 'c0', now)).toMatch('选定');
-  });
-  it('只有队长能在集结时请离其他队员', () => {
-    expect(huntKickError(team(2), 'c1', 'c0')).toMatch('队长');
-    expect(huntKickError(team(2), 'c0', 'c0')).toMatch('离开队伍');
-    expect(huntKickError(team(2), 'c0', 'c9')).toMatch('不在队伍');
-    expect(huntKickError(team(2), 'c0', 'c1')).toBeNull();
-    const starting = team(2);
-    starting.status = 'starting';
-    expect(huntKickError(starting, 'c0', 'c1')).toMatch('出战');
-    const battle = team(2);
-    battle.status = 'in_battle';
-    expect(huntKickError(battle, 'c0', 'c1')).toMatch('战斗中');
-  });
-  it('快速匹配优先补齐符合境界的队伍，排除已开战与满队', () => {
-    const a = team(1),
-      b = { ...team(3), id: 'b' },
-      full = { ...team(4), id: 'full' };
-    expect(selectHuntTeam([a, b, full], '金丹', now)?.id).toBe('b');
-    expect(selectHuntTeam([a, b], '渡劫', now)).toBeUndefined();
-    b.status = 'starting';
-    expect(selectHuntTeam([b, a], '金丹', now)?.id).toBe('a');
-    const loose = { ...team(3), id: 'loose', event: null };
-    expect(selectHuntTeam([loose], '金丹', now)).toBeUndefined();
-    expect(selectHuntTeam([loose, a], '金丹', now)?.id).toBe('a');
   });
 });

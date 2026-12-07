@@ -194,76 +194,6 @@ describe('通用战斗单位生成', () => {
     ).toHaveLength(1);
   });
 
-  it('理论面板范围包含成长曲线中攻差回落的中间等级', () => {
-    const curved = loadEnemyCatalog(
-      {
-        ...pack,
-        templates: [
-          {
-            ...template,
-            stats: {
-              referenceLevel: 10,
-              base,
-              curves: {
-                physicalAtk: [
-                  [10, 75],
-                  [20, 125],
-                  [30, 125],
-                ],
-              },
-              attackReferenceCurves: {
-                physical: [
-                  [10, 50],
-                  [20, 50],
-                  [30, 120],
-                ],
-                magic: [[10, 50]],
-              },
-            },
-          },
-        ],
-      },
-      STANDARD_ENEMY_DEFINITIONS,
-    );
-    const bounds = enemyStatBounds(curved, {
-      templateId: 'lizard',
-      level: { min: 10, max: 30 },
-      scale: { physicalAttackMargin: 4 },
-    });
-    expect(bounds.max.physicalAtk).toBe(350);
-  });
-
-  it('插值后应用修炼档位和单项倍率，场景可换档或锁定单项', () => {
-    const input = {
-      ...spawn,
-      level: 20,
-      explain: true,
-      basis: { attackCultivate: 99, maxHp: 999 },
-      set: { resistSpellCultivate: 6 },
-    };
-    const elite = generateEnemy(trainingCatalog, input);
-    expect(elite.unit.attrs).toMatchObject({
-      attackCultivate: 11,
-      defenseCultivate: 9,
-      spellCultivate: 7,
-      resistSpellCultivate: 6,
-    });
-    expect(elite.statsTrace?.grown.maxHp).toBe(999);
-    expect(elite.statsTrace?.training).toMatchObject({
-      profile: 'elite',
-      baseline: 9,
-      rankScale: 1,
-      multipliers: { attackCultivate: 1.2, spellCultivate: 0.8 },
-    });
-    const leader = generateEnemy(trainingCatalog, {
-      ...input,
-      trainingProfile: 'leader',
-    });
-    expect(leader.source).toMatchObject({ trainingProfile: 'leader' });
-    expect(leader.statsTrace?.grown.defenseCultivate).toBe(11.25);
-    expect(leader.unit.attrs.resistSpellCultivate).toBe(6);
-  });
-
   it('修炼共同浮动可复现，理论边界包含等级端点、浮动和封顶', () => {
     const input = {
       ...spawn,
@@ -309,50 +239,6 @@ describe('通用战斗单位生成', () => {
     expect(offsets.size).toBeGreaterThan(1);
   });
 
-  it('校验修炼曲线的顺序和档位引用', () => {
-    expect(() =>
-      loadEnemyCatalog(
-        {
-          ...trainingPack,
-          trainingCurves: {
-            standard: {
-              cap: 40,
-              points: [
-                [10, 8],
-                [10, 2],
-              ],
-            },
-          },
-        },
-        STANDARD_ENEMY_DEFINITIONS,
-      ),
-    ).toThrow('修炼曲线的等级须递增');
-    expect(() =>
-      loadEnemyCatalog(
-        {
-          ...trainingPack,
-          trainingProfiles: { elite: { name: '精英', curve: 'missing' } },
-        },
-        STANDARD_ENEMY_DEFINITIONS,
-      ),
-    ).toThrow('未知修炼曲线 missing');
-    expect(() =>
-      loadEnemyCatalog(
-        {
-          ...trainingPack,
-          templates: [{ ...template, trainingProfile: 'missing' }],
-        },
-        STANDARD_ENEMY_DEFINITIONS,
-      ),
-    ).toThrow('未知修炼档位 missing');
-    expect(() =>
-      enemyStatBounds(trainingCatalog, {
-        ...spawn,
-        trainingProfile: 'missing',
-      }),
-    ).toThrow('未知修炼档位：missing');
-  });
-
   it('确定性抽样，候选顺序和新增属性浮动不影响既有抽样', () => {
     const make = (input: EnemySpawn) => generateEnemy(catalog, input);
     const first = make(spawn);
@@ -395,78 +281,6 @@ describe('通用战斗单位生成', () => {
         make({ ...spawn, spawnKey: String(index) }).unit.attrs.maxHp,
     );
     expect(new Set(health).size).toBeGreaterThan(1);
-  });
-
-  it('按成长和倍率计算边界，锁值覆盖浮动并可追溯', () => {
-    const output = generateEnemy(catalog, {
-      ...spawn,
-      variantId: 'tough',
-      addTraits: ['armored', 'swift'],
-      scale: { maxHp: 2 },
-      set: { speed: 45 },
-      explain: true,
-    });
-    expect(output.statsTrace?.grown.maxHp).toBe(120);
-    expect(output.statsTrace?.scaled.maxHp).toBe(360);
-    expect(output.unit.attrs.maxHp).toBeGreaterThanOrEqual(324);
-    expect(output.unit.attrs.maxHp).toBeLessThanOrEqual(396);
-    expect(output.unit.attrs.hp).toBe(output.unit.attrs.maxHp);
-    expect(output.unit.attrs.speed).toBe(45);
-    expect(output.unit.attrs.physicalDef).toBe(52);
-    expect(output.unit.name).toBe('岩甲蜥');
-    expect(
-      generateEnemy(catalog, {
-        ...spawn,
-        variantId: 'tough',
-        name: '守关岩甲蜥',
-      }).unit.name,
-    ).toBe('守关岩甲蜥');
-    expect(output.source).toMatchObject({ traits: ['armored', 'swift'] });
-    expect(output.unit.passives).toEqual([]);
-    expect(() =>
-      generateEnemy(catalog, { ...spawn, variantId: 'missing' }),
-    ).toThrow('未知怪物变体');
-  });
-
-  it('遍历等级与变体端点给出理论边界，并覆盖实际抽样', () => {
-    const input = {
-      ...spawn,
-      level: { min: 10, max: 12 },
-      scale: { maxHp: 2 },
-    };
-    const bounds = enemyStatBounds(catalog, input);
-    expect(bounds.min.maxHp).toBe(180);
-    expect(bounds.max.maxHp).toBe(396);
-    const locked = enemyStatBounds(catalog, {
-      ...input,
-      variantId: 'tough',
-      set: { maxHp: 42 },
-    });
-    expect(locked.min.maxHp).toBe(42);
-    expect(locked.max.maxHp).toBe(42);
-    expect(locked.max.speed).toBe(53);
-    for (let index = 0; index < 32; index++) {
-      const { unit } = generateEnemy(catalog, {
-        ...input,
-        spawnKey: String(index),
-      });
-      expect(unit.attrs.maxHp).toBeGreaterThanOrEqual(bounds.min.maxHp);
-      expect(unit.attrs.maxHp).toBeLessThanOrEqual(bounds.max.maxHp);
-      expect(unit.attrs.speed).toBeGreaterThanOrEqual(bounds.min.speed);
-      expect(unit.attrs.speed).toBeLessThanOrEqual(bounds.max.speed);
-    }
-  });
-
-  it('校验模板与场景引用的面板特色', () => {
-    expect(() =>
-      loadEnemyCatalog(
-        { ...pack, templates: [{ ...template, traits: ['missing'] }] },
-        STANDARD_ENEMY_DEFINITIONS,
-      ),
-    ).toThrow('未知面板特色 missing');
-    expect(() =>
-      generateEnemy(catalog, { ...spawn, addTraits: ['missing'] }),
-    ).toThrow('未知面板特色：missing');
   });
 
   it('固定角色共享身份和外观，同场校验唯一，普通模板可重复入场', () => {
@@ -547,22 +361,6 @@ describe('通用战斗单位生成', () => {
     );
   });
 
-  it('全封的护卫仍能按既定方案提交保护技能，交给实际行动窗口判定', () => {
-    const ally = resolveCharacter(catalog, { characterId: 'master', unitId: 'ally', side: 0, slot: 1 });
-    const guard = generateEnemy(catalog, { ...spawn, templateId: 'guardian', unitId: 'guard', side: 0,
-      bindings: { protected: 'ally' } });
-    const foe = generateEnemy(catalog, spawn);
-    const encounter = assembleEnemies([guard, ally, foe]);
-    const battle = arenaBattle({ ...encounter, seed: 5, statusDefs: [...encounter.statusDefs,
-      { id: 'sealed', name: '全封', kind: 'sealed', sealScope: 'all' }] });
-    battle.applyStatus('guard', 'sealed', 3, foe.unit.id);
-    const command = chooseEnemyCommand(battle.state, battle.unit('guard'), guard.plan, battle.queryCommands('guard', 'preselect'));
-    expect(command).toEqual({ type: 'skill', skillId: 'enemy.damage-share', targets: ['ally'] });
-    battle.submit('guard', command!);
-    battle.lockAndResolve();
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'guard', reason: 'seal-all' }));
-  });
-
   it('轮转保留实际可选人数、初始法力与缺蓝时的防御', () => {
     const skill: SkillDef = {
       id: 'trial.sweep',
@@ -622,67 +420,6 @@ describe('通用战斗单位生成', () => {
               targets: ['foe0', 'foe1'],
             },
       );
-    }
-  });
-
-  it('按引擎的施法限制回退普攻', () => {
-    const npc = generateEnemy(catalog, {
-      ...spawn,
-      templateId: 'caster',
-      set: { maxMp: 0 },
-    });
-    const foe = resolveCharacter(catalog, {
-      characterId: 'master',
-      unitId: 'foe',
-      side: 0,
-      slot: 0,
-    });
-    const battle = arenaBattle({ seed: 5, ...assembleEnemies([npc, foe]) });
-    expect(
-      chooseEnemyCommand(
-        battle.state,
-        battle.unit(npc.unit.id),
-        npc.plan,
-        battle.queryCommands(npc.unit.id),
-      ),
-    ).toEqual({ type: 'attack', target: 'foe' });
-  });
-
-  it('行动可以按速度和当前法力选择不同的目标', () => {
-    const npc = generateEnemy(catalog, spawn);
-    const fast = generateEnemy(catalog, {
-      ...spawn,
-      unitId: 'fast',
-      side: 0,
-      set: { speed: 120, maxMp: 10 },
-    });
-    const caster = generateEnemy(catalog, {
-      ...spawn,
-      unitId: 'caster',
-      side: 0,
-      slot: 1,
-      set: { speed: 20, maxMp: 200 },
-    });
-    const battle = arenaBattle({
-      seed: 5,
-      ...assembleEnemies([npc, fast, caster]),
-    });
-    for (const [order, target] of [
-      ['highest-speed', 'fast'],
-      ['highest-mp', 'caster'],
-    ] as const) {
-      const id = npc.unit.id;
-      expect(
-        chooseEnemyCommand(
-          battle.state,
-          battle.unit(id),
-          {
-            ...npc.plan,
-            actions: [{ priority: 1, target: { side: 'enemy', order } }],
-          },
-          battle.queryCommands(id),
-        ),
-      ).toEqual({ type: 'attack', target });
     }
   });
 

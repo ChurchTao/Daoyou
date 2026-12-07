@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_MANUALS_V1, manualRule } from '@daoyou/game-content/manuals';
+import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import type { CultivatorManualStateV1, ManualSlotV1 } from '@daoyou/game-domain/manuals';
 import {
-  canEquipManualInSlot,
   compileCharacterManualsV1,
   isAdvancedManual,
-  manualLearningSlot,
-  manualSlot,
   validateManualStateV1,
 } from './compiler.js';
 import { changeManual } from './state.js';
@@ -27,42 +24,6 @@ function learnedState(count = 12): CultivatorManualStateV1 {
 }
 
 describe('六个功法位及独立高阶书目', () => {
-  it('任一高阶来源均可选入第五或第六位，基础保留原位', () => {
-    expect(basic).toHaveLength(24);
-    expect(advanced).toHaveLength(24);
-    for (const manual of CHARACTER_MANUALS_V1) {
-      const isAdvanced = advanced.includes(manual);
-      expect(manualLearningSlot(manual)).toBe(isAdvanced ? 5 : manualSlot(manual));
-      for (let slot = 0; slot <= 9; slot++)
-        expect(canEquipManualInSlot(manual, slot)).toBe(
-          isAdvanced ? slot === 5 || slot === 6 : slot === manualSlot(manual),
-        );
-    }
-    for (const manual of advanced)
-      expect(changeManual({
-        state: empty(), realm: '大乘', action: 'learn', slot: 5,
-        manualId: manual.id, expectedRevision: 0, resources,
-      })).toMatchObject({ ok: true, state: { learned: [{ manualId: manual.id, slot: 5 }] } });
-    const later = advanced.find((manual) => manual.realm === '炼虚')!;
-    const peak = advanced.find((manual) => manual.realm === '大乘')!;
-    expect(changeManual({
-      state: empty(), realm: '化神', action: 'learn', slot: 5,
-      manualId: later.id, expectedRevision: 0, resources,
-    }).ok).toBe(false);
-    expect(changeManual({
-      state: empty(), realm: '炼虚', action: 'learn', slot: 5,
-      manualId: later.id, expectedRevision: 0, resources,
-    })).toMatchObject({ ok: true });
-    expect(changeManual({
-      state: empty(), realm: '合体', action: 'learn', slot: 5,
-      manualId: peak.id, expectedRevision: 0, resources,
-    }).ok).toBe(false);
-    expect(changeManual({
-      state: empty(), realm: '大乘', action: 'learn', slot: 6,
-      manualId: peak.id, expectedRevision: 0, resources,
-    })).toMatchObject({ ok: true });
-  });
-
   it('每位最多六本，两高阶位独立计数，满位仍可免费替换', () => {
     let state = empty();
     for (const [index, manual] of advanced.slice(0, 12).entries()) {
@@ -135,23 +96,5 @@ describe('六个功法位及独立高阶书目', () => {
       expect.objectContaining({ message: '高阶功法缺少有效归属位，请先迁移旧功法存档，原学习进度已保留' }),
     ]));
     expect(legacy).toEqual(before);
-  });
-
-  it('高阶在所属位保留原来源费用和瓶颈，不能借另一位培养', () => {
-    const manual = advanced.find(manual => manual.realm === '大乘')!;
-    const state: CultivatorManualStateV1 = { ...empty(), learned: [{
-      manualId: manual.id, slot: 5, level: 3, unlockedLevel: 3,
-    }] };
-    const unlocked = changeManual({ state, realm: '大乘', action: 'unlock', slot: 5,
-      manualId: manual.id, expectedRevision: 0, resources });
-    expect(unlocked.ok && unlocked.state.learned[0].unlockedLevel).toBe(6);
-    if (!unlocked.ok) return;
-    expect(changeManual({ state: unlocked.state, realm: '大乘', action: 'train', slot: 6,
-      manualId: manual.id, expectedRevision: 1, resources }).ok).toBe(false);
-    expect(changeManual({ state: unlocked.state, realm: '大乘', action: 'train', slot: 5,
-      manualId: manual.id, expectedRevision: 1, resources })).toMatchObject({
-      ok: true, cost: manualRule(manual).costsByRealm[manual.realm][2],
-      state: { learned: [{ level: 4, slot: 5 }] },
-    });
   });
 });

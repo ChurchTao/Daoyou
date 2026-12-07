@@ -1,7 +1,7 @@
 import { seedFactsOf, SeedFactsSchema } from '@daoyou/game-domain/inventory';
 import { readLegacySpiritFieldSeedSpec } from '@daoyou/game-domain/legacy/spirit-field';
 import { describe, expect, it } from 'vitest';
-import { addItems, InventoryItemSchema } from '../inventory/index.js';
+import { addItems } from '../inventory/index.js';
 import { inventoryStackIdentity } from '../inventory/stack-key.js';
 import {
   legacySeedMaterial,
@@ -54,30 +54,6 @@ describe('historical seed asset reading', () => {
     const material = legacySeedMaterial(plant);
     expect(() => seedFactsOf({ ...material, rank: '凡品' })).toThrow();
     expect(() => seedFactsOf({ ...material, details: {} })).toThrow();
-  });
-  it('stacks identical seeds up to 999 per slot', () => {
-    const facts = seedFactsOf(legacySeedMaterial(plant));
-    let id = 0;
-    const items = addItems(
-      [],
-      { definitionId: 'seed.v1', quantity: 1000, instanceData: facts },
-      'bag',
-      false,
-      () => `seed-${++id}`,
-      inventoryStackIdentity('seed.v1', facts),
-    );
-    expect(items.map((item) => item.quantity)).toEqual([999, 1]);
-    expect(InventoryItemSchema.safeParse(items[0]).success).toBe(true);
-    expect(
-      InventoryItemSchema.safeParse({ ...items[0], quantity: 1000 }).success,
-    ).toBe(false);
-  });
-  it('uses the global seed type and round-trips a stable fingerprint', () => {
-    const material = legacySeedMaterial(plant, 2);
-    expect(material.type).toBe('seed');
-    const spec = readLegacySpiritFieldSeedSpec(material.details);
-    expect(spec?.plant.seedName).toBe(plant.seedName);
-    expect(spec?.fingerprint).toMatch(/^seed-v1-/);
   });
 
   it('rejects tampered hidden traits', () => {

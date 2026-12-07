@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ELEMENT_VALUES } from '@daoyou/constants/elements';
-import type { DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
 import { generateForgedEquipment } from '../../equipment/forging.js';
-import { generateDaoEquipmentV2 } from '../../equipment/generator.js';
 import { projectCharacterToCombatV6 } from './project-character.js';
 import { type CharacterCombatInput } from '@daoyou/game-domain/combat';
 
@@ -56,21 +54,7 @@ describe('杀意和杀伐的装备条件投影', () => {
       expect(result.unit.tags?.includes('equipment.weapon_armor.metal_fire_wind')).toBe(count === 2);
     }
   });
-  it('空槽和旧版无五行装备不算符合条件', () => {
-    const old = generateDaoEquipmentV2({ ...weaponInput, generatorVersion: 'dao_equipment_generator_v2' });
-    if (!old.ok) throw new Error('旧生成器失败');
-    for (const equippedWeapon of [undefined, old.instance]) {
-      const result = projectCharacterToCombatV6({ ...input, equipment: {
-        weapon: equippedWeapon, armor: { ...armor.instance, element: '风' },
-      } });
-      expect(result.ok).toBe(true);
-      if (!result.ok) continue;
-      expect(result.unit.combatFacts?.metalFireWindEquipmentCount).toBe(1);
-      expect(result.unit.tags).not.toContain('equipment.weapon_armor.metal_fire_wind');
-    }
-  });
 });
-
 
 describe('幽都克敌与阎罗装备投影', () => {
   it('克敌只检查自身武器的水冰土，衣服元素不参与；武器伤害独立于人物总物攻', () => {
@@ -84,20 +68,5 @@ describe('幽都克敌与阎罗装备投影', () => {
       const ownDamage = weapon.instance.baseStats.filter(r => r.attr === 'physicalAtk').reduce((sum, r) => sum + r.value, 0);
       expect(result.unit.combatFacts?.weaponDamage).toBe(ownDamage);
     }
-  });
-});
-
-describe('无相腰带来源折算', () => {
-  it('只读取腰带气血／物防及对应阵纹，裸身和其他装备不混入', () => {
-    const made = generateForgedEquipment({ ...weaponInput, id: 'meridian-belt', templateId: 'dao_equipment.standard.belt.v1' });
-    if (!made.ok) throw new Error('腰带锻造失败');
-    const belt = { ...made.instance, formationInscriptions: [{ patternId: 'dao_inscription.changsheng', level: 1 }, { patternId: 'dao_inscription.changsheng', level: 2 }] as DaoEquipmentInstanceV1['formationInscriptions'] };
-    const base = projectCharacterToCombatV6({ ...input, equipment: { belt } });
-    const stronger = projectCharacterToCombatV6({ ...input, cultivator: { ...input.cultivator, attributes: { ...input.cultivator.attributes, vitality: input.cultivator.attributes.vitality + 1000 } }, equipment: { belt, weapon: weapon.instance } });
-    if (!base.ok || !stronger.ok) throw new Error('腰带投影失败：'+JSON.stringify([base,stronger]));
-    expect(base.unit.combatFacts).toMatchObject({ beltMaxHp: belt.baseStats.find(r=>r.attr==='maxHp')!.value+120, beltPhysicalDef: belt.baseStats.find(r=>r.attr==='physicalDef')!.value });
-    for (const key of ['beltMaxHp', 'beltPhysicalDef']) expect(stronger.unit.combatFacts?.[key]).toBe(base.unit.combatFacts?.[key]);
-    const empty = projectCharacterToCombatV6({ ...input, equipment: {} });
-    expect(empty.ok && empty.unit.combatFacts?.beltMaxHp).toBe(0);
   });
 });

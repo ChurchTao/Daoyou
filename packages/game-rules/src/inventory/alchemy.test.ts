@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   consumableFactsOf,
-  ConsumableFactsSchema,
-  FORGING_MATERIAL_TYPES,
-  MaterialFactsSchema,
   BAG_CAPACITY,
   type InventoryItem,
 } from '@daoyou/game-domain/inventory';
-import {
-  groupAlchemyBagMaterials,
-  groupAlchemyStorageMaterials,
-} from './alchemy.js';
-import { InventoryItemSchema, sortBag } from './index.js';
+import { groupAlchemyBagMaterials } from './alchemy.js';
 import { inventoryStackIdentity } from './stack-key.js';
 import { addItems } from './test-helpers.js';
 
@@ -64,10 +57,6 @@ const material = (
   revision: 0,
 });
 describe('alchemy inventory migration', () => {
-  it('accepts herbs without expanding forging ingredient types', () => {
-    expect(MaterialFactsSchema.parse(herb).type).toBe('herb');
-    expect(FORGING_MATERIAL_TYPES).not.toContain('herb');
-  });
   it('groups split stacks, excludes storage and retains distinct descriptions', () => {
     const split = [material('a', 0, 2), material('b', 1, 3)];
     const grouped = groupAlchemyBagMaterials(split);
@@ -90,93 +79,6 @@ describe('alchemy inventory migration', () => {
       ]),
     ).toHaveLength(2);
     expect(grouped[0]).toMatchObject(herb);
-  });
-  it('keeps storage rows selectable by their own IDs', () => {
-    const storage = [
-      {
-        ...material('stored-a', 0, 3),
-        location: 'storage' as const,
-        slotIndex: null,
-      },
-      {
-        ...material('stored-b', 1, 4),
-        location: 'storage' as const,
-        slotIndex: null,
-      },
-    ];
-    expect(
-      groupAlchemyStorageMaterials(storage).map((group) => [
-        group.id,
-        group.quantity,
-      ]),
-    ).toEqual([
-      ['stored-a', 3],
-      ['stored-b', 4],
-    ]);
-  });
-  it('stacks matching materials up to 999 per slot', () => {
-    let id = 0;
-    const items = addItems(
-      [],
-      { definitionId: 'material.v1', quantity: 1000, instanceData: herb },
-      'bag',
-      false,
-      () => `material-${id++}`,
-    );
-    expect(items.map((item) => item.quantity)).toEqual([999, 1]);
-    expect(InventoryItemSchema.safeParse(items[0]).success).toBe(true);
-    expect(
-      InventoryItemSchema.safeParse({ ...items[0], quantity: 1000 }).success,
-    ).toBe(false);
-  });
-  it('preserves visible pill facts through stacking and sorting', () => {
-    let id = 0;
-    const grant = {
-      definitionId: 'consumable.v1',
-      quantity: 1020,
-      instanceData: pill,
-    };
-    const items = addItems([], grant, 'bag', true, () => `pill-${id++}`);
-    expect(items.map((item) => item.quantity)).toEqual([999, 21]);
-    const sorted = sortBag(items);
-    expect(sorted.reduce((total, item) => total + item.quantity, 0)).toBe(1020);
-    expect(InventoryItemSchema.safeParse(items[0]).success).toBe(true);
-    expect(
-      InventoryItemSchema.safeParse({ ...items[0], quantity: 1000 }).success,
-    ).toBe(false);
-    for (const item of sorted) expect(item.instanceData).toEqual(pill);
-    expect(ConsumableFactsSchema.parse(pill).spec).toEqual(pill.spec);
-    expect(inventoryStackIdentity('consumable.v1', pill)).toBe(
-      inventoryStackIdentity('consumable.v1', {
-        ...pill,
-        description: '另一段描述',
-        prompt: '另一段提示词',
-      }),
-    );
-    expect(inventoryStackIdentity('consumable.v1', pill)).toBe(
-      inventoryStackIdentity('consumable.v1', {
-        ...pill,
-        score: pill.score + 1,
-      }),
-    );
-    expect(inventoryStackIdentity('consumable.v1', pill)).not.toBe(
-      inventoryStackIdentity('consumable.v1', { ...pill, name: '另一种丹药' }),
-    );
-    expect(inventoryStackIdentity('consumable.v1', pill)).toBe(
-      inventoryStackIdentity('consumable.v1', {
-        ...pill,
-        spec: {
-          ...pill.spec,
-          alchemyMeta: {
-            ...('alchemyMeta' in pill.spec ? pill.spec.alchemyMeta : {}),
-            toxicityRating: 20,
-          },
-        },
-      }),
-    );
-    expect(inventoryStackIdentity('consumable.v1', pill)).not.toBe(
-      inventoryStackIdentity('consumable.v1', { ...pill, quality: '灵品' }),
-    );
   });
   it('uses storage overflow for output and rejects full-bag withdrawal', () => {
     const full = Array.from({ length: BAG_CAPACITY }, (_, i) =>

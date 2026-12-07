@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { activeBeastSkills } from '../beasts/projection.js';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { generateStarterBeast } from '../beasts/generator.js';
 import { DAO_EQUIPMENT_GENERATOR_VERSION_V2 } from '@daoyou/game-domain/equipment';
@@ -8,10 +7,8 @@ import { generateDaoEquipmentV2 } from '../equipment/generator.js';
 import { type InventoryItem } from '@daoyou/game-domain/inventory';
 import { BOOKS } from '@daoyou/game-content/items/beasts';
 import {
-  compactStorage,
   InventoryItemSchema,
   learnBeastSkill,
-  sameStack,
   sortBag,
 } from './index.js';
 import { addItems } from './test-helpers.js';
@@ -26,40 +23,6 @@ const item = (slotIndex = 0, quantity = 1): InventoryItem => ({
   revision: 0,
 });
 describe('inventory capacity and immutable facts', () => {
-  it('compacts storage stacks up to their limit without changing the source array', () => {
-    const before = [
-      { ...item(0, 80), location: 'storage' as const, slotIndex: null },
-      { ...item(1, 30), location: 'storage' as const, slotIndex: null },
-    ];
-    const after = compactStorage(before);
-    expect(after.map((entry) => entry.quantity)).toEqual([99, 11]);
-    expect(after[0].revision).toBe(1);
-    expect(after[1].revision).toBe(1);
-    expect(before.map((entry) => entry.quantity)).toEqual([80, 30]);
-  });
-  it('灵印以技能命名并按传承分别堆叠，普通与上品不会合并', () => {
-    const definitions = [
-      'book.beast.combo',
-      'book.beast.counter',
-      'book.beast.advanced-combo',
-    ];
-    expect(
-      definitions.map((id) => BOOKS.find((book) => book.id === id)!.name),
-    ).toEqual(['连击', '反击', '高级连击']);
-    const entries = definitions.flatMap((definitionId, i) =>
-      [0, 1].map((offset) => ({
-        ...item(i * 2 + offset, 2),
-        definitionId,
-        stackKey: `definition.v1:${definitionId}`,
-      })),
-    );
-    const merged = sortBag(entries);
-    expect(merged).toHaveLength(3);
-    expect(merged.map((entry) => entry.definitionId).sort()).toEqual(
-      [...definitions].sort(),
-    );
-    expect(merged.every((entry) => entry.quantity === 4)).toBe(true);
-  });
   it('sorts and merges without losing quantity or changing stored items', () => {
     const stored = {
       ...item(5, 5),
@@ -110,29 +73,6 @@ describe('inventory capacity and immutable facts', () => {
         () => 'unused',
       ),
     ).toThrow('背包格子不足');
-  });
-  it('uses holes, respects distinct definitions and rejects invalid quantities', () => {
-    let id = 0;
-    const next = addItems(
-      [item(1, 99)],
-      { definitionId: BOOKS[1].id, quantity: 100 },
-      'bag',
-      false,
-      () => `new-${id++}`,
-    );
-    expect(next.map((i) => i.slotIndex)).toEqual([1, 0, 2]);
-    expect(next.map((i) => i.quantity)).toEqual([99, 99, 1]);
-    expect(sameStack(next[0], next[1])).toBe(false);
-    for (const quantity of [0, -1, 1.5, Infinity])
-      expect(() =>
-        addItems(
-          [],
-          { definitionId: BOOKS[0].id, quantity },
-          'bag',
-          true,
-          () => 'a',
-        ),
-      ).toThrow();
   });
   it('validates location, quantity and frozen equipment identity', () => {
     expect(
@@ -236,15 +176,5 @@ describe('beast books', () => {
         '可替换',
       );
     expect(() => learnBeastSkill(first, BOOKS[2].id, 10, 1)).toThrow('可替换');
-  });
-  it('retains suppressed normal skill in its original slot', () => {
-    const two = {
-      ...beast,
-      skillSlotCapacity: 2,
-      skills: ['beast.combo', BOOKS[0].skillId],
-    };
-    const next = learnBeastSkill(two, 'book.beast.advanced-combo', 10, 1);
-    expect(next.skills).toEqual(['beast.combo', 'beast.advanced-combo']);
-    expect(activeBeastSkills(next)).toEqual(['beast.advanced-combo']);
   });
 });

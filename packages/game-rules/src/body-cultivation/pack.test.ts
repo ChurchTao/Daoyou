@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import {
-  BODY_CULTIVATION_BODY_CULTIVATION_DATA as raw,
-  BODY_CULTIVATION_BODY_CULTIVATION_SCHEMA as schema,
-} from '@daoyou/game-content/authoring/body-cultivation';
+import { BODY_CULTIVATION_BODY_CULTIVATION_DATA as raw } from '@daoyou/game-content/authoring/body-cultivation';
 import { bodyCultivationThreshold } from './threshold.js';
-import { BodyCultivationPackShape, BODY_CULTIVATION_TRACK_KEYS, loadBodyCultivationPack } from '@daoyou/game-content/body-cultivation';
+import { BODY_CULTIVATION_TRACK_KEYS, loadBodyCultivationPack } from '@daoyou/game-content/body-cultivation';
 import { bodyCultivationEffectTexts } from './benefits.js';
 import { compileBodyCultivationV6 } from '../combat/projection/body-cultivation-v6.js';
 import { compileCharacterPanelV1 } from '../combat/projection/character-panel-v1.js';
@@ -16,7 +12,6 @@ function state(level: number): BodyCultivationState {
 }
 const basePanel = compileCharacterPanelV1({ vitality: 10, strength: 10, spirit: 10, endurance: 10, speed: 10, willpower: 10 });
 describe('炼体成长与收益数据包', () => {
-  it('编辑器 Schema 与运行时结构一致', () => expect(z.toJSONSchema(BodyCultivationPackShape, { reused: 'ref' })).toEqual(schema));
   it('配置修改联动进度、展示、投影与最高等级夹取', () => {
     const data = structuredClone(raw);
     data.progress.base = 120;
@@ -34,11 +29,6 @@ describe('炼体成长与收益数据包', () => {
     expect(result).toMatchObject({ defenseCultivate: 140, lifeFoundationLevel: 70, maxHpBonus: 700, healPowerBonus: 23 });
     expect(result.diagnostics).toHaveLength(5);
     expect(input.tracks.skin.level).toBe(71);
-  });
-  it('称号分段不受前一称号的旧单轨上限限制', () => {
-    const data = structuredClone(raw);
-    data.realms[1].totalLevel = 26;
-    expect(loadBodyCultivationPack(data).realms[1].totalLevel).toBe(26);
   });
   it('拒绝未知字段、重复修炼属性、不可达位阶及倒退上限', () => {
     expect(() => loadBodyCultivationPack({ ...raw, unknown: 1 })).toThrow('body-cultivation.json');

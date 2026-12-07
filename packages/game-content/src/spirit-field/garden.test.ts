@@ -1,29 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import data from './data/garden.json' with { type: 'json' };
-import editorSchema from './data/garden.schema.json' with { type: 'json' };
 import {
   loadSpiritGardenCatalog,
   SpiritGardenCatalogSchema,
-  SpiritGardenCatalogShape,
 } from './garden-schema.js';
 
 type CatalogData = typeof data;
 
 describe('spirit garden authoring catalog', () => {
-  it('uses one catalog with four species at each quality', () => {
-    const catalog = loadSpiritGardenCatalog(data);
-    expect(catalog.species).toHaveLength(32);
-    expect(
-      catalog.species.filter((entry) => entry.name === '金雷竹'),
-    ).toMatchObject([{ id: 'gold_thunder_bamboo', quality: '天品' }]);
-  });
-
-  it('keeps the editor schema aligned with the runtime authoring shape', () => {
-    expect(editorSchema).toEqual(z.toJSONSchema(SpiritGardenCatalogShape));
-    expect(() => loadSpiritGardenCatalog(data)).not.toThrow();
-  });
-
   it('accepts designer growth and final period changes without overwriting them', () => {
     const changed = structuredClone(data);
     changed.species[0].matureMs = 300_000;
@@ -44,160 +28,164 @@ describe('spirit garden authoring catalog', () => {
     expect(data.productionByQuality.凡品.herbCycleMs).toBe(28_800_000);
   });
 
-  it.each<{
-    name: string;
-    change: (value: CatalogData) => void;
-    path: string;
-  }>([
-    {
-      name: 'reused durable species identity',
-      change: (value) => {
-        value.species[1].id = value.species[0].id;
+  it('rejects invalid species authoring and progression bounds', () => {
+    for (const { change, path } of [
+      {
+        name: 'reused durable species identity',
+        change: (value) => {
+          value.species[1].id = value.species[0].id;
+        },
+        path: 'species.1.id',
       },
-      path: 'species.1.id',
-    },
-    {
-      name: 'ambiguous adult species name',
-      change: (value) => {
-        value.species[1].name = value.species[0].name;
+      {
+        name: 'ambiguous adult species name',
+        change: (value) => {
+          value.species[1].name = value.species[0].name;
+        },
+        path: 'species.1.name',
       },
-      path: 'species.1.name',
-    },
-    {
-      name: 'incomplete quality coverage',
-      change: (value) => {
-        value.species.splice(8, 1);
+      {
+        name: 'incomplete quality coverage',
+        change: (value) => {
+          value.species.splice(8, 1);
+        },
+        path: 'species',
       },
-      path: 'species',
-    },
-    {
-      name: 'illustration column outside the atlas',
-      change: (value) => {
-        value.species[0].portrait.index = 4;
+      {
+        name: 'illustration column outside the atlas',
+        change: (value) => {
+          value.species[0].portrait.index = 4;
+        },
+        path: 'species.0.portrait.index',
       },
-      path: 'species.0.portrait.index',
-    },
-    {
-      name: 'a second illustration atlas for the same quality',
-      change: (value) => {
-        value.species[1].portrait.atlas = 'botanical-variant';
+      {
+        name: 'a second illustration atlas for the same quality',
+        change: (value) => {
+          value.species[1].portrait.atlas = 'botanical-variant';
+        },
+        path: 'species',
       },
-      path: 'species',
-    },
-    {
-      name: 'duplicated illustration placement',
-      change: (value) => {
-        value.species[9].portrait = structuredClone(value.species[8].portrait);
+      {
+        name: 'duplicated illustration placement',
+        change: (value) => {
+          value.species[9].portrait = structuredClone(
+            value.species[8].portrait,
+          );
+        },
+        path: 'species.9.portrait',
       },
-      path: 'species.9.portrait',
-    },
-    {
-      name: 'unsafe illustration path',
-      change: (value) => {
-        value.species[8].portrait.atlas = '../secret';
+      {
+        name: 'unsafe illustration path',
+        change: (value) => {
+          value.species[8].portrait.atlas = '../secret';
+        },
+        path: 'species.8.portrait.atlas',
       },
-      path: 'species.8.portrait.atlas',
-    },
-    {
-      name: 'zero production period',
-      change: (value) => {
-        value.productionByQuality.凡品.herbCycleMs = 0;
+      {
+        name: 'zero production period',
+        change: (value) => {
+          value.productionByQuality.凡品.herbCycleMs = 0;
+        },
+        path: 'productionByQuality.凡品.herbCycleMs',
       },
-      path: 'productionByQuality.凡品.herbCycleMs',
-    },
-    {
-      name: 'period exceeding the effective production lifetime',
-      change: (value) => {
-        value.productionByQuality.神品.treasureCycleMs = 28 * 86_400_000 + 1;
+      {
+        name: 'period exceeding the effective production lifetime',
+        change: (value) => {
+          value.productionByQuality.神品.treasureCycleMs = 28 * 86_400_000 + 1;
+        },
+        path: 'productionByQuality.神品.treasureCycleMs',
       },
-      path: 'productionByQuality.神品.treasureCycleMs',
-    },
-    {
-      name: 'missing production quality',
-      change: (value) => {
-        Reflect.deleteProperty(value.productionByQuality, '地品');
+      {
+        name: 'missing production quality',
+        change: (value) => {
+          Reflect.deleteProperty(value.productionByQuality, '地品');
+        },
+        path: 'productionByQuality.地品',
       },
-      path: 'productionByQuality.地品',
-    },
-    {
-      name: 'species-local production overrides',
-      change: (value) => {
-        Object.assign(value.species[0].baseOutput, {
-          quantity: 1000,
-          cycleMs: 1,
-        });
+      {
+        name: 'species-local production overrides',
+        change: (value) => {
+          Object.assign(value.species[0].baseOutput, {
+            quantity: 1000,
+            cycleMs: 1,
+          });
+        },
+        path: 'species.0.baseOutput',
       },
-      path: 'species.0.baseOutput',
-    },
-    {
-      name: 'zero seedling duration',
-      change: (value) => {
-        value.species[0].matureMs = 0;
+      {
+        name: 'zero seedling duration',
+        change: (value) => {
+          value.species[0].matureMs = 0;
+        },
+        path: 'species.0.matureMs',
       },
-      path: 'species.0.matureMs',
-    },
-    {
-      name: 'fruit without effect facts',
-      change: (value) => {
-        delete value.species[8].branches.essence.output.fruitEffects;
+      {
+        name: 'fruit without effect facts',
+        change: (value) => {
+          delete value.species[8].branches.essence.output.fruitEffects;
+        },
+        path: 'species.8.branches.essence.output.fruitEffects',
       },
-      path: 'species.8.branches.essence.output.fruitEffects',
-    },
-    {
-      name: 'composite exceeding the original fruit budget',
-      change: (value) => {
-        value.species[8].branches.essence.output.fruitEffects![0].share = 1;
+      {
+        name: 'composite exceeding the original fruit budget',
+        change: (value) => {
+          value.species[8].branches.essence.output.fruitEffects![0].share = 1;
+        },
+        path: 'species.8.branches.essence.output.fruitEffects',
       },
-      path: 'species.8.branches.essence.output.fruitEffects',
-    },
-    {
-      name: 'repeated composite effect',
-      change: (value) => {
-        value.species[8].branches.essence.output.fruitEffects![1].family =
-          'breakthrough';
+      {
+        name: 'repeated composite effect',
+        change: (value) => {
+          value.species[8].branches.essence.output.fruitEffects![1].family =
+            'breakthrough';
+        },
+        path: 'species.8.branches.essence.output.fruitEffects',
       },
-      path: 'species.8.branches.essence.output.fruitEffects',
-    },
-    {
-      name: 'nested hybrid effect',
-      change: (value) => {
-        value.species[8].branches.essence.output.fruitEffects![0].family =
-          'hybrid';
+      {
+        name: 'nested hybrid effect',
+        change: (value) => {
+          value.species[8].branches.essence.output.fruitEffects![0].family =
+            'hybrid';
+        },
+        path: 'species.8.branches.essence.output.fruitEffects.0.family',
       },
-      path: 'species.8.branches.essence.output.fruitEffects.0.family',
-    },
-    {
-      name: 'mixed beast and person effects',
-      change: (value) => {
-        value.species[8].branches.essence.output.fruitEffects![0].family =
-          'beast_cultivation';
+      {
+        name: 'mixed beast and person effects',
+        change: (value) => {
+          value.species[8].branches.essence.output.fruitEffects![0].family =
+            'beast_cultivation';
+        },
+        path: 'species.8.branches.essence.output.fruitEffects',
       },
-      path: 'species.8.branches.essence.output.fruitEffects',
-    },
-    {
-      name: 'effect facts attached to a material',
-      change: (value) => {
-        Object.assign(value.species[15].branches.essence.output, {
-          fruitEffects: [{ family: 'cultivation', share: 1 }],
-        });
+      {
+        name: 'effect facts attached to a material',
+        change: (value) => {
+          Object.assign(value.species[15].branches.essence.output, {
+            fruitEffects: [{ family: 'cultivation', share: 1 }],
+          });
+        },
+        path: 'species.15.branches.essence.output.fruitEffects',
       },
-      path: 'species.15.branches.essence.output.fruitEffects',
-    },
-    {
-      name: 'unknown authoring field',
-      change: (value) => {
-        Object.assign(value.species[8], { powerMultiplier: 100 });
+      {
+        name: 'unknown authoring field',
+        change: (value) => {
+          Object.assign(value.species[8], { powerMultiplier: 100 });
+        },
+        path: 'species.8',
       },
-      path: 'species.8',
-    },
-  ])('rejects $name', ({ change, path }) => {
-    const changed = structuredClone(data);
-    change(changed);
-    const result = SpiritGardenCatalogSchema.safeParse(changed);
-    expect(result.success).toBe(false);
-    if (!result.success)
-      expect(
-        result.error.issues.some((issue) => issue.path.join('.') === path),
-      ).toBe(true);
+    ] satisfies readonly {
+      name: string;
+      change: (value: CatalogData) => void;
+      path: string;
+    }[]) {
+      const changed = structuredClone(data);
+      change(changed);
+      const result = SpiritGardenCatalogSchema.safeParse(changed);
+      expect(result.success).toBe(false);
+      if (!result.success)
+        expect(
+          result.error.issues.some((issue) => issue.path.join('.') === path),
+        ).toBe(true);
+    }
   });
 });

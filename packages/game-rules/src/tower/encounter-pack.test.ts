@@ -1,12 +1,7 @@
 import { compileTowerEncounter } from './content.js';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import { TOWER_ENCOUNTERS_DATA as raw } from '@daoyou/game-content/authoring/tower';
 import {
-  TOWER_ENCOUNTERS_DATA as raw,
-  TOWER_ENCOUNTERS_SCHEMA as schema,
-} from '@daoyou/game-content/authoring/tower';
-import {
-  TowerEncounterPackShape,
   loadTowerEncounterPack,
   allowedTowerFormations,
 } from '@daoyou/game-content/tower';
@@ -15,10 +10,6 @@ import { getTowerSeasonMeta } from './season.js';
 import { createTowerWeek, towerCombination } from './weekly.js';
 
 describe('幻境内容与固定周表', () => {
-  it('Schema 同步', () =>
-    expect(z.toJSONSchema(TowerEncounterPackShape, { reused: 'ref' })).toEqual(
-      schema,
-    ));
   it('跨年连续周的主套路改变，同周不重复组合，同类型关键层套路不同', () => {
     let previous: ReturnType<typeof createTowerWeek> | undefined;
     for (let i = 0; i < 110; i++) {

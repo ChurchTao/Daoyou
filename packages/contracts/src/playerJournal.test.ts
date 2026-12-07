@@ -24,9 +24,8 @@ it('does not interpret new events as breakthrough receipts', () => {
   });
   expect(() => retreatResultFromJournal(event)).toThrow('非闭关突破执行记录');
 });
-it.each(['reputation', 'contribution'] as const)(
-  'accepts standalone %s gains and costs without other resources',
-  (resource) => {
+it('accepts resource gains and costs as standalone journal events', () => {
+  for (const resource of ['reputation', 'contribution'] as const) {
     for (const amount of [10, -10]) {
       const event = {
         type: 'resources.settled',
@@ -42,5 +41,5 @@ it.each(['reputation', 'contribution'] as const)(
         changes: [{ kind: 'resource', resource, amount: 0 }],
       }).success,
     ).toBe(false);
-  },
-);
+  }
+});

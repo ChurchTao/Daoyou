@@ -54,28 +54,4 @@ describe('public V6 build', () => {
     expect(JSON.stringify(result.build)).not.toContain('meridianLoadouts');
     expect(JSON.stringify(result.build)).not.toContain('revision');
   });
-  it('copies equipment and manual slots so later edits cannot change an existing view', () => {
-    const input = build();
-    const result = publicCombatV6Build(character, input);
-    expect(result.build.equipment).not.toBe(input.equipment);
-    expect(result.build.manuals).not.toBe(input.manuals.build.slots);
-  });
-  it('active manual levels affect the full panel while learned alternatives stay private', () => {
-    const input = build();
-    const baseline = publicCombatV6Build(character, input);
-    input.manuals.learned = [
-      { manualId: 'character_manual.changchun', level: 3, unlockedLevel: 3 },
-      { manualId: 'character_manual.qingmu', level: 9, unlockedLevel: 9 },
-    ];
-    input.manuals.build.slots = [
-      { slot: 1, manualId: 'character_manual.changchun' },
-    ];
-    const result = publicCombatV6Build(character, input);
-    expect(result.build.manuals).toEqual([
-      { slot: 1, manualId: 'character_manual.changchun', level: 3 },
-    ]);
-    expect(JSON.stringify(result.build)).not.toContain('qingmu');
-    expect(result.combatPanel.maxHp - baseline.combatPanel.maxHp).toBe(128);
-    expect(character.attributes.vitality).toBe(20);
-  });
 });

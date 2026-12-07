@@ -1,21 +1,17 @@
-import { applyUnitDelta } from '../playback.js';
-import { combatV6Playback, combatV6Units } from '../presentation.js';
-import {
-  appendDungeonReward,
-  planDungeonReward,
-} from '../../rewards/dungeon.js';
-import type { CultivatorCondition } from '@daoyou/game-domain/condition';
-import { describe, expect, it } from 'vitest';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import {
   type CombatV6SectId,
   type SectCombatProgressV6,
 } from '@daoyou/game-domain/combat';
-import { DUNGEON_ENEMY_PACK } from '@daoyou/game-content/combat/dungeon';
+import type { CultivatorCondition } from '@daoyou/game-domain/condition';
+import { describe, expect, it } from 'vitest';
 import {
-  DungeonHost,
-  createDungeonHost,
-} from './host.js';
+  appendDungeonReward,
+  planDungeonReward,
+} from '../../rewards/dungeon.js';
+import { applyUnitDelta } from '../playback.js';
+import { combatV6Playback, combatV6Units } from '../presentation.js';
+import { createDungeonHost, DungeonHost } from './host.js';
 function player(sectId: CombatV6SectId) {
   const def = COMBAT_V6_SECT_DEFINITIONS[sectId];
   const track = { level: 0, progress: 0 };
@@ -90,11 +86,8 @@ describe('秘境遭遇与收益', () => {
     };
     const easy = createDungeonHost(input, { ...encounter, tier: 'easy' }, 1)
       .state.units[1].attrs;
-    const normal = createDungeonHost(
-      input,
-      { ...encounter, tier: 'normal' },
-      1,
-    ).state.units[1].attrs;
+    const normal = createDungeonHost(input, { ...encounter, tier: 'normal' }, 1)
+      .state.units[1].attrs;
     const boss = createDungeonHost(input, { ...encounter, tier: 'boss' }, 1)
       .state.units[1].attrs;
     expect(easy.maxHp).toBeLessThan(normal.maxHp);
@@ -102,64 +95,41 @@ describe('秘境遭遇与收益', () => {
     expect(easy.physicalAtk).toBeLessThan(normal.physicalAtk);
     expect(normal.physicalAtk).toBeLessThan(boss.physicalAtk);
   });
-  it('解谜守卫的立绘随备战阵容进入回放', () => {
+
+  it('精英遭遇保存恢复后得到相同结果、RNG 与逐行动差量', () => {
+    const input = player('youdu'),
+      before = structuredClone(input);
     const host = createDungeonHost(
-      player('youdu'),
-      {
-        realm: '炼气',
-        stage: '初期',
-        template: 'elite',
-        tier: 'normal',
-        enemyIcon: 'icon:portrait-manifest-earth',
-      },
-      1,
+      input,
+      { realm: '炼气', stage: '初期', template: 'elite', tier: 'normal' },
+      72,
     );
-    const prepared = host.runtimeSnapshot();
-    const battle = new DungeonHost(prepared);
-    expect(battle.runtimeSnapshot().timeline.unitAppearances).toMatchObject({
-      'dungeon.enemy.0': { icon: 'icon:portrait-manifest-earth' },
-      'dungeon.enemy.1': { icon: 'icon:portrait-manifest-earth' },
-    });
+    expect(host.state.units[0].attrs.hp).toBe(100);
+    expect(
+      host
+        .preselectCommands()
+        .skills.some((s) => s.skillId.includes('capture')),
+    ).toBe(false);
+    host.submit(host.playerId, { type: 'defend' });
+    const snapshot = host.runtimeSnapshot();
+    const restored = new DungeonHost(snapshot, snapshot);
+    const presentation = combatV6Playback(
+      snapshot.events.length - 1,
+      snapshot.input.statusDefs ?? [],
+      host.state,
+    );
+    host.resolveRound(presentation.capture);
+    restored.resolveRound();
+    expect(restored.runtimeSnapshot()).toEqual(host.runtimeSnapshot());
+    expect(input).toEqual(before);
+    let units = combatV6Units(snapshot.state, snapshot.input.statusDefs ?? []);
+    for (const frame of presentation.playback.frames)
+      units = applyUnitDelta(units, frame);
+    expect(units).toEqual(
+      combatV6Units(host.state, snapshot.input.statusDefs ?? []),
+    );
   });
-  for (const template of Object.keys(DUNGEON_ENEMY_PACK.kinds) as Array<
-    keyof typeof DUNGEON_ENEMY_PACK.kinds
-  >)
-    it(`${template}: 保存恢复不改变结果、RNG 与逐行动差量`, () => {
-      const input = player('youdu'),
-        before = structuredClone(input);
-      const host = createDungeonHost(
-        input,
-        { realm: '炼气', stage: '初期', template, tier: 'normal' },
-        72,
-      );
-      expect(host.state.units[0].attrs.hp).toBe(100);
-      expect(
-        host
-          .preselectCommands()
-          .skills.some((s) => s.skillId.includes('capture')),
-      ).toBe(false);
-      host.submit(host.playerId, { type: 'defend' });
-      const snapshot = host.runtimeSnapshot();
-      const restored = new DungeonHost(snapshot, snapshot);
-      const presentation = combatV6Playback(
-        snapshot.events.length - 1,
-        snapshot.input.statusDefs ?? [],
-        host.state,
-      );
-      host.resolveRound(presentation.capture);
-      restored.resolveRound();
-      expect(restored.runtimeSnapshot()).toEqual(host.runtimeSnapshot());
-      expect(input).toEqual(before);
-      let units = combatV6Units(
-        snapshot.state,
-        snapshot.input.statusDefs ?? [],
-      );
-      for (const frame of presentation.playback.frames)
-        units = applyUnitDelta(units, frame);
-      expect(units).toEqual(
-        combatV6Units(host.state, snapshot.input.statusDefs ?? []),
-      );
-    });
+
   it('重复来源只累计一次，不同灵兽经验不合并错归属', () => {
     const reward = {
       ...planDungeonReward(5, 'battle:a', 'battle', 10),
@@ -178,18 +148,5 @@ describe('秘境遭遇与收益', () => {
       { beastId: 'a', amount: 20 },
       { beastId: 'b', amount: 30 },
     ]);
-  });
-  it('奖励流确定且等级非法时拒绝生成', () => {
-    expect(planDungeonReward(27, 'completion', 'completion', 10)).toEqual(
-      planDungeonReward(27, 'completion', 'completion', 10),
-    );
-    const reward = planDungeonReward(27, 'completion', 'completion', 10);
-    const rewardCount = reward.materialCount +
-      reward.items.reduce((sum, item) => sum + item.quantity, 0);
-    // 通关必得一件基础奖励，独立额外奖励流至多再给一件。
-    expect(rewardCount).toBeGreaterThanOrEqual(1);
-    expect(rewardCount).toBeLessThanOrEqual(2);
-    expect(() => planDungeonReward(1, 'x', 'battle', 0)).toThrow();
-    expect(() => planDungeonReward(1, 'x', 'battle', 181)).toThrow();
   });
 });

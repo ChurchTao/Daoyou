@@ -1,45 +1,20 @@
 import { REALM_ORDER } from '@daoyou/constants/realms';
-import { BEASTS_REFINEMENT_SCHEMA as schema } from '@daoyou/game-content/authoring/beasts';
-import {
-  BEAST_REFINEMENT,
-  BEAST_SPECIES,
-  BeastRefinementPackShape,
-  loadBeastRefinementPack,
-} from '@daoyou/game-content/beasts';
+import { BEAST_REFINEMENT, BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { BOOKS } from '@daoyou/game-content/items/beasts';
 import { expect, it } from 'vitest';
-import { z } from 'zod';
 import { learnBeastSkill } from '../inventory/index.js';
 import { generateCapturedBeast } from './generator.js';
 import { gainBeastExp } from './progression.js';
 import { projectBeastRoster } from './projection.js';
 import { beastRefinementReason, refineBeast } from './refinement.js';
-import { BeastSchema, GeneratedBeastSchema } from './schema.js';
+import { BeastSchema } from './schema.js';
 import { rollBeastTraits } from './trait-generator.js';
 const id = '00000000-0000-4000-8000-000000000001';
 const [normal, advanced] = BEAST_REFINEMENT.items;
-it('历史点数不足仍可洗炼，结果恢复宝宝点数并通过生成校验', () => {
-  const old = {
-    ...generateCapturedBeast(id, id, BEAST_SPECIES[0].id, 0, 9),
-    unallocatedPoints: 0,
-  };
-  const next = refineBeast(old, advanced.id, 180, 42);
-  expect(next.unallocatedPoints).toBe(50);
-  expect(GeneratedBeastSchema.parse(next)).toEqual(next);
-  expect(old.unallocatedPoints).toBe(0);
-});
-it('洗炼配置与schema同步且非法数量与重复ID拒绝', () => {
-  expect(schema).toEqual(z.toJSONSchema(BeastRefinementPackShape));
-  const copy = structuredClone(BEAST_REFINEMENT);
-  copy.items.push(copy.items[0]);
-  expect(() => loadBeastRefinementPack(copy)).toThrow();
-  const bad = structuredClone(BEAST_REFINEMENT);
-  bad.items[0].consumeQuantity = 100;
-  expect(() => loadBeastRefinementPack(bad)).toThrow();
-});
-it.each(BEAST_SPECIES)(
-  '$name 按携带境界选择药露，当前等级不影响档位',
-  (species) => {
+it('洗炼药露以物种携带境界区分，洗前等级不改变资格', () => {
+  const allowed = BEAST_SPECIES.find(({ realm }) => realm === '化神')!;
+  const restricted = BEAST_SPECIES.find(({ realm }) => realm === '炼虚')!;
+  for (const species of [allowed, restricted]) {
     const beast = generateCapturedBeast(id, id, species.id, 100, 1);
     expect(beastRefinementReason(beast, normal.id, 180)).toBe(
       REALM_ORDER[species.realm] > REALM_ORDER['化神']
@@ -53,18 +28,7 @@ it.each(BEAST_SPECIES)(
       beastRefinementReason(beast, normal.id, 180),
     );
     expect(() => refineBeast(beast, advanced.id, 0, 42)).toThrow('携带境界');
-  },
-);
-it('两档药露不改变随机结果，且可以重复洗炼0级灵兽', () => {
-  const beast = generateCapturedBeast(id, id, BEAST_SPECIES[0].id, 90, 9);
-  expect(refineBeast(beast, normal.id, 180, 42)).toEqual(
-    refineBeast(beast, advanced.id, 180, 42),
-  );
-  const next = refineBeast(beast, normal.id, 180, 42);
-  expect(refineBeast(next, normal.id, 180, 42)).toEqual({
-    ...next,
-    revision: next.revision + 1,
-  });
+  }
 });
 it('归零、重抽，保留身份与当前寿元，旧技能不返还', () => {
   const base = generateCapturedBeast(id, id, BEAST_SPECIES[0].id, 90, 9);

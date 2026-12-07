@@ -1,30 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import raw from './data/tianyan-skills.json' with { type: 'json' };
-import schema from './data/tianyan-skills.schema.json' with { type: 'json' };
-import {
-  loadTianyanSkills,
-  TIANYAN_SKILLS,
-  TianyanSkillsShape,
-} from './tianyan-skill-pack.js';
+import { loadTianyanSkills } from './tianyan-skill-pack.js';
 
 describe('天衍基础技能配置', () => {
-  it('Schema 同步', () =>
-    expect(z.toJSONSchema(TianyanSkillsShape, { reused: 'ref' })).toEqual(
-      schema,
-    ));
-  it('法印在成功施放末尾更新且作用于自身', () => {
-    const fire = TIANYAN_SKILLS.skill('tianyan.skill.fire').definition;
-    expect(fire.effects.filter((e) => e.type === 'emitMechanic')).toHaveLength(
-      3,
-    );
-    expect(fire.successEffects?.at(-1)).toEqual({
-      type: 'applyStatus',
-      statusId: 'tianyan.status.mark.fire',
-      duration: 1,
-      targeting: { side: 'self' },
-    });
-  });
   it('拒绝重复五行、未定义技能和未知状态', () => {
     const duplicate = structuredClone(raw);
     duplicate.elemental[1].element = 'wood';

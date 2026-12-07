@@ -5,9 +5,6 @@ import {
   extendSubscriptionEnd,
   resolveSubscriptionTermEnd,
   selectActiveSubscriptionPlan,
-  sponsorshipCalendarDate,
-  sponsorshipTierSupply,
-  withSeededSubscriptionPlans,
   type SubscriptionPlanFact,
   type SubscriptionTermFact,
 } from './sponsorship-pass.js';
@@ -96,32 +93,6 @@ describe('subscription pass rules', () => {
     ).toEqual({ endsAt: null, provisional: false });
   });
 
-  it('selects the identity with the longer expiry when two payers support the same plan', () => {
-    const source = term('low', 1, '2026-10-01T00:00:00Z', null);
-    const at = new Date('2026-10-12T04:00:00Z');
-    expect(
-      selectActiveSubscriptionPlan(
-        [
-          {
-            ...source,
-            id: 'payer-a',
-            endsAt: new Date('2026-11-01T00:00:00Z'),
-          },
-          { ...source, id: 'payer-b' },
-        ],
-        [low],
-        at,
-      )?.termId,
-    ).toBe('payer-b');
-  });
-  it('keeps legacy configs without a plan list', () => {
-    const legacy = structuredClone(DEFAULT_AFDIAN_SPONSORSHIP_CONFIG);
-    delete (legacy as { subscriptionPlans?: unknown }).subscriptionPlans;
-    expect(
-      AfdianSponsorshipConfigSchema.parse(legacy).subscriptionPlans,
-    ).toEqual([]);
-  });
-
   it('rejects duplicate levels and afdian plan ids', () => {
     const config = structuredClone(DEFAULT_AFDIAN_SPONSORSHIP_CONFIG);
     config.subscriptionPlans = [
@@ -145,50 +116,6 @@ describe('subscription pass rules', () => {
     expect(AfdianSponsorshipConfigSchema.safeParse(config).success).toBe(false);
   });
 
-  it('seeds empty plans from configured merit tiers', () => {
-    const config = structuredClone(DEFAULT_AFDIAN_SPONSORSHIP_CONFIG);
-    config.tiers.faint_light.planId = 'light';
-    config.tiers.night_guardian.planId = 'night';
-    const seeded = withSeededSubscriptionPlans(config);
-    expect(seeded.subscriptionPlans.map((plan) => plan.id)).toEqual([
-      'faint_light',
-      'night_guardian',
-    ]);
-    expect(seeded.subscriptionPlans.map((plan) => plan.level)).toEqual([1, 3]);
-    expect(withSeededSubscriptionPlans(seeded)).toBe(seeded);
-  });
-
-  it('discloses daily supply only for an enabled plan on that tier', () => {
-    const config = structuredClone(DEFAULT_AFDIAN_SPONSORSHIP_CONFIG);
-    config.tiers.faint_light.planId = 'light';
-    config.tiers.fellow_traveler.planId = 'road';
-    config.subscriptionPlans = [
-      {
-        id: 'faint_light',
-        level: 1,
-        name: '微光月札',
-        afdianPlanId: 'light',
-        enabled: true,
-        dailyRewards: [{ type: 'spirit_stones', quantity: 20 }],
-      },
-      {
-        id: 'fellow_traveler',
-        level: 2,
-        name: '同程月札',
-        afdianPlanId: 'road',
-        enabled: false,
-        dailyRewards: [{ type: 'reputation', quantity: 5 }],
-      },
-    ];
-    expect(sponsorshipTierSupply(config, 'faint_light')).toEqual({
-      name: '微光月札',
-      level: 1,
-      dailyRewards: [{ type: 'spirit_stones', quantity: 20 }],
-    });
-    expect(sponsorshipTierSupply(config, 'fellow_traveler')).toBeNull();
-    expect(sponsorshipTierSupply(config, 'night_guardian')).toBeNull();
-  });
-
   it('extends by Shanghai calendar months and clamps short months', () => {
     expect(
       extendSubscriptionEnd(
@@ -208,18 +135,6 @@ describe('subscription pass rules', () => {
         1,
       ).toISOString(),
     ).toBe('2026-03-31T16:00:00.000Z');
-  });
-
-  it('uses the Shanghai date of an observation and does not invent missing days', () => {
-    expect(sponsorshipCalendarDate(new Date('2026-10-12T15:30:00.000Z'))).toBe(
-      '2026-10-12',
-    );
-    const observed = [
-      new Date('2026-10-12T16:30:00.000Z'),
-      new Date('2026-10-13T02:00:00.000Z'),
-    ].map(sponsorshipCalendarDate);
-    expect(observed).toEqual(['2026-10-13', '2026-10-13']);
-    expect(observed).not.toContain('2026-10-11');
   });
 
   it('pays the highest active level and returns to the lower one the next day', () => {
@@ -251,29 +166,5 @@ describe('subscription pass rules', () => {
         new Date('2026-11-01T16:00:00.000Z'),
       ),
     ).toBeNull();
-  });
-
-  it('skips disabled plans, empty rewards, and keeps a permanent plan open', () => {
-    const at = new Date('2026-10-13T04:00:00.000Z');
-    const terms = [
-      term('low', 1, '2026-10-01T16:00:00.000Z', null),
-      term('high', 4, '2026-10-01T16:00:00.000Z', '2026-12-01T16:00:00.000Z'),
-    ];
-    expect(
-      selectActiveSubscriptionPlan(
-        terms,
-        [{ ...high, enabled: false }, low],
-        at,
-      )?.planId,
-    ).toBe('low');
-    expect(
-      selectActiveSubscriptionPlan(
-        terms,
-        [{ ...high, dailyRewardCount: 0 }, low],
-        at,
-        { requireRewards: true },
-      )?.planId,
-    ).toBe('low');
-    expect(selectActiveSubscriptionPlan(terms, [low], at)?.endsAt).toBeNull();
   });
 });

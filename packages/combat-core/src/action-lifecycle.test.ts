@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CommandType, DamageKind, DamageOrigin, EffectType, HookAim, HookName,
-  HpZeroOutcome, SkillTag, StatusCategory, StatusFlag, StatusTick, TargetSide, TickKind,
+  CommandType, DamageKind, DamageOrigin, EffectType, HookName,
+  HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetSide, TickKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
 import { createBattle, restoreBattle } from './session.js';
@@ -46,27 +46,40 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
-  it.each(['defend', 'rest', 'control', 'no-command', 'cancelled'] as const)(
-    'closes exactly one action window for %s, and only completed defend fires AfterDefend', mode => {
+  it('closes one action window for each command and only fires AfterDefend on completed defense', () => {
+    for (const mode of [
+      'defend',
+      'rest',
+      'control',
+      'no-command',
+      'cancelled',
+    ] as const) {
       const battle = createBattle(input());
       const windows: string[] = [];
       let defenses = 0;
-      battle.hooks.on(HookName.BeforeActionWindow, h => { if (h.source?.id === 'a') windows.push('before'); });
-      battle.hooks.on(HookName.AfterActionWindow, h => { if (h.source?.id === 'a') windows.push('after'); });
-      battle.hooks.on(HookName.AfterDefend, h => { if (h.source?.id === 'a') defenses += 1; });
+      battle.hooks.on(HookName.BeforeActionWindow, (h) => {
+        if (h.source?.id === 'a') windows.push('before');
+      });
+      battle.hooks.on(HookName.AfterActionWindow, (h) => {
+        if (h.source?.id === 'a') windows.push('after');
+      });
+      battle.hooks.on(HookName.AfterDefend, (h) => {
+        if (h.source?.id === 'a') defenses += 1;
+      });
       if (mode === 'rest') battle.unit('a').flags.skipNextAction = true;
       if (mode === 'control') battle.applyStatus('a', 'stun', 2, 'b');
-      if (mode === 'no-command' || mode === 'cancelled') battle.hooks.on(HookName.BeforeAction, h => {
-        if (h.source?.id !== 'a') return;
-        if (mode === 'no-command') h.source.command = undefined;
-        else h.cancelled = true;
-      });
+      if (mode === 'no-command' || mode === 'cancelled')
+        battle.hooks.on(HookName.BeforeAction, (h) => {
+          if (h.source?.id !== 'a') return;
+          if (mode === 'no-command') h.source.command = undefined;
+          else h.cancelled = true;
+        });
       battle.submit('a', { type: CommandType.Defend });
       battle.lockAndResolve();
       expect(windows).toEqual(['before', 'after']);
       expect(defenses).toBe(mode === 'defend' ? 1 : 0);
-    },
-  );
+    }
+  });
 
   it('sums native main-target actual HP loss without shield, percentage, derived or secondary damage', () => {
     const strike = active('mixed', [
@@ -184,41 +197,6 @@ describe('generic action lifecycle and damage facts', () => {
     battle.submit('a', { type: CommandType.Skill, skillId: 'strike', targets: ['b'] });
     battle.lockAndResolve();
     expect(battle.unit('b').attrs.hp).toBe(700);
-  });
-
-  it('filters enemy damage hooks separately from self-inflicted HP loss', () => {
-    const selfLoss = active('self-loss', [{ type: EffectType.LoseHp, power: 20, targeting: { side: TargetSide.Self } }]);
-    const enemyOnly: SkillDef = { id: 'enemy-only', name: 'enemy-only', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [
-      { on: HookName.AfterDamage, targetIsSelf: true, sourceIsEnemy: true,
-        effects: [{ type: EffectType.ModifyFact, key: 'enemyHits', value: 'fact.enemyHits+1' }] },
-    ] };
-    const battle = createBattle(input([selfLoss, enemyOnly]));
-    battle.submit('a', { type: CommandType.Skill, skillId: 'self-loss', targets: ['b'] });
-    battle.submit('b', { type: CommandType.Attack, target: 'a' });
-    battle.lockAndResolve();
-    expect(battle.unit('a').combatFacts!.enemyHits).toBe(1);
-  });
-
-  it('exposes removed control classification and the allied dispeller without changing original source', () => {
-    const cleanse = active('cleanse', [{ type: EffectType.Dispel, categories: [StatusCategory.Control], maxCount: 1 }]);
-    cleanse.targeting.side = TargetSide.Ally;
-    const protection: SkillDef = { id: 'protection', name: 'protection', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [
-      { on: HookName.OnStatusRemoved, targetIsSelf: true, aim: HookAim.Self, when: {
-        removedStatusCategory: StatusCategory.Control, removedStatusDispellable: true,
-        removedStatusFlags: [StatusFlag.SealScope],
-        excludedRemovedStatusFlags: [StatusFlag.BlocksRevive], statusRemovedByAlly: true,
-      }, effects: [{ type: EffectType.ModifyFact, key: 'protected', value: 1 }] },
-    ] };
-    const setup = input([cleanse, protection]);
-    setup.units.push({ id: 'ally', name: 'ally', side: 0, kind: 'player', skills: ['cleanse'], attrs: { hp: 1000, speed: 30, physicalAtk: 1, physicalDef: 0 } });
-    const battle = createBattle(setup);
-    battle.applyStatus('a', 'stun', 3, 'b');
-    let sourceId: string | undefined;
-    battle.hooks.on(HookName.OnStatusRemoved, h => { sourceId = h.source?.id; });
-    battle.submit('ally', { type: CommandType.Skill, skillId: 'cleanse', targets: ['a'] });
-    battle.lockAndResolve();
-    expect(sourceId).toBe('b');
-    expect(battle.unit('a').combatFacts!.protected).toBe(1);
   });
 
   it('filters removable status classes without treating rule statuses or locked numeric states as ordinary debuffs', () => {

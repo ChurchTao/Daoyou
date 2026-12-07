@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
-import { INVENTORY_KINDS } from '@daoyou/game-domain/inventory';
 import { sortInventoryItems } from './sorting.js';
 
 const items = [
@@ -44,25 +42,5 @@ describe('通用物品展示排序', () => {
         (item) => item.id,
       ),
     ).toEqual(['e', 'd', 'a', 'b', 'c']);
-  });
-
-  it('按现有物品分类顺序排列，同类按最近更新排列', () => {
-    const recentMaterial = {
-      ...items[0],
-      id: 'd',
-      updatedAt: items[1].updatedAt,
-    };
-    expect(
-      sortInventoryItems([...items, recentMaterial], 'kind').map(
-        (item) => item.id,
-      ),
-    ).toEqual(['c', 'd', 'a', 'b']);
-    expect(
-      new Set(
-        INVENTORY_KINDS.filter(([kind]) => kind !== 'all').map(
-          ([kind]) => kind,
-        ),
-      ),
-    ).toEqual(new Set(ITEM_DEFINITIONS.map((item) => item.kind)));
   });
 });

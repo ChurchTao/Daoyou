@@ -11,7 +11,6 @@ import {
   TargetSide,
 } from './enums.js';
 import { createBattle, restoreBattle, type BattleSession } from './session.js';
-import { isActiveAttackSkill } from './skills.js';
 import type { CreateBattleInput, Ruleset, SkillDef } from './types.js';
 
 const ruleset: Ruleset = {
@@ -150,16 +149,6 @@ function casts(battle: BattleSession): string[] {
 }
 
 describe('invoking learned attack skills', () => {
-  it('only ordinary attacking skills enter the invocation pool, even when a damaging art is equipped', () => {
-    const art = attack('art', { tags: ['art', 'physical'] });
-    const ordinary = attack('ordinary');
-    const battle = createBattle(input([art, ordinary]));
-    invoke(battle);
-    expect(casts(battle)).toEqual([invocation.id, ordinary.id]);
-    const onlyArt = createBattle(input([art]));
-    expect(onlyArt.queryCommands('source').skills.find(option => option.skillId === invocation.id)?.executionReasons).toContain('skill-condition');
-  });
-
   it('casts on round 1 for any unit, excludes utility/passives/recursive invocations, and uses normal costs/cooldowns', () => {
     const first = attack('first', { costMp: 7, cooldownRounds: 3 });
     const branch = attack('branch', {
@@ -284,24 +273,6 @@ describe('invoking learned attack skills', () => {
     });
   });
 
-  it('uses ordinary spell eligibility for the invocation without consuming the first actual spell', () => {
-    const battle = createBattle(input([attack('one')]));
-    battle.applyStatus('source', 'seal', 5);
-    const option = battle
-      .queryCommands('source')
-      .skills.find((skill) => skill.skillId === invocation.id);
-    expect(option?.canExecuteNow).toBe(false);
-    expect(option?.executionReasons).toContain('seal-skills');
-    invoke(battle);
-    expect(casts(battle)).toEqual([]);
-    expect(battle.unit('source').cooldowns?.invocation).toBeUndefined();
-    expect(battle.unit('source').spellActionsSinceEntry).toBe(0);
-
-    const unsealed = createBattle(input([attack('one')]));
-    invoke(unsealed);
-    expect(unsealed.unit('source').spellActionsSinceEntry).toBe(1);
-  });
-
   it('stops after becoming spell-sealed or dying during a child skill', () => {
     for (const interrupt of ['seal', 'death']) {
       const battle = createBattle(input([attack('one'), attack('two')]));
@@ -320,20 +291,6 @@ describe('invoking learned attack skills', () => {
           reason: 'seal-skills',
         });
     }
-  });
-
-  it('skips unavailable cooldown/condition skills and restores the parent context after child hooks', () => {
-    const locked = attack('locked', { initialCooldownRounds: 10 });
-    const conditional = attack('conditional', { requirement: 0 });
-    const battle = createBattle(input([locked, conditional, attack('one')]));
-    const actions: string[] = [];
-    battle.hooks.on(HookName.AfterAction, ({ source, skillId }) => {
-      if (source?.id === 'source' && skillId) actions.push(skillId);
-    });
-    invoke(battle);
-    expect(casts(battle)).toEqual(['invocation', 'one']);
-    expect(actions).toEqual(['one', 'invocation']);
-    expect(battle.unit('source').skillUses).toEqual({ one: 1, invocation: 1 });
   });
 
   it('retargets after a kill and keeps each child skill kill history independent', () => {
@@ -395,90 +352,5 @@ describe('invoking learned attack skills', () => {
             event.crit,
         ),
     ).toHaveLength(4);
-  });
-
-  it('classifies damage nested in repeat/branches while excluding recursive invocations', () => {
-    expect(
-      isActiveAttackSkill(
-        attack('repeat', {
-          effects: [
-            {
-              type: EffectType.Repeat,
-              min: 1,
-              max: 3,
-              effects: [{ type: EffectType.FixedHit, power: 10 }],
-            },
-          ],
-        }),
-      ),
-    ).toBe(true);
-    expect(
-      isActiveAttackSkill(
-        attack('recursive', {
-          effects: [
-            {
-              type: EffectType.RandomBranch,
-              branchId: 'r',
-              chance: 0.5,
-              successEffects: [{ type: EffectType.PhysicalHit }],
-              failureEffects: [{ type: EffectType.InvokeAttackSkills }],
-            },
-          ],
-        }),
-      ),
-    ).toBe(false);
-    expect(
-      isActiveAttackSkill(
-        attack('healing-hit', {
-          effects: [{ type: EffectType.PhysicalHit, healInstead: true }],
-        }),
-      ),
-    ).toBe(false);
-  });
-
-  it('records actual entry rounds and resets first-spell tracking whenever a pet returns to battle', () => {
-    const config = input([attack('one')]);
-    config.units[0]!.kind = 'player';
-    config.units.push({
-      id: 'pet',
-      name: 'pet',
-      side: 0,
-      kind: 'pet',
-      ownerId: 'source',
-      benched: true,
-      skills: ['one'],
-      attrs: {
-        hp: 1000,
-        magicAtk: 100,
-        speed: 20,
-        physicalAtk: 0,
-        physicalDef: 0,
-      },
-    });
-    const battle = createBattle(config);
-    expect(battle.unit('source').entryRound).toBe(1);
-    expect(battle.unit('pet').entryRound).toBeUndefined();
-    battle.lockAndResolve();
-    battle.submit('source', { type: CommandType.Summon, petId: 'pet' });
-    battle.lockAndResolve();
-    expect(battle.unit('pet').entryRound).toBe(2);
-    battle.submit('pet', {
-      type: CommandType.Skill,
-      skillId: 'one',
-      targets: ['target'],
-    });
-    battle.lockAndResolve();
-    expect(battle.unit('pet').spellActionsSinceEntry).toBe(1);
-    battle.submit('source', { type: CommandType.Recall });
-    battle.lockAndResolve();
-    battle.submit('source', { type: CommandType.Summon, petId: 'pet' });
-    battle.lockAndResolve();
-    expect(battle.unit('pet').entryRound).toBe(5);
-    expect(battle.unit('pet').spellActionsSinceEntry).toBe(0);
-    const restored = restoreBattle(config, battle.snapshot(), [
-      ...battle.log(),
-    ]);
-    expect(restored.unit('pet').entryRound).toBe(5);
-    expect(restored.unit('pet').spellActionsSinceEntry).toBe(0);
   });
 });

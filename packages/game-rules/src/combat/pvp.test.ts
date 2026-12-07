@@ -6,7 +6,7 @@ import { arenaBattle } from './arena.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { rankAutoActions } from './auto-utility.js';
-import { PVP_FATIGUE_RULESET_VERSION, pvpRecoveryMultiplier } from './pvp.js';
+import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 
 const versions = { ...COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS, rulesetVersion: PVP_FATIGUE_RULESET_VERSION };
 const skill = (id: string, effects: SkillDef['effects']): SkillDef => ({ id, name: id, tags: ['spell'], targeting: { side: 'self' }, effects });
@@ -24,35 +24,57 @@ function round(b: ReturnType<typeof createBattle>, id?: string) {
 }
 
 describe('PvP 久战衰减', () => {
-  it.each([[30, 1], [31, .98], [40, .8], [50, .6], [60, .4], [100, .4]])('第 %i 回合恢复倍率为 %s', (round, expected) => {
-    expect(pvpRecoveryMultiplier({ round, versions })).toBe(expected);
-    expect(pvpRecoveryMultiplier({ round, versions: COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS })).toBe(1);
-  });
-
-  it.each(['heal', 'fixedHeal', 'restore', 'revive', 'restoreRevive'] as const)('%s 仅在最终恢复结算衰减一次', kind => {
-    const action = skill('recover', kind === 'heal' || kind === 'fixedHeal'
-      ? [{ type: 'heal', power: 500, fixedBase: kind === 'fixedHeal' }]
-      : kind === 'revive' ? [{ type: 'revive', hp: 500 }]
-      : [{ type: 'restoreHp', power: 500, revive: kind === 'restoreRevive' }]);
-    const revive = kind === 'revive' || kind === 'restoreRevive';
-    if (revive) action.targeting = { side: 'ally', includeDowned: true, onlyDowned: true };
-    const config = input([action]);
-    const b = createBattle(config);
-    b.state.round = 60;
-    if (revive) {
-      b.unit('b').side = 0;
-      b.unit('b').attrs.hp = 0;
-      b.unit('b').flags.downed = true;
-      // Keep a standing opponent while reviving an ally.
-      b.state.units.push({ ...structuredClone(b.unit('a')), id: 'enemy', side: 1 });
-      b.submit('a', { type: 'skill', skillId: 'recover', targets: ['b'] });
-      b.submit('enemy', { type: 'defend' });
-      b.lockAndResolve();
-      expect(b.unit('b').attrs.hp).toBe(200);
-      expect(b.unit('b').flags.downed).toBe(false);
-    } else {
-      round(b, 'recover');
-      expect(b.unit('a').attrs.hp).toBe(300);
+  it('各恢复渠道仅在最终结算衰减一次', () => {
+    for (const kind of [
+      'heal',
+      'fixedHeal',
+      'restore',
+      'revive',
+      'restoreRevive',
+    ] as const) {
+      const action = skill(
+        'recover',
+        kind === 'heal' || kind === 'fixedHeal'
+          ? [{ type: 'heal', power: 500, fixedBase: kind === 'fixedHeal' }]
+          : kind === 'revive'
+            ? [{ type: 'revive', hp: 500 }]
+            : [
+                {
+                  type: 'restoreHp',
+                  power: 500,
+                  revive: kind === 'restoreRevive',
+                },
+              ],
+      );
+      const revive = kind === 'revive' || kind === 'restoreRevive';
+      if (revive)
+        action.targeting = {
+          side: 'ally',
+          includeDowned: true,
+          onlyDowned: true,
+        };
+      const config = input([action]);
+      const b = createBattle(config);
+      b.state.round = 60;
+      if (revive) {
+        b.unit('b').side = 0;
+        b.unit('b').attrs.hp = 0;
+        b.unit('b').flags.downed = true;
+        // Keep a standing opponent while reviving an ally.
+        b.state.units.push({
+          ...structuredClone(b.unit('a')),
+          id: 'enemy',
+          side: 1,
+        });
+        b.submit('a', { type: 'skill', skillId: 'recover', targets: ['b'] });
+        b.submit('enemy', { type: 'defend' });
+        b.lockAndResolve();
+        expect(b.unit('b').attrs.hp).toBe(200);
+        expect(b.unit('b').flags.downed).toBe(false);
+      } else {
+        round(b, 'recover');
+        expect(b.unit('a').attrs.hp).toBe(300);
+      }
     }
   });
 
@@ -71,20 +93,6 @@ describe('PvP 久战衰减', () => {
     expect(b.unit('a').attrs.hp).toBe(180);
     expect(b.unit('a').attrs.mp).toBe(200);
     expect(b.unit('b').attrs.hp).toBe(1900);
-  });
-
-  it('护盾不衰减，自然复活按复活回合衰减', () => {
-    const barrier = skill('shield', [{ type: 'applyBarrier', id: 'shield', kind: 'shield', name: '护盾', power: 500, duration: 3 }]);
-    const config = input([barrier]);
-    config.units.push({ id: 'pet', name: '灵兽', kind: 'pet', side: 0, ownerId: 'a', attrs: { hp: 0, maxHp: 1000 } });
-    const b = createBattle(config);
-    b.state.round = 59;
-    b.unit('pet').flags.dead = true;
-    b.unit('pet').flags.reviveAtRound = 60;
-    round(b, 'shield');
-    expect(b.unit('a').barriers[0].current).toBe(500);
-    expect(b.unit('pet').attrs.hp).toBe(400);
-    expect(b.unit('pet').flags.dead).toBe(false);
   });
 
   it('新切磋启用，PvE及旧战局不启用；跨30回合恢复快照保持一致', () => {

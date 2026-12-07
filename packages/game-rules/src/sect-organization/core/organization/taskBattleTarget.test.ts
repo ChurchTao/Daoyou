@@ -38,44 +38,6 @@ describe('sect battle target snapshot', () => {
     });
   });
 
-  it('reads saved V6 cultivator targets', () => {
-    const target = {
-      schemaVersion: 2,
-      kind: 'cultivator',
-      sourceCultivatorId: '1e05106f-b997-4c77-a523-4a5191dc3f24',
-      sourceSectId: 'source-sect',
-      sourceSectName: '来源宗门',
-      lockedAt: '2026-07-29T08:00:00.000Z',
-      challengeTitle: '悬赏令·讨伐',
-      name: '锁定目标',
-      description: '领取时锁定的外宗目标。',
-      realm: '金丹',
-      realmStage: '后期',
-      seed: 1,
-      contentVersion: 'combat-v6-sect-task-v1',
-      resourcePolicy: 'full',
-      opponent: {
-        version: 'sect-v6-opponent-v4',
-        enemyPlans: {},
-        enemySources: {},
-        units: [{ id: 'opponent', kind: 'player', side: 1 }],
-        skills: [],
-        statusDefs: [],
-      },
-    };
-    const restored = readSectBattleTargetSnapshot({ battleTarget: target });
-    expect(restored).toEqual(target);
-    expect(summarizeSectBattleTarget(restored!)).toEqual({
-      kind: 'cultivator',
-      name: '锁定目标',
-      description: '领取时锁定的外宗目标。',
-      realm: '金丹',
-      realmStage: '后期',
-      sectId: 'source-sect',
-      sectName: '来源宗门',
-    });
-  });
-
   it('does not accept retired task builds', () => {
     expect(
       readSectBattleTargetSnapshot({

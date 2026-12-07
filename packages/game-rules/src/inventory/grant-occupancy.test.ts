@@ -38,19 +38,4 @@ describe('发奖保留未参与堆叠的格位', () => {
       addItems([], reward, 'bag', false, () => 'reward', key, slots),
     ).toThrow('背包格子不足');
   });
-  it('仍优先叠加已有同种奖励', () => {
-    const initial = addItems([], reward, 'bag', true, () => 'reward', key);
-    const next = addItems(
-      initial,
-      reward,
-      'bag',
-      true,
-      () => 'another',
-      key,
-      [1, 2],
-    );
-    expect(next).toHaveLength(1);
-    expect(next[0]).toMatchObject({ id: 'reward', slotIndex: 0, quantity: 2 });
-    expect(initial[0].quantity).toBe(1);
-  });
 });

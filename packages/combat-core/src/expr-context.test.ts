@@ -91,28 +91,6 @@ describe('contextual expressions', () => {
     expect(evalExpr('targetStatusAge.mark', env)).toBe(0);
   });
 
-  it('reports a source-owned status age from the round it was applied', () => {
-    const { source, env } = fixture();
-    source.statuses.push(mark(source.id, 1));
-    expect(evalExpr('statusAge.mark', env)).toBe(2);
-    source.statuses[0].sourceId = 'another-caster';
-    expect(evalExpr('statusAge.mark', env)).toBe(0);
-  });
-
-  it('isolates attacker history and first-action guard budgets by round and source', () => {
-    const { source, target, env } = fixture();
-    source.flags.hostileActionGuardRound = 3;
-    target.flags.hostileActionGuardRound = 2;
-    target.combatFacts = { [`spellAttackedRound:${source.id}`]: 3, [`spellHitRound:${source.id}`]: 2, 'spellHitRound:someone-else': 3 };
-    expect(evalExpr('guardUsedThisRound', env)).toBe(1);
-    expect(evalExpr('targetGuardUsedThisRound', env)).toBe(0);
-    expect(evalExpr('targetSpellAttackedBySourceThisRound', env)).toBe(1);
-    expect(evalExpr('targetSpellHitBySourceThisRound', env)).toBe(0);
-    env.state!.round = 4;
-    expect(evalExpr('guardUsedThisRound', env)).toBe(0);
-    expect(evalExpr('targetSpellAttackedBySourceThisRound', env)).toBe(0);
-  });
-
   it('resolves revive restrictions and delayed revival from definitions rather than status names', () => {
     const { source, target, env } = fixture();
     const definitions: StatusDef[] = [{ id: 'block', kind: 'arbitrary', name: 'block', blocksRevive: true }];

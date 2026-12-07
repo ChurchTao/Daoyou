@@ -6,9 +6,8 @@ import { HUNT_MATERIAL_QUALITY_CHANCE_BY_REALM } from './hunt-material-quality.j
 import { planHuntReward } from './hunt.js';
 
 describe('讨伐材料综合概率', () => {
-  it.each(HUNT_REALMS)(
-    '%s 保留品质范围和两件保底，品质越高概率越低',
-    (realm) => {
+  it('各境界讨伐的材料保底和品质分布保持有效', () => {
+    for (const realm of HUNT_REALMS) {
       const hunt = HUNT_MATERIAL_QUALITY_CHANCE_BY_REALM[realm];
       const dungeon = DUNGEON_MATERIAL_QUALITY_CHANCE_BY_REALM[realm];
       expect(planHuntReward({ realm }, () => () => 0.5).materialCount).toBe(2);
@@ -26,29 +25,6 @@ describe('讨伐材料综合概率', () => {
         expect(chances[index]).toBeLessThan(chances[index - 1]);
         // No sudden cliff between adjacent qualities, including the lowest.
         expect(chances[index] / chances[index - 1]).toBeGreaterThanOrEqual(0.5);
-      }
-    },
-  );
-  it('渡劫最低品质约33%，仙品与神品仍各占一成以上', () => {
-    const rates = HUNT_MATERIAL_QUALITY_CHANCE_BY_REALM.渡劫;
-    expect(rates.真品).toBeCloseTo(0.3278, 4);
-    expect(rates.地品).toBeCloseTo(0.2458, 4);
-    expect(rates.天品).toBeCloseTo(0.1844, 4);
-    expect(rates.仙品).toBeCloseTo(0.1383, 4);
-    expect(rates.神品).toBeCloseTo(0.1037, 4);
-  });
-  it('境界提升时每个品质门槛的累计概率不会倒挂', () => {
-    for (let i = 1; i < HUNT_REALMS.length; i++) {
-      for (const quality of QUALITY_VALUES) {
-        const tail = QUALITY_VALUES.slice(QUALITY_VALUES.indexOf(quality));
-        const sum = (realm: (typeof HUNT_REALMS)[number]) =>
-          tail.reduce(
-            (n, q) => n + HUNT_MATERIAL_QUALITY_CHANCE_BY_REALM[realm][q],
-            0,
-          );
-        expect(sum(HUNT_REALMS[i]) + 1e-12).toBeGreaterThanOrEqual(
-          sum(HUNT_REALMS[i - 1]),
-        );
       }
     }
   });

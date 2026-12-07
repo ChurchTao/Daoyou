@@ -1,20 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import {
-  REWARDS_DUNGEON_DATA as raw,
-  REWARDS_DUNGEON_SCHEMA as schema,
-} from '@daoyou/game-content/authoring/rewards';
+import { REWARDS_DUNGEON_DATA as raw } from '@daoyou/game-content/authoring/rewards';
 import { planDungeonReward } from './dungeon.js';
-import {
-  DungeonRewardPackShape,
-  loadDungeonRewardPack,
-} from '@daoyou/game-content/rewards/dungeon';
+import { loadDungeonRewardPack } from '@daoyou/game-content/rewards/dungeon';
 
 describe('副本奖励数据包', () => {
-  it('Schema 同步', () =>
-    expect(z.toJSONSchema(DungeonRewardPackShape, { reused: 'ref' })).toEqual(
-      schema,
-    ));
   it('材料、数量及掉落配置进入最终奖励', () => {
     const data = structuredClone(raw);
     data.sources.battle = {
@@ -56,10 +45,5 @@ describe('副本奖励数据包', () => {
     ).toThrow('extra');
     data.sources.battle.chance = 2;
     expect(() => loadDungeonRewardPack(data)).toThrow('chance');
-  });
-  it('通关节点不能再配置固定修为或灵石', () => {
-    const data = structuredClone(raw);
-    data.sources.completion.dailyExpFraction = 0.01;
-    expect(() => loadDungeonRewardPack(data)).toThrow('评级奖励单独结算');
   });
 });

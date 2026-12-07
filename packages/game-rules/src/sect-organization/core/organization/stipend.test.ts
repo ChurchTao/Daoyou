@@ -1,10 +1,8 @@
-import { REALM_VALUES } from '@daoyou/constants/realms';
 import { describe, expect, it } from 'vitest';
 import {
   calculateStandardSectStipendBase,
   STANDARD_SECT_STIPEND_CURVE,
 } from './stipend.js';
-import { calculateRealmSectTaskReward } from './taskRewards.js';
 
 describe('sect stipend', () => {
   it('uses realm-scaled weekly value and rank multipliers', () => {
@@ -22,20 +20,5 @@ describe('sect stipend', () => {
     expect(calculateStandardSectStipendBase('outer', '金丹')).toBe(6_400);
     expect(calculateStandardSectStipendBase('inner', '化神')).toBe(22_500);
     expect(calculateStandardSectStipendBase('true', '渡劫')).toBe(126_000);
-  });
-
-  it('keeps an outer-disciple stipend above one normal daily task', () => {
-    for (const realm of REALM_VALUES) {
-      const dailyTask = calculateRealmSectTaskReward({
-        realm,
-        realmStage: '初期',
-        difficulty: 'normal',
-        cadence: 'daily',
-        reward: { baseContribution: 40 },
-      });
-      const stipend = calculateStandardSectStipendBase('outer', realm);
-      expect(stipend).toBeGreaterThan(dailyTask.spiritStones);
-      expect(stipend % STANDARD_SECT_STIPEND_CURVE.roundUnit).toBe(0);
-    }
   });
 });

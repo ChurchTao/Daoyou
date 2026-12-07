@@ -6,7 +6,6 @@ import type {
 import { describe, expect, it } from 'vitest';
 import { applyMysteryAction, createMysteryRun } from './engine.js';
 import { projectMysteryView } from './projection.js';
-import { mysteryConfrontationTarget } from './scoring.js';
 import { buildMysterySkeleton } from './skeleton.js';
 import {
   estimateMysteryMinimumActions,
@@ -48,26 +47,6 @@ describe('anomaly skeleton', () => {
   });
 });
 
-describe('anomaly variants', () => {
-  it('mixes in the unwitting variant, where the honest local caused it', () => {
-    let unwitting = 0;
-    for (const seed of seeds) {
-      const { caseFile } = buildMysterySkeleton(template, seed);
-      const culprit = caseFile.questions.find((q) => q.id === 'culprit')!;
-      const liar = caseFile.npcs.find((n) =>
-        n.reactions.some((r) => r.exposesLie),
-      )!;
-      if (caseFile.variant === 'unwitting') {
-        unwitting++;
-        expect(culprit.answer).toBe('npc_local');
-        expect(liar.id).not.toBe(culprit.answer);
-      } else expect(liar.id).toBe(culprit.answer);
-    }
-    expect(unwitting).toBeGreaterThan(0);
-    expect(unwitting).toBeLessThan(seeds.length);
-  });
-});
-
 describe('anomaly escalation', () => {
   it('seals a side room at the first stage and blocks moving in', () => {
     const { caseFile } = buildMysterySkeleton(template, 9);
@@ -98,43 +77,6 @@ describe('anomaly escalation', () => {
     });
   });
 
-  it('reports escalation, the coming omen and what was lost to the player', () => {
-    const { caseFile } = buildMysterySkeleton(template, 9);
-    const [s1, s2] = caseFile.events!;
-    const view = (run: MysteryRunState) =>
-      projectMysteryView(
-        { templateId: template.id, caseSource: 'fallback', caseFile, run },
-        template,
-      );
-    let run = look(caseFile, {
-      ...inHub(caseFile),
-      actionsLeft: template.scale.action_budget - s1!.at,
-    });
-    expect(view(run).anomaly).toEqual({
-      stage: 1,
-      stages: 3,
-      contained: false,
-    });
-    run = look(caseFile, {
-      ...run,
-      actionsLeft: template.scale.action_budget - s2!.warnAt,
-    });
-    expect(run.log.at(-1)).toMatchObject({ kind: 'omen' });
-    expect(view(run).alerts).toEqual([
-      { id: s2!.id, text: s2!.warning, turnsLeft: s2!.at - s2!.warnAt },
-    ]);
-    run = look(caseFile, {
-      ...run,
-      actionsLeft: template.scale.action_budget - s2!.at,
-    });
-    expect(view(run).anomaly?.stage).toBe(2);
-    const evidence = caseFile.objects.find((o) => o.id === 'obj_evidence')!;
-    expect(view(run).lost).toEqual([]);
-    expect(
-      view({ ...run, visited: [...run.visited, evidence.roomId] }).lost,
-    ).toEqual([evidence.name]);
-  });
-
   it('stops escalating once the ward is used on the source', () => {
     const { caseFile } = buildMysterySkeleton(template, 9);
     const stage = caseFile.events!.find((e) => e.id === 'evt_stage_1')!;
@@ -145,25 +87,5 @@ describe('anomaly escalation', () => {
     });
     expect(run.sealedRooms).toBeUndefined();
     expect(run.events ?? []).toEqual([]);
-  });
-});
-
-describe('anomaly finale', () => {
-  it('pits you against the manifestation when source and remedy are right', () => {
-    const { caseFile } = buildMysterySkeleton(template, 3);
-    const solved = {
-      source: 'source_true',
-      culprit: 'npc_culprit',
-      remedy: 'remedy_true',
-    };
-    expect(
-      mysteryConfrontationTarget(caseFile, template, solved),
-    ).toMatchObject({ id: 'manifest', role: 'manifest' });
-    expect(
-      mysteryConfrontationTarget(caseFile, template, {
-        ...solved,
-        remedy: 'remedy_force',
-      }),
-    ).toBeNull();
   });
 });

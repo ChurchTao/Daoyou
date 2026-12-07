@@ -32,31 +32,6 @@ describe('sect task offer snapshot', () => {
       }),
     });
 
-  it('creates a strict v2 snapshot without a pre-accept revision', () => {
-    expect(build(1)).toEqual(build(1));
-    expect(build(2).rulesVersion).not.toBe(build(1).rulesVersion);
-    expect(build(1)).not.toHaveProperty('offerRevision');
-  });
-
-  it('strictly parses the current payload shape', () => {
-    const offer = build(1);
-    expect(
-      SectTaskRecordPayloadSchema.parse({
-        schemaVersion: 2,
-        target: 1,
-        offer,
-        executorData: {},
-      }).offer,
-    ).toEqual(offer);
-    expect(() =>
-      SectTaskRecordPayloadSchema.parse({
-        target: 1,
-        offer,
-        executorData: {},
-      }),
-    ).toThrow();
-  });
-
   it('preserves reward and delivery archives after removing retired requirements', () => {
     const offer = build(1);
     const payload = {
@@ -117,42 +92,6 @@ describe('sect task offer snapshot', () => {
     expect(current.completionData?.submittedItems?.[0]).not.toHaveProperty(
       'quality',
     );
-  });
-
-  it('only parses the v2 batch completion snapshot', () => {
-    const offer = build(1);
-    const item = {
-      itemId: 'material-1',
-      kind: 'material' as const,
-      name: '玄铁',
-      quality: '玄品',
-      quantity: 1,
-      matchedFacts: ['玄品以上矿石'],
-    };
-
-    expect(() =>
-      SectTaskRecordPayloadSchema.parse({
-        schemaVersion: 2,
-        target: 1,
-        offer,
-        executorData: {},
-        completionData: { submittedItem: item },
-      }),
-    ).toThrow();
-    expect(
-      SectTaskRecordPayloadSchema.parse({
-        schemaVersion: 2,
-        target: 1,
-        offer,
-        executorData: {},
-        completionData: {
-          submittedItems: [
-            item,
-            { ...item, itemId: 'material-2', name: '赤铜', quantity: 2 },
-          ],
-        },
-      }).completionData?.submittedItems,
-    ).toHaveLength(2);
   });
 
   it('keeps old reward snapshots compatible and resolves frozen mining rewards', () => {

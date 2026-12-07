@@ -147,9 +147,8 @@ describe('passive targeting', () => {
     expect(battle.unit('visible').attrs.hp).toBe(950);
   });
 
-  it.each(['passive', 'status'] as const)(
-    'allows pursuit to reveal hidden enemies through a %s',
-    (reveal) => {
+  it('pursuit can reveal concealed enemies through the configured effects', () => {
+    for (const reveal of ['passive', 'status'] as const) {
       const battle = battleWith(reveal);
       expect(battle.queryCommands('source').attackTargetIds).toContain(
         'hidden',
@@ -168,6 +167,6 @@ describe('passive targeting', () => {
       ).toEqual(['target', 'hidden']);
       expect(battle.unit('hidden').attrs.hp).toBe(50);
       expect(battle.unit('visible').attrs.hp).toBe(1000);
-    },
-  );
+    }
+  });
 });

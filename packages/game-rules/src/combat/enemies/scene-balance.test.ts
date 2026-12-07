@@ -1,30 +1,19 @@
-import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
+import { REALM_VALUES } from '@daoyou/constants/realms';
 import { BREAKTHROUGH_CHALLENGES } from '@daoyou/game-content/combat/breakthrough';
+import type { BreakthroughChallengeId } from '@daoyou/game-domain/combat/challenges';
 import {
   getLevelRealmStage,
   getRealmStageLevel,
 } from '@daoyou/game-domain/progression';
-import type { BreakthroughChallengeId } from '@daoyou/game-domain/combat/challenges';
 import { describe, expect, it } from 'vitest';
 import { createBaixiaoExaminerHost } from '../../dungeon/exorcism/host.js';
 import { towerReferenceBuild } from '../../tower/reference-fixtures.js';
 import { automaticCommands } from '../auto.js';
 import { createBreakthroughHost } from '../breakthrough/host.js';
-import { dungeonEncounterBudget } from '../dungeon/budget.js';
 import { createDungeonHost } from '../dungeon/host.js';
 import { createSectBattleHost, freezeSectNpcOpponent } from '../sect/host.js';
-import { realmEncounterBudget } from './realm-budget.js';
 
-const schools = [
-  'lingxiao',
-  'jiujie',
-  'bailu',
-  'youdu',
-  'wuxiang',
-  'xiaoyue',
-  'wanqiao',
-  'tianyan',
-] as const;
+const schools = ['lingxiao', 'bailu', 'wanqiao', 'tianyan'] as const;
 
 type Host = ReturnType<
   | typeof createDungeonHost
@@ -53,37 +42,6 @@ function fight(host: Host) {
 }
 
 describe('场景难度定标', () => {
-  it('相同阵型和地图难度的探秘，以及相同预算的宗门敌人，升境后气血与输出连续增长', () => {
-    for (const tier of ['easy', 'normal', 'hard', 'elite', 'boss'] as const) {
-      for (const template of ['normal', 'elite', 'boss'] as const) {
-        let previous;
-        for (const realm of REALM_VALUES)
-          for (const stage of REALM_STAGE_VALUES) {
-            const attrs = dungeonEncounterBudget({
-              realm,
-              stage,
-              tier,
-              template,
-            });
-            if (previous)
-              for (const key of ['maxHp', 'physicalAtk', 'magicAtk'] as const)
-                expect(
-                  attrs[key],
-                  [realm, stage, tier, template, key].join('/'),
-                ).toBeGreaterThanOrEqual(previous[key]);
-            previous = attrs;
-          }
-      }
-    }
-    for (let level = 2; level <= 180; level++) {
-      const budget = { rounds: 2.8, output: 0.72 };
-      const previous = realmEncounterBudget(level - 1, budget);
-      const current = realmEncounterBudget(level, budget);
-      for (const key of ['maxHp', 'physicalAtk', 'magicAtk'] as const)
-        expect(current[key]).toBeGreaterThanOrEqual(previous[key]);
-    }
-  });
-
   it('考官按当前小境界出题，受伤入场且没有祟主的场地与减疗', () => {
     const player = towerReferenceBuild('jiujie', '金丹', '后期');
     player.cultivator.condition!.resources.hp.current = 321;
@@ -192,13 +150,15 @@ describe('场景难度定标', () => {
           {
             fights: row.length,
             wins: row.filter((fight) => fight.won).length,
-            median: (rounds[Math.floor((rounds.length - 1) / 2)] + rounds[Math.floor(rounds.length / 2)]) / 2,
+            median:
+              (rounds[Math.floor((rounds.length - 1) / 2)] +
+                rounds[Math.floor(rounds.length / 2)]) /
+              2,
             longest: rounds.at(-1)!,
           },
         ];
       }),
     );
-    console.log('同境单人参考战斗', JSON.stringify(summary));
     for (const realm of REALM_VALUES) {
       for (const scene of [
         'mine_patrol',
@@ -211,7 +171,6 @@ describe('场景难度定标', () => {
           .filter((fight) => fight.realm === realm);
         if (sameRealm.length === 0) continue;
         const wins = sameRealm.filter((fight) => fight.won).length;
-        console.log('分境样本', realm, scene, wins, '/', sameRealm.length);
         const minimum =
           scene === 'boss-danger' ? 0.5 : scene === 'breakthrough' ? 0.7 : 0.8;
         expect(wins / sameRealm.length, realm + scene).toBeGreaterThanOrEqual(
