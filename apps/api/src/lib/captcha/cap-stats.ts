@@ -499,26 +499,33 @@ export async function readCapOverview(
     enabled,
     fromDate: range.fromDate,
     toDate: range.toDate,
-    scenes: Object.entries(CAP_SCENES).map(([id, policy]) => ({
-      id,
-      label: policy.label,
-      interaction: policy.interaction,
-      protocols: policy.challenge.protocols,
-      hashwxDifficulty: policy.challenge.hashwxDifficulty,
-      hashwxChallengeCount: policy.challenge.hashwxChallengeCount,
-      hashwxNoncesPerHash: policy.challenge.hashwxNoncesPerHash,
-      challengeTtlMs: policy.challengeTtlMs,
-      tokenTtlMs: policy.tokenTtlMs,
-      blockAutomatedBrowsers:
-        policy.challenge.instrumentation.blockAutomatedBrowsers,
-      blockAgents:
-        policy.challenge.behavior && policy.challenge.behavior.blockAgents,
-      counts: counts.get(id) ?? {
-        issued: 0,
-        passed: 0,
-        rejected: 0,
-        unavailable: 0,
-      },
-    })),
+    scenes: Object.entries(CAP_SCENES).map(([id, policy]) => {
+      const { instrumentation, behavior } = policy.challenge;
+      return {
+        id,
+        label: policy.label,
+        interaction: policy.interaction,
+        protocols: policy.challenge.protocols,
+        hashwxDifficulty: policy.challenge.hashwxDifficulty,
+        hashwxChallengeCount: policy.challenge.hashwxChallengeCount,
+        hashwxNoncesPerHash: policy.challenge.hashwxNoncesPerHash,
+        challengeTtlMs: policy.challengeTtlMs,
+        tokenTtlMs: policy.tokenTtlMs,
+        blockAutomatedBrowsers: instrumentation.blockAutomatedBrowsers === true,
+        blockAutomatedBehavior: behavior !== false && behavior.block === true,
+        automatedInteractions: instrumentation.blockAutomatedInteractions
+          ? 'block'
+          : instrumentation.detectAutomatedInteractions
+            ? 'observe'
+            : 'off',
+        blockAgents: behavior && (behavior.blockAgents ?? false),
+        counts: counts.get(id) ?? {
+          issued: 0,
+          passed: 0,
+          rejected: 0,
+          unavailable: 0,
+        },
+      };
+    }),
   };
 }

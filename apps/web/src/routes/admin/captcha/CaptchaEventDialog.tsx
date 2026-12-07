@@ -99,7 +99,7 @@ export function CaptchaEventDialog({
                 [
                   'IP 来源',
                   event.ipSource === 'proxy'
-                    ? '可信代理'
+                    ? '代理请求头'
                     : event.ipSource === 'local'
                       ? '本地连接'
                       : '未知',

@@ -2,6 +2,10 @@ import type { AdminCaptchaScene } from '@daoyou/contracts/admin/captcha';
 
 const numbers = new Intl.NumberFormat('zh-CN');
 const agentPolicy = { identified: '高置信度 Agent', all: '已检测到的 Agent' };
+const interactionPolicy = {
+  observe: '仅记录合成点击和按键',
+  block: '拦截合成点击和按键',
+};
 
 export function CaptchaSceneTable({ scenes }: { scenes: AdminCaptchaScene[] }) {
   return (
@@ -22,7 +26,7 @@ export function CaptchaSceneTable({ scenes }: { scenes: AdminCaptchaScene[] }) {
               '验证方式',
               'HashWX',
               '有效期上限',
-              '拦截',
+              '自动化策略',
               '签发',
               '验签通过',
               '验签拒绝',
@@ -70,11 +74,20 @@ export function CaptchaSceneTable({ scenes }: { scenes: AdminCaptchaScene[] }) {
                 </div>
               </td>
               <td className="px-3 py-3">
-                {scene.blockAutomatedBrowsers && <div>自动化浏览器</div>}
+                {scene.blockAutomatedBrowsers && <div>拦截自动化浏览器</div>}
+                {scene.blockAutomatedBehavior && <div>拦截自动化行为</div>}
                 {scene.blockAgents && (
-                  <div>{agentPolicy[scene.blockAgents]}</div>
+                  <div>拦截{agentPolicy[scene.blockAgents]}</div>
                 )}
-                {!scene.blockAutomatedBrowsers && !scene.blockAgents && '—'}
+                {(scene.automatedInteractions === 'observe' ||
+                  scene.automatedInteractions === 'block') && (
+                  <div>{interactionPolicy[scene.automatedInteractions]}</div>
+                )}
+                {!scene.blockAutomatedBrowsers &&
+                  !scene.blockAutomatedBehavior &&
+                  !scene.blockAgents &&
+                  scene.automatedInteractions === 'off' &&
+                  '—'}
               </td>
               {(['issued', 'passed', 'rejected', 'unavailable'] as const).map(
                 (outcome) => (

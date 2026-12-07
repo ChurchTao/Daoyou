@@ -1,5 +1,9 @@
 import { AUTH_CAP_ACTIONS, type AuthCapAction } from '@daoyou/contracts/http';
-import type { GenerateChallengeOptions } from 'capjs-core';
+import type {
+  BehaviorOptions,
+  GenerateChallengeOptions,
+  InstrumentationOptions,
+} from 'capjs-core';
 
 type CapChallengePolicy = Required<
   Pick<
@@ -10,8 +14,8 @@ type CapChallengePolicy = Required<
     | 'hashwxNoncesPerHash'
   >
 > & {
-  instrumentation: { blockAutomatedBrowsers: boolean };
-  behavior: false | { blockAgents: 'identified' | 'all' };
+  instrumentation: InstrumentationOptions;
+  behavior: false | BehaviorOptions;
 };
 
 interface CapScenePolicy {
@@ -68,8 +72,17 @@ export const CAP_SCENES = {
     challenge: {
       ...DEFAULT_CHALLENGE,
       hashwxDifficulty: 500_000,
-      instrumentation: { blockAutomatedBrowsers: true },
-      behavior: { blockAgents: 'identified' },
+      instrumentation: {
+        blockAutomatedBrowsers: true,
+        detectAutomatedInteractions: true,
+        blockAutomatedInteractions: false,
+      },
+      behavior: {
+        block: true,
+        requireInteraction: false,
+        blockAgents: 'all',
+        allowVerifiedAgents: false,
+      },
     },
   },
 } satisfies Record<string, CapScenePolicy> &
