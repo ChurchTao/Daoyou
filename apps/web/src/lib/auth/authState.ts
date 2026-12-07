@@ -1,4 +1,5 @@
 import { BetterFetchError } from '@better-fetch/fetch';
+import { CAP_TOKEN_HEADER } from '@daoyou/contracts/http';
 import { createContext } from 'react';
 import { authClient } from './client';
 
@@ -82,7 +83,7 @@ export function getCaptchaFetchOptions(captchaPayload?: string) {
 
   return {
     headers: {
-      'x-altcha-payload': captchaPayload,
+      [CAP_TOKEN_HEADER]: captchaPayload,
     },
   };
 }

@@ -1,0 +1,16 @@
+.game-cap-captcha {
+  display: block;
+  width: min(100%, 18rem);
+  --cap-widget-width: 100%;
+  --cap-widget-height: 3.5rem;
+  --cap-background: var(--color-paper);
+  --cap-color: var(--color-ink);
+  --cap-font: inherit;
+  --cap-border-color: var(--color-ink-border);
+  --cap-border-radius: 0.5rem;
+  --cap-checkbox-background: var(--color-paper);
+  --cap-checkbox-border: 1px solid var(--color-ink-muted);
+  --cap-checkbox-border-radius: 0.25rem;
+  --cap-spinner-color: var(--color-teal);
+  --cap-spinner-background-color: var(--color-ink-border);
+}

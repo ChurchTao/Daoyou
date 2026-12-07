@@ -15,8 +15,11 @@ import {
 import { GameLoadingState } from '@app/components/game-shell';
 import { useInkUI } from '@app/components/providers/useInkUI';
 import { InkButton } from '@app/components/ui';
+import { loadCapWidget } from '@app/components/ui/captcha/capLoader';
 import { GameImage } from '@app/components/ui/GameImage';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
+import { resolveApiUrl } from '@app/lib/api/url';
 import type {
   BaixiaoSessionView,
   BaixiaoStatus,
@@ -172,7 +175,15 @@ function Rules({ open, close }: { open: boolean; close: () => void }) {
   );
 }
 
-function Timer({ session, now }: { session: BaixiaoSessionView; now: number }) {
+function Timer({
+  session,
+  now,
+  verifying,
+}: {
+  session: BaixiaoSessionView;
+  now: number;
+  verifying: boolean;
+}) {
   const { question, review, endsAt, position, score, finished } = session;
   const remaining = finished
     ? 0
@@ -182,18 +193,16 @@ function Timer({ session, now }: { session: BaixiaoSessionView; now: number }) {
   const endsWithSession = question?.deadline === endsAt;
   const questionUrgent = !!question && seconds <= 5 && !endsWithSession;
   const sessionUrgent = !finished && remaining <= 5 && !questionUrgent;
-  const topic = review ? '错题回顾' : '候题';
+  const topic = verifying ? '赛中验证' : review ? '错题回顾' : '候题';
+  const displayPosition = verifying ? position : (review?.position ?? position);
   return (
     <header className="baixiao-hud">
       <div className="baixiao-progress">
         <span>
           第{' '}
           <b className="font-mono">
-            {Math.min(
-              (review?.position ?? position) + 1,
-              BAIXIAO_QUESTION_COUNT,
-            )}{' '}
-            / {BAIXIAO_QUESTION_COUNT}
+            {Math.min(displayPosition + 1, BAIXIAO_QUESTION_COUNT)} /{' '}
+            {BAIXIAO_QUESTION_COUNT}
           </b>{' '}
           关
         </span>
@@ -265,6 +274,140 @@ function Timer({ session, now }: { session: BaixiaoSessionView; now: number }) {
   );
 }
 
+function SeatLoading({ message, note }: { message: string; note?: string }) {
+  return (
+    <div className="baixiao-between px-4 py-6">
+      <div className="grid max-w-sm justify-items-center gap-3" role="status">
+        <p className="font-heading text-ink text-xl">{message}</p>
+        <InkLoadingBar immediate />
+        {note && (
+          <p className="text-ink-secondary text-sm leading-relaxed">{note}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SeatVerification({
+  week,
+  position,
+  endsAt,
+  meet,
+}: {
+  week: string;
+  position: number;
+  endsAt: number;
+  meet: ReturnType<typeof useBaixiao>;
+}) {
+  const [state, setState] = useState<
+    'checking' | 'passed' | 'retry' | 'blocked'
+  >('checking');
+  const attempt = useRef<AbortController | null>(null);
+  const { foreground, resumeFromVerification } = meet;
+  const canContinue =
+    foreground && !meet.busy && !meet.error && meet.now < endsAt;
+
+  useEffect(() => {
+    return () => {
+      attempt.current?.abort();
+      attempt.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!canContinue) return;
+    if (state === 'passed') {
+      resumeFromVerification(week, position);
+      return;
+    }
+    if (state !== 'checking' || attempt.current) return;
+
+    const controller = new AbortController();
+    attempt.current = controller;
+    const { signal } = controller;
+    void loadCapWidget()
+      .then(({ default: Cap }) => {
+        signal.throwIfAborted();
+        const cap = new Cap({
+          apiEndpoint: resolveApiUrl(
+            `/api/baixiao-meet/verification/${week}/${position}/`,
+          ),
+        });
+        signal.addEventListener('abort', () => cap.widget.remove(), {
+          once: true,
+        });
+        return cap.solve();
+      })
+      .then((result) => {
+        if (!signal.aborted) setState(result?.success ? 'passed' : 'retry');
+      })
+      .catch((error: unknown) => {
+        if (signal.aborted) return;
+        const blocked =
+          error instanceof Error &&
+          (('code' in error && error.code === 'instr_blocked') ||
+            error.message === 'instr_automated_browser' ||
+            error.message === 'behavior_agent');
+        setState(blocked ? 'blocked' : 'retry');
+      });
+  }, [canContinue, position, resumeFromVerification, state, week]);
+
+  if (
+    foreground &&
+    !meet.error &&
+    meet.now < endsAt &&
+    (state === 'checking' || state === 'passed')
+  ) {
+    return state === 'checking' ? (
+      <SeatLoading
+        message="正在验证，请留在本页"
+        note="验证通过后自动进入下一题，届时开始单题计时。"
+      />
+    ) : (
+      <SeatLoading
+        message="验证通过，正在加载下一题"
+        note="下一题发出时开始计时。"
+      />
+    );
+  }
+
+  return (
+    <div className="baixiao-between gap-3 px-4">
+      {state === 'blocked' ? (
+        <p className="text-crimson text-sm" role="status">
+          当前浏览器未通过检查。请使用手机或平板上的浏览器继续。
+        </p>
+      ) : state === 'retry' ? (
+        <p className="text-crimson text-sm" role="status">
+          暂时无法完成验证，请重试。
+        </p>
+      ) : (
+        <p className="text-ink-secondary text-sm" role="status">
+          {meet.now >= endsAt
+            ? '本场时间已到。'
+            : meet.error
+              ? '重连后继续。'
+              : '返回作答窗口后继续。'}
+        </p>
+      )}
+      {state === 'retry' && !meet.error && (
+        <InkButton
+          disabled={!canContinue}
+          onClick={() => {
+            // The previous verification may have succeeded before its response was lost.
+            resumeFromVerification(week, position);
+            attempt.current?.abort();
+            attempt.current = null;
+            setState('checking');
+          }}
+        >
+          重试验证
+        </InkButton>
+      )}
+    </div>
+  );
+}
+
 function QuestionSeat({
   meet,
   session,
@@ -275,6 +418,12 @@ function QuestionSeat({
   viewResult: () => void;
 }) {
   const { question, review, latest } = session;
+  const [verifyAfterReview, setVerifyAfterReview] = useState<number | null>(
+    null,
+  );
+  const verify =
+    session.verificationRequired &&
+    (!review || verifyAfterReview === session.position);
   const scroll = useRef<HTMLDivElement>(null);
   const position = question?.position;
   const reviewPosition = review?.position;
@@ -295,7 +444,7 @@ function QuestionSeat({
       </div>
       <Landscape turn={latest?.position ?? -1} />
       <div className="baixiao-seat">
-        <Timer session={session} now={meet.now} />
+        <Timer session={session} now={meet.now} verifying={verify} />
         <section
           className="baixiao-paper"
           aria-label="作答区"
@@ -312,49 +461,60 @@ function QuestionSeat({
                 pendingOption={pendingOption}
               />
             </div>
+          ) : verify && meet.status ? (
+            <SeatVerification
+              key={`${meet.status.week}:${session.position}`}
+              week={meet.status.week}
+              position={session.position}
+              endsAt={session.endsAt}
+              meet={meet}
+            />
           ) : review ? (
             <QuestionReview
               key={review.position}
               review={review}
               totalMs={session.score.totalMs}
             />
+          ) : meet.foreground && !meet.error ? (
+            <SeatLoading message="正在展开题签…" />
           ) : (
             <div className="baixiao-between">
-              {!meet.error && (
-                <div role="status">
-                  <p>
-                    {meet.foreground ? '正在展开题签…' : '返回作答窗口后继续'}
-                  </p>
-                  <span className="baixiao-turn-line" aria-hidden="true" />
-                </div>
-              )}
+              {!meet.error && <p role="status">返回作答窗口后继续。</p>}
             </div>
           )}
         </section>
-        {review ? (
-          <footer className="baixiao-review-footer">
-            {!session.finished && <p>回顾时本场继续计时</p>}
-            <InkButton
-              variant="primary"
-              pending={!session.finished && meet.busy}
-              pendingLabel="正在取题…"
-              disabled={!session.finished && (!meet.foreground || !!meet.error)}
-              onClick={session.finished ? viewResult : meet.nextAfterReview}
-            >
-              {session.finished ? '查看本场成绩' : '下一关'}
-            </InkButton>
-          </footer>
-        ) : (
-          <BaixiaoHandPanel
-            hand={session.hand}
-            streak={session.streak}
-            position={position}
-            disabled={blocked}
-            pendingCard={pendingCard}
-            latest={latest}
-            onCard={meet.useCard}
-          />
-        )}
+        {!verify &&
+          (review ? (
+            <footer className="baixiao-review-footer">
+              {!session.finished && <p>回顾时本场继续计时</p>}
+              <InkButton
+                variant="primary"
+                pending={!session.finished && meet.busy}
+                pendingLabel="正在取题…"
+                disabled={
+                  !session.finished && (!meet.foreground || !!meet.error)
+                }
+                onClick={() => {
+                  if (session.finished) viewResult();
+                  else if (session.verificationRequired)
+                    setVerifyAfterReview(session.position);
+                  else meet.nextAfterReview();
+                }}
+              >
+                {session.finished ? '查看本场成绩' : '下一关'}
+              </InkButton>
+            </footer>
+          ) : (
+            <BaixiaoHandPanel
+              hand={session.hand}
+              streak={session.streak}
+              position={position}
+              disabled={blocked}
+              pendingCard={pendingCard}
+              latest={latest}
+              onCard={meet.useCard}
+            />
+          ))}
       </div>
     </section>
   );

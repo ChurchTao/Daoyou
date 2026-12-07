@@ -16,6 +16,7 @@ import {
   type baixiaoWeek,
 } from '@daoyou/game-rules/baixiao/meet';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import { isCapEnabled } from '@server/lib/captcha/cap.js';
 import type { DbExecutor } from '@server/lib/drizzle/db.js';
 import {
   baixiaoQuestions,
@@ -60,6 +61,16 @@ export async function readBaixiaoQuestion(
 function questionHeading(question: BaixiaoQuestionData, position: number) {
   const { prompt, category, difficulty } = question;
   return { position, prompt, category, difficulty };
+}
+
+export function baixiaoVerificationRequired(entry: Entry) {
+  return (
+    isCapEnabled() &&
+    entry.verificationPosition === entry.answers.length &&
+    !entry.verifiedAt &&
+    !entry.issuedAt &&
+    !entry.challengeId
+  );
 }
 
 export async function baixiaoView(
@@ -134,6 +145,8 @@ export async function baixiaoView(
           position,
           question,
           review,
+          verificationRequired:
+            deviceCanPlay && !finished && baixiaoVerificationRequired(player),
           challengeId: deviceCanPlay ? challengeId : null,
           ...cards,
           latest:

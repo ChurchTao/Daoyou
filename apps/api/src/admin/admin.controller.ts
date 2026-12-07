@@ -2,6 +2,8 @@ import type {
   AdminAiUsageQuery,
   AdminAiUsageResponse,
 } from '@daoyou/contracts/admin/ai-usage';
+import type { AdminCaptchaOverview } from '@daoyou/contracts/admin/captcha';
+import type { ApiSuccess } from '@daoyou/contracts/http';
 import {
   AdminOnlineCharactersQuerySchema,
   AdminOnlineTrendQuerySchema,
@@ -18,6 +20,8 @@ import {
   UseFilters,
 } from '@nestjs/common';
 import type { AuthUser } from '@server/lib/auth/types.js';
+import { readCapOverview } from '@server/lib/captcha/cap-stats.js';
+import { isCapEnabled } from '@server/lib/captcha/cap.js';
 import { AiUsageService } from '@server/llm/ai-usage.service.js';
 import { Access, CurrentUser } from '../auth/access.js';
 import { FirstQuery } from '../http/first-query.js';
@@ -44,6 +48,12 @@ export class AdminController {
   @Get('session')
   session(@CurrentUser() user: AuthUser) {
     return { success: true, userId: user.id, email: user.email };
+  }
+
+  @Get('captcha')
+  @Header('Cache-Control', 'private, no-store')
+  async captcha(): Promise<ApiSuccess<AdminCaptchaOverview>> {
+    return { success: true, data: await readCapOverview(isCapEnabled()) };
   }
 
   @Get('announcement')

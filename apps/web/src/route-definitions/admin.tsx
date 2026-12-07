@@ -24,6 +24,11 @@ export const adminRoutes = (
       handle={title('账号管理')}
     />
     <Route
+      path="captcha"
+      lazy={lazyRoute(() => import('@app/routes/admin/captcha/route'))}
+      handle={title('人机验证')}
+    />
+    <Route
       path="world-chat"
       lazy={lazyRoute(() => import('@app/routes/admin/world-chat/route'))}
       handle={title('世界聊天')}

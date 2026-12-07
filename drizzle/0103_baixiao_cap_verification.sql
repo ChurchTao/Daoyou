@@ -1,0 +1,2 @@
+ALTER TABLE "wanjiedaoyou_baixiao_entries" ADD COLUMN "verification_position" integer;--> statement-breakpoint
+ALTER TABLE "wanjiedaoyou_baixiao_entries" ADD COLUMN "verified_at" timestamp with time zone;

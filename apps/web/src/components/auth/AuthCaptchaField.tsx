@@ -1,13 +1,15 @@
-import AltchaCaptcha, {
-  type AltchaAction,
-  type AltchaCaptchaHandle,
-} from '@app/components/auth/AltchaCaptcha';
-import type { RefObject } from 'react';
+import {
+  CapCaptcha,
+  type CapCaptchaHandle,
+} from '@app/components/ui/captcha/CapCaptcha';
+import { apiFetch } from '@app/lib/api/fetch';
+import type { AuthCapAction } from '@daoyou/contracts/http';
+import { useEffect, useState, type RefObject } from 'react';
 
 interface AuthCaptchaFieldProps {
-  action: AltchaAction;
+  action: AuthCapAction;
   error?: string;
-  captchaRef: RefObject<AltchaCaptchaHandle | null>;
+  captchaRef: RefObject<CapCaptchaHandle | null>;
   onPayloadChange: (payload: string | null) => void;
 }
 
@@ -17,14 +19,51 @@ export function AuthCaptchaField({
   captchaRef,
   onPayloadChange,
 }: AuthCaptchaFieldProps) {
+  const [config, setConfig] = useState<
+    'loading' | 'enabled' | 'disabled' | 'error'
+  >('loading');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void apiFetch('/api/captcha/config', { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Captcha config unavailable');
+        const { enabled } = await response.json();
+        if (typeof enabled !== 'boolean')
+          throw new Error('Invalid captcha config');
+        if (controller.signal.aborted) return;
+        setConfig(enabled ? 'enabled' : 'disabled');
+        onPayloadChange(enabled ? null : '');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setConfig('error');
+      });
+    return () => controller.abort();
+  }, [onPayloadChange]);
+
+  if (config === 'disabled') return null;
+
   return (
     <div className="space-y-2">
-      <AltchaCaptcha
-        ref={captchaRef}
-        action={action}
-        onPayloadChange={onPayloadChange}
-      />
-      {error ? <p className="text-crimson text-[0.8rem]">{error}</p> : null}
+      {config === 'enabled' ? (
+        <CapCaptcha
+          ref={captchaRef}
+          endpoint={`/api/captcha/${action}/`}
+          onSolve={onPayloadChange}
+          onReset={() => onPayloadChange(null)}
+        />
+      ) : (
+        <p className="text-ink-secondary text-sm" role="status">
+          {config === 'error'
+            ? '无法加载验证配置，请刷新重试。'
+            : '正在加载验证配置…'}
+        </p>
+      )}
+      {error && (
+        <p className="text-crimson text-[0.8rem]" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

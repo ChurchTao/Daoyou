@@ -2918,6 +2918,8 @@ export const baixiaoEntries = pgTable('wanjiedaoyou_baixiao_entries', {
   endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
   issuedAt: timestamp('issued_at', { withTimezone: true }),
   challengeId: uuid('challenge_id'),
+  verificationPosition: integer('verification_position'),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
   paper: jsonb('paper').$type<BaixiaoPaperSlot[]>().notNull(),
   answers: jsonb('answers').$type<BaixiaoAnswer[]>().notNull().default([]),
   focusPenalties: integer('focus_penalties').notNull().default(0),

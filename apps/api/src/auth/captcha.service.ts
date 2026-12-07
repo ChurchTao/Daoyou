@@ -1,36 +1,33 @@
-import { HttpException, Injectable } from '@nestjs/common';
+import type { AuthCapAction } from '@daoyou/contracts/http';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { authCapContext } from '@server/lib/captcha/cap-scenes.js';
 import {
-  createAltchaChallenge,
-  isAltchaAction,
-  isAltchaServerEnabled,
-} from '@server/lib/auth/altcha.js';
+  createCapChallenge,
+  isCapEnabled,
+  redeemCapChallenge,
+  storeAuthCapToken,
+  type CapSolution,
+} from '@server/lib/captcha/cap.js';
 
 @Injectable()
 export class CaptchaService {
   config() {
-    return { enabled: isAltchaServerEnabled() };
+    return { enabled: isCapEnabled() };
   }
 
-  async challenge(action: string) {
-    if (!isAltchaAction(action)) {
-      throw new HttpException(
-        { success: false, error: '无效的人机验证场景' },
-        400,
-      );
-    }
-    if (!isAltchaServerEnabled()) {
-      throw new HttpException(
-        { success: false, error: '人机验证服务未配置' },
-        503,
-      );
-    }
+  challenge(action: AuthCapAction) {
+    return createCapChallenge(authCapContext(action));
+  }
+
+  async redeem(action: AuthCapAction, solution: CapSolution) {
     try {
-      return await createAltchaChallenge(action);
-    } catch (error) {
-      console.error('[altcha] challenge creation failed', error);
-      throw new HttpException(
-        { success: false, error: '人机验证服务暂不可用' },
-        503,
+      const result = await redeemCapChallenge(authCapContext(action), solution);
+      if (!result.success) return { success: false, reason: result.reason };
+      await storeAuthCapToken(action, result.token, result.expires);
+      return { success: true, token: result.token, expires: result.expires };
+    } catch {
+      throw new ServiceUnavailableException(
+        '人机验证服务暂不可用，请稍后重试。',
       );
     }
   }

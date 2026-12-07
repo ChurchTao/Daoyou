@@ -1,4 +1,7 @@
-import { DEVICE_TYPE_HINT_HEADER } from '@daoyou/contracts/http';
+import {
+  CAP_TOKEN_HEADER,
+  DEVICE_TYPE_HINT_HEADER,
+} from '@daoyou/contracts/http';
 import { resolveCorsOrigin } from './origins.js';
 
 export const apiCorsOptions = {
@@ -7,7 +10,7 @@ export const apiCorsOptions = {
     'Content-Type',
     'Authorization',
     'Idempotency-Key',
-    'x-altcha-payload',
+    CAP_TOKEN_HEADER,
     DEVICE_TYPE_HINT_HEADER,
   ],
   allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

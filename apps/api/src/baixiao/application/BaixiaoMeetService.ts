@@ -1,6 +1,3 @@
-import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildService.js';
-import { hasActiveCombat } from '@server/combat/application/CombatOccupancy.js';
-import { dungeonPlayer } from '@server/dungeon/combat-player.js';
 import type { RealmType } from '@daoyou/constants/realms';
 import type { BaixiaoResolveCommand } from '@daoyou/contracts/baixiao/meet';
 import {
@@ -26,9 +23,20 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { hasActiveCombat } from '@server/combat/application/CombatOccupancy.js';
+import { CombatV6BuildError } from '@server/combat/application/CombatV6BuildService.js';
 import { DRIZZLE_DATABASE } from '@server/database/database.service.js';
+import { dungeonPlayer } from '@server/dungeon/combat-player.js';
 import type { ActiveCultivatorRef } from '@server/lib/auth/types.js';
+import type { CapContext } from '@server/lib/captcha/cap-scenes.js';
+import {
+  createCapChallenge,
+  isCapEnabled,
+  redeemCapChallenge,
+  type CapSolution,
+} from '@server/lib/captcha/cap.js';
 import type { DbClient, DbTransaction } from '@server/lib/drizzle/db.js';
 import {
   cultivators,
@@ -39,8 +47,13 @@ import { publishTransactionalMessageBestEffort } from '@server/lib/mq/transactio
 import { MailService } from '@server/mail/application/MailService.js';
 import { playerCommandExecutor } from '@server/player/application/state/CommandExecutors.js';
 import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
-import { randomInt } from 'node:crypto';
-import { baixiaoView, readBaixiaoQuestion } from './baixiao-view.js';
+import { createHash, randomInt } from 'node:crypto';
+import {
+  baixiaoVerificationRequired,
+  baixiaoView,
+  readBaixiaoQuestion,
+  type Entry,
+} from './baixiao-view.js';
 import { BaixiaoDuelService } from './BaixiaoDuelService.js';
 import { BaixiaoQuestionBank } from './BaixiaoQuestionBank.js';
 import {
@@ -66,6 +79,21 @@ function roundClock(week: string, now = Date.now()) {
   if (clock.week !== week || now < clock.opensAt)
     throw new ConflictException('该期尚未开放。');
   return clock;
+}
+
+function verificationContext(entry: Entry): CapContext {
+  const scope = createHash('sha256')
+    .update(
+      JSON.stringify([
+        entry.week,
+        entry.userId,
+        entry.cultivatorId,
+        entry.endsAt.getTime(),
+        entry.verificationPosition,
+      ]),
+    )
+    .digest('hex');
+  return { scene: 'baixiao-meet', scope: `baixiao:${scope}` };
 }
 
 @Injectable()
@@ -185,6 +213,7 @@ export class BaixiaoMeetService {
           realm,
           endsAt: new Date(startedAt + BAIXIAO_SESSION_MS),
           paper,
+          verificationPosition: isCapEnabled() ? randomInt(4, 9) : null,
           budget: baixiaoRewardBudget(realm),
           earned: { cultivationExp: 0, spiritStones: 0, insight: 0 },
         })
@@ -220,7 +249,11 @@ export class BaixiaoMeetService {
       if (position !== entry.answers.length)
         throw new ConflictException('题序已更新，请重新读取赛况。');
       let activeQuestion: BaixiaoQuestionData | undefined;
-      if (!entry.issuedAt && !entry.challengeId) {
+      if (
+        !entry.issuedAt &&
+        !entry.challengeId &&
+        !baixiaoVerificationRequired(entry)
+      ) {
         activeQuestion = await readBaixiaoQuestion(tx, entry.paper[position]);
         const issuedAt = Date.now();
         if (issuedAt >= entry.endsAt.getTime())
@@ -241,6 +274,66 @@ export class BaixiaoMeetService {
         { active: activeQuestion },
       );
     });
+  }
+
+  private checkVerification(entry: Entry, position: number) {
+    const remainingMs = entry.endsAt.getTime() - Date.now();
+    if (
+      entry.status ||
+      remainingMs <= 0 ||
+      position !== entry.answers.length ||
+      !baixiaoVerificationRequired(entry)
+    ) {
+      throw new ConflictException('当前无需验证，请重新读取赛况。');
+    }
+    return remainingMs;
+  }
+
+  async createVerification(
+    week: string,
+    position: number,
+    actor: ActiveCultivatorRef,
+  ) {
+    const entry = await this.db.transaction((tx) =>
+      this.lockEntry(tx, week, actor),
+    );
+    const remainingMs = this.checkVerification(entry, position);
+    return createCapChallenge(verificationContext(entry), remainingMs);
+  }
+
+  async redeemVerification(
+    week: string,
+    position: number,
+    actor: ActiveCultivatorRef,
+    solution: CapSolution,
+  ) {
+    const entry = await this.db.transaction((tx) =>
+      this.lockEntry(tx, week, actor),
+    );
+    this.checkVerification(entry, position);
+    const result = await redeemCapChallenge(
+      verificationContext(entry),
+      solution,
+    ).catch(() => {
+      throw new ServiceUnavailableException(
+        '人机验证服务暂不可用，请稍后重试。',
+      );
+    });
+    if (!result.success) {
+      // Cap emits the response's error as the widget event message.
+      return { success: false, reason: result.reason, error: result.reason };
+    }
+
+    await this.db.transaction(async (tx) => {
+      const current = await this.lockEntry(tx, week, actor);
+      if (current.verifiedAt) return;
+      this.checkVerification(current, position);
+      await tx
+        .update(entries)
+        .set({ verifiedAt: new Date() })
+        .where(entryFilter(week, actor));
+    });
+    return { success: true, token: result.token, expires: result.expires };
   }
 
   async recoverChallenge(actor: ActiveCultivatorRef, challengeId: string) {

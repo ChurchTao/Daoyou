@@ -111,6 +111,7 @@ export interface BaixiaoSessionView {
   position: number;
   question: BaixiaoQuestionView | null;
   review: BaixiaoQuestionReview | null;
+  verificationRequired: boolean;
   challengeId: string | null;
   hand: BaixiaoHand;
   streak: number;

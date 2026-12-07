@@ -121,21 +121,25 @@ Nest `ThrottlerGuard` 只在显式挂载它的路由上检查频率。蓝绿实�
 
 ### 登录 / 注册相关
 
-配置 `ALTCHA_HMAC_SECRET` 后，以下接口强制要求 ALTCHA PoW payload；未配置或为空时跳过人机验证：
+配置 `CAP_SECRET` 后，以下账号接口要求一次性 Cap 凭证；未配置或为空时，账号验证和百晓赛中验证均关闭：
 
 - `/api/auth/sign-in/email`
 - `/api/auth/sign-up/email`
 - `/api/auth/request-password-reset`
 - `/api/auth/email-otp/send-verification-otp`
 
-前端通过 `/api/captcha/challenge` 获取带场景和过期时间的 challenge，完成 PoW 后把 payload 发送给认证接口。服务端会验证签名、场景和有效期，并通过 Redis 原子记录 challenge 的单次消费状态，防止重放。
+前端使用 `/api/captcha/:action/challenge` 和 `/api/captcha/:action/redeem` 完成验证，再把用途绑定的一次性凭证放入 `x-cap-token`。Redis 原子消费挑战和凭证。百晓复用 Cap，验证通过状态写入参赛记录。
+
+账号和玩法共享 `apps/api/src/lib/captcha/cap-scenes.ts` 中的场景配置。新增用途时在清单注册场景，签发与验签传入同一个场景和服务端生成的业务作用域。玩法继续负责检查参与资格和提交结果。`/admin/captcha` 按场景显示运行中的参数和近 7 个北京时间自然日的签发、验签通过及验签拒绝次数。统计从上线后开始累积，Redis 只保存日期和场景的汇总数。
 
 | 变量 | 说明 |
 | --- | --- |
 | `VITE_API_BASE_URL` | 前端构建时注入的后端 API 基地址，如 `https://api.example.com` |
-| `ALTCHA_HMAC_SECRET` | 服务端签发和验证 ALTCHA challenge 的独立 HMAC 密钥；是否配置决定是否启用人机验证 |
+| `CAP_SECRET` | 服务端签发和验证 Cap 挑战的独立密钥。所有 API 实例使用同一个值，可用 `openssl rand -hex 32` 生成。 |
 
-ALTCHA 不需要前端 site key。认证 CAPTCHA 启用时 Redis 也是强依赖；Redis 不可用时，受保护的认证请求会失败关闭，避免 challenge 被重复使用。
+前端从自有域提供组件、WASM 与旧浏览器解压回退脚本。启用 Cap 的环境依赖 Redis，验证不可用时，受保护的请求返回错误。
+
+上线时先应用百晓业务迁移并发布对应的 API 和前端，再为所有 API 实例配置同一个 `CAP_SECRET` 并重启。可先留空，让升级后的前后端在关闭验证的状态下完成切换。
 
 ### 邮件能力
 

@@ -715,6 +715,13 @@
       "when": 1796540675452,
       "tag": "0102_frozen_enemy_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796617500195,
+      "tag": "0103_baixiao_cap_verification",
+      "breakpoints": true
     }
   ]
 }

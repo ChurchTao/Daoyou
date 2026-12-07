@@ -21,6 +21,11 @@ export const adminNavItems: AdminNavItem[] = [
     href: '/admin/accounts',
   },
   {
+    title: '人机验证',
+    description: '查看各场景的生效参数和验证次数',
+    href: '/admin/captcha',
+  },
+  {
     title: '世界聊天',
     description: '查看频道记录与管理玩家禁言',
     href: '/admin/world-chat',

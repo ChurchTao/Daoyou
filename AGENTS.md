@@ -41,7 +41,7 @@ pnpm run db:migrate
 - `dev[:api|:web]` selects `env/local.env`; `prd[:api|:web]` selects `env/staging.env`. Node/Nest explicitly loads the selected file; maintenance scripts use `node --env-file=... --import tsx`.
 - `pnpm run build` uses Turbo to build the independent API and Web packages; Nest CLI 12 builds `apps/api` with its default tsc builder; libraries are compiled in dependency order with tsc and export JavaScript/declarations from dist; Vite builds `apps/web`. The old V5 resolver Worker target was retired in Phase 10H. Preserve the remaining CI/CD entrypoints.
 - Vitest uses node environment and discovers pure logic tests under `packages/*/src`; tests move with their owning domain during package extraction.
-- Docker runtime contains Node, the pnpm-deployed API production dependencies, package metadata and `dist`; ALTCHA uses the server-side `ALTCHA_HMAC_SECRET` and does not require a frontend site key.
+- Docker runtime contains Node, the pnpm-deployed API production dependencies, package metadata and `dist`; Cap uses the optional server-side `CAP_SECRET` and self-hosted widget assets.
 - GitHub Actions only builds and pushes the API image on tag pushes, always publishing latest; quality checks are run locally as needed.
 
 ## Skills To Use
@@ -119,7 +119,7 @@ pnpm run db:migrate
 ## High-Risk Areas
 
 - Client/server build separation, `apps/api/src/main.ts` startup/shutdown, runtime lifecycle and HTTP/WS configuration.
-- Auth, ALTCHA, Better Auth schema, admin allowlist, and session cookie passthrough.
+- Auth, Cap, Better Auth schema, admin allowlist, and session cookie passthrough.
 - LLM provider headers, prompt schemas, resource/reward/cost parsing, and metrics.
 - Drizzle migrations, legacy tables, JSONB model shape, and transaction boundaries.
 - `GameViewportLayout`, bottom dock/HUD/world-chat offset, and scene metadata.
