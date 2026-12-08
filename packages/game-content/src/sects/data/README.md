@@ -39,19 +39,11 @@
 - 加载检查两流派各 21 个唯一层／槽位、唯一内容 ID、技能／状态／被动引用、未使用被动、表达式语法及部分补丁范围。每次变更仍需运行内容测试和战斗验收。
 - 例如“济幽”的 4／3 倍增益在 JSON 使用完整小数 1.3333333333333333，不要为了显示好看而截断精度。
 
-首批五宗门的构筑配置见下文。新增和维护宗门内容见[宗门内容接入指南](../../../../../docs/sect-authoring-guide.md)。本目录负责构筑内容，外围宗门组织系统负责成员关系和宗门活动。
+新增和维护宗门内容见[宗门内容接入指南](../../../../../docs/sect-authoring-guide.md)。本目录负责战斗构筑，宗门组织负责成员关系和宗门活动。
 
-`lingxiao-combat.json` 维护红尘剑宗的 10 个主动技能、10 个状态和剑意资源。基础技能顺序、节点授予技能引用与技能学习关系的规则同上；节点／被动参数由流派包维护。
+`lingxiao-combat.json` 维护红尘剑宗的基础神通、状态和效果。多段物理伤害的 `coeff` 可以是数组，长度须和 `hits` 一致。技能归属与解锁等级由 `skill-learning.json` 定义。
 
-- 多段物理伤害的 coeff 可以是数组；数组数量必须与 hits 相同。
-- 剑意 current 为战斗初始值，max 为上限；技能 resourceRequirements 的门槛不能超过上限。
-- modifyResource 的 amount 控制增量，mode 为 set 时直接设置数值；运行内核仍负责上限夹取。
-- 惊雷的准备／攻击分期、储存攻击目标和剑龙吟的随机指令由通用状态机制执行。
-- 表达式校验现由 `authoring-expressions.ts` 共用，幽都与红尘不互相依赖对方数据包。
-
-`lingxiao-paths.json` 补齐红尘两流派、42 节点和全部相关被动。流派引用战斗包资源 ID，节点引用技能和被动 ID，学习关系继续由学习包管理。原宗门文件已收敛为 ID 与目录入口。
-
-红尘的 addPhysicalCoefficient 可修改已有段，也可紧接着追加一段：断尘的 hitIndex=3 表示追加第四段。不得跳过中间索引制造空段。剑意条件须引用已定义资源，其最低门槛不能超过上限；具体积累、扣除与钩子目标仍由原内核执行。
+`lingxiao-paths.json` 维护斩尘证道、万剑归一两条流派、经脉与相关被动。每条流派的第七层中央节点为唯一终点，两侧为自动奖励。技能参数、联动和维护切换见[红尘剑宗手游迁移方案](../../../../../docs/combat-v6-lingxiao-mobile-migration-plan.md)。
 
 `wuxiang-combat.json` 维护无相禅宗的 10 个主动技能、6 个状态及“念”资源。治疗、护盾、复活、净化、法伤与无相状态沿用原内核原语。
 
@@ -96,5 +88,3 @@
 - 乱神雷咒用 `sealScope: skills` 封技能，并保留随机普攻目标。封兵敕令用 `attack` 单封普攻，禁诀敕令用 `arts` 单封器诀。五雷的不可致死规则独立结算。
 
 `jiujie-paths.json` 维护两流派、42 节点和被动。setRandomBranchChance／setRandomBranchFixedPower 必须引用目标技能中存在的 branchId，可单独修改受控目标分支。电芒层数条件不能超过状态上限；按层增伤的 factor 和吸血上限均校验表达式。九劫没有流派资源，resources 保持空数组。
-
-红尘基础模组 revision 2：`requireHpAboveRatio`／`requireHpBelowRatio` 使用严格血线比较，`forbidRevivedRound` 限制复活当回合，`targeting.requireKind` 限定单位类型。状态 `onExpire` 仅自然到期转入下一状态，保存施法等级与原目标；`physicalDefenseIgnore` 只影响物理伤害，`immuneToSeal` 只拦截封印命中判定。基础剑息不可普通驱散，节点主动取消需使用 `removeStatus`。技能 `description` 维护意象与机制概述，血线、基础目标数、增益持续和休息条件由共享预览读取当前技能生成。

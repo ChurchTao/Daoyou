@@ -421,10 +421,6 @@ export const WUXIANG_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '道途变化',
-    meridianPractice: '照身参悟',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '三相神通',
     returnToAffairs: '返回知客寮',
   },
 };

@@ -843,7 +843,7 @@ DevToolsModule仅在`allowsLocalDevTools(APP_ENV, NODE_ENV)`为true时导入，�
 - 审阅历史待办后，补齐第十三至十六批普通已登录非管理员403的运行证据。由TypeScript AST读取当前admin和legacy-items Controller，提取`api/admin`下55组method/path，逐项确认类级Access为admin或account-admin且无方法级覆盖。此清单为20 GET、26 POST、6 PUT、3 PATCH；不包含Better Auth认证管理拦截或未知路由。
 - 只读本地数据库取得local3身份，以现有adminAccess函数确认其既不在管理员邮箱也不在用户ID授权范围；正常登录后先验证`/api/admin/session`403，再逐项请求55个方法。动态ID替换为不存在的UUID；35个写方法携带畸形JSON。全部403，响应success=false及对应管理员错误文案，证明这些请求在业务解析／执行前被拒绝。没有修改授权配置、发起真实订单处理或成功发送邮件。
 - 前后对16张相关业务表的全部行排序哈希和数量比较，完全一致：app_settings、feedbacks、item_library、redeem_codes／claims、两类shop_items、sponsorship的admin_actions／checkout_intents／claims／merit_profiles／merit_records／order_snapshots／orders、system_mail_campaigns及tower_enemy_floors。摘要比较不包含登录本身创建并正常退出的临时认证会话；未输出配置内容或凭据。
-- 另以local1、local2各自正常登录，GET `/api/enemies/:id`读取本人活跃角色200且返回ID匹配；读取对方或不存在UUID均404「敌人角色不存在」。补齐第八批已登录成功和归属边界，两账号各3项。三个旧排行榜挑战POST入口`challenge`、`challenge-battle`、`challenge-battle/v5`即使携带畸形JSON也均410，两账号共6项；没有创建新挑战或消耗挑战次数。
+- 另以local1、local2各自正常登录，GET `/api/enemies/:id`读取本人活跃角色200且返回ID匹配；读取对方或不存在UUID均404「敌人角色不存在」。补齐第八批已登录成功和归属边界，两账号各3项。
 - 首次只读身份查询误用单引号引用Better Auth的user表，语法错误发生在登录前；改为双引号表名后全部检查通过，未改产品代码。三个临时会话均sign-out200，没有打开浏览器或改变原有浏览器登录。
 - 核对PID、命令及目录后SIGTERM停止Nest24815，启动会话退出143，`/tmp/daoyou-nest-admin-deny-runtime.log`含shutdown complete；3001／5174无监听。仅更新验收文档，执行实际HTTP、只读SQL摘要、AST清单、Markdown及`git diff --check`；未保存一次性脚本或新增测试，未重复lint／build／共享测试，保留最近2401通过／2失败结果。未部署、提交或迁移数据库；管理员成功写入、剩余玩法与自然续期等待办继续保留。
 

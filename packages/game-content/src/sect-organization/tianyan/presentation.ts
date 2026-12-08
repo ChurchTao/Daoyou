@@ -425,10 +425,6 @@ export const TIANYAN_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '河洛变化',
-    meridianPractice: '天衍参悟',
-    meridianLoadout: '推演方案',
-    abilityChanges: '神通衍变',
     returnToAffairs: '返回司算院',
   },
 };

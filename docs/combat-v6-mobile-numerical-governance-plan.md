@@ -35,7 +35,7 @@ G2 与 G3 同属属性层，均须先于技能平衡完成。各阶段可独立�
 
 ### 2.1 伤害结算
 
-实际规则为 `daoyouRulesetV6 → V5 → V4 → V3`，法术使用包含 `coeff` 的 `magicStrikeV3`。不能把文件中保留的旧 `magicStrike` 或历史导出 `baseDamage` 当作当前全部规则。见 [规则入口](../packages/shared/src/engine/combat-v6/rules-daoyou/index.ts)、[公式](../packages/shared/src/engine/combat-v6/rules-daoyou/formulas.ts)。
+下表是 2026-09-11 审计时的公式快照。现行 `daoyouRulesetV6` 通过 `createDaoyouRuleset` 装配公式，法术分支读取 `coeff`。 [规则入口](../packages/game-rules/src/combat/daoyou/index.ts) · [公式](../packages/game-rules/src/combat/daoyou/formulas.ts)
 
 | 领域 | 当前实际行为 | 治理要求 |
 | --- | --- | --- |

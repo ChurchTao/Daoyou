@@ -11,7 +11,7 @@
 - `GameViewportLayout`：常规主流程页，包括 `/game`、`/game/inventory`、`/game/retreat`、`/game/cultivator`、`/game/skills`、`/game/techniques`、`/game/artifacts`、`/game/craft/alchemy`、`/game/craft/refine`、`/game/beast-room`、`/game/enlightenment*`、`/game/fate-reshape`、`/game/market*`、`/game/black-market`、`/game/auction`、`/game/hunt-team`、`/game/friends`、`/game/friends/chat/:conversationId`、`/game/mentorship`、`/game/mail`、`/game/world-chat`、`/game/community`、`/game/download`、`/game/redeem`、`/game/settings/feedback`、`/game/rankings`、`/game/battle/history`、`/game/dungeon/history`
 - `GameActivityLayout`：`/game/sect/gate/sweep`、`/game/sect/spirit-vein/mining` 等无 HUD、无全局导航的全屏互动玩法
 - `GameCombatLayout`：`/game/battle`、`/game/battle/challenge`、`/game/battle/live/:matchId`、`/game/battle/:id`、宗门任务战斗
-- `CombatV6Layout`：`/game/training-room`、`/game/wild`，独立于 v5 战斗布局及状态容器
+- `CombatV6Layout` 负责练功房、野外寻觅、主线交手及多人战斗等[战斗路由](../apps/web/src/route-definitions/combat.tsx)
 - `GameMapLayout`：`/game/map`、`/game/map-v2`、访宗与外宗山门。本宗舆图及设施房间沿用原路由树，依场景元数据选择同一沉浸壳。
 - `GameDungeonLayout`：`/game/dungeon`
 

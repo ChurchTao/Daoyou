@@ -126,10 +126,6 @@ export const WANQIAO_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '所悟变化',
-    meridianPractice: '观窍进度',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '音法变化',
     returnToAffairs: '返回山务堂',
   },
 };

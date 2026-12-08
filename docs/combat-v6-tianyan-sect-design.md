@@ -1,6 +1,6 @@
 # 天衍圣地：五行法印重做
 
-本版在自身五行法印机制上纳入两轮平衡调整，提高生克收益、附带续航和经脉成长的回报，并修正少目标及单伤员场景的收益落空。两轮工程验证已完成，全境界 PvP/PvE 平衡仍待实战体验验收。保留五行生克，不恢复旧衍数、敌方落印、传印与流派终式循环。五行技能与反应配置见 `packages/game-content/src/sects/data/tianyan-*.json`，七层联动由 `packages/game-content/src/sects` 下的 `tianyan-harmony.ts` 和 `tianyan-reactions.ts` 编译；组织旧进度定义和 battle-v5 文档不作为战斗规格。
+本版在自身五行法印机制上纳入两轮平衡调整，提高生克收益、附带续航和经脉成长的回报，并修正少目标及单伤员场景的收益落空。两轮工程验证已完成，全境界 PvP/PvE 平衡仍待实战体验验收。保留五行生克，不恢复旧衍数、敌方落印、传印与流派终式循环。五行技能与反应配置见 `packages/game-content/src/sects/data/tianyan-*.json`，七层联动由 `packages/game-content/src/sects` 下的 `tianyan-harmony.ts` 和 `tianyan-reactions.ts` 编译。
 
 ## 核心规则
 

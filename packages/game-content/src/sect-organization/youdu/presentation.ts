@@ -414,10 +414,6 @@ export const YOUDU_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '道途变化',
-    meridianPractice: '七魄参悟',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '魂术变化',
     returnToAffairs: '返回招魂司',
   },
 };

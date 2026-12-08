@@ -339,7 +339,7 @@ O4已调整多个治疗术的基础值／治疗系数，并修复复活恢复受
 
 **下回合控制配方**：截声冻结及血雨自禁法均以“本回合等待态→轮末转换为下一回合限制态”实现，只限制指定回合，限制态在次回合末清除；若现有`onExpire`组合受应用轮数影响，应先补可验证配方再配置，不把`duration=1`当成已等价。截声不吃施放轮目标尚未执行的窗口，血雨不拦截本轮余下的同行动附属效果。
 
-`docs/sect-authoring-guide.md`仍有`packages/shared`、battle-v5、Factory和bun旧说明；本次不顺带重写它。实际依据为当前`game-domain/combat/content.ts`、`game-content/sects`、`game-rules/sects`、`game-rules/sect-organization/README.md`。
+内容与组织接入见[宗门内容接入指南](sect-authoring-guide.md)。
 
 ### 10.2 三项必须先做的能力核查／扩展
 

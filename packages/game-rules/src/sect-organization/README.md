@@ -1,6 +1,6 @@
 # 宗门组织目录
 
-此模块负责宗门组织、准入、任务、经营与展示主题。宗门战斗内容和养成以 `packages/game-content/src/sects`、`packages/game-rules/src/sects/progression.ts` 为准，不再提供历史进度水合、V5 编译器或选招策略。
+此模块负责宗门组织、准入、任务、经营与展示主题。宗门战斗内容和养成以 `packages/game-content/src/sects`、`packages/game-rules/src/sects/progression.ts` 为准。
 
 ## 目录职责
 
@@ -9,17 +9,15 @@
 - `core/runtime`：宗门注册表与组织状态校验入口。
 - `core/validation`：静态定义及组织状态结构校验。
 - `core/organization`：任务目录、组织策略、奖励、晋升和交付物规则。
-- `core/presentation`：宗门场景主题与设施对话；没有旧战斗详情生成器或技能槽规范化。
-- `production/productionRuntime.ts`：五宗组织模块与展示主题的生产组合根。
-- `packages/game-content/src/sect-organization/*/definition.ts`：组织身份与静态定义。不能当成 V6 战斗内容生成器。
+- `core/presentation`：宗门场景主题与设施对话。
+- `production/productionRuntime.ts`：各宗组织模块与展示主题的生产组合根。
+- `packages/game-content/src/sect-organization/*/definition.ts`：组织身份、准入种族、版本和入宗贡献。
 
 ## 战斗进度边界
 
-六心法、双流派和七层经脉由 V6 定义提供。正式心法／经脉页面走 V6 接口，旧 progression 读取及其水合逻辑已删除。
+六心法、双流派和七层经脉由 V6 定义提供。心法与经脉页面走 V6 接口。
 
 战斗成长以 membership 为归属，个人功法、装备和灵兽以 cultivator 为归属。转宗由 `CombatV6SectTransfer` 在现有事务内折算宗门进度，不移动个人资产，也不恢复旧宗进度。领域表映射见 `docs/combat-domain-ownership.md`。
-
-旧的 `core/authoring`、`core/compilation`、流派插件和 V5 对手生成器已删除。各宗目录下的旧 `DESIGN.md` 仅是历史设计说明，不能作为当前实现依据。
 
 ## 标准宗门任务
 
@@ -54,7 +52,6 @@
 
 - 普通宗门复用标准组织模块；组织差异通过目录中的主题和现有组织契约表达。
 - 战斗技能与节点只在 V6 内容体系扩展，不向本目录恢复效果、编译或选招逻辑。
-- 不复制 V6 定义到组织模块，不建立 V5 到 V6 通用效果转换器。
 - 未知宗门、未知历史配置版本或非法历史状态仍明确失败。
 - `core` 不依赖具体宗门或生产组合根；仅消费标准主题和通用数值内容，测试夹具不进入生产目录。
 - 历史表按发布计划保留，本阶段不生成 DROP 或批量修改已有角色数据。

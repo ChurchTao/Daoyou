@@ -6,7 +6,7 @@
 >
 > 上位设计：[`combat-v6 梦幻式战斗体系设计稿与迁移路线图`](./combat-v6-mhxy-redesign-roadmap.md)
 
-道装是 combat-v6 完全独立的六部位人物装备领域。它不读取或转换旧装备、battle-v5、creation-v2，也不存在品质、评分和淬炼。
+道装是 combat-v6 的六部位人物装备领域。道装机制不含品质、评分和淬炼。
 
 ## 1. 硬约束
 

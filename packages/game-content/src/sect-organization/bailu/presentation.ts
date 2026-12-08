@@ -176,10 +176,6 @@ export const BAILU_SECT_PRESENTATION: SectPresentationTheme = {
     },
   },
   terms: {
-    pathChanges: '所学变化',
-    meridianPractice: '问学进度',
-    meridianLoadout: '参悟方案',
-    abilityChanges: '言法变化',
     returnToAffairs: '返回司务堂',
   },
 };
