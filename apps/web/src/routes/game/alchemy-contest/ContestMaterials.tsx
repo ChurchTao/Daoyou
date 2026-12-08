@@ -1,5 +1,5 @@
-import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { Button } from '@app/components/design-system/button';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   InventoryGrid,
   ItemSlot,
@@ -53,7 +53,6 @@ export function MaterialDoseAction({
         onValueChange={setAmount}
         max={max}
         showLabel
-        size="md"
       />
       <div className="flex flex-wrap gap-x-3">
         <Button variant="primary" type="submit" disabled={!valid}>

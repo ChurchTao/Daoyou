@@ -1,11 +1,15 @@
+import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Input } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
 
 import type {
   AdminCaptchaCounts,
@@ -406,13 +410,11 @@ export default function AdminCaptchaPage() {
               </p>
             )}
             {(events.newerCursor || events.olderCursor) && (
-              <nav
+              <Pagination.Root
                 aria-label="验证明细分页"
-                className="border-ink/10 flex items-center justify-end gap-3 border-t pt-1"
+                className="border-ink/10 justify-end border-t pt-1"
               >
-                <Button
-                  className="min-h-11"
-                  variant="secondary"
+                <Pagination.Previous
                   disabled={busy || !events.newerCursor}
                   onClick={() =>
                     events.newerCursor &&
@@ -423,12 +425,8 @@ export default function AdminCaptchaPage() {
                       ]),
                     )
                   }
-                >
-                  上一页
-                </Button>
-                <Button
-                  className="min-h-11"
-                  variant="secondary"
+                />
+                <Pagination.Next
                   disabled={busy || !events.olderCursor}
                   onClick={() =>
                     events.olderCursor &&
@@ -439,10 +437,8 @@ export default function AdminCaptchaPage() {
                       ]),
                     )
                   }
-                >
-                  下一页
-                </Button>
-              </nav>
+                />
+              </Pagination.Root>
             )}
           </>
         ) : (

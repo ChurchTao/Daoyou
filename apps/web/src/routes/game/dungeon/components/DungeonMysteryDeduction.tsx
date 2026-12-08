@@ -1,18 +1,16 @@
+import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button } from '@app/components/design-system/button';
 
 import { cn } from '@app/lib/cn';
-import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
 import type {
   MysteryAnswers,
   MysteryEvidence,
   MysteryPlayerView,
 } from '@daoyou/game-domain/dungeon/mystery';
-import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, type ReactNode } from 'react';
 import './mystery-scenes.css';
 import { MysteryCaseBoard, type MysteryBoardTab } from './MysteryCaseBoard';
 import {
@@ -33,6 +31,7 @@ interface DungeonMysteryDeductionProps {
   processing: boolean;
   onAnswer: (questionId: string, choiceId: string) => void;
   onToggleEvidence: (clueId: string, questionId: string) => void;
+  notebook: ReactNode;
   onOpenNotebook: () => void;
   onClose: () => void;
   onSubmit: (
@@ -56,11 +55,11 @@ function DeductionScene({
   processing,
   onAnswer,
   onToggleEvidence,
+  notebook,
   onOpenNotebook,
   onClose,
   onSubmit,
 }: DungeonMysteryDeductionProps) {
-  useBodyScrollLock(true);
   const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
   const wide = useMinWidth(1024);
   const count = view.questions.length;
@@ -79,14 +78,6 @@ function DeductionScene({
     mysteryAnswerLabel(view, q, notes.answers),
   ).length;
   const complete = answered === count;
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !processing && !boardOpen) onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [boardOpen, onClose, processing]);
 
   const evidenceOf = (questionId: string) =>
     view.clues.filter((c) => notes.evidence[questionId]?.includes(c.id));
@@ -179,8 +170,8 @@ function DeductionScene({
       <div className="flex flex-col gap-2">
         {list.map((choice) => (
           <ChoiceButton
+            className="w-full justify-start text-left whitespace-normal"
             key={choice.id}
-            layout="card"
             pressed={notes.answers[q.id] === choice.id}
             onClick={() => onAnswer(q.id, choice.id)}
           >
@@ -274,147 +265,157 @@ function DeductionScene({
     </section>
   );
 
-  return createPortal(
-    <>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="提交推理"
-        className="mystery-scene bg-paper fixed inset-0 z-50 overflow-y-auto"
-      >
-        <div
-          className={cn(
-            'mx-auto min-h-full px-4 md:px-8',
-            wide
-              ? 'grid max-w-6xl grid-cols-[minmax(0,1fr)_24rem] items-start gap-10'
-              : 'flex max-w-3xl flex-col',
-          )}
+  return (
+    <Dialog.Root
+      open
+      disablePointerDismissal
+      onOpenChange={(next, details) => {
+        if (next) return;
+        if (processing) details.cancel();
+        else onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Popup
+          aria-label="提交推理"
+          className="mystery-scene bg-paper fixed inset-0 z-50 overflow-y-auto"
         >
-          <div className="flex min-h-dvh flex-col gap-5 pt-6">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-ink-secondary text-sm">{view.title}</div>
-                <h2 className="text-xl font-semibold">提交推理</h2>
+          <div
+            className={cn(
+              'mx-auto min-h-full px-4 md:px-8',
+              wide
+                ? 'grid max-w-6xl grid-cols-[minmax(0,1fr)_24rem] items-start gap-10'
+                : 'flex max-w-3xl flex-col',
+            )}
+          >
+            <div className="flex min-h-dvh flex-col gap-5 pt-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-ink-secondary text-sm">{view.title}</div>
+                  <h2 className="text-xl font-semibold">提交推理</h2>
+                </div>
+                <Button variant="ghost" disabled={processing} onClick={onClose}>
+                  回到调查
+                </Button>
               </div>
-              <Button variant="ghost" disabled={processing} onClick={onClose}>
-                回到调查
-              </Button>
-            </div>
 
-            <nav aria-label="题目" className="flex flex-wrap gap-2 text-sm">
-              {view.questions.map((q, index) => (
+              <nav aria-label="题目" className="flex flex-wrap gap-2 text-sm">
+                {view.questions.map((q, index) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    aria-current={step === index ? 'step' : undefined}
+                    className={cn(
+                      'border px-2 py-1 sm:px-3',
+                      step === index
+                        ? 'border-crimson text-crimson'
+                        : 'border-ink/20 hover:border-ink',
+                    )}
+                    onClick={() => setStep(index)}
+                  >
+                    第{index + 1}题
+                    {mysteryAnswerLabel(view, q, notes.answers) ? ' ✓' : ''}
+                  </button>
+                ))}
                 <button
-                  key={q.id}
                   type="button"
-                  aria-current={step === index ? 'step' : undefined}
+                  aria-current={step === count ? 'step' : undefined}
                   className={cn(
                     'border px-2 py-1 sm:px-3',
-                    step === index
+                    step === count
                       ? 'border-crimson text-crimson'
                       : 'border-ink/20 hover:border-ink',
                   )}
-                  onClick={() => setStep(index)}
+                  onClick={() => setStep(count)}
                 >
-                  第{index + 1}题
-                  {mysteryAnswerLabel(view, q, notes.answers) ? ' ✓' : ''}
+                  核对提交
                 </button>
-              ))}
-              <button
-                type="button"
-                aria-current={step === count ? 'step' : undefined}
-                className={cn(
-                  'border px-2 py-1 sm:px-3',
-                  step === count
-                    ? 'border-crimson text-crimson'
-                    : 'border-ink/20 hover:border-ink',
-                )}
-                onClick={() => setStep(count)}
-              >
-                核对提交
-              </button>
-            </nav>
+              </nav>
 
-            <MysteryWaiting active={processing} kind="deduce" />
+              <MysteryWaiting active={processing} kind="deduce" />
 
-            {question ? questionPage(question) : reviewPage}
+              {question ? questionPage(question) : reviewPage}
 
-            <div className="bg-paper border-ink/15 sticky bottom-0 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t py-3">
-              <div className="flex w-full items-center gap-2 lg:w-auto">
-                <span className="text-ink-secondary text-sm whitespace-nowrap">
-                  已作答 <span className="font-mono">{answered}</span> /{' '}
-                  <span className="font-mono">{count}</span>
-                </span>
-                {wide ? null : (
-                  <>
+              <div className="bg-paper border-ink/15 sticky bottom-0 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t py-3">
+                <div className="flex w-full items-center gap-2 lg:w-auto">
+                  <span className="text-ink-secondary text-sm whitespace-nowrap">
+                    已作答 <span className="font-mono">{answered}</span> /{' '}
+                    <span className="font-mono">{count}</span>
+                  </span>
+                  {wide ? null : (
+                    <>
+                      <Button
+                        variant="outline"
+                        onClick={() => setBoardOpen(true)}
+                      >
+                        案情板
+                      </Button>
+                    </>
+                  )}
+                  <Button variant="secondary" onClick={onOpenNotebook}>
+                    笔记
+                  </Button>
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                  {step > 0 ? (
                     <Button
-                      variant="outline"
-                      onClick={() => setBoardOpen(true)}
+                      variant="secondary"
+                      onClick={() => setStep((s) => s - 1)}
                     >
-                      案情板
+                      上一题
                     </Button>
-                    <Button variant="secondary" onClick={onOpenNotebook}>
-                      笔记
+                  ) : null}
+                  {question ? (
+                    <Button
+                      variant="primary"
+                      onClick={() => setStep((s) => s + 1)}
+                    >
+                      {step === count - 1 ? '去核对' : '下一题'}
                     </Button>
-                  </>
-                )}
-              </div>
-              <div className="ml-auto flex items-center gap-2">
-                {step > 0 ? (
-                  <Button
-                    variant="secondary"
-                    onClick={() => setStep((s) => s - 1)}
-                  >
-                    上一题
-                  </Button>
-                ) : null}
-                {question ? (
-                  <Button
-                    variant="primary"
-                    onClick={() => setStep((s) => s + 1)}
-                  >
-                    {step === count - 1 ? '去核对' : '下一题'}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    disabled={!complete || processing}
-                    loading={processing}
-                    loadingLabel="推演中……"
-                    onClick={submit}
-                  >
-                    提交推理
-                  </Button>
-                )}
+                  ) : (
+                    <Button
+                      variant="primary"
+                      disabled={!complete || processing}
+                      loading={processing}
+                      loadingLabel="推演中……"
+                      onClick={submit}
+                    >
+                      提交推理
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
+
+            {wide ? (
+              <aside className="border-ink/15 sticky top-0 max-h-dvh overflow-y-auto border-l border-dashed py-6 pl-6">
+                {board}
+              </aside>
+            ) : null}
           </div>
 
-          {wide ? (
-            <aside className="border-ink/15 sticky top-0 max-h-dvh overflow-y-auto border-l border-dashed py-6 pl-6">
-              {board}
-            </aside>
-          ) : null}
-        </div>
-
-        <Drawer.Root
-          open={!wide && boardOpen}
-          onOpenChange={(open) => {
-            if (!open) (() => setBoardOpen(false))();
-          }}
-        >
-          <Drawer.Surface
-            size="md"
-            title="案情板"
-            description={
-              question ? question.prompt : '线索、人物、地点与调查经过。'
-            }
+          <Drawer.Root
+            open={!wide && boardOpen}
+            onOpenChange={(open) => {
+              if (!open) (() => setBoardOpen(false))();
+            }}
           >
-            {board}
-          </Drawer.Surface>
-        </Drawer.Root>
-      </div>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
-    </>,
-    document.body,
+            <Drawer.Surface
+              size="md"
+              title="案情板"
+              description={
+                question ? question.prompt : '线索、人物、地点与调查经过。'
+              }
+            >
+              {board}
+            </Drawer.Surface>
+          </Drawer.Root>
+          {notebook}
+          <Dialog.Root handle={infoDialog}>
+            {({ payload }) => payload}
+          </Dialog.Root>
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

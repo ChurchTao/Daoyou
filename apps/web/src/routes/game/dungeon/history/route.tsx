@@ -1,5 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import Link from '@app/components/router/AppLink';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -104,23 +105,19 @@ function HistoryList({
         </ol>
       )}
       {data.pagination.totalPages > 1 || page > 1 ? (
-        <nav
-          aria-label="札记分页"
-          className="flex items-center justify-between gap-3 pt-3 text-sm"
-        >
-          <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            上一页
-          </Button>
-          <span className="text-ink-secondary font-mono">
+        <Pagination.Root aria-label="札记分页" className="pt-3">
+          <Pagination.Previous
+            disabled={page <= 1}
+            onClick={() => onPage(page - 1)}
+          />
+          <Pagination.Count>
             {page} / {Math.max(1, data.pagination.totalPages)}
-          </span>
-          <Button
+          </Pagination.Count>
+          <Pagination.Next
             disabled={page >= data.pagination.totalPages}
             onClick={() => onPage(page + 1)}
-          >
-            下一页
-          </Button>
-        </nav>
+          />
+        </Pagination.Root>
       ) : null}
     </>
   );

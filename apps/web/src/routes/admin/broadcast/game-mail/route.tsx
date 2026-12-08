@@ -1,6 +1,7 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
+import { Toast } from '@app/components/design-system/toast';
 
 import {
   type SystemMailCampaign,
@@ -174,29 +175,25 @@ export default function AdminSystemMailPage() {
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <Button
+      <Pagination.Root>
+        <Pagination.Previous
           disabled={page === 1 || loading}
           onClick={() => {
             setPage((p) => p - 1);
             refresh();
           }}
-        >
-          上一页
-        </Button>
-        <span className="text-ink-secondary text-sm">
+        />
+        <Pagination.Count>
           第 <span className="font-mono">{page}</span> 页
-        </span>
-        <Button
+        </Pagination.Count>
+        <Pagination.Next
           disabled={!hasMore || loading}
           onClick={() => {
             setPage((p) => p + 1);
             refresh();
           }}
-        >
-          下一页
-        </Button>
-      </div>
+        />
+      </Pagination.Root>
       {editor && (
         <SystemMailEditor
           initial={editor.initial}

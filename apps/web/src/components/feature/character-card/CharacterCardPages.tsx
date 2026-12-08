@@ -1,5 +1,5 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { ElementType } from '@daoyou/constants/elements';
 import type {
   CharacterCard,

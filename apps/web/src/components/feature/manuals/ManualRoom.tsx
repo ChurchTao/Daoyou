@@ -1,13 +1,13 @@
+import { Button } from '@app/components/design-system/button';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
 
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -27,10 +27,10 @@ import { FORGOTTEN_MANUAL_JADE_QUANTITY } from '@daoyou/game-rules/manuals';
 import {
   getManualSlotCount,
   isAdvancedManual,
+  MANUAL_SLOT_REALMS,
+  manualAttributeValue,
   manualLearnedSlot,
   manualLearningSlot,
-  manualAttributeValue,
-  MANUAL_SLOT_REALMS,
   MAX_MANUALS_PER_SLOT,
 } from '@daoyou/game-rules/manuals/projection';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -215,14 +215,14 @@ export function ManualRoom() {
     (entry) => entry.manualId === hintedManual?.id,
   );
   const hintedSlot = hintedManual
-    ? (hintedProgress && manualLearnedSlot(hintedManual, hintedProgress)) ??
+    ? ((hintedProgress && manualLearnedSlot(hintedManual, hintedProgress)) ??
       (isAdvancedManual(hintedManual)
-        ? ([5, 6] as const).find(
+        ? (([5, 6] as const).find(
             (candidate) =>
               candidate <= unlocked &&
               learnedInSlot(candidate).length < MAX_MANUALS_PER_SLOT,
-          ) ?? 5
-        : manualLearningSlot(hintedManual))
+          ) ?? 5)
+        : manualLearningSlot(hintedManual)))
     : undefined;
   const slot = selection?.slot ?? hintedSlot ?? 1;
   const realm = MANUAL_SLOT_REALMS[slot - 1];
@@ -230,7 +230,9 @@ export function ManualRoom() {
   const label = slot > 4 ? '高阶功法' : `${realm} · 基础功法`;
   const learnedManuals = learnedInSlot(slot);
   const currentManual = learnedManuals.find((m) =>
-    view?.state?.build.slots.some((s) => s.slot === slot && s.manualId === m.id),
+    view?.state?.build.slots.some(
+      (s) => s.slot === slot && s.manualId === m.id,
+    ),
   );
   const manual = CHARACTER_MANUALS_V1.find(
     (m) =>
@@ -476,7 +478,7 @@ export function ManualRoom() {
                         disabled={pending}
                         onClick={() => choose(m)}
                         className={cn(
-                          'relative min-h-20 border border-ink/15 border-l-2 border-l-current px-2 py-2 text-left transition-colors disabled:opacity-60',
+                          'border-ink/15 relative min-h-20 border border-l-2 border-l-current px-2 py-2 text-left transition-colors disabled:opacity-60',
                           tierColorMap[m.realm],
                           manual?.id === m.id
                             ? 'bg-current/8'

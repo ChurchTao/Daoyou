@@ -1,6 +1,7 @@
-import { OptionStrip } from '@app/components/design-system/tabs';
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6HistorySources as sources } from '@app/components/feature/combat-v6/presentation';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
@@ -101,20 +102,19 @@ function HistoryPage({
       ) : (
         <CombatV6HistoryList items={data.items} />
       )}
-      <nav
-        aria-label="战绩分页"
-        className="flex items-center justify-between gap-3 pt-3 text-sm"
-      >
-        <Button disabled={page === 1} onClick={() => onPage(page - 1)}>
-          上一页
-        </Button>
-        <span className="text-ink-secondary">
+      <Pagination.Root aria-label="战绩分页" className="pt-3">
+        <Pagination.Previous
+          disabled={page === 1}
+          onClick={() => onPage(page - 1)}
+        />
+        <Pagination.Count>
           第 <span className="font-mono">{page}</span> 页
-        </span>
-        <Button disabled={!data.hasMore} onClick={() => onPage(page + 1)}>
-          下一页
-        </Button>
-      </nav>
+        </Pagination.Count>
+        <Pagination.Next
+          disabled={!data.hasMore}
+          onClick={() => onPage(page + 1)}
+        />
+      </Pagination.Root>
     </>
   );
 }

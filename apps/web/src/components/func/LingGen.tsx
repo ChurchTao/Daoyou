@@ -1,13 +1,13 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { TierBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { GameSceneSection } from '@app/components/game-shell/GameSceneSection';
 import { InkSection } from '@app/components/layout';
-import { InkBadge } from '@app/components/ui/InkBadge';
 
 import { InkList, InkListItem } from '@app/components/ui/InkList';
 import { ELEMENT_VALUES } from '@daoyou/constants/elements';
-import type { SpiritualRoot } from '@daoyou/game-domain/character';
 import { getElementInfo } from '@daoyou/game-content/presentation/concepts';
+import type { SpiritualRoot } from '@daoyou/game-domain/character';
 import { ReactNode, useState } from 'react';
 
 function formatRootStrength(root: SpiritualRoot): string {
@@ -57,9 +57,7 @@ export function LingGen({
         灵根越纯净（强度越高），修炼速度越快，感应灵气越容易。
       </p>
       <p>单一属性的天灵根修炼速度最快，多属性杂灵根则较慢。</p>
-      <p>
-        灵根有共有 {ELEMENT_VALUES.join('、')}, 其中 风、雷、冰为变异灵根
-      </p>
+      <p>灵根有共有 {ELEMENT_VALUES.join('、')}, 其中 风、雷、冰为变异灵根</p>
     </div>
   );
 
@@ -83,12 +81,12 @@ export function LingGen({
   const content = compact ? (
     <div className="flex flex-wrap">
       {spiritualRoots.map((root, idx) => (
-        <InkBadge
+        <TierBadge
           tier={root.grade}
           key={`${root.element}-${root.grade}-${idx}`}
         >
           {root.element}
-        </InkBadge>
+        </TierBadge>
       ))}
     </div>
   ) : (
@@ -101,7 +99,7 @@ export function LingGen({
               <span>
                 {getElementInfo(root.element).icon} {root.element}
               </span>
-              <InkBadge tier={root.grade} />
+              <TierBadge tier={root.grade} />
             </div>
           }
           meta={formatRootStrength(root)}
@@ -165,13 +163,13 @@ export function LingGenMini({
       <div className="flex flex-wrap gap-2">
         {spiritualRoots && spiritualRoots.length > 0 ? (
           spiritualRoots.map((root, idx) => (
-            <InkBadge tier={root.grade} key={`${root.element}-${idx}`}>
+            <TierBadge tier={root.grade} key={`${root.element}-${idx}`}>
               {`${root.element} · ${root.strength}${
                 (root.marrowWashBonus ?? 0) > 0
                   ? `(+${root.marrowWashBonus})`
                   : ''
               }`}
-            </InkBadge>
+            </TierBadge>
           ))
         ) : (
           <span className="text-ink-secondary text-xs">无灵根信息</span>

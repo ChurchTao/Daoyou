@@ -1,4 +1,4 @@
-import { InkTag } from '@app/components/ui/InkTag';
+import { Badge } from '@app/components/design-system/badge';
 import { cn } from '@app/lib/cn';
 import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
 import type { ExorcismRunState } from '@daoyou/game-domain/dungeon/exorcism';
@@ -59,9 +59,7 @@ export function ExorcismResult({
           <p className="text-ink/80 text-sm leading-6">{reached}</p>
           <div className="space-x-1">
             {tags.map((tag) => (
-              <InkTag key={tag} variant="outline">
-                {tag}
-              </InkTag>
+              <Badge key={tag}>{tag}</Badge>
             ))}
           </div>
         </div>

@@ -46,7 +46,7 @@ export default tseslint.config(
   },
   {
     files: [
-      'apps/web/src/components/design-system/{choices,combobox,dialog,disclosure,drawer,field,menu,popover,scroll-area,select,tabs}.tsx',
+      'apps/web/src/components/design-system/{avatar,choices,combobox,dialog,disclosure,drawer,field,menu,number-field,pagination,popover,scroll-area,select,tabs,toolbar}.tsx',
     ],
     // These modules export Base UI compound component namespaces.
     rules: { 'react-refresh/only-export-components': 'off' },

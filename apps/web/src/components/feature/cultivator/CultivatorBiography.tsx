@@ -1,10 +1,10 @@
+import { TierBadge } from '@app/components/design-system/badge';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { Notice } from '@app/components/design-system/notice';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
-import { InkBadge } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
-import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { cn } from '@app/lib/cn';
+import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { getElementInfo } from '@daoyou/game-content/presentation/concepts';
 import type { Cultivator } from '@daoyou/game-domain/character';
 import { useState } from 'react';
@@ -41,7 +41,7 @@ export function CultivatorBiography() {
                     {root.element}灵根
                   </span>
                   {root.grade ? (
-                    <InkBadge
+                    <TierBadge
                       tier={root.grade}
                       className="px-0 whitespace-nowrap"
                     />
@@ -84,7 +84,7 @@ export function CultivatorBiography() {
                         {fate.name}
                       </h4>
                       {fate.quality ? (
-                        <InkBadge
+                        <TierBadge
                           tier={fate.quality}
                           className="px-0 whitespace-nowrap"
                         />

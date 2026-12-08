@@ -1,10 +1,10 @@
 import { PaperSurface } from '@app/components/design-system/paper-surface';
-import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
+import { Progress } from '@app/components/design-system/progress';
 import { AppToasts } from '@app/components/design-system/toast';
+import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
 import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider';
 import Link from '@app/components/router/AppLink';
 import { RouteDocumentTitle } from '@app/components/router/RouteDocumentTitle';
-import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import {
   isDynamicImportError,
   reloadIntoLatestVersion,
@@ -42,7 +42,9 @@ function NavigationIndicator() {
       aria-hidden="true"
       className="pointer-events-none fixed top-[var(--app-safe-top)] right-0 left-0 z-200 h-0.5"
     >
-      {isNavigating ? <InkLoadingBar tone="accent" size="navigation" /> : null}
+      {isNavigating ? (
+        <Progress value={null} aria-label="页面载入" className="w-full" />
+      ) : null}
     </div>
   );
 }

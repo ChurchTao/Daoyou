@@ -1,20 +1,21 @@
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Pagination } from '@app/components/design-system/pagination';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
-import { apiFetch } from '@app/lib/api/fetch';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
+import { apiFetch } from '@app/lib/api/fetch';
 
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
-import type { ManualMigrationResult } from '@daoyou/game-domain/legacy/migrations';
+import type { Quality } from '@daoyou/constants/qualities';
 import type { ManualMigrationView } from '@daoyou/contracts/legacy/manuals';
 import type { ItemGrant } from '@daoyou/game-domain/inventory';
-import type { Quality } from '@daoyou/constants/qualities';
+import type { ManualMigrationResult } from '@daoyou/game-domain/legacy/migrations';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const endpoint = '/api/manual-migration';
@@ -36,7 +37,9 @@ function RewardList({
             item={{
               ...g,
               name:
-                (g.instanceData && 'name' in g.instanceData ? g.instanceData.name : undefined) ??
+                (g.instanceData && 'name' in g.instanceData
+                  ? g.instanceData.name
+                  : undefined) ??
                 view.policy?.catalog.find(
                   (m) => m.definitionId === g.definitionId,
                 )?.name ??
@@ -218,23 +221,19 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                 </div>
               ))}
             {pending.length > 20 && (
-              <div className="flex items-center gap-3 py-3">
-                <Button
+              <Pagination.Root className="py-3">
+                <Pagination.Previous
                   disabled={currentPage === 0}
                   onClick={() => setPage(currentPage - 1)}
-                >
-                  上一页
-                </Button>
-                <span className="font-mono">
+                />
+                <Pagination.Count>
                   {currentPage + 1} / {Math.ceil(pending.length / 20)}
-                </span>
-                <Button
+                </Pagination.Count>
+                <Pagination.Next
                   disabled={(currentPage + 1) * 20 >= pending.length}
                   onClick={() => setPage(currentPage + 1)}
-                >
-                  下一页
-                </Button>
-              </div>
+                />
+              </Pagination.Root>
             )}
           </div>
           <Dialog.Root

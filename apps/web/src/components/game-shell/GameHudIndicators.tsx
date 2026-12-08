@@ -1,3 +1,4 @@
+import { Meter, Progress } from '@app/components/design-system/progress';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
 import type { GameHudSnapshot } from './useGameHudModel';
@@ -10,14 +11,11 @@ export function HudMeter({
   onClick,
 }: GameHudSnapshot['metrics'][number] & { onClick?: () => void }) {
   const barPercent = Math.max(0, Math.min(percent, 100));
-  const toneClass =
-    tone === 'hp'
-      ? 'bg-resource-hp'
-      : tone === 'mp'
-        ? 'bg-resource-mp'
-        : tone === 'progress'
-          ? 'bg-ink'
-          : 'bg-wood';
+  const indicator = {
+    'aria-label': label,
+    'aria-valuetext': display,
+    value: barPercent,
+  };
 
   const className = cn(
     'min-w-0 space-y-1',
@@ -33,12 +31,20 @@ export function HudMeter({
           {display}
         </span>
       </div>
-      <div className="bg-battle-faint h-[3px] min-w-0 overflow-hidden">
-        <div
-          className={`${toneClass} h-full`}
-          style={{ width: `${barPercent}%` }}
+      {tone === 'progress' ? (
+        <Progress {...indicator} />
+      ) : (
+        <Meter
+          {...indicator}
+          className={
+            tone === 'mp'
+              ? 'text-resource-mp'
+              : tone === 'hp'
+                ? undefined
+                : 'text-wood'
+          }
         />
-      </div>
+      )}
     </>
   );
 

@@ -1,6 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
@@ -14,11 +15,11 @@ import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import { DAO_EQUIPMENT_TEMPLATES_V1 } from '@daoyou/game-content/equipment/base';
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
 import { formationManual } from '@daoyou/game-content/formations';
-import { FormationIdSchema } from '@daoyou/game-domain/formations';
-import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import { ITEM_DEFINITIONS } from '@daoyou/game-content/items';
+import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import { TALISMAN_SCENARIO_OPTIONS } from '@daoyou/game-domain/consumables';
 import { OPEN_EQUIPMENT_LEVELS } from '@daoyou/game-domain/equipment';
+import { FormationIdSchema } from '@daoyou/game-domain/formations';
 import type { ItemGrant } from '@daoyou/game-domain/inventory';
 import {
   INVENTORY_MATERIAL_TYPES,
@@ -180,9 +181,11 @@ export function RewardItemPicker({
               definitionId: d.id,
               quantity: 1,
             }));
-  const filtered = catalogue.filter((item) =>
-    rewardDisplayItem(item).name.includes(query) ||
-    (kind === 'mystery_bag' && findMysteryBag(item.definitionId)?.bagType.includes(query)),
+  const filtered = catalogue.filter(
+    (item) =>
+      rewardDisplayItem(item).name.includes(query) ||
+      (kind === 'mystery_bag' &&
+        findMysteryBag(item.definitionId)?.bagType.includes(query)),
   );
   const totalPages = isLibrary
     ? pages
@@ -377,23 +380,19 @@ export function RewardItemPicker({
                 </div>
               )}
               {totalPages > 1 && (
-                <div className="border-ink/10 flex items-center justify-between border-t pt-3">
-                  <Button
+                <Pagination.Root className="border-ink/10 border-t pt-3">
+                  <Pagination.Previous
                     disabled={page <= 1 || pending}
                     onClick={() => setPage((p) => p - 1)}
-                  >
-                    上一页
-                  </Button>
-                  <span className="font-mono text-sm">
+                  />
+                  <Pagination.Count>
                     {page} / {totalPages}
-                  </span>
-                  <Button
+                  </Pagination.Count>
+                  <Pagination.Next
                     disabled={page >= totalPages || pending}
                     onClick={() => setPage((p) => p + 1)}
-                  >
-                    下一页
-                  </Button>
-                </div>
+                  />
+                </Pagination.Root>
               )}
             </>
           ) : (

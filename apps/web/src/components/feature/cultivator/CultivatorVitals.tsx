@@ -1,4 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { InfoPopover } from '@app/components/design-system/popover';
+import { Meter } from '@app/components/design-system/progress';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { getConditionStatusTemplate } from '@daoyou/game-rules/condition';
@@ -22,11 +24,17 @@ function StatusIcon({
   return (
     <InfoPopover
       label={name}
-      triggerClassName="group inline-grid size-11 shrink-0 cursor-help place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crimson"
-      triggerContent={
-        <span className="border-ink/15 bg-paper-2/60 group-hover:border-ink/40 group-focus-visible:border-crimson grid size-8 place-items-center rounded-full border">
-          <GameIcon value={icon} className="text-xl" />
-        </span>
+      trigger={
+        <Button
+          variant="icon"
+          className="group focus-visible:outline-crimson inline-grid size-11 shrink-0 cursor-help place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2"
+        >
+          {
+            <span className="border-ink/15 bg-paper-2/60 group-hover:border-ink/40 group-focus-visible:border-crimson grid size-8 place-items-center rounded-full border">
+              <GameIcon value={icon} className="text-xl" />
+            </span>
+          }
+        </Button>
       }
     >
       <p className="font-semibold">{name}</p>
@@ -71,23 +79,15 @@ export function CultivatorVitals({
                     {Math.floor(resource.current)} / {Math.floor(resource.max)}
                   </span>
                 </div>
-                <div
-                  className="bg-battle-faint mt-1 h-1 overflow-hidden rounded-full"
-                  role="progressbar"
+                <Meter
                   aria-label={label}
-                  aria-valuemin={0}
-                  aria-valuemax={Math.floor(resource.max)}
-                  aria-valuenow={Math.floor(resource.current)}
-                >
-                  <div
-                    className={
-                      key === 'hp'
-                        ? 'bg-resource-hp h-full'
-                        : 'bg-resource-mp h-full'
-                    }
-                    style={{ width: `${resource.percent}%` }}
-                  />
-                </div>
+                  max={Math.max(1, Math.floor(resource.max))}
+                  value={Math.min(
+                    Math.floor(resource.max),
+                    Math.max(0, Math.floor(resource.current)),
+                  )}
+                  className={key === 'mp' ? 'text-resource-mp' : undefined}
+                />
               </div>
             );
           })}

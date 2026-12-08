@@ -1,20 +1,21 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+import { fieldStyle } from '@app/components/design-system/field-style';
+import { Input } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Input } from '@app/components/design-system/input';
-import { Drawer } from '@app/components/design-system/drawer';
-import { fieldStyle } from '@app/components/design-system/field-style';
-import { Button } from '@app/components/design-system/button';
 import { getPillFamilyLabel } from '@app/components/feature/consumables';
-import { InkBadge } from '@app/components/ui';
-import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
 import {
   PILL_FAMILY_VALUES,
   type AlchemyFormula,
   type PillFamily,
 } from '@daoyou/game-domain/consumables';
+import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
 import { useState } from 'react';
 import { AlchemyToolWorkspace } from '../AlchemyToolWorkspace';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
@@ -93,9 +94,7 @@ export function FormulaArchiveView({
                           <strong className="truncate text-base font-medium">
                             {formula.name}
                           </strong>
-                          <InkBadge compact>
-                            {getPillFamilyLabel(formula.family)}
-                          </InkBadge>
+                          <Badge>{getPillFamilyLabel(formula.family)}</Badge>
                         </div>
                         <p className="text-ink-secondary mt-1 line-clamp-2 text-xs leading-5">
                           {formula.description || '暂无丹方说明。'}
@@ -138,26 +137,20 @@ export function FormulaArchiveView({
             </Notice>
           ) : null}
 
-          <div className="flex items-center justify-between">
-            <Button
-              variant="secondary"
+          <Pagination.Root>
+            <Pagination.Previous
               disabled={!library.pagination.hasPreviousPage || library.loading}
               onClick={() => library.setPage(library.page - 1)}
-            >
-              上一页
-            </Button>
-            <span className="text-ink-secondary text-xs">
+            />
+            <Pagination.Count>
               {library.pagination.page} /{' '}
               {Math.max(1, library.pagination.totalPages)}
-            </span>
-            <Button
-              variant="secondary"
+            </Pagination.Count>
+            <Pagination.Next
               disabled={!library.pagination.hasNextPage || library.loading}
               onClick={() => library.setPage(library.page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
+            />
+          </Pagination.Root>
         </div>
 
         <FormulaDetailDrawer
@@ -253,7 +246,7 @@ function FormulaDetailDrawer({
         {formula ? (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center gap-2">
-              <InkBadge>{getPillFamilyLabel(formula.family)}</InkBadge>
+              <Badge>{getPillFamilyLabel(formula.family)}</Badge>
             </div>
             <p className="text-ink-secondary text-sm leading-7">
               {formula.description || '这份丹方暂未留下更多说明。'}

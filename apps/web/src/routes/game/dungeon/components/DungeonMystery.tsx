@@ -1,6 +1,5 @@
-import { ChoiceButton } from '@app/components/design-system/choices';
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -127,6 +126,14 @@ export function DungeonMystery({
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
 
+  const notebook = (
+    <MysteryNotebook
+      text={notes.notebook}
+      open={notebookOpen}
+      onOpenChange={setNotebookOpen}
+      onChange={setNotebook}
+    />
+  );
   const exhausted = view.actionsLeft <= 0;
   const operatingMechanism =
     view.objects.find((o) => o.mechanism?.id === operating)?.mechanism ?? null;
@@ -390,19 +397,12 @@ export function DungeonMystery({
               >
                 此行
               </button>
-              <button
-                type="button"
-                aria-label={
-                  notes.notebook ? '打开笔记（已有内容）' : '打开笔记'
-                }
-                className="hover:text-ink underline decoration-dotted underline-offset-4"
-                onClick={() => setNotebookOpen(true)}
-              >
-                笔记
-              </button>
             </span>
           )}
           <div className="relative flex items-center gap-3">
+            <Button variant="secondary" onClick={() => setNotebookOpen(true)}>
+              笔记
+            </Button>
             {soonest !== null ? (
               <button
                 type="button"
@@ -636,6 +636,7 @@ export function DungeonMystery({
         initialQuestion={deduceFrom}
         onAnswer={setAnswer}
         onToggleEvidence={toggleEvidence}
+        notebook={notebook}
         onOpenNotebook={() => setNotebookOpen(true)}
         isOpen={deducing}
         processing={processing}
@@ -655,12 +656,7 @@ export function DungeonMystery({
         />
       ) : null}
 
-      <MysteryNotebook
-        text={notes.notebook}
-        open={notebookOpen}
-        onOpenChange={setNotebookOpen}
-        onChange={setNotebook}
-      />
+      {!deducing && notebook}
 
       <MysteryEventFlash
         turn={view.turn}
@@ -724,9 +720,10 @@ export function DungeonMystery({
           <div className="space-y-2">
             {picker?.kind === 'present'
               ? evidenceFor(picker.npcId).map((evidence) => (
-                  <ChoiceButton
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
                     key={evidence.id}
-                    layout="card"
                     disabled={processing}
                     onClick={() =>
                       act({
@@ -740,14 +737,15 @@ export function DungeonMystery({
                     <div className="text-ink-secondary mt-1 text-sm">
                       {evidence.text}
                     </div>
-                  </ChoiceButton>
+                  </Button>
                 ))
               : null}
             {picker?.kind === 'use'
               ? [...view.objects, ...view.npcsHere].map((target) => (
-                  <ChoiceButton
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
                     key={target.id}
-                    layout="card"
                     disabled={processing}
                     onClick={() =>
                       act({
@@ -758,14 +756,15 @@ export function DungeonMystery({
                     }
                   >
                     {target.name}
-                  </ChoiceButton>
+                  </Button>
                 ))
               : null}
             {picker?.kind === 'useOn'
               ? view.items.map((item) => (
-                  <ChoiceButton
+                  <Button
+                    variant="outline"
+                    className="w-full justify-start text-left whitespace-normal"
                     key={item.id}
-                    layout="card"
                     disabled={processing}
                     onClick={() =>
                       act({
@@ -779,7 +778,7 @@ export function DungeonMystery({
                     <div className="text-ink-secondary mt-1 text-sm">
                       {item.text}
                     </div>
-                  </ChoiceButton>
+                  </Button>
                 ))
               : null}
           </div>

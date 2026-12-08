@@ -1,6 +1,9 @@
-import { InfoPopover } from '@app/components/design-system/popover';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { InfoPopover } from '@app/components/design-system/popover';
 import {
   combatV6Request,
   mutationBody,
@@ -8,15 +11,15 @@ import {
 import { GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
+import type { RealmType } from '@daoyou/constants/realms';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
+import { getTowerBlessingDefinition } from '@daoyou/game-content/tower';
 import type {
   TowerBlessingId,
-  TowerLeaderboardEntry,
   TowerEnemyPreview,
+  TowerLeaderboardEntry,
 } from '@daoyou/game-domain/tower';
-import { getTowerBlessingDefinition } from '@daoyou/game-content/tower';
 import { TOWER_MIN_REALM } from '@daoyou/game-rules/tower';
-import type { RealmType } from '@daoyou/constants/realms';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router';
 import { TowerLeaderboard } from './components/TowerLeaderboard';
@@ -76,13 +79,19 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
         <InfoPopover
           key={member.id}
           label={`${member.name}，查看机制`}
-          triggerClassName="focus-visible:outline-ink inline-flex min-h-11 min-w-11 cursor-help items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
-          triggerContent={
-            <GameIcon
-              value={member.icon}
-              purpose="artwork"
-              className={member.role === 'leader' ? 'text-6xl' : 'text-3xl'}
-            />
+          trigger={
+            <Button
+              variant="icon"
+              className="focus-visible:outline-ink inline-flex min-h-11 min-w-11 cursor-help items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {
+                <GameIcon
+                  value={member.icon}
+                  purpose="artwork"
+                  className={member.role === 'leader' ? 'text-6xl' : 'text-3xl'}
+                />
+              }
+            </Button>
           }
         >
           <p className="mb-2">{member.name}</p>
@@ -399,12 +408,20 @@ export default function TowerRoute() {
                     <InfoPopover
                       key={id}
                       label={def.name}
-                      triggerClassName="inline-flex min-h-10 items-center gap-1.5"
-                      triggerContent={
-                        <>
-                          <GameIcon value={def.icon} />
-                          <span className="font-mono text-sm">×{stacks}</span>
-                        </>
+                      trigger={
+                        <Button
+                          variant="icon"
+                          className="inline-flex min-h-10 items-center gap-1.5"
+                        >
+                          {
+                            <>
+                              <GameIcon value={def.icon} />
+                              <span className="font-mono text-sm">
+                                ×{stacks}
+                              </span>
+                            </>
+                          }
+                        </Button>
                       }
                     >
                       {def.description}

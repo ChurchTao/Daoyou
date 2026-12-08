@@ -3,6 +3,7 @@ import {
   Collapsible,
   DisclosureTrigger,
 } from '@app/components/design-system/disclosure';
+import { Form } from '@app/components/design-system/form';
 import { InputField } from '@app/components/design-system/input';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -195,7 +196,7 @@ export function AiPricingSettingsPanel() {
             {notice}
           </p>
         ) : null}
-        <form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
+        <Form onSubmit={save} noValidate aria-busy={Boolean(pending)}>
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Button
               onClick={() => void send()}
@@ -354,7 +355,7 @@ export function AiPricingSettingsPanel() {
               </p>
             )
           ) : null}
-        </form>
+        </Form>
       </Collapsible.Panel>
     </Collapsible.Root>
   );

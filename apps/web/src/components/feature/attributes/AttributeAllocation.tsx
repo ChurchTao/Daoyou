@@ -1,82 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from 'react';
-
-export function AddPoint({
-  label,
-  disabled,
-  add,
-  className = 'border-teal/25 text-teal hover:border-teal/60 hover:bg-teal/10 focus-visible:outline-teal relative inline-flex size-6 shrink-0 items-center justify-center rounded-xs border font-mono text-base leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5',
-}: {
-  label: string;
-  disabled: boolean;
-  add: () => void;
-  className?: string;
-}) {
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const repeated = useRef(false);
-  const callback = useRef(add);
-  const stop = () => clearTimeout(timer.current);
-  useLayoutEffect(() => {
-    callback.current = add;
-    if (disabled) stop();
-  }, [add, disabled]);
-  useEffect(() => {
-    window.addEventListener('blur', stop);
-    document.addEventListener('visibilitychange', stop);
-    return () => {
-      stop();
-      window.removeEventListener('blur', stop);
-      document.removeEventListener('visibilitychange', stop);
-    };
-  }, []);
-  return (
-    <button
-      type="button"
-      aria-label={`增加${label}`}
-      disabled={disabled}
-      className={`${className} touch-none select-none disabled:opacity-30`}
-      style={{ WebkitTouchCallout: 'none' }}
-      onPointerDown={(event) => {
-        if (event.button !== 0 || disabled) return;
-        if (event.pointerType === 'touch') event.preventDefault();
-        stop();
-        repeated.current = false;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        const repeat = () => {
-          repeated.current = true;
-          callback.current();
-          timer.current = setTimeout(repeat, 80);
-        };
-        timer.current = setTimeout(repeat, 350);
-      }}
-      onPointerUp={() => {
-        stop();
-        if (!repeated.current) callback.current();
-        repeated.current = false;
-      }}
-      onPointerCancel={() => {
-        repeated.current = true;
-        stop();
-      }}
-      onLostPointerCapture={stop}
-      onBlur={stop}
-      onContextMenu={(event) => event.preventDefault()}
-      onClick={(event) => {
-        if (event.detail === 0) add();
-      }}
-    >
-      +
-    </button>
-  );
-}
+import { AttributePointInput } from '@app/components/feature/cultivator/AttributePointInput';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 
 /** Controlled draft only; the caller owns domain previews and confirmation/submission. */
 export function AttributeAllocation<K extends string>({
@@ -133,21 +58,30 @@ export function AttributeAllocation<K extends string>({
                 ) : null}
               </p>
               {available > 0 ? (
-                <AddPoint
+                <AttributePointInput
                   label={attribute.label}
-                  disabled={disabled || total >= available}
-                  add={() =>
+                  points={draft[attribute.id]}
+                  remaining={available - total}
+                  disabled={disabled}
+                  onChange={(update) =>
                     onChange((previous) => {
-                      const used = attributes.reduce(
-                        (sum, entry) => sum + previous[entry.id],
+                      const spentElsewhere = attributes.reduce(
+                        (sum, entry) =>
+                          entry.id === attribute.id
+                            ? sum
+                            : sum + previous[entry.id],
                         0,
                       );
-                      return used >= available
-                        ? previous
-                        : {
-                            ...previous,
-                            [attribute.id]: previous[attribute.id] + 1,
-                          };
+                      return {
+                        ...previous,
+                        [attribute.id]: Math.max(
+                          0,
+                          Math.min(
+                            available - spentElsewhere,
+                            update(previous[attribute.id]),
+                          ),
+                        ),
+                      };
                     })
                   }
                 />

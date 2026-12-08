@@ -1,8 +1,8 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Card } from '@app/components/design-system/card';
-import { Toast } from '@app/components/design-system/toast';
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
+import { Card } from '@app/components/design-system/card';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectInlineList } from '@app/components/feature/fates/FateEffectInlineList';
@@ -13,7 +13,8 @@ import {
   GameSceneNote,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { InkActionGroup, InkList, InkTag, ItemCard } from '@app/components/ui';
+import { InkActionGroup, InkList, ItemCard } from '@app/components/ui';
+import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import {
   useCultivatorIdentity,
@@ -541,7 +542,7 @@ export default function FateReshapePage() {
                                 详情
                               </Button>
                               {isSelected ? (
-                                <InkTag tone="good">已选</InkTag>
+                                <Badge tone="good">已选</Badge>
                               ) : null}
                             </div>
                           }

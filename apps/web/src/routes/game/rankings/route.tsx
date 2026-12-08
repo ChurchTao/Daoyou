@@ -408,7 +408,7 @@ export default function RankingsPage() {
         }}
       >
         <Tabs.Root value={contestTab} onValueChange={handleTabChange}>
-          <TabStrip label="排行榜" options={rankingTabs} compact />
+          <TabStrip label="排行榜" options={rankingTabs} />
           <Tabs.Panel value={contestTab}>
             {contestTab === 'alchemy' && <AlchemyContestRanking />}
             {contestTab === 'baixiao' && <BaixiaoRanking />}
@@ -543,7 +543,7 @@ export default function RankingsPage() {
         }
       >
         <Tabs.Root value={activeTab} onValueChange={handleTabChange}>
-          <TabStrip label="排行榜" options={rankingTabs} compact />
+          <TabStrip label="排行榜" options={rankingTabs} />
           <Tabs.Panel value={activeTab}>
             {activeTab === 'battle' ? (
               <RealmTokenBar

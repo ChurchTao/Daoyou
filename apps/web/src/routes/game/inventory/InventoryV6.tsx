@@ -1,10 +1,15 @@
+import { Button } from '@app/components/design-system/button';
 import {
   AlertDialog,
+  Dialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Menu } from '@app/components/design-system/menu';
+import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
+import { Toolbar } from '@app/components/design-system/toolbar';
 import {
   combatV6Request,
   mutationBody,
@@ -362,183 +367,173 @@ export default function InventoryV6() {
           <div data-guide="inventory.items" className="space-y-2">
             <div
               data-guide="inventory.bag"
-              className="space-y-2 lg:flex lg:items-center lg:gap-3 lg:space-y-0"
+              className="border-ink/15 space-y-1 border-b pb-2"
             >
-              <div className="flex items-center justify-between gap-3 text-sm lg:shrink-0">
-                <div className="flex min-w-0 items-center gap-4 whitespace-nowrap">
-                  {(['bag', 'storage'] as const).map((value) => (
-                    <button
-                      key={value}
-                      disabled={pending}
-                      aria-pressed={location === value}
-                      className={
-                        location === value
-                          ? 'text-ink font-semibold underline underline-offset-4'
-                          : 'text-ink-secondary'
-                      }
-                      onClick={() => {
-                        clearSelection();
-                        showLocation(value);
-                        setSlotFilter(undefined);
-                      }}
-                    >
-                      {value === 'bag' ? '随身物品' : '洞府储藏室'}
-                    </button>
-                  ))}
-                </div>
-                {selecting ? (
-                  <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                    <span
-                      className="text-ink-secondary font-mono text-xs"
-                      aria-live="polite"
-                    >
-                      已选 {selectedItems.length}
-                    </span>
-                    <Button
-                      onClick={() => {
-                        clearSelection();
-                        setSelecting(false);
-                      }}
-                    >
-                      完成
-                    </Button>
-                  </div>
-                ) : (
-                  <span
-                    className="text-ink-secondary shrink-0 font-mono text-xs whitespace-nowrap"
-                    aria-live="polite"
-                  >
-                    {location === 'bag'
+              <div className="flex items-center justify-between gap-2">
+                <OptionStrip
+                  label="物品位置"
+                  value={location}
+                  options={[
+                    { value: 'bag', label: '随身物品' },
+                    { value: 'storage', label: '洞府储藏室' },
+                  ]}
+                  disabled={pending}
+                  onValueChange={(next) => {
+                    clearSelection();
+                    showLocation(next);
+                    setSlotFilter(undefined);
+                  }}
+                />
+                <span
+                  className="text-ink-secondary shrink-0 font-mono text-xs"
+                  aria-live="polite"
+                >
+                  {selecting
+                    ? `已选 ${selectedItems.length}`
+                    : location === 'bag'
                       ? `${visibleData?.used ?? '—'} / ${BAG_CAPACITY} 格`
                       : `${data?.total ?? '—'} 件`}
-                  </span>
-                )}
+                </span>
               </div>
-              <div className="@container min-w-0 lg:flex-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                    <InventoryFilters
-                      value={filter}
-                      sort={sort}
-                      onSortChange={setSort}
-                      onChange={(value) => {
+
+              {selecting ? (
+                <Toolbar.Root aria-label="批量处理物品">
+                  <Toolbar.Button
+                    render={<Button />}
+                    disabled={unavailable || !visibleItems.length}
+                    onClick={() =>
+                      setSelectedIds(
+                        selectedItems.length === visibleItems.length
+                          ? new Set()
+                          : new Set(visibleItems.map((item) => item.id)),
+                      )
+                    }
+                  >
+                    {visibleItems.length > 0 &&
+                    selectedItems.length === visibleItems.length
+                      ? '取消全选'
+                      : '全选本页'}
+                  </Toolbar.Button>
+                  <Toolbar.Button
+                    render={<Button variant="primary" />}
+                    disabled={unavailable || !selectedItems.length}
+                    onClick={() =>
+                      void act({
+                        action: 'transfer_many',
+                        items: selectedItems.map(({ id, revision }) => ({
+                          id,
+                          revision,
+                        })),
+                        location: location === 'bag' ? 'storage' : 'bag',
+                      })
+                    }
+                  >
+                    {location === 'bag' ? '存入' : '取出'}
+                  </Toolbar.Button>
+                  <Toolbar.Button
+                    render={<Button />}
+                    disabled={unavailable || !selectedItems.length}
+                    onClick={() => confirmDiscard(selectedItems)}
+                  >
+                    丢弃
+                  </Toolbar.Button>
+                  <Toolbar.Button
+                    className="ml-auto"
+                    render={<Button variant="secondary" />}
+                    onClick={() => {
+                      clearSelection();
+                      setSelecting(false);
+                    }}
+                  >
+                    完成
+                  </Toolbar.Button>
+                </Toolbar.Root>
+              ) : (
+                <Toolbar.Root aria-label="物品操作">
+                  <InventoryFilters
+                    trigger={
+                      <Toolbar.Button
+                        render={<Dialog.Trigger render={<Button />} />}
+                      >
+                        {inventoryFilterActive(filter) || sort
+                          ? '筛选已启用'
+                          : '筛选'}
+                      </Toolbar.Button>
+                    }
+                    value={filter}
+                    sort={sort}
+                    onSortChange={setSort}
+                    onChange={(value) => {
+                      clearSelection();
+                      setFilter(value);
+                      setPage(0);
+                      if (location === 'storage') setData(undefined);
+                      setSlotFilter(undefined);
+                    }}
+                  />
+                  {slotFilter && (
+                    <Toolbar.Button
+                      render={<Button variant="secondary" />}
+                      aria-label={`清除${EQUIPMENT_SLOT_NAMES[slotFilter]}筛选`}
+                      onClick={() => {
                         clearSelection();
-                        setFilter(value);
-                        setPage(0);
-                        if (location === 'storage') setData(undefined);
                         setSlotFilter(undefined);
+                        setFilter(defaultInventoryFilter);
                       }}
-                    />
-                    {slotFilter ? (
-                      <Button
+                    >
+                      {EQUIPMENT_SLOT_NAMES[slotFilter]} ×
+                    </Toolbar.Button>
+                  )}
+                  <Toolbar.Button
+                    render={<Button />}
+                    disabled={unavailable}
+                    onClick={() => {
+                      clearSelection();
+                      setSelecting(true);
+                    }}
+                  >
+                    多选
+                  </Toolbar.Button>
+                  <Menu.Root>
+                    <Toolbar.Button
+                      className="ml-auto"
+                      render={
+                        <Menu.Trigger render={<Button variant="secondary" />} />
+                      }
+                    >
+                      管理
+                    </Toolbar.Button>
+                    <Menu.Surface>
+                      <Menu.Item
+                        disabled={pending}
                         onClick={() => {
                           clearSelection();
-                          setSlotFilter(undefined);
-                          setFilter(defaultInventoryFilter);
+                          void bagQuery.reload();
+                          setData(undefined);
+                          setRefresh((value) => value + 1);
                         }}
                       >
-                        {EQUIPMENT_SLOT_NAMES[slotFilter]} ×
-                      </Button>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center justify-end gap-1">
-                    {selecting ? (
-                      <>
-                        <Button
-                          disabled={unavailable || !visibleItems.length}
-                          onClick={() =>
-                            setSelectedIds(
-                              selectedItems.length === visibleItems.length
-                                ? new Set()
-                                : new Set(visibleItems.map((item) => item.id)),
-                            )
-                          }
-                        >
-                          <span className="@min-[30rem]:hidden">
-                            {selectedItems.length === visibleItems.length &&
-                            visibleItems.length
-                              ? '清空'
-                              : '全选'}
-                          </span>
-                          <span className="hidden @min-[30rem]:inline">
-                            {selectedItems.length === visibleItems.length &&
-                            visibleItems.length
-                              ? '取消全选'
-                              : '全选本页'}
-                          </span>
-                        </Button>
-                        <Button
-                          disabled={unavailable || !selectedItems.length}
+                        刷新
+                      </Menu.Item>
+                      {location === 'bag' && (
+                        <Menu.Item
+                          disabled={unavailable || filtered || !!sort}
                           onClick={() =>
                             void act({
-                              action: 'transfer_many',
-                              items: selectedItems.map(({ id, revision }) => ({
-                                id,
-                                revision,
-                              })),
-                              location: location === 'bag' ? 'storage' : 'bag',
+                              action: 'sort',
+                              items: (data?.items ?? []).map(
+                                ({ id, revision }) => ({ id, revision }),
+                              ),
                             })
                           }
                         >
-                          <span className="@min-[30rem]:hidden">
-                            {location === 'bag' ? '存入' : '取出'}
-                          </span>
-                          <span className="hidden @min-[30rem]:inline">
-                            {location === 'bag'
-                              ? '存入洞府储藏室'
-                              : '取入储物袋'}
-                          </span>
-                        </Button>
-                        <Button
-                          disabled={unavailable || !selectedItems.length}
-                          onClick={() => confirmDiscard(selectedItems)}
-                        >
-                          丢弃
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          disabled={unavailable}
-                          onClick={() => {
-                            clearSelection();
-                            setSelecting(true);
-                          }}
-                        >
-                          多选
-                        </Button>
-                        <Button
-                          disabled={pending}
-                          onClick={() => {
-                            clearSelection();
-                            void bagQuery.reload();
-                            setData(undefined);
-                            setRefresh((value) => value + 1);
-                          }}
-                        >
-                          刷新
-                        </Button>
-                        {location === 'bag' ? (
-                          <Button
-                            disabled={unavailable || filtered || !!sort}
-                            onClick={() =>
-                              void act({
-                                action: 'sort',
-                                items: data!.items.map(({ id, revision }) => ({
-                                  id,
-                                  revision,
-                                })),
-                              })
-                            }
-                          >
-                            整理
-                          </Button>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
+                          整理
+                        </Menu.Item>
+                      )}
+                    </Menu.Surface>
+                  </Menu.Root>
+                </Toolbar.Root>
+              )}
             </div>
             {bagQuery.error ? (
               <p role="alert" className="text-crimson text-sm">
@@ -604,31 +599,27 @@ export default function InventoryV6() {
               </p>
             ) : null}
             {location === 'storage' && data ? (
-              <div className="flex items-center justify-between text-sm">
-                <Button
+              <Pagination.Root>
+                <Pagination.Previous
                   disabled={!data.page || pending}
                   onClick={() => {
                     clearSelection();
                     setPage(data.page - 1);
                     setData(undefined);
                   }}
-                >
-                  上一页
-                </Button>
-                <span>
+                />
+                <Pagination.Count>
                   {data.page + 1} / {Math.max(1, Math.ceil(data.total / 40))}
-                </span>
-                <Button
+                </Pagination.Count>
+                <Pagination.Next
                   disabled={(data.page + 1) * 40 >= data.total || pending}
                   onClick={() => {
                     clearSelection();
                     setPage(data.page + 1);
                     setData(undefined);
                   }}
-                >
-                  下一页
-                </Button>
-              </div>
+                />
+              </Pagination.Root>
             ) : null}
           </div>
         </div>

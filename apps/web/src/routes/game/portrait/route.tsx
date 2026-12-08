@@ -1,6 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Textarea } from '@app/components/design-system/input';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Textarea } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Progress } from '@app/components/design-system/progress';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import {
   AVATAR_API,
@@ -17,7 +18,6 @@ import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { GameImage } from '@app/components/ui/GameImage';
 
-import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -273,7 +273,7 @@ function PortraitStudio({
                     ? '正在绘制墨像'
                     : '正在准备画纸'}
               </h2>
-              <InkLoadingBar size="scene" tone="accent" immediate />
+              <Progress value={null} aria-label="加载中" className="w-24" />
               <p className="text-ink-secondary text-sm leading-6">
                 {submitting
                   ? '正在提交绘制请求。'

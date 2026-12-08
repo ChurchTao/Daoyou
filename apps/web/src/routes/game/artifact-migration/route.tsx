@@ -1,28 +1,32 @@
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
+import { apiFetch } from '@app/lib/api/fetch';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
-import type { ArtifactMigrationResult, ArtifactMigrationSource } from '@daoyou/game-domain/legacy/migrations';
 import type { ArtifactMigrationView } from '@daoyou/contracts/legacy/artifacts';
+import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
+import { BLUEPRINTS } from '@daoyou/game-content/items/equipment';
 import {
   DAO_EQUIPMENT_SLOTS,
-  type DaoEquipmentSlot,
   DAO_WEAPON_TYPES,
+  type DaoEquipmentSlot,
   type DaoWeaponType,
   EQUIPMENT_SLOT_NAMES,
 } from '@daoyou/game-domain/equipment';
-import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
 import type { ItemGrant } from '@daoyou/game-domain/inventory';
-import { BLUEPRINTS } from '@daoyou/game-content/items/equipment';
+import type {
+  ArtifactMigrationResult,
+  ArtifactMigrationSource,
+} from '@daoyou/game-domain/legacy/migrations';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const endpoint = '/api/artifact-migration';
@@ -185,23 +189,19 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               ))}
           </div>
           {pending.length > 20 && (
-            <div className="flex items-center gap-3 py-3">
-              <Button
+            <Pagination.Root className="py-3">
+              <Pagination.Previous
                 disabled={currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
-              >
-                上一页
-              </Button>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {currentPage + 1} / {Math.ceil(pending.length / 20)}
-              </span>
-              <Button
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={(currentPage + 1) * 20 >= pending.length}
                 onClick={() => setPage(currentPage + 1)}
-              >
-                下一页
-              </Button>
-            </div>
+              />
+            </Pagination.Root>
           )}
           <Dialog.Root
             open={!!confirm}

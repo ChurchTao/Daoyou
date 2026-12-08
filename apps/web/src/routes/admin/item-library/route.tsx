@@ -1,33 +1,40 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Checkbox } from '@app/components/design-system/choices';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { apiFetch } from '@app/lib/api/fetch';
+import { Toast } from '@app/components/design-system/toast';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
+import { apiFetch } from '@app/lib/api/fetch';
+import { ELEMENT_VALUES } from '@daoyou/constants/elements';
+import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import {
-  rewardDisplayItem,
-  libraryMaterialGrant,
-} from '@daoyou/game-rules/rewards/materials';
-import { getSpiritGardenSeedCandidates } from '@daoyou/game-rules/spirit-field';
+  DEFAULT_ITEM_LIBRARY_DAILY_MATERIAL_GENERATION_SETTINGS,
+  type ItemLibraryDailyMaterialGenerationSettings,
+} from '@daoyou/contracts/application-settings';
+import type { CreateItemLibraryEntry } from '@daoyou/contracts/items/library';
 import {
   INVENTORY_MATERIAL_TYPES,
   MATERIAL_TYPE_NAMES,
   MATERIAL_TYPE_VALUES,
 } from '@daoyou/game-domain/inventory';
-import { DEFAULT_ITEM_LIBRARY_DAILY_MATERIAL_GENERATION_SETTINGS, type ItemLibraryDailyMaterialGenerationSettings } from '@daoyou/contracts/application-settings';
-import type { CreateItemLibraryEntry } from '@daoyou/contracts/items/library';
 import type { ItemLibraryEntry } from '@daoyou/game-domain/items/catalog';
-import { ELEMENT_VALUES } from '@daoyou/constants/elements';
-import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
+import {
+  libraryMaterialGrant,
+  rewardDisplayItem,
+} from '@daoyou/game-rules/rewards/materials';
+import { getSpiritGardenSeedCandidates } from '@daoyou/game-rules/spirit-field';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminDialog } from '../_components/AdminDialog';
 import { AdminPageHeader } from '../_components/AdminPage';
@@ -299,16 +306,19 @@ export default function ItemLibraryAdminPage() {
     setDialogError('');
     setSaving(true);
     try {
-      const response = await apiFetch('/api/admin/item-library/seeds/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          count,
-          quality: seedGenerateQuality,
-          element: seedGenerateElement || undefined,
-          status: 'published',
-        }),
-      });
+      const response = await apiFetch(
+        '/api/admin/item-library/seeds/generate',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            count,
+            quality: seedGenerateQuality,
+            element: seedGenerateElement || undefined,
+            status: 'published',
+          }),
+        },
+      );
       const data = (await response.json()) as ItemLibraryResponse;
       if (!response.ok) {
         throw new Error(data.error ?? '批量生成灵种失败');
@@ -471,23 +481,19 @@ export default function ItemLibraryAdminPage() {
           )}
         </>
       )}
-      <div className="border-ink/10 flex items-center justify-between border-t pt-3">
-        <Button
+      <Pagination.Root className="border-ink/10 border-t pt-3">
+        <Pagination.Previous
           disabled={loading || page <= 1}
           onClick={() => setPage((p) => p - 1)}
-        >
-          上一页
-        </Button>
-        <span className="font-mono text-sm">
+        />
+        <Pagination.Count>
           {page} / {totalPages}
-        </span>
-        <Button
+        </Pagination.Count>
+        <Pagination.Next
           disabled={loading || page >= totalPages}
           onClick={() => setPage((p) => p + 1)}
-        >
-          下一页
-        </Button>
-      </div>
+        />
+      </Pagination.Root>
       <AdminDialog
         error={dialogError}
         open={panel === 'edit'}
@@ -743,7 +749,9 @@ export default function ItemLibraryAdminPage() {
               <Checkbox
                 checked={dailySettings.enabled}
                 disabled={dailySettingsLoading}
-                onCheckedChange={(checked) => setDailySettings((s) => ({ ...s, enabled: checked }))}
+                onCheckedChange={(checked) =>
+                  setDailySettings((s) => ({ ...s, enabled: checked }))
+                }
               />{' '}
               每日生成材料
             </label>

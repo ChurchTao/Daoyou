@@ -1,3 +1,4 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { ItemPreviewView } from '@app/components/feature/items/ItemPreviewView';
 import {
   ItemSlot,
@@ -6,7 +7,6 @@ import {
 } from '@app/components/feature/items/ItemSlot';
 import type { ItemPreviewModel } from '@app/components/feature/items/presentation/types';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { AuctionBuyOrderView } from '@daoyou/contracts/auction';
 import { type AuctionMaterialCondition } from '@daoyou/game-domain/auction';
 import {

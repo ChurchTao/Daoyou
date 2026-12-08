@@ -1,8 +1,9 @@
+import { TierBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { InkBadge, InkIdentifyCelebration } from '@app/components/ui';
+import { InkIdentifyCelebration } from '@app/components/ui';
+import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { getMaterialTypeInfo } from '@daoyou/game-content/presentation/concepts';
 import type { BlackMarketReveal } from '@daoyou/game-domain/black-market';
-import { SpiritStones } from '@app/components/ui/SpiritStones';
 
 const ratingTone: Record<BlackMarketReveal['rating'], string> = {
   血亏: 'text-crimson',
@@ -29,12 +30,18 @@ export function BlackMarketRevealPanel({
         <InkIdentifyCelebration rank={reveal.material.rank} />
       ) : null}
       <p className="text-ink-secondary text-sm tracking-[0.25em]">真品揭晓</p>
-      {reveal.location ? <p className="text-ink-secondary mt-2 text-sm">{reveal.location === 'storage' ? '随身物品栏已满，已存入储藏室。' : '已收入随身物品栏。'}</p> : null}
+      {reveal.location ? (
+        <p className="text-ink-secondary mt-2 text-sm">
+          {reveal.location === 'storage'
+            ? '随身物品栏已满，已存入储藏室。'
+            : '已收入随身物品栏。'}
+        </p>
+      ) : null}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         <h2 className="text-ink text-2xl font-normal sm:text-3xl">
           {reveal.material.name}
         </h2>
-        <InkBadge tier={reveal.material.rank}>{typeInfo.label}</InkBadge>
+        <TierBadge tier={reveal.material.rank}>{typeInfo.label}</TierBadge>
       </div>
       <p className="text-ink-secondary mt-4 max-w-2xl text-sm leading-7 sm:text-base">
         {reveal.material.description || '灵光褪去伪装，真容终于显露。'}
@@ -59,11 +66,18 @@ export function BlackMarketRevealPanel({
 
       {reveal.clueReview?.length ? (
         <div className="mt-6 w-full max-w-2xl space-y-3 text-left">
-          <p className="text-ink-secondary text-xs tracking-[0.2em]">线索回看</p>
+          <p className="text-ink-secondary text-xs tracking-[0.2em]">
+            线索回看
+          </p>
           {reveal.clueReview.map((item, index) => (
-            <div key={`${item.observation}-${index}`} className="bg-ink/[0.025] px-4 py-3 text-sm leading-7">
+            <div
+              key={`${item.observation}-${index}`}
+              className="bg-ink/[0.025] px-4 py-3 text-sm leading-7"
+            >
               <p>所见：{item.observation}</p>
-              <p className="text-ink-secondary">货主判断：{item.ownerInterpretation}</p>
+              <p className="text-ink-secondary">
+                货主判断：{item.ownerInterpretation}
+              </p>
               <p className="text-gold">真相：{item.truth}</p>
             </div>
           ))}
@@ -77,7 +91,8 @@ export function BlackMarketRevealPanel({
           </p>
           {reveal.claimReview.map((item, index) => (
             <p key={`${item.claim}-${index}`} className="mt-2">
-              “{item.claim}” · <span className="text-crimson">{item.verdict}</span>
+              “{item.claim}” ·{' '}
+              <span className="text-crimson">{item.verdict}</span>
             </p>
           ))}
         </div>
@@ -86,13 +101,21 @@ export function BlackMarketRevealPanel({
       <div className="border-ink/15 mt-8 grid w-full max-w-xl gap-3 border-y py-5 text-sm sm:grid-cols-2 sm:text-base">
         <p>
           货主开价：
-          <strong><SpiritStones amount={reveal.ownerAskPrice} /></strong>
+          <strong>
+            <SpiritStones amount={reveal.ownerAskPrice} />
+          </strong>
         </p>
         <p>
-          成交价：<strong><SpiritStones amount={reveal.paidPrice} /></strong>
+          成交价：
+          <strong>
+            <SpiritStones amount={reveal.paidPrice} />
+          </strong>
         </p>
         <p>
-          真实价值：<strong><SpiritStones amount={reveal.trueValue} /></strong>
+          真实价值：
+          <strong>
+            <SpiritStones amount={reveal.trueValue} />
+          </strong>
         </p>
         <p>属性：{reveal.material.element || '无明显五行'}</p>
         <p>价值比：{reveal.valueRatio.toFixed(2)} 倍</p>

@@ -114,3 +114,19 @@ toast.add({
 - 未进行 iOS 真机或安装态 PWA 验收。本批为 Web UI 迁移，未运行领域单元测试。
 
 实现参照 [Base UI Tabs](https://base-ui.com/react/components/tabs)、[Combobox](https://base-ui.com/react/components/combobox) 和 [Number Field](https://base-ui.com/react/components/number-field)。
+
+
+## 第三批实施
+
+- 进度和资源条统一使用 Progress 与 Meter。React 加载状态也使用 Progress，HTML 启动壳提供脚本加载前的同主题指示。
+- 共用分页只负责按钮、禁用态与页码排列，各场景维护页码、链接和数据来源。小头像使用 Avatar 的加载和缺图回退。普通标签与品阶共用 Badge 样式。
+- 储物袋使用位置选择条和操作工具栏，浏览时显示筛选与多选，刷新和整理归入「管理」。批量处理中显示选中数、全选、转存、丢弃和完成。
+- 秘境的守卫、机关、推演和笔记使用 Dialog 组合。推演内部挂载案情板、笔记与确认层，键盘关闭与焦点恢复由 Base UI 管理。地图显示模式菜单使用 Menu.RadioGroup。
+- 丹方挑选使用 Combobox，先前的数量步进与角色加点共享 Number Field 的输入、增减和禁用态。后台编辑器已接入 Form 与 Fieldset。
+- 主题组件按语义组合。去掉居中抽屉、紧凑页签、双套横滚提示、Select 的窄屏替代文案和混用选择与操作的按钮分支。说明浮层接收可组合触发器，技能详情的折叠由内容负责。
+
+### 第三批验收
+
+- 独立快照通过 `pnpm run lint`、`pnpm run typecheck` 和 `pnpm run build`。工作区通过 `git diff --check`。31 处分页统一使用共享组件。
+- Chromium 桌面与 360px 触屏 WebKit 通过储物袋工具栏、管理菜单、筛选弹窗嵌套选择、批量选择与储藏室分页；通过修为和气血语义、丹方选择、数量步进和属性加点。WebKit 另验证了地图模式切换及菜单关闭。检查了两个尺寸下的储物袋布局。
+- 本地没有进行中的秘境，守卫、机关、推演与内嵌笔记的完整流程待实机验收。本批未运行领域单测，也未进行 iOS 真机或安装态 PWA 验收。

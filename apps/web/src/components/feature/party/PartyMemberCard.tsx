@@ -1,3 +1,4 @@
+import { Meter } from '@app/components/design-system/progress';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
@@ -105,15 +106,13 @@ export function PartyMemberCard({
                 label: '气血',
                 value: vitals.hp,
                 max: vitals.maxHp,
-                color: 'bg-resource-hp',
               },
               {
                 label: '法力',
                 value: vitals.mp,
                 max: vitals.maxMp,
-                color: 'bg-resource-mp',
               },
-            ].map(({ label, value, max, color }) => {
+            ].map(({ label, value, max }) => {
               const current = Math.max(0, Math.min(value, max));
               const pair = `${current.toLocaleString()} / ${max.toLocaleString()}`;
               return (
@@ -122,22 +121,15 @@ export function PartyMemberCard({
                     <span>{label}</span>
                     <span className="font-mono">{pair}</span>
                   </div>
-                  <div
-                    className="bg-ink/10 h-1 overflow-hidden"
-                    role="meter"
+                  <Meter
                     aria-label={`${member.name} ${label}`}
-                    aria-valuemin={0}
-                    aria-valuemax={Math.max(1, max)}
-                    aria-valuenow={current}
                     aria-valuetext={pair}
-                  >
-                    <div
-                      className={`h-full ${color}`}
-                      style={{
-                        width: `${max > 0 ? (current / max) * 100 : 0}%`,
-                      }}
-                    />
-                  </div>
+                    max={Math.max(1, max)}
+                    value={current}
+                    className={
+                      label === '法力' ? 'text-resource-mp' : undefined
+                    }
+                  />
                 </div>
               );
             })}

@@ -1,3 +1,4 @@
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { Tabs } from '@app/components/design-system/tabs';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import {
@@ -5,7 +6,6 @@ import {
   CultivatorAvatar,
   RoundCultivatorAvatar,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { CharacterCard } from '@daoyou/contracts/player/card';
 import { useState } from 'react';
 import { MeritStamp } from '../merit/MeritStamp';
@@ -73,12 +73,25 @@ export function CharacterCardView({
           />
         )}
       </header>
-      <Tabs.Root orientation="vertical" value={page} onValueChange={(value) => setPage(value as CardPage)} className="character-card-pages">
+      <Tabs.Root
+        orientation="vertical"
+        value={page}
+        onValueChange={(value) => setPage(value as CardPage)}
+        className="character-card-pages"
+      >
         <Tabs.List className="character-card-rail" aria-label="名片资料">
-          {pages.map((entry) => <Tabs.Tab key={entry} value={entry}>{entry}</Tabs.Tab>)}
+          {pages.map((entry) => (
+            <Tabs.Tab key={entry} value={entry}>
+              {entry}
+            </Tabs.Tab>
+          ))}
         </Tabs.List>
         {pages.map((entry) => (
-          <Tabs.Panel key={entry} value={entry} className="character-card-panel battle-scroll min-w-0 space-y-4 overflow-y-auto overscroll-contain pt-1 pr-3 pb-2">
+          <Tabs.Panel
+            key={entry}
+            value={entry}
+            className="character-card-panel battle-scroll min-w-0 space-y-4 overflow-y-auto overscroll-contain pt-1 pr-3 pb-2"
+          >
             <CardPageContent card={card} page={entry} />
           </Tabs.Panel>
         ))}

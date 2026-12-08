@@ -1,11 +1,12 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Input } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Input } from '@app/components/design-system/input';
-import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -231,29 +232,25 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
         ))}
       </div>
       {view && view.total > 40 ? (
-        <div className="flex items-center justify-between">
-          <Button
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={pending || view.page === 0}
             onClick={() => {
               setPage(view.page - 1);
               setView(undefined);
             }}
-          >
-            上一页
-          </Button>
-          <span className="font-mono">
+          />
+          <Pagination.Count>
             {view.page + 1} / {Math.ceil(view.total / 40)}
-          </span>
-          <Button
+          </Pagination.Count>
+          <Pagination.Next
             disabled={pending || (view.page + 1) * 40 >= view.total}
             onClick={() => {
               setPage(view.page + 1);
               setView(undefined);
             }}
-          >
-            下一页
-          </Button>
-        </div>
+          />
+        </Pagination.Root>
       ) : null}
     </div>
   );

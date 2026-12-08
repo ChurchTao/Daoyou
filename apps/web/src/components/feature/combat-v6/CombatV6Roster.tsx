@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { InfoPopover } from '@app/components/design-system/popover';
 import type { CombatV6UnitAppearance } from '@daoyou/game-domain/combat';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
@@ -242,8 +243,11 @@ export function CombatV6Roster({
               {sideFormation && (
                 <InfoPopover
                   label={`${label}阵法：${sideFormation.name}`}
-                  triggerClassName="cv6-info-tooltip"
-                  triggerContent={sideFormation.name}
+                  trigger={
+                    <Button variant="icon" className="cv6-info-tooltip">
+                      {sideFormation.name}
+                    </Button>
+                  }
                 >
                   <dl className="space-y-1">
                     {sideFormation.seats.map((seat) => (

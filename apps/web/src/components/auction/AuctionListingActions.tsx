@@ -1,5 +1,5 @@
-import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { Button } from '@app/components/design-system/button';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type { AuctionListingView } from '@daoyou/contracts/auction';
@@ -82,7 +82,6 @@ export function AuctionListingActions({
         <div>
           <QuantityInput
             showLabel
-            fullWidth
             label="购买数量"
             max={maxQuantity}
             value={quantity}

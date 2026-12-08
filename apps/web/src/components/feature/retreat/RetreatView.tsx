@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Notice } from '@app/components/design-system/notice';
+import { Progress } from '@app/components/design-system/progress';
 import { NodeSlider } from '@app/components/design-system/slider';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
@@ -87,19 +88,11 @@ function RetreatProgress({
         </span>
         <span className="font-mono">{progress.percent}%</span>
       </div>
-      <div
-        role="progressbar"
+      <Progress
         aria-label="修为进度"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.min(100, progress.percent)}
-        className="bg-ink/10 h-0.5"
-      >
-        <div
-          className="bg-teal h-full"
-          style={{ width: `${Math.min(100, progress.percent)}%` }}
-        />
-      </div>
+        max={100}
+        value={Math.min(100, progress.percent)}
+      />
       {bottleneckActive ? (
         <div className="text-wood flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-6">
           <span className="inline-flex items-center gap-1.5">

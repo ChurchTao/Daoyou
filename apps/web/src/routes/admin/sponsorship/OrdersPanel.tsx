@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { Pagination } from '@app/components/design-system/pagination';
 
 import { AdminDialog } from '@app/routes/admin/_components/AdminDialog';
 import { SPONSORSHIP_TIER_META } from '@daoyou/game-domain/sponsorship';
@@ -209,22 +210,16 @@ export function OrdersPanel({
         <span className="text-ink-secondary">
           第 {page} 页 · 共 {total} 条
         </span>
-        <div className="flex gap-3">
-          <Button
-            variant="secondary"
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={page <= 1 || busy}
             onClick={() => setPage((current) => current - 1)}
-          >
-            上一页
-          </Button>
-          <Button
-            variant="secondary"
+          />
+          <Pagination.Next
             disabled={page * 20 >= total || busy}
             onClick={() => setPage((current) => current + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+          />
+        </Pagination.Root>
       </div>
       <AdminDialog
         wide

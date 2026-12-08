@@ -1,4 +1,5 @@
 import { ButtonLink } from '@app/components/design-system/button';
+import { Progress } from '@app/components/design-system/progress';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -74,11 +75,6 @@ export function GraduationProgress({
       <ol className="mt-2 md:grid md:grid-cols-2 md:gap-x-8">
         {progress.milestones.map((item, index) => {
           const action = milestoneActions[item.key];
-          const ratio = Math.min(
-            100,
-            Math.max(0, (item.current / Math.max(1, item.required)) * 100),
-          );
-
           return (
             <li
               key={item.key}
@@ -120,23 +116,13 @@ export function GraduationProgress({
                   {item.detail}
                 </p>
                 {item.key !== 'realm' ? (
-                  <div
-                    role="progressbar"
+                  <Progress
                     aria-label={item.label}
-                    aria-valuemin={0}
-                    aria-valuemax={item.required}
-                    aria-valuenow={Math.min(item.current, item.required)}
                     aria-valuetext={`${item.current} / ${item.required}${action.unit}${item.complete ? '，已达成' : ''}`}
-                    className="bg-ink/8 mt-2.5 h-0.5 max-w-xs overflow-hidden"
-                  >
-                    <div
-                      className={cn(
-                        'h-full',
-                        item.complete ? 'bg-teal/70' : 'bg-ink/25',
-                      )}
-                      style={{ width: `${ratio}%` }}
-                    />
-                  </div>
+                    max={item.required}
+                    value={Math.min(item.current, item.required)}
+                    className="mt-2.5 max-w-xs"
+                  />
                 ) : null}
                 {actions && !item.complete ? (
                   <div className="mt-1 -ml-1.5">

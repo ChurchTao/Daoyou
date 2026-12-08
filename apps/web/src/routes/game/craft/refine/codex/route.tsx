@@ -1,4 +1,4 @@
-import { ButtonLink } from '@app/components/design-system/button';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { InfoPopover } from '@app/components/design-system/popover';
 import {
@@ -256,17 +256,23 @@ function AffixTile({
   return (
     <InfoPopover
       label={`查看${entry.name}效果`}
-      triggerClassName="border-ink/20 bg-bgpaper text-ink hover:border-ink/40 flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xs border px-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-      triggerContent={
-        <span
-          className={
-            entry.name.length > 4
-              ? 'max-w-[4em] text-[11px] leading-[1.2] text-balance'
-              : 'text-sm leading-4'
-          }
+      trigger={
+        <Button
+          variant="icon"
+          className="border-ink/20 bg-bgpaper text-ink hover:border-ink/40 focus-visible:outline-teal flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xs border px-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          {entry.name}
-        </span>
+          {
+            <span
+              className={
+                entry.name.length > 4
+                  ? 'max-w-[4em] text-[11px] leading-[1.2] text-balance'
+                  : 'text-sm leading-4'
+              }
+            >
+              {entry.name}
+            </span>
+          }
+        </Button>
       }
     >
       <p className="font-medium">{entry.name}</p>

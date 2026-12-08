@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 
 import type {
@@ -112,10 +116,11 @@ export function InvasionRest({
           <strong className="font-mono">
             {invasionClock(remaining, true)}
           </strong>
-          <progress
+          <Progress
+            aria-label="休憩剩余时间"
+            className="text-crimson w-28 max-w-full"
             max={INVASION_REST_MS}
             value={remaining}
-            aria-label="休憩剩余时间"
           />
         </div>
       </header>

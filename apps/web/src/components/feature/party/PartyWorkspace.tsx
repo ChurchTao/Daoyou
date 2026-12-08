@@ -109,7 +109,6 @@ export function PartyWorkspace({
         }}
       >
         <Drawer.Surface
-          placement={showingFormation ? 'centered' : 'edge'}
           title={
             showingFormation
               ? captain

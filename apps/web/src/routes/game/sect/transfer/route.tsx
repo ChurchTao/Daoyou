@@ -1,23 +1,23 @@
+import { Badge } from '@app/components/design-system/badge';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Card } from '@app/components/design-system/card';
-import { Notice } from '@app/components/design-system/notice';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
-import { Button, ButtonLink } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
 import {
   GameSceneFrame,
   GameSceneLoading,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { InkBadge } from '@app/components/ui';
+import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
-import { CHEAT_HEAVEN_TALISMAN_NAME } from '@daoyou/game-content/consumables';
 import type { SectTransferPreviewData } from '@daoyou/contracts/sect';
+import { CHEAT_HEAVEN_TALISMAN_NAME } from '@daoyou/game-content/consumables';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { SECT_RANK_LABELS } from '@daoyou/game-rules/sect-organization';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -196,9 +196,7 @@ export default function SectTransferPage() {
               <Card key={sect.id} className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <strong>{sect.name}</strong>
-                  {sect.id === 'xiaoyue' && (
-                    <InkBadge tone="accent">新宗门</InkBadge>
-                  )}
+                  {sect.id === 'xiaoyue' && <Badge tone="accent">新宗门</Badge>}
                 </div>
                 <p className="text-ink-secondary text-sm leading-6">
                   {sect.paths.map((path) => path.name).join(' · ')}

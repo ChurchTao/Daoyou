@@ -1,15 +1,16 @@
+import { Button } from '@app/components/design-system/button';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { Toast } from '@app/components/design-system/toast';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { InputField, TextareaField } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 
 import { authClient } from '@app/lib/auth/client';
@@ -876,24 +877,18 @@ export default function AdminAccountsPage() {
             <span>
               共 {total} 个账号，第 {page} / {totalPages} 页
             </span>
-            <div className="flex gap-2">
-              <Button
-                variant="secondary"
+            <Pagination.Root>
+              <Pagination.Previous
                 disabled={loading || page <= 1}
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
-              >
-                上一页
-              </Button>
-              <Button
-                variant="secondary"
+              />
+              <Pagination.Next
                 disabled={loading || page >= totalPages}
                 onClick={() =>
                   setPage((value) => Math.min(totalPages, value + 1))
                 }
-              >
-                下一页
-              </Button>
-            </div>
+              />
+            </Pagination.Root>
           </div>
         </section>
       </div>

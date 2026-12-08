@@ -1,6 +1,7 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Fieldset } from '@app/components/design-system/form';
 import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 
 import { useState } from 'react';
@@ -112,7 +113,8 @@ export function RedeemCodeCreateForm() {
         labels={['奖励与邮件', '领取设置', '核对创建']}
         current={step}
       />
-      <fieldset disabled={loading} className="min-w-0 space-y-5">
+      <Fieldset.Root disabled={loading} className="min-w-0 space-y-5">
+        <Fieldset.Legend className="sr-only">兑换码设置</Fieldset.Legend>
         {step === 0 && (
           <>
             <section className="space-y-3">
@@ -201,7 +203,7 @@ export function RedeemCodeCreateForm() {
             </section>
           </>
         )}
-      </fieldset>
+      </Fieldset.Root>
       {error && (
         <p role="alert" className="text-crimson text-sm">
           {error}

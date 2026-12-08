@@ -1,9 +1,9 @@
-import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
-import { PaperSurface } from './paper-surface';
 import { cn } from '@app/lib/cn';
+import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
+import type { ReactNode } from 'react';
 import { Button } from './button';
 import { backdropStyle, OverlayViewport } from './overlay';
-import type { ReactNode } from 'react';
+import { PaperSurface } from './paper-surface';
 
 const widths = {
   sm: 'md:w-[min(25rem,92vw)]',
@@ -23,7 +23,6 @@ interface SurfaceProps {
   className?: string;
   bodyClassName?: string;
   backdropClassName?: string;
-  placement?: 'edge' | 'centered';
 }
 
 function Surface({
@@ -37,7 +36,6 @@ function Surface({
   className,
   bodyClassName,
   backdropClassName,
-  placement = 'edge',
 }: SurfaceProps) {
   return (
     <BaseDrawer.Portal>
@@ -50,11 +48,9 @@ function Surface({
           <BaseDrawer.Popup
             render={<PaperSurface />}
             className={cn(
-              'pointer-events-auto border-ink/20 absolute inset-x-0 bottom-0 flex max-h-[calc(var(--overlay-viewport-height,100dvh)*0.88)] flex-col border-t shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-full md:border-t-0 md:border-l',
-              'translate-x-(--drawer-swipe-movement-x) translate-y-(--drawer-swipe-movement-y) motion-safe:transition-[translate,opacity] motion-safe:duration-200 data-swiping:transition-none data-starting-style:translate-y-full data-ending-style:translate-y-full md:data-starting-style:translate-y-0 md:data-ending-style:translate-y-0 md:data-starting-style:translate-x-full md:data-ending-style:translate-x-full',
+              'border-ink/20 pointer-events-auto absolute inset-x-0 bottom-0 flex max-h-[calc(var(--overlay-viewport-height,100dvh)*0.88)] flex-col border-t shadow-2xl md:inset-y-0 md:right-0 md:left-auto md:h-full md:max-h-full md:border-t-0 md:border-l',
+              'translate-x-(--drawer-swipe-movement-x) translate-y-(--drawer-swipe-movement-y) data-ending-style:translate-y-full data-starting-style:translate-y-full data-swiping:transition-none motion-safe:transition-[translate,opacity] motion-safe:duration-200 md:data-ending-style:translate-x-full md:data-ending-style:translate-y-0 md:data-starting-style:translate-x-full md:data-starting-style:translate-y-0',
               widths[size],
-              placement === 'centered' &&
-                'md:fixed md:inset-[50%_auto_auto_50%] md:h-[min(48rem,94dvh)] md:max-h-[94dvh] md:w-[min(42rem,94vw)] md:-translate-1/2 md:rounded-md md:border md:data-starting-style:opacity-0 md:data-ending-style:opacity-0',
               className,
             )}
           >

@@ -1,8 +1,7 @@
-import {
-  toFateDisplayModel,
-} from '@app/components/feature/fates/FateDisplayAdapter';
+import { TierBadge } from '@app/components/design-system/badge';
+import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectList } from '@app/components/feature/fates/FateEffectList';
-import { InkBadge, ItemShowcaseModal } from '@app/components/ui';
+import { ItemShowcaseModal } from '@app/components/ui';
 import type { PreHeavenFate } from '@daoyou/game-domain/character';
 
 interface FateDetailModalProps {
@@ -28,7 +27,7 @@ export function FateDetailModal({
       name={model.name}
       badges={
         model.quality
-          ? [<InkBadge key="quality" tier={model.quality} />]
+          ? [<TierBadge key="quality" tier={model.quality} />]
           : undefined
       }
       metaSection={<FateEffectList groups={model.detailGroups} />}

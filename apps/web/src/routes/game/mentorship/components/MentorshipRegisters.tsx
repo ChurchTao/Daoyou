@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 
 import type {
   MentorshipOverview,
@@ -206,21 +210,12 @@ export function MentorshipRecords({
                   </span>{' '}
                   人，可获「{next.name}」
                 </p>
-                <div
-                  role="progressbar"
+                <Progress
                   aria-label={next.name + '成就进度'}
-                  aria-valuemin={0}
-                  aria-valuemax={next.requirement.target}
-                  aria-valuenow={count}
-                  className="bg-ink/8 mt-3 h-1"
-                >
-                  <div
-                    className="bg-teal h-full"
-                    style={{
-                      width: (count / next.requirement.target) * 100 + '%',
-                    }}
-                  />
-                </div>
+                  max={next.requirement.target}
+                  value={count}
+                  className="mt-3"
+                />
               </>
             ) : (
               <p className="text-teal text-sm">桃李天下，师道长存。</p>

@@ -1,8 +1,9 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import {
   combatV6Request,
@@ -12,7 +13,6 @@ import { useHunts } from '@app/components/feature/hunts/useHunts';
 import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import type { DisplayItem } from '@app/components/feature/items/presentation/types';
-import { InkTag } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
@@ -451,7 +451,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                         <span className="min-w-0 flex-1 space-y-1 text-sm">
                           <span className="flex flex-wrap items-center gap-2 text-base">
                             <span className="truncate">{beast.name}</span>
-                            {wanted ? <InkTag tone="info">心仪</InkTag> : null}
+                            {wanted ? <Badge tone="info">心仪</Badge> : null}
                           </span>
                           <span className="text-ink-secondary block">
                             {beast.speciesName} ·{' '}
@@ -577,7 +577,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                             </Button>
                           )}
                         </ItemSlot>
-                        <p className="mt-1 text-center text-xs text-ink-secondary">
+                        <p className="text-ink-secondary mt-1 text-center text-xs">
                           {bag.bagType}
                         </p>
                         <StonePrice amount={state.mysteryBagPrices[bag.id]} />

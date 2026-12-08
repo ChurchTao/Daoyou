@@ -1,16 +1,16 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastSkillTile } from '@app/components/feature/beasts/BeastSkillTile';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import type { SummonedBeast } from '@daoyou/game-domain/beasts';
 import { beastOriginName } from '@daoyou/game-rules/beasts/growth';
 
 export function FusionIdentityTag({ beast }: { beast: SummonedBeast }) {
   return (
-    <InkTag className={`text-xs ${beast.isMutant ? 'text-violet-600' : ''}`}>
+    <Badge className={`text-xs ${beast.isMutant ? 'text-violet-600' : ''}`}>
       {beastOriginName(beast)}
-    </InkTag>
+    </Badge>
   );
 }
 

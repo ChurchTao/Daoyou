@@ -1,6 +1,9 @@
+import { TierBadge } from '@app/components/design-system/badge';
+import {
+  tierColorMap,
+  type Tier,
+} from '@app/components/design-system/badge-colors';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkBadge } from '@app/components/ui/InkBadge';
-import { tierColorMap, type Tier } from '@app/components/ui/inkBadgeTiers';
 import { ELEMENT_VALUES, type ElementType } from '@daoyou/constants/elements';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
@@ -35,7 +38,11 @@ export type Preview = {
     marrowWashBonus: number;
     grade: string | null;
   }[];
-  fates?: { name: string; quality: string | null; description: string | null }[];
+  fates?: {
+    name: string;
+    quality: string | null;
+    description: string | null;
+  }[];
   spiritStones: number;
   sectId: string | null;
   sect?: {
@@ -104,7 +111,9 @@ function equipmentSlotName(slot: string | null | undefined) {
 }
 
 function itemTitle(item: Preview['items'][number]) {
-  return item.name ?? findItemDefinition(item.definitionId)?.name ?? '未记载物品';
+  return (
+    item.name ?? findItemDefinition(item.definitionId)?.name ?? '未记载物品'
+  );
 }
 
 function bodySummary(preview: Preview) {
@@ -281,9 +290,11 @@ export function PreviewCard({
                         className="size-8 text-3xl"
                       />
                       <dt className="min-w-0 flex-1">
-                        <span className="font-semibold">{root.element}灵根</span>
+                        <span className="font-semibold">
+                          {root.element}灵根
+                        </span>
                         {grade ? (
-                          <InkBadge
+                          <TierBadge
                             tier={grade}
                             className="px-0 whitespace-nowrap"
                           />
@@ -326,7 +337,7 @@ export function PreviewCard({
                           {fate.name}
                         </span>
                         {quality ? (
-                          <InkBadge
+                          <TierBadge
                             tier={quality}
                             className="px-0 whitespace-nowrap"
                           />
@@ -353,9 +364,7 @@ export function PreviewCard({
                     <p className="text-lg font-semibold">{body.realm.label}</p>
                     <p className="text-ink-secondary text-xs">
                       单轨上限{' '}
-                      <span className="font-mono">
-                        Lv.{body.trackLevelCap}
-                      </span>
+                      <span className="font-mono">Lv.{body.trackLevelCap}</span>
                     </p>
                   </div>
                   <div className="text-right">
@@ -417,8 +426,8 @@ export function PreviewCard({
                   </span>
                 </p>
                 <p className="text-crimson">
-                  虚空已损伤自身修为，下列宗门心法每门降低 10
-                  级，最低保留 1 级。贡献与职位不携带。
+                  虚空已损伤自身修为，下列宗门心法每门降低 10 级，最低保留 1
+                  级。贡献与职位不携带。
                 </p>
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {methods.map((method) => (
@@ -433,7 +442,9 @@ export function PreviewCard({
                         </span>
                       </div>
                       {method.primary ? (
-                        <p className="text-ink-secondary mt-1 text-xs">主心法</p>
+                        <p className="text-ink-secondary mt-1 text-xs">
+                          主心法
+                        </p>
                       ) : null}
                     </li>
                   ))}
@@ -467,13 +478,16 @@ export function PreviewCard({
                   );
                 })}
                 {manuals.some(
-                  (manual) => !knownRealms.has(manualsById.get(manual.id)?.realm ?? ''),
+                  (manual) =>
+                    !knownRealms.has(manualsById.get(manual.id)?.realm ?? ''),
                 ) ? (
                   <ul className="grid gap-2 sm:grid-cols-2">
                     {manuals
                       .filter(
                         (manual) =>
-                          !knownRealms.has(manualsById.get(manual.id)?.realm ?? ''),
+                          !knownRealms.has(
+                            manualsById.get(manual.id)?.realm ?? '',
+                          ),
                       )
                       .map((manual) => (
                         <ManualLine
@@ -518,7 +532,9 @@ export function PreviewCard({
                         </span>
                       </div>
                       <p className="text-ink-secondary mt-1 text-xs">
-                        {beast.name && beast.name !== species ? `${species} · ` : ''}
+                        {beast.name && beast.name !== species
+                          ? `${species} · `
+                          : ''}
                         成长{' '}
                         <span className="font-mono">
                           {Number.isFinite(beast.growth)

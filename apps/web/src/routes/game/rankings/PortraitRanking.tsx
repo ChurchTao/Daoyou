@@ -1,5 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import { useAvatarLikeRevision } from '@app/components/feature/avatar/avatarLikeState';
@@ -294,33 +295,28 @@ export function PortraitRanking() {
               .map(seat)}
           </ol>
           {pageCount > 1 && (
-            <nav className="portrait-ranking-pages" aria-label="墨像名录分页">
-              <Button
-                className="min-h-11"
-                variant="secondary"
+            <Pagination.Root
+              className="portrait-ranking-pages"
+              aria-label="墨像名录分页"
+            >
+              <Pagination.Previous
                 disabled={currentPage === 1}
                 onClick={() => {
                   setPage(currentPage - 1);
                   listHeading.current?.focus();
                 }}
-              >
-                上一页
-              </Button>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {currentPage} / {pageCount}
-              </span>
-              <Button
-                className="min-h-11"
-                variant="secondary"
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={currentPage === pageCount}
                 onClick={() => {
                   setPage(currentPage + 1);
                   listHeading.current?.focus();
                 }}
-              >
-                下一页
-              </Button>
-            </nav>
+              />
+            </Pagination.Root>
           )}
         </section>
       )}

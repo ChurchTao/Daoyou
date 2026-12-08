@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { Progress } from '@app/components/design-system/progress';
 import { achievementCategoryIcon } from '@app/components/feature/achievements/achievementIcons';
 import {
   socialRequest,
@@ -148,23 +149,12 @@ function AchievementsWorkspace() {
                 </span>
               </p>
             </div>
-            <div
-              role="progressbar"
+            <Progress
               aria-label="成就收集进度"
-              aria-valuemin={0}
-              aria-valuemax={achievements.length || 1}
-              aria-valuenow={unlocked}
-              className="bg-ink/8 ml-auto h-1.5 w-24 sm:w-44"
-            >
-              <div
-                className="bg-teal/65 h-full transition-[width]"
-                style={{
-                  width: achievements.length
-                    ? (unlocked / achievements.length) * 100 + '%'
-                    : '0%',
-                }}
-              />
-            </div>
+              max={achievements.length || 1}
+              value={unlocked}
+              className="ml-auto w-24 sm:w-44"
+            />
           </section>
           <div className="flex flex-wrap items-center justify-between gap-3 py-4">
             <p className="text-ink-secondary text-sm">

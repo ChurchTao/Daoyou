@@ -1,8 +1,8 @@
-import { Select as BaseSelect } from '@base-ui/react/select';
 import { cn } from '@app/lib/cn';
+import { Select as BaseSelect } from '@base-ui/react/select';
+import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { FieldLayout } from './field';
 import { fieldStyle, type FieldAppearance } from './field-style';
-import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 
 const popupStyle =
   'bg-bgpaper text-ink border-ink-border max-h-[min(18rem,var(--available-height))] w-max min-w-(--anchor-width) max-w-[min(20rem,calc(100vw-1.5rem))] overflow-auto overscroll-contain rounded-sm border p-1 text-sm shadow-lg';
@@ -159,7 +159,6 @@ interface CompactSelectProps {
   value: string;
   items: readonly { value: string; label: string; disabled?: boolean }[];
   onValueChange: (value: string) => void;
-  compactLabel?: string;
   align?: 'start' | 'end';
   disabled?: boolean;
   showLabel?: boolean;
@@ -172,7 +171,6 @@ export function CompactSelect({
   value,
   items,
   onValueChange,
-  compactLabel,
   align,
   disabled,
   showLabel,
@@ -199,20 +197,10 @@ export function CompactSelect({
           aria-label={label}
           className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <span className="flex min-w-0 items-center gap-1 border-b border-ink-border pb-1 group-data-popup-open:border-crimson group-data-popup-open:text-crimson @min-[28rem]:gap-2">
-            <BaseSelect.Value
-              className={cn(
-                'truncate',
-                compactLabel && 'hidden @min-[28rem]:inline',
-              )}
-            >
+          <span className="border-ink-border group-data-popup-open:border-crimson group-data-popup-open:text-crimson flex min-w-0 items-center gap-1 border-b pb-1 @min-[28rem]:gap-2">
+            <BaseSelect.Value className="truncate">
               {selected?.label ?? label}
             </BaseSelect.Value>
-            {compactLabel && (
-              <span className="max-w-[4em] truncate @min-[28rem]:hidden">
-                {compactLabel}
-              </span>
-            )}
             <BaseSelect.Icon aria-hidden>⌄</BaseSelect.Icon>
           </span>
         </BaseSelect.Trigger>

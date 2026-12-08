@@ -1,9 +1,12 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button } from '@app/components/design-system/button';
 
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
 import { Fragment, useState, type ReactNode } from 'react';
@@ -671,27 +674,23 @@ export function UsageEventTable({
           <SelectOption value="50">每页 50 条</SelectOption>
           <SelectOption value="100">每页 100 条</SelectOption>
         </SelectField>
-        <div className="flex items-center gap-3">
-          <Button
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={disabled || pagination.page <= 1}
             onClick={() => onPageChange(pagination.page - 1)}
-          >
-            上一页
-          </Button>
-          <span className="text-ink-secondary text-sm">
+          />
+          <Pagination.Count>
             第 <span className="font-mono">{pagination.page}</span> /{' '}
             <span className="font-mono">
               {Math.max(1, pagination.totalPages)}
             </span>{' '}
             页
-          </span>
-          <Button
+          </Pagination.Count>
+          <Pagination.Next
             disabled={disabled || pagination.page >= pagination.totalPages}
             onClick={() => onPageChange(pagination.page + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+          />
+        </Pagination.Root>
       </div>
     </section>
   );

@@ -1,11 +1,11 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
-import { CompactSelect } from '@app/components/design-system/select';
-import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { CompactSelect } from '@app/components/design-system/select';
+import { Toast } from '@app/components/design-system/toast';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
@@ -277,9 +277,7 @@ export function AuctionBuyOrderForm({
           </Button>
         }
       />
-      {bagQuery.error ? (
-        <Notice tone="warning">{bagQuery.error}</Notice>
-      ) : null}
+      {bagQuery.error ? <Notice tone="warning">{bagQuery.error}</Notice> : null}
       <InventoryItems
         quickTouchHint
         items={bag?.items ?? []}
@@ -497,8 +495,6 @@ export function AuctionBuyOrderForm({
           <div className="grid grid-cols-2 gap-3">
             <QuantityInput
               showLabel
-              fullWidth
-              size="md"
               label="收购数量"
               max={maxQuantity}
               value={quantity}

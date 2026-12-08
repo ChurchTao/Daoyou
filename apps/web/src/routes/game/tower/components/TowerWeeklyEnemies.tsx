@@ -1,6 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Badge } from '@app/components/design-system/badge';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkTag } from '@app/components/ui/InkTag';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
 import type { TowerEnemyRole } from '@daoyou/game-domain/tower';
 import { useState } from 'react';
@@ -110,7 +113,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
         <ul aria-label="阵容特性" className="flex flex-wrap gap-2">
           {enemy.labels.map((label) => (
             <li key={label}>
-              <InkTag className="bg-ink/5 rounded-sm px-2 py-1">{label}</InkTag>
+              <Badge className="bg-ink/5 rounded-sm px-2 py-1">{label}</Badge>
             </li>
           ))}
         </ul>

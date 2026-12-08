@@ -1,13 +1,14 @@
-import { Input } from '@app/components/design-system/input';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Input } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -221,23 +222,19 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               ))}
           </div>
           {pending.length > 20 ? (
-            <div className="flex items-center gap-3 py-3">
-              <Button
+            <Pagination.Root className="py-3">
+              <Pagination.Previous
                 disabled={locked || currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
-              >
-                上一页
-              </Button>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {currentPage + 1} / {Math.ceil(pending.length / 20)}
-              </span>
-              <Button
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={locked || (currentPage + 1) * 20 >= pending.length}
                 onClick={() => setPage(currentPage + 1)}
-              >
-                下一页
-              </Button>
-            </div>
+              />
+            </Pagination.Root>
           ) : null}
         </>
       )}

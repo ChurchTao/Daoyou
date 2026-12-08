@@ -1,11 +1,12 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button } from '@app/components/design-system/button';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { MailAttachmentsSchema } from '@daoyou/game-rules/mail';
 import { useEffect, useState } from 'react';
@@ -218,23 +219,19 @@ export function RedeemCodesTable() {
         </div>
       )}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={loading || currentPage <= 1}
             onClick={() => setPage(currentPage - 1)}
-          >
-            上一页
-          </Button>
-          <span className="font-mono text-sm">
+          />
+          <Pagination.Count>
             {currentPage} / {totalPages}
-          </span>
-          <Button
+          </Pagination.Count>
+          <Pagination.Next
             disabled={loading || currentPage >= totalPages}
             onClick={() => setPage(currentPage + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+          />
+        </Pagination.Root>
       )}
       <AdminDialog
         error={detailError}

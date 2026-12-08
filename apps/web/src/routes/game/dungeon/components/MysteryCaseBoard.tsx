@@ -1,8 +1,8 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import { cn } from '@app/lib/cn';
 import type {
   MysteryLogKind,
@@ -68,7 +68,7 @@ function ClueCard({
     <div className="border-ink/15 space-y-1 border px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{clue.name}</span>
-        {isNew ? <InkTag tone="bad">新</InkTag> : null}
+        {isNew ? <Badge tone="bad">新</Badge> : null}
       </div>
       <p className="text-ink-secondary text-sm leading-7">{clue.text}</p>
       {pinned.length > 0 ? (
@@ -279,7 +279,7 @@ export function MysteryCaseBoard({
                             {npc.roomName ? ` · 在${npc.roomName}` : ''}
                           </span>
                         </div>
-                        <InkTag tone={status.tone}>{status.label}</InkTag>
+                        <Badge tone={status.tone}>{status.label}</Badge>
                       </div>
                     </div>
                     {view.brief.relations.find((r) => r.npcId === npc.id) ? (

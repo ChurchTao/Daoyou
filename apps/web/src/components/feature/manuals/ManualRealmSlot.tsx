@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { cn } from '@app/lib/cn';
 import type {
   CharacterManualDefV1,
@@ -32,7 +32,7 @@ export function ManualRealmSlot({
       aria-label={`${advanced ? '高阶' : `${realm}基础`}功法第${slot}位${manual ? `：${manual.name}` : unlocked ? '：择法' : '：未开放'}`}
       onClick={onSelect}
       className={cn(
-        'focus-visible:outline-crimson w-full min-h-16 px-0.5 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
+        'focus-visible:outline-crimson min-h-16 w-full px-0.5 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed',
         tierColorMap[realm],
         unlocked && 'enabled:hover:bg-current/10',
         advanced && 'bg-current/10',
@@ -47,7 +47,10 @@ export function ManualRealmSlot({
       ) : null}
       <span className="inline-flex items-center justify-center gap-1">
         {selected ? (
-          <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-current" />
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rotate-45 bg-current"
+          />
         ) : null}
         <span
           className={cn(

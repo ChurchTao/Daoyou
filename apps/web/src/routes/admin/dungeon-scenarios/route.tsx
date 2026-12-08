@@ -1,14 +1,15 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   AdminDungeonEnqueueResult,
@@ -243,25 +244,19 @@ function Pager({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <Button
-        variant="ghost"
+    <Pagination.Root>
+      <Pagination.Previous
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
-      >
-        上一页
-      </Button>
-      <span className="font-mono">
+      />
+      <Pagination.Count>
         {page} / {pages}
-      </span>
-      <Button
-        variant="ghost"
+      </Pagination.Count>
+      <Pagination.Next
         disabled={page >= pages}
         onClick={() => onChange(page + 1)}
-      >
-        下一页
-      </Button>
-    </div>
+      />
+    </Pagination.Root>
   );
 }
 
@@ -498,14 +493,14 @@ function LibraryTab({
                 <td className="py-2 pr-3">
                   {row.title}
                   {row.status === 'retired' ? (
-                    <InkTag className="ml-2" tone="neutral">
+                    <Badge className="ml-2" tone="neutral">
                       停用
-                    </InkTag>
+                    </Badge>
                   ) : null}
                   {row.source === 'seed' ? (
-                    <InkTag className="ml-2" tone="neutral">
+                    <Badge className="ml-2" tone="neutral">
                       保底
-                    </InkTag>
+                    </Badge>
                   ) : null}
                 </td>
                 <td className="text-ink-secondary py-2 pr-3">

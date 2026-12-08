@@ -1,10 +1,10 @@
 import { Checkbox } from '@app/components/design-system/choices';
 import { Combobox } from '@app/components/design-system/combobox';
 import { Drawer } from '@app/components/design-system/drawer';
+import { Menu } from '@app/components/design-system/menu';
 import { Tooltip } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { ATLAS_CATEGORY_IDS } from '@daoyou/game-rules/world/atlas';
-import { useEffect, useRef, useState } from 'react';
 import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
 import type { AtlasToolbarProps } from './AtlasToolbar';
 
@@ -33,19 +33,7 @@ export function AtlasMobileToolbar({
   onCategories,
   onSelect,
 }: AtlasToolbarProps) {
-  const [moreOpen, setMoreOpen] = useState(false);
-  const more = useRef<HTMLDivElement>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
   const open = searchOpen || filterOpen;
-  useEffect(() => {
-    if (!moreOpen) return;
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !more.current?.contains(event.target))
-        setMoreOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [moreOpen]);
 
   return (
     <>
@@ -102,7 +90,6 @@ export function AtlasMobileToolbar({
             aria-haspopup="dialog"
             aria-expanded={open}
             onClick={() => {
-              setMoreOpen(false);
               onSearchOpen();
             }}
             className={control}
@@ -116,59 +103,29 @@ export function AtlasMobileToolbar({
             ) : null}
           </button>
           <span className="bg-ink/15 h-5 w-px shrink-0" aria-hidden="true" />
-          <div
-            ref={more}
-            className="relative shrink-0"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                setMoreOpen(false);
-                moreButton.current?.focus();
-              }
+          <Menu.Root
+            onOpenChange={(next) => {
+              if (next) onDismiss();
             }}
           >
-            <button
-              ref={moreButton}
-              type="button"
-              aria-label="更多地图设置"
-              aria-expanded={moreOpen}
-              aria-controls="atlas-mobile-options"
-              onClick={() => {
-                onDismiss();
-                setMoreOpen((value) => !value);
-              }}
-              className={control}
-            >
+            <Menu.Trigger aria-label="更多地图设置" className={control}>
               <GameIcon value="⋯" className="text-xl" />
-            </button>
-            {moreOpen ? (
-              <div
-                id="atlas-mobile-options"
-                role="group"
+            </Menu.Trigger>
+            <Menu.Surface>
+              <Menu.RadioGroup
                 aria-label="地图显示方式"
-                className="bg-paper border-ink/20 absolute top-[calc(100%+0.5rem)] right-0 w-40 rounded-sm border p-1 shadow-lg"
+                value={mapMode}
+                onValueChange={onMapMode}
               >
-                <p className="text-ink-secondary px-2 py-2 text-xs">显示方式</p>
-                {(['atlas', 'text'] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={mapMode === mode}
-                    onClick={() => {
-                      onMapMode(mode);
-                      setMoreOpen(false);
-                      moreButton.current?.focus();
-                    }}
-                    className={`${control} w-full justify-between ${mapMode === mode ? 'bg-ink/8 font-semibold' : ''}`}
-                  >
-                    <span>{mode === 'atlas' ? '山河画卷' : '文字地图'}</span>
-                    <span aria-hidden="true">
-                      {mapMode === mode ? '✓' : ''}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
+                <Menu.RadioItem value="atlas" closeOnClick>
+                  山河画卷
+                </Menu.RadioItem>
+                <Menu.RadioItem value="text" closeOnClick>
+                  文字地图
+                </Menu.RadioItem>
+              </Menu.RadioGroup>
+            </Menu.Surface>
+          </Menu.Root>
         </div>
       </header>
       <Drawer.Root

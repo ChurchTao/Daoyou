@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
+import { Pagination } from '@app/components/design-system/pagination';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
@@ -120,7 +121,6 @@ export function TradeAssets({
     <Tabs.Root className="contents" value={tab} onValueChange={setTab}>
       <TabStrip
         label="交易资产"
-        compact
         options={[
           { value: 'items', label: '储物袋' },
           { value: 'beasts', label: '灵兽袋' },
@@ -214,22 +214,18 @@ export function TradeAssets({
         {tab === 'beasts' &&
           picker.data &&
           picker.data.total > picker.data.pageSize && (
-            <div>
-              <Button
+            <Pagination.Root>
+              <Pagination.Previous
                 disabled={picker.page <= 1}
                 onClick={() => picker.setPage(picker.page - 1)}
-              >
-                上一页
-              </Button>
-              <Button
+              />
+              <Pagination.Next
                 disabled={
                   picker.page * picker.data.pageSize >= picker.data.total
                 }
                 onClick={() => picker.setPage(picker.page + 1)}
-              >
-                下一页
-              </Button>
-            </div>
+              />
+            </Pagination.Root>
           )}
       </Tabs.Panel>
     </Tabs.Root>

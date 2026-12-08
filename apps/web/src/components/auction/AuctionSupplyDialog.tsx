@@ -1,8 +1,8 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
-import { CompactSelect } from '@app/components/design-system/select';
+import { Dialog } from '@app/components/design-system/dialog';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { CompactSelect } from '@app/components/design-system/select';
+import { Toast } from '@app/components/design-system/toast';
 import { itemPresentation } from '@app/components/feature/items/itemPresentation';
 import { GameLoadingState } from '@app/components/game-shell';
 
@@ -336,8 +336,6 @@ export function AuctionSupplyDialog({
               <QuantityInput
                 label="供货数量"
                 showLabel
-                fullWidth
-                size="md"
                 max={item.quantity}
                 value={quantity}
                 disabled={busy}

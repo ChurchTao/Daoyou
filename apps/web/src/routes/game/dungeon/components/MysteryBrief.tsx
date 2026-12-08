@@ -1,6 +1,6 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import { mysteryAnswerLabel } from './mysteryQuestions';
 import type { MysteryNotes } from './useMysteryNotes';
@@ -91,11 +91,11 @@ export function MysteryBrief({ view, notes, onAnswer }: MysteryBriefProps) {
               </button>
               <div className="flex flex-wrap items-center gap-2">
                 {question.judgement ? (
-                  <InkTag tone="info">你的抉择</InkTag>
+                  <Badge tone="info">你的抉择</Badge>
                 ) : (
-                  <InkTag tone={question.supported ? 'good' : 'neutral'}>
+                  <Badge tone={question.supported ? 'good' : 'neutral'}>
                     {question.supported ? '已有依据' : '尚无依据'}
-                  </InkTag>
+                  </Badge>
                 )}
                 <span className="text-ink-secondary">
                   {label ? `草稿：${label}` : '还没想好'}

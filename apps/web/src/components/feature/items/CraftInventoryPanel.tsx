@@ -1,9 +1,15 @@
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { ReactNode } from 'react';
 
 import { InventoryFilters } from './InventoryFilters';
-import type { InventoryFilter } from './inventoryFilterModel';
+import {
+  inventoryFilterActive,
+  type InventoryFilter,
+} from './inventoryFilterModel';
 
 export function CraftInventoryPanel({
   source,
@@ -33,24 +39,15 @@ export function CraftInventoryPanel({
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex gap-4" aria-label="物品位置">
-          {(
-            [
-              ['bag', '储物袋'],
-              ['storage', '储藏室'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={source === value}
-              onClick={() => onSource(value)}
-              className="text-ink-secondary hover:text-crimson aria-pressed:text-crimson aria-pressed:border-crimson/60 min-h-10 cursor-pointer border-b border-transparent px-1"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <OptionStrip
+          label="物品位置"
+          value={source}
+          onValueChange={onSource}
+          options={[
+            { value: 'bag', label: '储物袋' },
+            { value: 'storage', label: '储藏室' },
+          ]}
+        />
         <div className="text-ink-secondary flex items-center gap-3 text-xs">
           <span className="font-mono whitespace-nowrap">
             {source === 'bag'
@@ -63,6 +60,11 @@ export function CraftInventoryPanel({
         </div>
       </div>
       <InventoryFilters
+        trigger={
+          <Dialog.Trigger render={<Button />}>
+            {inventoryFilterActive(filter) ? '筛选已启用' : '筛选'}
+          </Dialog.Trigger>
+        }
         value={filter}
         onChange={onFilter}
         kindDisabled={kindDisabled}
@@ -74,23 +76,19 @@ export function CraftInventoryPanel({
       ) : null}
       {children}
       {source === 'storage' && view && view.total > 40 ? (
-        <div className="flex items-center justify-between">
-          <Button
+        <Pagination.Root>
+          <Pagination.Previous
             disabled={loading || view.page === 0}
             onClick={() => onPage(view.page - 1)}
-          >
-            上一页
-          </Button>
-          <span className="font-mono">
+          />
+          <Pagination.Count>
             {view.page + 1} / {Math.ceil(view.total / 40)}
-          </span>
-          <Button
+          </Pagination.Count>
+          <Pagination.Next
             disabled={loading || (view.page + 1) * 40 >= view.total}
             onClick={() => onPage(view.page + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+          />
+        </Pagination.Root>
       ) : null}
     </div>
   );

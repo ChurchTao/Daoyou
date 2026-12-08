@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { REALM_VALUES } from '@daoyou/constants/realms';
 import {
   BEAST_REFINEMENT,
@@ -248,9 +248,7 @@ export const refinementAdapter: ItemAdapter = (item, def) => {
       sections: [
         {
           title: '洗炼效果',
-          entries: lines(
-            '重置等级，重新孕育资质、成长与技能。',
-          ),
+          entries: lines('重置等级，重新孕育资质、成长与技能。'),
         },
       ],
       description:

@@ -1,4 +1,8 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 import {
   SelectField,
   SelectOption,
@@ -151,11 +155,11 @@ function Frequencies({
           <span className="text-ink-secondary font-mono tabular-nums">
             {count}/{total} · {formatPercent.format(count / total)}
           </span>
-          <progress
-            className="accent-crimson col-span-2 h-1.5 w-full"
+          <Progress
             aria-label={`${skillName?.(id) ?? id}出现频率`}
             max={total}
             value={count}
+            className="col-span-2 w-full"
           />
         </li>
       ))}
@@ -227,7 +231,9 @@ function SamplingOverview({
           />
         ) : null}
         <Disclosure className="border-ink/15 border-t pt-3 text-sm">
-          <DisclosureSummary className="cursor-pointer">模板技能池与权重</DisclosureSummary>
+          <DisclosureSummary className="cursor-pointer">
+            模板技能池与权重
+          </DisclosureSummary>
           <dl className="mt-3 space-y-2">
             <div>
               <dt className="font-semibold">固定技能包</dt>
@@ -426,7 +432,9 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
       (target.onlyPreferredWhenPresent
         ? `有${kinds[target.preferKind]}时仅选该类`
         : `${kinds[target.preferKind]}优先`),
-    target.count === 'skill' ? '按技能可选人数' : target.count && target.count > 1 && `最多 ${target.count} 个目标`,
+    target.count === 'skill'
+      ? '按技能可选人数'
+      : target.count && target.count > 1 && `最多 ${target.count} 个目标`,
     target.min && target.min > 1 && `至少 ${target.min} 个目标`,
     target.hpAtMost !== undefined &&
       `目标气血 ≤ ${formatPercent.format(target.hpAtMost)}`,
@@ -615,7 +623,9 @@ function ExampleDetails({
         </section>
       ) : null}
       <Disclosure className="border-ink/15 border-t py-2">
-        <DisclosureSummary className="cursor-pointer text-sm">完整面板与计算明细</DisclosureSummary>
+        <DisclosureSummary className="cursor-pointer text-sm">
+          完整面板与计算明细
+        </DisclosureSummary>
         <StatTable
           ids={allStats}
           columns={[

@@ -1,10 +1,13 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Toast } from '@app/components/design-system/toast';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot, ItemSlotFace } from '@app/components/feature/items/ItemSlot';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -207,7 +210,6 @@ export function AuctionConsignmentDrawer({
             {max > 1 && (
               <QuantityInput
                 showLabel
-                fullWidth
                 label="寄售数量"
                 max={max}
                 value={quantity}
@@ -228,9 +230,7 @@ export function AuctionConsignmentDrawer({
             {asset.kind === 'beast' && '上架后灵兽暂离灵兽仓。'}寄售 48
             小时，成交款与未售货品通过邮件领取。
           </p>
-          {(block || error) && (
-            <Notice tone="warning">{block || error}</Notice>
-          )}
+          {(block || error) && <Notice tone="warning">{block || error}</Notice>}
           {asset.kind === 'beast' && (
             <Disclosure
               onToggle={(event) => {
@@ -239,7 +239,9 @@ export function AuctionConsignmentDrawer({
                 }
               }}
             >
-              <DisclosureSummary className="cursor-pointer text-sm">灵兽详情</DisclosureSummary>
+              <DisclosureSummary className="cursor-pointer text-sm">
+                灵兽详情
+              </DisclosureSummary>
               {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
               {beastDetailsOpen && (
                 <div className="mt-2">

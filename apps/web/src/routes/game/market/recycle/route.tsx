@@ -1,31 +1,39 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { RangeSlider } from '@app/components/design-system/slider';
+import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { Dialog } from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Pagination } from '@app/components/design-system/pagination';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Dialog } from '@app/components/design-system/dialog';
-import { QuantityInput } from '@app/components/design-system/quantity-input';
-import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
+import { RangeSlider } from '@app/components/design-system/slider';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import type { MaterialType } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-
+import { apiFetch } from '@app/lib/api/fetch';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { inventoryBagResource, useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
 import { resourceStore } from '@app/lib/resources/store';
+import {
+  QUALITY_ORDER,
+  QUALITY_VALUES,
+  type Quality,
+} from '@daoyou/constants/qualities';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type {
   RecycleQuote,
   RecycleResult,
   RecycleSelection,
 } from '@daoyou/contracts/recycle';
-import { recycleBlockingReason } from '@daoyou/game-rules/inventory/recycle';
+import { findItemDefinition } from '@daoyou/game-content/items';
 import {
   ConsumableFactsSchema,
   INVENTORY_MATERIAL_TYPES,
@@ -33,8 +41,7 @@ import {
   SeedFactsSchema,
   materialFactsOf,
 } from '@daoyou/game-domain/inventory';
-import { findItemDefinition } from '@daoyou/game-content/items';
-import { QUALITY_ORDER, QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
+import { recycleBlockingReason } from '@daoyou/game-rules/inventory/recycle';
 import { useEffect, useRef, useState } from 'react';
 
 type Item = InventoryView['items'][number];
@@ -195,7 +202,9 @@ export default function MarketRecyclePage() {
   const [message, setMessage] = useState(
     '把要出手的材料、灵种、道装、图纸、功法玉简、丹药和灵果挑出来，我给你报个实价。',
   );
-  const [receipts, setReceipts] = useState<{ quantity: number; total: number }[]>([]);
+  const [receipts, setReceipts] = useState<
+    { quantity: number; total: number }[]
+  >([]);
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const readError = bagQuery.error;
@@ -470,7 +479,10 @@ export default function MarketRecyclePage() {
           body: JSON.stringify({ phase: 'confirm', quoteId: currentQuote.id }),
         }),
       );
-      setReceipts((previous) => [...previous.slice(-4), { quantity: result.quantity, total: result.total }]);
+      setReceipts((previous) => [
+        ...previous.slice(-4),
+        { quantity: result.quantity, total: result.total },
+      ]);
       setMessage('银货两清。还有要出手的，尽管拿来。');
       setSelection([]);
       setQuote(undefined);
@@ -538,7 +550,8 @@ export default function MarketRecyclePage() {
                               </span>
                             </span>
                             <span className="shrink-0">
-                              <SpiritStones amount={item.unitPrice} />/份
+                              <SpiritStones amount={item.unitPrice} />
+                              /份
                             </span>
                           </div>
                           {item.comment ? (
@@ -557,7 +570,9 @@ export default function MarketRecyclePage() {
                   </Disclosure>
                   <p className="hidden justify-between text-sm lg:flex">
                     <span>合计</span>
-                    <strong><SpiritStones amount={currentQuote.total} /></strong>
+                    <strong>
+                      <SpiritStones amount={currentQuote.total} />
+                    </strong>
                   </p>
                 </>
               ) : !quoteError ? (
@@ -600,10 +615,15 @@ export default function MarketRecyclePage() {
           ) : null}
           {receipts.length ? (
             <Disclosure className="text-ink-secondary text-xs">
-              <DisclosureSummary className="cursor-pointer">本次成交记录</DisclosureSummary>
+              <DisclosureSummary className="cursor-pointer">
+                本次成交记录
+              </DisclosureSummary>
               <div className="mt-2 max-h-28 space-y-2 overflow-y-auto">
                 {receipts.map((receipt, index) => (
-                  <p key={index}>收妥 {receipt.quantity} 份，付你 <SpiritStones amount={receipt.total} />。</p>
+                  <p key={index}>
+                    收妥 {receipt.quantity} 份，付你{' '}
+                    <SpiritStones amount={receipt.total} />。
+                  </p>
                 ))}
               </div>
             </Disclosure>
@@ -712,23 +732,19 @@ export default function MarketRecyclePage() {
             }}
           />
           {location === 'storage' && storagePages > 1 ? (
-            <div className="flex items-center justify-center gap-3 text-sm">
-              <Button
+            <Pagination.Root>
+              <Pagination.Previous
                 disabled={storagePage === 0}
                 onClick={() => changePage(storagePage - 1)}
-              >
-                上一页
-              </Button>
-              <span className="font-mono">
+              />
+              <Pagination.Count>
                 {storagePage + 1} / {storagePages}
-              </span>
-              <Button
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={storagePage + 1 >= storagePages}
                 onClick={() => changePage(storagePage + 1)}
-              >
-                下一页
-              </Button>
-            </div>
+              />
+            </Pagination.Root>
           ) : null}
           <p className="text-ink-secondary text-xs">
             点击物品询价，详情中可调整份数；批量选择仅选中当前页。

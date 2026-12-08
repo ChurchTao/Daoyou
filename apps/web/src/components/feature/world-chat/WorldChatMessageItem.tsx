@@ -1,10 +1,10 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMessage';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
+import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMessage';
 import { partyInviteHref } from '@app/components/feature/party/partyWorkspaceApi';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkBadge } from '@app/components/ui/InkBadge';
 
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -53,7 +53,10 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
   onModerateSender,
 }: WorldChatMessageItemProps) {
   const cultivator = useCultivatorIdentity(!readOnly).data?.cultivator;
-  if (message.sequence === worldClearSequence && message.messageType === 'world_clear') {
+  if (
+    message.sequence === worldClearSequence &&
+    message.messageType === 'world_clear'
+  ) {
     return (
       <p
         data-message-id={message.id}
@@ -69,8 +72,11 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
       </p>
     );
   }
-  const replyAvailability = message.reply?.sequence !== undefined &&
-    message.reply.sequence < worldClearSequence ? 'hidden' : message.reply?.availability;
+  const replyAvailability =
+    message.reply?.sequence !== undefined &&
+    message.reply.sequence < worldClearSequence
+      ? 'hidden'
+      : message.reply?.availability;
   const isSystemSender =
     message.messageType === 'world_clear' ||
     message.messageType === 'system_notice' ||
@@ -96,10 +102,13 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
       : undefined;
   const payload = message.payload;
   const recruit =
-    'version' in payload && payload.version === 1 &&
-    'text' in payload && typeof payload.text === 'string'
+    'version' in payload &&
+    payload.version === 1 &&
+    'text' in payload &&
+    typeof payload.text === 'string'
       ? message.messageType === 'party_recruit' &&
-        'partyId' in payload && 'recruitmentId' in payload
+        'partyId' in payload &&
+        'recruitmentId' in payload
         ? {
             text: payload.text,
             href: partyInviteHref(payload.partyId, {
@@ -110,10 +119,12 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
         : message.messageType === 'hunt_recruit' && 'teamId' in payload
           ? {
               text: payload.text,
-              href: isOwn ? '/game/hunt-team' : partyInviteHref(payload.teamId, {
-                kind: 'hunt',
-                eventId: payload.eventId ?? null,
-              }),
+              href: isOwn
+                ? '/game/hunt-team'
+                : partyInviteHref(payload.teamId, {
+                    kind: 'hunt',
+                    eventId: payload.eventId ?? null,
+                  }),
             }
           : null
       : null;
@@ -135,7 +146,7 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
               <span className="text-wood font-semibold">
                 {message.senderName}
               </span>
-              <InkBadge tone="warning">「天道」</InkBadge>
+              <Badge tone="info">天道</Badge>
             </>
           ) : onModerateSender ? (
             <button
@@ -272,18 +283,31 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
           <span>
             {recruit.text}{' '}
             {!readOnly && (
-              <Link className="text-teal font-semibold underline"
-                to={recruit.href}>
+              <Link
+                className="text-teal font-semibold underline"
+                to={recruit.href}
+              >
                 {isOwn ? '查看招募' : '申请入队'}
               </Link>
             )}
           </span>
-        ) : message.channel === 'system' && (message.messageType === 'alchemy_contest_rumor' || message.messageType === 'baixiao_rumor' || message.messageType === 'invasion_rumor') &&
-          'nodeId' in message.payload && typeof message.payload.nodeId === 'string' ? (
+        ) : message.channel === 'system' &&
+          (message.messageType === 'alchemy_contest_rumor' ||
+            message.messageType === 'baixiao_rumor' ||
+            message.messageType === 'invasion_rumor') &&
+          'nodeId' in message.payload &&
+          typeof message.payload.nodeId === 'string' ? (
           <span>
             {renderTextMessage(message)}{' '}
-            <Link className="text-teal font-semibold underline" to={`/game/map-v2?nodeId=${encodeURIComponent(message.payload.nodeId)}`}>
-              {message.messageType === 'invasion_rumor' ? '前往镇魔营地' : message.messageType === 'baixiao_rumor' ? '前往百晓盛会' : '前往丹塔'}
+            <Link
+              className="text-teal font-semibold underline"
+              to={`/game/map-v2?nodeId=${encodeURIComponent(message.payload.nodeId)}`}
+            >
+              {message.messageType === 'invasion_rumor'
+                ? '前往镇魔营地'
+                : message.messageType === 'baixiao_rumor'
+                  ? '前往百晓盛会'
+                  : '前往丹塔'}
             </Link>
           </span>
         ) : hunt ? (
@@ -306,7 +330,7 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
           Array.isArray(message.payload.sides[0]) &&
           Array.isArray(message.payload.sides[1]) ? (
           <Link
-            className="border-ink/15 hover:border-teal block border border-dashed bg-white/55 px-3 py-2 dark:bg-paper-2"
+            className="border-ink/15 hover:border-teal dark:bg-paper-2 block border border-dashed bg-white/55 px-3 py-2"
             to={`/combat-replay/${message.payload.shareCode}`}
           >
             <span className="text-teal font-semibold">

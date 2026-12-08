@@ -1,7 +1,10 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Notice } from '@app/components/design-system/notice';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { GameImage } from '@app/components/ui/GameImage';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import {
@@ -12,7 +15,7 @@ import type {
   SpiritGardenIncident,
   SpiritGardenPlantView,
 } from '@daoyou/game-domain/spirit-field';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatGardenDuration, gardenSeedName } from '../garden-presentation';
 import { GARDEN_INCIDENT_ART } from './gardenIncidentArt';
 
@@ -129,56 +132,6 @@ const logDate = new Intl.DateTimeFormat('zh-CN', {
 const entryKey = (entry: Pick<ReportEntry, 'plant' | 'incident'>) =>
   [entry.plant.id, entry.incident.productionDay, entry.incident.kind].join(':');
 
-/** Dialog owns the surface; this local body owns focus and its accessible name. */
-function IncidentModalBody({
-  titleId,
-  children,
-}: {
-  titleId: string;
-  children: ReactNode;
-}) {
-  const bodyRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const body = bodyRef.current;
-    const dialog = body?.closest<HTMLElement>('[role="dialog"]');
-    if (!body || !dialog) return;
-    dialog.setAttribute('aria-labelledby', titleId);
-    body.focus({ preventScroll: true });
-    const trapFocus = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      const controls = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.getClientRects().length > 0);
-      const first = controls[0];
-      const last = controls.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        body.focus();
-        return;
-      }
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || document.activeElement === body)
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    dialog.addEventListener('keydown', trapFocus);
-    return () => dialog.removeEventListener('keydown', trapFocus);
-  }, [titleId]);
-  return (
-    <div ref={bodyRef} tabIndex={-1} className="outline-none">
-      {children}
-    </div>
-  );
-}
-
 /** Logs stay visible after reading; only a deliberately opened event shows artwork. */
 export function GardenIncidentReport(props: GardenIncidentReportProps) {
   return <CultivatorIncidentReport key={props.cultivatorId} {...props} />;
@@ -194,7 +147,6 @@ function CultivatorIncidentReport({
   const storageKey = 'daoyou:spirit-garden:incidents-seen:v1:' + cultivatorId;
   const [seen, setSeen] = useState(() => readSeen(storageKey));
   const [view, setView] = useState<{ key: string } | 'all' | null>(null);
-  const titleId = useId();
   const journalRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const allTriggerRef = useRef<HTMLDivElement>(null);
@@ -252,12 +204,6 @@ function CultivatorIncidentReport({
   }
   function close() {
     setView(null);
-    const trigger = triggerRef.current;
-    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    else
-      journalRef.current
-        ?.querySelector<HTMLButtonElement>('button')
-        ?.focus({ preventScroll: true });
   }
   function inspectPlant(entry: ReportEntry) {
     setView(null);
@@ -346,12 +292,15 @@ function CultivatorIncidentReport({
         }}
       >
         <Dialog.Surface
-          title={
-            <span id={titleId}>
-              {selected ? incidentTitles[selected.incident.kind] : '灵田近况'}
-            </span>
-          }
+          title={selected ? incidentTitles[selected.incident.kind] : '灵田近况'}
           className="spirit-garden garden-panel"
+          finalFocus={() =>
+            triggerRef.current?.isConnected
+              ? triggerRef.current
+              : (journalRef.current?.querySelector<HTMLButtonElement>(
+                  'button',
+                ) ?? true)
+          }
           footer={
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-2">
@@ -378,10 +327,7 @@ function CultivatorIncidentReport({
           }
         >
           {view !== null ? (
-            <IncidentModalBody
-              key={view === 'all' ? 'all' : view.key}
-              titleId={titleId}
-            >
+            <div key={view === 'all' ? 'all' : view.key}>
               {view === 'all' ? (
                 <ol className="divide-ink/10 divide-y">
                   {entries.map((entry) => renderLog(entry, false))}
@@ -436,7 +382,7 @@ function CultivatorIncidentReport({
                   这条近况对应的灵植已移出灵田，请关闭后重新查看。
                 </Notice>
               )}
-            </IncidentModalBody>
+            </div>
           ) : null}
         </Dialog.Surface>
       </Dialog.Root>

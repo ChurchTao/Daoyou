@@ -4,6 +4,7 @@ import {
   Collapsible,
   DisclosureTrigger,
 } from '@app/components/design-system/disclosure';
+import { Progress } from '@app/components/design-system/progress';
 
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
@@ -237,24 +238,12 @@ export function GardenPlantDetail({
                 ) : null}
               </div>
               {nextStep.duration > 0 && nextStep.remaining > 0 ? (
-                <div
-                  role="progressbar"
+                <Progress
                   aria-label={nextStep.title}
-                  aria-valuemin={0}
-                  aria-valuemax={nextStep.duration}
-                  aria-valuenow={Math.max(
-                    0,
-                    nextStep.duration - nextStep.remaining,
-                  )}
-                  className="bg-ink/10 h-1 w-full overflow-hidden"
-                >
-                  <div
-                    className="bg-crimson/60 h-full"
-                    style={{
-                      width: `${Math.max(0, Math.min(100, (1 - nextStep.remaining / nextStep.duration) * 100))}%`,
-                    }}
-                  />
-                </div>
+                  max={nextStep.duration}
+                  value={Math.max(0, nextStep.duration - nextStep.remaining)}
+                  className="w-full"
+                />
               ) : null}
               <p className="text-ink-secondary text-xs leading-6">
                 {plant.recoveryRemainingMs > 0 && mature

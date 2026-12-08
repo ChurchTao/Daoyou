@@ -1,7 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
-import { SpiritStones } from '@app/components/ui/SpiritStones';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   NpcConversation,
   useConversationSession,
@@ -20,7 +20,8 @@ import {
   useSectMembersQuery,
   useSectStipendQuery,
 } from '@app/components/feature/sect/sectResources';
-import { InkBadge } from '@app/components/ui';
+import { SpiritStones } from '@app/components/ui/SpiritStones';
+import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   SectContributionRankingData,
@@ -230,22 +231,16 @@ function MemberRegistryWorkspace({
           </tbody>
         </table>
       </div>
-      <div className="mt-5 flex items-center justify-end gap-2">
-        <Button
-          variant="secondary"
+      <Pagination.Root className="mt-5 justify-end">
+        <Pagination.Previous
           disabled={members.page <= 1}
           onClick={() => onPageChange(members.page - 1)}
-        >
-          上一页
-        </Button>
-        <Button
-          variant="secondary"
+        />
+        <Pagination.Next
           disabled={members.page >= totalPages}
           onClick={() => onPageChange(members.page + 1)}
-        >
-          下一页
-        </Button>
-      </div>
+        />
+      </Pagination.Root>
     </div>
   );
 }
@@ -259,9 +254,9 @@ const ACTIVITY_LABELS = {
 
 function ActivityBadge({ state }: { state: keyof typeof ACTIVITY_LABELS }) {
   return (
-    <InkBadge tone={state === 'online' ? 'accent' : 'default'}>
+    <Badge tone={state === 'online' ? 'accent' : 'neutral'}>
       {ACTIVITY_LABELS[state]}
-    </InkBadge>
+    </Badge>
   );
 }
 

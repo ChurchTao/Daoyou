@@ -1,16 +1,17 @@
+import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
+import { Meter } from '@app/components/design-system/progress';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
-import { realtimeClient } from '@app/lib/realtime/realtimeClient';
-import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
+import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { GameIcon } from '@app/components/ui/GameIcon';
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -102,7 +103,12 @@ export function BeastQuickDock({
     const onFocus = () => {
       if (!busy.current) void reload();
     };
-    const unsubscribe = realtimeClient.subscribe('social.changed', ({payload}) => { if (payload.kind === 'trade' && payload.beastsChanged) onFocus(); });
+    const unsubscribe = realtimeClient.subscribe(
+      'social.changed',
+      ({ payload }) => {
+        if (payload.kind === 'trade' && payload.beastsChanged) onFocus();
+      },
+    );
     window.addEventListener('focus', onFocus);
     return () => {
       unsubscribe();
@@ -453,7 +459,7 @@ function LeadPicker({
           finalFocus={(cause) =>
             cause === 'keyboard' ? fallbackFocus.current : true
           }
-          className="pointer-events-auto bg-bgpaper text-ink border-ink/20 w-full max-w-md overflow-hidden border shadow-xl"
+          className="bg-bgpaper text-ink border-ink/20 pointer-events-auto w-full max-w-md overflow-hidden border shadow-xl"
         >
           <header className="border-ink/15 flex min-h-12 items-center justify-between gap-2 border-b px-3 sm:px-4">
             <Dialog.Title className="text-base font-semibold">
@@ -476,11 +482,14 @@ function LeadPicker({
                 return (
                   <li key={beast.id} className="min-w-0">
                     <ChoiceButton
-                      layout="card"
                       pressed={selected}
                       disabled={selected || disabled || !eligible}
                       onClick={() => onChoose(beast)}
-                      className={`focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`}
+                      className={
+                        'w-full justify-start text-left whitespace-normal' +
+                        ' ' +
+                        `focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`
+                      }
                     >
                       <span className="flex min-w-0 items-center gap-1.5">
                         <BeastIcon
@@ -509,7 +518,12 @@ function LeadPicker({
                                 {current}/{max}
                               </span>
                             </span>
-                            <Meter current={current} max={max} tone={tone} />
+                            <Meter
+                              aria-label={label}
+                              max={Math.max(1, max)}
+                              value={Math.max(0, Math.min(current, max))}
+                              className={tone}
+                            />
                           </span>
                         ),
                       )}
@@ -534,31 +548,10 @@ function resourcePercent(current: number, max: number) {
   return max > 0 ? Math.max(0, Math.min(100, (current / max) * 100)) : 0;
 }
 
-function Meter({
-  current,
-  max,
-  tone,
-}: {
-  current: number;
-  max: number;
-  tone: string;
-}) {
-  return (
-    <span className="bg-ink/10 block h-1 overflow-hidden rounded-full">
-      <span
-        className={`block h-full ${tone}`}
-        style={{
-          width: `${resourcePercent(current, max)}%`,
-        }}
-      />
-    </span>
-  );
-}
-
 function vitalValues({ hp, mp, maxHp, maxMp }: Vitals) {
   return [
-    ['气血', hp, maxHp, 'bg-resource-hp'],
-    ['法力', mp, maxMp, 'bg-resource-mp'],
+    ['气血', hp, maxHp, 'text-resource-hp'],
+    ['法力', mp, maxMp, 'text-resource-mp'],
   ] as const;
 }
 
@@ -572,7 +565,12 @@ function VitalsRows({ vitals }: { vitals: Vitals }) {
         >
           <dt>{label}</dt>
           <dd aria-hidden="true">
-            <Meter current={current} max={max} tone={tone} />
+            <Meter
+              aria-label={label}
+              max={Math.max(1, max)}
+              value={Math.max(0, Math.min(current, max))}
+              className={tone}
+            />
           </dd>
           <dd className="text-ink-secondary font-mono text-xs">
             {current.toLocaleString()}/{max.toLocaleString()}

@@ -1,5 +1,8 @@
 import { ChoiceButton } from '@app/components/design-system/choices';
-import { HorizontalScroll, VerticalScroll } from '@app/components/design-system/scroll-area';
+import {
+  HorizontalScroll,
+  VerticalScroll,
+} from '@app/components/design-system/scroll-area';
 import { CompactSelect } from '@app/components/design-system/select';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
@@ -124,13 +127,6 @@ export function AuctionCatalog({
             <div className="contents">
               {categories.length > 0 && (
                 <CompactSelect
-                  compactLabel={
-                    category === 'all'
-                      ? type === 'beast'
-                        ? '物种'
-                        : '子类'
-                      : categories.find((c) => c.value === category)?.label
-                  }
                   label={type === 'beast' ? '灵兽物种' : '小分类'}
 
                   align="end"
@@ -147,7 +143,6 @@ export function AuctionCatalog({
               )}
               {supportsQuality && (
                 <CompactSelect
-                  compactLabel={quality === 'all' ? '品级' : quality}
                   label="品级"
 
                   align="end"
@@ -162,9 +157,6 @@ export function AuctionCatalog({
             </div>
           )}
           <CompactSelect
-            compactLabel={
-              sort === 'latest' ? '最新' : sort === 'price_desc' ? '价↓' : '价↑'
-            }
             label="货架排序"
 
             align="end"

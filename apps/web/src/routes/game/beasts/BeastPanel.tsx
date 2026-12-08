@@ -1,16 +1,16 @@
-import { InfoPopover } from '@app/components/design-system/popover';
+import { Badge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button } from '@app/components/design-system/button';
+import { InfoPopover } from '@app/components/design-system/popover';
+import { Meter, Progress } from '@app/components/design-system/progress';
 import { AttributeAllocation } from '@app/components/feature/attributes/AttributeAllocation';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastLockTag } from '@app/components/feature/beasts/BeastLockTag';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { BeastSkillGrid } from '@app/components/feature/beasts/BeastSkillGrid';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkBadge } from '@app/components/ui/InkBadge';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import { BEAST_PROGRESSION, BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { type SummonedBeast } from '@daoyou/game-domain/beasts';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -18,6 +18,7 @@ import {
   allocateBeast,
   BEAST_ATTRIBUTE_NAMES,
   beastOriginName,
+  beastRestCost,
   nextBeastExp,
 } from '@daoyou/game-rules/beasts/growth';
 import {
@@ -26,7 +27,6 @@ import {
   beastVitals,
 } from '@daoyou/game-rules/beasts/projection';
 import { useState } from 'react';
-import { beastRestCost } from '@daoyou/game-rules/beasts/growth';
 import type { BeastAction } from './BeastActionDrawer';
 
 const species = new Map(BEAST_SPECIES.map((s) => [s.id as string, s]));
@@ -40,9 +40,9 @@ const panelStats = [
 
 function BeastLeadSeal() {
   return (
-    <InkBadge tone="accent" compact className="shrink-0">
+    <Badge tone="accent" className="shrink-0">
       首发
-    </InkBadge>
+    </Badge>
   );
 }
 function Stat({
@@ -209,9 +209,9 @@ export function BeastPanel({
               {beast.isMutant ? (
                 <BeastMutationTag isMutant />
               ) : (
-                <InkTag className="shrink-0 text-xs">
+                <Badge className="shrink-0 text-xs">
                   {beastOriginName(beast)}
-                </InkTag>
+                </Badge>
               )}
             </div>
             <div className="text-ink-secondary flex items-center gap-1 text-xs leading-6 whitespace-nowrap">
@@ -242,24 +242,24 @@ export function BeastPanel({
                   label: '气血',
                   current: vitals.hp,
                   max: vitals.maxHp,
-                  color: 'bg-resource-hp',
+                  resource: true,
                 },
                 {
                   label: '法力',
                   current: vitals.mp,
                   max: vitals.maxMp,
-                  color: 'bg-resource-mp',
+                  resource: true,
                 },
                 {
                   label: capped ? '已达当前培养上限' : '修为',
                   ariaLabel: '升级修为',
                   current: beast.exp,
                   max: exp,
-                  color: 'bg-teal',
+                  resource: false,
                 },
-              ].map(({ label, ariaLabel, current, max, color }) => {
+              ].map(({ label, ariaLabel, current, max, resource }) => {
                 const progress = Math.min(current, max);
-                const percent = max > 0 ? (progress / max) * 100 : 0;
+                const Bar = resource ? Meter : Progress;
                 return (
                   <div key={ariaLabel ?? label}>
                     <div className="flex justify-between gap-2 text-xs">
@@ -268,19 +268,14 @@ export function BeastPanel({
                         {current.toLocaleString()} / {max.toLocaleString()}
                       </span>
                     </div>
-                    <div
-                      className="bg-ink/10 h-1 overflow-hidden"
-                      role="progressbar"
+                    <Bar
                       aria-label={ariaLabel ?? label}
-                      aria-valuemin={0}
-                      aria-valuemax={max}
-                      aria-valuenow={progress}
-                    >
-                      <div
-                        className={`h-full ${color}`}
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
+                      max={Math.max(1, max)}
+                      value={progress}
+                      className={
+                        label === '法力' ? 'text-resource-mp' : undefined
+                      }
+                    />
                   </div>
                 );
               })}
@@ -369,8 +364,14 @@ export function BeastPanel({
               <dd className="ml-auto font-mono text-sm">
                 <InfoPopover
                   label={`寿元 ${beast.currentLifespan.toLocaleString()}，查看寿元与出战规则`}
-                  triggerClassName="text-ink hover:text-ink-secondary focus-visible:outline-ink inline-flex h-6 shrink-0 cursor-help items-center whitespace-nowrap underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
-                  triggerContent={beast.currentLifespan.toLocaleString()}
+                  trigger={
+                    <Button
+                      variant="icon"
+                      className="text-ink hover:text-ink-secondary focus-visible:outline-ink inline-flex h-6 shrink-0 cursor-help items-center whitespace-nowrap underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      {beast.currentLifespan.toLocaleString()}
+                    </Button>
+                  }
                 >
                   常驻战斗中阵亡会回满气血、法力，并扣除一次
                   {BEAST_PROGRESSION.lifespan.deathLoss}点寿元。不足

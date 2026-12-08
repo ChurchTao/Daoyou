@@ -1,8 +1,7 @@
-import { ChoiceButton } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import { GameLoadingState } from '@app/components/game-shell';
-
 
 import type {
   MentorshipMentorView,
@@ -120,10 +119,13 @@ export function MentorDirectory({
             return (
               <ChoiceButton
                 key={mentor.cultivatorId}
-                layout="card"
                 pressed={false}
                 onClick={() => onSelect(mentor)}
-                className="focus-visible:outline-crimson flex min-h-11 flex-col gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-4"
+                className={
+                  'w-full justify-start text-left whitespace-normal' +
+                  ' ' +
+                  'focus-visible:outline-crimson flex min-h-11 flex-col gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-4'
+                }
               >
                 <div className="flex w-full items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
@@ -137,7 +139,8 @@ export function MentorDirectory({
                     </p>
                   </div>
                   <p className="text-teal shrink-0 text-sm leading-6">
-                    余 <span className="font-mono">{mentor.remainingSeats}</span>{' '}
+                    余{' '}
+                    <span className="font-mono">{mentor.remainingSeats}</span>{' '}
                     席
                   </p>
                 </div>
@@ -175,9 +178,7 @@ export function MentorDirectory({
       ) : visible?.length === 0 ? (
         <div className="space-y-3 py-8 text-center">
           <p className="text-sm leading-7">
-            {query
-              ? '没有找到符合条件的师父。'
-              : '暂未寻到开放收徒的师父。'}
+            {query ? '没有找到符合条件的师父。' : '暂未寻到开放收徒的师父。'}
           </p>
           <p className="text-ink-secondary text-sm leading-6">
             {query ? '换个道号、宗门或方向试试。' : '可稍后再访。'}

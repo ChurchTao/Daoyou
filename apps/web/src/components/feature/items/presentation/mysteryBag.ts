@@ -1,4 +1,4 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import type { MysteryBagId } from '@daoyou/game-domain/inventory';
 import { describeMysteryBagRewards } from '@daoyou/game-rules/items/mystery-bags';

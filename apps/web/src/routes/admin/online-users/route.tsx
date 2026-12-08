@@ -1,7 +1,8 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -180,28 +181,19 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
             </p>
           )}
           {page > 1 || snapshot.hasNext ? (
-            <nav
-              aria-label="在线角色分页"
-              className="flex items-center justify-end gap-3"
-            >
-              <Button
-                variant="secondary"
+            <Pagination.Root aria-label="在线角色分页" className="justify-end">
+              <Pagination.Previous
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
-              >
-                上一页
-              </Button>
-              <span className="text-ink-secondary text-sm">
+              />
+              <Pagination.Count>
                 第 <span className="font-mono">{page}</span> 页
-              </span>
-              <Button
-                variant="secondary"
+              </Pagination.Count>
+              <Pagination.Next
                 disabled={!snapshot.hasNext}
                 onClick={() => setPage(page + 1)}
-              >
-                下一页
-              </Button>
-            </nav>
+              />
+            </Pagination.Root>
           ) : null}
         </>
       ) : null}

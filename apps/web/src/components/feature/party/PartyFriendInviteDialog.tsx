@@ -1,8 +1,9 @@
-import { Checkbox } from '@app/components/design-system/choices';
-import { Notice } from '@app/components/design-system/notice';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import {
   socialRequest,
@@ -133,30 +134,19 @@ export function PartyFriendInviteDialog({
         footer={
           <div className="flex items-center justify-between gap-2">
             {pages > 1 && (
-              <nav
-                aria-label="好友列表分页"
-                className="flex items-center gap-1"
-              >
-                <Button
-                  variant="secondary"
-                  className="min-h-11"
+              <Pagination.Root aria-label="好友列表分页">
+                <Pagination.Previous
                   disabled={!currentPage}
                   onClick={() => setPage(currentPage - 1)}
-                >
-                  上一页
-                </Button>
-                <span className="text-ink-secondary font-mono text-xs">
+                />
+                <Pagination.Count>
                   {currentPage + 1}/{pages}
-                </span>
-                <Button
-                  variant="secondary"
-                  className="min-h-11"
+                </Pagination.Count>
+                <Pagination.Next
                   disabled={currentPage + 1 >= pages}
                   onClick={() => setPage(currentPage + 1)}
-                >
-                  下一页
-                </Button>
-              </nav>
+                />
+              </Pagination.Root>
             )}
             <Button
               className="ml-auto min-h-11"

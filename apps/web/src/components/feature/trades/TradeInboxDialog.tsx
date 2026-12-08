@@ -2,6 +2,7 @@ import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
@@ -178,18 +179,11 @@ export function TradeInboxDialog({
           status || pending.length > 0 ? (
             <>
               {pages > 1 && (
-                <nav
-                  aria-label="申请列表分页"
-                  className="mb-2 flex items-center justify-between gap-2"
-                >
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
+                <Pagination.Root aria-label="申请列表分页" className="mb-2">
+                  <Pagination.Previous
                     disabled={busy || currentPage === 0}
                     onClick={() => turn(currentPage - 1)}
-                  >
-                    上一页
-                  </Button>
+                  />
                   <SelectField
                     aria-label="跳至申请页"
                     size="sm"
@@ -205,15 +199,11 @@ export function TradeInboxDialog({
                       </SelectOption>
                     ))}
                   </SelectField>
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
+                  <Pagination.Next
                     disabled={busy || currentPage + 1 >= pages}
                     onClick={() => turn(currentPage + 1)}
-                  >
-                    下一页
-                  </Button>
-                </nav>
+                  />
+                </Pagination.Root>
               )}
               {status && (
                 <p

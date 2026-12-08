@@ -36,9 +36,13 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 操作菜单 | `menu` 的 `Menu.Root`、`Menu.Trigger`、`Menu.Surface`、`Menu.Item` |
 | 模态详情和确认 | `dialog` 的 `Dialog`、`AlertDialog`，状态由触发组件或业务流程维护 |
 | 边缘抽屉 | `drawer` 的 `Drawer`，保留场景所需的关闭、返回和滚动行为 |
+| 工具栏与分页 | `toolbar` 的 `Toolbar.Root`、`Toolbar.Button` 用于同一任务的操作组；`pagination` 提供页码与前后翻页按钮，取数与 URL 由调用方管理 |
+| 进度与资源存量 | `progress` 的 `Progress` 表达目标或等待，`Meter` 表达气血、法力等存量 |
+| 头像与标签 | 用 `avatar` 的 `Avatar.Root/Image/Fallback` 共享加载状态；品阶与状态用 `badge` 的 `TierBadge` 或 `Badge` |
+| 表单分组 | `form` 的 `Form` 和 `Fieldset` 配合 `Field`；纯数字编辑用 `number-field` 分件 |
 | 短时操作反馈 | `toast` 的 `Toast.useToastManager()`，使用 `add`、`update`、`close` |
 
-文字、水墨与宣纸为主题基础。新控件从 `@app/components/design-system/*` 导入，玩法专属的地图控件、战斗指令、田块和图鉴保留其语义及布局。字段错误就地显示，异步成功或短时反馈使用 Toast，费用、损失、概率和重要后果在提交前可见。
+文字、水墨与宣纸为主题基础。原子组件采用统一的外观、尺寸和状态语义。主体布局、可选操作和业务条件在场景组合，主题变体只用于有一致意义的跨场景差异。新控件从 `@app/components/design-system/*` 导入，玩法专属的地图控件、战斗指令、田块和图鉴保留其语义及布局。字段错误就地显示，异步成功或短时反馈使用 Toast，费用、损失、概率和重要后果在提交前可见。
 
 ## 实现与验收
 

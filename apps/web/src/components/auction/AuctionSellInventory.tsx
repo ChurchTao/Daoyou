@@ -1,6 +1,6 @@
-import { OptionStrip } from '@app/components/design-system/tabs';
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeCard } from '@app/components/feature/beasts/BeastTradeCard';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
@@ -76,7 +76,6 @@ export function AuctionSellInventory({
         <h2 className="sr-only">选物上架</h2>
         <OptionStrip
           className="flex-1"
-          compact
           options={[
             { label: '随身物品', value: 'item' },
             { label: '灵兽仓', value: 'beast' },
@@ -159,9 +158,7 @@ export function AuctionSellInventory({
             })}
           </div>
           {!beasts.length && (
-            <Notice>
-              灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。
-            </Notice>
+            <Notice>灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。</Notice>
           )}
           {picker.data && (
             <BeastPickerPager

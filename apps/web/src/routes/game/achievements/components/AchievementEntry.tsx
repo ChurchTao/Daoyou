@@ -1,15 +1,12 @@
 import { Button } from '@app/components/design-system/button';
+import { Progress } from '@app/components/design-system/progress';
 import { achievementIcon } from '@app/components/feature/achievements/achievementIcons';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
 import { cn } from '@app/lib/cn';
 import type { AchievementView } from '@daoyou/contracts/achievements';
 import { useEffect, useId, useRef } from 'react';
-import {
-  achievementDate,
-  achievementRatio,
-  isAwaitingRecord,
-} from '../achievementPresentation';
+import { achievementDate, isAwaitingRecord } from '../achievementPresentation';
 
 export function AchievementEntry({
   achievement,
@@ -125,28 +122,21 @@ export function AchievementEntry({
             </span>
           </span>
           {next && showProgress ? (
-            <span
-              role="progressbar"
+            <Progress
               aria-label={achievement.name + '进度'}
-              aria-valuemin={0}
-              aria-valuemax={achievement.progress.target}
-              aria-valuenow={Math.min(
-                achievement.progress.current,
-                achievement.progress.target,
-              )}
               aria-valuetext={
                 achievement.progress.current +
                 ' / ' +
                 achievement.progress.target +
                 achievement.unit
               }
-              className="bg-ink/8 mt-2 block h-0.5 w-24"
-            >
-              <span
-                className="bg-ink/35 block h-full"
-                style={{ width: achievementRatio(achievement) * 100 + '%' }}
-              />
-            </span>
+              max={achievement.progress.target}
+              value={Math.min(
+                achievement.progress.current,
+                achievement.progress.target,
+              )}
+              className="mt-2 w-24"
+            />
           ) : null}
         </span>
         <span aria-hidden className="text-ink-secondary/65 pt-1 text-xs">

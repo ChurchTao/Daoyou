@@ -1,15 +1,15 @@
-import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
-import { getLevelRealmStage } from '@daoyou/game-domain/progression';
+import { tierColorMap } from '@app/components/design-system/badge-colors';
 import {
   DAO_FORMATION_INSCRIPTION_ID,
   daoFormationInscriptionOf,
 } from '@daoyou/game-content/equipment/base';
-import { daoFormationMaxLevel } from '@daoyou/game-rules/equipment/projection';
 import {
-  OPEN_EQUIPMENT_LEVELS,
   EQUIPMENT_ATTRIBUTE_NAMES,
   EQUIPMENT_SLOT_NAMES,
+  OPEN_EQUIPMENT_LEVELS,
 } from '@daoyou/game-domain/equipment';
+import { getLevelRealmStage } from '@daoyou/game-domain/progression';
+import { daoFormationMaxLevel } from '@daoyou/game-rules/equipment/projection';
 import { field, quantity } from './helpers';
 import type { ItemAdapter } from './types';
 

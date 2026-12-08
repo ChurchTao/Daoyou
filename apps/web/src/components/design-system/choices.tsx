@@ -1,12 +1,10 @@
 import { cn } from '@app/lib/cn';
-import { Button } from '@base-ui/react/button';
 import { Checkbox as BaseCheckbox } from '@base-ui/react/checkbox';
 import { CheckboxGroup } from '@base-ui/react/checkbox-group';
 import { Radio as BaseRadio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import { Switch as BaseSwitch } from '@base-ui/react/switch';
 import { Toggle } from '@base-ui/react/toggle';
-import type { MouseEventHandler, ReactNode } from 'react';
 
 export { CheckboxGroup, RadioGroup };
 export const RadioControl = BaseRadio.Root;
@@ -65,38 +63,17 @@ export function Radio({
   );
 }
 
-type ChoiceProps = {
-  children: ReactNode;
-  onClick?: MouseEventHandler<HTMLButtonElement>;
-  disabled?: boolean;
-  type?: 'button' | 'submit' | 'reset';
-  layout?: 'card' | 'inline';
-  pressed?: boolean;
-  className?: string;
-};
-
 export function ChoiceButton({
-  layout = 'inline',
-  pressed,
   className,
   ...props
-}: ChoiceProps) {
-  const style = cn(
-    'cursor-pointer border font-sans transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson disabled:cursor-not-allowed disabled:opacity-50',
-    layout === 'card' ? 'w-full p-4 text-left' : 'px-3 py-1 text-sm',
-    pressed
-      ? [
-          'border-crimson bg-crimson/5',
-          layout === 'card' ? 'text-ink' : 'text-crimson',
-        ]
-      : layout === 'card'
-        ? 'border-ink/20 bg-bgpaper text-ink hover:border-crimson/60'
-        : 'border-ink/20 text-ink-secondary hover:border-ink/40 hover:text-ink',
-    className,
-  );
-  return pressed === undefined ? (
-    <Button {...props} className={style} />
-  ) : (
-    <Toggle {...props} pressed={pressed} className={style} />
+}: Omit<Toggle.Props, 'className'> & { className?: string }) {
+  return (
+    <Toggle
+      {...props}
+      className={cn(
+        'border-ink/20 text-ink-secondary hover:border-ink/40 focus-visible:outline-crimson data-pressed:border-crimson data-pressed:bg-crimson/5 data-pressed:text-crimson min-h-11 cursor-pointer border px-3 py-2 text-sm focus-visible:outline-2 disabled:opacity-50',
+        className,
+      )}
+    />
   );
 }

@@ -1,11 +1,15 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { InputField } from '@app/components/design-system/input';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button } from '@app/components/design-system/button';
 import {
   categoryLabels,
   difficultyLabels,
@@ -227,9 +231,9 @@ export function BaixiaoBankList({
               <Checkbox
                 checked={allSelected}
                 disabled={pending}
-                onCheckedChange={(checked) => setChecked(
-                    checked ? visible.map(({ id }) => id) : [],
-                  )}
+                onCheckedChange={(checked) =>
+                  setChecked(checked ? visible.map(({ id }) => id) : [])
+                }
               />
               选中本页
             </label>
@@ -287,11 +291,13 @@ export function BaixiaoBankList({
                   checked={checked.includes(item.id)}
                   disabled={pending}
                   aria-label={`选中 ${item.prompt}`}
-                  onCheckedChange={(selected) => setChecked(
+                  onCheckedChange={(selected) =>
+                    setChecked(
                       selected
                         ? [...checked, item.id]
                         : checked.filter((id) => id !== item.id),
-                    )}
+                    )
+                  }
                 />
               </label>
               <QuestionDetails item={item} />
@@ -310,28 +316,19 @@ export function BaixiaoBankList({
         </p>
       )}
       {pageCount > 1 && (
-        <nav
-          aria-label="题库分页"
-          className="flex items-center justify-end gap-3"
-        >
-          <Button
-            className="min-h-11"
+        <Pagination.Root aria-label="题库分页" className="justify-end">
+          <Pagination.Previous
             disabled={current === 0}
             onClick={() => movePage(current - 1)}
-          >
-            上一页
-          </Button>
-          <span className="font-mono text-sm">
+          />
+          <Pagination.Count>
             {current + 1} / {pageCount}
-          </span>
-          <Button
-            className="min-h-11"
+          </Pagination.Count>
+          <Pagination.Next
             disabled={current + 1 === pageCount}
             onClick={() => movePage(current + 1)}
-          >
-            下一页
-          </Button>
-        </nav>
+          />
+        </Pagination.Root>
       )}
     </section>
   );

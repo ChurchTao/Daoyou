@@ -1,7 +1,7 @@
+import { Badge, TierBadge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
-import { InkBadge } from '@app/components/ui/InkBadge';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { postEvents } from '@app/lib/api/postEvents';
@@ -144,9 +144,7 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
             <div>
               <div className="text-ink-primary flex items-center gap-1 text-lg font-bold">
                 <span>🗺️ 历练收益</span>
-                {timeSinceYield >= 24 && (
-                  <InkBadge tone="danger">已满</InkBadge>
-                )}
+                {timeSinceYield >= 24 && <Badge tone="bad">已满</Badge>}
               </div>
               <div className="text-ink-secondary text-sm">
                 已历练{' '}
@@ -228,9 +226,9 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
               <div className="flex flex-wrap gap-2">
                 {yieldResult.materials.map(
                   (m: GeneratedMaterial, idx: number) => (
-                    <InkBadge key={idx} tier={m.rank}>
+                    <TierBadge key={idx} tier={m.rank}>
                       {`${m.name} x ${m.quantity}`}
-                    </InkBadge>
+                    </TierBadge>
                   ),
                 )}
               </div>

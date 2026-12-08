@@ -1,8 +1,8 @@
 import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
-import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useActiveSectContextQuery } from '@app/components/feature/sect/sectContext';
+import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useSectIdentityDialog } from '@app/components/feature/sect/useSectIdentityDialog';
 import Link from '@app/components/router/AppLink';
 import { GameImage } from '@app/components/ui/GameImage';
@@ -182,7 +182,6 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
               ariaLabel="角色状态，可横向滑动查看更多"
               viewportClassName="pr-7"
               contentClassName="items-center gap-1.5"
-              showStartHint={false}
             >
               {hudStatusItems.map((item) => (
                 <HudTag

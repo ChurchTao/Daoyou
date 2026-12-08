@@ -1,11 +1,11 @@
-import { Switch } from '@app/components/design-system/choices';
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkTag } from '@app/components/ui/InkTag';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import type { WildRegionView } from '@daoyou/contracts/combat/wild';
 import {
@@ -110,10 +110,10 @@ export function WildSeekingScene({
                       </span>
                       <BeastMutationTag isMutant={c.isMutant} />
                       {BEAST_RARE_SPECIES_IDS.has(c.speciesId) && (
-                        <InkTag tone="info">稀有异兽</InkTag>
+                        <Badge tone="info">稀有异兽</Badge>
                       )}
                       {c.isMutant ? null : c.level === 0 ? (
-                        <InkTag tone="info">宝宝</InkTag>
+                        <Badge tone="info">宝宝</Badge>
                       ) : (
                         <span className="whitespace-nowrap">野生</span>
                       )}

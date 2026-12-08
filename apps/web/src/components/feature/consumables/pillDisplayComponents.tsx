@@ -1,10 +1,10 @@
+import { Badge } from '@app/components/design-system/badge';
 import {
   getAffixToneStyle,
   getAffixUnderlineStyle,
 } from '@app/components/feature/products/affixPresentation';
-import { InkBadge } from '@app/components/ui/InkBadge';
-import { getPillAppearanceColorClass } from '@daoyou/game-rules/alchemy';
 import { cn } from '@app/lib/cn';
+import { getPillAppearanceColorClass } from '@daoyou/game-rules/alchemy';
 import type { PillDetailGroup, PillDisplayModel } from './pillDisplayModel';
 
 type PillAppearanceDisplay = NonNullable<PillDisplayModel['appearance']>;
@@ -21,7 +21,7 @@ export function PillAppearanceMark({
   return (
     <span
       className={cn(
-        'relative inline-flex max-w-full text-sm font-semibold leading-none',
+        'relative inline-flex max-w-full text-sm leading-none font-semibold',
         getPillAppearanceColorClass(appearance.grade),
         className,
       )}
@@ -115,9 +115,7 @@ export function PillKeywordBadges({ labels }: { labels: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {labels.map((label, index) => (
-        <InkBadge key={`${label}-${index}`} tone="default">
-          {label}
-        </InkBadge>
+        <Badge key={`${label}-${index}`}>{label}</Badge>
       ))}
     </div>
   );

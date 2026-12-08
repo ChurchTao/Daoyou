@@ -209,11 +209,6 @@
   font-size: clamp(1.9rem, 5vw, 3.2rem);
   line-height: 1;
 }
-.invasion-wave-countdown progress {
-  width: clamp(4rem, 15vw, 8rem);
-  height: 0.28rem;
-  accent-color: var(--color-crimson);
-}
 .invasion-preparation {
   display: grid;
   grid-template-columns: minmax(15.5rem, 0.8fr) minmax(0, 1.2fr);

@@ -1,10 +1,10 @@
-import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
-import { PaperSurface } from './paper-surface';
 import { cn } from '@app/lib/cn';
+import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
+import { Dialog as BaseDialog } from '@base-ui/react/dialog';
+import type { ReactNode } from 'react';
 import { Button } from './button';
 import { backdropStyle, OverlayViewport } from './overlay';
-import type { ReactNode } from 'react';
+import { PaperSurface } from './paper-surface';
 
 interface SurfaceProps {
   title?: ReactNode;
@@ -50,16 +50,9 @@ function Surface({
           finalFocus={finalFocus}
         >
           {(title || headerAction) && (
-            <header
-              className={cn(
-                'shrink-0',
-                headerAction && 'flex items-center justify-between gap-3',
-              )}
-            >
+            <header className="flex shrink-0 items-center justify-between gap-3">
               {title && (
-                <BaseDialog.Title
-                  className={cn(titleStyle, !headerAction && 'text-center')}
-                >
+                <BaseDialog.Title className={titleStyle}>
                   {title}
                 </BaseDialog.Title>
               )}
@@ -101,7 +94,7 @@ function AlertSurface({
           initialFocus={initialFocus}
           finalFocus={finalFocus}
         >
-          <BaseAlertDialog.Title className={cn(titleStyle, 'text-center')}>
+          <BaseAlertDialog.Title className={titleStyle}>
             {title}
           </BaseAlertDialog.Title>
           {description && (
@@ -140,6 +133,7 @@ function Frame({
 export const Dialog = {
   Root: BaseDialog.Root,
   Trigger: BaseDialog.Trigger,
+  Portal: BaseDialog.Portal,
   Popup: BaseDialog.Popup,
   Title: BaseDialog.Title,
   Close: BaseDialog.Close,

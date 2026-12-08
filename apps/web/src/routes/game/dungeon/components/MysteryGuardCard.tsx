@@ -1,8 +1,7 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { cn } from '@app/lib/cn';
-import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
-import { useEffect, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import type { ReactNode } from 'react';
 import './mystery-scenes.css';
 import { MysteryPortrait } from './MysteryPortrait';
 
@@ -62,26 +61,14 @@ export function MysteryGuardCard({
   onBypass: () => void;
   onClose: () => void;
 }) {
-  useBodyScrollLock(true);
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${guard.name}拦住了去路`}
-      className="mystery-scene bg-ink/50 fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
-      <div className="mystery-guard-card bg-paper border-crimson w-full max-w-md space-y-5 border-t-4 p-6 shadow-[0_20px_60px_rgba(44,24,16,0.35)]">
+      <Dialog.Surface title={`${guard.name}拦住了去路`}>
         <div className="flex items-center gap-4">
           <MysteryPortrait
             portrait={guard.portrait}
@@ -122,8 +109,7 @@ export function MysteryGuardCard({
             onClick={onClose}
           />
         </div>
-      </div>
-    </div>,
-    document.body,
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

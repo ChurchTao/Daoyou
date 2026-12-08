@@ -1,11 +1,12 @@
+import { Button } from '@app/components/design-system/button';
+import { fieldStyle } from '@app/components/design-system/field-style';
 import { Input, Textarea } from '@app/components/design-system/input';
-import { Toast } from '@app/components/design-system/toast';
+import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { fieldStyle } from '@app/components/design-system/field-style';
-import { Button } from '@app/components/design-system/button';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 
 import { cn } from '@app/lib/cn';
@@ -342,7 +343,9 @@ export function FeedbackTable() {
                                 key={s}
                                 disabled={updatingId === item.id}
                                 onClick={() => updateStatus(item.id, s)}
-                                variant={item.status === s ? 'primary' : 'secondary'}
+                                variant={
+                                  item.status === s ? 'primary' : 'secondary'
+                                }
                               >
                                 {s === 'resolved'
                                   ? `${STATUS_LABELS[s]} (+8000灵石)`
@@ -367,22 +370,16 @@ export function FeedbackTable() {
           <span>
             共 {total} 条，第 {page} / {totalPages} 页
           </span>
-          <div className="flex gap-2">
-            <Button
+          <Pagination.Root>
+            <Pagination.Previous
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              variant="secondary"
-            >
-              上一页
-            </Button>
-            <Button
+            />
+            <Pagination.Next
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              variant="secondary"
-            >
-              下一页
-            </Button>
-          </div>
+            />
+          </Pagination.Root>
         </div>
       )}
     </div>

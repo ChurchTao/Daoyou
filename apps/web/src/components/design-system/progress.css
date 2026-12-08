@@ -1,0 +1,30 @@
+.ink-progress-indicator[data-indeterminate] {
+  width: 35%;
+  animation: ink-progress 1.3s ease-in-out infinite;
+}
+
+@keyframes ink-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-progress-indicator[data-indeterminate] {
+    animation: none;
+  }
+}
+
+.ink-loading-delay {
+  visibility: hidden;
+  animation: ink-loading-reveal 1ms linear 180ms forwards;
+}
+
+@keyframes ink-loading-reveal {
+  to {
+    visibility: visible;
+  }
+}

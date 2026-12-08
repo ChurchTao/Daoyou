@@ -15,6 +15,7 @@ import {
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Notice } from '@app/components/design-system/notice';
+import { Pagination } from '@app/components/design-system/pagination';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
@@ -486,7 +487,7 @@ export default function AuctionPage() {
         onValueChange={(value) => switchView(value as AuctionView)}
       >
         <div className="flex min-w-0 items-center justify-between gap-1 sm:gap-4">
-          <TabStrip label="坊市货架" compact options={VIEW_TABS} />
+          <TabStrip label="坊市货架" options={VIEW_TABS} />
           {(view === 'purchase' || orders) && (
             <AuctionCatalogSearch
               key={view}
@@ -554,8 +555,8 @@ export default function AuctionPage() {
                 >
                   {content}
                   {pagination && pagination.totalPages > 1 && (
-                    <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-                      <Button
+                    <Pagination.Root>
+                      <Pagination.Previous
                         disabled={page <= 1}
                         onClick={() =>
                           updateQuery(
@@ -563,13 +564,11 @@ export default function AuctionPage() {
                             { keepPage: true },
                           )
                         }
-                      >
-                        上一页
-                      </Button>
-                      <span className="font-mono">
+                      />
+                      <Pagination.Count>
                         {page} / {pagination.totalPages}
-                      </span>
-                      <Button
+                      </Pagination.Count>
+                      <Pagination.Next
                         disabled={page >= pagination.totalPages}
                         onClick={() =>
                           updateQuery(
@@ -577,10 +576,8 @@ export default function AuctionPage() {
                             { keepPage: true },
                           )
                         }
-                      >
-                        下一页
-                      </Button>
-                    </div>
+                      />
+                    </Pagination.Root>
                   )}
                 </AuctionCatalog>
               )
