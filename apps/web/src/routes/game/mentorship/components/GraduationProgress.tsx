@@ -118,6 +118,7 @@ export function GraduationProgress({
                 {item.key !== 'realm' ? (
                   <Progress
                     aria-label={item.label}
+                    size="thin"
                     aria-valuetext={`${item.current} / ${item.required}${action.unit}${item.complete ? '，已达成' : ''}`}
                     max={item.required}
                     value={Math.min(item.current, item.required)}

@@ -90,6 +90,7 @@ function RetreatProgress({
       </div>
       <Progress
         aria-label="修为进度"
+        size="thin"
         max={100}
         value={Math.min(100, progress.percent)}
       />

@@ -157,6 +157,7 @@ function Frequencies({
           </span>
           <Progress
             aria-label={`${skillName?.(id) ?? id}出现频率`}
+            size="thick"
             max={total}
             value={count}
             className="col-span-2 w-full"

@@ -151,6 +151,7 @@ function AchievementsWorkspace() {
             </div>
             <Progress
               aria-label="成就收集进度"
+              size="thick"
               max={achievements.length || 1}
               value={unlocked}
               className="ml-auto w-24 sm:w-44"

@@ -32,10 +32,11 @@ export function HudMeter({
         </span>
       </div>
       {tone === 'progress' ? (
-        <Progress {...indicator} />
+        <Progress {...indicator} size="compact" />
       ) : (
         <Meter
           {...indicator}
+          size="compact"
           className={
             tone === 'mp'
               ? 'text-resource-mp'

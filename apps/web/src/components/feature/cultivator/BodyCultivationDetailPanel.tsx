@@ -285,6 +285,7 @@ export function BodyCultivationDetailPanel() {
           </div>
           <Progress
             aria-label={track ? '修炼进度' : '洗髓进度'}
+            size="thick"
             max={100}
             value={percent}
           />

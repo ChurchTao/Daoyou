@@ -124,6 +124,7 @@ export function AchievementEntry({
           {next && showProgress ? (
             <Progress
               aria-label={achievement.name + '进度'}
+              size="thin"
               aria-valuetext={
                 achievement.progress.current +
                 ' / ' +
