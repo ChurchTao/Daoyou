@@ -1,5 +1,5 @@
+import { InfoPopover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { cn } from '@app/lib/cn';
 import { getConditionStatusTemplate } from '@daoyou/game-rules/condition';
 import type { ReactNode } from 'react';
@@ -20,7 +20,7 @@ function StatusIcon({
   children: ReactNode;
 }) {
   return (
-    <InkTooltip
+    <InfoPopover
       label={name}
       triggerClassName="group inline-grid size-11 shrink-0 cursor-help place-items-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crimson"
       triggerContent={
@@ -31,7 +31,7 @@ function StatusIcon({
     >
       <p className="font-semibold">{name}</p>
       {children}
-    </InkTooltip>
+    </InfoPopover>
   );
 }
 

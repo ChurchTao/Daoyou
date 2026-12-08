@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import Link from '@app/components/router/AppLink';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
@@ -67,12 +68,12 @@ export function AdminShell({
           </div>
 
           <div className="hidden lg:block">{navigation}</div>
-          <details key={pathname} className="lg:hidden">
-            <summary className="cursor-pointer py-2 text-sm">
+          <Disclosure key={pathname} className="lg:hidden">
+            <DisclosureSummary className="cursor-pointer py-2 text-sm">
               后台导航 ·{' '}
               {adminNavItems.find((item) => isNavItemActive(item.href))
                 ?.title ?? '总览'}
-            </summary>
+            </DisclosureSummary>
             <div className="mt-3">{navigation}</div>
             <p className="text-ink-secondary mt-3 text-xs break-all">
               {adminEmail}
@@ -80,7 +81,7 @@ export function AdminShell({
             <Link href="/game" className="mt-3 inline-block text-sm">
               返回游戏
             </Link>
-          </details>
+          </Disclosure>
 
           <div className="mt-6 hidden gap-3 text-sm lg:flex">
             <Link

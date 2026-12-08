@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
+import { PaperSurface } from './paper-surface';
 import { cn } from '@app/lib/cn';
 import { Button } from './button';
 import { backdropStyle, OverlayViewport } from './overlay';

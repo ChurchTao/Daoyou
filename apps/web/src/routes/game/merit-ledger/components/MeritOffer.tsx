@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -109,11 +110,10 @@ export function MeritOffer({
                 落印结缘
               </Button>
               <label className="text-ink-secondary flex items-center gap-2 text-xs leading-5">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={publicListing}
                   className="size-3.5 accent-[#a51f18]"
-                  onChange={(event) => onPublicListing(event.target.checked)}
+                  onCheckedChange={(checked) => onPublicListing(checked)}
                 />
                 完成后公开留名
               </label>

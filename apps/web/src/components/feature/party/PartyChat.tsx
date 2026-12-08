@@ -1,10 +1,10 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { WorldChatTextComposer } from '@app/components/feature/world-chat/WorldChatTextComposer';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { REALM_VALUES } from '@daoyou/constants/realms';
@@ -333,12 +333,12 @@ export function PartyChat({
       >
         <div>
           {loadError ? (
-            <InkNotice tone="warning">
+            <Notice tone="warning">
               {loadError}{' '}
               <Button onClick={() => setReloadKey((value) => value + 1)}>
                 重试
               </Button>
-            </InkNotice>
+            </Notice>
           ) : null}
           {!loaded && !loadError ? (
             <p className="text-ink-secondary py-8 text-center text-sm">
@@ -403,9 +403,9 @@ export function PartyChat({
       </div>
       <div className="border-ink/15 shrink-0 space-y-2 border-t border-dashed pt-2">
         {sendError ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {sendError} <Button onClick={() => void send()}>重试</Button>
-          </InkNotice>
+          </Notice>
         ) : null}
         {!following ? (
           <div className="flex justify-center">

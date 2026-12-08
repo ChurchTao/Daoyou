@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
@@ -20,7 +21,6 @@ import {
   decodeSectTaskOutcome,
   readSweepSessionOutcome,
 } from '@app/components/feature/sect/sectTaskOutcomeRegistry';
-import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import {
   readActivityImmersiveNavigationState,
@@ -364,7 +364,7 @@ export default function SectGateSweepPage() {
         <GameActivityLoadingOverlay message="正在验收清扫轨迹……" />
       ) : operationError ? (
         <GameActivityOverlay>
-          <InkNotice>{operationError}</InkNotice>
+          <Notice>{operationError}</Notice>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Button onClick={() => void newGame()}>重新开启</Button>
             <Button variant="secondary" onClick={beginPractice}>

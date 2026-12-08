@@ -1,3 +1,4 @@
+import { Card } from '@app/components/design-system/card';
 import {
   SelectField,
   SelectOption,
@@ -15,7 +16,6 @@ import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request as request } from '@app/components/feature/combat-v6/request';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
 
-import { InkCard } from '@app/components/ui/InkCard';
 
 import { useSectCombatState } from '@app/lib/resources/player';
 import type { CombatV6TrainingSessionViewV1 } from '@daoyou/contracts/combat';
@@ -41,7 +41,7 @@ function EncounterSelection({
   const [tier, setTier] = useState<60 | 120 | 180>(60);
   const fieldClass = fieldStyle({ size: 'sm' });
   return (
-    <InkCard variant="elevated" padding="lg">
+    <Card variant="elevated" padding="lg">
       <h2 className="font-heading text-xl">选择演武场景</h2>
       <p className="text-ink-secondary mt-2 text-sm">
         训练没有奖励，战斗中的资源损耗不会保留到角色身上。
@@ -88,7 +88,7 @@ function EncounterSelection({
           开始训练
         </Button>
       </div>
-    </InkCard>
+    </Card>
   );
 }
 
@@ -145,7 +145,7 @@ export default function TrainingRoomPage() {
           />
         ) : null}
         {!loading && build && !build.membershipId ? (
-          <InkCard variant="highlighted" padding="lg">
+          <Card variant="highlighted" padding="lg">
             <h2 className="font-heading text-xl">尚无有效宗门</h2>
             <p className="text-ink-secondary mt-2 text-sm">
               加入可演武的宗门后，才能使用练功房。
@@ -155,12 +155,12 @@ export default function TrainingRoomPage() {
                 前往宗门
               </ButtonLink>
             </div>
-          </InkCard>
+          </Card>
         ) : null}
         {!loading && build?.membershipId && !build.sectId ? (
-          <InkCard variant="highlighted" padding="lg">
+          <Card variant="highlighted" padding="lg">
             当前宗门暂时无法使用练功房。
-          </InkCard>
+          </Card>
         ) : null}
         {!loading && trainingAvailable && content && session === null ? (
           <EncounterSelection

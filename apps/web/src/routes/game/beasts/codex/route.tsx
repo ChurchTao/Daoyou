@@ -1,11 +1,11 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { InfoPopover } from '@app/components/design-system/popover';
+import { Switch } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastSkillGrid } from '@app/components/feature/beasts/BeastSkillGrid';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
 
-import { InkSwitch } from '@app/components/ui/InkSwitch';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { BEAST_RARE_SPECIES_IDS } from '@daoyou/game-content/beasts';
 import { getMapNode } from '@daoyou/game-content/world/map';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -62,9 +62,9 @@ export default function BeastCodexPage() {
 
   return (
     <GameSceneFrame variant="workflow">
-      <GameSceneTabs
-        activeValue={realm}
-        onChange={(value) => {
+      <OptionStrip
+        value={realm}
+        onValueChange={(value) => {
           setRealm(value);
           const next =
             value === 'all'
@@ -73,7 +73,7 @@ export default function BeastCodexPage() {
           if (!next.some((entry) => entry.id === speciesId) && next[0])
             choose(next[0].id);
         }}
-        items={[
+        options={[
           { value: 'all', label: '全部' },
           ...realms.map((value) => ({ value, label: value })),
         ]}
@@ -135,9 +135,9 @@ function CoreSkillMark() {
   return (
     <div className="text-ink-secondary mt-1 flex items-center justify-center text-xs">
       <span>必带</span>
-      <InkTooltip label="必带说明">
+      <InfoPopover label="必带说明">
         必带技能每次融合、洗炼、捕捉时都必定会出现。
-      </InkTooltip>
+      </InfoPopover>
     </div>
   );
 }
@@ -159,7 +159,7 @@ function CodexDetail({
       <div className="relative">
         <div className="absolute top-0 right-0 flex items-center gap-2">
           <span className="text-ink-secondary text-xs">变异</span>
-          <InkSwitch
+          <Switch
             checked={mutant}
             onCheckedChange={onMutantChange}
             aria-label="变异形态"

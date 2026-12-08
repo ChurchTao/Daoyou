@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import {
   SelectField,
   SelectOption,
@@ -5,7 +7,6 @@ import {
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import type {
   AdminCaptchaCounts,
   AdminCaptchaEvent,
@@ -93,14 +94,14 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
         ))}
       </dl>
       {!available && (
-        <InkNotice tone="warning">验证统计暂不可用，请刷新重试。</InkNotice>
+        <Notice tone="warning">验证统计暂不可用，请刷新重试。</Notice>
       )}
-      <details className="border-ink/15 border-b pb-2">
-        <summary className="text-ink-secondary hover:text-ink min-h-11 cursor-pointer py-3 text-sm">
+      <Disclosure className="border-ink/15 border-b pb-2">
+        <DisclosureSummary className="text-ink-secondary hover:text-ink min-h-11 cursor-pointer py-3 text-sm">
           各场景统计与生效参数
-        </summary>
+        </DisclosureSummary>
         <CaptchaSceneTable scenes={overview.scenes} />
-      </details>
+      </Disclosure>
     </section>
   );
 }
@@ -256,7 +257,7 @@ export default function AdminCaptchaPage() {
       {overview ? (
         <CaptchaSummary overview={overview} />
       ) : (
-        <InkNotice tone="warning">无法读取验证概况，请刷新重试。</InkNotice>
+        <Notice tone="warning">无法读取验证概况，请刷新重试。</Notice>
       )}
 
       <section
@@ -445,7 +446,7 @@ export default function AdminCaptchaPage() {
             )}
           </>
         ) : (
-          <InkNotice tone="warning">无法读取验证明细，请刷新重试。</InkNotice>
+          <Notice tone="warning">无法读取验证明细，请刷新重试。</Notice>
         )}
         <p role="status" className="sr-only">
           {busy

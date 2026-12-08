@@ -1,7 +1,8 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Input, Textarea } from '@app/components/design-system/input';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import { apiFetch } from '@app/lib/api/fetch';
 import { requireUserLoader } from '@app/lib/router/loaders';
 import { useCallback, useEffect, useState } from 'react';
@@ -421,10 +422,10 @@ export default function TransferPage() {
                         已选择：<strong>{fileName}</strong>
                       </p>
                     )}
-                    <details className="text-ink-secondary">
-                      <summary className="cursor-pointer">
+                    <Disclosure className="text-ink-secondary">
+                      <DisclosureSummary className="cursor-pointer">
                         没有文件？粘贴存档文本
-                      </summary>
+                      </DisclosureSummary>
                       <Textarea
                         className="border-ink/20 bg-paper mt-3 w-full border p-3 font-mono text-xs"
                         rows={4}
@@ -435,7 +436,7 @@ export default function TransferPage() {
                         }}
                         placeholder="粘贴原服导出的加密存档"
                       />
-                    </details>
+                    </Disclosure>
                     <div className="flex flex-wrap gap-3">
                       <Button
                         variant="secondary"
@@ -542,10 +543,10 @@ export default function TransferPage() {
                   </div>
                 )}
                 {requests.length > 1 && (
-                  <details className="border-ink/10 border-t pt-4 text-sm">
-                    <summary className="cursor-pointer">
+                  <Disclosure className="border-ink/10 border-t pt-4 text-sm">
+                    <DisclosureSummary className="cursor-pointer">
                       查看全部转入申请（{requests.length}）
-                    </summary>
+                    </DisclosureSummary>
                     <ul className="mt-3 space-y-2">
                       {requests.map((request) => (
                         <li key={request.id}>
@@ -572,7 +573,7 @@ export default function TransferPage() {
                         </li>
                       ))}
                     </ul>
-                  </details>
+                  </Disclosure>
                 )}
               </section>
             )}
@@ -631,10 +632,10 @@ export default function TransferPage() {
                       <p>{completedExport?.characterName} 已完成转出。</p>
                     )}
                     {exports.length > 1 && (
-                      <details>
-                        <summary className="cursor-pointer">
+                      <Disclosure>
+                        <DisclosureSummary className="cursor-pointer">
                           查看历史转出（{exports.length}）
-                        </summary>
+                        </DisclosureSummary>
                         <ul className="mt-3 space-y-2">
                           {exports.map((record) => (
                             <li key={record.id}>
@@ -655,7 +656,7 @@ export default function TransferPage() {
                             </li>
                           ))}
                         </ul>
-                      </details>
+                      </Disclosure>
                     )}
                   </div>
                 ) : (

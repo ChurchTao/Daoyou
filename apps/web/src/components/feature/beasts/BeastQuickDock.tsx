@@ -1,3 +1,4 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
@@ -11,7 +12,6 @@ import {
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -475,9 +475,9 @@ function LeadPicker({
                 const eligible = canDeployBeast(beast, ownerLevel);
                 return (
                   <li key={beast.id} className="min-w-0">
-                    <InkChoiceButton
+                    <ChoiceButton
                       layout="card"
-                      selected={selected}
+                      pressed={selected}
                       disabled={selected || disabled || !eligible}
                       onClick={() => onChoose(beast)}
                       className={`focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`}
@@ -518,7 +518,7 @@ function LeadPicker({
                           等级或寿元未满足出战条件
                         </span>
                       ) : null}
-                    </InkChoiceButton>
+                    </ChoiceButton>
                   </li>
                 );
               })}

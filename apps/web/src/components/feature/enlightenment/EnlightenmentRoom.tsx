@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
@@ -391,10 +392,10 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
             <MaterialPicker session={session} />
           </aside>
         </div>
-        <details className="border-ink/10 border-t pt-3 text-xs leading-6">
-          <summary className="text-ink-secondary cursor-pointer">
+        <Disclosure className="border-ink/10 border-t pt-3 text-xs leading-6">
+          <DisclosureSummary className="text-ink-secondary cursor-pointer">
             参悟之理
-          </summary>
+          </DisclosureSummary>
           <div className="text-ink-secondary mt-3 space-y-2">
             <p>
               选入一至四本功法典籍，静心参悟。典籍越多，领悟越有把握；放满四本，必能悟得一门功法。品质越高，越有机会领悟高深功法。
@@ -403,7 +404,7 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
               参悟会消耗所选典籍、天地灵气与道心感悟，即使未有所悟也不返还。所得功法会凝录为玉简收入储物袋。玉简都要达到对应境界才能修习；高阶功法学会后，可放入任一已开放的高阶位。
             </p>
           </div>
-        </details>
+        </Disclosure>
         <Drawer.Root
           open={drawer === 'bag'}
           onOpenChange={(open) => {

@@ -1,10 +1,10 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import {
   realtimeClient,
@@ -616,7 +616,7 @@ function WorldChatChannelBody({
                 <GameLoadingState message="正在接引传音……" variant="inline" />
               ) : null}
               {feed.loadError ? (
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   {feed.loadError}{' '}
                   <Button
                     onClick={() =>
@@ -627,7 +627,7 @@ function WorldChatChannelBody({
                   >
                     重试
                   </Button>
-                </InkNotice>
+                </Notice>
               ) : null}
               {reachedClearMarker ? null : feed.hasMore ? (
                 <div className="flex min-h-11 justify-center">

@@ -1,7 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import Link from '@app/components/router/AppLink';
-import { InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryPage } from '@daoyou/contracts/dungeon/history';
 import { useSearchParams } from 'react-router';
@@ -41,7 +41,7 @@ function HistoryList({
   if (error)
     return (
       <div role="alert">
-        <InkNotice tone="danger">{error}</InkNotice>
+        <Notice tone="danger">{error}</Notice>
         <Button onClick={retry}>重新翻阅</Button>
       </div>
     );
@@ -53,11 +53,11 @@ function HistoryList({
         共 <span className="font-mono">{data.pagination.total}</span> 次探险
       </p>
       {!data.records.length ? (
-        <InkNotice>
+        <Notice>
           {page > 1
             ? '这一页没有札记，请翻回前页。'
             : '尚无探险记录，结束探索后可在此回顾。'}
-        </InkNotice>
+        </Notice>
       ) : (
         <ol className="divide-ink/15 divide-y divide-dashed">
           {data.records.map((record) => (

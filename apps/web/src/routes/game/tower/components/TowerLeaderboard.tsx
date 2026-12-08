@@ -1,8 +1,9 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
+import { GameLoadingState } from '@app/components/game-shell';
 
 import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
 import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
@@ -37,14 +38,14 @@ export function TowerLeaderboard({
         </SelectField>
       </div>
 
-      <GameSceneTabs
+      <OptionStrip
         className="hidden md:block"
-        items={TOWER_ELIGIBLE_REALMS.map((realm) => ({
+        options={TOWER_ELIGIBLE_REALMS.map((realm) => ({
           label: `${realm}榜`,
           value: realm,
         }))}
-        activeValue={activeRealm}
-        onChange={(value) => onRealmChange(value as RealmType)}
+        value={activeRealm}
+        onValueChange={(value) => onRealmChange(value as RealmType)}
       />
 
       {loading ? (

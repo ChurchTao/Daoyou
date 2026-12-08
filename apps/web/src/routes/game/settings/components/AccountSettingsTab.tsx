@@ -1,3 +1,4 @@
+import { Switch } from '@app/components/design-system/choices';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
@@ -9,7 +10,6 @@ import {
   validatePasswordConfirmation,
 } from '@app/components/auth';
 
-import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   ACCOUNT_DELETION_CONFIRMATION,
@@ -371,7 +371,7 @@ export function AccountSettingsTab() {
                 <span className="text-ink min-w-0 text-sm leading-6">
                   更新后退出其他设备
                 </span>
-                <InkSwitch
+                <Switch
                   checked={revokeOtherSessions}
                   onCheckedChange={setRevokeOtherSessions}
                   disabled={passwordSubmitting}

@@ -1,5 +1,5 @@
 import { Drawer as BaseDrawer } from '@base-ui/react/drawer';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
+import { PaperSurface } from './paper-surface';
 import { cn } from '@app/lib/cn';
 import { Button } from './button';
 import { backdropStyle, OverlayViewport } from './overlay';

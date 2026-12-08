@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button, ButtonLink } from '@app/components/design-system/button';
@@ -9,7 +11,6 @@ import {
 } from '@app/components/feature/weekly-activity/WeeklyActivity';
 import { activityDate } from '@app/components/feature/weekly-activity/schedule';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -123,7 +124,7 @@ function Entry({
       rankHref={rankHref}
       rankName="除魔榜"
     >
-      {error && <InkNotice tone="danger">{error}</InkNotice>}
+      {error && <Notice tone="danger">{error}</Notice>}
       {open && !status.otherCharacter && (
         <div className="space-y-2">
           <p className="text-ink-secondary text-sm">
@@ -320,7 +321,7 @@ function Camp({ playerId }: { playerId?: string }) {
         <main className="invasion-camp invasion-initial">
           <Landscape phase="assembling" />
           {error ? (
-            <InkNotice tone="danger">{error}</InkNotice>
+            <Notice tone="danger">{error}</Notice>
           ) : (
             <GameLoadingState message="正在探查营地……" variant="inline" />
           )}
@@ -334,7 +335,7 @@ function Camp({ playerId }: { playerId?: string }) {
         >
           <Landscape phase={team.phase} />
           <div className="invasion-body">
-            {error && <InkNotice tone="danger">{error}</InkNotice>}
+            {error && <Notice tone="danger">{error}</Notice>}
             {staging ? (
               <InvasionParty
                 key={team.id}
@@ -391,10 +392,10 @@ function Camp({ playerId }: { playerId?: string }) {
                   查看除魔榜
                 </ButtonLink>
                 {status.completedWave > 0 && (
-                  <details>
-                    <summary>本期战果</summary>
+                  <Disclosure>
+                    <DisclosureSummary>本期战果</DisclosureSummary>
                     <Receipt status={status} />
-                  </details>
+                  </Disclosure>
                 )}
               </div>
             )}

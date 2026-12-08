@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { InputField } from '@app/components/design-system/input';
 import {
   SelectField,
@@ -10,7 +11,6 @@ import {
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import {
   ITEM_EXCHANGE_CART_MAX_LINES,
   type ItemExchangeShopItemView,
@@ -74,7 +74,7 @@ export function ItemExchangeShelf({
   const currency = getGameConceptInfo(currencyConcept);
   if (loading && items.length === 0)
     return <GameLoadingState message={loadingText} variant="inline" />;
-  if (!items.length) return <InkNotice>{emptyText}</InkNotice>;
+  if (!items.length) return <Notice>{emptyText}</Notice>;
   const visible = items.filter(
     (shop) =>
       shop.item &&
@@ -96,7 +96,7 @@ export function ItemExchangeShelf({
           ))}
         </SelectField>
       </div>
-      {!visible.length && <InkNotice>没有匹配的商品</InkNotice>}
+      {!visible.length && <Notice>没有匹配的商品</Notice>}
       <InventoryGrid>
         {visible.map((shop) => {
           const count = cart.counts[shop.id];

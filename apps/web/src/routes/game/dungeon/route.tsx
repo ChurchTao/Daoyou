@@ -1,8 +1,8 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameSceneLoading } from '@app/components/game-shell';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
-import { InkNotice } from '@app/components/ui';
 import type { DungeonMode } from '@app/lib/hooks/dungeon/useDungeonActions';
 import { useDungeonViewModel } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { isDungeonFoodWindow } from '@daoyou/game-rules/dungeon';
@@ -144,7 +144,7 @@ function DungeonContent() {
       ) : null}
       {readError ? (
         <div className="mx-auto w-full max-w-3xl p-4" role="alert">
-          <InkNotice tone="warning">{readError}</InkNotice>
+          <Notice tone="warning">{readError}</Notice>
           <Button disabled={refreshing} onClick={() => void refresh()}>
             {refreshing ? '正在确认探索结果…' : '重新读取'}
           </Button>

@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import {
   SelectField,
   SelectOption,
@@ -137,10 +138,10 @@ export default function HuntTeamPage() {
           查看队伍
         </Button>
         {team?.leaderId === actorId && team.status === 'assembling' && (
-          <details className="min-w-0 flex-1">
-            <summary className="text-ink-secondary flex min-h-11 cursor-pointer items-center">
+          <Disclosure className="min-w-0 flex-1">
+            <DisclosureSummary className="text-ink-secondary flex min-h-11 cursor-pointer items-center">
               出战境界 · {team.minRealm}至{team.maxRealm}
-            </summary>
+            </DisclosureSummary>
             <HuntRealmRange
               key={`${team.id}:${team.minRealm}:${team.maxRealm}`}
               team={team}
@@ -153,7 +154,7 @@ export default function HuntTeamPage() {
                 })
               }
             />
-          </details>
+          </Disclosure>
         )}
       </div>
     </GameSceneFrame>

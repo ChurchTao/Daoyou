@@ -1,10 +1,11 @@
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { Dialog } from '@app/components/design-system/dialog';
+import { InputField } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { InputField } from '@app/components/design-system/input';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 
 import type {
@@ -320,56 +321,66 @@ export function TradeInboxDialog({
                 </span>
                 <span>按剩余时间排序</span>
               </div>
-              <ul
-                key={currentPage + ':' + term}
-                aria-label="待处理的交易申请"
-                className={
-                  'battle-scroll min-h-0 overflow-y-auto overscroll-contain' +
-                  (showSearch ? ' md:grid md:grid-cols-2 md:gap-x-4' : '')
-                }
+              <RadioGroup
+                className="flex min-h-0 flex-col"
+                aria-label="选择交易申请"
+                name={group}
+                value={selected?.id ?? null}
+                disabled={busy}
+                onValueChange={(id: string | null) => {
+                  const entry = visible.find(({ invite }) => invite.id === id);
+                  if (entry) choose(entry.invite);
+                }}
               >
-                {visible.map(({ invite, deadline }) => {
-                  const seconds = Math.ceil((deadline - now) / 1000);
-                  return (
-                    <li key={invite.id} className="border-ink-border border-b">
-                      <label className="hover:bg-paper-dark has-checked:border-crimson has-checked:bg-crimson/5 has-focus-visible:outline-crimson flex min-h-14 cursor-pointer items-center gap-2 border-l-2 border-transparent py-1.5 pr-3 pl-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 sm:gap-3">
-                        <input
-                          type="radio"
-                          name={group}
-                          aria-label={invite.senderName}
-                          className="accent-crimson size-4 shrink-0"
-                          checked={selected?.id === invite.id}
-                          disabled={busy}
-                          onChange={() => choose(invite)}
-                        />
-                        <ChatAvatar
-                          name={invite.senderName}
-                          portrait={invite.senderPortrait}
-                          className="size-10"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <strong className="block text-base leading-tight wrap-anywhere">
-                            {invite.senderName}
-                          </strong>
-                          {invite.senderRealm && (
-                            <span className="text-ink-secondary text-xs">
-                              {invite.senderRealm}
-                              {invite.senderRealmStage}
-                            </span>
-                          )}
-                        </span>
-                        <span
-                          className={`shrink-0 font-mono text-sm tabular-nums ${seconds <= 15 ? 'text-crimson font-semibold' : 'text-ink-secondary'}`}
-                          aria-label={`剩余 ${seconds} 秒`}
-                        >
-                          {Math.floor(seconds / 60)}:
-                          {String(seconds % 60).padStart(2, '0')}
-                        </span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ul>
+                <ul
+                  key={currentPage + ':' + term}
+                  aria-label="待处理的交易申请"
+                  className={
+                    'battle-scroll min-h-0 overflow-y-auto overscroll-contain' +
+                    (showSearch ? ' md:grid md:grid-cols-2 md:gap-x-4' : '')
+                  }
+                >
+                  {visible.map(({ invite, deadline }) => {
+                    const seconds = Math.ceil((deadline - now) / 1000);
+                    return (
+                      <li
+                        key={invite.id}
+                        className="border-ink-border border-b"
+                      >
+                        <label className="hover:bg-paper-dark has-data-checked:border-crimson has-data-checked:bg-crimson/5 has-focus-visible:outline-crimson flex min-h-14 cursor-pointer items-center gap-2 border-l-2 border-transparent py-1.5 pr-3 pl-2 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 sm:gap-3">
+                          <Radio
+                            value={invite.id}
+                            aria-label={invite.senderName}
+                          />
+                          <ChatAvatar
+                            name={invite.senderName}
+                            portrait={invite.senderPortrait}
+                            className="size-10"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <strong className="block text-base leading-tight wrap-anywhere">
+                              {invite.senderName}
+                            </strong>
+                            {invite.senderRealm && (
+                              <span className="text-ink-secondary text-xs">
+                                {invite.senderRealm}
+                                {invite.senderRealmStage}
+                              </span>
+                            )}
+                          </span>
+                          <span
+                            className={`shrink-0 font-mono text-sm tabular-nums ${seconds <= 15 ? 'text-crimson font-semibold' : 'text-ink-secondary'}`}
+                            aria-label={`剩余 ${seconds} 秒`}
+                          >
+                            {Math.floor(seconds / 60)}:
+                            {String(seconds % 60).padStart(2, '0')}
+                          </span>
+                        </label>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </RadioGroup>
             </>
           ) : !active || showSearch ? (
             <p

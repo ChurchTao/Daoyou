@@ -3,17 +3,16 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
 /**
- * InkCard 变体定义
+ * Card 变体定义
  */
-const inkCardVariants = cva(
+const cardVariants = cva(
   // 基础样式
   'mb-3',
   {
     variants: {
       variant: {
         default: 'ink-surface',
-        highlighted:
-          'border-crimson/35 border-l-2 border-l-crimson',
+        highlighted: 'border-crimson/35 border-l-2 border-l-crimson',
         elevated: 'border-ink/25 bg-bgpaper',
         plain: '',
       },
@@ -31,7 +30,7 @@ const inkCardVariants = cva(
   },
 );
 
-export interface InkCardProps extends VariantProps<typeof inkCardVariants> {
+export interface CardProps extends VariantProps<typeof cardVariants> {
   children: ReactNode;
   className?: string;
 }
@@ -40,19 +39,14 @@ export interface InkCardProps extends VariantProps<typeof inkCardVariants> {
  * 文字化卡片组件 - 最小化视觉元素
  * 使用虚线边框分隔，高亮时左侧显示朱砂红边框
  */
-export function InkCard({
+export function Card({
   children,
   className = '',
   variant,
   padding,
-}: InkCardProps) {
+}: CardProps) {
   return (
-    <div
-      className={cn(
-        inkCardVariants({ variant, padding }),
-        className,
-      )}
-    >
+    <div className={cn(cardVariants({ variant, padding }), className)}>
       {children}
     </div>
   );

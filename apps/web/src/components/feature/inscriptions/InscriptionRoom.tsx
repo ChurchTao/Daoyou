@@ -1,3 +1,5 @@
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
@@ -1049,40 +1051,31 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
               </div>
             )}
             <>
-              <fieldset
-                className="mx-auto flex w-fit gap-1"
-                aria-label="阵纹操作方式"
-              >
-                <legend className="sr-only">阵纹操作方式</legend>
-                {modes.map((mode) => (
-                  <label key={mode.value} className="cursor-pointer">
-                    <input
-                      className="peer sr-only"
-                      type="radio"
-                      name="inscription-mode"
-                      value={mode.value}
-                      checked={tab === mode.value}
-                      disabled={session.locked}
-                      onChange={() => {
-                        setTab(mode.value as Tab);
+              <RadioGroup name="inscription-mode" disabled={session.locked} value={tab} onValueChange={(value: Tab) => {
+                        setTab(value as Tab);
                         setFilter({
                           kind:
-                            mode.value === 'draw'
+                            value === 'draw'
                               ? 'material'
-                              : mode.value === 'strengthen'
+                              : value === 'strengthen'
                                 ? 'inscription'
                                 : 'equipment',
                         });
                         setActiveSlot(0);
                         setSelectionError('');
                       }}
-                    />
-                    <span className="border-ink/20 text-ink-secondary peer-checked:border-crimson/50 peer-checked:text-crimson peer-checked:bg-crimson/5 peer-focus-visible:outline-ink block rounded border px-5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:opacity-50">
+                className="mx-auto flex w-fit gap-1"
+                aria-label="阵纹操作方式"
+              >
+                {modes.map((mode) => (
+                  <label key={mode.value} className="cursor-pointer">
+                    <Radio className="peer sr-only" value={mode.value} />
+                    <span className="border-ink/20 text-ink-secondary peer-data-checked:border-crimson/50 peer-data-checked:text-crimson peer-data-checked:bg-crimson/5 peer-focus-visible:outline-ink block rounded border px-5 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-data-disabled:opacity-50">
                       {mode.label}
                     </span>
                   </label>
                 ))}
-              </fieldset>
+              </RadioGroup>
               <div
                 className="relative mx-auto aspect-square w-full max-w-lg"
                 aria-label={`${modes.find((mode) => mode.value === tab)!.label}操作台`}
@@ -1277,10 +1270,10 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             {materialPicker}
           </aside>
         </div>
-        <details className="border-ink/10 border-t pt-3 text-xs leading-6">
-          <summary className="text-ink-secondary cursor-pointer">
+        <Disclosure className="border-ink/10 border-t pt-3 text-xs leading-6">
+          <DisclosureSummary className="text-ink-secondary cursor-pointer">
             绘阵之理
-          </summary>
+          </DisclosureSummary>
           <div className="text-ink-secondary mt-3 space-y-2">
             <p>
               矿石、妖兽材料、辅助材料、天材地宝均可入墨。每4份绘成一级阵纹，高一级所需份数变为三倍，优先绘成高等级阵纹，最高
@@ -1297,7 +1290,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
               已烙印阵纹可以无损取下。孔位已有阵纹时再次烙印为替换，旧阵纹返还储物袋，满时存入储藏室。孔内合成仍消耗一枚同种同级阵纹。产出优先入袋，满时存入储藏室。
             </p>
           </div>
-        </details>
+        </Disclosure>
         <Drawer.Root
           open={bagOpen}
           onOpenChange={(open) => {

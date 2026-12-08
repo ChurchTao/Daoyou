@@ -1,6 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkNotice } from '@app/components/ui';
 import type {
   SectContextData,
   SectPromotionEvaluationData,
@@ -129,14 +129,14 @@ export function SectIdentityDialogContent() {
   const promotion = useSectPromotionEvaluationQuery(Boolean(context.data));
 
   if (!context.hasSect && !context.sessionLoading) {
-    return <InkNotice>尚未拜入宗门，当前仍以散修身份行走。</InkNotice>;
+    return <Notice>尚未拜入宗门，当前仍以散修身份行走。</Notice>;
   }
   if (context.error) {
     return (
-      <InkNotice>
+      <Notice>
         <p>{context.error}</p>
         <Button onClick={() => void context.retry()}>重新核验</Button>
-      </InkNotice>
+      </Notice>
     );
   }
   if (!context.data) {

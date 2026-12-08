@@ -1,14 +1,15 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import {
   socialRequest,
   useSocialQuery,
 } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice, InkTabs } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -196,168 +197,178 @@ export function FriendsManagement({
             </div>
           }
         >
-          <InkTabs
-            items={[
-              { value: 'find', label: '结识道友' },
-              {
-                value: 'requests',
-                label: incoming.length
-                  ? `结缘申请 · ${incoming.length}`
-                  : '结缘申请',
-              },
-              { value: 'blocks', label: '屏蔽管理' },
-            ]}
-            activeValue={tab}
-            onChange={(value) => onTabChange(value as FriendsManagementTab)}
-          />
-          {error ? (
-            <InkNotice tone="warning">
-              {error}{' '}
-              <Button
-                onClick={() => {
-                  void requests.reload();
-                  void blocks.reload();
-                }}
-              >
-                重试
-              </Button>
-            </InkNotice>
-          ) : null}
-          {tab === 'find' ? (
-            <div className="space-y-4 pt-3">
-              <form
-                className="flex flex-col gap-2 sm:flex-row sm:items-end"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void searchFriends();
-                }}
-              >
-                <InputField
-                  containerClassName="min-w-0 flex-1"
-                  label="寻访道友"
-                  placeholder="输入完整道号"
-                  value={search}
-                  onValueChange={(value) => {
-                    setSearch(value);
-                    setResults(null);
-                  }}
-                />
-                <Button type="submit" loading={searchBusy}>
-                  搜索
-                </Button>
-              </form>
-              {results ? (
-                <section aria-label="寻访结果">
-                  {results.length ? (
-                    results.map((result) => (
-                      <div
-                        className="border-ink/10 flex flex-wrap items-center justify-between gap-2 border-b border-dashed py-3"
-                        key={result.id}
-                      >
-                        <div>
-                          <p>{result.name}</p>
-                          <p className="text-ink-secondary text-sm">
-                            {result.realm} {result.realmStage} ·{' '}
-                            <span className="font-mono">
-                              {result.id.slice(0, 8)}
-                            </span>
-                          </p>
-                        </div>
-                        <Button onClick={() => setTargetId(result.id)}>
-                          {result.isFriend
-                            ? '查看好友'
-                            : result.relationship === 'outgoing'
-                              ? '已发申请'
-                              : result.relationship === 'incoming'
-                                ? '收到申请'
-                                : '结缘'}
-                        </Button>
-                      </div>
-                    ))
-                  ) : (
-                    <InkNotice>没有找到这个道号，试试分享结缘链接。</InkNotice>
-                  )}
-                </section>
-              ) : null}
-
-              <div className="border-ink/15 border-t border-dashed pt-3">
-                <p className="text-ink-secondary mb-2 text-sm">
-                  也可把结缘链接分享给道友。
-                </p>
-                <Button onClick={() => void share()}>复制我的结缘链接</Button>
-                {shareLink ? (
-                  <InputField
-                    label="结缘链接"
-                    value={shareLink}
-                    readOnly
-                    onValueChange={() => {}}
-                  />
-                ) : null}
-              </div>
-            </div>
-          ) : tab === 'requests' ? (
-            <div className="space-y-5">
-              <section>
-                <h2 className="mb-2 font-semibold">收到的申请</h2>
-                {incoming.length ? (
-                  requestRows(incoming, true)
-                ) : (
-                  <InkNotice>暂无待处理申请。</InkNotice>
-                )}
-              </section>
-              <section>
-                <h2 className="mb-2 font-semibold">已发出的申请</h2>
-                {outgoing.length ? (
-                  requestRows(outgoing, false)
-                ) : (
-                  <p className="text-ink-secondary text-sm">
-                    暂无等待回复的申请。
-                  </p>
-                )}
-              </section>
-            </div>
-          ) : (
-            <div>
-              <p className="text-ink-secondary mb-3 text-sm">
-                屏蔽按账号生效。解除屏蔽不会自动恢复好友或师徒关系。
-              </p>
-              {blocks.loading && !blocks.data ? (
-                <GameLoadingState
-                  message="正在读取屏蔽记录……"
-                  variant="inline"
-                />
-              ) : null}
-              {blocks.data?.blocks.length === 0 ? (
-                <InkNotice>暂无屏蔽记录。</InkNotice>
-              ) : null}
-              {blocks.data?.blocks.map((block) => (
-                <div
-                  key={block.id}
-                  className="border-ink/10 flex items-center justify-between gap-2 border-b border-dashed py-3"
-                >
-                  <span>{block.name}</span>
+          <Tabs.Root
+            value={tab}
+            onValueChange={(value) =>
+              onTabChange(value as FriendsManagementTab)
+            }
+          >
+            <TabStrip
+              label="道友管理"
+              options={[
+                { value: 'find', label: '结识道友' },
+                {
+                  value: 'requests',
+                  label: incoming.length
+                    ? `结缘申请 · ${incoming.length}`
+                    : '结缘申请',
+                },
+                { value: 'blocks', label: '屏蔽管理' },
+              ]}
+            />
+            <Tabs.Panel value={tab}>
+              {error ? (
+                <Notice tone="warning">
+                  {error}{' '}
                   <Button
-                    loading={busy === block.id}
-                    disabled={!!busy}
-                    onClick={() =>
-                      void action(
-                        block.id,
-                        () =>
-                          socialRequest(
-                            `/api/social/blocks/${block.id}`,
-                            undefined,
-                            'DELETE',
-                          ),
-                        '已解除屏蔽',
-                      )
-                    }
+                    onClick={() => {
+                      void requests.reload();
+                      void blocks.reload();
+                    }}
                   >
-                    解除屏蔽
+                    重试
                   </Button>
+                </Notice>
+              ) : null}
+              {tab === 'find' ? (
+                <div className="space-y-4 pt-3">
+                  <form
+                    className="flex flex-col gap-2 sm:flex-row sm:items-end"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void searchFriends();
+                    }}
+                  >
+                    <InputField
+                      containerClassName="min-w-0 flex-1"
+                      label="寻访道友"
+                      placeholder="输入完整道号"
+                      value={search}
+                      onValueChange={(value) => {
+                        setSearch(value);
+                        setResults(null);
+                      }}
+                    />
+                    <Button type="submit" loading={searchBusy}>
+                      搜索
+                    </Button>
+                  </form>
+                  {results ? (
+                    <section aria-label="寻访结果">
+                      {results.length ? (
+                        results.map((result) => (
+                          <div
+                            className="border-ink/10 flex flex-wrap items-center justify-between gap-2 border-b border-dashed py-3"
+                            key={result.id}
+                          >
+                            <div>
+                              <p>{result.name}</p>
+                              <p className="text-ink-secondary text-sm">
+                                {result.realm} {result.realmStage} ·{' '}
+                                <span className="font-mono">
+                                  {result.id.slice(0, 8)}
+                                </span>
+                              </p>
+                            </div>
+                            <Button onClick={() => setTargetId(result.id)}>
+                              {result.isFriend
+                                ? '查看好友'
+                                : result.relationship === 'outgoing'
+                                  ? '已发申请'
+                                  : result.relationship === 'incoming'
+                                    ? '收到申请'
+                                    : '结缘'}
+                            </Button>
+                          </div>
+                        ))
+                      ) : (
+                        <Notice>没有找到这个道号，试试分享结缘链接。</Notice>
+                      )}
+                    </section>
+                  ) : null}
+
+                  <div className="border-ink/15 border-t border-dashed pt-3">
+                    <p className="text-ink-secondary mb-2 text-sm">
+                      也可把结缘链接分享给道友。
+                    </p>
+                    <Button onClick={() => void share()}>
+                      复制我的结缘链接
+                    </Button>
+                    {shareLink ? (
+                      <InputField
+                        label="结缘链接"
+                        value={shareLink}
+                        readOnly
+                        onValueChange={() => {}}
+                      />
+                    ) : null}
+                  </div>
                 </div>
-              ))}
-            </div>
-          )}
+              ) : tab === 'requests' ? (
+                <div className="space-y-5">
+                  <section>
+                    <h2 className="mb-2 font-semibold">收到的申请</h2>
+                    {incoming.length ? (
+                      requestRows(incoming, true)
+                    ) : (
+                      <Notice>暂无待处理申请。</Notice>
+                    )}
+                  </section>
+                  <section>
+                    <h2 className="mb-2 font-semibold">已发出的申请</h2>
+                    {outgoing.length ? (
+                      requestRows(outgoing, false)
+                    ) : (
+                      <p className="text-ink-secondary text-sm">
+                        暂无等待回复的申请。
+                      </p>
+                    )}
+                  </section>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-ink-secondary mb-3 text-sm">
+                    屏蔽按账号生效。解除屏蔽不会自动恢复好友或师徒关系。
+                  </p>
+                  {blocks.loading && !blocks.data ? (
+                    <GameLoadingState
+                      message="正在读取屏蔽记录……"
+                      variant="inline"
+                    />
+                  ) : null}
+                  {blocks.data?.blocks.length === 0 ? (
+                    <Notice>暂无屏蔽记录。</Notice>
+                  ) : null}
+                  {blocks.data?.blocks.map((block) => (
+                    <div
+                      key={block.id}
+                      className="border-ink/10 flex items-center justify-between gap-2 border-b border-dashed py-3"
+                    >
+                      <span>{block.name}</span>
+                      <Button
+                        loading={busy === block.id}
+                        disabled={!!busy}
+                        onClick={() =>
+                          void action(
+                            block.id,
+                            () =>
+                              socialRequest(
+                                `/api/social/blocks/${block.id}`,
+                                undefined,
+                                'DELETE',
+                              ),
+                            '已解除屏蔽',
+                          )
+                        }
+                      >
+                        解除屏蔽
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Tabs.Panel>
+          </Tabs.Root>
         </Dialog.Surface>
       </Dialog.Root>
       <FriendTargetModal

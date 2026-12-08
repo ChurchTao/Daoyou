@@ -1,7 +1,7 @@
+import { Card } from '@app/components/design-system/card';
 import { Button } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 
-import { InkCard } from '@app/components/ui/InkCard';
 import { InkTag } from '@app/components/ui/InkTag';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type { ResourceOperation } from '@daoyou/game-domain/resources';
@@ -48,12 +48,12 @@ export function DungeonSettlement({
 
   if (!settlement && !mysteryResult && realGains.length === 0) {
     return (
-      <InkCard variant={exorcism ? 'plain' : undefined} className="space-y-5 p-4">
+      <Card variant={exorcism ? 'plain' : undefined} className="space-y-5 p-4">
         <p className="text-ink/80 leading-relaxed">
           {exorcism ? '除祟已结束。' : '探索已结束。'}
         </p>
         {confirmButton}
-      </InkCard>
+      </Card>
     );
   }
 
@@ -87,7 +87,7 @@ export function DungeonSettlement({
   const items = settlement?.inventoryRewards ?? [];
 
   return (
-    <InkCard
+    <Card
       variant={exorcism ? 'plain' : undefined}
       className="space-y-5 overflow-hidden p-4"
     >
@@ -161,6 +161,6 @@ export function DungeonSettlement({
       </div>
 
       {confirmButton}
-    </InkCard>
+    </Card>
   );
 }

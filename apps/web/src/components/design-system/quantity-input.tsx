@@ -1,8 +1,8 @@
 import { cn } from '@app/lib/cn';
-import { useId, type ReactNode } from 'react';
-import { FieldLayout } from './field';
+import { NumberField } from '@base-ui/react/number-field';
+import type { ReactNode } from 'react';
 import { Button } from './button';
-import { Input } from './input';
+import { FieldLayout } from './field';
 import { CONTROL_HEIGHTS } from './field-style';
 
 export interface QuantityInputProps {
@@ -40,105 +40,84 @@ export function QuantityInput({
   labelClassName,
   id,
 }: QuantityInputProps) {
-  const quantity = Number(value);
-  const valid = value !== '' && Number.isInteger(quantity);
+  const numeric =
+    value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
   const unavailable = disabled || max < min;
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
-  const hasMessage = Boolean(error || hint);
-  const iconWidth = size === 'sm' ? 'w-8' : size === 'lg' ? 'w-10' : 'w-9';
-  const step = (delta: number) => {
-    const next = valid ? quantity + delta : min;
-    onValueChange(String(Math.max(min, Math.min(max, next))));
-  };
-
-  const control = (
-    <div
-      role="group"
-      aria-label={`${label}，最多${max}`}
-      aria-disabled={unavailable || undefined}
-      className={cn(
-        'border-ink/20 focus-within:border-crimson items-center border text-base',
-        fullWidth ? 'flex w-full' : 'inline-flex max-w-full',
-        CONTROL_HEIGHTS[size],
-        unavailable && !(showLabel || hasMessage) && 'opacity-60',
-        className,
-      )}
-    >
-      <Button
-        variant="icon"
-        type="button"
-        aria-label={`减少${label}`}
-        disabled={unavailable || (valid && quantity <= min)}
-        onClick={() => step(-1)}
-        className={cn(
-          'disabled:text-ink-secondary/50 h-full shrink-0 cursor-pointer disabled:cursor-default',
-          iconWidth,
-        )}
-      >
-        −
-      </Button>
-      <Input
-        id={inputId}
-        aria-label={label}
-        aria-invalid={error ? true : undefined}
-        type="number"
-        inputMode="numeric"
-        step={1}
-        min={min}
-        max={max}
-        value={value}
-        disabled={unavailable}
-        onValueChange={onValueChange}
-        style={
-          fullWidth
-            ? undefined
-            : { width: `${Math.max(3, String(max).length + 1)}ch` }
-        }
-        className={cn(
-          'border-ink/20 h-full min-w-0 [appearance:textfield] border-x bg-transparent text-center font-mono [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
-          'w-auto border-y-0 border-l border-r px-0',
-          fullWidth && 'flex-1',
-        )}
-      />
-      <Button
-        variant="icon"
-        type="button"
-        aria-label={`增加${label}`}
-        disabled={unavailable || (valid && quantity >= max)}
-        onClick={() => step(1)}
-        className={cn(
-          'disabled:text-ink-secondary/50 h-full shrink-0 cursor-pointer disabled:cursor-default',
-          iconWidth,
-        )}
-      >
-        +
-      </Button>
-      <Button
-        variant="icon"
-        type="button"
-        aria-label={`设为最多${max}`}
-        disabled={unavailable || (valid && quantity === max)}
-        onClick={() => onValueChange(String(max))}
-        className="border-ink/20 disabled:text-ink-secondary/50 h-full shrink-0 cursor-pointer border-l px-1.5 disabled:cursor-default"
-      >
-        最多
-      </Button>
-    </div>
+  const stepButton = cn(
+    'text-ink-secondary flex h-full shrink-0 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:outline-crimson disabled:cursor-default disabled:opacity-50',
+    size === 'sm' ? 'w-8' : size === 'lg' ? 'w-10' : 'w-9',
   );
-
-  if (!showLabel && !hasMessage) return control;
-
-  return (
+  const control = (
+    <NumberField.Root
+      id={id}
+      min={min}
+      max={Math.max(min, max)}
+      step={1}
+      disabled={unavailable}
+      allowOutOfRange
+      value={numeric}
+      format={{ useGrouping: false, maximumFractionDigits: 12 }}
+      onValueChange={(next) => onValueChange(next === null ? '' : String(next))}
+    >
+      <NumberField.Group
+        role="group"
+        aria-label={`${label}，最多${max}`}
+        className={cn(
+          'border-ink/20 focus-within:border-crimson items-center border text-base',
+          fullWidth ? 'flex w-full' : 'inline-flex max-w-full',
+          CONTROL_HEIGHTS[size],
+          unavailable && 'opacity-60',
+          className,
+        )}
+      >
+        <NumberField.Decrement
+          aria-label={`减少${label}`}
+          className={stepButton}
+        >
+          −
+        </NumberField.Decrement>
+        <NumberField.Input
+          aria-label={label}
+          inputMode="numeric"
+          aria-invalid={error ? true : undefined}
+          style={
+            fullWidth
+              ? undefined
+              : { width: `${Math.max(3, String(max).length + 1)}ch` }
+          }
+          className={cn(
+            'border-ink/20 h-full w-auto min-w-0 border-x bg-transparent text-center font-mono focus:outline-none',
+            fullWidth && 'flex-1',
+          )}
+        />
+        <NumberField.Increment
+          aria-label={`增加${label}`}
+          className={stepButton}
+        >
+          +
+        </NumberField.Increment>
+        <Button
+          variant="icon"
+          aria-label={`设为最多${max}`}
+          disabled={unavailable || numeric === max}
+          onClick={() => onValueChange(String(max))}
+          className="border-ink/20 h-full shrink-0 border-l px-1.5"
+        >
+          最多
+        </Button>
+      </NumberField.Group>
+    </NumberField.Root>
+  );
+  return showLabel || hint || error ? (
     <FieldLayout
       label={showLabel ? label : undefined}
-      hint={hint}
-      error={error}
+      {...{ hint, error, labelClassName }}
       disabled={unavailable}
       className={containerClassName}
-      labelClassName={labelClassName}
     >
       {control}
     </FieldLayout>
+  ) : (
+    control
   );
 }

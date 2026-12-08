@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 
 import type {
@@ -135,11 +136,11 @@ export function MentorshipRequests({
         </p>
       ) : null}
       {history.length ? (
-        <details className="border-ink/15 mt-6 border-t pt-4">
-          <summary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer py-2 text-sm">
+        <Disclosure className="border-ink/15 mt-6 border-t pt-4">
+          <DisclosureSummary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer py-2 text-sm">
             已结束与往世申请 ·{' '}
             <span className="font-mono">{history.length}</span>
-          </summary>
+          </DisclosureSummary>
           <ul className="divide-ink/10 mt-2 divide-y">
             {history.map((request) => (
               <li key={request.id} className="space-y-1 py-4 text-sm">
@@ -157,7 +158,7 @@ export function MentorshipRequests({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : null}
     </div>
   );

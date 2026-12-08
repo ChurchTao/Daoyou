@@ -36,7 +36,8 @@ export default tseslint.config(
           patterns: [
             {
               group: ['@base-ui/react', '@base-ui/react/**'],
-              message: 'Use the themed component from @app/components/design-system.',
+              message:
+                'Use the themed component from @app/components/design-system.',
             },
           ],
         },
@@ -44,7 +45,9 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/web/src/components/design-system/{dialog,drawer,field,menu,select}.tsx'],
+    files: [
+      'apps/web/src/components/design-system/{choices,combobox,dialog,disclosure,drawer,field,menu,popover,scroll-area,select,tabs}.tsx',
+    ],
     // These modules export Base UI compound component namespaces.
     rules: { 'react-refresh/only-export-components': 'off' },
   },

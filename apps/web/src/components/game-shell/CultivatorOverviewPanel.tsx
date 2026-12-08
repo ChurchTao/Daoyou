@@ -1,5 +1,6 @@
+import { Tabs } from '@app/components/design-system/tabs';
 import { CharacterAttributesPanel } from '@app/components/feature/cultivator/CharacterAttributesPanel';
-import { lazy, Suspense, useRef, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { GameSceneLoading } from './GameSceneFrame';
 
@@ -53,79 +54,38 @@ export function CultivatorOverviewPanel() {
     () => false,
   );
   const [params, setParams] = useSearchParams();
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const selected = tabs.findIndex((tab) => tab.value === params.get('tab'));
-  const activeIndex = selected < 0 ? 0 : selected;
-  const active = tabs[activeIndex];
-  const select = (index: number) =>
-    setParams(index === 0 ? {} : { tab: tabs[index].value });
+  const active = tabs.find((tab) => tab.value === params.get('tab')) ?? tabs[0];
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-5">
-      <div
-        role="tablist"
-        aria-label="角色面板"
-        aria-orientation={isDesktop ? 'vertical' : 'horizontal'}
-        className="grid min-w-0 grid-cols-3 gap-1 sm:grid-cols-6 md:sticky md:top-3 md:grid-cols-1 md:gap-2"
-      >
-        {tabs.map((tab, index) => (
-          <button
-            key={tab.value}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
-            type="button"
-            role="tab"
-            id={`character-tab-${tab.value}`}
-            aria-controls={`character-panel-${tab.value}`}
-            aria-selected={index === activeIndex}
-            tabIndex={index === activeIndex ? 0 : -1}
-            onClick={() => select(index)}
-            onKeyDown={(event) => {
-              const next =
-                event.key === (isDesktop ? 'ArrowDown' : 'ArrowRight')
-                  ? (index + 1) % tabs.length
-                  : event.key === (isDesktop ? 'ArrowUp' : 'ArrowLeft')
-                    ? (index + tabs.length - 1) % tabs.length
-                    : event.key === 'Home'
-                      ? 0
-                      : event.key === 'End'
-                        ? tabs.length - 1
-                        : null;
-              if (next === null) return;
-              event.preventDefault();
-              select(next);
-              buttons.current[next]?.focus();
-            }}
-            className={`focus-visible:outline-crimson min-h-11 min-w-0 rounded-sm px-2 py-2 text-sm md:min-h-12 ${index === activeIndex ? 'bg-ink/5 text-crimson font-semibold' : 'text-ink-secondary hover:bg-ink/5 hover:text-ink'}`}
-          >
+    <Tabs.Root orientation={isDesktop ? 'vertical' : 'horizontal'} value={active.value}
+      onValueChange={(value) => setParams(value === tabs[0].value ? {} : { tab: String(value) })}
+      className="grid items-start gap-4 md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-5">
+      <Tabs.List aria-label="角色面板" className="grid min-w-0 grid-cols-3 gap-1 sm:grid-cols-6 md:sticky md:top-3 md:grid-cols-1 md:gap-2">
+        {tabs.map((tab) => (
+          <Tabs.Tab key={tab.value} value={tab.value}
+            className="text-ink-secondary hover:bg-ink/5 hover:text-ink focus-visible:outline-crimson data-active:bg-ink/5 data-active:text-crimson data-active:font-semibold min-h-11 min-w-0 rounded-sm px-2 py-2 text-sm md:min-h-12">
             {tab.label}
-          </button>
+          </Tabs.Tab>
         ))}
-      </div>
-      <section
-        key={active.value}
-        role="tabpanel"
-        id={`character-panel-${active.value}`}
-        aria-labelledby={`character-tab-${active.value}`}
-        tabIndex={0}
-        className="min-w-0"
-      >
+      </Tabs.List>
+      {tabs.map((tab) => (
+        <Tabs.Panel key={tab.value} value={tab.value} className="min-w-0">
         <Suspense fallback={<GameSceneLoading message="正在翻阅角色资料……" />}>
-          {active.value === 'sect' ? (
+          {tab.value === 'sect' ? (
             <SectMethodCodex />
-          ) : active.value === 'innate' ? (
+          ) : tab.value === 'innate' ? (
             <CultivatorBiography />
-          ) : active.value === 'manuals' ? (
+          ) : tab.value === 'manuals' ? (
             <ManualRoom />
-          ) : active.value === 'body' ? (
+          ) : tab.value === 'body' ? (
             <BodyTrainingPanel />
-          ) : active.value === 'card' ? (
+          ) : tab.value === 'card' ? (
             <CharacterCardSettings />
           ) : (
             <CharacterAttributesPanel />
           )}
         </Suspense>
-      </section>
-    </div>
+        </Tabs.Panel>
+      ))}
+    </Tabs.Root>
   );
 }

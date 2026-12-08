@@ -1,9 +1,10 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { useParty } from '@app/components/feature/party/useParty';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import type { HuntLobby } from '@daoyou/contracts/hunts';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
 import { HuntBattleActions } from './HuntBattleActions';
@@ -43,12 +44,12 @@ export function HuntLobbyDrawer({
         size="md"
       >
         {error && (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {error}{' '}
             <Button variant="secondary" onClick={refresh}>
               重试
             </Button>
-          </InkNotice>
+          </Notice>
         )}
         {data && boss ? (
           <div className="space-y-5 text-sm">
@@ -78,7 +79,7 @@ export function HuntLobbyDrawer({
             ) : data.open ? (
               <>
                 {actionError && (
-                  <InkNotice tone="warning">{actionError}</InkNotice>
+                  <Notice tone="warning">{actionError}</Notice>
                 )}
                 {team && teamUrl ? (
                   <HuntBattleActions
@@ -119,8 +120,8 @@ export function HuntLobbyDrawer({
             ) : null}
 
             <HuntRewardPreview realm={data.event.realm} />
-            <details className="text-ink-secondary">
-              <summary className="cursor-pointer">出战须知</summary>
+            <Disclosure className="text-ink-secondary">
+              <DisclosureSummary className="cursor-pointer">出战须知</DisclosureSummary>
               <div className="mt-2 space-y-2 leading-7">
                 <p>{boss.hint}</p>
                 <p>
@@ -131,7 +132,7 @@ export function HuntLobbyDrawer({
                 </p>
                 <p>行踪隐去后，已经交手的队伍仍可战至终局。</p>
               </div>
-            </details>
+            </Disclosure>
           </div>
         ) : (
           !error && <p className="text-sm">正在探听讨伐消息……</p>

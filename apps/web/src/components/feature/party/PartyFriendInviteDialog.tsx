@@ -1,3 +1,5 @@
+import { Checkbox } from '@app/components/design-system/choices';
+import { Notice } from '@app/components/design-system/notice';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
@@ -6,7 +8,6 @@ import {
   socialRequest,
   useSocialQuery,
 } from '@app/components/feature/friends/socialApi';
-import { InkNotice } from '@app/components/ui';
 import {
   DIRECT_MESSAGE_COOLDOWN_MS,
   type DirectConversationDTO,
@@ -203,12 +204,11 @@ export function PartyFriendInviteDialog({
                 }}
               />
               <label className="flex min-h-11 cursor-pointer items-center gap-1.5 text-sm">
-                <input
+                <Checkbox
                   className="accent-crimson size-4"
-                  type="checkbox"
                   checked={onlineOnly}
-                  onChange={(event) => {
-                    setOnlineOnly(event.target.checked);
+                  onCheckedChange={(checked) => {
+                    setOnlineOnly(checked);
                     setPage(0);
                   }}
                 />
@@ -217,9 +217,9 @@ export function PartyFriendInviteDialog({
             </div>
           )}
           {error && (
-            <InkNotice tone="warning">
+            <Notice tone="warning">
               {error} <Button onClick={() => void reload()}>重试</Button>
-            </InkNotice>
+            </Notice>
           )}
           {!data && loading && <p role="status">正在读取好友……</p>}
           {data && !data.friends.length && (

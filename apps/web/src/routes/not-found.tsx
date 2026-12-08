@@ -1,7 +1,7 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { ButtonLink } from '@app/components/design-system/button';
 import Link from '@app/components/router/AppLink';
 
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 
 export default function NotFound() {
   return (

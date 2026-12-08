@@ -67,7 +67,7 @@ toast.add({
 
 - **文字。** 正文和控件继承霞鹜文楷，马善政用于场景识别层，数值沿用 Tailwind `font-mono`。共享按钮保留方括号文字与主次变体，统一字重、命中区域、键盘焦点、等待和禁用态。图标沿用 `GameIcon`，图标按钮提供可访问名称。[全局主题](../apps/web/src/index.css) · [数字排版](numeric-typography.md) · [图标规范](game-icons.md)
 - **水墨。** 复用 `ink`、`ink-secondary`、`crimson`、`teal`、`ink-border`。朱红服务主操作、选中和风险，青玉用于收益和完成，同时提供文字或状态标识。浅色纯纸底上现有青玉小字约为 4.39:1，可在成功 Toast 用墨色书写正文，青玉用于图标或边线。[全局主题](../apps/web/src/index.css) · [WCAG 文字对比度](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
-- **宣纸。** 复用 `PaperSurface` 与既有纹理资产，弹层可用淡纹，密集选项与输入字段使用清晰纯纸底，夜间沿用松烟墨底。Portal 会继承根主题变量，局部纹理由新 Popup 自身应用。样式集中覆盖选中、键盘焦点、禁用、错误、等待和减少动态效果的设置。[宣纸样式](../apps/web/src/components/ui/PaperSurface.css) · [主题切换](../apps/web/src/lib/game-setting.ts) · [Base UI Portal 设置](https://base-ui.com/react/overview/quick-start#portals)
+- **宣纸。** 复用 `PaperSurface` 与既有纹理资产，弹层可用淡纹，密集选项与输入字段使用清晰纯纸底，夜间沿用松烟墨底。Portal 会继承根主题变量，局部纹理由新 Popup 自身应用。样式集中覆盖选中、键盘焦点、禁用、错误、等待和减少动态效果的设置。[宣纸样式](../apps/web/src/components/design-system/PaperSurface.css) · [主题切换](../apps/web/src/lib/game-setting.ts) · [Base UI Portal 设置](https://base-ui.com/react/overview/quick-start#portals)
 
 ## 实施顺序与退出条件
 
@@ -85,7 +85,7 @@ toast.add({
 
 评估时执行 `git status`、`git rev-parse`、`rg`、Python 静态调用统计与 Markdown 结构和链接检查，并核对 npm 元数据及官方 API 文档。应用验证记录见下节。
 
-## 实施与验收
+## 首批实施与验收
 
 迁移分支 `codex/base-ui-design-system` 已在 [独立设计系统](../apps/web/src/components/design-system/) 实现七类组件。弹层按触发方归属，Toast 调用官方 manager，文字按钮与路由链接各自保留正确语义。原生复选框、单选框、滑杆和文件选择继续承载专用表单交互。源码审查确认七类旧组件、`InkUIProvider`、旧全局调用和浮层选择器已经清除。
 
@@ -93,3 +93,24 @@ toast.add({
 - Chromium 桌面和触屏 WebKit 360px 使用已验证的本地角色。检查了登录、拍卖行排序与 URL 更新、下拉边界、输入值转换、Toast 显示和关闭，以及窄屏导航抽屉。测试了名片动作菜单打开二级确认、Escape 关闭顶层、焦点回到关系管理。生产构建预览中检查了浅色与深色宣纸弹窗、键盘焦点回退及 Chromium Service Worker 注册。
 - 与 `c09973fbd` 基线使用同一工具链对照 Vite manifest。以静态依赖闭包的 JS 和 CSS gzip 总量计算，入口由 316.30 KiB 增至 338.11 KiB（+21.81 KiB），入口加拍卖行路由由 696.15 KiB 增至 772.88 KiB（+76.73 KiB）。PWA 预缓存均为 11 个条目、522.91 KiB。
 - 实机 iOS Safari 软键盘、安装态 PWA 和完整玩法操作矩阵待实机验收。无领域规则变更，本轮未跑纯领域单元测试。
+
+
+## 第二批实施
+
+| 场景 | 共享实现与迁移边界 |
+| --- | --- |
+| 说明、标签、物品预览 | 技能和说明使用可点击的 Popover。图标的补充标签使用 Tooltip。物品格保留桌面悬停、键盘聚焦、触屏轻点与快捷入口长按的交互，由 Popover 负责避让、滚动边界和浮层关闭。 |
+| 页签、开关和选择 | 同页内容使用 Tabs 的 Root、List、Tab、Panel；筛选使用 Toggle Group，跨路由导航使用链接。开关、复选、复选组、单选组统一使用 Base UI 的状态与事件。 |
+| 折叠与成组详情 | 简单说明使用主题 `Disclosure` 和 `DisclosureSummary`，保留原生展开语义。物品预览、灵田和后台价格规则使用 Accordion 或 Collapsible。 |
+| 地图搜索、滑块和计数 | 桌面和手机搜索使用 Combobox，地图业务保留地点筛选、定位和跨区域导航。单值、离散值、双端范围使用 Slider，数量步进使用 Number Field。 |
+| 滚动与主题容器 | 水平和垂直滚动使用 Scroll Area 的溢出状态。宣纸、卡片和常驻提示从独立设计系统统一样式。 |
+
+旧的共享实现和对应导出已移除。业务入口、主题 CSS 和控件选用规则见 [设计系统目录](../apps/web/src/components/design-system/) 与 [游戏 UI 技能](../.agents/skills/daoyou-game-ui/SKILL.md)。
+
+### 第二批验收
+
+- 在首批提交与本批 Web 改动组成的隔离快照中，`pnpm run lint`、`pnpm run typecheck` 和 `pnpm run build` 均通过。源码检查确认旧组件导入、旧原生预览入口和业务原生复选框、单选框、滑杆已清除。
+- 生产预览在 Chromium 桌面和 360px 触屏 WebKit 通过设置页签、开关与主题单选、滑块、地图搜索选中定位、物品浮层避让与单开、回收数量步进和背包双端筛选。另在 Chromium 验证物品浮层的键盘焦点与模拟触屏长按，确认松手只保留预览，轻点只执行快捷选择；两个浏览器都检查了灵兽技能说明的打开与关闭。
+- 未进行 iOS 真机或安装态 PWA 验收。本批为 Web UI 迁移，未运行领域单元测试。
+
+实现参照 [Base UI Tabs](https://base-ui.com/react/components/tabs)、[Combobox](https://base-ui.com/react/components/combobox) 和 [Number Field](https://base-ui.com/react/components/number-field)。

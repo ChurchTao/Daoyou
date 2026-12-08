@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Textarea } from '@app/components/design-system/input';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
@@ -17,7 +18,6 @@ import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { GameImage } from '@app/components/ui/GameImage';
 
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -80,10 +80,10 @@ export default function PortraitStudioRoute() {
             {back.label}
           </ButtonLink>
           {profile.error ? (
-            <InkNotice tone="warning">
+            <Notice tone="warning">
               暂时无法读取角色。
               <Button onClick={() => void profile.reload()}>重试</Button>
-            </InkNotice>
+            </Notice>
           ) : (
             <GameLoadingState variant="inline" message="正在准备画案……" />
           )}
@@ -219,10 +219,10 @@ function PortraitStudio({
       </header>
       {!collection.view ? (
         collection.error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {collection.error}
             <Button onClick={collection.reload}>重试</Button>
-          </InkNotice>
+          </Notice>
         ) : (
           <GameLoadingState variant="inline" message="正在准备画案……" />
         )
@@ -330,12 +330,12 @@ function PortraitStudio({
               }}
             >
               {job?.status === 'failed' ? (
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   {failureMessages[job.failure ?? 'generation']}{' '}
                   {job.refundLocation
                     ? `写影符已退至${job.refundLocation === 'bag' ? '储物袋' : '储藏室'}。`
                     : '写影符正在退还。'}
-                </InkNotice>
+                </Notice>
               ) : null}
               <div className="portrait-studio-writing">
                 <div className="flex items-end justify-between gap-3">

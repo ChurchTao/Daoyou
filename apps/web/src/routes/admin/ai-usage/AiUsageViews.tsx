@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import {
   SelectField,
   SelectOption,
@@ -457,10 +458,10 @@ export function DailyUsageTrend({
           所选范围暂无已计价记录，费用趋势暂不可用。
         </p>
       )}
-      <details className="border-ink/10 border-t pt-3">
-        <summary className="text-ink-secondary cursor-pointer text-sm">
+      <Disclosure className="border-ink/10 border-t pt-3">
+        <DisclosureSummary className="text-ink-secondary cursor-pointer text-sm">
           查看每日数值
-        </summary>
+        </DisclosureSummary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[650px] text-sm">
             <thead className="text-ink-secondary">
@@ -495,7 +496,7 @@ export function DailyUsageTrend({
             </tbody>
           </table>
         </div>
-      </details>
+      </Disclosure>
     </section>
   );
 }

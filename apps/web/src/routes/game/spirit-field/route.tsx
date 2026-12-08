@@ -1,3 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button, ButtonLink } from '@app/components/design-system/button';
@@ -10,7 +13,6 @@ import {
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame, GameSceneLoading } from '@app/components/game-shell';
-import { InkChoiceButton, InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
@@ -436,7 +438,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   if (!snapshot)
     return (
       <GameSceneFrame>
-        <InkNotice tone="warning">{garden.readError}</InkNotice>
+        <Notice tone="warning">{garden.readError}</Notice>
         <Button onClick={() => void garden.refresh()}>重新查看</Button>
       </GameSceneFrame>
     );
@@ -455,7 +457,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       </Button>
     </div>
   ) : garden.mutationError ? (
-    <InkNotice tone="warning">{garden.mutationError}</InkNotice>
+    <Notice tone="warning">{garden.mutationError}</Notice>
   ) : null;
   const backToPlant = () => {
     if (validPanelPlant && panel && 'plotIndex' in panel)
@@ -569,9 +571,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
             matchesInventoryFilters(item, filter) &&
             canChoose(panel.target, item),
         ) ? (
-          <InkNotice>
+          <Notice>
             当前列表没有符合要求的灵种。可调整筛选或查看储藏室，也可在出售灵种的坊市补充。
-          </InkNotice>
+          </Notice>
         ) : null}
         {panel.target.purpose === 'evolve' && inventoryPlant ? (
           <p className="text-ink-secondary mb-4 text-sm leading-6">
@@ -701,10 +703,10 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       description="种下草木，收取药材与灵果，逐步培育出自己的灵圃。"
     >
       {garden.readError ? (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           {garden.readError}{' '}
           <Button onClick={() => void garden.refresh()}>重新读取</Button>
-        </InkNotice>
+        </Notice>
       ) : null}
       {!panel ? notice : null}
       <GardenCanvas
@@ -845,21 +847,21 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                     role="group"
                     aria-label="本批培养方向"
                   >
-                    <InkChoiceButton
-                      selected={branch === 'abundance'}
+                    <ChoiceButton
+                      pressed={branch === 'abundance'}
                       disabled={locked}
                       onClick={() => setBranch('abundance')}
                     >
                       全部药材增产{branch === 'abundance' ? ' · 已选' : ''}
-                    </InkChoiceButton>
-                    <InkChoiceButton
-                      selected={branch === 'essence'}
+                    </ChoiceButton>
+                    <ChoiceButton
+                      pressed={branch === 'essence'}
                       disabled={locked}
                       onClick={() => setBranch('essence')}
                     >
                       全部改产灵果或天材地宝
                       {branch === 'essence' ? ' · 已选' : ''}
-                    </InkChoiceButton>
+                    </ChoiceButton>
                   </div>
                 ) : null}
                 <ul className="divide-ink/10 divide-y">
@@ -944,9 +946,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   ) : null}
                 </div>
                 {!batchReady ? (
-                  <InkNotice tone="warning">
+                  <Notice tone="warning">
                     部分灵植的状态已更新，请返回灵田重新选择。
-                  </InkNotice>
+                  </Notice>
                 ) : null}
                 {batchQi !== null &&
                 currency.data &&
@@ -1148,9 +1150,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   ) : null}
                 </div>
                 {!validPanelPlant.canMature ? (
-                  <InkNotice>
+                  <Notice>
                     幼苗尚未达到成株条件，或已经完成成株，请返回查看最新长势。
-                  </InkNotice>
+                  </Notice>
                 ) : null}
                 {currency.data &&
                 currency.data.qi < validPanelPlant.matureQiCost ? (
@@ -1321,12 +1323,12 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   </Button>
                 </div>
                 {!validPanelPlant.canEvolve ? (
-                  <InkNotice>{validPanelPlant.evolveReason}</InkNotice>
+                  <Notice>{validPanelPlant.evolveReason}</Notice>
                 ) : null}
-                <details className="text-ink-secondary text-xs leading-6">
-                  <summary className="min-h-11 cursor-pointer py-3">
+                <Disclosure className="text-ink-secondary text-xs leading-6">
+                  <DisclosureSummary className="min-h-11 cursor-pointer py-3">
                     蜕变与冷却规则
-                  </summary>
+                  </DisclosureSummary>
                   <p>
                     只提升之后产物的品质，原种品质、已有收成、生产进度与剩余寿命保留。失败后仍按原培养方向生产，再在田生长{' '}
                     <span className="font-mono">
@@ -1336,7 +1338,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                     </span>{' '}
                     后可重试；收成已满或处于暂存区时暂停冷却。
                   </p>
-                </details>
+                </Disclosure>
               </div>
             ) : null}
             {panel?.view === 'sow' && itemTarget ? (
@@ -1487,9 +1489,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                     </p>
                   </div>
                 </div>
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   这株灵植将永久移出暂存区，无法恢复。投入的物资和天地灵气不会返还。
-                </InkNotice>
+                </Notice>
                 <Button
                   variant="primary"
                   className="w-full justify-center"
@@ -1517,11 +1519,11 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                         ? ` · ${validUnknownPlant.quality}`
                         : ''}
                     </p>
-                    <InkNotice tone="warning">
+                    <Notice tone="warning">
                       {validUnknownPlant.quality
                         ? '旧版灵植不再继续生长或结算收成，仅可铲除。铲除后无法恢复。'
                         : '旧版灵植不再继续生长或结算收成。'}
-                    </InkNotice>
+                    </Notice>
                     {validUnknownPlant.quality ? (
                       <>
                         <p className="text-teal">
@@ -1535,9 +1537,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                         </p>
                       </>
                     ) : (
-                      <InkNotice tone="warning">
+                      <Notice tone="warning">
                         这株旧灵植的品质无法识别，请联系管理员核对，原记录会保留。
-                      </InkNotice>
+                      </Notice>
                     )}
                     <Button
                       variant="primary"
@@ -1560,9 +1562,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                     </Button>
                   </>
                 ) : (
-                  <InkNotice>
+                  <Notice>
                     这株灵植已经变化，请关闭后重新查看灵田。
-                  </InkNotice>
+                  </Notice>
                 )}
               </div>
             ) : null}
@@ -1706,7 +1708,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
               !validPanelPlant) ||
             missingInventoryPlant ? (
               <div className="space-y-3">
-                <InkNotice>这株灵植已经移动，请返回灵田重新查看。</InkNotice>
+                <Notice>这株灵植已经移动，请返回灵田重新查看。</Notice>
                 <Button
                   variant="secondary"
                   disabled={locked}

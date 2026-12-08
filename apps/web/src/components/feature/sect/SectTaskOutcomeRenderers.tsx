@@ -1,6 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
-import { InkNotice } from '@app/components/ui';
 import type { SectOutcomeRendererProps } from '@app/lib/sect/presentation/core/registry';
 import type {
   SectTaskRewardReceipt,
@@ -13,7 +13,7 @@ export function SweepSessionOutcome({
 }: SectOutcomeRendererProps<unknown>) {
   const interaction = useSectTaskInteraction();
   return (
-    <InkNotice className="mt-4">
+    <Notice className="mt-4">
       「{task.presentation.title}」勤务场已在山门开启。
       <Button
         variant="secondary"
@@ -25,7 +25,7 @@ export function SweepSessionOutcome({
       >
         前往山门
       </Button>
-    </InkNotice>
+    </Notice>
   );
 }
 
@@ -34,7 +34,7 @@ export function MiningSessionOutcome({
 }: SectOutcomeRendererProps<unknown>) {
   const interaction = useSectTaskInteraction();
   return (
-    <InkNotice className="mt-4">
+    <Notice className="mt-4">
       「{task.presentation.title}」采掘场已在灵脉开启。
       <Button
         variant="secondary"
@@ -46,7 +46,7 @@ export function MiningSessionOutcome({
       >
         前往灵脉
       </Button>
-    </InkNotice>
+    </Notice>
   );
 }
 
@@ -61,10 +61,10 @@ export function MiningResultOutcome({
     qualified: boolean;
   };
   return (
-    <InkNotice className="mt-4">
+    <Notice className="mt-4">
       「{task.presentation.title}」得分 {result.score}/{result.maxScore}
       {result.qualified ? `，评定为 ${result.tier} 档。` : '，尚未达到验收线。'}
-    </InkNotice>
+    </Notice>
   );
 }
 

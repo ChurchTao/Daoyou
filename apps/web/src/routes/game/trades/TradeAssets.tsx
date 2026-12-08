@@ -1,5 +1,6 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
@@ -9,7 +10,6 @@ import {
   ItemSlotFace,
   PreviewSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import {
@@ -117,119 +117,122 @@ export function TradeAssets({
   const picker = useBeastPicker({ active: tab === 'beasts', location: 'bag' });
   const source = tab === 'items' ? bag : picker;
   const content = (
-    <>
-      <GameSceneTabs
+    <Tabs.Root className="contents" value={tab} onValueChange={setTab}>
+      <TabStrip
+        label="交易资产"
         compact
-        activeValue={tab}
-        onChange={setTab}
-        items={[
+        options={[
           { value: 'items', label: '储物袋' },
           { value: 'beasts', label: '灵兽袋' },
         ]}
       />
-      {source.error && (
-        <p role="alert">
-          {source.error}{' '}
-          <Button onClick={() => void source.reload()}>重试</Button>
-        </p>
-      )}
-      {source.loading && !source.data && <p>读取中……</p>}
-      <div
-        className="trade-bag-slots my-3"
-        aria-label={tab === 'items' ? '储物袋物品' : '袋中灵兽'}
-      >
-        {tab === 'items' ? (
-          bag.data && (
-            <InventoryItems
-              className="w-full grid-cols-5 gap-1.5 sm:grid-cols-5 md:grid-cols-4 md:@min-[23rem]:grid-cols-5"
-              items={bag.data.items}
-              slotProps={(item) => {
-                if (!item) return {};
-                const selected = offer.items.find((i) => i.id === item.id);
+      <Tabs.Panel value={tab}>
+        {source.error && (
+          <p role="alert">
+            {source.error}{' '}
+            <Button onClick={() => void source.reload()}>重试</Button>
+          </p>
+        )}
+        {source.loading && !source.data && <p>读取中……</p>}
+        <div
+          className="trade-bag-slots my-3"
+          aria-label={tab === 'items' ? '储物袋物品' : '袋中灵兽'}
+        >
+          {tab === 'items' ? (
+            bag.data && (
+              <InventoryItems
+                className="w-full grid-cols-5 gap-1.5 sm:grid-cols-5 md:grid-cols-4 md:@min-[23rem]:grid-cols-5"
+                items={bag.data.items}
+                slotProps={(item) => {
+                  if (!item) return {};
+                  const selected = offer.items.find((i) => i.id === item.id);
+                  const reason =
+                    tradeItemBlockReason(item) ||
+                    (!selected && offer.items.length >= TRADE_ITEM_SLOTS
+                      ? '道具三格已满，请先移出一格'
+                      : null);
+                  const choose =
+                    editable && !reason && (!selected || item.quantity > 1)
+                      ? () => selectItem(item)
+                      : undefined;
+                  return {
+                    selected: !!selected,
+                    badge: selected ? '已选 ' + selected.quantity : undefined,
+                    quickOnTouch: !!choose,
+                    onQuickAction: choose,
+                    children: (close) =>
+                      reason ? (
+                        <p>{reason}</p>
+                      ) : choose ? (
+                        <Button
+                          onClick={() => {
+                            close();
+                            choose();
+                          }}
+                        >
+                          {selected ? '修改数量' : '放入报价'}
+                        </Button>
+                      ) : null,
+                  };
+                }}
+              />
+            )
+          ) : (
+            <InventoryGrid className="grid-cols-4 gap-1.5 sm:grid-cols-4">
+              {picker.data?.beasts.map((beast) => {
+                const selected = offer.beasts.some((b) => b.id === beast.id);
                 const reason =
-                  tradeItemBlockReason(item) ||
-                  (!selected && offer.items.length >= TRADE_ITEM_SLOTS
-                    ? '道具三格已满，请先移出一格'
+                  tradeBeastBlockReason(beast, picker.data!.lineup) ||
+                  (!selected && offer.beasts.length >= TRADE_BEAST_SLOTS
+                    ? '灵兽格已满，请先移出报价中的灵兽'
                     : null);
-                const choose =
-                  editable && !reason && (!selected || item.quantity > 1)
-                    ? () => selectItem(item)
-                    : undefined;
-                return {
-                  selected: !!selected,
-                  badge: selected ? '已选 ' + selected.quantity : undefined,
-                  quickOnTouch: !!choose,
-                  onQuickAction: choose,
-                  children: (close) =>
-                    reason ? (
-                      <p>{reason}</p>
-                    ) : choose ? (
-                      <Button
-                        onClick={() => {
-                          close();
-                          choose();
-                        }}
-                      >
-                        {selected ? '修改数量' : '放入报价'}
-                      </Button>
-                    ) : null,
-                };
-              }}
-            />
-          )
-        ) : (
-          <InventoryGrid className="grid-cols-4 gap-1.5 sm:grid-cols-4">
-            {picker.data?.beasts.map((beast) => {
-              const selected = offer.beasts.some((b) => b.id === beast.id);
-              const reason =
-                tradeBeastBlockReason(beast, picker.data!.lineup) ||
-                (!selected && offer.beasts.length >= TRADE_BEAST_SLOTS
-                  ? '灵兽格已满，请先移出报价中的灵兽'
-                  : null);
-              return (
-                <TradeBeastTile
-                  key={beast.id}
-                  beast={beast}
-                  reason={reason}
-                  selected={selected}
-                  add={
-                    editable && !reason && !selected
-                      ? () =>
-                          void update({
-                            ...offer,
-                            beasts: [
-                              { id: beast.id, revision: beast.revision },
-                            ],
-                          })
-                      : undefined
-                  }
-                />
-              );
-            })}
-          </InventoryGrid>
-        )}
-      </div>
-      {tab === 'items' && bag.data?.items.length === 0 && <p>储物袋为空</p>}
-      {tab === 'beasts' && picker.data?.total === 0 && <p>灵兽袋为空</p>}
-      {tab === 'beasts' &&
-        picker.data &&
-        picker.data.total > picker.data.pageSize && (
-          <div>
-            <Button
-              disabled={picker.page <= 1}
-              onClick={() => picker.setPage(picker.page - 1)}
-            >
-              上一页
-            </Button>
-            <Button
-              disabled={picker.page * picker.data.pageSize >= picker.data.total}
-              onClick={() => picker.setPage(picker.page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        )}
-    </>
+                return (
+                  <TradeBeastTile
+                    key={beast.id}
+                    beast={beast}
+                    reason={reason}
+                    selected={selected}
+                    add={
+                      editable && !reason && !selected
+                        ? () =>
+                            void update({
+                              ...offer,
+                              beasts: [
+                                { id: beast.id, revision: beast.revision },
+                              ],
+                            })
+                        : undefined
+                    }
+                  />
+                );
+              })}
+            </InventoryGrid>
+          )}
+        </div>
+        {tab === 'items' && bag.data?.items.length === 0 && <p>储物袋为空</p>}
+        {tab === 'beasts' && picker.data?.total === 0 && <p>灵兽袋为空</p>}
+        {tab === 'beasts' &&
+          picker.data &&
+          picker.data.total > picker.data.pageSize && (
+            <div>
+              <Button
+                disabled={picker.page <= 1}
+                onClick={() => picker.setPage(picker.page - 1)}
+              >
+                上一页
+              </Button>
+              <Button
+                disabled={
+                  picker.page * picker.data.pageSize >= picker.data.total
+                }
+                onClick={() => picker.setPage(picker.page + 1)}
+              >
+                下一页
+              </Button>
+            </div>
+          )}
+      </Tabs.Panel>
+    </Tabs.Root>
   );
   return (
     <>

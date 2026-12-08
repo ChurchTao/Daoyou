@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { InputField, TextareaField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 
@@ -137,11 +138,10 @@ export function RecruitmentEditor({
     >
       <div className="space-y-1">
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={open}
             disabled={unavailable}
-            onChange={(event) => setOpen(event.target.checked)}
+            onCheckedChange={(checked) => setOpen(checked)}
             aria-describedby={descriptionId}
             className="accent-crimson focus-visible:outline-crimson size-5 shrink-0"
           />

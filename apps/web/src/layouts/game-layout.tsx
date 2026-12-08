@@ -1,3 +1,4 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { ButtonLink } from '@app/components/design-system/button';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
@@ -17,7 +18,6 @@ import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFram
 import { RealtimeConnectionToasts } from '@app/components/game-shell/RealtimeConnectionToasts';
 import { useGameHudModel } from '@app/components/game-shell/useGameHudModel';
 
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import { TRANSFER_PENDING_NOTE, TRANSFERRED_NOTE } from '@daoyou/contracts/transfer';
 import { AuthProvider } from '@app/lib/auth/authContext';
 import { PlayerProvider } from '@app/lib/player/PlayerProvider';

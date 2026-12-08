@@ -1,8 +1,8 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InkSection } from '@app/components/layout';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -69,7 +69,7 @@ export default function ReincarnatePage() {
               {context.story}
             </div>
           ) : (
-            <InkNotice>尚无前世故事，可直接返回主界面或重新创建角色。</InkNotice>
+            <Notice>尚无前世故事，可直接返回主界面或重新创建角色。</Notice>
           )}
           {context?.name && (
             <p className="text-ink-secondary mt-3 text-sm">

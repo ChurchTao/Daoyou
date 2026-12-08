@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkTag } from '@app/components/ui/InkTag';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
@@ -132,10 +133,10 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
             ))}
           </ul>
         ) : null}
-        <details className="border-ink/15 border-t pt-3 text-sm">
-          <summary className="text-ink-secondary hover:text-ink focus-visible:outline-ink cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="border-ink/15 border-t pt-3 text-sm">
+          <DisclosureSummary className="text-ink-secondary hover:text-ink focus-visible:outline-ink cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-offset-2">
             查看战斗机制
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 space-y-5">
             {enemy.members.map((member) => (
               <div key={member.id}>
@@ -155,7 +156,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
               </div>
             ))}
           </div>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );

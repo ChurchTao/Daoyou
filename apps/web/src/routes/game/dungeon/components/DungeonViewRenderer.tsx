@@ -1,8 +1,8 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Card } from '@app/components/design-system/card';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameSceneLoading } from '@app/components/game-shell';
 
-import { InkCard } from '@app/components/ui/InkCard';
-import { InkNotice } from '@app/components/ui/InkNotice';
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
 import { DungeonViewState } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { getMapNode } from '@daoyou/game-content/world/map';
@@ -169,7 +169,7 @@ export function DungeonViewRenderer({
     return (
       <DungeonSceneScreen descriptor={descriptor}>
         <div className="mx-auto w-full max-w-xl">
-          <InkNotice tone="warning">请先登录或创建角色</InkNotice>
+          <Notice tone="warning">请先登录或创建角色</Notice>
         </div>
       </DungeonSceneScreen>
     );
@@ -320,7 +320,7 @@ export function DungeonViewRenderer({
           viewState.state,
         )}
       >
-        <InkCard className="space-y-4 p-6">
+        <Card className="space-y-4 p-6">
           <div>
             <h2 className="text-crimson mb-2 text-xl font-bold">
               秘境推演中断
@@ -342,7 +342,7 @@ export function DungeonViewRenderer({
               </Button>
             ))}
           </div>
-        </InkCard>
+        </Card>
       </DungeonSceneScreen>
     );
   }
@@ -381,7 +381,7 @@ export function DungeonViewRenderer({
           viewState.state,
         )}
       >
-        <InkCard className="space-y-4 p-6">
+        <Card className="space-y-4 p-6">
           <p className="text-ink leading-7">
             这是旧版云游留下的未完成探索。云游探秘已改为解谜玩法，旧探索无法继续推进；结束后此前已确定的收获照常带回。
           </p>
@@ -392,7 +392,7 @@ export function DungeonViewRenderer({
           >
             结束探索
           </Button>
-        </InkCard>
+        </Card>
       </DungeonSceneScreen>
     );
   }

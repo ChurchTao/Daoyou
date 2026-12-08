@@ -1,3 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Checkbox } from '@app/components/design-system/choices';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
@@ -10,7 +13,6 @@ import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { InkNotice } from '@app/components/ui';
 import {
   rewardDisplayItem,
   libraryMaterialGrant,
@@ -433,10 +435,10 @@ export default function ItemLibraryAdminPage() {
         </SelectField>
       </div>
       {loading ? (
-        <InkNotice>加载中…</InkNotice>
+        <Notice>加载中…</Notice>
       ) : (
         <>
-          {!available.length && <InkNotice>当前条件下没有可用材料</InkNotice>}
+          {!available.length && <Notice>当前条件下没有可用材料</Notice>}
           <InventoryGrid className="grid-cols-3 sm:grid-cols-6 lg:grid-cols-8">
             {available.map(({ entry, item }) => (
               <ItemSlot key={entry.id} item={item} quantityLabel="库存">
@@ -455,17 +457,17 @@ export default function ItemLibraryAdminPage() {
             ))}
           </InventoryGrid>
           {unavailable.length > 0 && (
-            <details className="text-ink-secondary border-ink/10 border-t pt-4 text-sm">
-              <summary className="cursor-pointer">
+            <Disclosure className="text-ink-secondary border-ink/10 border-t pt-4 text-sm">
+              <DisclosureSummary className="cursor-pointer">
                 本页另有 {unavailable.length} 项弃用材料
-              </summary>
+              </DisclosureSummary>
               <p className="mt-2">这些旧材料不能用于新版发放。</p>
               <ul className="mt-2 space-y-1">
                 {unavailable.map((entry) => (
                   <li key={entry.id}>{entry.name}</li>
                 ))}
               </ul>
-            </details>
+            </Disclosure>
           )}
         </>
       )}
@@ -738,13 +740,10 @@ export default function ItemLibraryAdminPage() {
         <fieldset disabled={dailySettingsLoading || dailySettingsSaving}>
           <div className="flex flex-wrap items-center gap-3">
             <label>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={dailySettings.enabled}
                 disabled={dailySettingsLoading}
-                onChange={(e) =>
-                  setDailySettings((s) => ({ ...s, enabled: e.target.checked }))
-                }
+                onCheckedChange={(checked) => setDailySettings((s) => ({ ...s, enabled: checked }))}
               />{' '}
               每日生成材料
             </label>

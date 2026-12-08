@@ -1,12 +1,13 @@
-import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 import {
   socialRequest,
   useSocialQuery,
 } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { InkNotice, InkTabs } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
@@ -359,107 +360,119 @@ function MentorshipWorkspace() {
 
   return (
     <GameSceneFrame description="一脉师承，各自成道。">
-      <div className="flex items-center gap-2">
-        <InkTabs
-          className="min-w-0 flex-1 [&_button]:min-h-11 [&>div]:gap-1"
-          items={tabs.map((item) =>
-            item.value === 'requests' && incoming.length
-              ? {
-                  ...item,
-                  label: (
-                    <>
-                      结缘 <span className="font-mono">{incoming.length}</span>
-                    </>
-                  ),
-                }
-              : item,
-          )}
-          activeValue={tab}
-          onChange={chooseTab}
-        />
-        <Button
-          className="min-h-11 shrink-0"
-          variant="secondary"
-          onClick={() => openPanel({ kind: 'rules' })}
-        >
-          须知
-        </Button>
-      </div>
-      {overview.loading && !data ? (
-        <GameLoadingState message="正在翻阅师承名录……" variant="inline" />
-      ) : null}
-      {overview.error ? (
-        <div role="alert" className="space-y-2">
-          <InkNotice tone="warning">{overview.error}</InkNotice>
-          <Button onClick={() => void overview.reload()}>重新读取师承</Button>
+      <Tabs.Root
+        className="contents"
+        value={tab}
+        onValueChange={(next) => chooseTab(next)}
+      >
+        <div className="flex items-center gap-2">
+          <TabStrip
+            label="师承"
+            className="min-w-0 flex-1 [&_button]:min-h-11 [&>div]:gap-1"
+            options={tabs.map((item) =>
+              item.value === 'requests' && incoming.length
+                ? {
+                    ...item,
+                    label: (
+                      <>
+                        结缘{' '}
+                        <span className="font-mono">{incoming.length}</span>
+                      </>
+                    ),
+                  }
+                : item,
+            )}
+          />
+          <Button
+            className="min-h-11 shrink-0"
+            variant="secondary"
+            onClick={() => openPanel({ kind: 'rules' })}
+          >
+            须知
+          </Button>
         </div>
-      ) : null}
-      {actionError && !drawerOpen ? (
-        <div
-          role="alert"
-          className="text-crimson border-crimson/25 border-l-2 pl-3 text-sm leading-7"
-        >
-          {actionError}
-          {failedContact ? (
-            <div>
-              <ButtonLink
-                className="min-h-11"
-                href={'/game/friends?addFriend=' + failedContact}
-              >
-                查看好友关系
-              </ButtonLink>
+        <Tabs.Panel value={tab} className="grid gap-4">
+          {overview.loading && !data ? (
+            <GameLoadingState message="正在翻阅师承名录……" variant="inline" />
+          ) : null}
+          {overview.error ? (
+            <div role="alert" className="space-y-2">
+              <Notice tone="warning">{overview.error}</Notice>
+              <Button onClick={() => void overview.reload()}>
+                重新读取师承
+              </Button>
             </div>
           ) : null}
-        </div>
-      ) : null}
-      {data ? (
-        tab === 'current' ? (
-          <CurrentMentorship
-            data={data}
-            busy={busy}
-            onChat={(id) => void chat(id)}
-            onRelation={(relation) => openPanel({ kind: 'relation', relation })}
-            onGraduate={(relation) =>
-              openIntent({ kind: 'graduate', relation })
-            }
-            onRecruit={() => openPanel({ kind: 'profile' })}
-            onTab={chooseTab}
-          />
-        ) : tab === 'mentors' ? (
-          <MentorDirectory
-            mentors={mentors.data?.mentors}
-            loading={mentors.loading}
-            error={mentors.error}
-            canApprentice={data.eligibility.canApprentice}
-            blockReason={blockReason}
-            pendingRequests={pending}
-            search={search}
-            onSearch={setSearch}
-            onSelect={(mentor) => openPanel({ kind: 'mentor', mentor })}
-            onRequests={goToRequests}
-            onRetry={() => void mentors.reload()}
-          />
-        ) : tab === 'requests' ? (
-          <MentorshipRequests
-            data={data}
-            busy={busy}
-            onAccept={(request) => openIntent({ kind: 'accept', request })}
-            onRespond={(request, action) =>
-              void mutation(
-                action + ':' + request.id,
-                '/api/mentorship/requests/' + request.id + '/' + action,
-                { expectedRevision: request.revision },
-              )
-            }
-          />
-        ) : (
-          <MentorshipRecords
-            data={data}
-            busy={busy}
-            onChat={(id) => void chat(id)}
-          />
-        )
-      ) : null}
+          {actionError && !drawerOpen ? (
+            <div
+              role="alert"
+              className="text-crimson border-crimson/25 border-l-2 pl-3 text-sm leading-7"
+            >
+              {actionError}
+              {failedContact ? (
+                <div>
+                  <ButtonLink
+                    className="min-h-11"
+                    href={'/game/friends?addFriend=' + failedContact}
+                  >
+                    查看好友关系
+                  </ButtonLink>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {data ? (
+            tab === 'current' ? (
+              <CurrentMentorship
+                data={data}
+                busy={busy}
+                onChat={(id) => void chat(id)}
+                onRelation={(relation) =>
+                  openPanel({ kind: 'relation', relation })
+                }
+                onGraduate={(relation) =>
+                  openIntent({ kind: 'graduate', relation })
+                }
+                onRecruit={() => openPanel({ kind: 'profile' })}
+                onTab={chooseTab}
+              />
+            ) : tab === 'mentors' ? (
+              <MentorDirectory
+                mentors={mentors.data?.mentors}
+                loading={mentors.loading}
+                error={mentors.error}
+                canApprentice={data.eligibility.canApprentice}
+                blockReason={blockReason}
+                pendingRequests={pending}
+                search={search}
+                onSearch={setSearch}
+                onSelect={(mentor) => openPanel({ kind: 'mentor', mentor })}
+                onRequests={goToRequests}
+                onRetry={() => void mentors.reload()}
+              />
+            ) : tab === 'requests' ? (
+              <MentorshipRequests
+                data={data}
+                busy={busy}
+                onAccept={(request) => openIntent({ kind: 'accept', request })}
+                onRespond={(request, action) =>
+                  void mutation(
+                    action + ':' + request.id,
+                    '/api/mentorship/requests/' + request.id + '/' + action,
+                    { expectedRevision: request.revision },
+                  )
+                }
+              />
+            ) : (
+              <MentorshipRecords
+                data={data}
+                busy={busy}
+                onChat={(id) => void chat(id)}
+              />
+            )
+          ) : null}
+        </Tabs.Panel>
+      </Tabs.Root>
       <Drawer.Root
         open={drawerOpen}
         onOpenChange={(open, event) => {
@@ -725,9 +738,9 @@ function MentorshipWorkspace() {
                 />
               ) : null}
               {selectedRelation.paused ? (
-                <InkNotice>
+                <Notice>
                   {selectedRelation.pauseReason}。个人修行与自主出师照常进行。
-                </InkNotice>
+                </Notice>
               ) : null}
               <section className="border-ink/15 space-y-2 border-t pt-5">
                 <h3 className="text-ink-secondary text-xs">关系管理</h3>
@@ -763,7 +776,7 @@ function MentorshipWorkspace() {
               ) : null}
               {target.error ? (
                 <div role="alert">
-                  <InkNotice tone="warning">{target.error}</InkNotice>
+                  <Notice tone="warning">{target.error}</Notice>
                   <Button onClick={() => void target.reload()}>重试</Button>
                 </div>
               ) : null}
@@ -782,7 +795,7 @@ function MentorshipWorkspace() {
                     拜师礼成后，弟子账号一生只认这一位师父，解除后也无法再次拜师。
                   </p>
                   {!canRequestTarget && !targetRequest ? (
-                    <InkNotice>
+                    <Notice>
                       {target.data.relationship === 'unavailable'
                         ? '当前无法联系这位道友，暂不能结缘。请先检查好友与屏蔽关系。'
                         : targetId === data.actor.id
@@ -790,7 +803,7 @@ function MentorshipWorkspace() {
                           : data.eligibility.canMentor && ownDisciples >= 2
                             ? '两席在授名额已满，弟子出师后可继续收徒。'
                             : '当前双方不符合新的师徒结缘条件。化神及以上可收徒，徒弟须低于元婴且从未拜师。'}
-                    </InkNotice>
+                    </Notice>
                   ) : null}
                 </div>
               ) : null}

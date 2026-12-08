@@ -1,7 +1,7 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { cn } from '@app/lib/cn';
 import type {
   MysteryAction,
@@ -724,7 +724,7 @@ export function DungeonMystery({
           <div className="space-y-2">
             {picker?.kind === 'present'
               ? evidenceFor(picker.npcId).map((evidence) => (
-                  <InkChoiceButton
+                  <ChoiceButton
                     key={evidence.id}
                     layout="card"
                     disabled={processing}
@@ -740,12 +740,12 @@ export function DungeonMystery({
                     <div className="text-ink-secondary mt-1 text-sm">
                       {evidence.text}
                     </div>
-                  </InkChoiceButton>
+                  </ChoiceButton>
                 ))
               : null}
             {picker?.kind === 'use'
               ? [...view.objects, ...view.npcsHere].map((target) => (
-                  <InkChoiceButton
+                  <ChoiceButton
                     key={target.id}
                     layout="card"
                     disabled={processing}
@@ -758,12 +758,12 @@ export function DungeonMystery({
                     }
                   >
                     {target.name}
-                  </InkChoiceButton>
+                  </ChoiceButton>
                 ))
               : null}
             {picker?.kind === 'useOn'
               ? view.items.map((item) => (
-                  <InkChoiceButton
+                  <ChoiceButton
                     key={item.id}
                     layout="card"
                     disabled={processing}
@@ -779,7 +779,7 @@ export function DungeonMystery({
                     <div className="text-ink-secondary mt-1 text-sm">
                       {item.text}
                     </div>
-                  </InkChoiceButton>
+                  </ChoiceButton>
                 ))
               : null}
           </div>

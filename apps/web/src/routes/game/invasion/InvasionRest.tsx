@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 
@@ -149,10 +150,10 @@ export function InvasionRest({
         )}
       </footer>
       {team.previousWave && (
-        <details className="invasion-secondary">
-          <summary>上一波收益</summary>
+        <Disclosure className="invasion-secondary">
+          <DisclosureSummary>上一波收益</DisclosureSummary>
           <PreviousWaveReward result={team.previousWave} />
-        </details>
+        </Disclosure>
       )}
     </section>
   );

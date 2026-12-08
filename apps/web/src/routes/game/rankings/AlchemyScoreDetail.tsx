@@ -1,7 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   ContestRankingDetail,
@@ -181,7 +181,7 @@ export function AlchemyScoreDetail({
         className="alchemy-score-drawer"
       >
         {error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {error}
             <Button
               variant="secondary"
@@ -192,7 +192,7 @@ export function AlchemyScoreDetail({
             >
               重试
             </Button>
-          </InkNotice>
+          </Notice>
         ) : detail ? (
           <ScoreSheet detail={detail} />
         ) : (

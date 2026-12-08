@@ -1,8 +1,13 @@
 import { ButtonLink } from '@app/components/design-system/button';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { InfoPopover } from '@app/components/design-system/popover';
+import {
+  OptionStrip,
+  Tabs,
+  TabStrip,
+} from '@app/components/design-system/tabs';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
 
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { cn } from '@app/lib/cn';
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
 import {
@@ -33,10 +38,7 @@ type SlotFilter = DaoEquipmentSlot | 'all';
 export default function EquipmentCodexPage() {
   const [view, setView] = useState<CodexView>('stats');
   const [weaponType, setWeaponType] = useState<DaoWeaponType>('sword');
-  const catalog = useMemo(
-    () => listEquipmentCodex(weaponType),
-    [weaponType],
-  );
+  const catalog = useMemo(() => listEquipmentCodex(weaponType), [weaponType]);
   const [level, setLevel] = useState(catalog[0]?.level ?? 10);
   const [slot, setSlot] = useState<DaoEquipmentSlot>('weapon');
   const realm = catalog.find((entry) => entry.level === level) ?? catalog[0];
@@ -45,32 +47,41 @@ export default function EquipmentCodexPage() {
 
   return (
     <GameSceneFrame variant="workflow">
-      <div className="flex min-w-0 items-end gap-3">
-        <GameSceneTabs
-          className="w-auto min-w-0 flex-1"
-          activeValue={view}
-          onChange={(value) => setView(value as CodexView)}
-          items={views.map((entry) => ({ ...entry }))}
-        />
-        <ButtonLink href="/game/craft/refine" className="mb-2 shrink-0">
-          返回炼器室
-        </ButtonLink>
-      </div>
-      {view === 'stats' && realm && selected ? (
-        <StatView
-          catalog={catalog}
-          realm={realm}
-          slot={selected}
-          weaponType={weaponType}
-          onLevel={setLevel}
-          onSlot={setSlot}
-          onWeaponType={setWeaponType}
-        />
-      ) : null}
-      {view === 'essences' ? (
-        <AffixView entries={affixes.essences} label="器蕴" />
-      ) : null}
-      {view === 'arts' ? <AffixView entries={affixes.arts} label="器诀" /> : null}
+      <Tabs.Root
+        className="contents"
+        value={view}
+        onValueChange={(value) => setView(value as CodexView)}
+      >
+        <div className="flex min-w-0 items-end gap-3">
+          <TabStrip
+            label="道装图鉴"
+            className="w-auto min-w-0 flex-1"
+            options={views.map((entry) => ({ ...entry }))}
+          />
+          <ButtonLink href="/game/craft/refine" className="mb-2 shrink-0">
+            返回炼器室
+          </ButtonLink>
+        </div>
+        <Tabs.Panel value={view}>
+          {view === 'stats' && realm && selected ? (
+            <StatView
+              catalog={catalog}
+              realm={realm}
+              slot={selected}
+              weaponType={weaponType}
+              onLevel={setLevel}
+              onSlot={setSlot}
+              onWeaponType={setWeaponType}
+            />
+          ) : null}
+          {view === 'essences' ? (
+            <AffixView entries={affixes.essences} label="器蕴" />
+          ) : null}
+          {view === 'arts' ? (
+            <AffixView entries={affixes.arts} label="器诀" />
+          ) : null}
+        </Tabs.Panel>
+      </Tabs.Root>
     </GameSceneFrame>
   );
 }
@@ -94,10 +105,10 @@ function StatView({
 }) {
   return (
     <div className="grid min-w-0 gap-5">
-      <GameSceneTabs
-        activeValue={String(realm.level)}
-        onChange={(value) => onLevel(Number(value))}
-        items={catalog.map((entry) => ({
+      <OptionStrip
+        value={String(realm.level)}
+        onValueChange={(value) => onLevel(Number(value))}
+        options={catalog.map((entry) => ({
           value: String(entry.level),
           label: entry.realm,
         }))}
@@ -127,7 +138,10 @@ function StatView({
             ))}
           </div>
         </aside>
-        <article className="min-w-0 space-y-5 text-sm" aria-label={`${slot.name}基础属性`}>
+        <article
+          className="min-w-0 space-y-5 text-sm"
+          aria-label={`${slot.name}基础属性`}
+        >
           <header>
             <h2 className="text-lg font-semibold">{slot.name}</h2>
             <p className="text-ink-secondary mt-1 text-xs">
@@ -137,23 +151,22 @@ function StatView({
           {slot.slot === 'weapon' ? (
             <fieldset className="space-y-1">
               <legend className="text-sm font-medium">器形</legend>
-              <div className="flex flex-wrap gap-1">
+              <RadioGroup
+                value={weaponType}
+                onValueChange={onWeaponType}
+                aria-label="器形"
+                name={'codexWeaponType'}
+                className="flex flex-wrap gap-1"
+              >
                 {DAO_WEAPON_TYPES.map((type) => (
                   <label key={type} className="cursor-pointer">
-                    <input
-                      type="radio"
-                      name="codexWeaponType"
-                      value={type}
-                      checked={weaponType === type}
-                      onChange={() => onWeaponType(type)}
-                      className="peer sr-only"
-                    />
-                    <span className="peer-checked:bg-crimson/5 peer-checked:text-crimson peer-focus-visible:ring-crimson/50 flex h-8 min-w-8 items-center justify-center rounded-sm px-2 peer-checked:font-semibold peer-focus-visible:ring-1">
+                    <Radio value={type} className="peer sr-only" />
+                    <span className="peer-data-checked:bg-crimson/5 peer-data-checked:text-crimson peer-focus-visible:ring-crimson/50 flex h-8 min-w-8 items-center justify-center rounded-sm px-2 peer-focus-visible:ring-1 peer-data-checked:font-semibold">
                       {DAO_WEAPONS[type].name}
                     </span>
                   </label>
                 ))}
-              </div>
+              </RadioGroup>
             </fieldset>
           ) : null}
           <section aria-label="基础属性范围">
@@ -168,8 +181,16 @@ function StatView({
                 >
                   <dt className="text-ink-secondary text-xs">{stat.label}</dt>
                   <dd className="flex flex-wrap gap-x-4">
-                    <Range label="基础" min={stat.base.min} max={stat.base.max} />
-                    <Range label="最高" min={stat.peak.min} max={stat.peak.max} />
+                    <Range
+                      label="基础"
+                      min={stat.base.min}
+                      max={stat.base.max}
+                    />
+                    <Range
+                      label="最高"
+                      min={stat.peak.min}
+                      max={stat.peak.max}
+                    />
                   </dd>
                 </div>
               ))}
@@ -200,10 +221,7 @@ function AffixView({
         aria-label={`${label}部位`}
         className="flex flex-wrap gap-1"
       >
-        <FilterChip
-          pressed={filter === 'all'}
-          onClick={() => setFilter('all')}
-        >
+        <FilterChip pressed={filter === 'all'} onClick={() => setFilter('all')}>
           全部
         </FilterChip>
         {DAO_EQUIPMENT_SLOTS.map((slot) => (
@@ -236,7 +254,7 @@ function AffixTile({
 }) {
   const scope = slotScope(entry.slots);
   return (
-    <InkTooltip
+    <InfoPopover
       label={`查看${entry.name}效果`}
       triggerClassName="border-ink/20 bg-bgpaper text-ink hover:border-ink/40 flex aspect-square w-full min-w-0 flex-col items-center justify-center rounded-xs border px-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
       triggerContent={
@@ -259,7 +277,7 @@ function AffixTile({
         </p>
       ) : null}
       <p className="text-ink mt-1 whitespace-pre-line">{entry.description}</p>
-    </InkTooltip>
+    </InfoPopover>
   );
 }
 
@@ -279,7 +297,9 @@ function FilterChip({
       onClick={onClick}
       className={cn(
         'h-8 rounded-sm px-2 text-sm',
-        pressed ? 'bg-crimson/5 text-crimson font-semibold' : 'text-ink-secondary',
+        pressed
+          ? 'bg-crimson/5 text-crimson font-semibold'
+          : 'text-ink-secondary',
       )}
     >
       {children}

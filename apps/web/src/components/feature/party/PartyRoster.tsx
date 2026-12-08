@@ -1,10 +1,10 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
 import {
@@ -127,9 +127,9 @@ export function PartyRoster({
       )}
       <div className="battle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-2">
         {roleMismatch && (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             本账号的另一位角色在队中。请切回该角色查看传音或处理队务。
-          </InkNotice>
+          </Notice>
         )}
         {note && (
           <p className="text-teal text-sm" role="status">
@@ -442,7 +442,7 @@ export function PartyRoster({
               </div>
             }
           >
-            {error && action && <InkNotice tone="warning">{error}</InkNotice>}
+            {error && action && <Notice tone="warning">{error}</Notice>}
             {action ? (
               <p className="text-sm leading-6">
                 {action === 'promote'

@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { type HuntEvent } from '@daoyou/game-domain/hunts';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
@@ -16,10 +17,10 @@ export function HuntMapMarkers({
   return (
     <>
       {showList ? (
-        <details className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-h-[50dvh] max-w-[calc(100%-1.5rem)] overflow-auto p-3 shadow-sm">
-          <summary className="text-crimson cursor-pointer text-sm">
+        <Disclosure className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-h-[50dvh] max-w-[calc(100%-1.5rem)] overflow-auto p-3 shadow-sm">
+          <DisclosureSummary className="text-crimson cursor-pointer text-sm">
             异闻讨伐 · {events.length}
-          </summary>
+          </DisclosureSummary>
           <ul className="mt-2 space-y-1">
             {events.map((event) => (
               <li key={event.id}>
@@ -41,7 +42,7 @@ export function HuntMapMarkers({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       ) : (
         points.map((point) => {
           const event = events.find((e) => e.id === point.id);

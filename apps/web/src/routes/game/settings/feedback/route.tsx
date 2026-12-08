@@ -1,3 +1,4 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { TextareaField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -6,7 +7,6 @@ import {
   GameSceneFrame,
 } from '@app/components/game-shell';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 
 import type { FeedbackType } from '@daoyou/contracts/feedback';
 import { useState } from 'react';
@@ -104,14 +104,14 @@ export default function FeedbackPage() {
           </label>
           <div className="flex flex-wrap gap-2">
             {FEEDBACK_TYPES.map((item) => (
-              <InkChoiceButton
+              <ChoiceButton
                 key={item.value}
                 onClick={() => setType(item.value)}
-                selected={type === item.value}
+                pressed={type === item.value}
                 className="py-1.5"
               >
                 {item.label}
-              </InkChoiceButton>
+              </ChoiceButton>
             ))}
           </div>
         </div>

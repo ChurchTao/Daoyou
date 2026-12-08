@@ -1,4 +1,5 @@
-import { InkTabs } from '@app/components/ui';
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import type { SpiritGardenSpeciesId } from '@daoyou/game-domain/spirit-field';
@@ -75,10 +76,10 @@ export function GardenCodex({
         </p>
       </div>
       <div className="space-y-3">
-        <InkTabs
-          items={qualityTabs}
-          activeValue={quality}
-          onChange={(value) => {
+        <OptionStrip
+          options={qualityTabs}
+          value={quality}
+          onValueChange={(value) => {
             if (locked || !QUALITY_VALUES.includes(value as Quality)) return;
             const nextQuality = value as Quality;
             setQuality(nextQuality);
@@ -162,8 +163,8 @@ export function GardenCodex({
               ) : null}
             </div>
           </div>
-          <details className="border-ink/15 border-t">
-            <summary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer content-center text-sm focus-visible:outline-2 focus-visible:outline-offset-2">
+          <Disclosure className="border-ink/15 border-t">
+            <DisclosureSummary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer content-center text-sm focus-visible:outline-2 focus-visible:outline-offset-2">
               培养路线
               {record?.branches.length ? (
                 <span className="text-teal ml-2 text-xs">
@@ -171,7 +172,7 @@ export function GardenCodex({
                   <span className="font-mono">{record.branches.length}</span> 条
                 </span>
               ) : null}
-            </summary>
+            </DisclosureSummary>
             <div
               className="grid gap-4 pt-2 pb-3 sm:grid-cols-2"
               aria-label="培养路线记载"
@@ -211,7 +212,7 @@ export function GardenCodex({
                 );
               })}
             </div>
-          </details>
+          </Disclosure>
           <dl className="text-ink-secondary flex flex-wrap gap-x-6 gap-y-2 text-xs">
             <div className="flex gap-2">
               <dt>灵植蜕变</dt>

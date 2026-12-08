@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 
@@ -146,13 +147,13 @@ export function TradeQuote({
         )}
       </div>
       {(side.items.length > TRADE_ITEM_SLOTS || side.beasts.length > 1) && (
-        <details className="mt-2">
-          <summary>旧报价中的其他资产</summary>
+        <Disclosure className="mt-2">
+          <DisclosureSummary>旧报价中的其他资产</DisclosureSummary>
           <div className="trade-grid">
             {side.items.slice(TRADE_ITEM_SLOTS).map(itemTile)}
             {side.beasts.slice(1).map(beastTile)}
           </div>
-        </details>
+        </Disclosure>
       )}
     </section>
   );

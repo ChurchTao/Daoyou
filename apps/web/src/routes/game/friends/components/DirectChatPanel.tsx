@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
@@ -9,7 +10,6 @@ import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresenc
 import { socialRequest } from '@app/components/feature/friends/socialApi';
 import { PartyInviteMessage } from '@app/components/feature/party/PartyInviteMessage';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   realtimeClient,
@@ -830,9 +830,9 @@ export function DirectChatPanel({
         ) : (
           <>
             {pending.length >= 10 ? (
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 已有 10 条待确认消息，请先重试；新内容仍保留在草稿。
-              </InkNotice>
+              </Notice>
             ) : null}
             <ChatTextComposer
               inputId={`direct-chat-input-${conversationId}`}

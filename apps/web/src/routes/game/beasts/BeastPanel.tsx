@@ -1,3 +1,4 @@
+import { InfoPopover } from '@app/components/design-system/popover';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
@@ -10,7 +11,6 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkBadge } from '@app/components/ui/InkBadge';
 
 import { InkTag } from '@app/components/ui/InkTag';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { BEAST_PROGRESSION, BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { type SummonedBeast } from '@daoyou/game-domain/beasts';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -301,7 +301,7 @@ export function BeastPanel({
                   {isLead ? '取消首发' : '设为首发'}
                 </Button>
                 {!isLead && reason ? (
-                  <InkTooltip label="设为首发条件">{reason}</InkTooltip>
+                  <InfoPopover label="设为首发条件">{reason}</InfoPopover>
                 ) : null}
               </div>
             )}
@@ -315,9 +315,9 @@ export function BeastPanel({
                   取出到灵兽袋
                 </Button>
                 {bagFull ? (
-                  <InkTooltip label="取出条件">
+                  <InfoPopover label="取出条件">
                     灵兽袋已满，请先空出空间。
-                  </InkTooltip>
+                  </InfoPopover>
                 ) : null}
               </div>
             ) : null}
@@ -367,7 +367,7 @@ export function BeastPanel({
             <div className="border-ink/8 col-span-2 flex flex-wrap items-center justify-between gap-x-3 border-b py-1.5 lg:col-span-1">
               <dt className="text-ink-secondary text-xs">寿元</dt>
               <dd className="ml-auto font-mono text-sm">
-                <InkTooltip
+                <InfoPopover
                   label={`寿元 ${beast.currentLifespan.toLocaleString()}，查看寿元与出战规则`}
                   triggerClassName="text-ink hover:text-ink-secondary focus-visible:outline-ink inline-flex h-6 shrink-0 cursor-help items-center whitespace-nowrap underline decoration-dotted underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2"
                   triggerContent={beast.currentLifespan.toLocaleString()}
@@ -376,7 +376,7 @@ export function BeastPanel({
                   {BEAST_PROGRESSION.lifespan.deathLoss}点寿元。不足
                   {BEAST_PROGRESSION.lifespan.deployMinimum}
                   点无法出战，可喂养延寿丹药或灵果补充。
-                </InkTooltip>
+                </InfoPopover>
               </dd>
             </div>
           </dl>

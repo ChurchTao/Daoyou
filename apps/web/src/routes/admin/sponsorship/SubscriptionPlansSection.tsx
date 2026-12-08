@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 import { RewardSelectionEditor } from '@app/routes/admin/_components/RewardSelectionEditor';
@@ -134,13 +135,10 @@ export function SubscriptionPlansSection({
                   </label>
                 </div>
                 <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={plan.enabled}
                     disabled={disabled}
-                    onChange={(event) =>
-                      update(index, { enabled: event.target.checked })
-                    }
+                    onCheckedChange={(checked) => update(index, { enabled: checked })}
                   />
                   启用每日补给
                 </label>

@@ -1,6 +1,6 @@
+import { Switch } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
-import { InkSwitch } from '@app/components/ui';
 import type { AlchemyMode } from '@daoyou/game-domain/consumables';
 import { useRef, useState } from 'react';
 import { AlchemyBag } from '../AlchemyBag';
@@ -65,7 +65,7 @@ export function FurnaceWorkspace({
             >
               随心炼制
             </span>
-            <InkSwitch
+            <Switch
               checked={session.mode === 'formula'}
               disabled={locked}
               aria-label="丹方炼制"

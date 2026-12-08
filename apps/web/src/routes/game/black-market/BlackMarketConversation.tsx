@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Input, Textarea } from '@app/components/design-system/input';
 import {
   AlertDialog,
@@ -7,7 +8,6 @@ import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Button } from '@app/components/design-system/button';
 import { NpcConversation } from '@app/components/feature/room';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
-import { InkNotice } from '@app/components/ui';
 import { normalizeBlackMarketPlayerBody } from '@daoyou/game-rules/black-market';
 import type {
   BlackMarketNpcSummary,
@@ -206,12 +206,12 @@ export function BlackMarketConversation({
 
   const decisionFooter = (
     <div className="border-ink/15 space-y-3 border-t border-dashed pt-3">
-      {notice ? <InkNotice>{notice}</InkNotice> : null}
+      {notice ? <Notice>{notice}</Notice> : null}
       {dealReady ? (
-        <InkNotice>摊主已经点头认下这个价。此刻只等你落定交易。</InkNotice>
+        <Notice>摊主已经点头认下这个价。此刻只等你落定交易。</Notice>
       ) : null}
       {conversationClosed ? (
-        <InkNotice>摊主已不愿多谈，你仍可按当前价拿下或离开。</InkNotice>
+        <Notice>摊主已不愿多谈，你仍可按当前价拿下或离开。</Notice>
       ) : null}
       <div className="flex items-center justify-between gap-3">
         <span className="text-ink-secondary text-sm">

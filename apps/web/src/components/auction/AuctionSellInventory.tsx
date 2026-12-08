@@ -1,10 +1,11 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeCard } from '@app/components/feature/beasts/BeastTradeCard';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
-import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
+import { GameLoadingState } from '@app/components/game-shell';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { AuctionAssetType } from '@daoyou/game-domain/auction';
 import { auctionBlockReason } from '@daoyou/game-rules/auction';
@@ -73,15 +74,15 @@ export function AuctionSellInventory({
     <section aria-label="选物上架" className="min-w-0 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="sr-only">选物上架</h2>
-        <GameSceneTabs
+        <OptionStrip
           className="flex-1"
           compact
-          items={[
+          options={[
             { label: '随身物品', value: 'item' },
             { label: '灵兽仓', value: 'beast' },
           ]}
-          activeValue={source}
-          onChange={(value) =>
+          value={source}
+          onValueChange={(value) =>
             onSourceChange(value === 'beast' ? 'beast' : 'item')
           }
         />
@@ -94,9 +95,9 @@ export function AuctionSellInventory({
           刷新
         </Button>
       </div>
-      {full && <InkNotice>寄售位已满，可先从摊位下架货品。</InkNotice>}
+      {full && <Notice>寄售位已满，可先从摊位下架货品。</Notice>}
       {error ? (
-        <InkNotice tone="warning">{error}</InkNotice>
+        <Notice tone="warning">{error}</Notice>
       ) : loading ? (
         <GameLoadingState variant="inline" message="正在读取可寄售资产……" />
       ) : source === 'item' ? (
@@ -129,7 +130,7 @@ export function AuctionSellInventory({
             })}
           />
         ) : (
-          <InkNotice>随身背包中暂无可寄售的物品。</InkNotice>
+          <Notice>随身背包中暂无可寄售的物品。</Notice>
         )
       ) : (
         <div className="space-y-2">
@@ -158,9 +159,9 @@ export function AuctionSellInventory({
             })}
           </div>
           {!beasts.length && (
-            <InkNotice>
+            <Notice>
               灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。
-            </InkNotice>
+            </Notice>
           )}
           {picker.data && (
             <BeastPickerPager

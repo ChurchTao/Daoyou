@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -282,11 +283,10 @@ export default function MeritLedgerPage() {
 
           {mine?.profile ? (
           <label className="border-ink/15 flex items-start gap-3 border-y border-dashed py-4 text-sm leading-7">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={publicListing}
               className="mt-1.5 size-4 accent-[#a51f18]"
-              onChange={(event) => void updateVisibility(event.target.checked)}
+              onCheckedChange={(checked) => void updateVisibility(checked)}
             />
             <span className="min-w-0">
               <span className="block text-base">向天下道友公开此页留名</span>

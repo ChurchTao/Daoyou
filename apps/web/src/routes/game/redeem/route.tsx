@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { InputField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
@@ -10,7 +11,6 @@ import {
 
 import { InkIdentifyCelebration } from '@app/components/ui/InkIdentifyCelebration';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import {
@@ -90,9 +90,9 @@ export default function RedeemCodePage() {
         profile.loading ? (
           <GameLoadingState message="正在确认境界……" variant="inline" />
         ) : (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {profile.error || '角色信息读取失败'}
-          </InkNotice>
+          </Notice>
         )
       ) : canRedeem ? (
         <div className="space-y-4">
@@ -122,7 +122,7 @@ export default function RedeemCodePage() {
           )}
         </div>
       ) : (
-        <InkNotice>{LATE_QI_REDEEM_DENIED}</InkNotice>
+        <Notice>{LATE_QI_REDEEM_DENIED}</Notice>
       )}
 
       {celebrationTick > 0 && (

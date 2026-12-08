@@ -1,13 +1,13 @@
+import { Notice } from '@app/components/design-system/notice';
 import { CultivatorStatsPanel } from '@app/components/feature/cultivator/CultivatorStatsPanel';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
-import { InkNotice } from '@app/components/ui';
 import { CultivatorIdentity } from './CultivatorIdentity';
 import { CultivatorVitals } from './CultivatorVitals';
 
 export function CharacterAttributesPanel() {
   const projection = useCultivatorDisplayProjection();
-  if (projection.error) return <InkNotice>{projection.error}</InkNotice>;
-  if (!projection.data) return <InkNotice>正在读取角色属性……</InkNotice>;
+  if (projection.error) return <Notice>{projection.error}</Notice>;
+  if (!projection.data) return <Notice>正在读取角色属性……</Notice>;
   const { cultivator } = projection.data;
   return (
     <div

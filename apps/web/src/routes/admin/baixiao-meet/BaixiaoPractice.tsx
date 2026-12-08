@@ -1,10 +1,10 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { BaixiaoQuestionOptions } from '@app/components/feature/baixiao/BaixiaoTurn';
 import {
   categoryLabels,
   difficultyLabels,
 } from '@app/components/feature/baixiao/questionLabels';
-import { InkNotice } from '@app/components/ui';
 import type { BaixiaoPracticeQuestion } from '@daoyou/contracts/baixiao/meet';
 import { useEffect, useRef, useState } from 'react';
 import { AdminDialog } from '../_components/AdminDialog';
@@ -83,7 +83,7 @@ export function BaixiaoPractice({
     >
       {error && (
         <div role="alert" className="mb-3">
-          <InkNotice tone="warning">{error}</InkNotice>
+          <Notice tone="warning">{error}</Notice>
         </div>
       )}
       {question ? (

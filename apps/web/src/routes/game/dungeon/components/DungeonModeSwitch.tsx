@@ -1,3 +1,7 @@
+import {
+  RadioControl,
+  RadioGroup,
+} from '@app/components/design-system/choices';
 import { cn } from '@app/lib/cn';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -120,23 +124,11 @@ export function DungeonModeSwitch({
   const shown = progress ?? (wash ? position(wash.to) : position(mode));
 
   const titleButton = (target: Mode, share: number) => (
-    <button
+    <RadioControl
       key={target}
-      type="button"
-      role="radio"
-      aria-checked={mode === target}
-      tabIndex={mode === target ? 0 : -1}
-      onClick={() => switchTo(target)}
-      onKeyDown={(event) => {
-        if (
-          ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(
-            event.key,
-          )
-        ) {
-          event.preventDefault();
-          switchTo(other);
-        }
-      }}
+      value={target}
+      nativeButton
+      render={<button type="button" />}
       className={cn(
         'dungeon-mode-title min-w-0 flex-1 px-1 py-2 transition-opacity md:flex-none md:px-0',
         target === 'exorcism'
@@ -156,7 +148,7 @@ export function DungeonModeSwitch({
       <span className="text-ink-secondary mt-1 block text-xs leading-5 md:mt-2 md:text-sm">
         {MODES[target].note}
       </span>
-    </button>
+    </RadioControl>
   );
 
   return (
@@ -167,14 +159,15 @@ export function DungeonModeSwitch({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_right,var(--color-battle-crimson-soft),transparent_70%)] transition-opacity duration-300"
         style={{ opacity: shown }}
       />
-      <div
-        role="radiogroup"
+      <RadioGroup
+        value={mode}
+        onValueChange={switchTo}
         aria-label="云游玩法"
         className="relative flex items-start md:contents"
       >
         {titleButton('mystery', 1 - shown)}
         {titleButton('exorcism', shown)}
-      </div>
+      </RadioGroup>
       <div
         ref={railRef}
         className="relative mt-1 h-14 [--wheel-size:3.5rem] md:order-1 md:mt-0 md:h-16 md:min-w-0 md:flex-1 md:[--wheel-size:4rem]"

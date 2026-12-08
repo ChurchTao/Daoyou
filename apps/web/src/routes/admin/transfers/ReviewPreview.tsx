@@ -1,4 +1,8 @@
-import { InkTabs, type InkTabItem } from '@app/components/ui/InkTabs';
+import {
+  Tabs,
+  TabStrip,
+  type TabItem,
+} from '@app/components/design-system/tabs';
 import type { Preview } from '@app/routes/transfer/preview';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
@@ -31,7 +35,7 @@ const slotNames = new Map<string, string>(
   DAO_EQUIPMENT_SLOTS.map((slot) => [slot, EQUIPMENT_SLOT_NAMES[slot]]),
 );
 const sects = new Map(Object.entries(COMBAT_V6_SECT_DEFINITIONS));
-const sections: InkTabItem[] = [
+const sections: TabItem[] = [
   { value: 'character', label: '角色总览' },
   { value: 'assets', label: '物品与灵兽' },
   { value: 'training', label: '功法与宗门' },
@@ -508,22 +512,26 @@ export function ReviewPreview({ preview }: { preview: Preview }) {
 
   return (
     <div className="space-y-4">
-      <InkTabs items={sections} activeValue={section} onChange={setSection} />
-      <div className="space-y-5">
-        {section === 'character' && (
-          <>
-            <ArrivalSummary preview={preview} />
-            <CharacterPreview preview={preview} />
-          </>
-        )}
-        {section === 'assets' && (
-          <AssetsPreview
-            items={preview.items ?? []}
-            beasts={preview.beasts ?? []}
-          />
-        )}
-        {section === 'training' && <TrainingPreview preview={preview} />}
-      </div>
+      <Tabs.Root value={section} onValueChange={setSection}>
+        <TabStrip label="申请详情" options={sections} />
+        <Tabs.Panel value={section}>
+          <div className="space-y-5">
+            {section === 'character' && (
+              <>
+                <ArrivalSummary preview={preview} />
+                <CharacterPreview preview={preview} />
+              </>
+            )}
+            {section === 'assets' && (
+              <AssetsPreview
+                items={preview.items ?? []}
+                beasts={preview.beasts ?? []}
+              />
+            )}
+            {section === 'training' && <TrainingPreview preview={preview} />}
+          </div>
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }

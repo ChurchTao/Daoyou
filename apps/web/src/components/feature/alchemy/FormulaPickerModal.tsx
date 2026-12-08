@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
@@ -8,7 +9,7 @@ import { Button } from '@app/components/design-system/button';
 import { fieldStyle } from '@app/components/design-system/field-style';
 import { getPillFamilyLabel } from '@app/components/feature/consumables';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkBadge, InkNotice } from '@app/components/ui';
+import { InkBadge } from '@app/components/ui';
 import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
 import {
   PILL_FAMILY_VALUES,
@@ -79,7 +80,7 @@ export function FormulaPickerModal({
             </div>
 
             {library.error ? (
-              <InkNotice tone="warning">{library.error}</InkNotice>
+              <Notice tone="warning">{library.error}</Notice>
             ) : null}
 
             {library.loading && library.formulas.length === 0 ? (
@@ -158,7 +159,7 @@ export function FormulaPickerModal({
                 })}
               </div>
             ) : !library.loading ? (
-              <InkNotice>暂无符合条件的丹方。</InkNotice>
+              <Notice>暂无符合条件的丹方。</Notice>
             ) : null}
 
             <div className="flex items-center justify-between">

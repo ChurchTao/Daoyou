@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -49,8 +50,8 @@ export function FurnaceObservationStage() {
           </dl>
         ) : null}
       </section>
-      <details className="text-ink-secondary text-xs">
-        <summary className="cursor-pointer py-2">查看药性与品相</summary>
+      <Disclosure className="text-ink-secondary text-xs">
+        <DisclosureSummary className="cursor-pointer py-2">查看药性与品相</DisclosureSummary>
         <p className="py-2">
           {describeAppearanceTendency(batch?.appearanceHints)}
         </p>
@@ -59,7 +60,7 @@ export function FurnaceObservationStage() {
             {j.materialName}：{j.reason}
           </p>
         ))}
-      </details>
+      </Disclosure>
       <footer className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <div className="text-ink-secondary space-y-1 text-xs">
           <p>

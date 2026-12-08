@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
@@ -371,14 +372,13 @@ export default function AdminWorldChatPage() {
                   message.senderCultivatorId &&
                   message.senderUserId !== 'system' && (
                     <label className="text-ink-secondary mt-1 inline-flex min-h-9 items-center gap-2 text-sm">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={selectedAccounts.has(message.senderUserId)}
                         disabled={
                           !selectedAccounts.has(message.senderUserId) &&
                           selectedAccounts.size >= MAX_WORLD_CHAT_MUTE_ACCOUNTS
                         }
-                        onChange={() => toggleAccount(message)}
+                        onCheckedChange={() => toggleAccount(message)}
                       />
                       选择 {message.senderName}
                     </label>

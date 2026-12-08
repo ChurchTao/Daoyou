@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
 import {
@@ -8,7 +9,6 @@ import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import { DAO_EQUIPMENT_TEMPLATES_V1 } from '@daoyou/game-content/equipment/base';
@@ -344,7 +344,7 @@ export function RewardItemPicker({
                 )}
               </div>
               {pending ? (
-                <InkNotice>加载中…</InkNotice>
+                <Notice>加载中…</Notice>
               ) : (
                 <InventoryGrid className="grid-cols-3 sm:grid-cols-6">
                   {items.map((item, index) => (
@@ -534,7 +534,7 @@ export function RewardItemPicker({
               </fieldset>
             </>
           )}
-          {error && <InkNotice tone="warning">{error}</InkNotice>}
+          {error && <Notice tone="warning">{error}</Notice>}
         </div>
       </AdminDialog>
     </>

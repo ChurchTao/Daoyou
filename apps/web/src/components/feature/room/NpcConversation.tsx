@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { useContext, useEffect, useRef, type ReactNode } from 'react';
@@ -306,14 +307,14 @@ export function NpcConversation({
         >
           {transcriptIntro ? <div>{transcriptIntro}</div> : null}
           {historyCount > 0 ? (
-            <details className="text-ink-secondary text-sm" aria-live="off">
-              <summary className="hover:text-ink focus-visible:outline-crimson w-fit cursor-pointer py-1 focus-visible:outline-2 focus-visible:outline-offset-2">
+            <Disclosure className="text-ink-secondary text-sm" aria-live="off">
+              <DisclosureSummary className="hover:text-ink focus-visible:outline-crimson w-fit cursor-pointer py-1 focus-visible:outline-2 focus-visible:outline-offset-2">
                 先前对白 <span className="font-mono">{historyCount}</span> 条
-              </summary>
+              </DisclosureSummary>
               <div className="mt-3 space-y-3">
                 {transcriptMessages.slice(0, historyCount)}
               </div>
-            </details>
+            </Disclosure>
           ) : null}
           {transcriptMessages.slice(historyCount)}
           {error ? (

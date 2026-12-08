@@ -1,5 +1,5 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { EXORCISM_ENCOUNTER_PACK } from '@daoyou/game-content/dungeon/exorcism';
 import type {
   ExorcismRunState,
@@ -59,7 +59,7 @@ export function ExorcismSupply({
           第 {run.wins} 战告捷，接下来怎么办？
         </h2>
         <div className="grid gap-3 md:grid-cols-2">
-          <InkChoiceButton
+          <ChoiceButton
             layout="card"
             className="h-full"
             disabled={processing}
@@ -77,8 +77,8 @@ export function ExorcismSupply({
               </span>
               。
             </div>
-          </InkChoiceButton>
-          <InkChoiceButton
+          </ChoiceButton>
+          <ChoiceButton
             layout="card"
             className="h-full"
             disabled={processing}
@@ -89,7 +89,7 @@ export function ExorcismSupply({
               多拿一次奖励。状态不变，气血仍为{' '}
               <span className="font-mono">{hp}%</span>。
             </div>
-          </InkChoiceButton>
+          </ChoiceButton>
         </div>
 
         <div className="border-ink/15 flex flex-wrap items-center justify-between gap-3 border-t border-dashed pt-4">

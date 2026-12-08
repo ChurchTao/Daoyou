@@ -1,9 +1,9 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { cn } from '@app/lib/cn';
 import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
 import type {
@@ -178,14 +178,14 @@ function DeductionScene({
     return (
       <div className="flex flex-col gap-2">
         {list.map((choice) => (
-          <InkChoiceButton
+          <ChoiceButton
             key={choice.id}
             layout="card"
-            selected={notes.answers[q.id] === choice.id}
+            pressed={notes.answers[q.id] === choice.id}
             onClick={() => onAnswer(q.id, choice.id)}
           >
             {choice.label}
-          </InkChoiceButton>
+          </ChoiceButton>
         ))}
       </div>
     );

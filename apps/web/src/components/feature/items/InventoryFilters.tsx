@@ -1,3 +1,4 @@
+import { RangeSlider } from '@app/components/design-system/slider';
 import {
   SelectField,
   SelectOption,
@@ -5,7 +6,6 @@ import {
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
 
-import { InkDiscreteRange } from '@app/components/ui/InkDiscreteRange';
 import type { InventorySort } from '@daoyou/game-domain/inventory';
 import {
   INVENTORY_MATERIAL_TYPES,
@@ -147,12 +147,12 @@ export function InventoryFilters({
               <>
                 <fieldset className="space-y-2">
                   <legend>品质范围</legend>
-                  <InkDiscreteRange
+                  <RangeSlider
                     label="品质"
                     options={QUALITY_VALUES}
                     min={min}
                     max={max}
-                    onChange={(nextMin, nextMax) =>
+                    onValueChange={(nextMin, nextMax) =>
                       setDraft((current) => ({
                         ...current,
                         minRank: nextMin ? QUALITY_VALUES[nextMin] : undefined,

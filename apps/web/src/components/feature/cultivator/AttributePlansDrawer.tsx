@@ -1,7 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
-import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
@@ -170,11 +170,11 @@ export function AttributePlansDrawer({
       }}
     >
       <Drawer.Surface size="sm" title="加点方案">
-        {mutationError ? <InkNotice>{mutationError}</InkNotice> : null}
-        {!list ? <InkNotice>正在读取加点方案……</InkNotice> : null}
+        {mutationError ? <Notice>{mutationError}</Notice> : null}
+        {!list ? <Notice>正在读取加点方案……</Notice> : null}
         {list && 'error' in list ? (
           <div className="space-y-2">
-            <InkNotice>{list.error}</InkNotice>
+            <Notice>{list.error}</Notice>
             <Button onClick={() => setRefresh((value) => value + 1)}>
               重新读取
             </Button>
@@ -291,9 +291,9 @@ export function AttributePlansDrawer({
 
         {selectedSlot !== undefined ? (
           <section className="space-y-4">
-            {!preview ? <InkNotice>正在读取方案属性……</InkNotice> : null}
+            {!preview ? <Notice>正在读取方案属性……</Notice> : null}
             {preview && 'error' in preview ? (
-              <InkNotice>{preview.error}</InkNotice>
+              <Notice>{preview.error}</Notice>
             ) : null}
             {target ? (
               <>

@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -19,7 +20,7 @@ import {
   useSectMembersQuery,
   useSectStipendQuery,
 } from '@app/components/feature/sect/sectResources';
-import { InkBadge, InkNotice } from '@app/components/ui';
+import { InkBadge } from '@app/components/ui';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   SectContributionRankingData,
@@ -298,7 +299,7 @@ function ContributionRankingWorkspace({
         </div>
       </div>
       {ranking.entries.length === 0 ? (
-        <InkNotice className="mt-5">暂无贡献记录。</InkNotice>
+        <Notice className="mt-5">暂无贡献记录。</Notice>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-sm">

@@ -1,4 +1,7 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { NodeSlider } from '@app/components/design-system/slider';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
 import { BreakthroughTaskCard } from '@app/components/feature/tasks/BreakthroughTaskCard';
 import {
@@ -6,12 +9,9 @@ import {
   GameSceneLoading,
   GameSceneNote,
   GameSceneSection,
-  GameSceneTabs,
 } from '@app/components/game-shell';
 import { GameSceneHelpButton } from '@app/components/game-shell/GameSceneSection';
-import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkNodeSlider } from '@app/components/ui/InkNodeSlider';
 import { getBreakthroughNextStep } from '@app/lib/tasks/taskClient';
 import {
   BOTTLENECK_EXP_PENALTY,
@@ -236,7 +236,7 @@ export function BreakthroughHelpContent({
         </div>
 
         <div>
-          <p className="font-medium text-amber-700 dark:text-wood">圆满突破</p>
+          <p className="dark:text-wood font-medium text-amber-700">圆满突破</p>
           <p className="text-ink-secondary">
             修为达到 100%，且{COMPREHENSION_LABEL}至少达到{' '}
             {PERFECT_BREAKTHROUGH_INSIGHT}
@@ -409,12 +409,12 @@ export function RetreatView({ sectContext }: RetreatViewProps) {
     return (
       <>
         <div className="flex h-full items-center justify-center px-4">
-          <InkNotice>
+          <Notice>
             尚未觉醒灵根，无法入驻洞府。
             <ButtonLink href="/game/create" variant="primary" className="ml-2">
               前往觉醒 →
             </ButtonLink>
-          </InkNotice>
+          </Notice>
         </div>
         {dialogOutlet}
       </>
@@ -457,141 +457,156 @@ export function RetreatView({ sectContext }: RetreatViewProps) {
         }
         headerMeta={headerMeta}
       >
-        <div className="flex items-start justify-between gap-4">
-          <GameSceneTabs
-            items={[
-              { label: '闭关', value: 'retreat' },
-              { label: '突破', value: 'breakthrough' },
-            ]}
-            activeValue={activeTab}
-            onChange={(value) =>
-              setActiveTab(value as 'retreat' | 'breakthrough')
-            }
-          />
-          <GameSceneHelpButton
-            help={{
-              label: activeTab === 'retreat' ? '闭关须知' : '突破须知',
-              title: activeTab === 'retreat' ? '闭关修炼说明' : '突破火候说明',
-              content:
-                activeTab === 'retreat' ? (
-                  <RetreatHelpContent />
-                ) : (
-                  <BreakthroughHelpContent
-                    breakthroughType={
-                      cultivationProgress?.breakthroughType ?? null
-                    }
-                    canBreakthrough={Boolean(
-                      cultivationProgress?.canBreakthrough,
-                    )}
-                    isMajorBreakthrough={isMajorBreakthrough}
-                    majorBreakthroughBlocked={majorBreakthroughBlocked}
-                  />
-                ),
-            }}
-          />
-        </div>
-
-        <div className="grid min-w-0 items-center gap-3 py-2 sm:min-h-[22rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] sm:gap-8 sm:py-5">
-          <div className="flex justify-center" aria-hidden="true">
-            <img
-              src={`/assets/manuals/cultivator-${cultivator.gender === '女' ? 'female' : 'male'}-meditation.webp`}
-              alt=""
-              className="h-20 w-auto max-w-full object-contain sm:h-64 lg:h-72"
+        <Tabs.Root
+          className="contents"
+          value={activeTab}
+          onValueChange={(value) =>
+            setActiveTab(value as 'retreat' | 'breakthrough')
+          }
+        >
+          <div className="flex items-start justify-between gap-4">
+            <TabStrip
+              label="修炼"
+              options={[
+                { label: '闭关', value: 'retreat' },
+                { label: '突破', value: 'breakthrough' },
+              ]}
+            />
+            <GameSceneHelpButton
+              help={{
+                label: activeTab === 'retreat' ? '闭关须知' : '突破须知',
+                title:
+                  activeTab === 'retreat' ? '闭关修炼说明' : '突破火候说明',
+                content:
+                  activeTab === 'retreat' ? (
+                    <RetreatHelpContent />
+                  ) : (
+                    <BreakthroughHelpContent
+                      breakthroughType={
+                        cultivationProgress?.breakthroughType ?? null
+                      }
+                      canBreakthrough={Boolean(
+                        cultivationProgress?.canBreakthrough,
+                      )}
+                      isMajorBreakthrough={isMajorBreakthrough}
+                      majorBreakthroughBlocked={majorBreakthroughBlocked}
+                    />
+                  ),
+              }}
             />
           </div>
-          <div className="min-w-0 space-y-2 sm:space-y-5 sm:pr-4 lg:pr-8">
-            {activeTab === 'retreat' ? (
-              <>
-                <RetreatProgress
-                  progress={cultivationProgress}
-                  bottleneckActive={Boolean(
-                    retreatEfficiency?.bottleneckActive,
-                  )}
-                />
-                <ActiveMedicine tags={retreatEfficiency?.retreatTags ?? []} />
-                <InkNodeSlider
-                  label="闭关年限"
-                  values={RETREAT_YEARS}
-                  value={years}
-                  unit="年"
-                  disabled={unavailable}
-                  onChange={(value) => handleRetreatYearsChange(String(value))}
-                />
-                <p
-                  className="text-ink-secondary text-xs leading-6"
-                  aria-live="polite"
-                >
-                  余寿 <span className="font-mono">{remainingLifespan}</span> 年
-                  {years >= remainingLifespan ? (
-                    <span className="text-crimson"> · 此次闭关将耗尽寿元</span>
-                  ) : null}
-                </p>
-                <Button
-                  onClick={handleRetreat}
-                  loading={retreatLoading}
-                  loadingLabel="入定中……"
-                  disabled={pillPending}
-                  variant="primary"
-                >
-                  入定闭关
-                </Button>
-              </>
-            ) : (
-              <>
-                <div className="space-y-2">
-                  {nextStage ? (
-                    <p className="text-base leading-7">
-                      {cultivator.realm}
-                      {cultivator.realm_stage}
-                      <span className="text-ink-secondary mx-3">至</span>
-                      <span className="text-teal">
-                        {nextStage.realm}
-                        {nextStage.stage}
-                      </span>
-                    </p>
-                  ) : null}
-                </div>
-                <BreakthroughReadiness progress={cultivationProgress} />
-                <p
-                  className="text-ink-secondary text-sm leading-7"
-                  aria-live="polite"
-                >
-                  {guidance}
-                </p>
-                <ActiveMedicine
-                  tags={retreatEfficiency?.breakthroughTags ?? []}
-                />
-                <BreakthroughWarnings preview={breakthroughPreview} />
-                {isMajorBreakthrough && majorBreakthroughBlocked ? (
-                  taskError ? (
-                    <InkNotice>
-                      {taskError}
-                      <Button onClick={() => void reloadTasks()}>
-                        重新核对准备
-                      </Button>
-                    </InkNotice>
-                  ) : currentMajorTask ? (
-                    <BreakthroughTaskCard task={currentMajorTask} />
-                  ) : !tasksLoading ? (
-                    <Button onClick={() => void reloadTasks()}>
-                      重新核对准备
-                    </Button>
-                  ) : null
-                ) : null}
-                <Button
-                  onClick={handleBreakthroughClick}
-                  disabled={!canAttemptBreakthrough || pillPending}
-                  loading={retreatLoading}
-                  loadingLabel="冲关中……"
-                  variant="primary"
-                >
-                  尝试突破
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
 
+          <Tabs.Panel value={activeTab}>
+            <div className="grid min-w-0 items-center gap-3 py-2 sm:min-h-[22rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] sm:gap-8 sm:py-5">
+              <div className="flex justify-center" aria-hidden="true">
+                <img
+                  src={`/assets/manuals/cultivator-${cultivator.gender === '女' ? 'female' : 'male'}-meditation.webp`}
+                  alt=""
+                  className="h-20 w-auto max-w-full object-contain sm:h-64 lg:h-72"
+                />
+              </div>
+              <div className="min-w-0 space-y-2 sm:space-y-5 sm:pr-4 lg:pr-8">
+                {activeTab === 'retreat' ? (
+                  <>
+                    <RetreatProgress
+                      progress={cultivationProgress}
+                      bottleneckActive={Boolean(
+                        retreatEfficiency?.bottleneckActive,
+                      )}
+                    />
+                    <ActiveMedicine
+                      tags={retreatEfficiency?.retreatTags ?? []}
+                    />
+                    <NodeSlider
+                      label="闭关年限"
+                      values={RETREAT_YEARS}
+                      value={years}
+                      unit="年"
+                      disabled={unavailable}
+                      onValueChange={(value) =>
+                        handleRetreatYearsChange(String(value))
+                      }
+                    />
+                    <p
+                      className="text-ink-secondary text-xs leading-6"
+                      aria-live="polite"
+                    >
+                      余寿{' '}
+                      <span className="font-mono">{remainingLifespan}</span> 年
+                      {years >= remainingLifespan ? (
+                        <span className="text-crimson">
+                          {' '}
+                          · 此次闭关将耗尽寿元
+                        </span>
+                      ) : null}
+                    </p>
+                    <Button
+                      onClick={handleRetreat}
+                      loading={retreatLoading}
+                      loadingLabel="入定中……"
+                      disabled={pillPending}
+                      variant="primary"
+                    >
+                      入定闭关
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div className="space-y-2">
+                      {nextStage ? (
+                        <p className="text-base leading-7">
+                          {cultivator.realm}
+                          {cultivator.realm_stage}
+                          <span className="text-ink-secondary mx-3">至</span>
+                          <span className="text-teal">
+                            {nextStage.realm}
+                            {nextStage.stage}
+                          </span>
+                        </p>
+                      ) : null}
+                    </div>
+                    <BreakthroughReadiness progress={cultivationProgress} />
+                    <p
+                      className="text-ink-secondary text-sm leading-7"
+                      aria-live="polite"
+                    >
+                      {guidance}
+                    </p>
+                    <ActiveMedicine
+                      tags={retreatEfficiency?.breakthroughTags ?? []}
+                    />
+                    <BreakthroughWarnings preview={breakthroughPreview} />
+                    {isMajorBreakthrough && majorBreakthroughBlocked ? (
+                      taskError ? (
+                        <Notice>
+                          {taskError}
+                          <Button onClick={() => void reloadTasks()}>
+                            重新核对准备
+                          </Button>
+                        </Notice>
+                      ) : currentMajorTask ? (
+                        <BreakthroughTaskCard task={currentMajorTask} />
+                      ) : !tasksLoading ? (
+                        <Button onClick={() => void reloadTasks()}>
+                          重新核对准备
+                        </Button>
+                      ) : null
+                    ) : null}
+                    <Button
+                      onClick={handleBreakthroughClick}
+                      disabled={!canAttemptBreakthrough || pillPending}
+                      loading={retreatLoading}
+                      loadingLabel="冲关中……"
+                      variant="primary"
+                    >
+                      尝试突破
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          </Tabs.Panel>
+        </Tabs.Root>
         <PillQuickbar
           disabled={unavailable || showBreakthroughConfirm || retreatResultOpen}
           onPendingChange={setPillPending}

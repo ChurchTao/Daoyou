@@ -1,10 +1,10 @@
+import { Switch } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { InkTag } from '@app/components/ui/InkTag';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import type { WildRegionView } from '@daoyou/contracts/combat/wild';
@@ -155,7 +155,7 @@ export function WildSeekingScene({
         <div className="mb-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
           <label className="inline-flex items-center gap-2">
             <span className="text-ink text-sm leading-6">自动战斗：</span>
-            <InkSwitch
+            <Switch
               checked={combatAutoHeld}
               disabled={!keepCombatAuto}
               onCheckedChange={(checked) =>

@@ -1,3 +1,4 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
 import {
   GameSceneAsideSection,
@@ -6,7 +7,6 @@ import {
 } from '@app/components/game-shell';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { cn } from '@app/lib/cn';
 import type { PwaInstallOutcome, PwaInstallStatus } from '@app/lib/pwaInstall';
 import { useEffect, useState } from 'react';
@@ -186,9 +186,9 @@ export default function DownloadGamePage() {
           className="flex flex-wrap gap-2"
         >
           {PLATFORMS.map((item) => (
-            <InkChoiceButton
+            <ChoiceButton
               key={item.id}
-              selected={platform === item.id}
+              pressed={platform === item.id}
               onClick={() => {
                 setPlatform(item.id);
                 setFrame(0);
@@ -197,7 +197,7 @@ export default function DownloadGamePage() {
               className="py-1.5"
             >
               {item.label}
-            </InkChoiceButton>
+            </ChoiceButton>
           ))}
         </div>
 

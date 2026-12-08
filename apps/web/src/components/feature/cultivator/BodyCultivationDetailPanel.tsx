@@ -1,6 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
 import { GameSceneLoading } from '@app/components/game-shell/GameSceneFrame';
-import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import { cn } from '@app/lib/cn';
 import {
@@ -147,11 +148,11 @@ export function BodyCultivationDetailPanel() {
   >('body.skin');
   const [pending, setPending] = useState(false);
   if (profile.error || condition.error)
-    return <InkNotice>{profile.error || condition.error}</InkNotice>;
+    return <Notice>{profile.error || condition.error}</Notice>;
   if ((!identity || !condition.data) && (profile.loading || condition.loading))
     return <GameSceneLoading message="正在读取修炼进度……" />;
   if (!identity || !condition.data)
-    return <InkNotice>尚无角色资料。</InkNotice>;
+    return <Notice>尚无角色资料。</Notice>;
   const summary = getBodyCultivationSummary(condition.data, {
     cultivatorRealm: identity.realm,
   });
@@ -307,10 +308,10 @@ export function BodyCultivationDetailPanel() {
             onPendingChange={setPending}
           />
         </div>
-        <details className="text-ink-secondary mt-4 text-xs">
-          <summary className="min-h-9 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-ink-secondary mt-4 text-xs">
+          <DisclosureSummary className="min-h-9 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
             效果说明
-          </summary>
+          </DisclosureSummary>
           <div className="mt-1 space-y-2 leading-6">
             {track ? (
               track.key === 'qi_blood' ? (
@@ -360,7 +361,7 @@ export function BodyCultivationDetailPanel() {
               </p>
             )}
           </div>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );

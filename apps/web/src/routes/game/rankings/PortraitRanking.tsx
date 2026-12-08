@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
@@ -10,7 +11,6 @@ import {
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameLoadingState } from '@app/components/game-shell';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -201,12 +201,12 @@ export function PortraitRanking() {
         {entries.length > 0 && <p>以墨像获赞数取前 100 幅。</p>}
       </header>
       {error && (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           {error}{' '}
           <Button className="min-h-11" onClick={retry}>
             重试
           </Button>
-        </InkNotice>
+        </Notice>
       )}
       {notice && (
         <p role="status" className="text-ink-secondary text-sm">

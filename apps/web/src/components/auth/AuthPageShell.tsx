@@ -1,5 +1,5 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import Link from '@app/components/router/AppLink';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
 import {
   AUTH_LAYOUT_ROUTE_ID,
   type AuthLoaderData,

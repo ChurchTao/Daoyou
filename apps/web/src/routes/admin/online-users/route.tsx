@@ -1,7 +1,8 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Checkbox } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import type {
   AdminOnlineCharactersPage,
@@ -113,15 +114,15 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
         </form>
       </div>
       {result?.error ? (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           角色明细刷新失败。
           {snapshot
             ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
             : ` ${result.error}`}
-        </InkNotice>
+        </Notice>
       ) : null}
       {snapshot?.source === 'memory' ? (
-        <InkNotice tone="warning">明细仅覆盖当前 API 实例。</InkNotice>
+        <Notice tone="warning">明细仅覆盖当前 API 实例。</Notice>
       ) : null}
       {!result ? (
         <p role="status" className="text-ink-secondary text-sm">
@@ -258,21 +259,21 @@ export default function AdminOnlineUsersPage() {
       />
       <section aria-label="在线摘要" className="space-y-3">
         {summary?.error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             在线摘要刷新失败。
             {snapshot
               ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
               : ` ${summary.error}`}
-          </InkNotice>
+          </Notice>
         ) : !summary ? (
           <p role="status" className="text-ink-secondary text-sm">
             正在读取在线人数……
           </p>
         ) : null}
         {snapshot?.source === 'memory' ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             全服数据暂不可用，当前在线仅覆盖本 API 实例。
-          </InkNotice>
+          </Notice>
         ) : null}
         <dl className="border-ink/15 divide-ink/15 grid grid-cols-3 divide-x border">
           <SummaryStat
@@ -342,11 +343,10 @@ export default function AdminOnlineUsersPage() {
               当前区间
             </span>
             <label className="flex items-center gap-1.5">
-              <input
-                type="checkbox"
+              <Checkbox
                 className="accent-teal"
                 checked={compare}
-                onChange={(event) => setCompare(event.target.checked)}
+                onCheckedChange={(checked) => setCompare(checked)}
               />
               <span
                 aria-hidden="true"
@@ -358,12 +358,12 @@ export default function AdminOnlineUsersPage() {
           <span>每分钟采样 · 北京时间</span>
         </div>
         {trend?.error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {trend.error}
             {trend.data
               ? `，图中为 ${formatTime(trend.data.to)} 前的采样。`
               : '。'}
-          </InkNotice>
+          </Notice>
         ) : null}
         {!trend ? (
           <p role="status" className="text-ink-secondary py-8 text-sm">

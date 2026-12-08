@@ -1,6 +1,7 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
-import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import {
@@ -93,17 +94,17 @@ function IncidentStatus({ entry }: { entry: ReportEntry }) {
           </span>
           。无需照料。
         </p>
-        <details className="text-xs">
-          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Disclosure className="text-xs">
+          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
             恢复说明
-          </summary>
+          </DisclosureSummary>
           <p>
             不会扣除已有收成。
             {plotIndex === null || plant.storageFull
               ? '计时暂停期间不消耗寿命。'
               : '恢复期间仍消耗生产寿命。'}
           </p>
-        </details>
+        </Disclosure>
       </div>
     );
   return (
@@ -431,9 +432,9 @@ function CultivatorIncidentReport({
                   ) : null}
                 </div>
               ) : (
-                <InkNotice>
+                <Notice>
                   这条近况对应的灵植已移出灵田，请关闭后重新查看。
-                </InkNotice>
+                </Notice>
               )}
             </IncidentModalBody>
           ) : null}

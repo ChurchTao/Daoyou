@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Card } from '@app/components/design-system/card';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -11,14 +13,7 @@ import {
   GameSceneNote,
   GameSceneSection,
 } from '@app/components/game-shell';
-import {
-  InkActionGroup,
-  InkCard,
-  InkList,
-  InkNotice,
-  InkTag,
-  ItemCard,
-} from '@app/components/ui';
+import { InkActionGroup, InkList, InkTag, ItemCard } from '@app/components/ui';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import {
   useCultivatorIdentity,
@@ -298,7 +293,7 @@ export default function FateReshapePage() {
         title="【命格重塑】"
         description="需先踏入仙途，方能拨动天机。"
       >
-        <InkNotice>当前没有活跃角色，暂无法进行命格重塑。</InkNotice>
+        <Notice>当前没有活跃角色，暂无法进行命格重塑。</Notice>
       </GameSceneFrame>
     );
   }
@@ -366,7 +361,7 @@ export default function FateReshapePage() {
     >
       <GameSceneSection title="当前命格">
         {currentFates.length === 0 ? (
-          <InkNotice>当前道身暂无先天命格可供重塑。</InkNotice>
+          <Notice>当前道身暂无先天命格可供重塑。</Notice>
         ) : (
           <InkList>
             {currentFates.map((fate, idx) => {
@@ -398,11 +393,11 @@ export default function FateReshapePage() {
 
       {isBooting && !session ? (
         <GameSceneSection title="开始重塑">
-          <InkNotice>正在恢复上次的命格重塑……</InkNotice>
+          <Notice>正在恢复上次的命格重塑……</Notice>
         </GameSceneSection>
       ) : !session ? (
         <GameSceneSection title="开始重塑">
-          <InkCard variant="elevated" padding="lg" className="space-y-4">
+          <Card variant="elevated" padding="lg" className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="border-ink/10 border border-dashed px-3 py-2">
                 <div className="text-ink-secondary text-xs">天机逆命符</div>
@@ -416,9 +411,9 @@ export default function FateReshapePage() {
               <p>选出 3 个替换当前命格。中途放弃，符箓不返还。</p>
             </div>
             {talismanCount <= 0 && (
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 你现在没有天机逆命符，暂时不能开始重塑命格。
-              </InkNotice>
+              </Notice>
             )}
             <InkActionGroup align="center">
               <Button
@@ -434,12 +429,12 @@ export default function FateReshapePage() {
                 消耗 1 张天机逆命符，开启重塑
               </Button>
             </InkActionGroup>
-          </InkCard>
+          </Card>
         </GameSceneSection>
       ) : (
         <>
           <GameSceneSection title="当前进度">
-            <InkCard variant="elevated" padding="lg" className="space-y-3">
+            <Card variant="elevated" padding="lg" className="space-y-3">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="border-ink/10 border border-dashed px-3 py-2">
                   <div className="text-ink-secondary text-xs">剩余重抽</div>
@@ -459,7 +454,7 @@ export default function FateReshapePage() {
               <p className="text-ink-secondary text-sm leading-6">
                 离开后仍可继续，直到确认、放弃或本次重塑过期。
               </p>
-            </InkCard>
+            </Card>
           </GameSceneSection>
 
           <GameSceneSection title="命格候选">
@@ -497,9 +492,9 @@ export default function FateReshapePage() {
             </p>
 
             {isBooting ? (
-              <InkNotice>正在恢复重塑状态……</InkNotice>
+              <Notice>正在恢复重塑状态……</Notice>
             ) : candidateFates.length === 0 ? (
-              <InkNotice tone="warning">当前没有可用的命格。</InkNotice>
+              <Notice tone="warning">当前没有可用的命格。</Notice>
             ) : (
               <InkList>
                 {candidateFates.map((fate, idx) => {

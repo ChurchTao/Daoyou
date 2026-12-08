@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -509,10 +510,10 @@ export function GardenCanvas({
               ) : null}
             </>
           ) : null}
-          <details className="mt-4 text-xs max-md:col-span-full">
-            <summary className="text-ink-secondary min-h-11 cursor-pointer py-3">
+          <Disclosure className="mt-4 text-xs max-md:col-span-full">
+            <DisclosureSummary className="text-ink-secondary min-h-11 cursor-pointer py-3">
               灵田说明
-            </summary>
+            </DisclosureSummary>
             <p className="text-ink-secondary leading-6">
               待领产出最多积蓄{' '}
               <span className="font-mono">
@@ -520,7 +521,7 @@ export function GardenCanvas({
               </span>{' '}
               天，积满后暂停生长与生产。停止产出后可清理田块，重新栽种。
             </p>
-          </details>
+          </Disclosure>
         </aside>
       </div>
     </div>

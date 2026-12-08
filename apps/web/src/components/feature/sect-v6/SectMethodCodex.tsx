@@ -1,7 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { SkillDef } from '@daoyou/combat-core/types';
@@ -45,7 +45,7 @@ export function SectMethodCodex() {
   }, [refresh]);
   if (error) {
     return (
-      <InkNotice>
+      <Notice>
         {error}
         <Button
           className="ml-2"
@@ -57,18 +57,18 @@ export function SectMethodCodex() {
         >
           重新读取
         </Button>
-      </InkNotice>
+      </Notice>
     );
   }
   if (!view) return <p className="text-ink-secondary">正在翻阅心法……</p>;
   if (!view.progress) {
     return (
-      <InkNotice>
+      <Notice>
         {view.blockedReason ?? '尚未入宗，无从修习心法。'}
         <ButtonLink href="/game/sect" className="ml-2">
           前往宗门
         </ButtonLink>
-      </InkNotice>
+      </Notice>
     );
   }
   return (

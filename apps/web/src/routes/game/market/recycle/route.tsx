@@ -1,3 +1,6 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { RangeSlider } from '@app/components/design-system/slider';
+import { Checkbox } from '@app/components/design-system/choices';
 import {
   SelectField,
   SelectOption,
@@ -10,7 +13,6 @@ import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import type { MaterialType } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
-import { InkDiscreteRange } from '@app/components/ui/InkDiscreteRange';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { inventoryBagResource, useInventoryBag } from '@app/lib/resources/bag';
@@ -511,20 +513,20 @@ export default function MarketRecyclePage() {
             >
               {currentQuote ? (
                 <>
-                  <details
+                  <Disclosure
                     open={quoteExpanded}
                     onToggle={(event) =>
                       setQuoteExpanded(event.currentTarget.open)
                     }
                     className="text-sm"
                   >
-                    <summary className="cursor-pointer">
+                    <DisclosureSummary className="cursor-pointer">
                       报价明细 ·{' '}
                       <span className="font-mono">
                         {currentQuote.items.length}
                       </span>{' '}
                       项
-                    </summary>
+                    </DisclosureSummary>
                     <ul className="mt-3 max-h-60 space-y-3 overflow-y-auto">
                       {currentQuote.items.map((item) => (
                         <li key={item.id}>
@@ -540,19 +542,19 @@ export default function MarketRecyclePage() {
                             </span>
                           </div>
                           {item.comment ? (
-                            <details className="text-ink-secondary mt-1 text-xs">
-                              <summary className="cursor-pointer">
+                            <Disclosure className="text-ink-secondary mt-1 text-xs">
+                              <DisclosureSummary className="cursor-pointer">
                                 掌柜评语
-                              </summary>
+                              </DisclosureSummary>
                               <p className="pt-1 leading-relaxed">
                                 {item.comment}
                               </p>
-                            </details>
+                            </Disclosure>
                           ) : null}
                         </li>
                       ))}
                     </ul>
-                  </details>
+                  </Disclosure>
                   <p className="hidden justify-between text-sm lg:flex">
                     <span>合计</span>
                     <strong><SpiritStones amount={currentQuote.total} /></strong>
@@ -597,14 +599,14 @@ export default function MarketRecyclePage() {
             </div>
           ) : null}
           {receipts.length ? (
-            <details className="text-ink-secondary text-xs">
-              <summary className="cursor-pointer">本次成交记录</summary>
+            <Disclosure className="text-ink-secondary text-xs">
+              <DisclosureSummary className="cursor-pointer">本次成交记录</DisclosureSummary>
               <div className="mt-2 max-h-28 space-y-2 overflow-y-auto">
                 {receipts.map((receipt, index) => (
                   <p key={index}>收妥 {receipt.quantity} 份，付你 <SpiritStones amount={receipt.total} />。</p>
                 ))}
               </div>
-            </details>
+            </Disclosure>
           ) : null}
         </section>
         <section className="min-w-0 space-y-3" aria-label="待售物品栏">
@@ -821,12 +823,12 @@ export default function MarketRecyclePage() {
                   ? '已限定'
                   : '不限'}
               </p>
-              <InkDiscreteRange
+              <RangeSlider
                 label="品质"
                 options={QUALITY_VALUES}
                 min={draftMinQuality}
                 max={draftMaxQuality}
-                onChange={(min, max) => {
+                onValueChange={(min, max) => {
                   setDraftMinQuality(min);
                   setDraftMaxQuality(max);
                 }}
@@ -836,10 +838,9 @@ export default function MarketRecyclePage() {
               </p>
             </div>
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={onePerStack}
-                onChange={(event) => setOnePerStack(event.target.checked)}
+                onCheckedChange={(checked) => setOnePerStack(checked)}
               />
               批量选择时每格只出售 1 份
             </label>

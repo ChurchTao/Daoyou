@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { TextareaField } from '@app/components/design-system/input';
 
@@ -179,12 +180,12 @@ export function BaixiaoImportDialog({
               setFilename('');
             }}
           />
-          <details className="text-ink-secondary text-sm">
-            <summary className="cursor-pointer">查看导入格式</summary>
+          <Disclosure className="text-ink-secondary text-sm">
+            <DisclosureSummary className="cursor-pointer">查看导入格式</DisclosureSummary>
             <pre className="border-ink/15 bg-paper mt-2 overflow-auto border p-3 font-mono">
               {example}
             </pre>
-          </details>
+          </Disclosure>
         </div>
       )}
     </AdminDialog>

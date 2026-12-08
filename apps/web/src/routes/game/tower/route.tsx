@@ -1,3 +1,5 @@
+import { InfoPopover } from '@app/components/design-system/popover';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import {
   combatV6Request,
@@ -6,7 +8,6 @@ import {
 import { GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import type { TowerView } from '@daoyou/contracts/combat/tower';
 import type {
   TowerBlessingId,
@@ -72,7 +73,7 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
       aria-label="敌方阵容"
     >
       {enemy.members.map((member) => (
-        <InkTooltip
+        <InfoPopover
           key={member.id}
           label={`${member.name}，查看机制`}
           triggerClassName="focus-visible:outline-ink inline-flex min-h-11 min-w-11 cursor-help items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -90,7 +91,7 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
               {detail}
             </p>
           ))}
-        </InkTooltip>
+        </InfoPopover>
       ))}
     </div>
   );
@@ -98,16 +99,16 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
 
 function EnemyDetails({ enemy }: { enemy: TowerEnemyPreview }) {
   return (
-    <details className="text-ink-secondary mx-auto max-w-md text-sm">
-      <summary className="hover:text-crimson cursor-pointer leading-7">
+    <Disclosure className="text-ink-secondary mx-auto max-w-md text-sm">
+      <DisclosureSummary className="hover:text-crimson cursor-pointer leading-7">
         {enemy.labels.join(' · ')}
-      </summary>
+      </DisclosureSummary>
       <ul className="mt-3 space-y-2 text-left leading-6">
         {enemy.details.map((detail, i) => (
           <li key={i}>{detail}</li>
         ))}
       </ul>
-    </details>
+    </Disclosure>
   );
 }
 const END_REASONS = {
@@ -395,7 +396,7 @@ export default function TowerRoute() {
                 {Object.entries(state.blessings).map(([id, stacks]) => {
                   const def = getTowerBlessingDefinition(id as TowerBlessingId);
                   return (
-                    <InkTooltip
+                    <InfoPopover
                       key={id}
                       label={def.name}
                       triggerClassName="inline-flex min-h-10 items-center gap-1.5"
@@ -407,7 +408,7 @@ export default function TowerRoute() {
                       }
                     >
                       {def.description}
-                    </InkTooltip>
+                    </InfoPopover>
                   );
                 })}
               </div>

@@ -1,4 +1,4 @@
-import { InkNotice } from '@app/components/ui';
+import { Notice } from '@app/components/design-system/notice';
 import { createElement } from 'react';
 import type { SectTaskActionRendererProps } from './SectTaskActions';
 import { getSectTaskActionRenderer } from './sectTaskActionRegistry';
@@ -12,7 +12,7 @@ export function SectTaskActionRenderer(props: SectTaskActionRendererProps) {
   const Renderer = getSectTaskActionRenderer(props.action.renderer);
   if (!Renderer)
     return (
-      <InkNotice className="mt-3">这桩事务眼下无法办理，请稍后再试。</InkNotice>
+      <Notice className="mt-3">这桩事务眼下无法办理，请稍后再试。</Notice>
     );
   return createElement(Renderer, props);
 }

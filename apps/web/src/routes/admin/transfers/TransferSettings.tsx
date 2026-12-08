@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
@@ -137,10 +138,10 @@ export function TransferSettings({
             正在读取白名单…
           </p>
         )}
-        <details ref={editor} className="border-ink/15 my-4 rounded-md border">
-          <summary className="text-ink cursor-pointer px-3 py-3 text-sm font-semibold">
+        <Disclosure ref={editor} className="border-ink/15 my-4 rounded-md border">
+          <DisclosureSummary className="text-ink cursor-pointer px-3 py-3 text-sm font-semibold">
             添加或更新来源服
-          </summary>
+          </DisclosureSummary>
           <form
             className="border-ink/10 space-y-3 border-t p-3"
             onSubmit={(event) => {
@@ -192,7 +193,7 @@ export function TransferSettings({
               </Button>
             </div>
           </form>
-        </details>
+        </Disclosure>
 
         {trusted.data?.length ? (
           <ul className="divide-ink/10 border-ink/10 divide-y border-t">
@@ -233,10 +234,10 @@ export function TransferSettings({
                     </Button>
                   </div>
                 </div>
-                <details className="mt-1 text-sm">
-                  <summary className="text-ink-secondary min-h-9 cursor-pointer py-2">
+                <Disclosure className="mt-1 text-sm">
+                  <DisclosureSummary className="text-ink-secondary min-h-9 cursor-pointer py-2">
                     查看签名公钥
-                  </summary>
+                  </DisclosureSummary>
                   <pre className="bg-ink/4 rounded-md p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
                     {server.signingPublicKey}
                   </pre>
@@ -248,7 +249,7 @@ export function TransferSettings({
                   >
                     复制公钥
                   </Button>
-                </details>
+                </Disclosure>
               </li>
             ))}
           </ul>

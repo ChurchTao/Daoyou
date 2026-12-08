@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { BaixiaoScorecard } from '@app/components/feature/baixiao/BaixiaoScorecard';
 import { baixiaoTime } from '@app/components/feature/baixiao/time';
@@ -144,16 +145,16 @@ export function BaixiaoResult({
           )}
         </section>
 
-        <details className="baixiao-result-details border-ink/15 border-t">
-          <summary className="text-ink-secondary w-fit text-sm">
+        <Disclosure className="baixiao-result-details border-ink/15 border-t">
+          <DisclosureSummary className="text-ink-secondary w-fit text-sm">
             计时与失误明细
-          </summary>
+          </DisclosureSummary>
           <BaixiaoScorecard
             score={score}
             showCorrect={false}
             showTotal={false}
           />
-        </details>
+        </Disclosure>
 
         <footer className="space-y-1">
           <div className="weekly-activity-actions">

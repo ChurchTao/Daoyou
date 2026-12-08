@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { PartyMemberCard } from '@app/components/feature/party/PartyMemberCard';
 import { useParty } from '@app/components/feature/party/useParty';
@@ -59,13 +60,13 @@ function InvasionHand({
         <span>选用 1 张，开战扣除</span>
       </div>
       {cards.length ? (
-        <details>
-          <summary>
+        <Disclosure>
+          <DisclosureSummary>
             {hand.selected
               ? `已选 · ${INVASION_CARD_COPY[hand.selected].name}`
               : '选择增益卡'}
             （{cards.length} 种）
-          </summary>
+          </DisclosureSummary>
           <div className="invasion-deck">
             {cards.map((card) => {
               const selected = hand.selected === card;
@@ -131,7 +132,7 @@ function InvasionHand({
               );
             })}
           </div>
-        </details>
+        </Disclosure>
       ) : (
         <p className="invasion-note">手中暂无增益卡。</p>
       )}
@@ -194,8 +195,8 @@ export function InvasionPreparation({
           </span>
         </div>
         {others.length > 0 && (
-          <details>
-            <summary>队友状态（{others.length}）</summary>
+          <Disclosure>
+            <DisclosureSummary>队友状态（{others.length}）</DisclosureSummary>
             <ul className="divide-ink-border divide-y">
               {others.map((member) => (
                 <li className="py-2" key={member.cultivatorId}>
@@ -210,7 +211,7 @@ export function InvasionPreparation({
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
         {cardId && (
           <PublicCharacterCardDialog

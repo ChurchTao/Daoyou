@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Card } from '@app/components/design-system/card';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
@@ -8,7 +10,6 @@ import {
   GameSceneLoading,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { InkCard, InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -119,7 +120,7 @@ export default function InnRecoveryPage() {
           title="灵眼之泉"
           description="需先踏入仙途，方能引泉中灵息温养道体。"
         >
-          <InkNotice>当前没有活跃角色，暂时无法借灵泉疗伤。</InkNotice>
+          <Notice>当前没有活跃角色，暂时无法借灵泉疗伤。</Notice>
         </GameSceneFrame>
         <Dialog.Root handle={infoDialog}>
           {({ payload }) => payload}
@@ -257,7 +258,7 @@ export default function InnRecoveryPage() {
         description="洞府深处泉眼含灵，泉雾沿石脉缓缓流转。若以灵石催动阵纹，便可借泉息温养伤势、稳住乱掉的气机。"
       >
         <GameSceneSection>
-          <InkCard variant="elevated" padding="lg" className="space-y-5">
+          <Card variant="elevated" padding="lg" className="space-y-5">
             <div className="text-ink space-y-3 text-sm leading-7">
               <p>
                 石室内泉声极轻，灵雾贴着池沿升起，落在经脉间有细微凉意。你只需将灵石嵌入阵槽，泉眼便会牵引洞府灵气回护周身。
@@ -268,15 +269,15 @@ export default function InnRecoveryPage() {
             </div>
 
             {!needsRecovery ? (
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 你此刻气息尚稳。若只是想散去丹毒，灵眼之泉暂时帮不上忙。
-              </InkNotice>
+              </Notice>
             ) : null}
 
             {needsRecovery && !hasEnoughSpiritStones ? (
-              <InkNotice tone="warning">
+              <Notice tone="warning">
                 阵槽灵光一闪即灭。你手头的灵石还不够催动这眼灵泉。
-              </InkNotice>
+              </Notice>
             ) : null}
 
             <div
@@ -315,7 +316,7 @@ export default function InnRecoveryPage() {
                 </>
               )}
             </div>
-          </InkCard>
+          </Card>
         </GameSceneSection>
       </GameSceneFrame>
       <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>

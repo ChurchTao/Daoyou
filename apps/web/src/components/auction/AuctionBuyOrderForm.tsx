@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
@@ -7,7 +9,6 @@ import { InputField } from '@app/components/design-system/input';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkChoiceButton, InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -277,7 +278,7 @@ export function AuctionBuyOrderForm({
         }
       />
       {bagQuery.error ? (
-        <InkNotice tone="warning">{bagQuery.error}</InkNotice>
+        <Notice tone="warning">{bagQuery.error}</Notice>
       ) : null}
       <InventoryItems
         quickTouchHint
@@ -469,20 +470,20 @@ export function AuctionBuyOrderForm({
           role="group"
           aria-label="收购方式"
         >
-          <InkChoiceButton
-            selected={!useCondition}
+          <ChoiceButton
+            pressed={!useCondition}
             disabled={busy}
             onClick={() => setMode('exact')}
           >
             按物品收购
-          </InkChoiceButton>
-          <InkChoiceButton
-            selected={useCondition}
+          </ChoiceButton>
+          <ChoiceButton
+            pressed={useCondition}
             disabled={busy}
             onClick={() => setMode('condition')}
           >
             按条件收购
-          </InkChoiceButton>
+          </ChoiceButton>
         </div>
       )}
       {isListingSource && useCondition && (
@@ -545,7 +546,7 @@ export function AuctionBuyOrderForm({
           </p>
         </div>
       )}
-      {blockReason && <InkNotice tone="warning">{blockReason}</InkNotice>}
+      {blockReason && <Notice tone="warning">{blockReason}</Notice>}
       <div className="flex justify-end">
         <Button
           variant="primary"

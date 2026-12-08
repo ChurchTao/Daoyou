@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -241,10 +242,10 @@ export function ManualDetail({
         ) : null}
       </div>
       {!active && equipped && equippedProgress ? (
-        <details className="border-ink/10 border-t pt-3 text-xs">
-          <summary className="text-ink-secondary cursor-pointer py-1">
+        <Disclosure className="border-ink/10 border-t pt-3 text-xs">
+          <DisclosureSummary className="text-ink-secondary cursor-pointer py-1">
             与当前所修《{equipped.name}》比较
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 space-y-3">
             <div className="flex flex-wrap gap-x-4 gap-y-2">
               {Array.from(
@@ -287,7 +288,7 @@ export function ManualDetail({
               {mechanism.description}
             </p>
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {!complete ? (
         <div className="border-ink/15 relative border-t pt-4">
@@ -328,10 +329,10 @@ export function ManualDetail({
                   );
                 })}
               </div>
-              <details className="text-ink-secondary mt-3 text-xs">
-                <summary className="cursor-pointer py-1">
+              <Disclosure className="text-ink-secondary mt-3 text-xs">
+                <DisclosureSummary className="cursor-pointer py-1">
                   修为与境界进度
-                </summary>
+                </DisclosureSummary>
                 <p className="mt-2">
                   参悟后修为{' '}
                   <span className="font-mono">
@@ -352,7 +353,7 @@ export function ManualDetail({
                   </span>
                   。
                 </p>
-              </details>
+              </Disclosure>
             </>
           ) : (
             <>
@@ -440,10 +441,10 @@ export function ManualDetail({
           </Button>
         </div>
       ) : null}
-      <details className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">
-        <summary className="cursor-pointer py-1">
+      <Disclosure className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">
+        <DisclosureSummary className="cursor-pointer py-1">
           {complete ? '功法释义' : '功法释义与圆满效果'}
-        </summary>
+        </DisclosureSummary>
         <div className="mt-3 space-y-3 leading-relaxed">
           <p>{manual.description}</p>
           {!complete ? (
@@ -455,7 +456,7 @@ export function ManualDetail({
             </div>
           ) : null}
         </div>
-      </details>
+      </Disclosure>
     </article>
   );
 }

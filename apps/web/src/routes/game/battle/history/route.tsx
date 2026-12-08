@@ -1,13 +1,10 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6HistorySources as sources } from '@app/components/feature/combat-v6/presentation';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
-import {
-  GameLoadingState,
-  GameSceneFrame,
-  GameSceneTabs,
-} from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
+import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { CombatV6HistoryPage } from '@daoyou/contracts/combat/replays';
 import { useEffect, useState } from 'react';
@@ -26,10 +23,10 @@ export default function BattleHistoryRoute() {
     : '';
   return (
     <GameSceneFrame variant="lite">
-      <GameSceneTabs
-        activeValue={selected}
-        onChange={(value) => setParams(value ? { source: value } : {})}
-        items={[
+      <OptionStrip
+        value={selected}
+        onValueChange={(value) => setParams(value ? { source: value } : {})}
+        options={[
           { label: '全部', value: '' },
           ...Object.entries(sources).map(([value, label]) => ({
             value,
@@ -80,7 +77,7 @@ function HistoryPage({
   if (error)
     return (
       <div role="alert">
-        <InkNotice>{error}</InkNotice>
+        <Notice>{error}</Notice>
         <Button
           onClick={() => {
             setError('');
@@ -96,11 +93,11 @@ function HistoryPage({
   return (
     <>
       {!data.items.length ? (
-        <InkNotice>
+        <Notice>
           {source
             ? '此类玩法尚无战绩，试试其他分类。'
             : '尚无战绩，结束斗法后可在此翻阅。'}
-        </InkNotice>
+        </Notice>
       ) : (
         <CombatV6HistoryList items={data.items} />
       )}

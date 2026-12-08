@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
@@ -10,7 +11,6 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import '@app/components/feature/world-chat/worldChatViewport.css';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
@@ -417,7 +417,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               aria-label="好友与最近会话"
             >
               {error ? (
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   {error}{' '}
                   <Button
                     onClick={() => {
@@ -428,7 +428,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                   >
                     重试
                   </Button>
-                </InkNotice>
+                </Notice>
               ) : null}
               {friends.loading && !friends.data ? (
                 <GameLoadingState

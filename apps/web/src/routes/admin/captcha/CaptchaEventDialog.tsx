@@ -1,6 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import type {
   AdminCaptchaEventDetail,
   AdminCaptchaSensitiveDetail,
@@ -70,7 +70,7 @@ export function CaptchaEventDialog({
       <div className="space-y-4">
         {event === undefined && <p role="status">正在读取详情…</p>}
         {event === null && (
-          <InkNotice tone="warning">读取失败或这条记录已过期。</InkNotice>
+          <Notice tone="warning">读取失败或这条记录已过期。</Notice>
         )}
         {event && (
           <>

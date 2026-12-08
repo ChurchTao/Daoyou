@@ -1,6 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import type { RealmType } from '@daoyou/constants/realms';
 import { QI_ACTION_COSTS } from '@daoyou/game-content/qi/config';
@@ -54,11 +54,11 @@ export function DungeonMapSelector({
     <div className="space-y-5">
       <MapNodeCard node={selectedNode} playerRealm={playerRealm} mode={mode} />
       {realmBlockReason ? (
-        <InkNotice tone="warning">{realmBlockReason}</InkNotice>
+        <Notice tone="warning">{realmBlockReason}</Notice>
       ) : readiness?.shouldBlock ? (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           {readiness.reasons[0] ?? '出行前还需准备。'}
-        </InkNotice>
+        </Notice>
       ) : null}
       <div
         className={cn(

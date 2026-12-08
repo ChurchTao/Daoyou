@@ -4,7 +4,7 @@ import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider
 import Link from '@app/components/router/AppLink';
 import { RouteDocumentTitle } from '@app/components/router/RouteDocumentTitle';
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
-import { PaperSurface } from '@app/components/ui/PaperSurface';
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import {
   isDynamicImportError,
   reloadIntoLatestVersion,

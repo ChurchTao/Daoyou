@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { CompactSelect } from '@app/components/design-system/select';
 import { Button } from '@app/components/design-system/button';
 
@@ -173,10 +174,10 @@ export function PartyFormation({
           )}
         </div>
         {formation && (
-          <details className="text-ink-secondary text-sm">
-            <summary className="cursor-pointer">阵法来历</summary>
+          <Disclosure className="text-ink-secondary text-sm">
+            <DisclosureSummary className="cursor-pointer">阵法来历</DisclosureSummary>
             <p className="mt-2 leading-6">{formation.description}</p>
-          </details>
+          </Disclosure>
         )}
       </div>
       {editable && (

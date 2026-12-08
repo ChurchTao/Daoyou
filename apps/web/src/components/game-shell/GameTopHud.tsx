@@ -1,10 +1,10 @@
+import { HorizontalScroll } from '@app/components/design-system/scroll-area';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useActiveSectContextQuery } from '@app/components/feature/sect/sectContext';
 import { useSectIdentityDialog } from '@app/components/feature/sect/useSectIdentityDialog';
 import Link from '@app/components/router/AppLink';
-import { InkHorizontalScroll } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
@@ -178,7 +178,7 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
           </div>
 
           <div className="mt-3 md:hidden">
-            <InkHorizontalScroll
+            <HorizontalScroll
               ariaLabel="角色状态，可横向滑动查看更多"
               viewportClassName="pr-7"
               contentClassName="items-center gap-1.5"
@@ -194,7 +194,7 @@ export function GameTopHud({ snapshot }: { snapshot: GameHudSnapshot | null }) {
                   onClick={item.onClick}
                 />
               ))}
-            </InkHorizontalScroll>
+            </HorizontalScroll>
           </div>
         </div>
       </header>

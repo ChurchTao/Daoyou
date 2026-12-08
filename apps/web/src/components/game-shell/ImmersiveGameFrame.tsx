@@ -1,4 +1,4 @@
-import { PaperSurface } from '@app/components/ui/PaperSurface';
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
 import { GameTaskIndicator } from './GameTaskIndicator';

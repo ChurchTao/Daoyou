@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import {
   SelectField,
@@ -5,7 +6,6 @@ import {
 } from '@app/components/design-system/select';
 import { CultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type { ReactNode } from 'react';
 import './weekly-leaderboard.css';
@@ -34,12 +34,12 @@ export function WeeklyBoardPending({
   onRetry: () => void;
 }) {
   return error ? (
-    <InkNotice tone="warning">
+    <Notice tone="warning">
       {error}{' '}
       <Button variant="secondary" onClick={onRetry}>
         重试
       </Button>
-    </InkNotice>
+    </Notice>
   ) : (
     <GameLoadingState variant="inline" message={`正在读取${name}…`} />
   );

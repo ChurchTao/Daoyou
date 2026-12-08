@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import {
   SelectField,
   SelectOption,
@@ -235,20 +236,18 @@ export function ManualPanel({
             />
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={publicListing}
               disabled={busy}
-              onChange={(event) => setPublicListing(event.target.checked)}
+              onCheckedChange={(checked) => setPublicListing(checked)}
             />
             公开留名
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={sendMail}
               disabled={busy}
-              onChange={(event) => setSendMail(event.target.checked)}
+              onCheckedChange={(checked) => setSendMail(checked)}
             />
             寄送谢信
           </label>

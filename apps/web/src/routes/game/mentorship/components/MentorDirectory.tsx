@@ -1,8 +1,8 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
 import { GameLoadingState } from '@app/components/game-shell';
 
-import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 
 import type {
   MentorshipMentorView,
@@ -118,10 +118,10 @@ export function MentorDirectory({
               (request) => request.mentor.id === mentor.cultivatorId,
             );
             return (
-              <InkChoiceButton
+              <ChoiceButton
                 key={mentor.cultivatorId}
                 layout="card"
-                selected={false}
+                pressed={false}
                 onClick={() => onSelect(mentor)}
                 className="focus-visible:outline-crimson flex min-h-11 flex-col gap-4 p-5 focus-visible:outline-2 focus-visible:outline-offset-4"
               >
@@ -168,7 +168,7 @@ export function MentorDirectory({
                     </span>
                   </span>
                 </div>
-              </InkChoiceButton>
+              </ChoiceButton>
             );
           })}
         </div>

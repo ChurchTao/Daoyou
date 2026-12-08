@@ -1,3 +1,4 @@
+import { Tabs } from '@app/components/design-system/tabs';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import {
   AvatarArtwork,
@@ -6,7 +7,7 @@ import {
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import type { CharacterCard } from '@daoyou/contracts/player/card';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { MeritStamp } from '../merit/MeritStamp';
 import { CharacterCardDialog } from './CharacterCardDialog';
 import { CardPageContent } from './CharacterCardPages';
@@ -25,20 +26,6 @@ export function CharacterCardView({
 }) {
   const [page, setPage] = useState<CardPage>('基本');
   const [portraitOpen, setPortraitOpen] = useState(false);
-  const id = useId();
-  function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
-    const next = {
-      ArrowDown: (index + 1) % pages.length,
-      ArrowUp: (index + pages.length - 1) % pages.length,
-      Home: 0,
-      End: pages.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setPage(pages[next]);
-    event.currentTarget.parentElement?.querySelectorAll('button')[next].focus();
-  }
-
   return (
     <article className="text-ink text-sm">
       <header className="character-card-summary">
@@ -86,40 +73,16 @@ export function CharacterCardView({
           />
         )}
       </header>
-      <div className="character-card-pages">
-        <div
-          className="character-card-rail"
-          aria-label="名片资料"
-          role="tablist"
-          aria-orientation="vertical"
-        >
-          {pages.map((p, i) => (
-            <button
-              key={p}
-              type="button"
-              id={id + '-tab-' + p}
-              role="tab"
-              aria-controls={id + '-panel'}
-              aria-selected={p === page}
-              tabIndex={p === page ? 0 : -1}
-              onKeyDown={(e) => moveTab(e, i)}
-              onClick={() => setPage(p)}
-            >
-              {p}
-            </button>
-          ))}
-        </div>
-        <div
-          key={page}
-          role="tabpanel"
-          id={id + '-panel'}
-          aria-labelledby={id + '-tab-' + page}
-          tabIndex={0}
-          className="character-card-panel battle-scroll min-w-0 space-y-4 overflow-y-auto overscroll-contain pt-1 pr-3 pb-2"
-        >
-          <CardPageContent card={card} page={page} />
-        </div>
-      </div>
+      <Tabs.Root orientation="vertical" value={page} onValueChange={(value) => setPage(value as CardPage)} className="character-card-pages">
+        <Tabs.List className="character-card-rail" aria-label="名片资料">
+          {pages.map((entry) => <Tabs.Tab key={entry} value={entry}>{entry}</Tabs.Tab>)}
+        </Tabs.List>
+        {pages.map((entry) => (
+          <Tabs.Panel key={entry} value={entry} className="character-card-panel battle-scroll min-w-0 space-y-4 overflow-y-auto overscroll-contain pt-1 pr-3 pb-2">
+            <CardPageContent card={card} page={entry} />
+          </Tabs.Panel>
+        ))}
+      </Tabs.Root>
       {portraitOpen ? (
         <CharacterCardDialog
           title={`${card.name}的头像`}

@@ -1,6 +1,6 @@
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { HorizontalScroll, VerticalScroll } from '@app/components/design-system/scroll-area';
 import { CompactSelect } from '@app/components/design-system/select';
-import { InkChoiceButton, InkHorizontalScroll } from '@app/components/ui';
-import { InkVerticalScroll } from '@app/components/ui/InkVerticalScroll';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
   AUCTION_BUY_ORDER_ITEM_TYPES,
@@ -70,9 +70,9 @@ export function AuctionCatalog({
       : AUCTION_TYPE_NAMES[type];
 
   const categoryButtons = (['all', ...types] as TypeFilter[]).map((value) => (
-    <InkChoiceButton
+    <ChoiceButton
       key={value}
-      selected={type === value}
+      pressed={type === value}
       className="min-h-11 shrink-0 px-3 py-1 text-center whitespace-nowrap md:px-1"
       onClick={() =>
         onQuery({
@@ -85,7 +85,7 @@ export function AuctionCatalog({
     >
       {value === 'all' ? '全部' : AUCTION_TYPE_NAMES[value]}
       {type === value && <span className="sr-only">（已选）</span>}
-    </InkChoiceButton>
+    </ChoiceButton>
   ));
 
   return (
@@ -94,13 +94,13 @@ export function AuctionCatalog({
       className="flex h-[max(10rem,calc(100svh-var(--auction-catalog-top)-var(--game-bottom-offset)-0.5rem))] min-w-0 flex-col gap-2 md:grid md:h-auto md:grid-cols-[7rem_minmax(0,1fr)] md:items-start md:gap-x-4"
     >
       <nav aria-label="拍卖品类" className="sticky top-1 hidden md:block">
-        <InkVerticalScroll
+        <VerticalScroll
           label="品类列表"
           viewportClassName="max-h-[min(55dvh,32rem)]"
           contentClassName="grid gap-1 pr-0.5 sm:pr-2"
         >
           {categoryButtons}
-        </InkVerticalScroll>
+        </VerticalScroll>
       </nav>
       <section
         className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2"
@@ -188,9 +188,9 @@ export function AuctionCatalog({
         aria-label="拍卖品类"
         className="bg-paper border-ink/15 min-w-0 shrink-0 border-t py-1 md:hidden"
       >
-        <InkHorizontalScroll ariaLabel="品类列表" contentClassName="gap-1">
+        <HorizontalScroll ariaLabel="品类列表" contentClassName="gap-1">
           {categoryButtons}
-        </InkHorizontalScroll>
+        </HorizontalScroll>
       </nav>
     </div>
   );

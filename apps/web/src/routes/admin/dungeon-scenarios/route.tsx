@@ -1,14 +1,13 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
-
-import { InkSwitch } from '@app/components/ui/InkSwitch';
-import { InkTabs } from '@app/components/ui/InkTabs';
 import { InkTag } from '@app/components/ui/InkTag';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -94,33 +93,40 @@ export default function DungeonScenariosRoute() {
         actions={<Button onClick={() => setRefresh((n) => n + 1)}>刷新</Button>}
       />
       <GenerationControl refresh={refresh} run={run} onError={setError} />
-      <InkTabs
-        items={[
-          { value: 'slots', label: '库存总览' },
-          { value: 'library', label: '剧本库' },
-          { value: 'jobs', label: '生成任务' },
-        ]}
-        activeValue={tab}
-        onChange={(value) => setTab(value as Tab)}
-      />
-      {message ? <InkNotice tone="info">{message}</InkNotice> : null}
-      {error ? <InkNotice tone="danger">{error}</InkNotice> : null}
+      <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)}>
+        <TabStrip
+          label="秘境剧本"
+          options={[
+            { value: 'slots', label: '库存总览' },
+            { value: 'library', label: '剧本库' },
+            { value: 'jobs', label: '生成任务' },
+          ]}
+        />
+        <Tabs.Panel value={tab}>
+          {message ? <Notice tone="info">{message}</Notice> : null}
+          {error ? <Notice tone="danger">{error}</Notice> : null}
 
-      {tab === 'slots' ? (
-        <SlotsTab refresh={refresh} run={run} onError={setError} />
-      ) : tab === 'library' ? (
-        <LibraryTab refresh={refresh} onOpen={setDetailId} onError={setError} />
-      ) : (
-        <JobsTab refresh={refresh} run={run} onError={setError} />
-      )}
+          {tab === 'slots' ? (
+            <SlotsTab refresh={refresh} run={run} onError={setError} />
+          ) : tab === 'library' ? (
+            <LibraryTab
+              refresh={refresh}
+              onOpen={setDetailId}
+              onError={setError}
+            />
+          ) : (
+            <JobsTab refresh={refresh} run={run} onError={setError} />
+          )}
 
-      <ScenarioDetail
-        id={detailId}
-        refresh={refresh}
-        onClose={() => setDetailId(null)}
-        run={run}
-        onError={setError}
-      />
+          <ScenarioDetail
+            id={detailId}
+            refresh={refresh}
+            onClose={() => setDetailId(null)}
+            run={run}
+            onError={setError}
+          />
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }
@@ -194,7 +200,7 @@ function GenerationControl({
     <section className="border-ink/15 space-y-2 border-b pb-4">
       <div className="flex items-center gap-3">
         <h2 className="font-semibold">剧本生成</h2>
-        <InkSwitch
+        <Switch
           aria-label="开启剧本生成"
           checked={data?.enabled ?? false}
           disabled={!data || loading || saving}

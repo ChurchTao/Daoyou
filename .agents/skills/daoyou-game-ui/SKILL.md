@@ -20,13 +20,19 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 
 - 常规操作使用 `design-system/button` 的 `Button`，导航使用同模块的 `ButtonLink`。主要操作用 `primary`，普通操作用默认变体，返回、取消和次级管理用 `secondary`。尺寸、字体、括号、颜色和交互外观由主题变体负责。
 - 正文和名称用 `ink`，说明、时间和未达成状态用 `ink-secondary`；主要操作、选中态、待确认的重要决策与风险用 `crimson`；收成、正向收益和已完成状态用 `teal`。`wood` 是棕色，不替代收益或完成状态色。颜色均取自全局主题，不在场景内复制一套近似色。
-- 选择面优先复用 `InkChoiceButton`、`InkTabs` 等共享控件；保留原生田块、图录或单选交互时，选中与键盘焦点遵循相同的朱红语义，并保留文字或形状提示。插画、地图和场景底纹可以有独立美术色彩，不将其延伸为通用控件色板。
+- 选择面复用 `ChoiceButton`、`OptionStrip` 等主题控件。田块和图录等专属控件的选中与键盘焦点沿用朱红语义，并保留文字或形状提示。插画、地图和场景底纹可以有独立美术色彩，不将其延伸为通用控件色板。
 - 常规按钮保持共享字号，不缩为 `text-xs`；辅助文案以 `text-xs` 为基线。数量沿用 `font-mono`，窄屏通过换行和布局适配，不靠缩小控件文字塞入一行。
 
 | 场景用途 | 设计系统入口 |
 | --- | --- |
 | 输入、标签和错误 | `input` 的 `Input`、`InputField`、`TextareaField`，自定义组合搭配 `field` 的 `Field.Root`、`Field.Label`、`Field.Error` |
-| 单选和筛选 | `select` 的 `Select`、`SelectField`、`CompactSelect` |
+| 下拉选择与带搜索的选择 | `select` 的 `Select`、`SelectField`、`CompactSelect`；带候选列表的搜索用 `combobox` 的 `Combobox` |
+| 即时开关、勾选、组内单选 | `choices` 的 `Switch`、`Checkbox`、`CheckboxGroup`、`RadioGroup`、`Radio`，分别绑定 `onCheckedChange` 或 `onValueChange` |
+| 同页内容与筛选条 | `tabs` 的 `Tabs.Root`、`Tabs.List`、`Tabs.Tab`、`Tabs.Panel`，常规标题行可用 `TabStrip`；只更新筛选或排序的选项用 `OptionStrip` |
+| 简短说明与补充标签 | `popover` 的 `InfoPopover` 支持悬停、触屏和展开内容；已有可访问名称的图标可用 `Tooltip` 补充视觉标签 |
+| 折叠详情 | `disclosure` 的 `Disclosure` 与 `DisclosureSummary` 用于普通说明；受控或成组内容用 `Collapsible`、`Accordion` |
+| 步进数量与滑动范围 | `quantity-input` 的 `QuantityInput` 支持直接输入与「最多」；`slider` 的 `ValueSlider`、`NodeSlider`、`RangeSlider` |
+| 宣纸、卡片、常驻提示与滚动区 | `paper-surface` 的 `PaperSurface`、`card` 的 `Card`、`notice` 的 `Notice`、`scroll-area` 的 `HorizontalScroll` 与 `VerticalScroll` |
 | 操作菜单 | `menu` 的 `Menu.Root`、`Menu.Trigger`、`Menu.Surface`、`Menu.Item` |
 | 模态详情和确认 | `dialog` 的 `Dialog`、`AlertDialog`，状态由触发组件或业务流程维护 |
 | 边缘抽屉 | `drawer` 的 `Drawer`，保留场景所需的关闭、返回和滚动行为 |

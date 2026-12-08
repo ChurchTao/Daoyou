@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
@@ -7,7 +8,7 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { fieldStyle } from '@app/components/design-system/field-style';
 import { Button } from '@app/components/design-system/button';
 import { getPillFamilyLabel } from '@app/components/feature/consumables';
-import { InkBadge, InkNotice } from '@app/components/ui';
+import { InkBadge } from '@app/components/ui';
 import { formatAlchemyPropertyVector } from '@daoyou/game-rules/alchemy';
 import {
   PILL_FAMILY_VALUES,
@@ -72,7 +73,7 @@ export function FormulaArchiveView({
           </div>
 
           {library.error ? (
-            <InkNotice tone="warning">{library.error}</InkNotice>
+            <Notice tone="warning">{library.error}</Notice>
           ) : null}
 
           {library.formulas.length ? (
@@ -132,9 +133,9 @@ export function FormulaArchiveView({
               })}
             </div>
           ) : !library.loading ? (
-            <InkNotice tone="info">
+            <Notice tone="info">
               尚未留存丹方。可在丹炉选择随心炼丹，成功后有机会悟得新方。
-            </InkNotice>
+            </Notice>
           ) : null}
 
           <div className="flex items-center justify-between">

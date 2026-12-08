@@ -1,18 +1,27 @@
 import { Button } from '@app/components/design-system/button';
+import { Checkbox, CheckboxGroup } from '@app/components/design-system/choices';
 import { InputField, TextareaField } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
 
+import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
 import {
   type MailRealm,
   type SystemMailCampaign,
   type SystemMailInput,
 } from '@daoyou/game-domain/mail';
-import { SystemMailInputSchema, formatMailTime, systemMailConditionSummary } from '@daoyou/game-rules/mail';
-import { SPONSORSHIP_TIER_IDS, SPONSORSHIP_TIER_META, type SponsorshipTierId } from '@daoyou/game-domain/sponsorship';
-import { REALM_STAGE_VALUES, REALM_VALUES } from '@daoyou/constants/realms';
+import {
+  SPONSORSHIP_TIER_IDS,
+  SPONSORSHIP_TIER_META,
+  type SponsorshipTierId,
+} from '@daoyou/game-domain/sponsorship';
+import {
+  SystemMailInputSchema,
+  formatMailTime,
+  systemMailConditionSummary,
+} from '@daoyou/game-rules/mail';
 import { useRef, useState } from 'react';
 import { AdminDialog } from '../../_components/AdminDialog';
 import { AdminSteps } from '../../_components/AdminPage';
@@ -308,10 +317,11 @@ export function SystemMailEditor({
               {mode !== 'all' && (
                 <>
                   <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={beforePublication}
-                      onChange={(e) => setBeforePublication(e.target.checked)}
+                      onCheckedChange={(checked) =>
+                        setBeforePublication(checked)
+                      }
                     />
                     仅发布前创建的角色
                   </label>
@@ -384,27 +394,24 @@ export function SystemMailEditor({
                     </SelectField>
                   )}
                   {sponsorMode === 'one_of' && (
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <CheckboxGroup
+                      value={tiers}
+                      onValueChange={(selected) =>
+                        setTiers(selected as SponsorshipTierId[])
+                      }
+                      aria-label="赞助级别"
+                      className="grid gap-3 sm:grid-cols-2"
+                    >
                       {SPONSORSHIP_TIER_IDS.map((t) => (
                         <label
                           key={t}
                           className="flex items-center gap-2 text-sm"
                         >
-                          <input
-                            type="checkbox"
-                            checked={tiers.includes(t)}
-                            onChange={(e) =>
-                              setTiers(
-                                e.target.checked
-                                  ? [...tiers, t]
-                                  : tiers.filter((v) => v !== t),
-                              )
-                            }
-                          />
+                          <Checkbox value={t} />
                           {SPONSORSHIP_TIER_META[t].name}
                         </label>
                       ))}
-                    </div>
+                    </CheckboxGroup>
                   )}
                 </>
               )}

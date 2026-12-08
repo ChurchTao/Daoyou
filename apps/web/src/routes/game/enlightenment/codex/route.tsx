@@ -1,8 +1,8 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { NodeSlider } from '@app/components/design-system/slider';
 import { ButtonLink } from '@app/components/design-system/button';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
 
-import { InkNodeSlider } from '@app/components/ui/InkNodeSlider';
 import { cn } from '@app/lib/cn';
 import { CHARACTER_MANUALS_V1, manualRule } from '@daoyou/game-content/manuals';
 import { CHARACTER_ATTRIBUTE_LABELS } from '@daoyou/game-domain/character';
@@ -33,10 +33,10 @@ export default function ManualCodexPage() {
         </span>
         <ButtonLink href="/game/enlightenment">返回悟道室</ButtonLink>
       </div>
-      <GameSceneTabs
-        activeValue={realm}
-        onChange={setRealm}
-        items={[
+      <OptionStrip
+        value={realm}
+        onValueChange={setRealm}
+        options={[
           { value: 'all', label: '全部' },
           ...realms.map((value) => ({ value, label: value })),
         ]}
@@ -98,12 +98,12 @@ function ManualCodexDetail({ manual }: { manual: CharacterManualDefV1 }) {
           {manual.description}
         </p>
       </header>
-      <InkNodeSlider
+      <NodeSlider
         label="效果层数"
         values={Array.from({ length: rule.maxLevel }, (_, index) => index + 1)}
         value={level}
         unit="层"
-        onChange={setLevel}
+        onValueChange={setLevel}
       />
       <section className="border-ink/15 border-t pt-4" aria-label="属性增益">
         <h3 className="text-teal mb-2 text-sm">属性增益</h3>

@@ -1,11 +1,11 @@
+import { Popover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { itemPresentation } from './itemPresentation';
@@ -190,7 +190,32 @@ export function ItemSlot({
   );
 }
 
-/** Shared slot and native popover for items and non-inventory rewards. */
+const previewChange = new EventTarget();
+let activePreviewId: string | null = null;
+let restoringFocusTo: string | null = null;
+
+function activatePreview(id: string | null) {
+  if (activePreviewId === id) return;
+  activePreviewId = id;
+  previewChange.dispatchEvent(new Event('change'));
+}
+
+function subscribeToPreview(callback: () => void) {
+  previewChange.addEventListener('change', callback);
+  return () => previewChange.removeEventListener('change', callback);
+}
+
+function focusPreviewTrigger(id: string) {
+  const previous = restoringFocusTo;
+  restoringFocusTo = id;
+  try {
+    document.getElementById(id)?.focus({ preventScroll: true });
+  } finally {
+    restoringFocusTo = previous;
+  }
+}
+
+/** Shared item and reward slot. Gesture handling belongs to the slot. */
 export function PreviewSlot({
   item,
   selected,
@@ -209,9 +234,14 @@ export function PreviewSlot({
   item?: SlotItem;
   renderPreview: (close: () => void, focusTrigger: () => void) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const triggerId = useId();
+  const popupId = `${triggerId}-preview`;
+  const open = useSyncExternalStore(
+    subscribeToPreview,
+    () => activePreviewId === triggerId,
+    () => false,
+  );
   const panel = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -226,67 +256,33 @@ export function PreviewSlot({
     clearTimeout(touchTimer.current);
   }
   function close() {
-    cancel();
-    panel.current?.hidePopover();
+    if (activePreviewId === triggerId) activatePreview(null);
   }
   function show() {
     cancel();
-    if (item) panel.current?.showPopover();
+    if (item) activatePreview(triggerId);
   }
   function leave() {
     cancel();
     timer.current = setTimeout(close, 220);
   }
+  const focusTrigger = () => focusPreviewTrigger(triggerId);
+
   useEffect(
     () => () => {
       clearTimeout(timer.current);
       clearTimeout(touchTimer.current);
+      if (activePreviewId === triggerId) activatePreview(null);
     },
-    [],
+    [triggerId],
   );
-  useLayoutEffect(() => {
-    if (!open) {
-      panel.current?.hidePopover();
-      return;
-    }
-    const position = () => {
-      const element = panel.current;
-      const anchor = trigger.current;
-      if (!element || !anchor) return;
-      const rect = anchor.getBoundingClientRect();
-      const viewport = window.visualViewport;
-      const x = (viewport?.offsetLeft ?? 0) + 8;
-      const y = (viewport?.offsetTop ?? 0) + 8;
-      const width = (viewport?.width ?? window.innerWidth) - 16;
-      const height = (viewport?.height ?? window.innerHeight) - 16;
-      element.style.maxWidth = `${width}px`;
-      element.style.maxHeight = `${height}px`;
-      const size = element.getBoundingClientRect();
-      const left =
-        rect.right + 8 + size.width <= x + width
-          ? rect.right + 8
-          : rect.left - size.width - 8;
-      element.style.left = `${Math.max(x, Math.min(left, x + width - size.width))}px`;
-      element.style.top = `${Math.max(y, Math.min(rect.top, y + height - size.height))}px`;
-    };
-    position();
-    const observer = new ResizeObserver(position);
-    if (panel.current) observer.observe(panel.current);
-    window.addEventListener('scroll', position, true);
-    window.addEventListener('resize', position);
-    window.visualViewport?.addEventListener('resize', position);
-    window.visualViewport?.addEventListener('scroll', position);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', position, true);
-      window.removeEventListener('resize', position);
-      window.visualViewport?.removeEventListener('resize', position);
-      window.visualViewport?.removeEventListener('scroll', position);
-    };
-  }, [open]);
+
   return (
-    <>
-      <button
+    <Popover.Root
+      open={open && !!item}
+      onOpenChange={(next) => (next ? show() : close())}
+    >
+      <Popover.Trigger
         ref={trigger}
         id={triggerId}
         data-guide={guideAnchor}
@@ -298,6 +294,7 @@ export function PreviewSlot({
             : emptyLabel || '空格')
         }
         aria-expanded={item ? open : undefined}
+        aria-controls={open ? popupId : undefined}
         aria-disabled={disabled || (!item && !onQuickAction)}
         tabIndex={!item && !onQuickAction ? -1 : undefined}
         aria-haspopup={item ? 'dialog' : undefined}
@@ -356,22 +353,24 @@ export function PreviewSlot({
           if (quickOnTouch) e.preventDefault();
         }}
         onFocus={(e) => {
-          if (e.currentTarget.matches(':focus-visible')) show();
+          if (
+            restoringFocusTo !== triggerId &&
+            e.currentTarget.matches(':focus-visible')
+          )
+            show();
         }}
         onKeyDown={(event) => {
           pointer.current = '';
           longPressed.current = false;
           touchMoved.current = false;
-          if (
-            event.key === 'Escape' &&
-            panel.current?.matches(':popover-open')
-          ) {
+          if (event.key === 'Escape' && open) {
             event.preventDefault();
             event.stopPropagation();
             close();
           }
         }}
-        onClick={() => {
+        onClick={(event) => {
+          event.preventBaseUIHandler();
           if (longPressed.current || touchMoved.current) {
             longPressed.current = false;
             touchMoved.current = false;
@@ -399,44 +398,44 @@ export function PreviewSlot({
             actionable={!!onQuickAction}
           />
         )}
-      </button>
-      <div
-        ref={panel}
-        popover="auto"
-        role="dialog"
-        aria-label={item?.name ?? '物品预览'}
-        onToggle={(e) => {
-          if (e.target === e.currentTarget) setOpen(e.newState === 'open');
-        }}
-        onPointerEnter={cancel}
-        onPointerLeave={(e) => {
-          if (
-            e.pointerType === 'mouse' &&
-            !panel.current?.contains(document.activeElement)
-          )
-            leave();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Tab') e.stopPropagation();
-          if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            trigger.current?.focus();
-            close();
-          }
-        }}
-        className="bg-bgpaper text-ink border-ink/30 fixed inset-auto m-0 w-80 overflow-y-auto overscroll-contain border p-3 text-sm leading-6 [overflow-wrap:anywhere] shadow-xl"
-      >
-        {open && item
-          ? renderPreview(
-              () => setOpen(false),
-              () =>
-                document
-                  .getElementById(triggerId)
-                  ?.focus({ preventScroll: true }),
-            )
-          : null}
-      </div>
-    </>
+      </Popover.Trigger>
+      {open && item && (
+        <Popover.Portal>
+          <Popover.Positioner
+            anchor={trigger}
+            side="right"
+            align="start"
+            sideOffset={8}
+            collisionPadding={8}
+            className="z-[75]"
+          >
+            <Popover.Popup
+              id={popupId}
+              ref={panel}
+              initialFocus={false}
+              finalFocus={(type) => {
+                if (type === 'keyboard') focusTrigger();
+                return false;
+              }}
+              aria-label={item.name}
+              onPointerEnter={cancel}
+              onPointerLeave={(event) => {
+                if (
+                  event.pointerType === 'mouse' &&
+                  !panel.current?.contains(document.activeElement)
+                )
+                  leave();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Tab') event.stopPropagation();
+              }}
+              className="bg-bgpaper text-ink border-ink/30 max-h-(--available-height) w-80 max-w-(--available-width) overflow-y-auto overscroll-contain border p-3 text-sm leading-6 wrap-anywhere shadow-xl"
+            >
+              {renderPreview(close, focusTrigger)}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      )}
+    </Popover.Root>
   );
 }

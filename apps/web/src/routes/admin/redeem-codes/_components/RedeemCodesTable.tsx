@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { InputField } from '@app/components/design-system/input';
 import {
@@ -6,7 +7,6 @@ import {
 } from '@app/components/design-system/select';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { InkNotice } from '@app/components/ui';
 import { MailAttachmentsSchema } from '@daoyou/game-rules/mail';
 import { useEffect, useState } from 'react';
 import { AdminDialog } from '../../_components/AdminDialog';
@@ -170,9 +170,9 @@ export function RedeemCodesTable() {
         </SelectField>
       </div>
       {loading ? (
-        <InkNotice>加载中…</InkNotice>
+        <Notice>加载中…</Notice>
       ) : !filtered.length ? (
-        <InkNotice>没有匹配的兑换码</InkNotice>
+        <Notice>没有匹配的兑换码</Notice>
       ) : (
         <div>
           <div className="border-ink/15 text-ink-secondary hidden grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-6 border-b py-2 text-xs md:grid">

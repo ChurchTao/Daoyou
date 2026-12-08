@@ -1,11 +1,8 @@
+import { OptionStrip } from '@app/components/design-system/tabs';
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 import { JournalEventContent } from '@app/components/feature/journal/JournalEventContent';
-import {
-  GameLoadingState,
-  GameSceneFrame,
-  GameSceneTabs,
-} from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
+import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -27,10 +24,10 @@ export default function JournalRoute() {
       : '';
   return (
     <GameSceneFrame variant="lite">
-      <GameSceneTabs
-        activeValue={type}
-        onChange={(value) => setParams(value ? { type: value } : {})}
-        items={[
+      <OptionStrip
+        value={type}
+        onValueChange={(value) => setParams(value ? { type: value } : {})}
+        options={[
           { label: '全部', value: '' },
           { label: '闭关', value: 'retreat.completed' },
           { label: '突破', value: 'breakthrough.completed' },
@@ -121,7 +118,7 @@ function JournalList({
       ) : null}
       {error ? (
         <div role="alert">
-          <InkNotice>{error}</InkNotice>
+          <Notice>{error}</Notice>
           <Button
             onClick={() => {
               setError('');
@@ -134,9 +131,9 @@ function JournalList({
         </div>
       ) : null}
       {!loading && !error && !items.length ? (
-        <InkNotice>
+        <Notice>
           尚无记录。道具、修为、感悟与各类货币的得失，会记在这里。
-        </InkNotice>
+        </Notice>
       ) : null}
       {!loading && !error && nextCursor ? (
         <Button

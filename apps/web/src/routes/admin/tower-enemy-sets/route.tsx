@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
@@ -6,7 +7,6 @@ import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 
 import type { AdminTowerView } from '@daoyou/contracts/admin/tower';
 import {
@@ -229,7 +229,7 @@ export default function TowerEnemySetsRoute() {
         )}
       </div>
       {confirming && (
-        <InkNotice tone="warning">
+        <Notice tone="warning">
           <p>
             将发布 {data?.seasonKey.split('@')[0]}{' '}
             的全部二十层配置，所有境界共同使用。后续进入的楼层会使用新配置，已开战的战斗保持原快照，领奖记录不变。
@@ -249,10 +249,10 @@ export default function TowerEnemySetsRoute() {
               取消
             </Button>
           </div>
-        </InkNotice>
+        </Notice>
       )}
-      {error && <InkNotice tone="danger">{error}</InkNotice>}
-      {message && <InkNotice tone="info">{message}</InkNotice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {message && <Notice tone="info">{message}</Notice>}
       {loading && <p role="status">正在读取周配置…</p>}
       {!loading && data && (
         <div className="text-ink-secondary space-y-1 text-sm break-all">
@@ -271,9 +271,9 @@ export default function TowerEnemySetsRoute() {
             </p>
           )}
           {data.published && !configuration && (
-            <InkNotice tone="warning">
+            <Notice tone="warning">
               该周属于旧内容版本，无法按当前规则展示。历史周仅保留记录，本周或下周可重新生成。
-            </InkNotice>
+            </Notice>
           )}
         </div>
       )}

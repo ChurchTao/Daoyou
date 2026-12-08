@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Textarea } from '@app/components/design-system/input';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
@@ -6,7 +7,6 @@ import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectInlineList } from '@app/components/feature/fates/FateEffectInlineList';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -352,12 +352,12 @@ export default function CreatePage() {
     return (
       <div className="mx-auto max-w-3xl">
         <section className="border-battle-rule-strong bg-paper border border-dashed px-4 py-4 md:px-5 md:py-5">
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             您已拥有道身，若想重修需先完成转世。
             <div className="mt-3">
               <ButtonLink href="/game">返回道身</ButtonLink>
             </div>
-          </InkNotice>
+          </Notice>
         </section>
       </div>
     );

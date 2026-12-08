@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 
 import { REALM_ORDER } from '@daoyou/constants/realms';
@@ -80,14 +81,14 @@ export function GardenCollection({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="text-ink-secondary space-y-1 text-xs">
           <p>生长已暂停，移回灵田后继续。</p>
-          <details>
-            <summary className="focus-visible:outline-crimson min-h-11 w-fit cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <Disclosure>
+            <DisclosureSummary className="focus-visible:outline-crimson min-h-11 w-fit cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
               暂存说明
-            </summary>
+            </DisclosureSummary>
             <p className="max-w-sm pb-2 leading-6">
               暂存整株灵植可腾出田块。生长、生产、寿命、恢复和蜕变冷却计时均暂停，已有收成保留。
             </p>
-          </details>
+          </Disclosure>
         </div>
         <p className="text-ink-secondary shrink-0 text-sm">
           <span className="text-ink font-mono text-2xl">
@@ -244,10 +245,10 @@ export function GardenCollection({
                         {plant.exhausted ? '永久移除灵植' : '移回灵田'}
                       </Button>
                       {!plant.exhausted ? (
-                        <details className="text-ink-secondary text-sm">
-                          <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                        <Disclosure className="text-ink-secondary text-sm">
+                          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
                             管理此株
-                          </summary>
+                          </DisclosureSummary>
                           <div className="mt-2 space-y-2 text-right">
                             {quantity > 0 ? (
                               <p className="max-w-44 text-xs leading-5">
@@ -262,7 +263,7 @@ export function GardenCollection({
                               永久移除灵植
                             </Button>
                           </div>
-                        </details>
+                        </Disclosure>
                       ) : null}
                     </div>
                     {plant.exhausted ? (
@@ -276,10 +277,10 @@ export function GardenCollection({
                         移回需要达到{minRealm}。
                       </p>
                     ) : null}
-                    <details className="text-ink-secondary text-xs">
-                      <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                    <Disclosure className="text-ink-secondary text-xs">
+                      <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
                         生长记录
-                      </summary>
+                      </DisclosureSummary>
                       <div className="space-y-2 pb-2 leading-6">
                         <p>
                           在田生长 <GrowthAge value={plant.activeGrowthMs} />
@@ -299,7 +300,7 @@ export function GardenCollection({
                           />
                         ) : null}
                       </div>
-                    </details>
+                    </Disclosure>
                   </div>
                 </li>
               );

@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
@@ -5,7 +7,6 @@ import { InputField } from '@app/components/design-system/input';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot, ItemSlotFace } from '@app/components/feature/items/ItemSlot';
-import { InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -228,24 +229,24 @@ export function AuctionConsignmentDrawer({
             小时，成交款与未售货品通过邮件领取。
           </p>
           {(block || error) && (
-            <InkNotice tone="warning">{block || error}</InkNotice>
+            <Notice tone="warning">{block || error}</Notice>
           )}
           {asset.kind === 'beast' && (
-            <details
+            <Disclosure
               onToggle={(event) => {
                 if (event.target === event.currentTarget) {
                   setBeastDetailsOpen(event.currentTarget.open);
                 }
               }}
             >
-              <summary className="cursor-pointer text-sm">灵兽详情</summary>
+              <DisclosureSummary className="cursor-pointer text-sm">灵兽详情</DisclosureSummary>
               {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
               {beastDetailsOpen && (
                 <div className="mt-2">
                   <BeastTradeDetails beast={asset.beast} />
                 </div>
               )}
-            </details>
+            </Disclosure>
           )}
         </div>
       </Drawer.Surface>

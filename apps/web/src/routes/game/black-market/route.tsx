@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import {
   AlertDialog,
   DialogActions,
@@ -10,7 +11,6 @@ import {
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
-import { InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorCurrency } from '@app/lib/resources/player';
@@ -469,7 +469,7 @@ export default function BlackMarketPage() {
             onSelect={handleSelect}
           />
         ) : (
-          <InkNotice>{error || '黑市暂未开门。'}</InkNotice>
+          <Notice>{error || '黑市暂未开门。'}</Notice>
         )}
       </GameSceneFrame>
       <AlertDialog.Root handle={entryDialog}>

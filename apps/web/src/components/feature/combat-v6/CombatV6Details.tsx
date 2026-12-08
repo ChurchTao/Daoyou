@@ -1,6 +1,6 @@
+import { InfoPopover } from '@app/components/design-system/popover';
 import { Drawer } from '@app/components/design-system/drawer';
 import { StatusMention } from '@app/components/feature/skills/SkillDescription';
-import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { formationEffectLabels } from '@daoyou/game-rules/formations';
 import { CombatV6Portrait } from './CombatV6Portrait';
 import type { CombatV6Session, CombatV6Unit } from './session';
@@ -48,13 +48,13 @@ export function CombatV6Details({
               >
                 {label}
               </span>
-              <InkTooltip
+              <InfoPopover
                 label={`阵位：${seat.name}`}
                 triggerClassName="cv6-info-tooltip shrink-0"
                 triggerContent={seat.name}
               >
                 <p>{formationEffectLabels(seat.effects).join(' · ')}</p>
-              </InkTooltip>
+              </InfoPopover>
             </div>
           ) : undefined
         }

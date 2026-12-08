@@ -1,3 +1,7 @@
+import {
+  Accordion,
+  Collapsible,
+} from '@app/components/design-system/disclosure';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
@@ -66,21 +70,21 @@ function PreviewEntries({
     <div className="space-y-1">
       {entries.map((entry, index) =>
         entry.kind === 'disclosure' ? (
-          <details key={index}>
-            <summary
+          <Collapsible.Root key={index}>
+            <Collapsible.Trigger
               className={cn(
                 'cursor-pointer',
                 tones[entry.tone ?? tone ?? 'normal'],
               )}
             >
               {entry.title}
-            </summary>
-            <div className="mt-1 space-y-1 pl-3">
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="mt-1 space-y-1 pl-3">
               {entry.rows.map((row, rowIndex) => (
                 <PreviewLineView key={rowIndex} row={row} />
               ))}
-            </div>
-          </details>
+            </Collapsible.Panel>
+          </Collapsible.Root>
         ) : (
           <PreviewLineView key={index} row={entry} tone={tone} />
         ),
@@ -92,33 +96,41 @@ function ItemPreviewSections({ sections }: { sections: PreviewSection[] }) {
   const visible = sections.filter((section) => section.entries.length);
   if (!visible.length) return null;
   return (
-    <div className="space-y-3">
+    <Accordion.Root multiple className="space-y-3">
       {visible.map((section, index) =>
         section.collapsible ? (
-          <details key={`${section.title}-${index}`} className="space-y-1">
-            <summary className="cursor-pointer font-medium text-amber-800 dark:text-wood">
-              {section.title}
-            </summary>
-            <div className="pl-3">
+          <Accordion.Item
+            value={`${section.title}-${index}`}
+            key={`${section.title}-${index}`}
+            className="space-y-1"
+          >
+            <Accordion.Header>
+              <Accordion.Trigger className="focus-visible:outline-crimson dark:text-wood cursor-pointer font-medium text-amber-800 focus-visible:outline-2">
+                {section.title}
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Panel className="pl-3">
               <PreviewEntries entries={section.entries} tone={section.tone} />
-            </div>
-          </details>
+            </Accordion.Panel>
+          </Accordion.Item>
         ) : (
           <section key={`${section.title}-${index}`} className="space-y-1">
-            <h3 className="font-medium text-amber-800 dark:text-wood">{section.title}</h3>
+            <h3 className="dark:text-wood font-medium text-amber-800">
+              {section.title}
+            </h3>
             <div className="pl-3">
               <PreviewEntries entries={section.entries} tone={section.tone} />
             </div>
           </section>
         ),
       )}
-    </div>
+    </Accordion.Root>
   );
 }
 function PreviewHeaderEntry({ entry }: { entry: HeaderEntry }) {
   if (entry.kind === 'field')
     return (
-      <p className="text-amber-800 dark:text-wood">
+      <p className="dark:text-wood text-amber-800">
         <span className="text-ink-secondary">{entry.label}：</span>
         {entry.value}
       </p>

@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { ButtonLink } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -125,12 +126,12 @@ export function ContestResult({
         </div>
 
         {attempts.length > 0 && (
-          <details className="border-ink/15 space-y-2 border-t pt-2">
-            <summary className="text-ink-secondary w-fit cursor-pointer py-2 text-sm">
+          <Disclosure className="border-ink/15 space-y-2 border-t pt-2">
+            <DisclosureSummary className="text-ink-secondary w-fit cursor-pointer py-2 text-sm">
               验丹记录
-            </summary>
+            </DisclosureSummary>
             <ContestRounds attempts={attempts} showReceipt={showReceipt} />
-          </details>
+          </Disclosure>
         )}
       </section>
     </div>

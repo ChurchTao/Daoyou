@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
@@ -7,7 +8,6 @@ import {
 } from '@app/components/design-system/select';
 import { apiFetch } from '@app/lib/api/fetch';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkNotice } from '@app/components/ui';
 import {
   RewardItemSchema,
   rewardDisplayItem,
@@ -216,11 +216,11 @@ export function ItemExchangeShopAdminPage({
         </span>
       </div>
       {loading ? (
-        <InkNotice>商品加载中…</InkNotice>
+        <Notice>商品加载中…</Notice>
       ) : !visibleItems.length ? (
-        <InkNotice>
+        <Notice>
           {query || filter !== 'all' ? '没有匹配的商品' : emptyText}
-        </InkNotice>
+        </Notice>
       ) : (
         <div className="grid gap-x-8 md:grid-cols-2">
           {visibleItems.map((item) => (

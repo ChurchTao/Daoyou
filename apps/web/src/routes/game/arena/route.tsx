@@ -1,3 +1,4 @@
+import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 import {
@@ -306,10 +307,9 @@ function ArenaFacility({
         <div className="mt-4 space-y-2">
           {partySize > 1 ? (
             <label className="text-ink-secondary flex min-h-11 items-start gap-2 px-5 py-3 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={withParty}
-                onChange={(event) => setWithParty(event.target.checked)}
+                onCheckedChange={(checked) => setWithParty(checked)}
               />
               <span>
                 带当前队伍入场 · <b className="font-mono">{partySize}</b> 人

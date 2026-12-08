@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
@@ -10,7 +11,6 @@ import {
   matchesInventoryFilters,
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
-import { InkNotice } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
 import { fetchSectSubmissionCandidates } from '@app/lib/sect/sectClient';
@@ -253,7 +253,7 @@ function OpenSubmission({
             </p>
             {loading ? <p className="text-sm">正在查验物品…</p> : null}
             {error || bagQuery.error ? (
-              <InkNotice tone="warning">{error || bagQuery.error}</InkNotice>
+              <Notice tone="warning">{error || bagQuery.error}</Notice>
             ) : null}
             <div className="lg:hidden">
               <Button

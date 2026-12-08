@@ -1,5 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
-import { InkNotice } from '@app/components/ui';
 import { baixiaoPost, requestBaixiao } from '@app/lib/api/baixiao';
 import {
   BAIXIAO_IMPORT_BATCH_SIZE,
@@ -134,9 +134,9 @@ export default function BaixiaoAdminRoute() {
       />
       {error && (
         <div role="alert">
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {error} <Button onClick={refresh}>刷新题库</Button>
-          </InkNotice>
+          </Notice>
         </div>
       )}
       {notice && (

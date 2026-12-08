@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import {
   AlertDialog,
   Dialog,
@@ -8,7 +9,6 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { InkNotice } from '@app/components/ui';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorProgress } from '@app/lib/resources/player';
 import { ATTRIBUTE_RESET_TALISMAN_NAME } from '@daoyou/game-content/consumables';
@@ -471,7 +471,7 @@ export function CultivatorStatsPanel({
           </section>
         </div>
         {progress.error ? (
-          <InkNotice>{progress.error}</InkNotice>
+          <Notice>{progress.error}</Notice>
         ) : progress.data ? (
           <div className="pt-2 text-sm">
             <div className="mb-2 flex justify-between gap-3">

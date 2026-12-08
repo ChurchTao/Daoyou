@@ -1,3 +1,5 @@
+import { Card } from '@app/components/design-system/card';
+import { Notice } from '@app/components/design-system/notice';
 import {
   AlertDialog,
   DialogActions,
@@ -11,7 +13,7 @@ import {
   GameSceneLoading,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { InkBadge, InkCard, InkNotice } from '@app/components/ui';
+import { InkBadge } from '@app/components/ui';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
 import { CHEAT_HEAVEN_TALISMAN_NAME } from '@daoyou/game-content/consumables';
@@ -191,7 +193,7 @@ export default function SectTransferPage() {
         <GameSceneSection title="选择目标宗门">
           <div className="grid gap-3 md:grid-cols-2">
             {targets.map((sect) => (
-              <InkCard key={sect.id} className="space-y-3">
+              <Card key={sect.id} className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <strong>{sect.name}</strong>
                   {sect.id === 'xiaoyue' && (
@@ -211,35 +213,35 @@ export default function SectTransferPage() {
                 >
                   {targetSectId === sect.id ? '已选择' : '选择此宗'}
                 </Button>
-              </InkCard>
+              </Card>
             ))}
           </div>
         </GameSceneSection>
 
         {loading && <GameSceneLoading message="正在计算转宗后的保留内容……" />}
-        {error && <InkNotice tone="danger">{error}</InkNotice>}
+        {error && <Notice tone="danger">{error}</Notice>}
         {preview && !loading && (
           <>
             <GameSceneSection title="转宗后的变化">
               <div className="grid gap-3 sm:grid-cols-3">
-                <InkCard>
+                <Card>
                   <p className="text-ink-secondary text-xs">弟子身份</p>
                   <p className="mt-2 font-semibold">
                     {SECT_RANK_LABELS[preview.discipleRank]}
                   </p>
-                </InkCard>
-                <InkCard>
+                </Card>
+                <Card>
                   <p className="text-ink-secondary text-xs">当前贡献</p>
                   <p className="mt-2 font-semibold">
                     {preview.contribution.toLocaleString('zh-CN')}
                   </p>
-                </InkCard>
-                <InkCard>
+                </Card>
+                <Card>
                   <p className="text-ink-secondary text-xs">历史总贡献</p>
                   <p className="mt-2 font-semibold">
                     {preview.lifetimeContribution.toLocaleString('zh-CN')}
                   </p>
-                </InkCard>
+                </Card>
               </div>
             </GameSceneSection>
 
@@ -282,7 +284,7 @@ export default function SectTransferPage() {
               </p>
               <div className="space-y-3">
                 {preview.pathMappings.map((mapping) => (
-                  <InkCard key={mapping.sourcePathId}>
+                  <Card key={mapping.sourcePathId}>
                     <p>
                       {mapping.sourcePathName} → {mapping.targetPathName}
                     </p>
@@ -290,7 +292,7 @@ export default function SectTransferPage() {
                       转宗后保留已解锁{mapping.unlockedLayerCount}层
                       {mapping.active ? ' · 转宗后默认使用' : ''}
                     </p>
-                  </InkCard>
+                  </Card>
                 ))}
               </div>
             </GameSceneSection>

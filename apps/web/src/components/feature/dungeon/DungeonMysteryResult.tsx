@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 
 const CONFRONTATION_LABELS = {
@@ -126,10 +127,10 @@ export function DungeonMysteryResult({
         })}
       </div>
 
-      <details className="border-ink/15 border px-3 py-2">
-        <summary className="cursor-pointer text-sm">真相</summary>
+      <Disclosure className="border-ink/15 border px-3 py-2">
+        <DisclosureSummary className="cursor-pointer text-sm">真相</DisclosureSummary>
         <p className="mt-2 text-sm leading-7">{result.truth}</p>
-      </details>
+      </Disclosure>
     </div>
   );
 }

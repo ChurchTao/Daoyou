@@ -1,9 +1,13 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Dialog } from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 
-import { InkTabs } from '@app/components/ui/InkTabs';
 import { cn } from '@app/lib/cn';
 import { useRef, useState } from 'react';
 import { AdminPageHeader } from '../_components/AdminPage';
@@ -37,10 +41,10 @@ function ApplicationProof({ review }: { review: TransferReview }) {
     { label: '存档 SHA-256', value: review.packageHash },
   ];
   return (
-    <details className="border-ink/10 rounded-md border text-sm">
-      <summary className="text-ink-secondary cursor-pointer px-3 py-2.5">
+    <Disclosure className="border-ink/10 rounded-md border text-sm">
+      <DisclosureSummary className="text-ink-secondary cursor-pointer px-3 py-2.5">
         申请标识与存档指纹
-      </summary>
+      </DisclosureSummary>
       <dl className="border-ink/10 grid gap-3 border-t p-3 sm:grid-cols-2">
         {facts.map(({ label, value }) => (
           <div
@@ -52,7 +56,7 @@ function ApplicationProof({ review }: { review: TransferReview }) {
           </div>
         ))}
       </dl>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -168,312 +172,319 @@ export default function AdminTransfersPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader title="跨服转入审核" />
-      <InkTabs
-        items={[
-          {
-            value: 'queue',
-            label: (
-              <>
-                待审核申请
-                {queue.data && (
-                  <span className="bg-ink/6 ml-2 rounded-full px-2 py-0.5 font-mono text-xs">
-                    {queue.data.length}
-                  </span>
-                )}
-              </>
-            ),
-          },
-          { value: 'settings', label: '服务器配置' },
-        ]}
-        activeValue={mode}
-        onChange={setMode}
-      />
-
-      <div hidden={mode !== 'queue'} className="space-y-3">
-        {result && (
-          <p
-            role="status"
-            className="border-wood/25 bg-wood/8 text-wood rounded-md border px-3 py-2 text-sm"
-          >
-            {result}
-          </p>
-        )}
-        {queue.error && (
-          <p
-            role="alert"
-            className="border-crimson/25 bg-crimson/5 text-crimson rounded-md border px-3 py-2 text-sm"
-          >
-            申请列表读取失败。{queue.error}
-            {queue.data ? ' 当前显示上次读取的申请。' : ''}
-          </p>
-        )}
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
-          <section
-            className={cn(
-              'border-ink/15 bg-bgpaper/50 min-w-0 rounded-lg border',
-              explicitSelection && 'hidden xl:block',
-            )}
-            aria-labelledby="transfer-queue"
-          >
-            <div className="border-ink/10 space-y-2 border-b p-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-2">
-                <h3
-                  id="transfer-queue"
-                  ref={queueHeading}
-                  tabIndex={-1}
-                  className="font-semibold"
-                >
-                  申请队列
-                </h3>
-                <Button
-                  variant="secondary"
-                  loading={refreshing}
-                  loadingLabel="刷新中…"
-                  onClick={() => void refreshQueue()}
-                >
-                  刷新
-                </Button>
-              </div>
-              <InputField
-                type="search"
-                size="sm"
-                variant="outlined"
-                label="搜索待审核申请"
-                labelClassName="sr-only"
-                placeholder="搜索角色、来源服或 ID"
-                value={query}
-                onValueChange={(value) => {
-                  setQuery(value);
-                  setSelectedId(null);
-                }}
-              />
-            </div>
-            {visible.length ? (
-              <ul className="divide-ink/10 divide-y xl:max-h-[calc(100dvh-17rem)] xl:overflow-y-auto">
-                {visible.map((entry) => (
-                  <li key={entry.id}>
-                    <button
-                      type="button"
-                      onClick={(event) =>
-                        selectReview(entry.id, event.currentTarget)
-                      }
-                      aria-current={
-                        review?.id === entry.id ? 'true' : undefined
-                      }
-                      className="hover:bg-ink/4 aria-[current=true]:border-crimson aria-[current=true]:bg-crimson/6 w-full cursor-pointer border-l-2 border-transparent px-3 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]"
-                    >
-                      <span className="block font-semibold wrap-anywhere">
-                        {entry.preview.name}
-                      </span>
-                      <span className="text-ink-secondary mt-1 block text-sm wrap-anywhere">
-                        {entry.preview.realm}
-                        {entry.preview.realmStage} · {entry.sourceServerId}
-                      </span>
-                      <span className="text-ink-secondary mt-1 block font-mono text-xs">
-                        <SubmittedTime value={entry.submittedAt} />
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
+      <Tabs.Root value={mode} onValueChange={setMode}>
+        <TabStrip
+          label="跨界管理"
+          options={[
+            {
+              value: 'queue',
+              label: (
+                <>
+                  待审核申请
+                  {queue.data && (
+                    <span className="bg-ink/6 ml-2 rounded-full px-2 py-0.5 font-mono text-xs">
+                      {queue.data.length}
+                    </span>
+                  )}
+                </>
+              ),
+            },
+            { value: 'settings', label: '服务器配置' },
+          ]}
+        />
+        <Tabs.Panel value={mode}>
+          <div hidden={mode !== 'queue'} className="space-y-3">
+            {result && (
               <p
-                className="text-ink-secondary px-3 py-6 text-center text-sm"
                 role="status"
+                className="border-wood/25 bg-wood/8 text-wood rounded-md border px-3 py-2 text-sm"
               >
-                {queue.data === undefined
-                  ? queue.loading
-                    ? '正在读取申请…'
-                    : '请刷新以重新读取申请。'
-                  : term && queue.data.length
-                    ? '没有符合搜索条件的申请。'
-                    : '暂无待审核申请。'}
+                {result}
               </p>
             )}
-          </section>
-
-          {review ? (
-            <article
-              key={review.id}
-              className={cn(
-                'border-ink/15 bg-bgpaper/60 flex max-h-[max(29rem,calc(100dvh-1.5rem))] min-w-0 scroll-mt-3 flex-col rounded-lg border xl:flex xl:max-h-[max(31rem,calc(100dvh-12rem))]',
-                !explicitSelection && 'hidden',
-              )}
-            >
-              <header className="border-ink/10 shrink-0 space-y-3 border-b px-4 py-4 sm:px-5">
-                <div className="xl:hidden">
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
-                    onClick={backToQueue}
-                  >
-                    ← 返回申请队列
-                  </Button>
-                </div>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-ink-secondary text-sm">
-                      {review.preview.realm} · {review.preview.realmStage}
-                    </p>
-                    <h3
-                      ref={reviewHeading}
-                      tabIndex={-1}
-                      className="font-heading mt-0.5 text-2xl wrap-anywhere sm:text-3xl"
-                    >
-                      {review.preview.name}
-                    </h3>
-                  </div>
-                  <span className="bg-crimson/8 text-crimson shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
-                    待审核
-                  </span>
-                </div>
-                <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                  <div className="min-w-0">
-                    <dt className="text-ink-secondary text-xs">来源服务器</dt>
-                    <dd className="mt-0.5 font-mono wrap-anywhere">
-                      {review.sourceServerId}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-secondary text-xs">提交时间</dt>
-                    <dd className="mt-0.5 font-mono">
-                      <SubmittedTime value={review.submittedAt} />
-                    </dd>
-                  </div>
-                </dl>
-              </header>
-              <div
-                className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"
-                tabIndex={0}
-                role="region"
-                aria-label="转入数据审核预览"
+            {queue.error && (
+              <p
+                role="alert"
+                className="border-crimson/25 bg-crimson/5 text-crimson rounded-md border px-3 py-2 text-sm"
               >
-                <div
+                申请列表读取失败。{queue.error}
+                {queue.data ? ' 当前显示上次读取的申请。' : ''}
+              </p>
+            )}
+            <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+              <section
+                className={cn(
+                  'border-ink/15 bg-bgpaper/50 min-w-0 rounded-lg border',
+                  explicitSelection && 'hidden xl:block',
+                )}
+                aria-labelledby="transfer-queue"
+              >
+                <div className="border-ink/10 space-y-2 border-b p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-x-2">
+                    <h3
+                      id="transfer-queue"
+                      ref={queueHeading}
+                      tabIndex={-1}
+                      className="font-semibold"
+                    >
+                      申请队列
+                    </h3>
+                    <Button
+                      variant="secondary"
+                      loading={refreshing}
+                      loadingLabel="刷新中…"
+                      onClick={() => void refreshQueue()}
+                    >
+                      刷新
+                    </Button>
+                  </div>
+                  <InputField
+                    type="search"
+                    size="sm"
+                    variant="outlined"
+                    label="搜索待审核申请"
+                    labelClassName="sr-only"
+                    placeholder="搜索角色、来源服或 ID"
+                    value={query}
+                    onValueChange={(value) => {
+                      setQuery(value);
+                      setSelectedId(null);
+                    }}
+                  />
+                </div>
+                {visible.length ? (
+                  <ul className="divide-ink/10 divide-y xl:max-h-[calc(100dvh-17rem)] xl:overflow-y-auto">
+                    {visible.map((entry) => (
+                      <li key={entry.id}>
+                        <button
+                          type="button"
+                          onClick={(event) =>
+                            selectReview(entry.id, event.currentTarget)
+                          }
+                          aria-current={
+                            review?.id === entry.id ? 'true' : undefined
+                          }
+                          className="hover:bg-ink/4 aria-[current=true]:border-crimson aria-[current=true]:bg-crimson/6 w-full cursor-pointer border-l-2 border-transparent px-3 py-3 text-left transition-colors focus-visible:outline-offset-[-3px]"
+                        >
+                          <span className="block font-semibold wrap-anywhere">
+                            {entry.preview.name}
+                          </span>
+                          <span className="text-ink-secondary mt-1 block text-sm wrap-anywhere">
+                            {entry.preview.realm}
+                            {entry.preview.realmStage} · {entry.sourceServerId}
+                          </span>
+                          <span className="text-ink-secondary mt-1 block font-mono text-xs">
+                            <SubmittedTime value={entry.submittedAt} />
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p
+                    className="text-ink-secondary px-3 py-6 text-center text-sm"
+                    role="status"
+                  >
+                    {queue.data === undefined
+                      ? queue.loading
+                        ? '正在读取申请…'
+                        : '请刷新以重新读取申请。'
+                      : term && queue.data.length
+                        ? '没有符合搜索条件的申请。'
+                        : '暂无待审核申请。'}
+                  </p>
+                )}
+              </section>
+
+              {review ? (
+                <article
+                  key={review.id}
                   className={cn(
-                    'space-y-1 rounded-md px-3 py-2.5 text-sm',
-                    approvalBlock ? 'bg-crimson/6' : 'bg-ink/4',
+                    'border-ink/15 bg-bgpaper/60 flex max-h-[max(29rem,calc(100dvh-1.5rem))] min-w-0 scroll-mt-3 flex-col rounded-lg border xl:flex xl:max-h-[max(31rem,calc(100dvh-12rem))]',
+                    !explicitSelection && 'hidden',
                   )}
                 >
-                  <p className="font-semibold">
-                    提交时已完成验签与存档规则校验
-                  </p>
-                  {approvalBlock ? (
-                    <p className="text-crimson">
-                      {approvalBlock} 请在服务器配置中核对，或驳回申请。
-                    </p>
-                  ) : (
-                    <p className="text-ink-secondary">
-                      {trustKnown
-                        ? '来源服当前已启用。'
-                        : trusted.error
-                          ? '当前白名单状态读取失败。'
-                          : '正在核对来源服状态。'}
-                      审核时请核对异常属性和高价值资产，签名只能确认存档来源。
-                    </p>
-                  )}
-                </div>
-                <ReviewPreview preview={review.preview} />
-                <ApplicationProof review={review} />
-              </div>
-              <footer className="border-ink/10 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-b-lg border-t px-4 py-3 sm:px-5">
-                <p className="text-ink-secondary max-w-72 text-xs">
-                  通过后会在目标账号创建角色并写入转入资产。
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="secondary"
-                    className="min-h-11"
-                    disabled={queue.loading}
-                    onClick={() => openDecision('reject', review)}
+                  <header className="border-ink/10 shrink-0 space-y-3 border-b px-4 py-4 sm:px-5">
+                    <div className="xl:hidden">
+                      <Button
+                        variant="secondary"
+                        className="min-h-11"
+                        onClick={backToQueue}
+                      >
+                        ← 返回申请队列
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-ink-secondary text-sm">
+                          {review.preview.realm} · {review.preview.realmStage}
+                        </p>
+                        <h3
+                          ref={reviewHeading}
+                          tabIndex={-1}
+                          className="font-heading mt-0.5 text-2xl wrap-anywhere sm:text-3xl"
+                        >
+                          {review.preview.name}
+                        </h3>
+                      </div>
+                      <span className="bg-crimson/8 text-crimson shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+                        待审核
+                      </span>
+                    </div>
+                    <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <dt className="text-ink-secondary text-xs">
+                          来源服务器
+                        </dt>
+                        <dd className="mt-0.5 font-mono wrap-anywhere">
+                          {review.sourceServerId}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-secondary text-xs">提交时间</dt>
+                        <dd className="mt-0.5 font-mono">
+                          <SubmittedTime value={review.submittedAt} />
+                        </dd>
+                      </div>
+                    </dl>
+                  </header>
+                  <div
+                    className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-5"
+                    tabIndex={0}
+                    role="region"
+                    aria-label="转入数据审核预览"
                   >
-                    驳回
+                    <div
+                      className={cn(
+                        'space-y-1 rounded-md px-3 py-2.5 text-sm',
+                        approvalBlock ? 'bg-crimson/6' : 'bg-ink/4',
+                      )}
+                    >
+                      <p className="font-semibold">
+                        提交时已完成验签与存档规则校验
+                      </p>
+                      {approvalBlock ? (
+                        <p className="text-crimson">
+                          {approvalBlock} 请在服务器配置中核对，或驳回申请。
+                        </p>
+                      ) : (
+                        <p className="text-ink-secondary">
+                          {trustKnown
+                            ? '来源服当前已启用。'
+                            : trusted.error
+                              ? '当前白名单状态读取失败。'
+                              : '正在核对来源服状态。'}
+                          审核时请核对异常属性和高价值资产，签名只能确认存档来源。
+                        </p>
+                      )}
+                    </div>
+                    <ReviewPreview preview={review.preview} />
+                    <ApplicationProof review={review} />
+                  </div>
+                  <footer className="border-ink/10 bg-bgpaper flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 rounded-b-lg border-t px-4 py-3 sm:px-5">
+                    <p className="text-ink-secondary max-w-72 text-xs">
+                      通过后会在目标账号创建角色并写入转入资产。
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="secondary"
+                        className="min-h-11"
+                        disabled={queue.loading}
+                        onClick={() => openDecision('reject', review)}
+                      >
+                        驳回
+                      </Button>
+                      <Button
+                        variant="primary"
+                        className="border-crimson/30 bg-crimson/8 min-h-11 rounded-md border px-3"
+                        disabled={Boolean(approvalBlock) || queue.loading}
+                        onClick={() => openDecision('approve', review)}
+                      >
+                        通过并转入
+                      </Button>
+                    </div>
+                  </footer>
+                </article>
+              ) : (
+                <div className="border-ink/15 bg-bgpaper/35 text-ink-secondary hidden min-h-48 place-items-center rounded-lg border border-dashed p-5 text-sm xl:grid">
+                  有待审核申请时，可在此核对角色与资产。
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div hidden={mode !== 'settings'}>
+            <TransferSettings identity={identity} trusted={trusted} />
+          </div>
+
+          <Dialog.Root
+            open={Boolean(decision)}
+            onOpenChange={(open) => {
+              if (!open)
+                (() => {
+                  if (!submitting) setDecision(null);
+                })();
+            }}
+          >
+            <Dialog.Surface
+              title={isApproval ? '确认通过并转入' : '驳回转入申请'}
+              footer={
+                <div className="flex flex-wrap justify-end gap-2">
+                  <Button
+                    disabled={submitting}
+                    onClick={() => setDecision(null)}
+                  >
+                    返回审核
                   </Button>
                   <Button
                     variant="primary"
-                    className="border-crimson/30 bg-crimson/8 min-h-11 rounded-md border px-3"
-                    disabled={Boolean(approvalBlock) || queue.loading}
-                    onClick={() => openDecision('approve', review)}
+                    loading={submitting}
+                    onClick={() => void submitDecision()}
                   >
-                    通过并转入
+                    {isApproval ? '确认通过并转入' : '确认驳回'}
                   </Button>
                 </div>
-              </footer>
-            </article>
-          ) : (
-            <div className="border-ink/15 bg-bgpaper/35 text-ink-secondary hidden min-h-48 place-items-center rounded-lg border border-dashed p-5 text-sm xl:grid">
-              有待审核申请时，可在此核对角色与资产。
-            </div>
-          )}
-        </div>
-      </div>
+              }
+            >
+              {decision && (
+                <div className="space-y-3 text-sm">
+                  <p className="font-semibold wrap-anywhere">
+                    {decision.review.preview.name} ·{' '}
+                    {decision.review.sourceServerId}
+                  </p>
+                  <dl className="bg-ink/4 rounded-md px-3 py-2">
+                    <dt className="text-ink-secondary text-xs">目标账号 ID</dt>
+                    <dd className="mt-1 font-mono text-xs wrap-anywhere">
+                      {decision.review.userId}
+                    </dd>
+                  </dl>
+                  <p>
+                    {isApproval
+                      ? '确认后将重新校验存档与目标账号。通过后立即创建角色和资产，本页无法撤销。'
+                      : '驳回后，玩家可使用回执回到原服解冻角色。'}
+                  </p>
+                  {!isApproval && (
+                    <TextareaField
+                      label="驳回理由（选填，玩家可见）"
 
-      <div hidden={mode !== 'settings'}>
-        <TransferSettings identity={identity} trusted={trusted} />
-      </div>
-
-      <Dialog.Root
-        open={Boolean(decision)}
-        onOpenChange={(open) => {
-          if (!open)
-            (() => {
-              if (!submitting) setDecision(null);
-            })();
-        }}
-      >
-        <Dialog.Surface
-          title={isApproval ? '确认通过并转入' : '驳回转入申请'}
-          footer={
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button disabled={submitting} onClick={() => setDecision(null)}>
-                返回审核
-              </Button>
-              <Button
-                variant="primary"
-                loading={submitting}
-                onClick={() => void submitDecision()}
-              >
-                {isApproval ? '确认通过并转入' : '确认驳回'}
-              </Button>
-            </div>
-          }
-        >
-          {decision && (
-            <div className="space-y-3 text-sm">
-              <p className="font-semibold wrap-anywhere">
-                {decision.review.preview.name} ·{' '}
-                {decision.review.sourceServerId}
-              </p>
-              <dl className="bg-ink/4 rounded-md px-3 py-2">
-                <dt className="text-ink-secondary text-xs">目标账号 ID</dt>
-                <dd className="mt-1 font-mono text-xs wrap-anywhere">
-                  {decision.review.userId}
-                </dd>
-              </dl>
-              <p>
-                {isApproval
-                  ? '确认后将重新校验存档与目标账号。通过后立即创建角色和资产，本页无法撤销。'
-                  : '驳回后，玩家可使用回执回到原服解冻角色。'}
-              </p>
-              {!isApproval && (
-                <TextareaField
-                  label="驳回理由（选填，玩家可见）"
-
-                  rows={3}
-                  maxLength={1000}
-                  value={note}
-                  onChange={(event) => setNote(event.currentTarget.value)}
-                  disabled={submitting}
-                />
+                      rows={3}
+                      maxLength={1000}
+                      value={note}
+                      onChange={(event) => setNote(event.currentTarget.value)}
+                      disabled={submitting}
+                    />
+                  )}
+                  {decisionError && (
+                    <p className="text-crimson" role="alert">
+                      {decisionError} 可返回审核并刷新申请队列。
+                    </p>
+                  )}
+                </div>
               )}
-              {decisionError && (
-                <p className="text-crimson" role="alert">
-                  {decisionError} 可返回审核并刷新申请队列。
-                </p>
-              )}
-            </div>
-          )}
-        </Dialog.Surface>
-      </Dialog.Root>
+            </Dialog.Surface>
+          </Dialog.Root>
+        </Tabs.Panel>
+      </Tabs.Root>
     </div>
   );
 }

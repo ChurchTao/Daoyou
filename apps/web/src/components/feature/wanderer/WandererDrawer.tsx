@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -11,7 +12,7 @@ import { useHunts } from '@app/components/feature/hunts/useHunts';
 import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import type { DisplayItem } from '@app/components/feature/items/presentation/types';
-import { InkNotice, InkTag } from '@app/components/ui';
+import { InkTag } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
@@ -383,7 +384,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                   </div>
                 </div>
               ) : stateFeed.error ? null : (
-                <InkNotice>正在打听这位游商。</InkNotice>
+                <Notice>正在打听这位游商。</Notice>
               )}
               <div className="space-y-1.5">
                 <button
@@ -424,10 +425,10 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                 />
               ) : null}
               {!beastFeed.error && !beastFeed.data ? (
-                <InkNotice>正在清点你的灵兽。</InkNotice>
+                <Notice>正在清点你的灵兽。</Notice>
               ) : null}
               {!beastFeed.error && beastFeed.data && beasts.length === 0 ? (
-                <InkNotice>你没有可交给他的变异灵兽。</InkNotice>
+                <Notice>你没有可交给他的变异灵兽。</Notice>
               ) : null}
               <ul className="space-y-2">
                 {beasts.map((beast) => {
@@ -498,7 +499,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                 />
               ) : null}
               {!state && !stateFeed.error ? (
-                <InkNotice>正在打听这位游商。</InkNotice>
+                <Notice>正在打听这位游商。</Notice>
               ) : null}
               {state ? (
                 <div className="grid grid-cols-2 items-start gap-3">

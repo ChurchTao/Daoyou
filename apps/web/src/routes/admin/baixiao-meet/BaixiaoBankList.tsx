@@ -1,3 +1,5 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Checkbox } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import {
   SelectField,
@@ -27,8 +29,8 @@ const initialFilters = { query: '', category: '', difficulty: '', status: '' };
 
 function QuestionDetails({ item }: { item: BankQuestion }) {
   return (
-    <details className="group min-w-0 flex-1">
-      <summary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-2 py-1.5 [&::-webkit-details-marker]:hidden">
+    <Disclosure className="group min-w-0 flex-1">
+      <DisclosureSummary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-2 py-1.5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block font-medium [overflow-wrap:anywhere]">
             {item.prompt}
@@ -51,7 +53,7 @@ function QuestionDetails({ item }: { item: BankQuestion }) {
           <span className="group-open:hidden">展开</span>
           <span className="hidden group-open:inline">收起</span>
         </span>
-      </summary>
+      </DisclosureSummary>
       <div className="border-ink/10 space-y-3 border-t pt-3 pb-2 text-sm">
         <ol className="list-decimal space-y-1 pl-5">
           {item.options.map((option, index) => (
@@ -75,7 +77,7 @@ function QuestionDetails({ item }: { item: BankQuestion }) {
           <dd className="font-mono">{item.knowledgeKey}</dd>
         </dl>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -222,15 +224,12 @@ export function BaixiaoBankList({
         <div className="flex flex-wrap items-center gap-x-3">
           {visible.length > 0 && (
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={allSelected}
                 disabled={pending}
-                onChange={(event) =>
-                  setChecked(
-                    event.target.checked ? visible.map(({ id }) => id) : [],
-                  )
-                }
+                onCheckedChange={(checked) => setChecked(
+                    checked ? visible.map(({ id }) => id) : [],
+                  )}
               />
               选中本页
             </label>
@@ -284,18 +283,15 @@ export function BaixiaoBankList({
           {visible.map((item) => (
             <li className="flex items-start gap-2 py-1 sm:gap-3" key={item.id}>
               <label className="flex h-11 w-9 shrink-0 cursor-pointer items-center justify-center sm:w-11">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked.includes(item.id)}
                   disabled={pending}
                   aria-label={`选中 ${item.prompt}`}
-                  onChange={(event) =>
-                    setChecked(
-                      event.target.checked
+                  onCheckedChange={(selected) => setChecked(
+                      selected
                         ? [...checked, item.id]
                         : checked.filter((id) => id !== item.id),
-                    )
-                  }
+                    )}
                 />
               </label>
               <QuestionDetails item={item} />

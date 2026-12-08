@@ -1,9 +1,10 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -147,9 +148,9 @@ export function WorldChatGiveRedPacketDialog({
       >
         <div className="space-y-4">
           {feed.redPacketOutcome === 'unknown' ? (
-            <InkNotice tone="warning">
+            <Notice tone="warning">
               上次发送结果尚未确认。保留原金额与份数，重试同一笔红包不会重复扣款。
-            </InkNotice>
+            </Notice>
           ) : null}
           <p className="text-ink-secondary text-sm">
             发送到{feed.activeChannel === 'sect' ? '宗门频道' : '世界频道'} ·
@@ -196,26 +197,23 @@ export function WorldChatGiveRedPacketDialog({
           />
           <fieldset disabled={pending || !!resumed}>
             <legend className="mb-2 font-semibold">分配方式</legend>
-            <div className="flex gap-4">
+            <RadioGroup
+              value={mode}
+              onValueChange={setMode}
+              aria-label="分配方式"
+              name="red-packet-mode"
+              disabled={pending || !!resumed}
+              className="flex gap-4"
+            >
               <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="radio"
-                  name="red-packet-mode"
-                  checked={mode === 'random'}
-                  onChange={() => setMode('random')}
-                />
+                <Radio value="random" />
                 拼手气
               </label>
               <label className="flex min-h-11 items-center gap-2">
-                <input
-                  type="radio"
-                  name="red-packet-mode"
-                  checked={mode === 'equal'}
-                  onChange={() => setMode('equal')}
-                />
+                <Radio value="equal" />
                 等额
               </label>
-            </div>
+            </RadioGroup>
           </fieldset>
           <InputField
             label="祝福语"
@@ -227,7 +225,7 @@ export function WorldChatGiveRedPacketDialog({
             hint={`${Array.from(greeting).length}/24`}
           />
           {error ? (
-            <InkNotice tone="warning">{error}</InkNotice>
+            <Notice tone="warning">{error}</Notice>
           ) : (
             <p className="text-sm">
               {mode === 'equal' ? (
@@ -364,12 +362,12 @@ export function WorldChatRedPacketDialog({
         }
       >
         {error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {error}{' '}
             <Button onClick={() => setRevision((value) => value + 1)}>
               重试
             </Button>
-          </InkNotice>
+          </Notice>
         ) : null}
         {!detail ? (
           <p className="text-ink-secondary py-6">正在读取红包……</p>
@@ -495,12 +493,12 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
         description="未退回的余款保留在账号中，可领取到当前活跃角色。"
       >
         {error ? (
-          <InkNotice tone="warning">
+          <Notice tone="warning">
             {error}{' '}
             <Button onClick={() => setRevision((value) => value + 1)}>
               重试
             </Button>
-          </InkNotice>
+          </Notice>
         ) : null}
         {!packets ? (
           <p className="text-ink-secondary">正在读取待退款……</p>

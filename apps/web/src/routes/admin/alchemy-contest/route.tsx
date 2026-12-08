@@ -1,6 +1,7 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   AdminAlchemyContest,
@@ -55,10 +56,10 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
   const strength = (value: number) =>
     percentage ? `${Number((value * 100).toFixed(2))}%` : value;
   return (
-    <details className="border-ink/15 rounded-sm border px-4 py-2">
-      <summary className="cursor-pointer py-2 font-semibold">
+    <Disclosure className="border-ink/15 rounded-sm border px-4 py-2">
+      <DisclosureSummary className="cursor-pointer py-2 font-semibold">
         {label} · {question.title}
-      </summary>
+      </DisclosureSummary>
       <div className="space-y-3 pb-3 text-sm">
         <p>
           目标丹药 <b>{question.pillName}</b>
@@ -119,7 +120,7 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
           ))}
         </ul>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -205,7 +206,7 @@ export default function AlchemyContestAdminPage() {
           </Button>
         }
       />
-      {error && <InkNotice tone="warning">{error}</InkNotice>}
+      {error && <Notice tone="warning">{error}</Notice>}
       {result && (
         <p role="status" className="text-teal text-sm">
           {result}

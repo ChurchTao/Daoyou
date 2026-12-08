@@ -1,3 +1,5 @@
+import { Notice } from '@app/components/design-system/notice';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import {
   SelectField,
@@ -5,7 +7,6 @@ import {
 } from '@app/components/design-system/select';
 import { InputField, TextareaField } from '@app/components/design-system/input';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -207,7 +208,7 @@ export default function EnemySimulatorRoute() {
       />
       {catalogError ? (
         <div role="alert">
-          <InkNotice tone="danger">{catalogError}</InkNotice>
+          <Notice tone="danger">{catalogError}</Notice>
           <Button
             onClick={() => {
               setCatalogError('');
@@ -374,10 +375,10 @@ export default function EnemySimulatorRoute() {
               />
             ) : null}
             {mode !== 'invasion' ? (
-              <details className="border-ink/15 border-t pt-3">
-                <summary className="cursor-pointer text-sm font-semibold">
+              <Disclosure className="border-ink/15 border-t pt-3">
+                <DisclosureSummary className="cursor-pointer text-sm font-semibold">
                   锁定变体与属性覆盖
-                </summary>
+                </DisclosureSummary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                   {mode === 'template' ? (
                     <SelectField
@@ -418,7 +419,7 @@ export default function EnemySimulatorRoute() {
                     placeholder={'{"scale":{"maxHp":1.2},"set":{"speed":100}}'}
                   />
                 </div>
-              </details>
+              </Disclosure>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary">
@@ -455,7 +456,7 @@ export default function EnemySimulatorRoute() {
           ) : null}
         </form>
       ) : (
-        <InkNotice>正在加载模板目录…</InkNotice>
+        <Notice>正在加载模板目录…</Notice>
       )}
       {result ? (
         <EnemySimulationResults
@@ -467,10 +468,10 @@ export default function EnemySimulatorRoute() {
         />
       ) : null}
       {catalog && Object.keys(catalog.statTraits).length ? (
-        <details className="border-ink/15 border-t py-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t py-3">
+          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
             已登记面板特色
-          </summary>
+          </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {Object.entries(catalog.statTraits).map(([id, trait]) => (
               <div className="min-w-0" key={id}>
@@ -488,13 +489,13 @@ export default function EnemySimulatorRoute() {
               </div>
             ))}
           </dl>
-        </details>
+        </Disclosure>
       ) : null}
       {catalog ? (
-        <details className="border-ink/15 border-t py-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t py-3">
+          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
             已登记技能包（{catalog.kits.length}）
-          </summary>
+          </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             {catalog.kits.map((kit) => (
               <div className="min-w-0" key={kit.id}>
@@ -512,7 +513,7 @@ export default function EnemySimulatorRoute() {
               </div>
             ))}
           </dl>
-        </details>
+        </Disclosure>
       ) : null}
     </section>
   );

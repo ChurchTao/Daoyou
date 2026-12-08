@@ -1,5 +1,6 @@
+import { Notice } from '@app/components/design-system/notice';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
-import { InkBadge, InkNotice } from '@app/components/ui';
+import { InkBadge } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -15,8 +16,8 @@ export function CultivatorBiography() {
   const [detailFate, setDetailFate] = useState<
     Cultivator['pre_heaven_fates'][number] | null
   >(null);
-  if (profile.error) return <InkNotice>{profile.error}</InkNotice>;
-  if (!cultivator) return <InkNotice>正在读取先天设定……</InkNotice>;
+  if (profile.error) return <Notice>{profile.error}</Notice>;
+  if (!cultivator) return <Notice>正在读取先天设定……</Notice>;
 
   return (
     <div className="space-y-8 text-sm leading-6">

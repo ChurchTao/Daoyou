@@ -1,4 +1,9 @@
 import { Button } from '@app/components/design-system/button';
+import {
+  Accordion,
+  Collapsible,
+  DisclosureTrigger,
+} from '@app/components/design-system/disclosure';
 
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
@@ -339,8 +344,8 @@ export function GardenPlantDetail({
           </p>
         ) : null}
         {pendingQuantity > 0 ? (
-          <details className="text-sm">
-            <summary className="text-teal min-h-11 cursor-pointer py-3 text-xs">
+          <Collapsible.Root className="text-sm">
+            <DisclosureTrigger className="text-teal min-h-11 cursor-pointer py-3 text-xs">
               待领收成
               {pendingProducts > 0 ? (
                 <>
@@ -349,126 +354,166 @@ export function GardenPlantDetail({
                 </>
               ) : null}
               {plant.pendingSeedSpeciesId ? ' · 1 枚灵种' : null}
-            </summary>
-            <ul className="space-y-1 text-xs leading-6">
-              {plant.pending.map((product, index) => (
-                <li
-                  key={`${product.name}:${product.quality}:${index}`}
-                  className="flex flex-wrap justify-between gap-x-3"
-                >
-                  <span>
-                    {product.name}
-                    <span className="text-ink-secondary ml-2">
-                      {product.quality}
+            </DisclosureTrigger>
+            <Collapsible.Panel>
+              <ul className="space-y-1 text-xs leading-6">
+                {plant.pending.map((product, index) => (
+                  <li
+                    key={`${product.name}:${product.quality}:${index}`}
+                    className="flex flex-wrap justify-between gap-x-3"
+                  >
+                    <span>
+                      {product.name}
+                      <span className="text-ink-secondary ml-2">
+                        {product.quality}
+                      </span>
                     </span>
-                  </span>
-                  <span className="font-mono">{product.quantity} 份</span>
-                </li>
-              ))}
-              {plant.pendingSeedSpeciesId ? (
-                <li className="flex flex-wrap justify-between gap-x-3">
-                  <span>
-                    {gardenSeedName(plant.pendingSeedSpeciesId, allSpecies)}
-                  </span>
-                  <span className="font-mono">1 枚</span>
-                </li>
-              ) : null}
-            </ul>
-            <p className="text-ink-secondary mt-2 text-xs leading-6">
-              一键收获会同时领取在田与暂存区的全部收成。
-            </p>
-          </details>
+                    <span className="font-mono">{product.quantity} 份</span>
+                  </li>
+                ))}
+                {plant.pendingSeedSpeciesId ? (
+                  <li className="flex flex-wrap justify-between gap-x-3">
+                    <span>
+                      {gardenSeedName(plant.pendingSeedSpeciesId, allSpecies)}
+                    </span>
+                    <span className="font-mono">1 枚</span>
+                  </li>
+                ) : null}
+              </ul>
+              <p className="text-ink-secondary mt-2 text-xs leading-6">
+                一键收获会同时领取在田与暂存区的全部收成。
+              </p>
+            </Collapsible.Panel>
+          </Collapsible.Root>
         ) : null}
       </section>
 
-      <div className="border-ink/10 border-t">
-        <details className="text-sm">
-          <summary className="text-ink-secondary min-h-11 cursor-pointer py-3">
-            植株资料
-          </summary>
-          <div className="space-y-3 pb-3 text-xs leading-6">
-            <p className="text-ink-secondary">{species.description}</p>
-            <dl className="grid grid-cols-2 gap-3">
-              <div>
-                <dt className="text-ink-secondary">在田生长</dt>
-                <dd className="font-mono">{growthAge(plant.activeGrowthMs)}</dd>
-              </div>
-              {mature ? (
-                <>
-                  <div>
-                    <dt className="text-ink-secondary">剩余生产寿命</dt>
-                    <dd className="font-mono">
-                      {plant.exhausted
-                        ? '已用尽'
-                        : formatGardenDuration(plant.remainingProductionMs)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-secondary">预计后续收成</dt>
-                    <dd>
-                      <span className="font-mono">
-                        {plant.remainingHarvestCycles}
-                      </span>{' '}
-                      轮
-                    </dd>
-                  </div>
-                </>
+      <Accordion.Root multiple className="border-ink/10 border-t">
+        <Accordion.Item value="plant" className="text-sm">
+          <Accordion.Header>
+            <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
+              <span
+                aria-hidden="true"
+                className="group-aria-expanded:rotate-90"
+              >
+                ▸
+              </span>
+              <span>植株资料</span>
+            </Accordion.Trigger>
+          </Accordion.Header>
+          <Accordion.Panel>
+            <div className="space-y-3 pb-3 text-xs leading-6">
+              <p className="text-ink-secondary">{species.description}</p>
+              <dl className="grid grid-cols-2 gap-3">
+                <div>
+                  <dt className="text-ink-secondary">在田生长</dt>
+                  <dd className="font-mono">
+                    {growthAge(plant.activeGrowthMs)}
+                  </dd>
+                </div>
+                {mature ? (
+                  <>
+                    <div>
+                      <dt className="text-ink-secondary">剩余生产寿命</dt>
+                      <dd className="font-mono">
+                        {plant.exhausted
+                          ? '已用尽'
+                          : formatGardenDuration(plant.remainingProductionMs)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-secondary">预计后续收成</dt>
+                      <dd>
+                        <span className="font-mono">
+                          {plant.remainingHarvestCycles}
+                        </span>{' '}
+                        轮
+                      </dd>
+                    </div>
+                  </>
+                ) : null}
+              </dl>
+              {branch ? (
+                <p className="text-ink-secondary">
+                  {branch.name} · {branch.description}
+                </p>
               ) : null}
-            </dl>
-            {branch ? (
+              {!mature ? (
+                <p className="text-ink-secondary">幼苗期间不消耗生产寿命。</p>
+              ) : null}
+              {plant.branch &&
+              !plant.evolved &&
+              plant.evolveSuccessChance > 0 &&
+              plant.evolutionAttemptsRemaining === 0 ? (
+                <p className="text-ink-secondary">
+                  蜕变次数已用完，继续按现有方向生产。
+                </p>
+              ) : null}
               <p className="text-ink-secondary">
-                {branch.name} · {branch.description}
+                收成积满时暂停生长、生产与寿命计时。
+                {plant.output.cycleMs > 7 * 86_400_000
+                  ? '这株产出较慢，可积蓄一个完整周期的收成。'
+                  : null}
               </p>
-            ) : null}
-            {!mature ? (
-              <p className="text-ink-secondary">幼苗期间不消耗生产寿命。</p>
-            ) : null}
-            {plant.branch &&
-            !plant.evolved &&
-            plant.evolveSuccessChance > 0 &&
-            plant.evolutionAttemptsRemaining === 0 ? (
-              <p className="text-ink-secondary">
-                蜕变次数已用完，继续按现有方向生产。
-              </p>
-            ) : null}
-            <p className="text-ink-secondary">
-              收成积满时暂停生长、生产与寿命计时。
-              {plant.output.cycleMs > 7 * 86_400_000
-                ? '这株产出较慢，可积蓄一个完整周期的收成。'
-                : null}
-            </p>
-            {plant.recoveryRemainingMs > 0 ? (
-              <p className="text-ink-secondary">
-                恢复期间寿命照常消耗，培养与蜕变冷却继续计时。
-              </p>
-            ) : null}
-          </div>
-        </details>
+              {plant.recoveryRemainingMs > 0 ? (
+                <p className="text-ink-secondary">
+                  恢复期间寿命照常消耗，培养与蜕变冷却继续计时。
+                </p>
+              ) : null}
+            </div>
+          </Accordion.Panel>
+        </Accordion.Item>
         {plant.incidents.length > 0 ? (
-          <details className="text-sm">
-            <summary className="text-ink-secondary min-h-11 cursor-pointer py-3">
-              灵植异事 ·{' '}
-              <span className="font-mono">{plant.incidents.length}</span> 次
-            </summary>
-            <GardenIncidentHistory plants={[plant]} species={allSpecies} />
-          </details>
+          <Accordion.Item value="incidents" className="text-sm">
+            <Accordion.Header>
+              <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
+                <span
+                  aria-hidden="true"
+                  className="group-aria-expanded:rotate-90"
+                >
+                  ▸
+                </span>
+                <span>
+                  灵植异事 ·{' '}
+                  <span className="font-mono">{plant.incidents.length}</span> 次
+                </span>
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Panel>
+              <GardenIncidentHistory plants={[plant]} species={allSpecies} />
+            </Accordion.Panel>
+          </Accordion.Item>
         ) : null}
         {!plant.exhausted ? (
-          <details className="text-sm">
-            <summary className="text-ink-secondary min-h-11 cursor-pointer py-3">
-              管理此株
-            </summary>
-            <div className="space-y-2 pb-3">
-              <p className="text-ink-secondary text-xs leading-6">
-                暂存可腾出田块，暂停全部计时，保留已有收成与培养进度。
-              </p>
-              <Button variant="secondary" disabled={locked} onClick={onArchive}>
-                暂存灵植
-              </Button>
-            </div>
-          </details>
+          <Accordion.Item value="manage" className="text-sm">
+            <Accordion.Header>
+              <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
+                <span
+                  aria-hidden="true"
+                  className="group-aria-expanded:rotate-90"
+                >
+                  ▸
+                </span>
+                <span>管理此株</span>
+              </Accordion.Trigger>
+            </Accordion.Header>
+            <Accordion.Panel>
+              <div className="space-y-2 pb-3">
+                <p className="text-ink-secondary text-xs leading-6">
+                  暂存可腾出田块，暂停全部计时，保留已有收成与培养进度。
+                </p>
+                <Button
+                  variant="secondary"
+                  disabled={locked}
+                  onClick={onArchive}
+                >
+                  暂存灵植
+                </Button>
+              </div>
+            </Accordion.Panel>
+          </Accordion.Item>
         ) : null}
-      </div>
+      </Accordion.Root>
     </div>
   );
 }

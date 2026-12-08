@@ -1,4 +1,4 @@
-import { InkTooltip } from '@app/components/ui/InkTooltip';
+import { InfoPopover } from '@app/components/design-system/popover';
 import { STANDARD_ENEMY_STATUSES } from '@daoyou/game-content/combat/enemies';
 import { EXORCISM_STATUS_DEFS } from '@daoyou/game-content/dungeon/exorcism';
 import { sectStatusDetails } from '@daoyou/game-content/sects';
@@ -28,14 +28,14 @@ export function StatusMention({
   const status = description ? { name, description } : statuses[id];
   if (!status) return <>{name}</>;
   return (
-    <InkTooltip
+    <InfoPopover
       label={`${status.name}说明`}
       triggerContent={name}
       triggerClassName={statusTriggerClass}
     >
       <span className="mb-1 block font-medium">{status.name}</span>
       {status.description}
-    </InkTooltip>
+    </InfoPopover>
   );
 }
 

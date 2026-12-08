@@ -1,3 +1,4 @@
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import {
   SelectField,
   SelectOption,
@@ -198,12 +199,12 @@ function SamplingOverview({
           理论范围覆盖本次等级与可选变体。各属性的极值可能来自不同个体。
         </p>
         <StatTable ids={mainStats} columns={columns} />
-        <details className="border-ink/15 mt-3 border-t pt-3">
-          <summary className="cursor-pointer text-sm">
+        <Disclosure className="border-ink/15 mt-3 border-t pt-3">
+          <DisclosureSummary className="cursor-pointer text-sm">
             命中、抗封与修炼属性
-          </summary>
+          </DisclosureSummary>
           <StatTable ids={extraStats} columns={columns} />
-        </details>
+        </Disclosure>
       </section>
       <section
         className="border-ink/15 min-w-0 space-y-3 border p-4"
@@ -225,8 +226,8 @@ function SamplingOverview({
             total={entries.length}
           />
         ) : null}
-        <details className="border-ink/15 border-t pt-3 text-sm">
-          <summary className="cursor-pointer">模板技能池与权重</summary>
+        <Disclosure className="border-ink/15 border-t pt-3 text-sm">
+          <DisclosureSummary className="cursor-pointer">模板技能池与权重</DisclosureSummary>
           <dl className="mt-3 space-y-2">
             <div>
               <dt className="font-semibold">固定技能包</dt>
@@ -260,7 +261,7 @@ function SamplingOverview({
           <p className="text-ink-secondary mt-3 text-xs">
             列表中的比例来自本次样本，权重参与抽取。
           </p>
-        </details>
+        </Disclosure>
       </section>
     </div>
   );
@@ -363,10 +364,10 @@ function InvasionOverview({
           </tbody>
         </table>
       </div>
-      <details className="border-ink/15 border-t pt-2">
-        <summary className="cursor-pointer text-sm font-semibold">
+      <Disclosure className="border-ink/15 border-t pt-2">
+        <DisclosureSummary className="cursor-pointer text-sm font-semibold">
           敌阵抽样分布
-        </summary>
+        </DisclosureSummary>
         <p className="text-ink-secondary mt-2 text-sm">
           {sample.count} 个样本 · {sample.distinct} 种编队 · 整阵气血{' '}
           <span className="font-mono">
@@ -399,7 +400,7 @@ function InvasionOverview({
             )}
           </div>
         </div>
-      </details>
+      </Disclosure>
     </div>
   );
 }
@@ -470,8 +471,8 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
     ),
   ];
   return (
-    <details className="border-ink/15 border px-3 py-2">
-      <summary className="cursor-pointer break-words">
+    <Disclosure className="border-ink/15 border px-3 py-2">
+      <DisclosureSummary className="cursor-pointer break-words">
         {skill.name}
         <span className="text-ink-secondary ml-2 text-xs">
           {passive ? '被动' : '主动'}
@@ -479,14 +480,14 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
           {skill.sealBase === undefined ? '' : ` · 基础封印 ${skill.sealBase}%`}
           {effects.length ? ` · ${effects.join('、')}` : ''}
         </span>
-      </summary>
+      </DisclosureSummary>
       {skill.description ? (
         <p className="text-ink-secondary mt-2 text-xs">{skill.description}</p>
       ) : null}
       <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
         {JSON.stringify(skill, null, 2)}
       </pre>
-    </details>
+    </Disclosure>
   );
 }
 
@@ -613,8 +614,8 @@ function ExampleDetails({
           />
         </section>
       ) : null}
-      <details className="border-ink/15 border-t py-2">
-        <summary className="cursor-pointer text-sm">完整面板与计算明细</summary>
+      <Disclosure className="border-ink/15 border-t py-2">
+        <DisclosureSummary className="cursor-pointer text-sm">完整面板与计算明细</DisclosureSummary>
         <StatTable
           ids={allStats}
           columns={[
@@ -665,7 +666,7 @@ function ExampleDetails({
             { label: '入场', cell: (id) => formatStat(id, attrs[id]) },
           ]}
         />
-      </details>
+      </Disclosure>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="min-w-0 space-y-2" aria-label="样本技能">
           <h4 className="font-heading text-base">
@@ -784,10 +785,10 @@ export function EnemySimulationResults({
         />
       </section>
       {result.kind === 'sampling' && result.skills.length ? (
-        <details className="border-ink/15 border-t pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t pt-3">
+          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
             模板可用的技能定义（{result.skills.length}）
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {result.skills.map((skill) => (
               <SkillCard
@@ -797,22 +798,22 @@ export function EnemySimulationResults({
               />
             ))}
           </div>
-        </details>
+        </Disclosure>
       ) : null}
       {result.statuses.length ? (
-        <details className="border-ink/15 border-t pt-3">
-          <summary className="cursor-pointer text-sm font-semibold">
+        <Disclosure className="border-ink/15 border-t pt-3">
+          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
             状态与效果定义（{result.statuses.length}）
-          </summary>
+          </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {result.statuses.map((status) => (
-              <details
+              <Disclosure
                 key={status.id}
                 className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
               >
-                <summary className="cursor-pointer break-words">
+                <DisclosureSummary className="cursor-pointer break-words">
                   {status.name}
-                </summary>
+                </DisclosureSummary>
                 {status.description ? (
                   <p className="text-ink-secondary mt-1 text-xs">
                     {status.description}
@@ -821,10 +822,10 @@ export function EnemySimulationResults({
                 <pre className="bg-paper-2 mt-2 max-h-64 overflow-auto p-2 font-mono text-xs">
                   {JSON.stringify(status, null, 2)}
                 </pre>
-              </details>
+              </Disclosure>
             ))}
           </div>
-        </details>
+        </Disclosure>
       ) : null}
     </section>
   );

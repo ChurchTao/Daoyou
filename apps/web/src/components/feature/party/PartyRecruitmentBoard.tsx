@@ -1,7 +1,7 @@
+import { Notice } from '@app/components/design-system/notice';
 import { CompactSelect } from '@app/components/design-system/select';
 import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkNotice } from '@app/components/ui';
 import {
   PARTY_APPLICATION_LIMIT,
   PARTY_CAPACITY,
@@ -196,7 +196,7 @@ export function PartyRecruitmentBoard({
               </p>
             )}
             {current?.error ? (
-              <InkNotice tone="warning">{current.error}</InkNotice>
+              <Notice tone="warning">{current.error}</Notice>
             ) : !current ? (
               <GameLoadingState variant="inline" message="正在查看招募……" />
             ) : current.items?.length ? (

@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
@@ -8,7 +9,6 @@ import { RoundCultivatorAvatar } from '@app/components/feature/cultivator/Cultiv
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   fetchJsonCached,
@@ -742,12 +742,12 @@ function CharacterCardSettingsEditor({
           {drawer === 'achievements' ? (
             <>
               {achievementsQuery.error ? (
-                <InkNotice tone="warning">
+                <Notice tone="warning">
                   {achievementsQuery.error}{' '}
                   <Button onClick={() => void achievementsQuery.reload()}>
                     重试
                   </Button>
-                </InkNotice>
+                </Notice>
               ) : null}
               <AchievementPicker
                 achievements={achievementCatalog}

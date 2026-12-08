@@ -1,3 +1,4 @@
+import { Notice } from '@app/components/design-system/notice';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
@@ -9,7 +10,6 @@ import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkNotice } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { WorldChatCreateMessageRequest } from '@daoyou/contracts/world-chat';
@@ -166,7 +166,7 @@ export function ChatShowcaseDialog({
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
             {loading ? <p className="text-sm">正在读取背包…</p> : null}
-            {error ? <InkNotice tone="warning">{error}</InkNotice> : null}
+            {error ? <Notice tone="warning">{error}</Notice> : null}
             <div className="flex gap-2">
               <Button
                 onClick={() => {
@@ -257,7 +257,7 @@ export function ChatShowcaseDialog({
             ) : (
               <div className="max-h-[65vh] space-y-2 overflow-y-auto">
                 {beastPicker.error ? (
-                  <InkNotice tone="warning">{beastPicker.error}</InkNotice>
+                  <Notice tone="warning">{beastPicker.error}</Notice>
                 ) : null}
                 {!beastPicker.data && beastPicker.loading ? (
                   <p className="text-ink-secondary text-sm">正在读取灵兽……</p>

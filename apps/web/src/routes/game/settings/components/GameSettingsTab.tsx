@@ -1,7 +1,8 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { ValueSlider } from '@app/components/design-system/slider';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
 
-import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { useState } from 'react';
@@ -75,7 +76,7 @@ export function GameSettingsTab() {
               战斗中打开自动后，接下来的战斗会接着自动。
             </span>
           </span>
-          <InkSwitch
+          <Switch
             checked={keepCombatAuto}
             onCheckedChange={(checked) =>
               updateGameSettings({ keepCombatAuto: checked })
@@ -92,12 +93,12 @@ export function GameSettingsTab() {
       </SettingsSection>
       <SettingsSection>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label htmlFor="game-image-opacity" className={settingsLabelClass}>
-            图片显示强度
-            <output htmlFor="game-image-opacity" className="ml-3 font-mono">
+          <div className={settingsLabelClass}>
+            <span id="game-image-opacity-label">图片显示强度</span>
+            <output className="ml-3 font-mono">
               {Math.round(imageOpacity * 100)}%
             </output>
-          </label>
+          </div>
           <Button
             variant="secondary"
             disabled={imageOpacity === 1}
@@ -106,19 +107,16 @@ export function GameSettingsTab() {
             恢复默认
           </Button>
         </div>
-        <input
-          id="game-image-opacity"
-          type="range"
+        <ValueSlider
+          labelledBy="game-image-opacity-label"
           min={0}
           max={100}
           step={5}
           value={Math.round(imageOpacity * 100)}
-          aria-valuetext={`${Math.round(imageOpacity * 100)}%`}
-          className="accent-crimson focus-visible:outline-crimson mt-2 h-11 w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
-          onChange={(event) =>
-            updateGameSettings({
-              imageOpacity: event.currentTarget.valueAsNumber / 100,
-            })
+          formatValue={(value) => `${value}%`}
+          className="mt-2 w-full"
+          onValueChange={(value) =>
+            updateGameSettings({ imageOpacity: value / 100 })
           }
         />
       </SettingsSection>

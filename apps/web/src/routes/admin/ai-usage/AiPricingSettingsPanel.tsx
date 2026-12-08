@@ -1,4 +1,8 @@
 import { Button } from '@app/components/design-system/button';
+import {
+  Collapsible,
+  DisclosureTrigger,
+} from '@app/components/design-system/disclosure';
 import { InputField } from '@app/components/design-system/input';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -164,16 +168,16 @@ export function AiPricingSettingsPanel() {
   };
 
   return (
-    <details
+    <Collapsible.Root
       className="border-ink/15 border-y py-4"
-      onToggle={(event) => {
-        if (event.currentTarget.open && !saved && !pending) void send();
+      onOpenChange={(open) => {
+        if (open && !saved && !pending) void send();
       }}
     >
-      <summary className="text-ink-secondary cursor-pointer text-sm">
+      <DisclosureTrigger className="text-ink-secondary text-sm">
         模型价格规则 · 保存后重启 API 生效
-      </summary>
-      <div className="mt-4 space-y-4">
+      </DisclosureTrigger>
+      <Collapsible.Panel keepMounted className="hidden:mt-0 mt-4 space-y-4">
         <p className="text-ink-secondary text-sm leading-6">
           按供应商实际名称与精确模型 ID 匹配，价格单位为每百万 tokens。
           未配置的模型默认按人民币输入 <span className="font-mono">1</span>
@@ -351,7 +355,7 @@ export function AiPricingSettingsPanel() {
             )
           ) : null}
         </form>
-      </div>
-    </details>
+      </Collapsible.Panel>
+    </Collapsible.Root>
   );
 }

@@ -1,9 +1,11 @@
+import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { Input } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Input } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
+import { Tabs } from '@app/components/design-system/tabs';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { autoStatusChoices } from '@daoyou/game-content/combat/auto-status-options';
@@ -200,13 +202,12 @@ function StatusThresholdFields({
         return (
           <div key={key} className="flex flex-wrap items-center gap-2">
             <label className="text-ink-secondary flex min-w-24 items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={Boolean(threshold)}
-                onChange={(event) =>
+                onCheckedChange={(checked) =>
                   onChange({
                     ...condition,
-                    [key]: event.target.checked
+                    [key]: checked
                       ? {
                           comparison: key === 'stacks' ? 'gte' : 'lte',
                           amount: 1,
@@ -527,11 +528,20 @@ export function CombatAutoStrategyTab() {
   const selectedSaved = view.slots[selectedSlot] !== null;
   const selectedActive = view.activeSlot === selectedSlot;
   const learned = new Set(view.availableSkills.map((skill) => skill.id));
-  const selfSkills = new Set(view.availableSkills.filter(skill => skill.selfTarget).map(skill => skill.id));
-  const selfTargeting = (action: Rule['action']) => action.type === 'skill' && selfSkills.has(action.skillId);
+  const selfSkills = new Set(
+    view.availableSkills
+      .filter((skill) => skill.selfTarget)
+      .map((skill) => skill.id),
+  );
+  const selfTargeting = (action: Rule['action']) =>
+    action.type === 'skill' && selfSkills.has(action.skillId);
   const statusChoices = autoStatusChoices(view.pathId);
   return (
-    <div className="text-ink space-y-4">
+    <Tabs.Root
+      value={selectedSlot}
+      onValueChange={selectSlot}
+      className="text-ink space-y-4"
+    >
       <div className="border-ink/15 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
         <div>
           <p className="text-ink-secondary text-xs tracking-[0.16em]">
@@ -548,900 +558,934 @@ export function CombatAutoStrategyTab() {
         </span>
       </div>
 
-      <div
-        className="grid grid-cols-3 gap-2"
-        role="tablist"
-        aria-label="已存战术"
-      >
+      <Tabs.List className="grid grid-cols-3 gap-2" aria-label="已存战术">
         {AUTO_STRATEGY_SLOT_LABELS.map((label, index) => {
           const slot = index as AutoStrategySlotIndex;
           const selected = selectedSlot === slot;
           const filled = view.slots[slot] !== null;
           const active = view.activeSlot === slot;
           return (
-            <button
+            <Tabs.Tab
               key={label}
-              type="button"
-              role="tab"
-              aria-selected={selected}
+              value={slot}
               className={`min-h-10 border px-2 py-2 text-sm ${selected ? 'border-crimson bg-crimson/6 text-ink' : 'border-ink/20 text-ink-secondary hover:text-ink'}`}
-              onClick={() => selectSlot(slot)}
             >
               {label}
               {active ? <span className="text-crimson"> 出战</span> : null}
               {filled ? null : <span> 空</span>}
-            </button>
+            </Tabs.Tab>
           );
         })}
-      </div>
+      </Tabs.List>
 
-      <ol className="border-ink/15 border-b">
-        {draft.rules.map((rule, index) => {
-          const editing = editingIndex === index;
-          const selfTarget = selfTargeting(rule.action);
-          const targetStatusChoices =
-            selfTarget || rule.action.type === 'defend' || rule.action.type === 'summonNext'
-              ? []
-              : rule.action.type === 'attack'
-                ? statusChoices.target.filter(
-                    (choice) => choice.side === 'enemy',
-                  )
-                : statusChoices.target;
-          const allyStatusChoices = statusChoices.target.filter(
-            (choice) => choice.side === 'ally',
-          );
-          const unavailable =
-            rule.action.type === 'skill' && !learned.has(rule.action.skillId);
-          return (
-            <li key={index} className="border-ink/10 border-b last:border-b-0">
-              <button
-                type="button"
-                className={`hover:bg-ink/5 focus-visible:outline-crimson flex w-full items-start gap-3 px-2 py-3 text-left transition-colors focus-visible:outline-2 sm:px-3 ${editing ? 'bg-ink/5' : ''}`}
-                aria-expanded={editing}
-                onClick={() => setEditingIndex(editing ? null : index)}
+      <Tabs.Panel value={selectedSlot} className="space-y-4">
+        <ol className="border-ink/15 border-b">
+          {draft.rules.map((rule, index) => {
+            const editing = editingIndex === index;
+            const selfTarget = selfTargeting(rule.action);
+            const targetStatusChoices =
+              selfTarget ||
+              rule.action.type === 'defend' ||
+              rule.action.type === 'summonNext'
+                ? []
+                : rule.action.type === 'attack'
+                  ? statusChoices.target.filter(
+                      (choice) => choice.side === 'enemy',
+                    )
+                  : statusChoices.target;
+            const allyStatusChoices = statusChoices.target.filter(
+              (choice) => choice.side === 'ally',
+            );
+            const unavailable =
+              rule.action.type === 'skill' && !learned.has(rule.action.skillId);
+            return (
+              <li
+                key={index}
+                className="border-ink/10 border-b last:border-b-0"
               >
-                <span className="text-crimson min-w-7 pt-0.5 font-mono text-sm">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="min-w-0 flex-1 space-y-1">
-                  <span className="text-ink-secondary block text-xs leading-5">
-                    {rule.conditions.length
-                      ? rule.conditions
-                          .map((condition) => conditionName(view, condition))
-                          .join(' · ')
-                      : '随时出招'}
+                <button
+                  type="button"
+                  className={`hover:bg-ink/5 focus-visible:outline-crimson flex w-full items-start gap-3 px-2 py-3 text-left transition-colors focus-visible:outline-2 sm:px-3 ${editing ? 'bg-ink/5' : ''}`}
+                  aria-expanded={editing}
+                  onClick={() => setEditingIndex(editing ? null : index)}
+                >
+                  <span className="text-crimson min-w-7 pt-0.5 font-mono text-sm">
+                    {String(index + 1).padStart(2, '0')}
                   </span>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                    <strong className="font-semibold">
-                      {actionName(view, rule.action)}
-                    </strong>
-                    {unavailable ? (
-                      <span className="text-ink-secondary text-xs">未习得</span>
-                    ) : null}
-                    {rule.action.type === 'skill' ||
-                    rule.action.type === 'attack' ? (
-                      <span className="text-ink-secondary text-xs">
-                        {selfTarget ? '自身' : targetChoices.find(
-                          (target) => target.value === rule.target,
-                        )?.label ?? '收益最高'}
-                        {!selfTarget && rule.targetScope && rule.targetScope !== 'any'
-                          ? ` · ${targetScopeChoices.find((scope) => scope.value === rule.targetScope)?.label}`
-                          : ''}
-                      </span>
-                    ) : null}
-                    {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
-                      <span className="text-ink-secondary text-xs">
-                        仅命中规则时使用
-                      </span>
-                    ) : null}
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="text-ink-secondary block text-xs leading-5">
+                      {rule.conditions.length
+                        ? rule.conditions
+                            .map((condition) => conditionName(view, condition))
+                            .join(' · ')
+                        : '随时出招'}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                      <strong className="font-semibold">
+                        {actionName(view, rule.action)}
+                      </strong>
+                      {unavailable ? (
+                        <span className="text-ink-secondary text-xs">
+                          未习得
+                        </span>
+                      ) : null}
+                      {rule.action.type === 'skill' ||
+                      rule.action.type === 'attack' ? (
+                        <span className="text-ink-secondary text-xs">
+                          {selfTarget
+                            ? '自身'
+                            : (targetChoices.find(
+                                (target) => target.value === rule.target,
+                              )?.label ?? '收益最高')}
+                          {!selfTarget &&
+                          rule.targetScope &&
+                          rule.targetScope !== 'any'
+                            ? ` · ${targetScopeChoices.find((scope) => scope.value === rule.targetScope)?.label}`
+                            : ''}
+                        </span>
+                      ) : null}
+                      {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
+                        <span className="text-ink-secondary text-xs">
+                          仅命中规则时使用
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
-                </span>
-                <span className="text-ink-secondary shrink-0 text-xs">
-                  {editing ? '收起 ↑' : '调整 ↓'}
-                </span>
-              </button>
+                  <span className="text-ink-secondary shrink-0 text-xs">
+                    {editing ? '收起 ↑' : '调整 ↓'}
+                  </span>
+                </button>
 
-              {editing ? (
-                <div className="border-crimson/35 bg-ink/[0.025] ml-2 space-y-4 border-l-2 px-3 py-3 sm:ml-3 sm:px-4">
-                  <div>
-                    <p className="text-ink-secondary mb-2 text-xs tracking-[0.12em]">
-                      出招时机
-                    </p>
-                    <div className="space-y-2">
-                      {rule.conditions.map((condition, at) => (
-                        <div
-                          key={at}
-                          className="flex flex-wrap items-center gap-2"
+                {editing ? (
+                  <div className="border-crimson/35 bg-ink/[0.025] ml-2 space-y-4 border-l-2 px-3 py-3 sm:ml-3 sm:px-4">
+                    <div>
+                      <p className="text-ink-secondary mb-2 text-xs tracking-[0.12em]">
+                        出招时机
+                      </p>
+                      <div className="space-y-2">
+                        {rule.conditions.map((condition, at) => (
+                          <div
+                            key={at}
+                            className="flex flex-wrap items-center gap-2"
+                          >
+                            <span className="text-ink-secondary w-5 text-xs">
+                              {at === 0 ? '若' : '且'}
+                            </span>
+                            <SelectField
+                              aria-label={`第 ${index + 1} 条战术的第 ${at + 1} 个条件`}
+                              className={`${fieldClass} max-w-48 flex-[1_0_9rem]`}
+                              value={condition.type}
+                              onValueChange={(nextValue) =>
+                                replaceRule(index, {
+                                  ...rule,
+                                  conditions: rule.conditions.map((item, i) =>
+                                    i === at
+                                      ? newCondition(
+                                          nextValue as Condition['type'],
+                                          view.availableResources[0]?.id,
+                                          {
+                                            ...statusChoices,
+                                            target:
+                                              nextValue === 'allyStatus'
+                                                ? allyStatusChoices
+                                                : targetStatusChoices,
+                                          },
+                                        )
+                                      : item,
+                                  ),
+                                })
+                              }
+                            >
+                              {conditionChoices
+                                .filter(
+                                  (choice) =>
+                                    (choice.value !== 'selfResourceAtLeast' ||
+                                      view.availableResources.length > 0) &&
+                                    (choice.value !== 'selfStatus' ||
+                                      statusChoices.self.length > 0) &&
+                                    (choice.value !== 'targetStatus' ||
+                                      targetStatusChoices.length > 0) &&
+                                    (choice.value !== 'allyStatus' ||
+                                      allyStatusChoices.length > 0) &&
+                                    (choice.value !== 'targetHpBelow' ||
+                                      (!selfTarget &&
+                                        rule.action.type !== 'defend' &&
+                                        rule.action.type !== 'summonNext')),
+                                )
+                                .map((choice) => (
+                                  <SelectOption
+                                    key={choice.value}
+                                    value={choice.value}
+                                  >
+                                    {choice.value === 'allyHpBelow' &&
+                                    condition.type === 'allyHpBelow' &&
+                                    condition.recoverySkillId
+                                      ? '可治疗的队友气血'
+                                      : choice.label}
+                                  </SelectOption>
+                                ))}
+                            </SelectField>
+                            {'percent' in condition ||
+                            'count' in condition ||
+                            'amount' in condition ||
+                            'round' in condition ? (
+                              <SelectField
+                                aria-label="比较关系"
+                                className={fieldClass}
+                                value={autoComparison(condition)}
+                                onValueChange={(nextValue) =>
+                                  replaceRule(index, {
+                                    ...rule,
+                                    conditions: rule.conditions.map(
+                                      (item, i) =>
+                                        i === at
+                                          ? {
+                                              ...condition,
+                                              comparison:
+                                                nextValue as AutoComparison,
+                                            }
+                                          : item,
+                                    ),
+                                  })
+                                }
+                              >
+                                {comparisonChoices.map((choice) => (
+                                  <SelectOption
+                                    key={choice.value}
+                                    value={choice.value}
+                                  >
+                                    {choice.label}
+                                  </SelectOption>
+                                ))}
+                              </SelectField>
+                            ) : null}
+                            {'percent' in condition ? (
+                              <>
+                                <Input
+                                  aria-label={
+                                    condition.type === 'ownPetMp'
+                                      ? '灵兽法力百分比'
+                                      : '气血百分比'
+                                  }
+                                  className={`${fieldClass} w-16 text-center font-mono`}
+                                  type="number"
+                                  min={condition.type === 'ownPetMp' ? 0 : 1}
+                                  max={100}
+                                  value={condition.percent}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? {
+                                                ...condition,
+                                                percent: Number(nextValue),
+                                              }
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                />
+                                <span className="text-ink-secondary text-sm">
+                                  %
+                                </span>
+                              </>
+                            ) : null}
+                            {condition.type === 'ownPetPresent' ? (
+                              <SelectField
+                                aria-label="自己的灵兽是否在场"
+                                className={fieldClass}
+                                value={condition.present ? 'present' : 'absent'}
+                                onValueChange={(nextValue) =>
+                                  replaceRule(index, {
+                                    ...rule,
+                                    conditions: rule.conditions.map(
+                                      (item, i) =>
+                                        i === at
+                                          ? {
+                                              ...condition,
+                                              present: nextValue === 'present',
+                                            }
+                                          : item,
+                                    ),
+                                  })
+                                }
+                              >
+                                <SelectOption value="present">
+                                  在场
+                                </SelectOption>
+                                <SelectOption value="absent">
+                                  未在场
+                                </SelectOption>
+                              </SelectField>
+                            ) : null}
+                            {condition.type === 'roundNumber' ? (
+                              <Input
+                                aria-label="回合数"
+                                className={`${fieldClass} w-20 text-center font-mono`}
+                                type="number"
+                                min={1}
+                                max={10000}
+                                step={1}
+                                value={condition.round}
+                                onValueChange={(nextValue) =>
+                                  replaceRule(index, {
+                                    ...rule,
+                                    conditions: rule.conditions.map(
+                                      (item, i) =>
+                                        i === at
+                                          ? {
+                                              ...condition,
+                                              round: Number(nextValue),
+                                            }
+                                          : item,
+                                    ),
+                                  })
+                                }
+                              />
+                            ) : null}
+                            {condition.type === 'ownPetHp' ||
+                            condition.type === 'ownPetMp' ? (
+                              <span className="text-ink-secondary text-xs">
+                                仅判断当前在场且存活的自己的灵兽。
+                              </span>
+                            ) : null}
+                            {condition.type === 'allyHpBelow' &&
+                            condition.recoverySkillId ? (
+                              <span className="text-ink-secondary text-xs">
+                                须能用「
+                                {skillName(view, condition.recoverySkillId)}
+                                」治疗其他非灵兽队友。
+                              </span>
+                            ) : null}
+                            {condition.type === 'allyHpBelow' &&
+                            !condition.recoverySkillId ? (
+                              <span className="text-ink-secondary text-xs">
+                                己方含自身与灵兽；如需限定本次出招对象，选择“出招目标气血”。
+                              </span>
+                            ) : null}
+                            {condition.type === 'enemyHpBelow' ? (
+                              <span className="text-ink-secondary text-xs">
+                                任一存活敌人符合即可；如需限定本次出招对象，选择“出招目标气血”。
+                              </span>
+                            ) : null}
+                            {'count' in condition ? (
+                              <>
+                                <Input
+                                  aria-label="敌人数量"
+                                  className={`${fieldClass} w-16 text-center font-mono`}
+                                  type="number"
+                                  min={1}
+                                  max={6}
+                                  value={condition.count}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? {
+                                                ...condition,
+                                                count: Number(nextValue),
+                                              }
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                />
+                                <span className="text-ink-secondary text-sm">
+                                  名
+                                </span>
+                              </>
+                            ) : null}
+                            {condition.type === 'selfResourceAtLeast' ? (
+                              <>
+                                <SelectField
+                                  aria-label="战斗资源"
+                                  className={fieldClass}
+                                  value={condition.resourceId}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? {
+                                                ...condition,
+                                                resourceId: nextValue,
+                                              }
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  {view.availableResources.map((resource) => (
+                                    <SelectOption
+                                      key={resource.id}
+                                      value={resource.id}
+                                    >
+                                      {resource.name}
+                                    </SelectOption>
+                                  ))}
+                                </SelectField>
+                                <Input
+                                  aria-label="资源数量"
+                                  className={`${fieldClass} w-20 text-center font-mono`}
+                                  type="number"
+                                  min={0}
+                                  value={condition.amount}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? {
+                                                ...condition,
+                                                amount: Number(nextValue),
+                                              }
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </>
+                            ) : null}
+                            {condition.type === 'selfStatus' ? (
+                              <>
+                                <SelectField
+                                  aria-label="自身状态"
+                                  className={fieldClass}
+                                  value={statusKey(
+                                    condition.kind,
+                                    condition.statusId,
+                                  )}
+                                  onValueChange={(nextValue) => {
+                                    const choice = statusChoices.self.find(
+                                      (item) =>
+                                        statusKey(item.kind, item.statusId) ===
+                                        nextValue,
+                                    );
+                                    if (choice)
+                                      replaceRule(index, {
+                                        ...rule,
+                                        conditions: rule.conditions.map(
+                                          (item, i) =>
+                                            i === at
+                                              ? {
+                                                  ...condition,
+                                                  kind: choice.kind,
+                                                  statusId: choice.statusId,
+                                                }
+                                              : item,
+                                        ),
+                                      });
+                                  }}
+                                >
+                                  {statusChoices.self.map((choice) => (
+                                    <SelectOption
+                                      key={statusKey(
+                                        choice.kind,
+                                        choice.statusId,
+                                      )}
+                                      value={statusKey(
+                                        choice.kind,
+                                        choice.statusId,
+                                      )}
+                                    >
+                                      {choice.label}
+                                    </SelectOption>
+                                  ))}
+                                </SelectField>
+                                <SelectField
+                                  aria-label="自身状态关系"
+                                  className={fieldClass}
+                                  value={condition.present ? 'has' : 'lacks'}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? withStatusPresence(
+                                                condition,
+                                                nextValue === 'has',
+                                              )
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  <SelectOption value="has">已有</SelectOption>
+                                  <SelectOption value="lacks">
+                                    没有
+                                  </SelectOption>
+                                </SelectField>
+                              </>
+                            ) : null}
+                            {condition.type === 'targetStatus' ||
+                            condition.type === 'allyStatus' ? (
+                              <>
+                                <SelectField
+                                  aria-label={
+                                    condition.type === 'allyStatus'
+                                      ? '己方状态'
+                                      : '目标状态'
+                                  }
+                                  className={fieldClass}
+                                  value={statusKey(
+                                    condition.kind,
+                                    condition.statusId,
+                                  )}
+                                  onValueChange={(nextValue) => {
+                                    const choices =
+                                      condition.type === 'allyStatus'
+                                        ? allyStatusChoices
+                                        : targetStatusChoices;
+                                    const choice = choices.find(
+                                      (item) =>
+                                        statusKey(item.kind, item.statusId) ===
+                                        nextValue,
+                                    );
+                                    if (choice)
+                                      replaceRule(index, {
+                                        ...rule,
+                                        conditions: rule.conditions.map(
+                                          (item, i) =>
+                                            i === at
+                                              ? {
+                                                  ...condition,
+                                                  kind: choice.kind,
+                                                  statusId: choice.statusId,
+                                                  ownedBySelf:
+                                                    choice.ownedBySelf,
+                                                }
+                                              : item,
+                                        ),
+                                      });
+                                  }}
+                                >
+                                  {(condition.type === 'allyStatus'
+                                    ? allyStatusChoices
+                                    : targetStatusChoices
+                                  ).map((choice) => (
+                                    <SelectOption
+                                      key={statusKey(
+                                        choice.kind,
+                                        choice.statusId,
+                                      )}
+                                      value={statusKey(
+                                        choice.kind,
+                                        choice.statusId,
+                                      )}
+                                    >
+                                      {choice.side === 'ally' ? '己方' : '敌方'}{' '}
+                                      · {choice.label}
+                                    </SelectOption>
+                                  ))}
+                                </SelectField>
+                                <SelectField
+                                  aria-label={
+                                    condition.type === 'allyStatus'
+                                      ? '己方状态关系'
+                                      : '目标状态关系'
+                                  }
+                                  className={fieldClass}
+                                  value={condition.present ? 'has' : 'lacks'}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? withStatusPresence(
+                                                condition,
+                                                nextValue === 'has',
+                                              )
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                >
+                                  <SelectOption value="has">已有</SelectOption>
+                                  <SelectOption value="lacks">
+                                    没有
+                                  </SelectOption>
+                                </SelectField>
+                              </>
+                            ) : null}
+                            {condition.type === 'selfStatus' ||
+                            condition.type === 'targetStatus' ||
+                            condition.type === 'allyStatus' ? (
+                              <StatusThresholdFields
+                                condition={condition}
+                                onChange={(next) =>
+                                  replaceRule(index, {
+                                    ...rule,
+                                    conditions: rule.conditions.map(
+                                      (item, i) => (i === at ? next : item),
+                                    ),
+                                  })
+                                }
+                              />
+                            ) : null}
+                            <button
+                              type="button"
+                              className="text-ink-secondary hover:text-crimson px-1 text-sm"
+                              aria-label={`移除第 ${at + 1} 个条件`}
+                              onClick={() =>
+                                replaceRule(index, {
+                                  ...rule,
+                                  conditions: rule.conditions.filter(
+                                    (_, i) => i !== at,
+                                  ),
+                                })
+                              }
+                            >
+                              移除
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        className="text-crimson hover:text-crimson/75 mt-2 text-sm disabled:opacity-40"
+                        disabled={busy || rule.conditions.length >= 3}
+                        onClick={() =>
+                          replaceRule(index, {
+                            ...rule,
+                            conditions: [
+                              ...rule.conditions,
+                              newCondition('selfHpBelow'),
+                            ],
+                          })
+                        }
+                      >
+                        ＋ {rule.conditions.length ? '再加条件' : '设置条件'}
+                      </button>
+                      {!rule.conditions.length ? (
+                        <span className="text-ink-secondary ml-2 text-xs">
+                          留空则随时尝试
+                        </span>
+                      ) : null}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-ink-secondary flex flex-col gap-1 text-xs">
+                        优先行动
+                        <SelectField
+                          className={fieldClass}
+                          value={
+                            rule.action.type === 'skill'
+                              ? rule.action.skillId
+                              : rule.action.type
+                          }
+                          onValueChange={(nextValue) => {
+                            const value = nextValue;
+                            const action: Rule['action'] =
+                              value === 'attack' ||
+                              value === 'defend' ||
+                              value === 'summonNext'
+                                ? { type: value }
+                                : { type: 'skill', skillId: value };
+                            const nextSelfTarget = selfTargeting(action);
+                            replaceRule(index, {
+                              ...rule,
+                              action,
+                              conditions: rule.conditions
+                                .map((condition): Condition =>
+                                  nextSelfTarget &&
+                                  condition.type === 'targetHpBelow'
+                                    ? { ...condition, type: 'selfHpBelow' }
+                                    : condition,
+                                )
+                                .filter((condition) => {
+                                  if (condition.type === 'targetHpBelow')
+                                    return (
+                                      action.type !== 'defend' &&
+                                      action.type !== 'summonNext'
+                                    );
+                                  if (condition.type !== 'targetStatus')
+                                    return true;
+                                  return (
+                                    !nextSelfTarget &&
+                                    action.type !== 'defend' &&
+                                    action.type !== 'summonNext' &&
+                                    (action.type !== 'attack' ||
+                                      statusChoices.target.some(
+                                        (choice) =>
+                                          choice.kind === condition.kind &&
+                                          choice.statusId ===
+                                            condition.statusId &&
+                                          choice.side === 'enemy',
+                                      ))
+                                  );
+                                }),
+                              target:
+                                nextSelfTarget ||
+                                value === 'defend' ||
+                                value === 'summonNext' ||
+                                (value === 'attack' &&
+                                  rule.target === 'lowestHpAlly')
+                                  ? 'best'
+                                  : rule.target,
+                              targetScope:
+                                action.type === 'skill' && !nextSelfTarget
+                                  ? rule.targetScope
+                                  : undefined,
+                              onlyWhenMatched:
+                                action.type === 'skill'
+                                  ? rule.onlyWhenMatched
+                                  : undefined,
+                            });
+                          }}
                         >
-                          <span className="text-ink-secondary w-5 text-xs">
-                            {at === 0 ? '若' : '且'}
-                          </span>
+                          <SelectOption value="attack">普通攻击</SelectOption>
+                          <SelectOption value="defend">防御</SelectOption>
+                          <SelectOption value="summonNext">
+                            召唤下一只灵兽
+                          </SelectOption>
+                          {view.availableSkills.map((skill) => (
+                            <SelectOption key={skill.id} value={skill.id}>
+                              {skill.name}
+                            </SelectOption>
+                          ))}
+                          {rule.action.type === 'skill' && unavailable ? (
+                            <SelectOption value={rule.action.skillId}>
+                              {skillName(view, rule.action.skillId)} · 未习得
+                            </SelectOption>
+                          ) : null}
+                        </SelectField>
+                      </label>
+                      {rule.action.type === 'skill' && !selfTarget ? (
+                        <label className="text-ink-secondary flex flex-col gap-1 text-xs">
+                          目标范围
                           <SelectField
-                            aria-label={`第 ${index + 1} 条战术的第 ${at + 1} 个条件`}
-                            className={`${fieldClass} max-w-48 flex-[1_0_9rem]`}
-                            value={condition.type}
+                            className={fieldClass}
+                            value={rule.targetScope ?? 'any'}
                             onValueChange={(nextValue) =>
                               replaceRule(index, {
                                 ...rule,
-                                conditions: rule.conditions.map((item, i) =>
-                                  i === at
-                                    ? newCondition(
-                                        nextValue as Condition['type'],
-                                        view.availableResources[0]?.id,
-                                        {
-                                          ...statusChoices,
-                                          target:
-                                            nextValue === 'allyStatus'
-                                              ? allyStatusChoices
-                                              : targetStatusChoices,
-                                        },
-                                      )
-                                    : item,
-                                ),
+                                targetScope: nextValue as NonNullable<
+                                  Rule['targetScope']
+                                >,
                               })
                             }
                           >
-                            {conditionChoices
+                            {targetScopeChoices.map((scope) => (
+                              <SelectOption
+                                key={scope.value}
+                                value={scope.value}
+                              >
+                                {scope.label}
+                              </SelectOption>
+                            ))}
+                          </SelectField>
+                        </label>
+                      ) : null}
+                      {!selfTarget &&
+                      (rule.action.type === 'skill' ||
+                        rule.action.type === 'attack') ? (
+                        <label className="text-ink-secondary flex flex-col gap-1 text-xs">
+                          目标
+                          <SelectField
+                            className={fieldClass}
+                            value={rule.target}
+                            onValueChange={(nextValue) =>
+                              replaceRule(index, {
+                                ...rule,
+                                target: nextValue as Rule['target'],
+                              })
+                            }
+                          >
+                            {targetChoices
                               .filter(
-                                (choice) =>
-                                  (choice.value !== 'selfResourceAtLeast' ||
-                                    view.availableResources.length > 0) &&
-                                  (choice.value !== 'selfStatus' ||
-                                    statusChoices.self.length > 0) &&
-                                  (choice.value !== 'targetStatus' ||
-                                    targetStatusChoices.length > 0) &&
-                                  (choice.value !== 'allyStatus' ||
-                                    allyStatusChoices.length > 0) &&
-                                  (choice.value !== 'targetHpBelow' ||
-                                    (!selfTarget && rule.action.type !== 'defend' &&
-                                      rule.action.type !== 'summonNext')),
+                                (target) =>
+                                  rule.action.type !== 'attack' ||
+                                  target.value !== 'lowestHpAlly',
                               )
-                              .map((choice) => (
+                              .map((target) => (
                                 <SelectOption
-                                  key={choice.value}
-                                  value={choice.value}
+                                  key={target.value}
+                                  value={target.value}
                                 >
-                                  {choice.value === 'allyHpBelow' &&
-                                  condition.type === 'allyHpBelow' &&
-                                  condition.recoverySkillId
-                                    ? '可治疗的队友气血'
-                                    : choice.label}
+                                  {target.label}
                                 </SelectOption>
                               ))}
                           </SelectField>
-                          {'percent' in condition ||
-                          'count' in condition ||
-                          'amount' in condition ||
-                          'round' in condition ? (
-                            <SelectField
-                              aria-label="比较关系"
-                              className={fieldClass}
-                              value={autoComparison(condition)}
-                              onValueChange={(nextValue) =>
-                                replaceRule(index, {
-                                  ...rule,
-                                  conditions: rule.conditions.map((item, i) =>
-                                    i === at
-                                      ? {
-                                          ...condition,
-                                          comparison:
-                                            nextValue as AutoComparison,
-                                        }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            >
-                              {comparisonChoices.map((choice) => (
-                                <SelectOption
-                                  key={choice.value}
-                                  value={choice.value}
-                                >
-                                  {choice.label}
-                                </SelectOption>
-                              ))}
-                            </SelectField>
-                          ) : null}
-                          {'percent' in condition ? (
-                            <>
-                              <Input
-                                aria-label={
-                                  condition.type === 'ownPetMp'
-                                    ? '灵兽法力百分比'
-                                    : '气血百分比'
-                                }
-                                className={`${fieldClass} w-16 text-center font-mono`}
-                                type="number"
-                                min={condition.type === 'ownPetMp' ? 0 : 1}
-                                max={100}
-                                value={condition.percent}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? {
-                                              ...condition,
-                                              percent: Number(nextValue),
-                                            }
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              />
-                              <span className="text-ink-secondary text-sm">
-                                %
-                              </span>
-                            </>
-                          ) : null}
-                          {condition.type === 'ownPetPresent' ? (
-                            <SelectField
-                              aria-label="自己的灵兽是否在场"
-                              className={fieldClass}
-                              value={condition.present ? 'present' : 'absent'}
-                              onValueChange={(nextValue) =>
-                                replaceRule(index, {
-                                  ...rule,
-                                  conditions: rule.conditions.map((item, i) =>
-                                    i === at
-                                      ? {
-                                          ...condition,
-                                          present: nextValue === 'present',
-                                        }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            >
-                              <SelectOption value="present">在场</SelectOption>
-                              <SelectOption value="absent">未在场</SelectOption>
-                            </SelectField>
-                          ) : null}
-                          {condition.type === 'roundNumber' ? (
-                            <Input
-                              aria-label="回合数"
-                              className={`${fieldClass} w-20 text-center font-mono`}
-                              type="number"
-                              min={1}
-                              max={10000}
-                              step={1}
-                              value={condition.round}
-                              onValueChange={(nextValue) =>
-                                replaceRule(index, {
-                                  ...rule,
-                                  conditions: rule.conditions.map((item, i) =>
-                                    i === at
-                                      ? {
-                                          ...condition,
-                                          round: Number(nextValue),
-                                        }
-                                      : item,
-                                  ),
-                                })
-                              }
-                            />
-                          ) : null}
-                          {condition.type === 'ownPetHp' ||
-                          condition.type === 'ownPetMp' ? (
-                            <span className="text-ink-secondary text-xs">
-                              仅判断当前在场且存活的自己的灵兽。
-                            </span>
-                          ) : null}
-                          {condition.type === 'allyHpBelow' &&
-                          condition.recoverySkillId ? (
-                            <span className="text-ink-secondary text-xs">
-                              须能用「
-                              {skillName(view, condition.recoverySkillId)}
-                              」治疗其他非灵兽队友。
-                            </span>
-                          ) : null}
-                          {condition.type === 'allyHpBelow' &&
-                          !condition.recoverySkillId ? (
-                            <span className="text-ink-secondary text-xs">
-                              己方含自身与灵兽；如需限定本次出招对象，选择“出招目标气血”。
-                            </span>
-                          ) : null}
-                          {condition.type === 'enemyHpBelow' ? (
-                            <span className="text-ink-secondary text-xs">
-                              任一存活敌人符合即可；如需限定本次出招对象，选择“出招目标气血”。
-                            </span>
-                          ) : null}
-                          {'count' in condition ? (
-                            <>
-                              <Input
-                                aria-label="敌人数量"
-                                className={`${fieldClass} w-16 text-center font-mono`}
-                                type="number"
-                                min={1}
-                                max={6}
-                                value={condition.count}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? {
-                                              ...condition,
-                                              count: Number(nextValue),
-                                            }
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              />
-                              <span className="text-ink-secondary text-sm">
-                                名
-                              </span>
-                            </>
-                          ) : null}
-                          {condition.type === 'selfResourceAtLeast' ? (
-                            <>
-                              <SelectField
-                                aria-label="战斗资源"
-                                className={fieldClass}
-                                value={condition.resourceId}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? {
-                                              ...condition,
-                                              resourceId: nextValue,
-                                            }
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              >
-                                {view.availableResources.map((resource) => (
-                                  <SelectOption
-                                    key={resource.id}
-                                    value={resource.id}
-                                  >
-                                    {resource.name}
-                                  </SelectOption>
-                                ))}
-                              </SelectField>
-                              <Input
-                                aria-label="资源数量"
-                                className={`${fieldClass} w-20 text-center font-mono`}
-                                type="number"
-                                min={0}
-                                value={condition.amount}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? {
-                                              ...condition,
-                                              amount: Number(nextValue),
-                                            }
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              />
-                            </>
-                          ) : null}
-                          {condition.type === 'selfStatus' ? (
-                            <>
-                              <SelectField
-                                aria-label="自身状态"
-                                className={fieldClass}
-                                value={statusKey(
-                                  condition.kind,
-                                  condition.statusId,
-                                )}
-                                onValueChange={(nextValue) => {
-                                  const choice = statusChoices.self.find(
-                                    (item) =>
-                                      statusKey(item.kind, item.statusId) ===
-                                      nextValue,
-                                  );
-                                  if (choice)
-                                    replaceRule(index, {
-                                      ...rule,
-                                      conditions: rule.conditions.map(
-                                        (item, i) =>
-                                          i === at
-                                            ? {
-                                                ...condition,
-                                                kind: choice.kind,
-                                                statusId: choice.statusId,
-                                              }
-                                            : item,
-                                      ),
-                                    });
-                                }}
-                              >
-                                {statusChoices.self.map((choice) => (
-                                  <SelectOption
-                                    key={statusKey(
-                                      choice.kind,
-                                      choice.statusId,
-                                    )}
-                                    value={statusKey(
-                                      choice.kind,
-                                      choice.statusId,
-                                    )}
-                                  >
-                                    {choice.label}
-                                  </SelectOption>
-                                ))}
-                              </SelectField>
-                              <SelectField
-                                aria-label="自身状态关系"
-                                className={fieldClass}
-                                value={condition.present ? 'has' : 'lacks'}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? withStatusPresence(
-                                              condition,
-                                              nextValue === 'has',
-                                            )
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              >
-                                <SelectOption value="has">已有</SelectOption>
-                                <SelectOption value="lacks">没有</SelectOption>
-                              </SelectField>
-                            </>
-                          ) : null}
-                          {condition.type === 'targetStatus' ||
-                          condition.type === 'allyStatus' ? (
-                            <>
-                              <SelectField
-                                aria-label={
-                                  condition.type === 'allyStatus'
-                                    ? '己方状态'
-                                    : '目标状态'
-                                }
-                                className={fieldClass}
-                                value={statusKey(
-                                  condition.kind,
-                                  condition.statusId,
-                                )}
-                                onValueChange={(nextValue) => {
-                                  const choices =
-                                    condition.type === 'allyStatus'
-                                      ? allyStatusChoices
-                                      : targetStatusChoices;
-                                  const choice = choices.find(
-                                    (item) =>
-                                      statusKey(item.kind, item.statusId) ===
-                                      nextValue,
-                                  );
-                                  if (choice)
-                                    replaceRule(index, {
-                                      ...rule,
-                                      conditions: rule.conditions.map(
-                                        (item, i) =>
-                                          i === at
-                                            ? {
-                                                ...condition,
-                                                kind: choice.kind,
-                                                statusId: choice.statusId,
-                                                ownedBySelf: choice.ownedBySelf,
-                                              }
-                                            : item,
-                                      ),
-                                    });
-                                }}
-                              >
-                                {(condition.type === 'allyStatus'
-                                  ? allyStatusChoices
-                                  : targetStatusChoices
-                                ).map((choice) => (
-                                  <SelectOption
-                                    key={statusKey(
-                                      choice.kind,
-                                      choice.statusId,
-                                    )}
-                                    value={statusKey(
-                                      choice.kind,
-                                      choice.statusId,
-                                    )}
-                                  >
-                                    {choice.side === 'ally' ? '己方' : '敌方'} ·{' '}
-                                    {choice.label}
-                                  </SelectOption>
-                                ))}
-                              </SelectField>
-                              <SelectField
-                                aria-label={
-                                  condition.type === 'allyStatus'
-                                    ? '己方状态关系'
-                                    : '目标状态关系'
-                                }
-                                className={fieldClass}
-                                value={condition.present ? 'has' : 'lacks'}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? withStatusPresence(
-                                              condition,
-                                              nextValue === 'has',
-                                            )
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              >
-                                <SelectOption value="has">已有</SelectOption>
-                                <SelectOption value="lacks">没有</SelectOption>
-                              </SelectField>
-                            </>
-                          ) : null}
-                          {condition.type === 'selfStatus' ||
-                          condition.type === 'targetStatus' ||
-                          condition.type === 'allyStatus' ? (
-                            <StatusThresholdFields
-                              condition={condition}
-                              onChange={(next) =>
-                                replaceRule(index, {
-                                  ...rule,
-                                  conditions: rule.conditions.map((item, i) =>
-                                    i === at ? next : item,
-                                  ),
-                                })
-                              }
-                            />
-                          ) : null}
-                          <button
-                            type="button"
-                            className="text-ink-secondary hover:text-crimson px-1 text-sm"
-                            aria-label={`移除第 ${at + 1} 个条件`}
-                            onClick={() =>
-                              replaceRule(index, {
-                                ...rule,
-                                conditions: rule.conditions.filter(
-                                  (_, i) => i !== at,
-                                ),
-                              })
-                            }
-                          >
-                            移除
-                          </button>
-                        </div>
-                      ))}
+                        </label>
+                      ) : null}
                     </div>
-                    <button
-                      type="button"
-                      className="text-crimson hover:text-crimson/75 mt-2 text-sm disabled:opacity-40"
-                      disabled={busy || rule.conditions.length >= 3}
-                      onClick={() =>
-                        replaceRule(index, {
-                          ...rule,
-                          conditions: [
-                            ...rule.conditions,
-                            newCondition('selfHpBelow'),
-                          ],
-                        })
-                      }
-                    >
-                      ＋ {rule.conditions.length ? '再加条件' : '设置条件'}
-                    </button>
-                    {!rule.conditions.length ? (
-                      <span className="text-ink-secondary ml-2 text-xs">
-                        留空则随时尝试
-                      </span>
+                    {rule.action.type === 'skill' ? (
+                      <label className="text-ink-secondary flex items-start gap-2 text-sm leading-6">
+                        <Checkbox
+                          className="mt-1.5"
+                          checked={Boolean(rule.onlyWhenMatched)}
+                          onCheckedChange={(checked) =>
+                            replaceRule(index, {
+                              ...rule,
+                              onlyWhenMatched: checked,
+                            })
+                          }
+                        />
+                        <span>仅在规则命中时使用此招</span>
+                      </label>
                     ) : null}
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-ink-secondary flex flex-col gap-1 text-xs">
-                      优先行动
-                      <SelectField
-                        className={fieldClass}
-                        value={
-                          rule.action.type === 'skill'
-                            ? rule.action.skillId
-                            : rule.action.type
-                        }
-                        onValueChange={(nextValue) => {
-                          const value = nextValue;
-                          const action: Rule['action'] =
-                            value === 'attack' ||
-                            value === 'defend' ||
-                            value === 'summonNext'
-                              ? { type: value }
-                              : { type: 'skill', skillId: value };
-                          const nextSelfTarget = selfTargeting(action);
-                          replaceRule(index, {
-                            ...rule,
-                            action,
-                            conditions: rule.conditions.map((condition): Condition =>
-                              nextSelfTarget && condition.type === 'targetHpBelow'
-                                ? { ...condition, type: 'selfHpBelow' }
-                                : condition,
-                            ).filter((condition) => {
-                              if (condition.type === 'targetHpBelow')
-                                return (
-                                  action.type !== 'defend' &&
-                                  action.type !== 'summonNext'
-                                );
-                              if (condition.type !== 'targetStatus')
-                                return true;
-                              return (
-                                !nextSelfTarget && action.type !== 'defend' &&
-                                action.type !== 'summonNext' &&
-                                (action.type !== 'attack' ||
-                                  statusChoices.target.some(
-                                    (choice) =>
-                                      choice.kind === condition.kind &&
-                                      choice.statusId === condition.statusId &&
-                                      choice.side === 'enemy',
-                                  ))
-                              );
-                            }),
-                            target:
-                              nextSelfTarget || value === 'defend' ||
-                              value === 'summonNext' ||
-                              (value === 'attack' &&
-                                rule.target === 'lowestHpAlly')
-                                ? 'best'
-                                : rule.target,
-                            targetScope:
-                              action.type === 'skill' && !nextSelfTarget
-                                ? rule.targetScope
-                                : undefined,
-                            onlyWhenMatched:
-                              action.type === 'skill'
-                                ? rule.onlyWhenMatched
-                                : undefined,
+                    {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
+                      <p className="text-ink-secondary text-xs leading-5">
+                        此招仍可由其他命中的规则选出，临场应变时不会使用。
+                      </p>
+                    ) : null}
+                    {rule.action.type === 'summonNext' ? (
+                      <p className="text-ink-secondary text-xs leading-5">
+                        仅在自己的灵兽缺位时，按出战顺序召唤尚未登场的一只。在场灵兽存活或等待复生时不换宠；没有可召唤的灵兽时尝试下一条。
+                      </p>
+                    ) : null}
+                    <div className="border-ink/10 flex flex-wrap gap-x-3 border-t pt-2 text-sm">
+                      <Button
+                        variant="secondary"
+                        disabled={busy || index === 0}
+                        onClick={() => moveRule(index, -1)}
+                      >
+                        前移
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={busy || index === draft.rules.length - 1}
+                        onClick={() => moveRule(index, 1)}
+                      >
+                        后移
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => {
+                          setDraft({
+                            ...draft,
+                            rules: draft.rules.filter((_, at) => at !== index),
                           });
+                          setEditingIndex(null);
                         }}
                       >
-                        <SelectOption value="attack">普通攻击</SelectOption>
-                        <SelectOption value="defend">防御</SelectOption>
-                        <SelectOption value="summonNext">
-                          召唤下一只灵兽
-                        </SelectOption>
-                        {view.availableSkills.map((skill) => (
-                          <SelectOption key={skill.id} value={skill.id}>
-                            {skill.name}
-                          </SelectOption>
-                        ))}
-                        {rule.action.type === 'skill' && unavailable ? (
-                          <SelectOption value={rule.action.skillId}>
-                            {skillName(view, rule.action.skillId)} · 未习得
-                          </SelectOption>
-                        ) : null}
-                      </SelectField>
-                    </label>
-                    {rule.action.type === 'skill' && !selfTarget ? (
-                      <label className="text-ink-secondary flex flex-col gap-1 text-xs">
-                        目标范围
-                        <SelectField
-                          className={fieldClass}
-                          value={rule.targetScope ?? 'any'}
-                          onValueChange={(nextValue) =>
-                            replaceRule(index, {
-                              ...rule,
-                              targetScope: nextValue as NonNullable<
-                                Rule['targetScope']
-                              >,
-                            })
-                          }
-                        >
-                          {targetScopeChoices.map((scope) => (
-                            <SelectOption key={scope.value} value={scope.value}>
-                              {scope.label}
-                            </SelectOption>
-                          ))}
-                        </SelectField>
-                      </label>
-                    ) : null}
-                    {!selfTarget && (rule.action.type === 'skill' ||
-                    rule.action.type === 'attack') ? (
-                      <label className="text-ink-secondary flex flex-col gap-1 text-xs">
-                        目标
-                        <SelectField
-                          className={fieldClass}
-                          value={rule.target}
-                          onValueChange={(nextValue) =>
-                            replaceRule(index, {
-                              ...rule,
-                              target: nextValue as Rule['target'],
-                            })
-                          }
-                        >
-                          {targetChoices
-                            .filter(
-                              (target) =>
-                                rule.action.type !== 'attack' ||
-                                target.value !== 'lowestHpAlly',
-                            )
-                            .map((target) => (
-                              <SelectOption
-                                key={target.value}
-                                value={target.value}
-                              >
-                                {target.label}
-                              </SelectOption>
-                            ))}
-                        </SelectField>
-                      </label>
-                    ) : null}
+                        删除此招
+                      </Button>
+                    </div>
                   </div>
-                  {rule.action.type === 'skill' ? (
-                    <label className="text-ink-secondary flex items-start gap-2 text-sm leading-6">
-                      <input
-                        type="checkbox"
-                        className="mt-1.5"
-                        checked={Boolean(rule.onlyWhenMatched)}
-                        onChange={(event) =>
-                          replaceRule(index, {
-                            ...rule,
-                            onlyWhenMatched: event.target.checked,
-                          })
-                        }
-                      />
-                      <span>仅在规则命中时使用此招</span>
-                    </label>
-                  ) : null}
-                  {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
-                    <p className="text-ink-secondary text-xs leading-5">
-                      此招仍可由其他命中的规则选出，临场应变时不会使用。
-                    </p>
-                  ) : null}
-                  {rule.action.type === 'summonNext' ? (
-                    <p className="text-ink-secondary text-xs leading-5">
-                      仅在自己的灵兽缺位时，按出战顺序召唤尚未登场的一只。在场灵兽存活或等待复生时不换宠；没有可召唤的灵兽时尝试下一条。
-                    </p>
-                  ) : null}
-                  <div className="border-ink/10 flex flex-wrap gap-x-3 border-t pt-2 text-sm">
-                    <Button
-                      variant="secondary"
-                      disabled={busy || index === 0}
-                      onClick={() => moveRule(index, -1)}
-                    >
-                      前移
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={busy || index === draft.rules.length - 1}
-                      onClick={() => moveRule(index, 1)}
-                    >
-                      后移
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      disabled={busy}
-                      onClick={() => {
-                        setDraft({
-                          ...draft,
-                          rules: draft.rules.filter((_, at) => at !== index),
-                        });
-                        setEditingIndex(null);
-                      }}
-                    >
-                      删除此招
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-            </li>
-          );
-        })}
-        <li className="text-ink-secondary flex items-center gap-3 px-2 py-3 text-sm sm:px-3">
-          <span className="min-w-7 font-mono">—</span>
-          <label className="flex flex-wrap items-center gap-2">
-            其余情况
-            <SelectField
-              aria-label="没有规则命中时的行动"
-              className={fieldClass}
-              value={draft.fallback ?? 'utility'}
-              disabled={busy}
-              onValueChange={(nextValue) =>
-                setDraft({
-                  ...draft,
-                  fallback: nextValue as NonNullable<AutoStrategy['fallback']>,
-                })
-              }
-            >
-              {fallbackChoices.map((choice) => (
-                <SelectOption key={choice.value} value={choice.value}>
-                  {choice.label}
-                </SelectOption>
-              ))}
-            </SelectField>
-          </label>
-        </li>
-      </ol>
+                ) : null}
+              </li>
+            );
+          })}
+          <li className="text-ink-secondary flex items-center gap-3 px-2 py-3 text-sm sm:px-3">
+            <span className="min-w-7 font-mono">—</span>
+            <label className="flex flex-wrap items-center gap-2">
+              其余情况
+              <SelectField
+                aria-label="没有规则命中时的行动"
+                className={fieldClass}
+                value={draft.fallback ?? 'utility'}
+                disabled={busy}
+                onValueChange={(nextValue) =>
+                  setDraft({
+                    ...draft,
+                    fallback: nextValue as NonNullable<
+                      AutoStrategy['fallback']
+                    >,
+                  })
+                }
+              >
+                {fallbackChoices.map((choice) => (
+                  <SelectOption key={choice.value} value={choice.value}>
+                    {choice.label}
+                  </SelectOption>
+                ))}
+              </SelectField>
+            </label>
+          </li>
+        </ol>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Button
-          variant="outline"
-          disabled={busy || draft.rules.length >= MAX_AUTO_STRATEGY_RULES}
-          onClick={() => {
-            setDraft({
-              ...draft,
-              rules: [
-                ...draft.rules,
-                { conditions: [], action: { type: 'attack' }, target: 'best' },
-              ],
-            });
-            setEditingIndex(draft.rules.length);
-          }}
-        >
-          添一招
-        </Button>
-        {changed ? (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <Button
-            variant="secondary"
-            disabled={busy}
+            variant="outline"
+            disabled={busy || draft.rules.length >= MAX_AUTO_STRATEGY_RULES}
             onClick={() => {
-              if (!baseline) return;
-              setDraft(structuredClone(baseline));
-              setEditingIndex(null);
-              setMessage(null);
+              setDraft({
+                ...draft,
+                rules: [
+                  ...draft.rules,
+                  {
+                    conditions: [],
+                    action: { type: 'attack' },
+                    target: 'best',
+                  },
+                ],
+              });
+              setEditingIndex(draft.rules.length);
             }}
           >
-            撤销改动
+            添一招
           </Button>
-        ) : null}
-        <Button
-          variant="primary"
-          loading={busy}
-          disabled={selectedSaved && !changed && selectedActive}
-          onClick={() =>
-            void (selectedSaved && !changed && !selectedActive
-              ? activate()
-              : save())
-          }
-        >
-          {!selectedSaved
-            ? '保存到此套'
-            : changed
-              ? '保存战术'
-              : selectedActive
-                ? '当前出战'
-                : '用这套出战'}
-        </Button>
-        {view.activeSlot !== null ? (
+          {changed ? (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                if (!baseline) return;
+                setDraft(structuredClone(baseline));
+                setEditingIndex(null);
+                setMessage(null);
+              }}
+            >
+              撤销改动
+            </Button>
+          ) : null}
           <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void reset()}
+            variant="primary"
+            loading={busy}
+            disabled={selectedSaved && !changed && selectedActive}
+            onClick={() =>
+              void (selectedSaved && !changed && !selectedActive
+                ? activate()
+                : save())
+            }
           >
-            恢复流派战术
+            {!selectedSaved
+              ? '保存到此套'
+              : changed
+                ? '保存战术'
+                : selectedActive
+                  ? '当前出战'
+                  : '用这套出战'}
           </Button>
+          {view.activeSlot !== null ? (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void reset()}
+            >
+              恢复流派战术
+            </Button>
+          ) : null}
+          {selectedSaved ? (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void removeSlot()}
+            >
+              删除此套
+            </Button>
+          ) : null}
+        </div>
+        {draft.rules.length > MAX_AUTO_STRATEGY_RULES ? (
+          <p className="text-crimson text-xs">
+            旧战术超过 {MAX_AUTO_STRATEGY_RULES} 条，请删减后保存。
+          </p>
         ) : null}
-        {selectedSaved ? (
-          <Button
-            variant="secondary"
-            disabled={busy}
-            onClick={() => void removeSlot()}
-          >
-            删除此套
-          </Button>
-        ) : null}
-      </div>
-      {draft.rules.length > MAX_AUTO_STRATEGY_RULES ? (
-        <p className="text-crimson text-xs">
-          旧战术超过 {MAX_AUTO_STRATEGY_RULES} 条，请删减后保存。
+        <p className="text-ink-secondary text-xs leading-5">
+          未习得的招式会自动略过；出战的一套从下一场战斗生效。最低血按气血比例选择，灵兽自行选择法术或普攻。
         </p>
-      ) : null}
-      <p className="text-ink-secondary text-xs leading-5">
-        未习得的招式会自动略过；出战的一套从下一场战斗生效。最低血按气血比例选择，灵兽自行选择法术或普攻。
-      </p>
-      {message ? <SettingsMessage>{message}</SettingsMessage> : null}
-    </div>
+        {message ? <SettingsMessage>{message}</SettingsMessage> : null}
+      </Tabs.Panel>
+    </Tabs.Root>
   );
 }
