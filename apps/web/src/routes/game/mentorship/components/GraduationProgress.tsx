@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { ButtonLink } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type {
   MentorshipGraduationProgress,
@@ -139,13 +140,13 @@ export function GraduationProgress({
                 ) : null}
                 {actions && !item.complete ? (
                   <div className="mt-1 -ml-1.5">
-                    <InkButton
+                    <ButtonLink
                       href={action.href}
                       variant="default"
                       className="min-h-11"
                     >
                       {action.label}
-                    </InkButton>
+                    </ButtonLink>
                   </div>
                 ) : null}
               </div>

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { ManualView } from '@daoyou/contracts/manuals';
@@ -139,13 +140,13 @@ export function ManualDetail({
           </p>
         </div>
         {progress && !active && target ? (
-          <InkButton
+          <Button
             disabled={blocked || !activatePreview?.ok}
             onClick={() => onSubmit({ ...target, action: 'activate' })}
             className="min-h-11 shrink-0"
           >
             改修此法
-          </InkButton>
+          </Button>
         ) : null}
       </header>
       <div>
@@ -387,9 +388,9 @@ export function ManualDetail({
                 <div className="text-ink-secondary mt-2 text-xs">
                   {bag.error ?? '正在读取玉简……'}
                   {bag.error ? (
-                    <InkButton onClick={() => void bag.reload()}>
+                    <Button onClick={() => void bag.reload()}>
                       刷新储物袋
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </div>
               ) : null}
@@ -409,9 +410,9 @@ export function ManualDetail({
           <div
             className={`mt-3 flex justify-end ${cost ? 'sm:absolute sm:top-4 sm:right-0 sm:mt-0' : ''}`}
           >
-            <InkButton
+            <Button
               variant="primary"
-              pending={pending}
+              loading={pending}
               disabled={blocked || !preview?.ok || (needsJade && !jadeReady)}
               className="min-h-11"
               onClick={() => {
@@ -423,20 +424,20 @@ export function ManualDetail({
                 : kind === 'unlock'
                   ? '突破瓶颈'
                   : '学习此功法'}
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
       {progress && onForget ? (
         <div className="border-ink/10 flex justify-end border-t pt-3">
-          <InkButton
+          <Button
             variant="ghost"
             disabled={blocked}
             className="min-h-11"
             onClick={onForget}
           >
             遗忘此法
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       <details className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">

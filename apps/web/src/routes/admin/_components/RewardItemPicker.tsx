@@ -1,8 +1,14 @@
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { InkButton, InkInput, InkNotice, InkSelect } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import { DAO_EQUIPMENT_TEMPLATES_V1 } from '@daoyou/game-content/equipment/base';
@@ -235,14 +241,14 @@ export function RewardItemPicker({
   }
   return (
     <>
-      <InkButton
+      <Button
         type="button"
         variant="secondary"
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
         {label}
-      </InkButton>
+      </Button>
       <AdminDialog
         open={open}
         onClose={() => {
@@ -255,16 +261,16 @@ export function RewardItemPicker({
         footer={
           creating ? (
             <>
-              <InkButton disabled={pending} onClick={() => setCreating(false)}>
+              <Button disabled={pending} onClick={() => setCreating(false)}>
                 返回道具列表
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="primary"
-                pending={pending}
+                loading={pending}
                 onClick={() => void generate()}
               >
                 生成并预览
-              </InkButton>
+              </Button>
             </>
           ) : (
             <span className="text-ink-secondary mr-auto text-sm">
@@ -301,32 +307,32 @@ export function RewardItemPicker({
                 ))}
               </div>
               <div className="flex flex-wrap items-end justify-between gap-3">
-                <InkInput
+                <InputField
                   label="搜索道具"
                   value={query}
-                  onChange={(v) => {
+                  onValueChange={(v) => {
                     setQuery(v);
                     setPage(1);
                   }}
                 />
                 {kind === 'material' && (
-                  <InkSelect
+                  <SelectField
                     label="材料种类"
                     value={materialType}
-                    onChange={(v) => {
+                    onValueChange={(v) => {
                       setMaterialType(v);
                       setPage(1);
                     }}
                   >
                     {INVENTORY_MATERIAL_TYPES.map((v) => (
-                      <option key={v} value={v}>
+                      <SelectOption key={v} value={v}>
                         {MATERIAL_TYPE_NAMES[v]}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </InkSelect>
+                  </SelectField>
                 )}
                 {isGenerator && (
-                  <InkButton
+                  <Button
                     variant="primary"
                     onClick={() => {
                       setCreating(true);
@@ -334,7 +340,7 @@ export function RewardItemPicker({
                     }}
                   >
                     生成{kinds[kind]}
-                  </InkButton>
+                  </Button>
                 )}
               </div>
               {pending ? (
@@ -348,7 +354,7 @@ export function RewardItemPicker({
                       quantityLabel="奖励"
                     >
                       {(close) => (
-                        <InkButton
+                        <Button
                           variant="primary"
                           onClick={() => {
                             close();
@@ -356,7 +362,7 @@ export function RewardItemPicker({
                           }}
                         >
                           选择此物
-                        </InkButton>
+                        </Button>
                       )}
                     </ItemSlot>
                   ))}
@@ -372,21 +378,21 @@ export function RewardItemPicker({
               )}
               {totalPages > 1 && (
                 <div className="border-ink/10 flex items-center justify-between border-t pt-3">
-                  <InkButton
+                  <Button
                     disabled={page <= 1 || pending}
                     onClick={() => setPage((p) => p - 1)}
                   >
                     上一页
-                  </InkButton>
+                  </Button>
                   <span className="font-mono text-sm">
                     {page} / {totalPages}
                   </span>
-                  <InkButton
+                  <Button
                     disabled={page >= totalPages || pending}
                     onClick={() => setPage((p) => p + 1)}
                   >
                     下一页
-                  </InkButton>
+                  </Button>
                 </div>
               )}
             </>
@@ -398,16 +404,20 @@ export function RewardItemPicker({
               >
                 {(kind === 'pill' || kind === 'spirit_fruit') && (
                   <>
-                    <InkInput label="名称" value={name} onChange={setName} />
-                    <InkSelect
+                    <InputField
+                      label="名称"
+                      value={name}
+                      onValueChange={setName}
+                    />
+                    <SelectField
                       label="品质"
                       value={quality}
-                      onChange={setQuality}
+                      onValueChange={setQuality}
                     >
                       {QUALITY_VALUES.map((q) => (
-                        <option key={q}>{q}</option>
+                        <SelectOption key={q}>{q}</SelectOption>
                       ))}
-                    </InkSelect>
+                    </SelectField>
                   </>
                 )}
                 {kind === 'pill' && (
@@ -417,26 +427,26 @@ export function RewardItemPicker({
                       ['辅药效', secondary, setSecondary],
                       ['第三药效', tertiary, setTertiary],
                     ].map(([label, value, setter], i) => (
-                      <InkSelect
+                      <SelectField
                         key={i}
                         label={label as string}
                         value={value as string}
-                        onChange={setter as (v: string) => void}
+                        onValueChange={setter as (v: string) => void}
                       >
-                        {i > 0 && <option value="">无</option>}
+                        {i > 0 && <SelectOption value="">无</SelectOption>}
                         {Object.entries(ALCHEMY_PROPERTY_LABELS).map(
                           ([v, l]) => (
-                            <option key={v} value={v}>
+                            <SelectOption key={v} value={v}>
                               {l}
-                            </option>
+                            </SelectOption>
                           ),
                         )}
-                      </InkSelect>
+                      </SelectField>
                     ))}
-                    <InkSelect
+                    <SelectField
                       label="品相"
                       value={appearance}
-                      onChange={setAppearance}
+                      onValueChange={setAppearance}
                     >
                       {Object.entries({
                         low: '下品',
@@ -444,72 +454,80 @@ export function RewardItemPicker({
                         high: '上品',
                         perfect: '极品',
                       }).map(([v, l]) => (
-                        <option key={v} value={v}>
+                        <SelectOption key={v} value={v}>
                           {l}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
+                    </SelectField>
                   </>
                 )}
                 {kind === 'spirit_fruit' && (
-                  <InkSelect label="果效" value={family} onChange={setFamily}>
+                  <SelectField
+                    label="果效"
+                    value={family}
+                    onValueChange={setFamily}
+                  >
                     {Object.entries(families).map(([v, l]) => (
-                      <option key={v} value={v}>
+                      <SelectOption key={v} value={v}>
                         {l}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </InkSelect>
+                  </SelectField>
                 )}
                 {kind === 'talisman' && (
-                  <InkSelect
+                  <SelectField
                     label="用途"
                     value={scenario}
-                    onChange={setScenario}
+                    onValueChange={setScenario}
                   >
                     {TALISMAN_SCENARIO_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>
+                      <SelectOption key={o.value} value={o.value}>
                         {o.label}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </InkSelect>
+                  </SelectField>
                 )}
                 {kind === 'equipment' && (
                   <>
-                    <InkSelect
+                    <SelectField
                       label="部位"
                       value={templateId}
-                      onChange={setTemplateId}
+                      onValueChange={setTemplateId}
                     >
                       {DAO_EQUIPMENT_TEMPLATES_V1.map((t) => (
-                        <option key={t.id} value={t.id}>
+                        <SelectOption key={t.id} value={t.id}>
                           {t.name}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
-                    <InkSelect label="境界" value={level} onChange={setLevel}>
+                    </SelectField>
+                    <SelectField
+                      label="境界"
+                      value={level}
+                      onValueChange={setLevel}
+                    >
                       {OPEN_EQUIPMENT_LEVELS.map((l) => (
-                        <option key={l} value={l}>
+                        <SelectOption key={l} value={l}>
                           {equipmentRealm(l).realm}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
-                    <InkInput
+                    </SelectField>
+                    <InputField
                       label="材料品阶进度（0～1）"
                       value={baseQuality}
-                      onChange={setBaseQuality}
+                      onValueChange={setBaseQuality}
                     />
                     {templateId.includes('.weapon.') && (
-                      <InkSelect
+                      <SelectField
                         label="器形"
                         value={weapon}
-                        onChange={setWeapon}
+                        onValueChange={setWeapon}
                       >
                         {Object.entries(DAO_WEAPONS).map(([v, d]) => (
-                          <option key={v} value={v}>
+                          <SelectOption key={v} value={v}>
                             {d.name}
-                          </option>
+                          </SelectOption>
                         ))}
-                      </InkSelect>
+                      </SelectField>
                     )}
                   </>
                 )}

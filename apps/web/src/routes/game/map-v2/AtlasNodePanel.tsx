@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import type { MapNodeAction } from '@app/components/feature/map/mapActions';
 import { WildNodePreview } from '@app/components/feature/map/WildNodePreview';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { useStory } from '@app/lib/story/useStory';
 import { storyGateOpen } from '@daoyou/game-domain/story/gates';
 import { type WorldMapLocation } from '@daoyou/game-domain/world/map';
@@ -38,9 +39,9 @@ export function AtlasNodePanel({
             >
               {location.name}
             </p>
-            <InkButton className="min-h-11 shrink-0" onClick={onClose}>
+            <Button className="min-h-11 shrink-0" onClick={onClose}>
               收起
-            </InkButton>
+            </Button>
           </div>
         ) : null}
         <AtlasNodeKinds location={location} />
@@ -66,14 +67,14 @@ export function AtlasNodePanel({
       {actions.length ? (
         <div className="border-ink/10 mt-3 shrink-0 border-t pt-2">
           {availableActions.map((action) => (
-            <InkButton
+            <Button
               key={action.key}
               className="min-h-11"
               variant={action.variant}
               onClick={action.onClick}
             >
               {action.label}
-            </InkButton>
+            </Button>
           ))}
           {availableActions.length < actions.length ? (
             <p className="text-ink-secondary mt-1 text-sm leading-6">

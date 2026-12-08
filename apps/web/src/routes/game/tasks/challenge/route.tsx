@@ -1,9 +1,10 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { PerformancePlayer } from '@app/components/feature/performance/PerformancePlayer';
-import { InkButton } from '@app/components/ui';
+
 import { useTaskList } from '@app/lib/hooks/useTaskList';
 import {
   playerConditionResource,
@@ -122,12 +123,9 @@ function TaskChallenge({ taskId }: { taskId?: string }) {
       backLabel="返回静室"
     >
       {session?.settlement === 'pending' ? (
-        <InkButton
-          pending={combat.pending}
-          onClick={() => void combat.resolve()}
-        >
+        <Button loading={combat.pending} onClick={() => void combat.resolve()}>
           重试结算
-        </InkButton>
+        </Button>
       ) : null}
       {session && !retryPrelude ? (
         <CombatV6Battle
@@ -148,12 +146,12 @@ function TaskChallenge({ taskId }: { taskId?: string }) {
           endAction={
             session.settlement === 'settled' &&
             session.outcome !== 'victory' ? (
-              <InkButton
-                pending={combat.pending}
+              <Button
+                loading={combat.pending}
                 onClick={() => setRetryPrelude(true)}
               >
                 重新凝神
-              </InkButton>
+              </Button>
             ) : undefined
           }
           back="/game/retreat"
@@ -175,13 +173,9 @@ function TaskChallenge({ taskId }: { taskId?: string }) {
                 {objective.title} · {objective.progressText}
               </p>
             ))}
-          <InkButton
-            href={
-              '/game/retreat'
-            }
-          >
+          <ButtonLink href={'/game/retreat'}>
             {task?.status === 'completed' ? '回静室冲关' : '查看准备'}
-          </InkButton>
+          </ButtonLink>
         </div>
       ) : null}
     </CombatV6Page>

@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { cn } from '@app/lib/cn';
 import type { AlchemyPropertyKey } from '@daoyou/game-domain/consumables';
@@ -188,13 +190,13 @@ function AlchemyIntentField() {
         ) : null}
       </div>
       {manual ? (
-        <input
+        <Input
           aria-labelledby="alchemy-intent-label"
           autoFocus
           value={session.intent}
           maxLength={300}
           placeholder="如：炼一炉能补充气血、并护住经脉的丹"
-          onChange={(event) => session.setIntent(event.target.value)}
+          onValueChange={(nextValue) => session.setIntent(nextValue)}
           className="border-ink/20 h-8 w-full border-b bg-transparent text-base leading-8 outline-none"
         />
       ) : (
@@ -317,13 +319,13 @@ export function FurnacePreparationStage() {
           ) : null}
         </div>
         <span data-guide="alchemy.fire" className="inline-flex">
-          <InkButton
+          <Button
             variant="primary"
-            pending={
+            loading={
               session.analysis.loading ||
               (session.readiness.loading && !session.canReuseFormulaAnalysis)
             }
-            pendingLabel="正在核对……"
+            loadingLabel="正在核对……"
             disabled={
               session.mode === 'improvised'
                 ? !session.readyForImprovisedFire
@@ -344,7 +346,7 @@ export function FurnacePreparationStage() {
                 : session.analysis.cooldownRemaining > 0
                   ? `${session.analysis.cooldownRemaining} 秒后可预览`
                   : '预览丹方'}
-          </InkButton>
+          </Button>
         </span>
       </footer>
     </div>

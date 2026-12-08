@@ -1,8 +1,9 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { BaixiaoScorecard } from '@app/components/feature/baixiao/BaixiaoScorecard';
 import { baixiaoTime } from '@app/components/feature/baixiao/time';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import { SYSTEM_MAIL_HREF } from '@app/lib/social/mailNavigation';
 import type {
@@ -128,13 +129,13 @@ export function BaixiaoResult({
           )}
           {items.length > 0 && (
             <div className="space-y-2">
-              <InkButton
+              <ButtonLink
                 href={SYSTEM_MAIL_HREF}
                 variant="primary"
                 className="min-h-11"
               >
                 查看传音
-              </InkButton>
+              </ButtonLink>
               <RewardItemGrid grants={items} />
             </div>
           )}
@@ -156,19 +157,19 @@ export function BaixiaoResult({
 
         <footer className="space-y-1">
           <div className="weekly-activity-actions">
-            <InkButton
+            <ButtonLink
               href={mapHref}
               variant={items.length ? 'secondary' : 'primary'}
             >
               返回舆图
-            </InkButton>
-            <InkButton href={rankingHref} variant="secondary">
+            </ButtonLink>
+            <ButtonLink href={rankingHref} variant="secondary">
               查看才子榜
-            </InkButton>
+            </ButtonLink>
             {onNewWeek && (
-              <InkButton onClick={onNewWeek} variant="secondary">
+              <Button onClick={onNewWeek} variant="secondary">
                 前往本周活动
-              </InkButton>
+              </Button>
             )}
           </div>
           {cleared && phase !== 'settled' && (

@@ -1,7 +1,9 @@
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import type {
   MentorshipMentorView,
   MentorshipRequestView,
@@ -70,22 +72,22 @@ export function MentorDirectory({
               </p>
             )}
             {pending.length > 0 ? (
-              <InkButton
+              <Button
                 variant="secondary"
                 onClick={onRequests}
                 className="min-h-11"
               >
                 查看结缘申请
-              </InkButton>
+              </Button>
             ) : null}
           </div>
         ) : null}
-        <InkInput
+        <InputField
           type="search"
           label="寻找师父"
           placeholder="道号、宗门或擅长方向"
           value={search}
-          onChange={onSearch}
+          onValueChange={onSearch}
           className="min-h-11"
         />
       </div>
@@ -95,9 +97,9 @@ export function MentorDirectory({
           <p role="alert" className="text-crimson text-sm leading-6">
             {error}
           </p>
-          <InkButton onClick={onRetry} pending={loading} className="min-h-11">
+          <Button onClick={onRetry} loading={loading} className="min-h-11">
             重新寻访
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       {loading && !mentors ? (
@@ -180,20 +182,22 @@ export function MentorDirectory({
           <p className="text-ink-secondary text-sm leading-6">
             {query ? '换个道号、宗门或方向试试。' : '可稍后再访。'}
           </p>
-          <InkButton
+          <Button
             onClick={query ? () => onSearch('') : onRetry}
             disabled={loading}
             className="min-h-11"
           >
             {query ? '清除搜索' : '重新寻访'}
-          </InkButton>
+          </Button>
         </div>
       ) : !loading && !error ? (
         <div className="space-y-3 py-8 text-center">
-          <p className="text-ink-secondary text-sm">名录尚未读取，请再试一次。</p>
-          <InkButton onClick={onRetry} className="min-h-11">
+          <p className="text-ink-secondary text-sm">
+            名录尚未读取，请再试一次。
+          </p>
+          <Button onClick={onRetry} className="min-h-11">
             重新寻访
-          </InkButton>
+          </Button>
         </div>
       ) : null}
     </section>

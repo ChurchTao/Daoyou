@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
   SpiritGardenPlantView,
@@ -263,42 +264,42 @@ export function GardenPlantDetail({
           ) : null}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             {pendingQuantity > 0 ? (
-              <InkButton
+              <Button
                 variant={harvestFirst || !canCultivate ? 'primary' : 'default'}
                 disabled={locked}
                 onClick={onHarvest}
               >
                 一键收获
-              </InkButton>
+              </Button>
             ) : null}
             {plant.exhausted && pendingQuantity === 0 ? (
-              <InkButton variant="primary" disabled={locked} onClick={onClear}>
+              <Button variant="primary" disabled={locked} onClick={onClear}>
                 清理后重新栽种
-              </InkButton>
+              </Button>
             ) : plant.canMature ? (
-              <InkButton
+              <Button
                 variant={harvestFirst ? 'default' : 'primary'}
                 disabled={locked}
                 onClick={onMature}
               >
                 培育成株
-              </InkButton>
+              </Button>
             ) : plant.canBranch ? (
-              <InkButton
+              <Button
                 variant={harvestFirst ? 'default' : 'primary'}
                 disabled={locked}
                 onClick={onBranch}
               >
                 选择培养方向
-              </InkButton>
+              </Button>
             ) : plant.canEvolve ? (
-              <InkButton
+              <Button
                 variant={harvestFirst ? 'default' : 'primary'}
                 disabled={locked}
                 onClick={onEvolve}
               >
                 准备蜕变
-              </InkButton>
+              </Button>
             ) : null}
             {plant.canMature ? (
               <span className="text-ink-secondary text-xs">
@@ -461,13 +462,9 @@ export function GardenPlantDetail({
               <p className="text-ink-secondary text-xs leading-6">
                 暂存可腾出田块，暂停全部计时，保留已有收成与培养进度。
               </p>
-              <InkButton
-                variant="secondary"
-                disabled={locked}
-                onClick={onArchive}
-              >
+              <Button variant="secondary" disabled={locked} onClick={onArchive}>
                 暂存灵植
-              </InkButton>
+              </Button>
             </div>
           </details>
         ) : null}

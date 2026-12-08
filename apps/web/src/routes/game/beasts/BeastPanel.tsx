@@ -1,13 +1,14 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { AttributeAllocation } from '@app/components/feature/attributes/AttributeAllocation';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastLockTag } from '@app/components/feature/beasts/BeastLockTag';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { BeastSkillGrid } from '@app/components/feature/beasts/BeastSkillGrid';
-import { InkModal } from '@app/components/layout/InkModal';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkBadge } from '@app/components/ui/InkBadge';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { InkTag } from '@app/components/ui/InkTag';
 import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { BEAST_PROGRESSION, BEAST_SPECIES } from '@daoyou/game-content/beasts';
@@ -288,9 +289,9 @@ export function BeastPanel({
           <div className="col-span-2 flex flex-wrap items-center gap-x-3 gap-y-1 @min-[30rem]:mt-2">
             {withdraw ? null : (
               <div className="flex items-center">
-                <InkButton
+                <Button
                   variant={isLead ? 'secondary' : 'primary'}
-                  pending={
+                  loading={
                     pending &&
                     (pendingLineup === 'lead' || pendingLineup === 'unlead')
                   }
@@ -298,7 +299,7 @@ export function BeastPanel({
                   onClick={() => lineup(isLead ? 'unlead' : 'lead')}
                 >
                   {isLead ? '取消首发' : '设为首发'}
-                </InkButton>
+                </Button>
                 {!isLead && reason ? (
                   <InkTooltip label="设为首发条件">{reason}</InkTooltip>
                 ) : null}
@@ -306,13 +307,13 @@ export function BeastPanel({
             )}
             {withdraw ? (
               <div className="flex items-center">
-                <InkButton
+                <Button
                   variant="primary"
                   disabled={pending || bagFull}
                   onClick={withdraw}
                 >
                   取出到灵兽袋
-                </InkButton>
+                </Button>
                 {bagFull ? (
                   <InkTooltip label="取出条件">
                     灵兽袋已满，请先空出空间。
@@ -320,12 +321,12 @@ export function BeastPanel({
                 ) : null}
               </div>
             ) : null}
-            <InkButton disabled={pending} onClick={() => setTools('cultivate')}>
+            <Button disabled={pending} onClick={() => setTools('cultivate')}>
               培养
-            </InkButton>
-            <InkButton disabled={pending} onClick={() => setTools('manage')}>
+            </Button>
+            <Button disabled={pending} onClick={() => setTools('manage')}>
               管理
-            </InkButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -395,166 +396,177 @@ export function BeastPanel({
         disabled={pending || !canAllocate || confirming}
         onConfirm={() => setConfirming(true)}
       />
-      <InkDetailDrawer
-        isOpen={tools !== null}
-        title={`${tools === 'cultivate' ? '培养' : '管理'} · ${beast.name}`}
-        onClose={() => setTools(null)}
-        size="md"
+      <Drawer.Root
+        open={tools !== null}
+        onOpenChange={(open) => {
+          if (!open) (() => setTools(null))();
+        }}
       >
-        {tools === 'cultivate' ? (
-          <div className="divide-ink/10 divide-y">
-            <BeastOption
-              icon="🍑"
-              label="喂养"
-              description="使用丹药或灵果增加寿元、恢复气血法力或提升修为"
-              disabled={pending}
-              onClick={() => choose(feed)}
-            />
-            <BeastOption
-              icon="🌿"
-              label="休养"
-              description={
-                needsRest ? '消耗灵石回满气血和法力' : '气血和法力已满'
-              }
-              disabled={pending || !needsRest}
-              onClick={() => choose(() => act('rest'))}
-            />
-            <BeastOption
-              icon="📜"
-              label="领悟传承"
-              description="使用传承灵印学习技能，可能替换已有技能"
-              disabled={pending}
-              locked={beast.isLocked}
-              onClick={() => choose(learn)}
-            />
-            <BeastOption
-              icon="💧"
-              label="洗炼"
-              description="重新生成资质、成长与技能，等级和修为归零"
-              disabled={pending}
-              locked={beast.isLocked}
-              onClick={() => choose(refine)}
-            />
-            <BeastOption
-              icon="🍒"
-              label="洗点"
-              description="使用化生果退回已分配属性点，重新安排加点"
-              disabled={pending}
-              locked={beast.isLocked}
-              onClick={() => choose(rejuvenate)}
-            />
-          </div>
-        ) : (
-          <div className="divide-ink/10 divide-y">
-            <BeastOption
-              icon={beast.isLocked ? '🔓' : '🔒'}
-              label={beast.isLocked ? '解锁' : '锁定'}
-              description={
-                beast.isLocked
-                  ? '解除保护，允许融合、寄售、回收与放生'
-                  : '禁止融合、寄售、回收与放生，保护这只灵兽'
-              }
-              disabled={pending}
-              onClick={() => choose(() => setLocked(!beast.isLocked))}
-            />
-            <BeastOption
-              icon="✍️"
-              label="改名"
-              description="为这只灵兽取一个新的名字"
-              disabled={pending}
-              onClick={() => choose(rename)}
-            />
-            {store ? (
+        <Drawer.Surface
+          title={`${tools === 'cultivate' ? '培养' : '管理'} · ${beast.name}`}
+          size="md"
+        >
+          {tools === 'cultivate' ? (
+            <div className="divide-ink/10 divide-y">
               <BeastOption
-                icon="📦"
-                label="存入仓库"
-                description={
-                  warehouseFull
-                    ? '寄存暂不出行的灵兽，当前仓库已满'
-                    : '寄存暂不出行的灵兽，存入后取消首发'
-                }
-                disabled={pending || warehouseFull}
-                onClick={() => choose(store)}
+                icon="🍑"
+                label="喂养"
+                description="使用丹药或灵果增加寿元、恢复气血法力或提升修为"
+                disabled={pending}
+                onClick={() => choose(feed)}
               />
-            ) : null}
-            {fuse ? (
               <BeastOption
-                icon="icon:beast-fusion-cauldron"
-                label="融合"
+                icon="🌿"
+                label="休养"
                 description={
-                  beast.isLocked
-                    ? '两只灵兽融合为新个体'
-                    : '消耗两只灵兽，融合成一只新的灵兽'
+                  needsRest ? '消耗灵石回满气血和法力' : '气血和法力已满'
                 }
+                disabled={pending || !needsRest}
+                onClick={() => choose(() => act('rest'))}
+              />
+              <BeastOption
+                icon="📜"
+                label="领悟传承"
+                description="使用传承灵印学习技能，可能替换已有技能"
                 disabled={pending}
                 locked={beast.isLocked}
-                onClick={() => choose(fuse)}
+                onClick={() => choose(learn)}
               />
-            ) : null}
-            <BeastOption
-              icon="🕊️"
-              label="放生"
-              description={
-                beast.isLocked
-                  ? '放生后无法找回'
-                  : isLead
-                    ? '放生后无法找回，请先取消首发'
-                    : '放生没有收益，无法找回'
+              <BeastOption
+                icon="💧"
+                label="洗炼"
+                description="重新生成资质、成长与技能，等级和修为归零"
+                disabled={pending}
+                locked={beast.isLocked}
+                onClick={() => choose(refine)}
+              />
+              <BeastOption
+                icon="🍒"
+                label="洗点"
+                description="使用化生果退回已分配属性点，重新安排加点"
+                disabled={pending}
+                locked={beast.isLocked}
+                onClick={() => choose(rejuvenate)}
+              />
+            </div>
+          ) : (
+            <div className="divide-ink/10 divide-y">
+              <BeastOption
+                icon={beast.isLocked ? '🔓' : '🔒'}
+                label={beast.isLocked ? '解锁' : '锁定'}
+                description={
+                  beast.isLocked
+                    ? '解除保护，允许融合、寄售、回收与放生'
+                    : '禁止融合、寄售、回收与放生，保护这只灵兽'
+                }
+                disabled={pending}
+                onClick={() => choose(() => setLocked(!beast.isLocked))}
+              />
+              <BeastOption
+                icon="✍️"
+                label="改名"
+                description="为这只灵兽取一个新的名字"
+                disabled={pending}
+                onClick={() => choose(rename)}
+              />
+              {store ? (
+                <BeastOption
+                  icon="📦"
+                  label="存入仓库"
+                  description={
+                    warehouseFull
+                      ? '寄存暂不出行的灵兽，当前仓库已满'
+                      : '寄存暂不出行的灵兽，存入后取消首发'
+                  }
+                  disabled={pending || warehouseFull}
+                  onClick={() => choose(store)}
+                />
+              ) : null}
+              {fuse ? (
+                <BeastOption
+                  icon="icon:beast-fusion-cauldron"
+                  label="融合"
+                  description={
+                    beast.isLocked
+                      ? '两只灵兽融合为新个体'
+                      : '消耗两只灵兽，融合成一只新的灵兽'
+                  }
+                  disabled={pending}
+                  locked={beast.isLocked}
+                  onClick={() => choose(fuse)}
+                />
+              ) : null}
+              <BeastOption
+                icon="🕊️"
+                label="放生"
+                description={
+                  beast.isLocked
+                    ? '放生后无法找回'
+                    : isLead
+                      ? '放生后无法找回，请先取消首发'
+                      : '放生没有收益，无法找回'
+                }
+                disabled={pending || isLead}
+                locked={beast.isLocked}
+                danger
+                onClick={() => choose(() => act('release'))}
+              />
+            </div>
+          )}
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Dialog.Root
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!pending) {
+                setConfirming(false);
               }
-              disabled={pending || isLead}
-              locked={beast.isLocked}
-              danger
-              onClick={() => choose(() => act('release'))}
-            />
-          </div>
-        )}
-      </InkDetailDrawer>
-      <InkModal
-        isOpen={confirming}
-        onClose={() => {
-          if (!pending) {
-            setConfirming(false);
-          }
+            })();
         }}
-        title={`确认分配 · ${beast.name}`}
-        footer={
-          <div className="flex justify-end gap-3">
-            <InkButton
-              variant="secondary"
-              disabled={pending}
-              onClick={() => setConfirming(false)}
-            >
-              返回调整
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={pending}
-              disabled={total === 0 || !canAllocate}
-              onClick={async () => {
-                if (await allocate(draft)) setConfirming(false);
-              }}
-            >
-              确认分配
-            </InkButton>
-          </div>
-        }
       >
-        <p className="text-sm">
-          消耗 <span className="font-mono">{total}</span> 点，确认后不可撤销。
-        </p>
-        <dl className="mt-3 space-y-2">
-          {Object.entries(BEAST_ATTRIBUTE_NAMES)
-            .filter(([id]) => draft[id as keyof typeof draft] > 0)
-            .map(([id, label]) => (
-              <div key={id} className="flex justify-between text-sm">
-                <dt>{label}</dt>
-                <dd className="text-teal font-mono">
-                  +{draft[id as keyof typeof draft]}
-                </dd>
-              </div>
-            ))}
-        </dl>
-      </InkModal>
+        <Dialog.Surface
+          title={`确认分配 · ${beast.name}`}
+          footer={
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() => setConfirming(false)}
+              >
+                返回调整
+              </Button>
+              <Button
+                variant="primary"
+                loading={pending}
+                disabled={total === 0 || !canAllocate}
+                onClick={async () => {
+                  if (await allocate(draft)) setConfirming(false);
+                }}
+              >
+                确认分配
+              </Button>
+            </div>
+          }
+        >
+          <p className="text-sm">
+            消耗 <span className="font-mono">{total}</span> 点，确认后不可撤销。
+          </p>
+          <dl className="mt-3 space-y-2">
+            {Object.entries(BEAST_ATTRIBUTE_NAMES)
+              .filter(([id]) => draft[id as keyof typeof draft] > 0)
+              .map(([id, label]) => (
+                <div key={id} className="flex justify-between text-sm">
+                  <dt>{label}</dt>
+                  <dd className="text-teal font-mono">
+                    +{draft[id as keyof typeof draft]}
+                  </dd>
+                </div>
+              ))}
+          </dl>
+        </Dialog.Surface>
+      </Dialog.Root>
       <section className="border-ink/15 border-t pt-4">
         <h3 className="text-teal mb-3 text-sm">技能</h3>
         <BeastSkillGrid skills={beast.skills} />

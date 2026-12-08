@@ -1,10 +1,11 @@
+import { Button } from '@app/components/design-system/button';
 import { JournalEventContent } from '@app/components/feature/journal/JournalEventContent';
 import {
   GameLoadingState,
   GameSceneFrame,
   GameSceneTabs,
 } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -121,7 +122,7 @@ function JournalList({
       {error ? (
         <div role="alert">
           <InkNotice>{error}</InkNotice>
-          <InkButton
+          <Button
             onClick={() => {
               setError('');
               setLoading(true);
@@ -129,7 +130,7 @@ function JournalList({
             }}
           >
             重试
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       {!loading && !error && !items.length ? (
@@ -138,14 +139,14 @@ function JournalList({
         </InkNotice>
       ) : null}
       {!loading && !error && nextCursor ? (
-        <InkButton
+        <Button
           onClick={() => {
             setLoading(true);
             setCursor(nextCursor);
           }}
         >
           加载更多
-        </InkButton>
+        </Button>
       ) : null}
     </>
   );

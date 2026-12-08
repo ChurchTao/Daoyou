@@ -1,3 +1,10 @@
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import {
@@ -9,8 +16,7 @@ import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import {
@@ -31,7 +37,13 @@ import type { WildEncounterView } from '@daoyou/game-domain/wild';
 import { BEAST_BAG_FULL_CAPTURE_MESSAGE } from '@daoyou/game-rules/beasts/growth';
 import { itemDefinition } from '@daoyou/game-rules/inventory';
 import { InventoryEquipmentSchema } from '@daoyou/game-rules/inventory/equipment';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { WildSeekingScene } from './WildSeekingScene';
 
@@ -71,7 +83,10 @@ function WildRegion({ nodeId }: { nodeId: string }) {
     state,
   );
   const codexHref = codexReturnHref(state);
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
   const build = useSectCombatState();
   const identity = useCultivatorIdentity();
   const player = usePlayerSession();
@@ -202,13 +217,26 @@ function WildRegion({ nodeId }: { nodeId: string }) {
       }
     });
   const bagFullPrompt = () =>
-    openDialog({
-      title: '灵兽袋已满',
-      content: BEAST_BAG_FULL_CAPTURE_MESSAGE,
-      confirmLabel: '前往灵兽袋',
-      cancelLabel: '留下',
-      onConfirm: () => navigate('/game/beasts'),
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={'灵兽袋已满'}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'留下'}
+            </Dialog.Close>
+            <DialogSubmit
+              action={() => navigate('/game/beasts')}
+              onComplete={() => infoDialog.close()}
+            >
+              {'前往灵兽袋'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {BEAST_BAG_FULL_CAPTURE_MESSAGE}
+      </Dialog.Surface>,
+    );
   const start = () => {
     if (region?.beastBagFull) {
       bagFullPrompt();
@@ -246,153 +274,181 @@ function WildRegion({ nodeId }: { nodeId: string }) {
       void closeBattle();
       return;
     }
-    openDialog({
-      title: '放弃战斗',
-      content:
-        '放弃后会保存当前气血、法力损耗，本次寻觅消耗的天地灵气不退还。确认离开？',
-      confirmLabel: '确认放弃',
-      cancelLabel: '继续战斗',
-      loadingLabel: '正在结束战斗……',
-      onConfirm: closeBattle,
-    });
+    confirmationDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'放弃战斗'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'继续战斗'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={closeBattle}
+              onComplete={() => confirmationDialog.close()}
+              loadingLabel={'正在结束战斗……'}
+            >
+              {'确认放弃'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          '放弃后会保存当前气血、法力损耗，本次寻觅消耗的天地灵气不退还。确认离开？'
+        }
+      </AlertDialog.Surface>,
+    );
   };
   if (!session) {
     return (
-      <ImmersiveGameFrame
-        scrollContent
-        showTask={!combat.loading && !!region && !region.settlingBattleId}
-      >
-        {!combat.loading && region && !region.settlingBattleId ? (
-          <GameQuickDocks
-            beast={{ blockedReason: pending ? '战斗准备中。' : undefined }}
-            foodBlockedReason={pending ? '战斗准备中。' : undefined}
-          />
-        ) : null}
-        <div className="app-safe-area-page bg-paper text-ink min-h-full">
-          <nav
-            className="mx-auto flex max-w-[1120px] justify-end px-4 pt-2 sm:px-8"
-            aria-label="野外导航"
-          >
-            <InkButton href={codexHref ?? mapHref} variant="secondary">
-              {codexHref ? '返回图鉴' : '返回地图'}
-            </InkButton>
-          </nav>
-          {(error || build.error || qi.error || identity.error) && (
-            <div
-              className="text-crimson mx-auto max-w-2xl px-6 py-3 text-sm"
-              role="alert"
-            >
-              {error || build.error || qi.error || identity.error}
-              <InkButton
-                onClick={() =>
-                  void Promise.all([refresh(true), reloadRegion()])
-                }
-              >
-                重新载入
-              </InkButton>
-            </div>
-          )}
-          {(combat.loading || !region) && !error ? (
-            <GameLoadingState variant="scene" message="正在踏入山野……" />
-          ) : region ? (
-            <>
-              {region.settlingBattleId && (
-                <p
-                  className="text-ink-secondary text-center text-sm"
-                  role="status"
-                >
-                  上场战斗结算中，请稍候。
-                </p>
-              )}
-              {region.trainingSessionId && (
-                <p className="text-ink-secondary text-center text-sm">
-                  请先
-                  <Link to="/game/training-room" className="underline">
-                    结束当前训练
-                  </Link>
-                  。
-                </p>
-              )}
-              {realmLocked && (
-                <p
-                  className="text-ink-secondary px-6 py-2 text-center text-sm"
-                  role="status"
-                >
-                  此处需要达到{region.realmRequirement}期后寻觅。
-                </p>
-              )}
-              <WildSeekingScene
-                region={region}
-                searching={searching}
-                starting={pending && !searching}
-                unavailable={
-                  !cultivator ||
-                  realmLocked ||
-                  !!region.trainingSessionId ||
-                  !!region.settlingBattleId
-                }
-                ownerLevel={
-                  cultivator
-                    ? combatCharacterLevel(
-                        cultivator.realm,
-                        cultivator.realm_stage,
-                      )
-                    : null
-                }
-                qi={qi.state?.current ?? null}
-                onSearch={explore}
-                onStart={start}
-              />
-            </>
+      <>
+        <ImmersiveGameFrame
+          scrollContent
+          showTask={!combat.loading && !!region && !region.settlingBattleId}
+        >
+          {!combat.loading && region && !region.settlingBattleId ? (
+            <GameQuickDocks
+              beast={{ blockedReason: pending ? '战斗准备中。' : undefined }}
+              foodBlockedReason={pending ? '战斗准备中。' : undefined}
+            />
           ) : null}
-        </div>
-      </ImmersiveGameFrame>
+          <div className="app-safe-area-page bg-paper text-ink min-h-full">
+            <nav
+              className="mx-auto flex max-w-[1120px] justify-end px-4 pt-2 sm:px-8"
+              aria-label="野外导航"
+            >
+              <ButtonLink href={codexHref ?? mapHref} variant="secondary">
+                {codexHref ? '返回图鉴' : '返回地图'}
+              </ButtonLink>
+            </nav>
+            {(error || build.error || qi.error || identity.error) && (
+              <div
+                className="text-crimson mx-auto max-w-2xl px-6 py-3 text-sm"
+                role="alert"
+              >
+                {error || build.error || qi.error || identity.error}
+                <Button
+                  onClick={() =>
+                    void Promise.all([refresh(true), reloadRegion()])
+                  }
+                >
+                  重新载入
+                </Button>
+              </div>
+            )}
+            {(combat.loading || !region) && !error ? (
+              <GameLoadingState variant="scene" message="正在踏入山野……" />
+            ) : region ? (
+              <>
+                {region.settlingBattleId && (
+                  <p
+                    className="text-ink-secondary text-center text-sm"
+                    role="status"
+                  >
+                    上场战斗结算中，请稍候。
+                  </p>
+                )}
+                {region.trainingSessionId && (
+                  <p className="text-ink-secondary text-center text-sm">
+                    请先
+                    <Link to="/game/training-room" className="underline">
+                      结束当前训练
+                    </Link>
+                    。
+                  </p>
+                )}
+                {realmLocked && (
+                  <p
+                    className="text-ink-secondary px-6 py-2 text-center text-sm"
+                    role="status"
+                  >
+                    此处需要达到{region.realmRequirement}期后寻觅。
+                  </p>
+                )}
+                <WildSeekingScene
+                  region={region}
+                  searching={searching}
+                  starting={pending && !searching}
+                  unavailable={
+                    !cultivator ||
+                    realmLocked ||
+                    !!region.trainingSessionId ||
+                    !!region.settlingBattleId
+                  }
+                  ownerLevel={
+                    cultivator
+                      ? combatCharacterLevel(
+                          cultivator.realm,
+                          cultivator.realm_stage,
+                        )
+                      : null
+                  }
+                  qi={qi.state?.current ?? null}
+                  onSearch={explore}
+                  onStart={start}
+                />
+              </>
+            ) : null}
+          </div>
+        </ImmersiveGameFrame>
+        <Dialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </Dialog.Root>
+        <AlertDialog.Root handle={confirmationDialog}>
+          {({ payload }) => payload}
+        </AlertDialog.Root>
+      </>
     );
   }
   return (
-    <CombatV6Page
-      title={region?.name ?? '野外寻觅'}
-      error={error || undefined}
-      onRetry={
-        error
-          ? () => void Promise.all([refresh(true), reloadRegion()])
-          : undefined
-      }
-      active
-      back={mapHref}
-      backLabel="返回地图"
-    >
-      {session && (
-        <CombatV6Battle
-          key={session.sessionId}
-          title={region?.name ?? '野外探索'}
-          session={session}
-          pending={pending}
-          shown={combat.shown}
-          log={combat.log}
-          playing={combat.playing}
-          onCommand={submit}
-          onResolve={resolve}
-          onAuto={combat.submitAuto}
-          onClose={abandon}
-          back={mapHref}
-          backLabel="返回地图"
-        />
-      )}
-      {session?.settlement === 'settled' &&
-      !combat.playing &&
-      session.itemRewards?.length ? (
-        <p role="status" className="mt-3 text-sm">
-          获得{' '}
-          {session.itemRewards
-            .map(
-              (item) =>
-                `${item.definitionId === 'equipment.v6' ? InventoryEquipmentSchema.parse(item.instanceData).name : itemDefinition(item.definitionId).name} ×${item.quantity}`,
-            )
-            .join('、')}
-          。已收存，背包不足的部分自动存入洞府储藏室。
-        </p>
-      ) : null}
-    </CombatV6Page>
+    <>
+      <CombatV6Page
+        title={region?.name ?? '野外寻觅'}
+        error={error || undefined}
+        onRetry={
+          error
+            ? () => void Promise.all([refresh(true), reloadRegion()])
+            : undefined
+        }
+        active
+        back={mapHref}
+        backLabel="返回地图"
+      >
+        {session && (
+          <CombatV6Battle
+            key={session.sessionId}
+            title={region?.name ?? '野外探索'}
+            session={session}
+            pending={pending}
+            shown={combat.shown}
+            log={combat.log}
+            playing={combat.playing}
+            onCommand={submit}
+            onResolve={resolve}
+            onAuto={combat.submitAuto}
+            onClose={abandon}
+            back={mapHref}
+            backLabel="返回地图"
+          />
+        )}
+        {session?.settlement === 'settled' &&
+        !combat.playing &&
+        session.itemRewards?.length ? (
+          <p role="status" className="mt-3 text-sm">
+            获得{' '}
+            {session.itemRewards
+              .map(
+                (item) =>
+                  `${item.definitionId === 'equipment.v6' ? InventoryEquipmentSchema.parse(item.instanceData).name : itemDefinition(item.definitionId).name} ×${item.quantity}`,
+              )
+              .join('、')}
+            。已收存，背包不足的部分自动存入洞府储藏室。
+          </p>
+        ) : null}
+      </CombatV6Page>
+      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={confirmationDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }

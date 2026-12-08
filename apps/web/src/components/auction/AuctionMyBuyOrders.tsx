@@ -1,6 +1,7 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -39,7 +40,7 @@ export function AuctionMyBuyOrders({
   const [cancelId, setCancelId] = useState<string>();
   const cancelling = useRef(false);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const reload = () => setRefresh((v) => v + 1);
 
   async function cancel(order: AuctionBuyOrderView, close: () => void) {
@@ -50,12 +51,12 @@ export function AuctionMyBuyOrders({
       const response = await mutate<{ message: string }>(
         apiFetch(`/api/auction/buy-orders/${order.id}`, { method: 'DELETE' }),
       );
-      pushToast({ message: response.message, tone: 'success' });
+      addToast({ title: response.message, type: 'success' });
       close();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '取消收购失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '取消收购失败',
+        type: 'danger',
       });
     } finally {
       cancelling.current = false;
@@ -77,13 +78,13 @@ export function AuctionMyBuyOrders({
               </span>
             </span>
           )}
-          <InkButton
+          <Button
             className="ml-auto min-h-11"
             variant="secondary"
             onClick={reload}
           >
             刷新
-          </InkButton>
+          </Button>
         </div>
         {!result ? (
           <GameLoadingState message="正在读取收购单……" variant="inline" />
@@ -103,16 +104,16 @@ export function AuctionMyBuyOrders({
                     />
                     。
                   </p>
-                  <InkButton
+                  <Button
                     variant="secondary"
-                    pending={cancelId === order.id}
+                    loading={cancelId === order.id}
                     disabled={
                       !!cancelId || new Date(order.expiresAt).getTime() <= now
                     }
                     onClick={() => void cancel(order, close)}
                   >
                     取消收购
-                  </InkButton>
+                  </Button>
                 </>
               )}
             />

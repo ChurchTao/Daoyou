@@ -1,8 +1,5 @@
-import {
-  InkChoiceButton,
-  InkDropdownSelect,
-  InkHorizontalScroll,
-} from '@app/components/ui';
+import { CompactSelect } from '@app/components/design-system/select';
+import { InkChoiceButton, InkHorizontalScroll } from '@app/components/ui';
 import { InkVerticalScroll } from '@app/components/ui/InkVerticalScroll';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
@@ -126,7 +123,7 @@ export function AuctionCatalog({
           {(categories.length > 0 || supportsQuality) && (
             <div className="contents">
               {categories.length > 0 && (
-                <InkDropdownSelect
+                <CompactSelect
                   compactLabel={
                     category === 'all'
                       ? type === 'beast'
@@ -135,44 +132,44 @@ export function AuctionCatalog({
                       : categories.find((c) => c.value === category)?.label
                   }
                   label={type === 'beast' ? '灵兽物种' : '小分类'}
-                  mode="custom"
+
                   align="end"
                   value={category}
-                  options={[
+                  items={[
                     {
                       value: 'all',
                       label: type === 'beast' ? '全部物种' : '全部子类',
                     },
                     ...categories,
                   ]}
-                  onChange={(itemCategory) => onQuery({ itemCategory })}
+                  onValueChange={(itemCategory) => onQuery({ itemCategory })}
                 />
               )}
               {supportsQuality && (
-                <InkDropdownSelect
+                <CompactSelect
                   compactLabel={quality === 'all' ? '品级' : quality}
                   label="品级"
-                  mode="custom"
+
                   align="end"
                   value={quality}
-                  options={[
+                  items={[
                     { value: 'all', label: '全部品级' },
                     ...QUALITY_VALUES.map((q) => ({ value: q, label: q })),
                   ]}
-                  onChange={(itemQuality) => onQuery({ itemQuality })}
+                  onValueChange={(itemQuality) => onQuery({ itemQuality })}
                 />
               )}
             </div>
           )}
-          <InkDropdownSelect
+          <CompactSelect
             compactLabel={
               sort === 'latest' ? '最新' : sort === 'price_desc' ? '价↓' : '价↑'
             }
             label="货架排序"
-            mode="custom"
+
             align="end"
             value={sort}
-            options={[
+            items={[
               ...(!orders ? [{ value: 'price_asc', label: '单价 ↑' }] : []),
               {
                 value: 'price_desc',
@@ -180,7 +177,7 @@ export function AuctionCatalog({
               },
               { value: 'latest', label: orders ? '最新发布' : '最新上架' },
             ]}
-            onChange={(sortBy) => onQuery({ sortBy })}
+            onValueChange={(sortBy) => onQuery({ sortBy })}
           />
         </header>
         <div className="battle-scroll min-h-0 space-y-2 max-md:flex-1 max-md:overflow-y-auto">

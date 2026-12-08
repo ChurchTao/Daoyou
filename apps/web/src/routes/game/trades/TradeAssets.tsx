@@ -1,3 +1,5 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
@@ -8,7 +10,6 @@ import {
   PreviewSlot,
 } from '@app/components/feature/items/ItemSlot';
 import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
-import { InkButton, InkDetailDrawer } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import {
@@ -65,24 +66,24 @@ export function TradeBeastTile({
           <BeastTradeDetails beast={beast} />
           {reason && <p>{reason}</p>}
           {add && (
-            <InkButton
+            <Button
               onClick={() => {
                 close();
                 add();
               }}
             >
               放入报价
-            </InkButton>
+            </Button>
           )}
           {remove && (
-            <InkButton
+            <Button
               onClick={() => {
                 close();
                 remove();
               }}
             >
               移出报价
-            </InkButton>
+            </Button>
           )}
         </>
       )}
@@ -129,7 +130,7 @@ export function TradeAssets({
       {source.error && (
         <p role="alert">
           {source.error}{' '}
-          <InkButton onClick={() => void source.reload()}>重试</InkButton>
+          <Button onClick={() => void source.reload()}>重试</Button>
         </p>
       )}
       {source.loading && !source.data && <p>读取中……</p>}
@@ -163,14 +164,14 @@ export function TradeAssets({
                     reason ? (
                       <p>{reason}</p>
                     ) : choose ? (
-                      <InkButton
+                      <Button
                         onClick={() => {
                           close();
                           choose();
                         }}
                       >
                         {selected ? '修改数量' : '放入报价'}
-                      </InkButton>
+                      </Button>
                     ) : null,
                 };
               }}
@@ -214,18 +215,18 @@ export function TradeAssets({
         picker.data &&
         picker.data.total > picker.data.pageSize && (
           <div>
-            <InkButton
+            <Button
               disabled={picker.page <= 1}
               onClick={() => picker.setPage(picker.page - 1)}
             >
               上一页
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               disabled={picker.page * picker.data.pageSize >= picker.data.total}
               onClick={() => picker.setPage(picker.page + 1)}
             >
               下一页
-            </InkButton>
+            </Button>
           </div>
         )}
     </>
@@ -236,19 +237,24 @@ export function TradeAssets({
         {content}
       </aside>
       {drawer && (
-        <InkDetailDrawer
-          isOpen
-          title="选择交易资产"
-          onClose={closeDrawer}
-          footer={<InkButton onClick={closeDrawer}>返回报价</InkButton>}
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) closeDrawer();
+          }}
         >
-          {error && (
-            <p role="alert" className="text-crimson">
-              {error}
-            </p>
-          )}
-          {content}
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title="选择交易资产"
+            footer={<Button onClick={closeDrawer}>返回报价</Button>}
+          >
+            {error && (
+              <p role="alert" className="text-crimson">
+                {error}
+              </p>
+            )}
+            {content}
+          </Drawer.Surface>
+        </Drawer.Root>
       )}
     </>
   );

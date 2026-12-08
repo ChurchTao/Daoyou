@@ -1,3 +1,4 @@
+import { Drawer } from '@app/components/design-system/drawer';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
   LocalMapText,
@@ -15,7 +16,6 @@ import {
   StoryPassageDetail,
 } from '@app/components/feature/story/StoryPassageDetail';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { useGameSettings } from '@app/lib/game-setting';
 import { usePlayerSession } from '@app/lib/resources/player';
 import { useStory } from '@app/lib/story/useStory';
@@ -284,56 +284,71 @@ export function AtlasArea({
         </>
       )}
       {canvasArtwork ? (
-        <InkDetailDrawer
-          isOpen={directoryOpen}
-          onClose={() => setDirectoryOpen(false)}
-          title={directoryLabel}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={directoryOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setDirectoryOpen(false))();
+          }}
         >
-          {directory}
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title={directoryLabel}
+            size="sm"
+            backdropClassName="bg-ink/20"
+          >
+            {directory}
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : null}
       {node ? (
-        <InkDetailDrawer
-          isOpen
-          onClose={closeLocation}
-          title={node.name}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) closeLocation();
+          }}
         >
-          <AtlasNodePanel
-            location={node}
-            actions={buildMapLocationActions(
-              node,
-              player.data?.activeCultivator?.sectId ?? null,
-              launch,
-            )}
-          />
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title={node.name}
+            size="sm"
+            backdropClassName="bg-ink/20"
+          >
+            <AtlasNodePanel
+              location={node}
+              actions={buildMapLocationActions(
+                node,
+                player.data?.activeCultivator?.sectId ?? null,
+                launch,
+              )}
+            />
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : source && selectedPlace ? (
-        <InkDetailDrawer
-          key={selectedPlace.id}
-          isOpen
-          onClose={closeLocation}
-          title={selectedPlace.name}
-          description={selectedPlace.description}
-          size="sm"
-          overlayClassName="bg-ink/20"
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) closeLocation();
+          }}
         >
-          {story &&
-          passage?.to.kind === 'area' &&
-          passage.to.areaId === area.id &&
-          passage.to.placeId === selectedPlace.id ? (
-            <StoryPassageAction story={story} passage={passage} />
-          ) : (
-            <p className="text-ink-secondary text-sm leading-7">
-              {selectedPlace.id === source.id
-                ? '你正在这里看图。'
-                : '从出发地的通路无法直达这里。'}
-            </p>
-          )}
-        </InkDetailDrawer>
+          <Drawer.Surface
+            key={selectedPlace.id}
+            title={selectedPlace.name}
+            description={selectedPlace.description}
+            size="sm"
+            backdropClassName="bg-ink/20"
+          >
+            {story &&
+            passage?.to.kind === 'area' &&
+            passage.to.areaId === area.id &&
+            passage.to.placeId === selectedPlace.id ? (
+              <StoryPassageAction story={story} passage={passage} />
+            ) : (
+              <p className="text-ink-secondary text-sm leading-7">
+                {selectedPlace.id === source.id
+                  ? '你正在这里看图。'
+                  : '从出发地的通路无法直达这里。'}
+              </p>
+            )}
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : selectedPlace ? (
         <AtlasPlaceOccupants
           key={selectedPlace.id}

@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { cn } from '@app/lib/cn';
 import {
   SPONSORSHIP_TIER_IDS,
@@ -99,14 +100,14 @@ export function MeritOffer({
           tier={selected}
           action={
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-              <InkButton
+              <Button
                 variant="outline"
                 className="!px-0 !text-current"
                 disabled={busy || !config?.enabled || !offer?.configured}
                 onClick={() => onCheckout(selected)}
               >
                 落印结缘
-              </InkButton>
+              </Button>
               <label className="text-ink-secondary flex items-center gap-2 text-xs leading-5">
                 <input
                   type="checkbox"
@@ -149,21 +150,21 @@ export function MeritOffer({
         </MeritTierCard>
       </div>
       <section className="border-ink/20 grid items-end gap-4 border-t border-dashed pt-6 md:grid-cols-[minmax(0,1fr)_auto]">
-        <InkInput
+        <InputField
           label="站外订单认领码"
           value={claimCode}
-          onChange={onClaimCode}
+          onValueChange={onClaimCode}
           placeholder="爱发电私信中的认领码"
           disabled={busy}
         />
-        <InkButton
+        <Button
           variant="outline"
-          pending={busy}
+          loading={busy}
           disabled={!claimCode.trim()}
           onClick={onClaim}
         >
           认领至当前角色
-        </InkButton>
+        </Button>
       </section>
     </div>
   );

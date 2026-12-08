@@ -1,4 +1,5 @@
-import { InkButton, InkNotice } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { InkNotice } from '@app/components/ui';
 import { baixiaoPost, requestBaixiao } from '@app/lib/api/baixiao';
 import {
   BAIXIAO_IMPORT_BATCH_SIZE,
@@ -112,29 +113,29 @@ export default function BaixiaoAdminRoute() {
         title="百晓盛会题库"
         actions={
           <>
-            <InkButton
+            <Button
               variant="secondary"
               className="min-h-11"
               disabled={!data || pending}
               onClick={() => setDialog('practice')}
             >
               答题试玩
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
               className="min-h-11"
               disabled={pending}
               onClick={() => setDialog('import')}
             >
               批量导入
-            </InkButton>
+            </Button>
           </>
         }
       />
       {error && (
         <div role="alert">
           <InkNotice tone="warning">
-            {error} <InkButton onClick={refresh}>刷新题库</InkButton>
+            {error} <Button onClick={refresh}>刷新题库</Button>
           </InkNotice>
         </div>
       )}

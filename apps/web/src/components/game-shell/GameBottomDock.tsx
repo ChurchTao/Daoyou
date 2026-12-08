@@ -1,7 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import Link from '@app/components/router/AppLink';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { cn } from '@app/lib/cn';
 import { useStory } from '@app/lib/story/useStory';
 import type { SocialSummary } from '@daoyou/contracts/social';
@@ -126,68 +126,80 @@ export function GameBottomDock({
         </nav>
       </div>
 
-      <InkDetailDrawer
-        isOpen={drawerOpen}
-        onClose={onToggleExpanded}
-        title="万界行止"
-        description="前往修行、宗门、历练、争锋与交易等次级场景。"
-        size="md"
-        closeOnEscape={dockMode !== 'expanded'}
-        closeOnOverlayClick={dockMode !== 'expanded'}
+      <Drawer.Root
+        open={drawerOpen}
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (event.reason === 'escape-key' && !(dockMode !== 'expanded')) {
+            event.cancel();
+            return;
+          }
+          onToggleExpanded();
+        }}
+        disablePointerDismissal={!(dockMode !== 'expanded')}
       >
-        <nav
-          aria-label="全部游戏场景"
-          className="grid grid-cols-2 items-start gap-x-4 text-sm"
+        <Drawer.Surface
+          title="万界行止"
+          description="前往修行、宗门、历练、争锋与交易等次级场景。"
+          size="md"
         >
-          {expandedDockColumns.map((column) => (
-            <div
-              key={column.map((group) => group.key).join('-')}
-              className="grid min-w-0 content-start gap-y-5"
-            >
-              {column.map((group) => (
-                <section key={group.key} className="min-w-0">
-                  <h3 className="text-battle-muted border-ink/15 mb-2 border-b border-dashed pb-1 text-xs tracking-[0.18em]">
-                    {group.title}
-                  </h3>
-                  <div className="grid gap-1 leading-7">
-                    {group.actions.map((action) => (
-                      <Link
-                        key={action.id}
-                        href={action.href}
-                        onClick={
-                          dockMode === 'expanded' ? undefined : onToggleExpanded
-                        }
-                        className={cn(
-                          'hover:text-crimson min-w-0 leading-6 transition',
-                          sceneId === action.id || activeCoreScene === action.id
-                            ? 'text-crimson'
-                            : '',
-                        )}
-                      >
-                        [
-                        {action.icon ? (
-                          <GameIcon value={action.icon} className="mr-1" />
-                        ) : null}
-                        {action.label}]
-                        {shouldShowGameDockBadge(
-                          action.id === 'mentorship'
-                            ? mentorAttention
-                            : getCoreDockItemBadge(action.id, badgeInput),
-                        ) ? (
-                          <span
-                            className="bg-crimson ml-1 inline-block h-2 w-2 rounded-full"
-                            aria-label="有待处理事项"
-                          />
-                        ) : null}
-                      </Link>
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          ))}
-        </nav>
-      </InkDetailDrawer>
+          <nav
+            aria-label="全部游戏场景"
+            className="grid grid-cols-2 items-start gap-x-4 text-sm"
+          >
+            {expandedDockColumns.map((column) => (
+              <div
+                key={column.map((group) => group.key).join('-')}
+                className="grid min-w-0 content-start gap-y-5"
+              >
+                {column.map((group) => (
+                  <section key={group.key} className="min-w-0">
+                    <h3 className="text-battle-muted border-ink/15 mb-2 border-b border-dashed pb-1 text-xs tracking-[0.18em]">
+                      {group.title}
+                    </h3>
+                    <div className="grid gap-1 leading-7">
+                      {group.actions.map((action) => (
+                        <Link
+                          key={action.id}
+                          href={action.href}
+                          onClick={
+                            dockMode === 'expanded'
+                              ? undefined
+                              : onToggleExpanded
+                          }
+                          className={cn(
+                            'hover:text-crimson min-w-0 leading-6 transition',
+                            sceneId === action.id ||
+                              activeCoreScene === action.id
+                              ? 'text-crimson'
+                              : '',
+                          )}
+                        >
+                          [
+                          {action.icon ? (
+                            <GameIcon value={action.icon} className="mr-1" />
+                          ) : null}
+                          {action.label}]
+                          {shouldShowGameDockBadge(
+                            action.id === 'mentorship'
+                              ? mentorAttention
+                              : getCoreDockItemBadge(action.id, badgeInput),
+                          ) ? (
+                            <span
+                              className="bg-crimson ml-1 inline-block h-2 w-2 rounded-full"
+                              aria-label="有待处理事项"
+                            />
+                          ) : null}
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ))}
+          </nav>
+        </Drawer.Surface>
+      </Drawer.Root>
     </footer>
   );
 }

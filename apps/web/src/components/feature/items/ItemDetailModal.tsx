@@ -1,10 +1,10 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { ConsumableDetailModal } from '@app/components/feature/consumables';
 import {
   getProductShowcaseProps,
   toProductDisplayModel,
   type ProductRecordLike,
 } from '@app/components/feature/products';
-import { InkModal } from '@app/components/layout';
 import { ItemShowcaseModal } from '@app/components/ui/ItemShowcaseModal';
 import { seedFactsOf } from '@daoyou/game-domain/inventory';
 import type { CultivatorCondition } from '@daoyou/game-domain/condition';
@@ -97,25 +97,32 @@ export function ItemDetailModal({
 
   const material = item.item as Material;
   return (
-    <InkModal isOpen onClose={onClose}>
-      <ItemPreview
-        item={{
-          name: material.name,
-          quantity: material.quantity,
-          definitionId: material.type === 'seed' ? 'seed.v1' : 'material.v1',
-          instanceData:
-            material.type === 'seed'
-              ? seedFactsOf(material)
-              : {
-                  name: material.name,
-                  type: material.type,
-                  rank: material.rank,
-                  element: material.element ?? null,
-                  description: material.description ?? '',
-                },
-        }}
-        close={onClose}
-      />
-    </InkModal>
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Dialog.Surface>
+        <ItemPreview
+          item={{
+            name: material.name,
+            quantity: material.quantity,
+            definitionId: material.type === 'seed' ? 'seed.v1' : 'material.v1',
+            instanceData:
+              material.type === 'seed'
+                ? seedFactsOf(material)
+                : {
+                    name: material.name,
+                    type: material.type,
+                    rank: material.rank,
+                    element: material.element ?? null,
+                    description: material.description ?? '',
+                  },
+          }}
+          close={onClose}
+        />
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

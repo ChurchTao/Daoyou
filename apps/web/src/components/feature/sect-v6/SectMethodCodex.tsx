@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -46,7 +47,7 @@ export function SectMethodCodex() {
     return (
       <InkNotice>
         {error}
-        <InkButton
+        <Button
           className="ml-2"
           onClick={() => {
             setError('');
@@ -55,7 +56,7 @@ export function SectMethodCodex() {
           }}
         >
           重新读取
-        </InkButton>
+        </Button>
       </InkNotice>
     );
   }
@@ -64,9 +65,9 @@ export function SectMethodCodex() {
     return (
       <InkNotice>
         {view.blockedReason ?? '尚未入宗，无从修习心法。'}
-        <InkButton href="/game/sect" className="ml-2">
+        <ButtonLink href="/game/sect" className="ml-2">
           前往宗门
-        </InkButton>
+        </ButtonLink>
       </InkNotice>
     );
   }

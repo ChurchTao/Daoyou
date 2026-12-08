@@ -1,4 +1,10 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import type {
@@ -11,7 +17,7 @@ import type {
   MysteryAnswers,
   MysteryEvidence,
 } from '@daoyou/game-domain/dungeon/mystery';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 export type DungeonMode = 'mystery' | 'exorcism';
 
@@ -19,8 +25,13 @@ export function useDungeonActions(
   reconcile: () => Promise<void>,
   state: DungeonState | null,
 ) {
-  const { pushToast, openDialog } = useInkUI();
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
+  const { add: addToast } = Toast.useToastManager();
   const [processing, setProcessing] = useState(false);
+  const cancelConfirmation = useRef<(() => void) | null>(null);
+  useEffect(() => () => cancelConfirmation.current?.(), []);
   const pending = useRef(false);
   const actionRequest = useRef<{ key: string; id: string } | null>(null);
   const expected = state
@@ -55,7 +66,7 @@ export function useDungeonActions(
         isFinished?: boolean;
       }>(data);
     } catch {
-      pushToast({ message, tone: 'warning' });
+      addToast({ title: message, type: 'warning' });
       await reconcile();
       return null;
     } finally {
@@ -64,7 +75,62 @@ export function useDungeonActions(
     }
   }
 
+  function confirmExit(
+    title: string,
+    content: string,
+    label: string,
+    run: () => ReturnType<typeof mutate>,
+  ) {
+    return new Promise<Awaited<ReturnType<typeof mutate>>>((resolve) => {
+      cancelConfirmation.current?.();
+      const cancel = () => resolve(null);
+      cancelConfirmation.current = cancel;
+      confirmationDialog.openWithPayload(
+        <AlertDialog.Surface
+          title={title}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                再想想
+              </AlertDialog.Close>
+              <DialogSubmit
+                action={async () => {
+                  const result = await run();
+                  if (cancelConfirmation.current === cancel)
+                    cancelConfirmation.current = null;
+                  resolve(result);
+                }}
+                onComplete={() => confirmationDialog.close()}
+              >
+                {label}
+              </DialogSubmit>
+            </DialogActions>
+          }
+        >
+          {content}
+        </AlertDialog.Surface>,
+      );
+    });
+  }
+
   return {
+    dialogOutlet: (
+      <AlertDialog.Root
+        handle={confirmationDialog}
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (pending.current) {
+            event.cancel();
+            return;
+          }
+          const cancel = cancelConfirmation.current;
+          cancelConfirmation.current = null;
+          cancel?.();
+        }}
+      >
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    ),
     processing,
     startDungeon: async (mapNodeId: string, mode: DungeonMode = 'mystery') =>
       // 解谜秘境开局需要生成案卷，耗时长于普通操作。
@@ -72,18 +138,9 @@ export function useDungeonActions(
     exorcismSupply: (choice: ExorcismSupplyChoice) =>
       mutate('exorcism/supply', { expected, choice }),
     exorcismRetreat: (title: string, content: string) =>
-      new Promise<Awaited<ReturnType<typeof mutate>>>((resolve) => {
-        openDialog({
-          title,
-          content,
-          confirmLabel: '确认收手',
-          cancelLabel: '再想想',
-          onConfirm: async () => {
-            resolve(await mutate('exorcism/retreat', { expected }));
-          },
-          onCancel: () => resolve(null),
-        });
-      }),
+      confirmExit(title, content, '确认收手', () =>
+        mutate('exorcism/retreat', { expected }),
+      ),
     mysteryAct: (runId: string, turn: number, action: MysteryAction) => {
       // 同一回合重试同一动作时沿用 actionId，服务端据此去重。
       const key = JSON.stringify([runId, turn, action]);
@@ -132,31 +189,23 @@ export function useDungeonActions(
       mutate('battle/begin', { encounterId }),
     recoverDungeon: (action: DungeonRecoverAction) =>
       mutate('recover', { action, expected }),
-    quitDungeon: () =>
-      new Promise<Awaited<ReturnType<typeof mutate>>>((resolve) => {
-        const pending =
-          state?.status === 'WAITING_BATTLE'
-            ? state.mysteryView?.pendingBattle
-            : undefined;
-        // 守卫战前退回：不扣行动力，直接回到调查。
-        if (pending === 'guard') {
-          void mutate('quit', { expected }).then(resolve);
-          return;
-        }
-        // 解谜对决前放走对手：仍按结案结算，只是没有对决分。
-        const confrontation = pending === 'finale';
-        openDialog({
-          title: confrontation ? '任其遁走' : '结束探索',
-          content: confrontation
-            ? '放走对手后此案即告了结，推理所得照常结算，只是拿不到对决分。确定不追了吗？'
-            : '确定结束本次探索吗？已获得的收益将结算发放，但不会获得通关奖励。',
-          confirmLabel: confrontation ? '放其离去' : '确认离开',
-          cancelLabel: '取消',
-          onConfirm: async () => {
-            resolve(await mutate('quit', { expected }));
-          },
-          onCancel: () => resolve(null),
-        });
-      }),
+    quitDungeon: () => {
+      const encounter =
+        state?.status === 'WAITING_BATTLE'
+          ? state.mysteryView?.pendingBattle
+          : undefined;
+      // 守卫战前退回：不扣行动力，直接回到调查。
+      if (encounter === 'guard') return mutate('quit', { expected });
+      // 解谜对决前放走对手：仍按结案结算，只是没有对决分。
+      const confrontation = encounter === 'finale';
+      return confirmExit(
+        confrontation ? '任其遁走' : '结束探索',
+        confrontation
+          ? '放走对手后此案即告了结，推理所得照常结算，只是拿不到对决分。确定不追了吗？'
+          : '确定结束本次探索吗？已获得的收益将结算发放，但不会获得通关奖励。',
+        confrontation ? '放其离去' : '确认离开',
+        () => mutate('quit', { expected }),
+      );
+    },
   };
 }

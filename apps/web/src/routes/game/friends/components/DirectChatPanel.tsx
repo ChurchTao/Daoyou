@@ -1,3 +1,4 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
@@ -8,7 +9,7 @@ import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresenc
 import { socialRequest } from '@app/components/feature/friends/socialApi';
 import { PartyInviteMessage } from '@app/components/feature/party/PartyInviteMessage';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   realtimeClient,
@@ -492,13 +493,13 @@ export function DirectChatPanel({
     <>
       <div className="border-ink/15 flex min-h-12 shrink-0 items-center justify-between gap-2 border-b border-dashed pb-2">
         <div className="flex min-w-0 items-center gap-1">
-          <InkButton
+          <Button
             variant="secondary"
             className="min-h-11 md:hidden"
             onClick={onBack}
           >
             道友列表
-          </InkButton>
+          </Button>
           {conversation ? (
             <AvatarPresence
               className="mr-1 size-8"
@@ -528,13 +529,13 @@ export function DirectChatPanel({
           </div>
         </div>
         {conversation ? (
-          <InkButton
+          <Button
             variant="secondary"
             className="min-h-11 shrink-0"
             onClick={() => onDetails(conversation)}
           >
             道友资料
-          </InkButton>
+          </Button>
         ) : null}
       </div>
       {error ? (
@@ -543,7 +544,7 @@ export function DirectChatPanel({
           className="text-crimson flex shrink-0 items-center justify-between gap-2 py-2 text-sm"
         >
           <span>{error}</span>
-          <InkButton onClick={() => void sync()}>重试</InkButton>
+          <Button onClick={() => void sync()}>重试</Button>
         </div>
       ) : null}
       <div
@@ -591,13 +592,13 @@ export function DirectChatPanel({
         ) : null}
         {hasOlder ? (
           <div className="flex min-h-11 justify-center">
-            <InkButton
+            <Button
               variant="secondary"
-              pending={older}
+              loading={older}
               onClick={() => void loadOlder()}
             >
               查看更早消息
-            </InkButton>
+            </Button>
           </div>
         ) : messages.length ? (
           <p className="text-ink-secondary py-3 text-center text-xs">
@@ -720,14 +721,14 @@ export function DirectChatPanel({
                   <span className="text-crimson">
                     {message.error ?? '待确认发送结果'}
                   </span>
-                  <InkButton
+                  <Button
                     disabled={!!sending || !conversation}
                     onClick={() => void send(message, true)}
                   >
                     重试
-                  </InkButton>
+                  </Button>
                   {'messageType' in message && (
-                    <InkButton
+                    <Button
                       variant="secondary"
                       disabled={!!sending}
                       onClick={() =>
@@ -740,7 +741,7 @@ export function DirectChatPanel({
                       }
                     >
                       移除
-                    </InkButton>
+                    </Button>
                   )}
                 </>
               )}
@@ -751,7 +752,7 @@ export function DirectChatPanel({
       {returnAnchor || !following || hasNewer ? (
         <div className="flex shrink-0 justify-center gap-3 py-1">
           {returnAnchor ? (
-            <InkButton
+            <Button
               variant="secondary"
               className="min-h-11"
               onClick={() => {
@@ -773,10 +774,10 @@ export function DirectChatPanel({
               }}
             >
               返回刚才位置
-            </InkButton>
+            </Button>
           ) : null}
           {!following || hasNewer ? (
-            <InkButton
+            <Button
               variant="primary"
               className="min-h-11"
               onClick={() => {
@@ -808,7 +809,7 @@ export function DirectChatPanel({
                 : hasNewer
                   ? '读取新消息'
                   : '回到最新'}
-            </InkButton>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -819,11 +820,11 @@ export function DirectChatPanel({
               {conversation.unavailableReason || '当前会话仅可阅读。'}
             </p>
             {!conversation.archived && conversation.peer.cultivatorId ? (
-              <InkButton
+              <ButtonLink
                 href={`/game/friends?chat=${conversationId}&addFriend=${conversation.peer.cultivatorId}`}
               >
                 查看好友关系
-              </InkButton>
+              </ButtonLink>
             ) : null}
           </div>
         ) : (
@@ -844,7 +845,7 @@ export function DirectChatPanel({
               sendDisabled={!conversation?.canSend || pending.length >= 10}
               onDraftChange={setDraft}
               leading={
-                <InkButton
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   disabled={
@@ -853,7 +854,7 @@ export function DirectChatPanel({
                   onClick={() => setShowcaseOpen(true)}
                 >
                   展示道具 / 灵兽
-                </InkButton>
+                </Button>
               }
               onSend={() =>
                 void send({

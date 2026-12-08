@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
 import {
@@ -79,14 +80,14 @@ export function FurnaceObservationStage() {
           ) : null}
         </div>
         <div className="flex gap-3">
-          <InkButton onClick={session.returnToPreparation}>重新备料</InkButton>
-          <InkButton
+          <Button onClick={session.returnToPreparation}>重新备料</Button>
+          <Button
             variant="primary"
             disabled={!session.readyForFormulaFire}
             onClick={session.requestFormulaFire}
           >
             开炉炼丹
-          </InkButton>
+          </Button>
         </div>
       </footer>
     </div>

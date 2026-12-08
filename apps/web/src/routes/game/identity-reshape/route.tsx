@@ -1,8 +1,10 @@
+import { Textarea } from '@app/components/design-system/input';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { apiFetch } from '@app/lib/api/fetch';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+
 import {
   consumeResourceChanges,
   useResourceMutation,
@@ -70,7 +72,7 @@ function StageShell({
 
 export default function IdentityReshapePage() {
   const navigate = useNavigate();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { mutate } = useResourceMutation();
   const [session, setSession] = useState<IdentityReshapeSessionDTO | null>(
     null,
@@ -115,9 +117,12 @@ export default function IdentityReshapePage() {
       })
       .catch((error) => {
         if (!cancelled) {
-          pushToast({
-            message: error instanceof Error ? error.message : '暂时无法读取改命进度，请稍后重试。',
-            tone: 'danger',
+          addToast({
+            title:
+              error instanceof Error
+                ? error.message
+                : '暂时无法读取改命进度，请稍后重试。',
+            type: 'danger',
           });
         }
       })
@@ -127,7 +132,7 @@ export default function IdentityReshapePage() {
     return () => {
       cancelled = true;
     };
-  }, [applySession, pushToast]);
+  }, [applySession, addToast]);
 
   const saveDraft = async (
     nextAnswers: IdentityReshapeAnswer[],
@@ -152,9 +157,9 @@ export default function IdentityReshapePage() {
       applySession(result.data.session);
       return true;
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '保存问答失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '保存问答失败',
+        type: 'danger',
       });
       return false;
     } finally {
@@ -182,9 +187,9 @@ export default function IdentityReshapePage() {
       applySession(result.data.session);
       setTalismanCount(result.data.talismanCount);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '启封失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '启封失败',
+        type: 'danger',
       });
     } finally {
       setPending(null);
@@ -210,7 +215,7 @@ export default function IdentityReshapePage() {
       trimmed.length < IDENTITY_RESHAPE_DESCRIPTION_MIN_LENGTH ||
       trimmed.length > IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH
     ) {
-      pushToast({ message: '身世描述需为 2-200 字。', tone: 'warning' });
+      addToast({ title: '身世描述需为 2-200 字。', type: 'warning' });
       return;
     }
     if (!(await saveDraft(answers, trimmed))) return;
@@ -229,9 +234,9 @@ export default function IdentityReshapePage() {
       }
       applySession(result.data.session);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '司命推演失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '司命推演失败',
+        type: 'danger',
       });
     } finally {
       setPending(null);
@@ -241,13 +246,15 @@ export default function IdentityReshapePage() {
   const confirm = async () => {
     setPending('confirm');
     try {
-      await mutate(apiFetch('/api/identity-reshape/confirm', { method: 'POST' }));
-      pushToast({ message: '新身份已落定。', tone: 'success' });
+      await mutate(
+        apiFetch('/api/identity-reshape/confirm', { method: 'POST' }),
+      );
+      addToast({ title: '新身份已落定。', type: 'success' });
       navigate('/game/cultivator', { replace: true });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '身份落定失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '身份落定失败',
+        type: 'danger',
       });
     } finally {
       setPending(null);
@@ -266,9 +273,12 @@ export default function IdentityReshapePage() {
       }
       navigate('/game/cave/storage', { replace: true });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '暂时无法放弃本次改命，请稍后重试。',
-        tone: 'danger',
+      addToast({
+        title:
+          error instanceof Error
+            ? error.message
+            : '暂时无法放弃本次改命，请稍后重试。',
+        type: 'danger',
       });
     } finally {
       setPending(null);
@@ -312,19 +322,19 @@ export default function IdentityReshapePage() {
             启封时消耗 1 张；中途放弃或过期均不返还。
           </p>
           <div className="flex flex-wrap justify-center gap-5">
-            <InkButton
+            <Button
               variant="primary"
               disabled={talismanCount < 1}
-              pending={pending === 'start'}
-              pendingLabel="符火燃起中……"
+              loading={pending === 'start'}
+              loadingLabel="符火燃起中……"
               onClick={() => void start()}
               className="text-[#f0c77b]"
             >
               启封问命
-            </InkButton>
-            <InkButton href="/game/cave/storage" className="text-[#d9cfba]">
+            </Button>
+            <ButtonLink href="/game/cave/storage" className="text-[#d9cfba]">
               返回洞府宝库
-            </InkButton>
+            </ButtonLink>
           </div>
         </div>
       </StageShell>
@@ -370,48 +380,46 @@ export default function IdentityReshapePage() {
           </p>
           <div className="mt-7 flex flex-wrap gap-5">
             {!confirmingAdoption ? (
-              <InkButton
+              <Button
                 variant="primary"
                 onClick={() => setConfirmingAdoption(true)}
                 className="text-[#f0c77b]"
               >
                 采用此身份
-              </InkButton>
+              </Button>
             ) : (
               <>
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={pending === 'confirm'}
-                  pendingLabel="玉牒落印中……"
+                  loading={pending === 'confirm'}
+                  loadingLabel="玉牒落印中……"
                   onClick={() => void confirm()}
                   className="text-[#ef9a86]"
                 >
                   确认覆盖旧身份
-                </InkButton>
-                <InkButton onClick={() => setConfirmingAdoption(false)}>
+                </Button>
+                <Button onClick={() => setConfirmingAdoption(false)}>
                   再看一眼
-                </InkButton>
+                </Button>
               </>
             )}
-            <InkButton onClick={() => void temporarilyLeave()}>暂离</InkButton>
-            <InkButton onClick={() => setConfirmingAbandon(true)}>
-              放弃此局
-            </InkButton>
+            <Button onClick={() => void temporarilyLeave()}>暂离</Button>
+            <Button onClick={() => setConfirmingAbandon(true)}>放弃此局</Button>
           </div>
           {confirmingAbandon && (
             <div className="mt-5 border-l border-[#ef9a86]/50 pl-4 text-sm leading-7 text-[#e8c1b5]">
               <p>放弃后候选将消失，符箓不会返还。</p>
               <div className="mt-2 flex gap-4">
-                <InkButton
-                  pending={pending === 'abandon'}
-                  pendingLabel="放弃中……"
+                <Button
+                  loading={pending === 'abandon'}
+                  loadingLabel="放弃中……"
                   onClick={() => void abandon()}
                 >
                   确认放弃
-                </InkButton>
-                <InkButton onClick={() => setConfirmingAbandon(false)}>
+                </Button>
+                <Button onClick={() => setConfirmingAbandon(false)}>
                   继续改命
-                </InkButton>
+                </Button>
               </div>
             </div>
           )}
@@ -455,11 +463,11 @@ export default function IdentityReshapePage() {
           </div>
           <div className="mt-7 flex flex-wrap gap-5">
             {questionIndex > 0 && (
-              <InkButton onClick={() => setQuestionIndex((value) => value - 1)}>
+              <Button onClick={() => setQuestionIndex((value) => value - 1)}>
                 上一问
-              </InkButton>
+              </Button>
             )}
-            <InkButton onClick={() => void temporarilyLeave()}>暂离</InkButton>
+            <Button onClick={() => void temporarilyLeave()}>暂离</Button>
           </div>
         </div>
       </StageShell>
@@ -472,7 +480,7 @@ export default function IdentityReshapePage() {
         <p className="leading-8 text-[#d9cfba]">
           写下你希望新身份拥有的性别、意象、经历或气质。司命会连同方才三答一并推演。
         </p>
-        <textarea
+        <Textarea
           value={description}
           maxLength={IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}
           onChange={(event) => setDescription(event.target.value)}
@@ -484,22 +492,22 @@ export default function IdentityReshapePage() {
           {IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}
         </p>
         <div className="mt-6 flex flex-wrap gap-5">
-          <InkButton
+          <Button
             variant="primary"
             disabled={answers.length !== session.questions.length}
-            pending={pending === 'generate'}
-            pendingLabel="司命推演中……"
+            loading={pending === 'generate'}
+            loadingLabel="司命推演中……"
             onClick={() => void generate()}
             className="text-[#f0c77b]"
           >
             推演新身世
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             onClick={() => setQuestionIndex(session.questions.length - 1)}
           >
             返回三问
-          </InkButton>
-          <InkButton onClick={() => void temporarilyLeave()}>暂离</InkButton>
+          </Button>
+          <Button onClick={() => void temporarilyLeave()}>暂离</Button>
         </div>
         <p className="mt-5 text-xs leading-6 text-[#aa9e89]">
           本次改命将保留至 {expiresLabel(session.expiresAt)}。

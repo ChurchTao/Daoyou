@@ -1,8 +1,10 @@
+import { Menu } from '@app/components/design-system/menu';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { FriendCultivatorSummary } from '@daoyou/contracts/friends';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { CharacterCardDialog } from './CharacterCardDialog';
 
 export function CharacterCardRelationshipActions({
@@ -15,23 +17,12 @@ export function CharacterCardRelationshipActions({
   const [confirm, setConfirm] = useState<'remove' | 'block' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const confirmationRef = useRef<HTMLDivElement>(null);
-  const actionRef = useRef<HTMLElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
   const actionLabel = confirm === 'block' ? '屏蔽' : '移出';
 
-  useLayoutEffect(() => {
-    if (confirm) {
-      confirmationRef.current?.focus();
-    } else {
-      actionRef.current?.focus();
-      actionRef.current = null;
-    }
-  }, [confirm]);
-
   function beginConfirmation(action: 'remove' | 'block') {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement) actionRef.current = active;
     setError('');
     setConfirm(action);
   }
@@ -48,9 +39,9 @@ export function CharacterCardRelationshipActions({
         undefined,
         confirm === 'block' ? 'POST' : 'DELETE',
       );
-      pushToast({
-        message: confirm === 'block' ? '已屏蔽道友' : '已移出好友名录',
-        tone: 'success',
+      addToast({
+        title: confirm === 'block' ? '已屏蔽道友' : '已移出好友名录',
+        type: 'success',
       });
       onClose();
     } catch (error) {
@@ -61,38 +52,36 @@ export function CharacterCardRelationshipActions({
 
   return (
     <>
-      <details className="character-card-management">
-        <summary>关系管理</summary>
-        <div>
-          <InkButton
-            variant="secondary"
-            onClick={() => beginConfirmation('remove')}
-          >
+      <Menu.Root>
+        <Menu.Trigger render={<Button ref={actionRef} variant="secondary" />}>
+          关系管理
+        </Menu.Trigger>
+        <Menu.Surface>
+          <Menu.Item onClick={() => beginConfirmation('remove')}>
             移出好友
-          </InkButton>
-          <InkButton
-            variant="secondary"
-            onClick={() => beginConfirmation('block')}
-          >
+          </Menu.Item>
+          <Menu.Item onClick={() => beginConfirmation('block')}>
             屏蔽道友
-          </InkButton>
-        </div>
-      </details>
+          </Menu.Item>
+        </Menu.Surface>
+      </Menu.Root>
       {confirm && (
         <CharacterCardDialog
           title={confirm === 'block' ? '屏蔽道友' : '移出好友'}
           closeLabel="取消"
+          initialFocus={confirmationRef}
+          finalFocus={actionRef}
           onClose={() => {
             if (!busy) setConfirm(null);
           }}
           footer={
-            <InkButton
+            <Button
               variant="primary"
-              pending={busy}
+              loading={busy}
               onClick={() => void confirmAction()}
             >
               确认{actionLabel}
-            </InkButton>
+            </Button>
           }
         >
           <div

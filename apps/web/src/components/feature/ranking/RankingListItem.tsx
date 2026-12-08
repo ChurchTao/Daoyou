@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { cn } from '@app/lib/cn';
@@ -128,23 +129,23 @@ function BattleRankingCardComponent({
             ) : null}
             {!isSelf ? (
               <>
-                <InkButton
+                <Button
                   onClick={() => onViewCard(item.id)}
                   variant="secondary"
                   className="text-sm"
                 >
                   名片
-                </InkButton>
+                </Button>
                 {canChallenge ? (
-                  <InkButton
+                  <Button
                     onClick={() => onChallenge(item.id)}
                     variant="primary"
-                    pending={isChallenging}
-                    pendingLabel="挑战中……"
+                    loading={isChallenging}
+                    loadingLabel="挑战中……"
                     className="text-sm"
                   >
                     挑战
-                  </InkButton>
+                  </Button>
                 ) : null}
               </>
             ) : null}

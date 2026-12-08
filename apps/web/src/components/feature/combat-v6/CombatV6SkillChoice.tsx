@@ -1,7 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { SkillDescription } from '@app/components/feature/skills/SkillDescription';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import type { CombatV6SkillCommandOption } from '@daoyou/combat-core/types';
 import { findBeastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
 import { combatSkillLabel, preselectionReasonText } from '@daoyou/game-rules/combat/log';
@@ -77,163 +78,171 @@ export function CombatV6SkillChoice({
     return `${side} · ${skill.targetMode === 'all' ? '全体' : skill.targetMode === 'random' ? `随机至多 ${skill.targetCount} 个` : skill.targetCount > 1 ? `至多 ${skill.targetCount} 个` : '单体'}`;
   };
   return (
-    <InkDetailDrawer
-      isOpen
-      title={title}
-      size="lg"
-      className="cv6-choice-drawer"
-      onClose={onClose}
-      description={
-        <>
-          {actor ? (
-            <span className="cv6-choice-actor">
-              <CombatV6Portrait
-                unit={actor}
-                appearance={session.display?.unitAppearances?.[actor.id]}
-              />
-              {actor.name}
-            </span>
-          ) : null}
-          {timing}
-        </>
-      }
-      footer={
-        selected ? (
-          <div className="cv6-choice-footer">
-            <span>{selected.name}</span>
-            <InkButton
-              variant="primary"
-              disabled={!selected.canPreselect}
-              onClick={() => onSelect(selected)}
-            >
-              {selectionLabel}
-            </InkButton>
-          </div>
-        ) : undefined
-      }
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {selected ? (
-        <div className="cv6-choice-layout">
-          <div className="cv6-choice-list" aria-label={`${title}选择`}>
-            {skills.map((skill) => {
-              const icon = findBeastSkillPresentation(skill.skillId)?.icon;
-              const costs = costItems(skill);
-              const quickConfirm = selectedId === skill.skillId && skill.canPreselect;
-              return (
-                <button
-                  key={skill.skillId}
-                  type="button"
-                  className={`cv6-choice-option ${!skill.canPreselect ? 'is-unavailable' : ''}`}
-                  aria-pressed={selected.skillId === skill.skillId}
-                  onClick={() => {
-                    if (quickConfirm) onSelect(skill);
-                    else setSelectedId(skill.skillId);
-                  }}
-                >
-                  <span className="cv6-choice-option-title">
-                    {icon ? <GameIcon value={icon} /> : null}
-                    <strong>{skill.name}</strong>
-                    <span aria-hidden>
-                      {selected.skillId === skill.skillId ? '✓' : '›'}
-                    </span>
-                  </span>
-                  <span className="cv6-choice-option-meta">
-                    <span>
-                      {costs.map((cost) => (
-                        <span key={cost.name}>
-                          <span className="font-mono">{cost.amount}</span>{' '}
-                          {cost.name}{' '}
-                        </span>
-                      ))}
-                      {!costs.length ? '无消耗' : null}
-                    </span>
-                    <span
-                      className={quickConfirm ? 'cv6-choice-quick' : undefined}
-                    >
-                      {quickConfirm
-                        ? `再次点击${selectionLabel}`
-                        : skill.canPreselect
-                          ? scope(skill)
-                          : '暂不可用'}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <section
-            className="cv6-choice-preview"
-            aria-label={`${selected.name}效果`}
-          >
-            <h3>{selected.name}</h3>
-            <p className="cv6-choice-scope">{scope(selected)}</p>
-            {preview ? (
-              <section
-                className="cv6-choice-current-effect"
-                aria-label="当前法印效果"
+      <Drawer.Surface
+        title={title}
+        size="lg"
+        className="cv6-choice-drawer"
+        description={
+          <>
+            {actor ? (
+              <span className="cv6-choice-actor">
+                <CombatV6Portrait
+                  unit={actor}
+                  appearance={session.display?.unitAppearances?.[actor.id]}
+                />
+                {actor.name}
+              </span>
+            ) : null}
+            {timing}
+          </>
+        }
+        footer={
+          selected ? (
+            <div className="cv6-choice-footer">
+              <span>{selected.name}</span>
+              <Button
+                variant="primary"
+                disabled={!selected.canPreselect}
+                onClick={() => onSelect(selected)}
               >
-                <p className="cv6-choice-current-mark">
-                  <strong>当前{preview.currentMark ?? '无印'}</strong>
-                  {preview.reactionName ? ` · ${preview.reactionName}` : null}
-                </p>
-                {preview.effects.length ? (
-                  <p className="cv6-choice-description">
-                    <SkillDescription text={preview.effects.join('\n')} />
+                {selectionLabel}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
+        {selected ? (
+          <div className="cv6-choice-layout">
+            <div className="cv6-choice-list" aria-label={`${title}选择`}>
+              {skills.map((skill) => {
+                const icon = findBeastSkillPresentation(skill.skillId)?.icon;
+                const costs = costItems(skill);
+                const quickConfirm =
+                  selectedId === skill.skillId && skill.canPreselect;
+                return (
+                  <button
+                    key={skill.skillId}
+                    type="button"
+                    className={`cv6-choice-option ${!skill.canPreselect ? 'is-unavailable' : ''}`}
+                    aria-pressed={selected.skillId === skill.skillId}
+                    onClick={() => {
+                      if (quickConfirm) onSelect(skill);
+                      else setSelectedId(skill.skillId);
+                    }}
+                  >
+                    <span className="cv6-choice-option-title">
+                      {icon ? <GameIcon value={icon} /> : null}
+                      <strong>{skill.name}</strong>
+                      <span aria-hidden>
+                        {selected.skillId === skill.skillId ? '✓' : '›'}
+                      </span>
+                    </span>
+                    <span className="cv6-choice-option-meta">
+                      <span>
+                        {costs.map((cost) => (
+                          <span key={cost.name}>
+                            <span className="font-mono">{cost.amount}</span>{' '}
+                            {cost.name}{' '}
+                          </span>
+                        ))}
+                        {!costs.length ? '无消耗' : null}
+                      </span>
+                      <span
+                        className={
+                          quickConfirm ? 'cv6-choice-quick' : undefined
+                        }
+                      >
+                        {quickConfirm
+                          ? `再次点击${selectionLabel}`
+                          : skill.canPreselect
+                            ? scope(skill)
+                            : '暂不可用'}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <section
+              className="cv6-choice-preview"
+              aria-label={`${selected.name}效果`}
+            >
+              <h3>{selected.name}</h3>
+              <p className="cv6-choice-scope">{scope(selected)}</p>
+              {preview ? (
+                <section
+                  className="cv6-choice-current-effect"
+                  aria-label="当前法印效果"
+                >
+                  <p className="cv6-choice-current-mark">
+                    <strong>当前{preview.currentMark ?? '无印'}</strong>
+                    {preview.reactionName ? ` · ${preview.reactionName}` : null}
                   </p>
-                ) : null}
-                {preview.nextMark ? (
-                  <p className="cv6-choice-next-mark">
-                    施放成功后留下{preview.nextMark}
-                  </p>
-                ) : null}
-              </section>
-            ) : null}
-            <p className="cv6-choice-description">
-              <SkillDescription
-                text={
-                  session.display?.skillDetails?.[selected.skillId]
-                    ?.description ?? '暂无效果说明。'
-                }
-              />
-            </p>
-            <dl className="cv6-choice-costs">
-              {costItems(selected).map((cost) => (
-                <div key={cost.name}>
-                  <dt>{cost.name}</dt>
-                  <dd>
-                    <span className="font-mono">{cost.amount}</span>
-                    {cost.current !== undefined ? (
-                      <small>
-                        当前 <span className="font-mono">{cost.current}</span>
-                      </small>
-                    ) : null}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {unavailableReasons.length ? (
-              <p className="cv6-choice-warning">
-                {unavailableReasons
-                  .map((reason) =>
-                    reason === 'cooldown'
-                      ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
-                      : preselectionReasonText(reason),
-                  )
-                  .join('；')}
+                  {preview.effects.length ? (
+                    <p className="cv6-choice-description">
+                      <SkillDescription text={preview.effects.join('\n')} />
+                    </p>
+                  ) : null}
+                  {preview.nextMark ? (
+                    <p className="cv6-choice-next-mark">
+                      施放成功后留下{preview.nextMark}
+                    </p>
+                  ) : null}
+                </section>
+              ) : null}
+              <p className="cv6-choice-description">
+                <SkillDescription
+                  text={
+                    session.display?.skillDetails?.[selected.skillId]
+                      ?.description ?? '暂无效果说明。'
+                  }
+                />
               </p>
-            ) : null}
-          </section>
-        </div>
-      ) : (
-        <div className="cv6-choice-empty">
-          <strong>尚无{title}</strong>
-          <p>
-            {category === 'art'
-              ? '装备带有器诀的道装后，可在此选择。'
-              : `掌握的主动${title}会显示在这里。`}
-          </p>
-        </div>
-      )}
-    </InkDetailDrawer>
+              <dl className="cv6-choice-costs">
+                {costItems(selected).map((cost) => (
+                  <div key={cost.name}>
+                    <dt>{cost.name}</dt>
+                    <dd>
+                      <span className="font-mono">{cost.amount}</span>
+                      {cost.current !== undefined ? (
+                        <small>
+                          当前 <span className="font-mono">{cost.current}</span>
+                        </small>
+                      ) : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {unavailableReasons.length ? (
+                <p className="cv6-choice-warning">
+                  {unavailableReasons
+                    .map((reason) =>
+                      reason === 'cooldown'
+                        ? `冷却剩余 ${selected.cooldownRemaining ?? 0} 回合`
+                        : preselectionReasonText(reason),
+                    )
+                    .join('；')}
+                </p>
+              ) : null}
+            </section>
+          </div>
+        ) : (
+          <div className="cv6-choice-empty">
+            <strong>尚无{title}</strong>
+            <p>
+              {category === 'art'
+                ? '装备带有器诀的道装后，可在此选择。'
+                : `掌握的主动${title}会显示在这里。`}
+            </p>
+          </div>
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

@@ -1,8 +1,9 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
 import { BeastPortrait } from '@app/components/feature/beasts/BeastPortrait';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkModal } from '@app/components/layout';
-import { InkButton } from '@app/components/ui';
+
 import type { AuctionListingView } from '@daoyou/contracts/auction';
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
 import { useState, type ReactNode } from 'react';
@@ -55,17 +56,22 @@ function BeastListing({
         />
       </button>
       {open && (
-        <InkModal
-          isOpen
-          title="灵兽详情"
-          onClose={close}
-          footer={<InkButton onClick={close}>关闭</InkButton>}
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
         >
-          <BeastTradeDetails beast={listing.beast} />
-          <div className="border-ink/15 mt-4 border-t pt-4">
-            {actions(listing, close)}
-          </div>
-        </InkModal>
+          <Dialog.Surface
+            title="灵兽详情"
+            footer={<Button onClick={close}>关闭</Button>}
+          >
+            <BeastTradeDetails beast={listing.beast} />
+            <div className="border-ink/15 mt-4 border-t pt-4">
+              {actions(listing, close)}
+            </div>
+          </Dialog.Surface>
+        </Dialog.Root>
       )}
     </>
   );

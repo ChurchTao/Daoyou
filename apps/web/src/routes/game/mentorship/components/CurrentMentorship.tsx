@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type {
   MentorshipOverview,
@@ -39,16 +40,16 @@ function ContactActions({
   return (
     <div className="min-w-0">
       {canContact ? (
-        <InkButton
+        <Button
           variant="primary"
           disabled={!!busy || relation.paused}
-          pending={busy === `chat:${peer.id}`}
-          pendingLabel="正在接续……"
+          loading={busy === `chat:${peer.id}`}
+          loadingLabel="正在接续……"
           onClick={() => onChat(peer.id!)}
           className="min-h-11"
         >
           好友私聊
-        </InkButton>
+        </Button>
       ) : null}
       {relation.paused ? (
         <div className="text-ink-secondary mt-1 text-sm leading-6">
@@ -57,13 +58,13 @@ function ContactActions({
             <p>个人修行与自主出师照常进行。</p>
           ) : null}
           {canContact ? (
-            <InkButton
+            <ButtonLink
               href={`/game/friends?addFriend=${peer.id}`}
               variant="secondary"
               className="-ml-1.5 min-h-11"
             >
               查看好友关系
-            </InkButton>
+            </ButtonLink>
           ) : null}
         </div>
       ) : !canContact ? (
@@ -91,12 +92,12 @@ function AwaitingRequest({
         申请已送达，{dateLabel(request.expiresAt)}前有效。
         {count > 1 ? `另有${count - 1}份申请等待回应。` : ''}
       </p>
-      <InkButton
+      <Button
         onClick={() => onTab('requests')}
         className="mt-3 -ml-1.5 min-h-11"
       >
         查看申请
-      </InkButton>
+      </Button>
     </section>
   );
 }
@@ -215,13 +216,13 @@ export function CurrentMentorship({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-x-1 gap-y-2">
-                    <InkButton
+                    <Button
                       onClick={() => onRelation(relation)}
                       disabled={!!busy}
                       className="min-h-11"
                     >
                       查看进境
-                    </InkButton>
+                    </Button>
                   </div>
                 </div>
                 <div className="mt-2">
@@ -278,14 +279,14 @@ export function CurrentMentorship({
               </p>
             ) : null}
           </div>
-          <InkButton
+          <Button
             onClick={onRecruit}
             disabled={!!busy}
             variant={disciples.length ? 'secondary' : 'primary'}
             className="min-h-11"
           >
             {data.profile ? '招募设置' : '填写收徒自述'}
-          </InkButton>
+          </Button>
         </div>
       ) : (
         <p className="text-ink-secondary text-sm leading-6">
@@ -303,13 +304,13 @@ export function CurrentMentorship({
             有 <span className="text-crimson font-mono">{incoming.length}</span>{' '}
             份结缘申请等待你回应
           </p>
-          <InkButton
+          <Button
             variant="primary"
             onClick={() => onTab('requests')}
             className="min-h-11"
           >
             处理申请
-          </InkButton>
+          </Button>
         </div>
       ) : null}
 
@@ -353,14 +354,14 @@ export function CurrentMentorship({
                 </span>{' '}
                 声望，并向世界公布出师喜讯。
               </p>
-              <InkButton
+              <Button
                 variant="primary"
                 disabled={!!busy}
                 onClick={() => onGraduate(apprenticeship)}
                 className="mt-2 -ml-1.5 min-h-11"
               >
                 自主出师
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           <div className="mt-7">
@@ -374,14 +375,14 @@ export function CurrentMentorship({
             ) : (
               <span />
             )}
-            <InkButton
+            <Button
               variant="secondary"
               disabled={!!busy}
               onClick={() => onRelation(apprenticeship)}
               className="min-h-11"
             >
               关系管理
-            </InkButton>
+            </Button>
           </div>
         </section>
       ) : graduation ? (
@@ -408,13 +409,13 @@ export function CurrentMentorship({
           ) : null}
           <div className="mt-4 flex flex-wrap items-start gap-x-4 gap-y-2">
             <ContactActions relation={graduation} busy={busy} onChat={onChat} />
-            <InkButton
+            <Button
               onClick={() => onTab('records')}
               variant="secondary"
               className="min-h-11"
             >
               翻阅桃李簿
-            </InkButton>
+            </Button>
           </div>
         </section>
       ) : !teaches && !outgoing.length ? (
@@ -437,13 +438,13 @@ export function CurrentMentorship({
                 : '当前境界已无法拜师。达到化神期后，可以招收弟子、传授心得。'}
           </p>
           {data.eligibility.canApprentice ? (
-            <InkButton
+            <Button
               variant="primary"
               onClick={() => onTab('mentors')}
               className="mt-5 -ml-1.5 min-h-11"
             >
               寻访师父
-            </InkButton>
+            </Button>
           ) : null}
         </section>
       ) : null}

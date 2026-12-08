@@ -1,5 +1,9 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import type {
   AdminEnemyExample,
   AdminEnemyFrequency,
@@ -292,15 +296,15 @@ function InvasionOverview({
           </span>
         </p>
       )}
-      <InkSelect
+      <SelectField
         label="对照属性"
         value={view}
-        onChange={setView}
+        onValueChange={setView}
         className="max-w-48"
       >
-        <option value="panel">主要面板</option>
-        <option value="training">四项修炼</option>
-      </InkSelect>
+        <SelectOption value="panel">主要面板</SelectOption>
+        <SelectOption value="training">四项修炼</SelectOption>
+      </SelectField>
       <div className="border-ink/15 overflow-x-auto border">
         <table className="w-full text-sm">
           <caption className="border-ink/15 border-b px-4 py-3 text-left">
@@ -751,20 +755,20 @@ export function EnemySimulationResults({
       >
         <div className="grid items-center gap-3 sm:grid-cols-2">
           <h4 className="font-heading text-lg">实例详情</h4>
-          <InkSelect
+          <SelectField
             label={result.kind === 'sampling' ? '查看样本' : '查看站位'}
             value={String(index)}
-            onChange={(value) => setIndex(Number(value))}
+            onValueChange={(value) => setIndex(Number(value))}
           >
             {result.entries.map((entry, i) => (
-              <option value={i} key={entry.unit.id}>
+              <SelectOption value={i} key={entry.unit.id}>
                 {i + 1} · {entry.unit.name} · {entry.unit.level} 级
                 {entry.source.kind === 'template' && entry.source.variantId
                   ? ` · ${entry.source.variantId}`
                   : ''}
-              </option>
+              </SelectOption>
             ))}
-          </InkSelect>
+          </SelectField>
         </div>
         <ExampleDetails
           entry={selected}

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { AlchemyToolWorkspace } from '../AlchemyToolWorkspace';
 
 const SECTIONS = [
@@ -59,9 +60,9 @@ export function AlchemyGuideView({
           ))}
         </div>
         <div className="flex justify-end">
-          <InkButton variant="primary" onClick={onOpenFurnace}>
+          <Button variant="primary" onClick={onOpenFurnace}>
             前往丹炉
-          </InkButton>
+          </Button>
         </div>
       </div>
     </AlchemyToolWorkspace>

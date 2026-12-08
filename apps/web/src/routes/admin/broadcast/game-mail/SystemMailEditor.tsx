@@ -1,4 +1,10 @@
-import { InkButton, InkInput, InkSelect } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+
 import {
   type MailRealm,
   type SystemMailCampaign,
@@ -212,7 +218,7 @@ export function SystemMailEditor({
       footer={
         <>
           {step > 0 && (
-            <InkButton
+            <Button
               disabled={busy}
               onClick={() => {
                 setStep(step - 1);
@@ -220,18 +226,18 @@ export function SystemMailEditor({
               }}
             >
               上一步
-            </InkButton>
+            </Button>
           )}
-          <InkButton disabled={busy} onClick={() => void submit(false)}>
+          <Button disabled={busy} onClick={() => void submit(false)}>
             保存草稿
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             variant="primary"
-            pending={busy}
+            loading={busy}
             onClick={() => (step === 2 ? void submit(true) : next())}
           >
             {step === 2 ? '确认发布' : '下一步'}
-          </InkButton>
+          </Button>
         </>
       }
     >
@@ -243,12 +249,16 @@ export function SystemMailEditor({
         <fieldset disabled={busy} className="min-w-0 space-y-5">
           {step === 0 && (
             <>
-              <InkInput label="邮件标题" value={title} onChange={setTitle} />
-              <InkInput
+              <InputField
+                label="邮件标题"
+                value={title}
+                onValueChange={setTitle}
+              />
+              <TextareaField
                 label="邮件正文"
                 value={content}
-                onChange={setContent}
-                multiline
+                onChange={(event) => setContent(event.currentTarget.value)}
+
                 rows={4}
               />
               <section className="border-ink/10 space-y-3 border-t pt-4">
@@ -265,29 +275,33 @@ export function SystemMailEditor({
           {step === 1 && (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
-                <InkInput
+                <InputField
                   label="投递开始（北京时间）"
                   type="datetime-local"
                   value={startsAt}
-                  onChange={setStartsAt}
+                  onValueChange={setStartsAt}
                 />
-                <InkInput
+                <InputField
                   label="投递结束（不含此时刻）"
                   type="datetime-local"
                   value={endsAt}
-                  onChange={setEndsAt}
+                  onValueChange={setEndsAt}
                 />
               </div>
-              <InkSelect label="投递范围" value={mode} onChange={setMode}>
-                <option value="all">全部有效角色</option>
-                <option value="filtered">按条件筛选</option>
-                <option value="single">指定角色</option>
-              </InkSelect>
+              <SelectField
+                label="投递范围"
+                value={mode}
+                onValueChange={setMode}
+              >
+                <SelectOption value="all">全部有效角色</SelectOption>
+                <SelectOption value="filtered">按条件筛选</SelectOption>
+                <SelectOption value="single">指定角色</SelectOption>
+              </SelectField>
               {mode === 'single' && (
-                <InkInput
+                <InputField
                   label="目标角色 ID"
                   value={target}
-                  onChange={setTarget}
+                  onValueChange={setTarget}
                   placeholder="填写角色的 cultivatorId"
                 />
               )}
@@ -302,72 +316,72 @@ export function SystemMailEditor({
                     仅发布前创建的角色
                   </label>
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <InkInput
+                    <InputField
                       label="角色创建不早于（可选）"
                       type="datetime-local"
                       value={createdFrom}
-                      onChange={setCreatedFrom}
+                      onValueChange={setCreatedFrom}
                     />
-                    <InkInput
+                    <InputField
                       label="角色创建早于（可选）"
                       type="datetime-local"
                       value={createdBefore}
-                      onChange={setCreatedBefore}
+                      onValueChange={setCreatedBefore}
                     />
-                    <InkSelect
+                    <SelectField
                       label="境界下限"
                       value={realmMin}
-                      onChange={setRealmMin}
+                      onValueChange={setRealmMin}
                     >
-                      <option value="">不限</option>
+                      <SelectOption value="">不限</SelectOption>
                       {realmOptions.map((r) => (
-                        <option key={realmKey(r)} value={realmKey(r)}>
+                        <SelectOption key={realmKey(r)} value={realmKey(r)}>
                           {r.realm}
                           {r.stage}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
-                    <InkSelect
+                    </SelectField>
+                    <SelectField
                       label="境界上限"
                       value={realmMax}
-                      onChange={setRealmMax}
+                      onValueChange={setRealmMax}
                     >
-                      <option value="">不限</option>
+                      <SelectOption value="">不限</SelectOption>
                       {realmOptions.map((r) => (
-                        <option key={realmKey(r)} value={realmKey(r)}>
+                        <SelectOption key={realmKey(r)} value={realmKey(r)}>
                           {r.realm}
                           {r.stage}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
+                    </SelectField>
                   </div>
-                  <InkSelect
+                  <SelectField
                     label="历史最高赞助级别"
                     value={sponsorMode}
-                    onChange={(v) => {
+                    onValueChange={(v) => {
                       setSponsorMode(v);
                       setTiers([]);
                     }}
                   >
-                    <option value="none">不限</option>
-                    <option value="at_least">不低于指定级别</option>
-                    <option value="one_of">属于指定级别</option>
-                  </InkSelect>
+                    <SelectOption value="none">不限</SelectOption>
+                    <SelectOption value="at_least">不低于指定级别</SelectOption>
+                    <SelectOption value="one_of">属于指定级别</SelectOption>
+                  </SelectField>
                   {sponsorMode === 'at_least' && (
-                    <InkSelect
+                    <SelectField
                       label="最低级别"
                       value={tiers[0] ?? ''}
-                      onChange={(v) =>
+                      onValueChange={(v) =>
                         setTiers(v ? [v as SponsorshipTierId] : [])
                       }
                     >
-                      <option value="">请选择</option>
+                      <SelectOption value="">请选择</SelectOption>
                       {SPONSORSHIP_TIER_IDS.map((t) => (
-                        <option key={t} value={t}>
+                        <SelectOption key={t} value={t}>
                           {SPONSORSHIP_TIER_META[t].name}
-                        </option>
+                        </SelectOption>
                       ))}
-                    </InkSelect>
+                    </SelectField>
                   )}
                   {sponsorMode === 'one_of' && (
                     <div className="grid gap-3 sm:grid-cols-2">

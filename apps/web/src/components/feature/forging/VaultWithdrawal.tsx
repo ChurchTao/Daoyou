@@ -1,6 +1,12 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Input } from '@app/components/design-system/input';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -15,15 +21,17 @@ export function VaultWithdrawal({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <InkButton onClick={() => setOpen(true)}>从洞府宝库取出</InkButton>
-      <InkDetailDrawer
-        isOpen={open}
-        title="洞府宝库 · 取出物品"
-        onClose={() => setOpen(false)}
-        size="sm"
+      <Button onClick={() => setOpen(true)}>从洞府宝库取出</Button>
+      <Drawer.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) (() => setOpen(false))();
+        }}
       >
-        {open ? <VaultWithdrawalList onChanged={onChanged} /> : null}
-      </InkDetailDrawer>
+        <Drawer.Surface title="洞府宝库 · 取出物品" size="sm">
+          {open ? <VaultWithdrawalList onChanged={onChanged} /> : null}
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }
@@ -46,7 +54,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
   const [error, setError] = useState('');
   const busy = useRef(false);
   const alive = useRef(true);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -99,19 +107,19 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
         ),
       );
       if (!alive.current) return;
-      pushToast({
-        message:
+      addToast({
+        title:
           items.length === 1
             ? `已取出 ${items[0].name} ×${items[0].quantity}${result.stored ? '，背包放不下的部分已存入储藏室' : ''}`
             : `已取出本页 ${items.length} 种物品${result.stored ? '，背包放不下的部分已存入储藏室' : ''}`,
-        tone: 'success',
+        type: 'success',
       });
       onChanged?.();
     } catch (e) {
       if (alive.current)
-        pushToast({
-          message: e instanceof Error ? e.message : '取出失败，请重新核对',
-          tone: 'danger',
+        addToast({
+          title: e instanceof Error ? e.message : '取出失败，请重新核对',
+          type: 'danger',
         });
     } finally {
       busy.current = false;
@@ -125,28 +133,28 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <select
+        <SelectField
           aria-label="宝库物品类型"
           value={kind}
           disabled={pending}
           className="border-ink/20 shrink-0 border-b bg-transparent p-2 text-base"
-          onChange={(e) => {
-            setKind(e.target.value as typeof kind);
+          onValueChange={(nextValue) => {
+            setKind(nextValue as typeof kind);
             setPage(0);
             setView(undefined);
           }}
         >
-          <option value="material">材料与灵种</option>
-          <option value="consumable">丹药与消耗品</option>
-        </select>
-        <input
+          <SelectOption value="material">材料与灵种</SelectOption>
+          <SelectOption value="consumable">丹药与消耗品</SelectOption>
+        </SelectField>
+        <Input
           aria-label="搜索宝库物品"
           placeholder="搜索宝库物品"
           value={search}
           disabled={pending}
           className="border-ink/20 min-w-0 flex-1 border-b bg-transparent p-2 text-base"
-          onChange={(e) => {
-            setSearch(e.target.value);
+          onValueChange={(nextValue) => {
+            setSearch(nextValue);
             setPage(0);
             setView(undefined);
           }}
@@ -155,7 +163,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
       {error ? (
         <p role="alert" className="text-crimson">
           {error}{' '}
-          <InkButton
+          <Button
             disabled={pending}
             onClick={() => {
               setView(undefined);
@@ -163,7 +171,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
             }}
           >
             重新读取
-          </InkButton>
+          </Button>
         </p>
       ) : null}
       {!view && !error ? <p role="status">正在读取宝库……</p> : null}
@@ -171,15 +179,15 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
         <p className="text-ink-secondary">暂无物品。</p>
       ) : null}
       {view && view.items.some((item) => !item.unavailableReason) ? (
-        <InkButton
+        <Button
           disabled={pending}
-          pending={pending}
+          loading={pending}
           onClick={() =>
             void withdraw(view.items.filter((item) => !item.unavailableReason))
           }
         >
           取出本页
-        </InkButton>
+        </Button>
       ) : null}
       <div className="divide-ink/10 divide-y">
         {view?.items.map((item) => (
@@ -199,12 +207,12 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
                       ] ?? item.type)}
                 </p>
               </div>
-              <InkButton
+              <Button
                 disabled={pending || !!item.unavailableReason}
                 onClick={() => void withdraw([item])}
               >
                 全部取出
-              </InkButton>
+              </Button>
             </div>
             {item.description ? (
               <p className="text-ink-secondary break-words whitespace-pre-line">
@@ -215,16 +223,16 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
               <p className="text-ink-secondary">{item.unavailableReason}</p>
             ) : null}
             {item.type === 'seed' && item.unavailableReason ? (
-              <InkButton href="/game/seed-migration" variant="secondary">
+              <ButtonLink href="/game/seed-migration" variant="secondary">
                 旧灵种转化
-              </InkButton>
+              </ButtonLink>
             ) : null}
           </div>
         ))}
       </div>
       {view && view.total > 40 ? (
         <div className="flex items-center justify-between">
-          <InkButton
+          <Button
             disabled={pending || view.page === 0}
             onClick={() => {
               setPage(view.page - 1);
@@ -232,11 +240,11 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
             }}
           >
             上一页
-          </InkButton>
+          </Button>
           <span className="font-mono">
             {view.page + 1} / {Math.ceil(view.total / 40)}
           </span>
-          <InkButton
+          <Button
             disabled={pending || (view.page + 1) * 40 >= view.total}
             onClick={() => {
               setPage(view.page + 1);
@@ -244,7 +252,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
             }}
           >
             下一页
-          </InkButton>
+          </Button>
         </div>
       ) : null}
     </div>

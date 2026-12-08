@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
-import { InkButton } from '@app/components/ui';
+
 import type {
   InvasionCommand,
   InvasionPreviousWave,
@@ -128,14 +129,14 @@ export function InvasionRest({
         <p>{now >= closesAt ? '本期已收阵。' : '休憩结束后自动开阵。'}</p>
         {team.leader && (
           <div className="invasion-action-row">
-            <InkButton
+            <Button
               variant="secondary"
               disabled={!enabled}
               onClick={() => void send({ type: 'withdraw' })}
             >
               全队返回集结
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
               disabled={!enabled}
               onClick={() =>
@@ -143,7 +144,7 @@ export function InvasionRest({
               }
             >
               开启下一波
-            </InkButton>
+            </Button>
           </div>
         )}
       </footer>

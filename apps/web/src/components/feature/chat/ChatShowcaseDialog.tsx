@@ -1,3 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { TextareaField } from '@app/components/design-system/input';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
@@ -5,9 +9,7 @@ import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkModal } from '@app/components/layout';
-import { InkButton, InkInput, InkNotice } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkNotice } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { WorldChatCreateMessageRequest } from '@daoyou/contracts/world-chat';
@@ -89,12 +91,12 @@ export function ChatShowcaseDialog({
       <InventoryHeader
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
-          <InkButton
+          <Button
             disabled={posting || bagQuery.isRefreshing}
             onClick={() => void refresh()}
           >
             刷新选物
-          </InkButton>
+          </Button>
         }
       />
       <InventoryItems
@@ -105,7 +107,7 @@ export function ChatShowcaseDialog({
           onQuickAction: item ? () => choose(item) : undefined,
           children: item
             ? (close) => (
-                <InkButton
+                <Button
                   disabled={busy}
                   onClick={() => {
                     close();
@@ -113,7 +115,7 @@ export function ChatShowcaseDialog({
                   }}
                 >
                   选择展示
-                </InkButton>
+                </Button>
               )
             : undefined,
         })}
@@ -131,7 +133,7 @@ export function ChatShowcaseDialog({
                 onQuickAction={() => choose(item)}
               >
                 {(close) => (
-                  <InkButton
+                  <Button
                     disabled={busy}
                     onClick={() => {
                       close();
@@ -139,7 +141,7 @@ export function ChatShowcaseDialog({
                     }}
                   >
                     选择展示
-                  </InkButton>
+                  </Button>
                 )}
               </ItemSlot>
             ))}
@@ -149,148 +151,154 @@ export function ChatShowcaseDialog({
     </div>
   );
   return (
-    <InkModal
-      isOpen
-      title={`展示给 ${channelName}`}
-      className="max-w-5xl"
-      onClose={() => {
-        if (posting || pending.current) return;
-        if (bagOpen) setBagOpen(false);
-        else onClose();
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (posting || pending.current) return;
+            if (bagOpen) setBagOpen(false);
+            else onClose();
+          })();
       }}
     >
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
-          {loading ? <p className="text-sm">正在读取背包…</p> : null}
-          {error ? <InkNotice tone="warning">{error}</InkNotice> : null}
-          <div className="flex gap-2">
-            <InkButton
-              onClick={() => {
-                setSource('items');
-                setSelectedBeast(undefined);
-              }}
-            >
-              背包道具
-            </InkButton>
-            <InkButton
-              onClick={() => {
-                setSource('beasts');
-                setSelected(undefined);
-              }}
-            >
-              灵兽
-            </InkButton>
-          </div>
-          {source === 'items' && (
-            <div className="lg:hidden">
-              <InkButton disabled={posting} onClick={() => setBagOpen(true)}>
-                选择随身物品
-              </InkButton>
+      <Dialog.Surface title={`展示给 ${channelName}`} className="max-w-5xl">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
+            {loading ? <p className="text-sm">正在读取背包…</p> : null}
+            {error ? <InkNotice tone="warning">{error}</InkNotice> : null}
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  setSource('items');
+                  setSelectedBeast(undefined);
+                }}
+              >
+                背包道具
+              </Button>
+              <Button
+                onClick={() => {
+                  setSource('beasts');
+                  setSelected(undefined);
+                }}
+              >
+                灵兽
+              </Button>
             </div>
-          )}
-          <div className="flex items-center gap-3">
-            <div className="w-20 shrink-0">
-              {source === 'items' ? (
-                <ItemSlot
-                  item={selected}
-                  emptyLabel="待展示"
-                  className="w-full"
-                />
-              ) : selectedBeast ? (
-                <BeastIcon
-                  speciesId={selectedBeast.speciesId}
-                  isMutant={selectedBeast.isMutant}
-                  className="text-5xl"
-                />
-              ) : null}
+            {source === 'items' && (
+              <div className="lg:hidden">
+                <Button disabled={posting} onClick={() => setBagOpen(true)}>
+                  选择随身物品
+                </Button>
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <div className="w-20 shrink-0">
+                {source === 'items' ? (
+                  <ItemSlot
+                    item={selected}
+                    emptyLabel="待展示"
+                    className="w-full"
+                  />
+                ) : selectedBeast ? (
+                  <BeastIcon
+                    speciesId={selectedBeast.speciesId}
+                    isMutant={selectedBeast.isMutant}
+                    className="text-5xl"
+                  />
+                ) : null}
+              </div>
+              <p className="text-sm">
+                {selectedBeast?.name ??
+                  selected?.name ??
+                  (source === 'items' ? '选择一件道具' : '选择一只灵兽')}
+              </p>
             </div>
-            <p className="text-sm">
-              {selectedBeast?.name ??
-                selected?.name ??
-                (source === 'items' ? '选择一件道具' : '选择一只灵兽')}
+            {source === 'beasts' && selectedBeast ? (
+              <div className="max-h-64 overflow-y-auto">
+                <BeastTradeDetails beast={selectedBeast} tradeNotice={false} />
+              </div>
+            ) : null}
+            <TextareaField
+              label="附言（可选）"
+              value={text}
+
+              rows={3}
+              disabled={posting}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                setText(Array.from(value).slice(0, 100).join(''));
+              }}
+              hint={`${Array.from(text).length}/100`}
+            />
+            <p className="text-ink-secondary text-sm">
+              道友看到的是发送时的状态。
             </p>
-          </div>
-          {source === 'beasts' && selectedBeast ? (
-            <div className="max-h-64 overflow-y-auto">
-              <BeastTradeDetails beast={selectedBeast} tradeNotice={false} />
+            <div className="flex justify-end gap-3">
+              <Button disabled={posting} onClick={onClose}>
+                取消
+              </Button>
+              <Button
+                variant="primary"
+                loading={posting}
+                disabled={
+                  posting ||
+                  (source === 'items' ? busy || !selected : !selectedBeast)
+                }
+                onClick={() => void submit()}
+              >
+                发送展示
+              </Button>
             </div>
-          ) : null}
-          <InkInput
-            label="附言（可选）"
-            value={text}
-            multiline
-            rows={3}
-            disabled={posting}
-            onChange={(value) =>
-              setText(Array.from(value).slice(0, 100).join(''))
-            }
-            hint={`${Array.from(text).length}/100`}
-          />
-          <p className="text-ink-secondary text-sm">
-            道友看到的是发送时的状态。
-          </p>
-          <div className="flex justify-end gap-3">
-            <InkButton disabled={posting} onClick={onClose}>
-              取消
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={posting}
-              disabled={
-                posting ||
-                (source === 'items' ? busy || !selected : !selectedBeast)
-              }
-              onClick={() => void submit()}
-            >
-              发送展示
-            </InkButton>
           </div>
+          <section className="min-w-0" aria-label="选择展示物品">
+            {source === 'items' ? (
+              <div className="hidden lg:block">{inventory}</div>
+            ) : (
+              <div className="max-h-[65vh] space-y-2 overflow-y-auto">
+                {beastPicker.error ? (
+                  <InkNotice tone="warning">{beastPicker.error}</InkNotice>
+                ) : null}
+                {!beastPicker.data && beastPicker.loading ? (
+                  <p className="text-ink-secondary text-sm">正在读取灵兽……</p>
+                ) : null}
+                {beastPicker.data?.beasts.map((beast) => (
+                  <button
+                    key={beast.id}
+                    type="button"
+                    className={`hover:border-ink/50 w-full border p-2 text-left ${selectedBeast?.id === beast.id ? 'border-teal' : 'border-ink/20'}`}
+                    onClick={() => setSelectedBeast(beast)}
+                  >
+                    <span className="font-semibold">{beast.name}</span> ·{' '}
+                    {beast.skills.length}技能{beast.isMutant ? ' · 变异' : ''}
+                  </button>
+                ))}
+                {beastPicker.data && !beastPicker.data.total ? (
+                  <p className="text-ink-secondary text-sm">尚未拥有灵兽</p>
+                ) : null}
+                {beastPicker.data ? (
+                  <BeastPickerPager
+                    page={beastPicker.data.page}
+                    total={beastPicker.data.total}
+                    loading={beastPicker.loading}
+                    onPage={beastPicker.setPage}
+                  />
+                ) : null}
+              </div>
+            )}
+          </section>
         </div>
-        <section className="min-w-0" aria-label="选择展示物品">
-          {source === 'items' ? (
-            <div className="hidden lg:block">{inventory}</div>
-          ) : (
-            <div className="max-h-[65vh] space-y-2 overflow-y-auto">
-              {beastPicker.error ? (
-                <InkNotice tone="warning">{beastPicker.error}</InkNotice>
-              ) : null}
-              {!beastPicker.data && beastPicker.loading ? (
-                <p className="text-ink-secondary text-sm">正在读取灵兽……</p>
-              ) : null}
-              {beastPicker.data?.beasts.map((beast) => (
-                <button
-                  key={beast.id}
-                  type="button"
-                  className={`hover:border-ink/50 w-full border p-2 text-left ${selectedBeast?.id === beast.id ? 'border-teal' : 'border-ink/20'}`}
-                  onClick={() => setSelectedBeast(beast)}
-                >
-                  <span className="font-semibold">{beast.name}</span> ·{' '}
-                  {beast.skills.length}技能{beast.isMutant ? ' · 变异' : ''}
-                </button>
-              ))}
-              {beastPicker.data && !beastPicker.data.total ? (
-                <p className="text-ink-secondary text-sm">尚未拥有灵兽</p>
-              ) : null}
-              {beastPicker.data ? (
-                <BeastPickerPager
-                  page={beastPicker.data.page}
-                  total={beastPicker.data.total}
-                  loading={beastPicker.loading}
-                  onPage={beastPicker.setPage}
-                />
-              ) : null}
-            </div>
-          )}
-        </section>
-      </div>
-      <InkDetailDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        title="随身物品"
-        size="sm"
-      >
-        {inventory}
-      </InkDetailDrawer>
-    </InkModal>
+        <Drawer.Root
+          open={bagOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setBagOpen(false))();
+          }}
+        >
+          <Drawer.Surface title="随身物品" size="sm">
+            {inventory}
+          </Drawer.Surface>
+        </Drawer.Root>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

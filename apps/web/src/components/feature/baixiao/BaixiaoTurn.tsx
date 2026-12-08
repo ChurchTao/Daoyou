@@ -1,6 +1,7 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { ActivityCardInfoButton } from '@app/components/feature/weekly-activity/ActivityCardInfoButton';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import { InkButton } from '@app/components/ui';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type { BaixiaoQuestionView } from '@daoyou/contracts/baixiao/meet';
 import {
@@ -58,7 +59,7 @@ export function BaixiaoFeedbackToast({
   totalMs: number;
   foreground: boolean;
 }) {
-  const { pushToast, dismissToast } = useInkUI();
+  const { add: addToast, close: closeToast } = Toast.useToastManager();
   const [answerTime] = useState(totalMs);
   const toast = useRef<string | null>(null);
   const message = [
@@ -71,14 +72,18 @@ export function BaixiaoFeedbackToast({
     .join(' · ');
   useEffect(() => {
     if (foreground && !toast.current)
-      toast.current = pushToast({ message, tone: 'success', duration: 3000 });
-  }, [foreground, message, pushToast]);
+      toast.current = addToast({
+        title: message,
+        type: 'success',
+        timeout: 3000,
+      });
+  }, [foreground, message, addToast]);
   useEffect(
     () => () => {
-      if (toast.current) dismissToast(toast.current);
+      if (toast.current) closeToast(toast.current);
       toast.current = null;
     },
-    [dismissToast],
+    [closeToast],
   );
   return null;
 }
@@ -273,18 +278,18 @@ export function BaixiaoHandPanel({
           </div>
           {playing && (
             <div className="baixiao-card-actions" ref={actions}>
-              <InkButton variant="secondary" onClick={dismiss}>
+              <Button variant="secondary" onClick={dismiss}>
                 收起
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="primary"
                 disabled={disabled || !hand[playing]}
-                pending={pendingCard === playing}
-                pendingLabel="正在用卡…"
+                loading={pendingCard === playing}
+                loadingLabel="正在用卡…"
                 onClick={() => onCard(playing)}
               >
                 {playing === 'challenge' ? '发起挑战' : '掷天机钱'}
-              </InkButton>
+              </Button>
             </div>
           )}
         </div>

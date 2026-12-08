@@ -1,9 +1,10 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
 import { DungeonMysteryResult } from '@app/components/feature/dungeon/DungeonMysteryResult';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryDetail } from '@daoyou/contracts/dungeon/history';
 import { getResourceTypeLabel } from '@daoyou/game-content/presentation/concepts';
@@ -52,12 +53,12 @@ function HistoryDetail({
       }
       headerMeta={
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <InkButton
+          <ButtonLink
             href={`/game/dungeon/history${page > 1 ? `?page=${page}` : ''}`}
             variant="ghost"
           >
             返回札记
-          </InkButton>
+          </ButtonLink>
           {exorcism && !exorcism.grade ? (
             <span className="text-ink-secondary">未成</span>
           ) : data?.result.settlement?.reward_tier ? (
@@ -74,7 +75,7 @@ function HistoryDetail({
       {error ? (
         <div role="alert">
           <InkNotice tone="danger">{error}</InkNotice>
-          <InkButton onClick={retry}>重新翻阅</InkButton>
+          <Button onClick={retry}>重新翻阅</Button>
         </div>
       ) : !data ? (
         <GameLoadingState message="正在展开这卷札记……" variant="inline" />

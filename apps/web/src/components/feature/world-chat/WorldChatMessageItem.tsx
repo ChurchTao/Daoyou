@@ -1,10 +1,11 @@
+import { Button } from '@app/components/design-system/button';
 import { ChatShowcaseMessage } from '@app/components/feature/chat/ChatShowcaseMessage';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
 import { partyInviteHref } from '@app/components/feature/party/partyWorkspaceApi';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { InkBadge } from '@app/components/ui/InkBadge';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
@@ -176,22 +177,22 @@ export const WorldChatMessageItem = memo(function WorldChatMessageItem({
           !isSystemSender ? (
             <>
               {onModerateSender ? (
-                <InkButton
+                <Button
                   className="min-h-9 px-1 text-sm"
                   variant="secondary"
                   onClick={() => onModerateSender(message)}
                 >
                   管理
-                </InkButton>
+                </Button>
               ) : null}
               {onReply ? (
-                <InkButton
+                <Button
                   className="-my-2 min-h-11 px-1 text-sm md:my-0 md:min-h-7 md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
                   variant="secondary"
                   onClick={() => onReply(message)}
                 >
                   回复
-                </InkButton>
+                </Button>
               ) : null}
             </>
           ) : null

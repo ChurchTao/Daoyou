@@ -1,6 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { type MeridianNodeDefV6 } from '@daoyou/game-domain/combat';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -178,7 +179,7 @@ export function MeridianEditor({
             </button>
           ))}
         </div>
-        <InkButton
+        <Button
           disabled={pending}
           onClick={() => {
             if (dirty) setLeaving('exit');
@@ -186,7 +187,7 @@ export function MeridianEditor({
           }}
         >
           返回
-        </InkButton>
+        </Button>
       </header>
       <p className="text-ink-secondary mt-3 text-sm leading-7">
         {path.description}
@@ -294,12 +295,12 @@ export function MeridianEditor({
                   ).label
                 }
               </span>
-              <InkButton
+              <Button
                 disabled={locked || dirty}
                 onClick={() => setUnlock(true)}
               >
                 解锁第{progress.meridianDepth + 1}层
-              </InkButton>
+              </Button>
             </div>
           ) : null}
         </div>
@@ -328,7 +329,7 @@ export function MeridianEditor({
         <div className="ml-auto flex flex-wrap gap-2">
           {dirty ? (
             <>
-              <InkButton
+              <Button
                 type="button"
                 variant="secondary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
@@ -336,98 +337,109 @@ export function MeridianEditor({
                 onClick={() => setDraft(null)}
               >
                 放弃修改
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 type="button"
                 variant="primary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                 disabled={locked || !!saveProblem}
-                pending={pending}
-                pendingLabel="保存中……"
+                loading={pending}
+                loadingLabel="保存中……"
                 onClick={async () => {
                   if (await act(save)) setDraft(null);
                 }}
               >
                 保存方案
-              </InkButton>
+              </Button>
             </>
           ) : pathId !== progress.activePathId ? (
-            <InkButton
+            <Button
               type="button"
               variant="primary"
               className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
               disabled={locked}
-              pending={pending}
-              pendingLabel="启用中……"
+              loading={pending}
+              loadingLabel="启用中……"
               onClick={() => void act(activate)}
             >
               启用此流派
-            </InkButton>
+            </Button>
           ) : null}
         </div>
       </footer>
-      <InkDetailDrawer
-        isOpen={compact && detailOpen && !leaving && !unlock}
-        size="sm"
-        title={focused.name}
-        onClose={() => setDetailOpen(false)}
-      >
-        <div className="text-sm">{details}</div>
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={unlock}
-        size="sm"
-        title={`解锁第${progress.meridianDepth + 1}层`}
-        onClose={() => {
-          if (!pending) setUnlock(false);
+      <Drawer.Root
+        open={compact && detailOpen && !leaving && !unlock}
+        onOpenChange={(open) => {
+          if (!open) (() => setDetailOpen(false))();
         }}
       >
-        {progress.meridianDepth < 7 ? (
-          <div className="space-y-4 text-sm">
-            <p>两流派共用，只支付一次。</p>
-            <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
-            {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
-            <InkButton
-              pending={pending}
-              disabled={!!unlockProblem}
-              onClick={async () => {
-                if (await act(unlockAction)) setUnlock(false);
-              }}
-            >
-              确认解锁
-            </InkButton>
-          </div>
-        ) : null}
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={!!leaving || blocker.state === 'blocked'}
-        size="sm"
-        title="有未保存的经脉修改"
-        onClose={() => {
-          setLeaving(undefined);
-          if (blocker.state === 'blocked') blocker.reset();
+        <Drawer.Surface size="sm" title={focused.name}>
+          <div className="text-sm">{details}</div>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Drawer.Root
+        open={unlock}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!pending) setUnlock(false);
+            })();
         }}
       >
-        <div className="space-y-4 text-sm">
-          <p>可先返回保存方案，或放弃修改后离开。</p>
-          <InkButton
-            onClick={() => {
+        <Drawer.Surface
+          size="sm"
+          title={`解锁第${progress.meridianDepth + 1}层`}
+        >
+          {progress.meridianDepth < 7 ? (
+            <div className="space-y-4 text-sm">
+              <p>两流派共用，只支付一次。</p>
+              <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
+              {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
+              <Button
+                loading={pending}
+                disabled={!!unlockProblem}
+                onClick={async () => {
+                  if (await act(unlockAction)) setUnlock(false);
+                }}
+              >
+                确认解锁
+              </Button>
+            </div>
+          ) : null}
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Drawer.Root
+        open={!!leaving || blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
               setLeaving(undefined);
               if (blocker.state === 'blocked') blocker.reset();
-            }}
-          >
-            返回保存
-          </InkButton>
-          <InkButton
-            onClick={() => {
-              if (blocker.state === 'blocked') blocker.proceed();
-              else if (leaving) leave(leaving);
-            }}
-          >
-            放弃修改
-          </InkButton>
-        </div>
-      </InkDetailDrawer>
+            })();
+        }}
+      >
+        <Drawer.Surface size="sm" title="有未保存的经脉修改">
+          <div className="space-y-4 text-sm">
+            <p>可先返回保存方案，或放弃修改后离开。</p>
+            <Button
+              onClick={() => {
+                setLeaving(undefined);
+                if (blocker.state === 'blocked') blocker.reset();
+              }}
+            >
+              返回保存
+            </Button>
+            <Button
+              onClick={() => {
+                if (blocker.state === 'blocked') blocker.proceed();
+                else if (leaving) leave(leaving);
+              }}
+            >
+              放弃修改
+            </Button>
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
     </div>
   );
 }
@@ -520,7 +532,7 @@ function NodeDetails({
           </>
         )}
       </div>
-      <InkButton
+      <Button
         type="button"
         variant={selected ? 'secondary' : 'primary'}
         className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
@@ -534,7 +546,7 @@ function NodeDetails({
             : selected
               ? '取消选择'
               : '选择此节点'}
-      </InkButton>
+      </Button>
     </>
   );
 }

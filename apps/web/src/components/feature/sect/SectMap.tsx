@@ -1,3 +1,5 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
   LocalMapText,
@@ -6,8 +8,7 @@ import {
 } from '@app/components/feature/map/LocalMapChrome';
 import type { LocalMapController } from '@app/components/feature/map/LocalMapRuntime';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { cn } from '@app/lib/cn';
 import { useGameSettings } from '@app/lib/game-setting';
 import type {
@@ -245,13 +246,13 @@ export function SectMap({
     : undefined;
   const footer =
     selected && locationAction && onNavigate ? (
-      <InkButton
+      <Button
         variant="primary"
         className="w-full justify-center"
         onClick={() => onNavigate(locationAction.route, selected.spot.id)}
       >
         {locationAction.label}
-      </InkButton>
+      </Button>
     ) : undefined;
   const description = selected
     ? resolveHotspotDescription(selected, rooms, scenes)
@@ -312,32 +313,38 @@ export function SectMap({
       )}
       {selected
         ? (customLocation ?? (
-            <InkDetailDrawer
-              isOpen
-              onClose={closeLocation}
-              title={selected.spot.label}
-              description={description}
-              size="sm"
-              footer={footer}
+            <Drawer.Root
+              open={true}
+              onOpenChange={(open) => {
+                if (!open) closeLocation();
+              }}
             >
-              {selected.state.locked ? (
-                <p className="text-crimson text-sm">该设施当前尚未开放。</p>
-              ) : footer ? (
-                <p className="text-ink-secondary text-sm leading-7">
-                  选择下方操作继续前往该设施。
-                </p>
-              ) : null}
-            </InkDetailDrawer>
+              <Drawer.Surface
+                title={selected.spot.label}
+                description={description}
+                size="sm"
+                footer={footer}
+              >
+                {selected.state.locked ? (
+                  <p className="text-crimson text-sm">该设施当前尚未开放。</p>
+                ) : footer ? (
+                  <p className="text-ink-secondary text-sm leading-7">
+                    选择下方操作继续前往该设施。
+                  </p>
+                ) : null}
+              </Drawer.Surface>
+            </Drawer.Root>
           ))
         : null}
       {canvasImage ? (
-        <InkDetailDrawer
-          isOpen={directoryOpen}
-          onClose={() => setDirectoryOpen(false)}
-          title="设施名录"
+        <Drawer.Root
+          open={directoryOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setDirectoryOpen(false))();
+          }}
         >
-          {directory}
-        </InkDetailDrawer>
+          <Drawer.Surface title="设施名录">{directory}</Drawer.Surface>
+        </Drawer.Root>
       ) : null}
     </div>
   );

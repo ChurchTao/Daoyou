@@ -1,3 +1,5 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   PlayAnswerResponse,
@@ -38,7 +40,6 @@ export function PlayVerificationDialog({
   onClose(): void;
   onPassed(round: number, gained: number): void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const active = useRef<AbortController | null>(null);
   const [challenge, setChallenge] = useState<PlayChallenge | null>(null);
   const [message, setMessage] = useState('');
@@ -76,13 +77,10 @@ export function PlayVerificationDialog({
   );
 
   useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
     const start = window.setTimeout(() => void load(), 0);
     return () => {
       clearTimeout(start);
       active.current?.abort();
-      element.close();
     };
   }, [load]);
 
@@ -130,39 +128,37 @@ export function PlayVerificationDialog({
   const game = challenge && puzzles[challenge.puzzle.kind];
   const Puzzle = game?.Screen;
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="play-verify-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      className="bg-paper text-ink fixed inset-0 m-auto max-h-[90dvh] w-[min(23rem,calc(100vw-2rem))] overflow-y-auto rounded-xl border border-black/15 p-5 shadow-2xl backdrop:bg-black/50"
+      disablePointerDismissal
     >
-      <h2 id="play-verify-title" className="font-heading mb-2 text-xl">
-        {game?.title ?? '在线验证'}
-      </h2>
-      {challenge && Puzzle ? (
-        <Puzzle
-          key={challenge.id}
-          challenge={challenge}
-          disabled={busy}
-          onAnswer={submit}
-        />
-      ) : null}
-      <p role="status" className="text-ink-secondary mt-3 text-sm">
-        {message || (busy ? '正在核验…' : '通过后最多恢复 2 点天地灵气。')}
-      </p>
-      <div className="mt-4 flex justify-end gap-4 text-sm">
-        <button type="button" className="text-ink-secondary" onClick={onClose}>
-          稍后验证
-        </button>
-        {!challenge && !busy && !retryAt && (
-          <button type="button" onClick={() => void load()}>
-            重新连接验证
-          </button>
-        )}
-      </div>
-    </dialog>
+      <Dialog.Surface
+        title={game?.title ?? '在线验证'}
+        className="max-w-[23rem] rounded-xl shadow-2xl"
+      >
+        {challenge && Puzzle ? (
+          <Puzzle
+            key={challenge.id}
+            challenge={challenge}
+            disabled={busy}
+            onAnswer={submit}
+          />
+        ) : null}
+        <p role="status" className="text-ink-secondary mt-3 text-sm">
+          {message || (busy ? '正在核验…' : '通过后最多恢复 2 点天地灵气。')}
+        </p>
+        <div className="mt-4 flex justify-end gap-4 text-sm">
+          <Dialog.Close render={<Button variant="secondary" />}>
+            稍后验证
+          </Dialog.Close>
+          {!challenge && !busy && !retryAt && (
+            <Button onClick={() => void load()}>重新连接验证</Button>
+          )}
+        </div>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

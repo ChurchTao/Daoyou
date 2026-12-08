@@ -1,7 +1,8 @@
+import { Button } from '@app/components/design-system/button';
 import { useCultivatorDisplayProjection } from '@app/components/feature/cultivator/useCultivatorDisplayProjection';
 import { GameSceneLoading } from '@app/components/game-shell';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import type { DungeonMode } from '@app/lib/hooks/dungeon/useDungeonActions';
 import { useDungeonViewModel } from '@app/lib/hooks/dungeon/useDungeonViewModel';
 import { isDungeonFoodWindow } from '@daoyou/game-rules/dungeon';
@@ -71,6 +72,8 @@ function DungeonContent() {
 
   // 使用 ViewModel Hook 管理所有业务逻辑和状态
   const {
+    actionDialog,
+    qiDialog,
     viewState,
     processing,
     actions,
@@ -91,9 +94,13 @@ function DungeonContent() {
   if (isCultivatorLoading && !cultivator) {
     const descriptor = resolveDungeonSceneDescriptor('loading');
     return (
-      <DungeonSceneScreen descriptor={descriptor}>
-        <GameSceneLoading message={descriptor.loadingMessage} />
-      </DungeonSceneScreen>
+      <>
+        <DungeonSceneScreen descriptor={descriptor}>
+          <GameSceneLoading message={descriptor.loadingMessage} />
+        </DungeonSceneScreen>
+        {actionDialog}
+        {qiDialog}
+      </>
     );
   }
 
@@ -138,9 +145,9 @@ function DungeonContent() {
       {readError ? (
         <div className="mx-auto w-full max-w-3xl p-4" role="alert">
           <InkNotice tone="warning">{readError}</InkNotice>
-          <InkButton disabled={refreshing} onClick={() => void refresh()}>
+          <Button disabled={refreshing} onClick={() => void refresh()}>
             {refreshing ? '正在确认探索结果…' : '重新读取'}
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       <fieldset
@@ -165,6 +172,9 @@ function DungeonContent() {
           />
         )}
       </fieldset>
+
+      {actionDialog}
+      {qiDialog}
     </>
   );
 }

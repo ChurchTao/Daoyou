@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkTabs } from '@app/components/ui/InkTabs';
 import { InkTag } from '@app/components/ui/InkTag';
 import { cn } from '@app/lib/cn';
@@ -76,13 +77,13 @@ function ClueCard({
         </p>
       ) : null}
       {activeQuestion ? (
-        <InkButton
+        <Button
           variant={here ? 'secondary' : 'primary'}
           disabled={!here && full(activeQuestion.id)}
           onClick={() => onToggle(activeQuestion.id)}
         >
           {here ? '取消本题证据' : '作为本题证据'}
-        </InkButton>
+        </Button>
       ) : choosing ? (
         <div className="flex flex-wrap gap-1 text-sm">
           {questions.map((q) => (
@@ -99,14 +100,14 @@ function ClueCard({
               {q.prompt}
             </button>
           ))}
-          <InkButton variant="secondary" onClick={() => setChoosing(false)}>
+          <Button variant="secondary" onClick={() => setChoosing(false)}>
             收起
-          </InkButton>
+          </Button>
         </div>
       ) : (
-        <InkButton onClick={() => setChoosing(true)}>
+        <Button onClick={() => setChoosing(true)}>
           {pinned.length > 0 ? '调整证据' : '作为某道题的证据'}
-        </InkButton>
+        </Button>
       )}
     </div>
   );
@@ -230,13 +231,13 @@ export function MysteryCaseBoard({
                     </p>
                   </div>
                   {readOnly ? null : (
-                    <InkButton
+                    <Button
                       variant="outline"
                       disabled={processing}
                       onClick={() => onUseItem?.(item)}
                     >
                       使用
-                    </InkButton>
+                    </Button>
                   )}
                 </div>
               ))}
@@ -283,14 +284,14 @@ export function MysteryCaseBoard({
                   <p className="text-sm leading-7">“{npc.lastLine}”</p>
                 ) : null}
                 {npc.lastLine ? (
-                  <InkButton
+                  <Button
                     variant="secondary"
                     onClick={() =>
                       setOpenNpc(openNpc === npc.id ? null : npc.id)
                     }
                   >
                     {openNpc === npc.id ? '收起对话' : '查看说过的话'}
-                  </InkButton>
+                  </Button>
                 ) : null}
                 {openNpc === npc.id ? (
                   <div className="bg-ink/5 space-y-2 p-3 text-sm">
@@ -303,13 +304,10 @@ export function MysteryCaseBoard({
                 ) : null}
                 {present && !readOnly ? (
                   <div className="flex gap-2">
-                    <InkButton
-                      disabled={processing}
-                      onClick={() => onTalk?.(npc)}
-                    >
+                    <Button disabled={processing} onClick={() => onTalk?.(npc)}>
                       交谈
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       variant="outline"
                       disabled={
                         processing ||
@@ -318,7 +316,7 @@ export function MysteryCaseBoard({
                       onClick={() => onPresent?.(npc)}
                     >
                       出示线索
-                    </InkButton>
+                    </Button>
                   </div>
                 ) : null}
               </div>

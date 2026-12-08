@@ -1,5 +1,7 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { useCallback, type ReactNode } from 'react';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { useCallback, type ReactNode, useState } from 'react';
 
 export const QI_INSUFFICIENT_FRIENDLY_MESSAGE =
   '天地灵气不足，待自然恢复或使用恢复符箓后再试。';
@@ -29,7 +31,7 @@ export function normalizeQiErrorMessage(error: unknown, fallback: string) {
 }
 
 export function useQiActionConfirm() {
-  const { closeDialog, openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
 
   const openQiActionConfirm = useCallback(
     ({
@@ -45,27 +47,53 @@ export function useQiActionConfirm() {
       details?: ReactNode;
       onConfirm: () => void | Promise<void>;
     }) => {
-      openDialog({
-        title: '天地灵气消耗',
-        content: (
-          <div className="space-y-2 text-sm leading-7">
-            <p>{getQiActionConfirmText(actionName, qiCost)}</p>
-            {details ? (
-              <div className="border-ink/10 mt-3 border-t pt-3">{details}</div>
-            ) : null}
-          </div>
-        ),
-        confirmLabel,
-        cancelLabel: '再想想',
-        loadingLabel: '行功中……',
-        onConfirm: async () => {
-          closeDialog();
-          await onConfirm();
-        },
-      });
+      infoDialog.openWithPayload(
+        <Dialog.Surface
+          title={'天地灵气消耗'}
+          footer={
+            <DialogActions>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                {'再想想'}
+              </Dialog.Close>
+              {confirmLabel != null && (
+                <DialogSubmit
+                  action={async () => {
+                    infoDialog.close();
+                    await onConfirm();
+                  }}
+                  onComplete={() => infoDialog.close()}
+                  loadingLabel={'行功中……'}
+                >
+                  {confirmLabel}
+                </DialogSubmit>
+              )}
+            </DialogActions>
+          }
+        >
+          {
+            <div className="space-y-2 text-sm leading-7">
+              <p>{getQiActionConfirmText(actionName, qiCost)}</p>
+              {details ? (
+                <div className="border-ink/10 mt-3 border-t pt-3">
+                  {details}
+                </div>
+              ) : null}
+            </div>
+          }
+        </Dialog.Surface>,
+      );
     },
-    [closeDialog, openDialog],
+    [infoDialog],
   );
 
-  return { openQiActionConfirm };
+  return {
+    dialogOutlet: (
+      <>
+        <Dialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </Dialog.Root>
+      </>
+    ),
+    openQiActionConfirm,
+  };
 }

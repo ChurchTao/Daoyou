@@ -1,4 +1,6 @@
-import { InkButton, InkDialog, InkNotice } from '@app/components/ui';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { InkNotice } from '@app/components/ui';
 import type { SectOutcomeRendererProps } from '@app/lib/sect/presentation/core/registry';
 import type {
   SectTaskRewardReceipt,
@@ -13,7 +15,7 @@ export function SweepSessionOutcome({
   return (
     <InkNotice className="mt-4">
       「{task.presentation.title}」勤务场已在山门开启。
-      <InkButton
+      <Button
         variant="secondary"
         onClick={() =>
           interaction.navigate(
@@ -22,7 +24,7 @@ export function SweepSessionOutcome({
         }
       >
         前往山门
-      </InkButton>
+      </Button>
     </InkNotice>
   );
 }
@@ -34,7 +36,7 @@ export function MiningSessionOutcome({
   return (
     <InkNotice className="mt-4">
       「{task.presentation.title}」采掘场已在灵脉开启。
-      <InkButton
+      <Button
         variant="secondary"
         onClick={() =>
           interaction.navigate(
@@ -43,7 +45,7 @@ export function MiningSessionOutcome({
         }
       >
         前往灵脉
-      </InkButton>
+      </Button>
     </InkNotice>
   );
 }
@@ -69,22 +71,31 @@ export function MiningResultOutcome({
 export function CompletedOutcome({ task }: SectOutcomeRendererProps<unknown>) {
   const { clearOutcome } = useSectTaskInteraction();
   return (
-    <InkDialog
-      dialog={{
-        id: `sect-task-${task.id}`,
-        title: task.state === 'claimable' ? '委托回执已成' : '告示已经揭下',
-        content: (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) clearOutcome();
+      }}
+    >
+      <Dialog.Surface
+        title={task.state === 'claimable' ? '委托回执已成' : '告示已经揭下'}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="primary" />}>
+              {'知道了'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
           <p className="text-sm leading-7">
             {task.state === 'claimable'
               ? '任务已经达成，赏赐尚未发放。请在告示榜领取结算。'
               : '委托已经登记，可按告示要求开始执行。'}
           </p>
-        ),
-        confirmLabel: '知道了',
-        cancelLabel: null,
-      }}
-      onClose={clearOutcome}
-    />
+        }
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }
 
@@ -95,11 +106,23 @@ export function RewardClaimedOutcome({
   const { clearOutcome } = useSectTaskInteraction();
   const receipt = data as SectTaskRewardReceipt;
   return (
-    <InkDialog
-      dialog={{
-        id: `sect-task-reward-${receipt.taskRecordId}`,
-        title: '委托已结清',
-        content: (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) clearOutcome();
+      }}
+    >
+      <Dialog.Surface
+        title={'委托已结清'}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="primary" />}>
+              {'收下赏赐'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
           <div className="space-y-2 text-sm leading-7">
             <p className="font-semibold">{task.presentation.title}</p>
             {receipt.lines.map((line) => (
@@ -107,11 +130,8 @@ export function RewardClaimedOutcome({
             ))}
             <p className="pt-2 text-ink-secondary">以上奖励已经入账</p>
           </div>
-        ),
-        confirmLabel: '收下赏赐',
-        cancelLabel: null,
-      }}
-      onClose={clearOutcome}
-    />
+        }
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

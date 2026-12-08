@@ -1,3 +1,4 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
 import { useAvatarLikeRevision } from '@app/components/feature/avatar/avatarLikeState';
@@ -8,7 +9,7 @@ import {
   CultivatorAvatar,
 } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
@@ -202,9 +203,9 @@ export function PortraitRanking() {
       {error && (
         <InkNotice tone="warning">
           {error}{' '}
-          <InkButton className="min-h-11" onClick={retry}>
+          <Button className="min-h-11" onClick={retry}>
             重试
-          </InkButton>
+          </Button>
         </InkNotice>
       )}
       {notice && (
@@ -251,17 +252,17 @@ export function PortraitRanking() {
             )}
           </div>
           {mine.hasCollection ? (
-            <InkButton
+            <Button
               className="min-h-11"
               disabled={!identity?.id}
               onClick={() => setGalleryOpen(true)}
             >
               {mine.active ? '头像收藏' : '选用墨像'}
-            </InkButton>
+            </Button>
           ) : (
-            <InkButton className="min-h-11" variant="primary" href={STUDIO}>
+            <ButtonLink className="min-h-11" variant="primary" href={STUDIO}>
               前往写影阁
-            </InkButton>
+            </ButtonLink>
           )}
         </section>
       )}
@@ -294,7 +295,7 @@ export function PortraitRanking() {
           </ol>
           {pageCount > 1 && (
             <nav className="portrait-ranking-pages" aria-label="墨像名录分页">
-              <InkButton
+              <Button
                 className="min-h-11"
                 variant="secondary"
                 disabled={currentPage === 1}
@@ -304,11 +305,11 @@ export function PortraitRanking() {
                 }}
               >
                 上一页
-              </InkButton>
+              </Button>
               <span className="font-mono">
                 {currentPage} / {pageCount}
               </span>
-              <InkButton
+              <Button
                 className="min-h-11"
                 variant="secondary"
                 disabled={currentPage === pageCount}
@@ -318,7 +319,7 @@ export function PortraitRanking() {
                 }}
               >
                 下一页
-              </InkButton>
+              </Button>
             </nav>
           )}
         </section>

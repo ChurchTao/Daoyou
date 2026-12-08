@@ -1,3 +1,4 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { SectMap } from '@app/components/feature/sect/SectMap';
 import {
   getSectDefinition,
@@ -6,7 +7,7 @@ import {
   useSectInfrastructureQuery,
 } from '@app/components/feature/sect/sectResources';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui';
+
 import { formatDocumentTitle } from '@app/lib/router/routeTitle';
 import { getSectPresentation } from '@app/lib/sect/sectPresentation';
 import { useStory } from '@app/lib/story/useStory';
@@ -60,9 +61,9 @@ export default function SectPage() {
           可以先看看各宗门，再决定是否拜入。
         </p>
         <span data-guide="sect.door" className="mt-4 inline-flex">
-          <InkButton href="/game/sect/onboarding" variant="primary">
+          <ButtonLink href="/game/sect/onboarding" variant="primary">
             去看看山门
-          </InkButton>
+          </ButtonLink>
         </span>
       </SectImmersiveFrame>
     );

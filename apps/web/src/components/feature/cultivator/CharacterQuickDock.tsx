@@ -1,6 +1,6 @@
+import { Drawer } from '@app/components/design-system/drawer';
 import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { lazy, Suspense, useState } from 'react';
 import { CultivatorAvatar } from './CultivatorAvatar';
 import { CultivatorVitals } from './CultivatorVitals';
@@ -59,38 +59,40 @@ export function CharacterQuickDock({
         expanded={open}
         onOpen={() => setOpen(true)}
       />
-      <InkDetailDrawer
-        title="角色状态"
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        size="sm"
+      <Drawer.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) (() => setOpen(false))();
+        }}
       >
-        {error && (
-          <p role="alert" className="text-crimson mb-3 text-sm">
-            {error}
-          </p>
-        )}
-        {data ? (
-          <div className="space-y-1">
-            <CultivatorVitals projection={data} showPortrait />
-            {blockedReason ? (
-              <p role="status" className="text-ink-secondary text-sm">
-                {blockedReason}
-              </p>
-            ) : (
-              <Suspense fallback={<p role="status">正在读取储物袋……</p>}>
-                <Food
-                  resources={data.display.resources}
-                  disabled={!!error}
-                  onUsed={onUsed}
-                />
-              </Suspense>
-            )}
-          </div>
-        ) : (
-          !error && <p role="status">正在读取角色状态……</p>
-        )}
-      </InkDetailDrawer>
+        <Drawer.Surface title="角色状态" size="sm">
+          {error && (
+            <p role="alert" className="text-crimson mb-3 text-sm">
+              {error}
+            </p>
+          )}
+          {data ? (
+            <div className="space-y-1">
+              <CultivatorVitals projection={data} showPortrait />
+              {blockedReason ? (
+                <p role="status" className="text-ink-secondary text-sm">
+                  {blockedReason}
+                </p>
+              ) : (
+                <Suspense fallback={<p role="status">正在读取储物袋……</p>}>
+                  <Food
+                    resources={data.display.resources}
+                    disabled={!!error}
+                    onUsed={onUsed}
+                  />
+                </Suspense>
+              )}
+            </div>
+          ) : (
+            !error && <p role="status">正在读取角色状态……</p>
+          )}
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }

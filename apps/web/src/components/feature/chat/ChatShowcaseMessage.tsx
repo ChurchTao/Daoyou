@@ -1,7 +1,7 @@
+import { Dialog } from '@app/components/design-system/dialog';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemPreview } from '@app/components/feature/items/ItemPreview';
 import { itemPresentation } from '@app/components/feature/items/itemPresentation';
-import { InkModal } from '@app/components/layout';
 import { cn } from '@app/lib/cn';
 import type {
   ChatShowcase,
@@ -63,13 +63,18 @@ export function ChatShowcaseMessage({
       </button>
       {payload.text ? ` ${payload.text}` : ''}
       {open && (
-        <InkModal
-          isOpen
-          title={messageType === 'beast_showcase' ? name : undefined}
-          onClose={close}
+        <Dialog.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) close();
+          }}
         >
-          {detail}
-        </InkModal>
+          <Dialog.Surface
+            title={messageType === 'beast_showcase' ? name : undefined}
+          >
+            {detail}
+          </Dialog.Surface>
+        </Dialog.Root>
       )}
     </>
   );

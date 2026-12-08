@@ -1,3 +1,4 @@
+import { Drawer } from '@app/components/design-system/drawer';
 import { BaixiaoScorecard } from '@app/components/feature/baixiao/BaixiaoScorecard';
 import { baixiaoTime } from '@app/components/feature/baixiao/time';
 import {
@@ -10,7 +11,6 @@ import {
   WeeklyBoardPending,
   WeeklyLeaderboard,
 } from '@app/components/feature/weekly-activity/WeeklyLeaderboard';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
   BaixiaoRankingRow,
@@ -86,25 +86,30 @@ export function BaixiaoRanking() {
         }}
       />
       {selected && (
-        <InkDetailDrawer
-          isOpen
-          title="成绩明细"
-          description={
-            <span>
-              {selected.name}
-              {selected.title && ` · ${selected.title}`} · 第{' '}
-              <b className="font-mono">{selected.rank}</b> 名
-            </span>
-          }
-          closeLabel="返回榜单"
-          size="md"
-          onClose={() => setSelection(null)}
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) (() => setSelection(null))();
+          }}
         >
-          <BaixiaoScorecard score={selected.score} />
-          <p className="text-ink-secondary mt-5 text-sm">
-            总用时按十分之一秒比较。同用时答对多者在前，答对数也相同则并列。
-          </p>
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title="成绩明细"
+            description={
+              <span>
+                {selected.name}
+                {selected.title && ` · ${selected.title}`} · 第{' '}
+                <b className="font-mono">{selected.rank}</b> 名
+              </span>
+            }
+            closeLabel="返回榜单"
+            size="md"
+          >
+            <BaixiaoScorecard score={selected.score} />
+            <p className="text-ink-secondary mt-5 text-sm">
+              总用时按十分之一秒比较。同用时答对多者在前，答对数也相同则并列。
+            </p>
+          </Drawer.Surface>
+        </Drawer.Root>
       )}
     </WeeklyBoard>
   );

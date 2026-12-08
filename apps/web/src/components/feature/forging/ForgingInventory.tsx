@@ -1,10 +1,11 @@
+import { Button } from '@app/components/design-system/button';
 import {
   inventoryFilterActive,
   matchesInventoryFilters,
   type InventoryFilter,
   type InventoryKind,
 } from '@app/components/feature/items/inventoryFilterModel';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { CraftInventoryPanel } from '../items/CraftInventoryPanel';
 import { InventoryItems } from '../items/InventoryItems';
 import type { ForgeItem, ForgingSession } from './useForgingSession';
@@ -86,7 +87,7 @@ export function ForgingInventory({
                     {problem ? (
                       <p className="text-ink-secondary">{problem}</p>
                     ) : null}
-                    <InkButton
+                    <Button
                       disabled={session.locked || !!problem}
                       onClick={() => {
                         onChoose(item);
@@ -94,7 +95,7 @@ export function ForgingInventory({
                       }}
                     >
                       放入器炉
-                    </InkButton>
+                    </Button>
                   </>
                 )
               : undefined,

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { ButtonLink } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -136,18 +137,18 @@ export function GameTaskIndicator() {
           ) : null}
         </div>
         {!inLesson && action ? (
-          <InkButton href={action.href} variant="primary" className="min-h-11">
+          <ButtonLink href={action.href} variant="primary" className="min-h-11">
             {action.label}
-          </InkButton>
+          </ButtonLink>
         ) : null}
         {!inLesson && recovery ? (
-          <InkButton
+          <ButtonLink
             href={recovery.href}
             variant="secondary"
             className="min-h-11"
           >
             {recovery.label}
-          </InkButton>
+          </ButtonLink>
         ) : null}
       </div>
       {story.goals.length > 0 ? (

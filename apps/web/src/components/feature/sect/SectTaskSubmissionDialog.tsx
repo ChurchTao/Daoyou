@@ -1,3 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { CraftInventoryPanel } from '@app/components/feature/items/CraftInventoryPanel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
@@ -6,9 +10,7 @@ import {
   matchesInventoryFilters,
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
-import { InkModal } from '@app/components/layout';
-import { InkButton, InkNotice, InkQuantityInput } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkNotice } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
 import { fetchSectSubmissionCandidates } from '@app/lib/sect/sectClient';
@@ -205,7 +207,7 @@ function OpenSubmission({
                   {reasonFor(item) ? (
                     <p className="text-sm">{reasonFor(item)}</p>
                   ) : null}
-                  <InkButton
+                  <Button
                     disabled={
                       busy ||
                       loading ||
@@ -219,7 +221,7 @@ function OpenSubmission({
                     }}
                   >
                     选择／移出
-                  </InkButton>
+                  </Button>
                 </div>
               )
             : undefined,
@@ -228,93 +230,101 @@ function OpenSubmission({
     </CraftInventoryPanel>
   );
   return (
-    <InkModal
-      isOpen
-      title={`移交 · ${task.presentation.title}`}
-      className="max-w-5xl"
-      onClose={() => {
-        if (!busy && !pending.current) {
-          if (bagOpen) setBagOpen(false);
-          else onClose();
-        }
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!busy && !pending.current) {
+              if (bagOpen) setBagOpen(false);
+              else onClose();
+            }
+          })();
       }}
     >
-      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
-          <p className="text-sm leading-7">
-            {describeSectDeliveryRequirement(requirement)}
-          </p>
-          {loading ? <p className="text-sm">正在查验物品…</p> : null}
-          {error || bagQuery.error ? (
-            <InkNotice tone="warning">{error || bagQuery.error}</InkNotice>
-          ) : null}
-          <div className="lg:hidden">
-            <InkButton
-              disabled={busy || loading}
-              onClick={() => setBagOpen(true)}
-            >
-              选择物品
-            </InkButton>
-          </div>
-          {selections.map(({ item, quantity }) => (
-            <div key={item.id} className="flex items-center gap-3">
-              <div className="w-16 shrink-0">
-                <ItemSlot item={item} className="w-full" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm">{item.name}</p>
-                <InkQuantityInput
-                  label="交付数量"
-                  max={Math.min(item.quantity, requirement.quantity)}
-                  value={quantity}
-                  disabled={busy}
-                  onChange={(value) =>
-                    setSelections((current) =>
-                      current.map((s) =>
-                        s.item.id === item.id ? { ...s, quantity: value } : s,
-                      ),
-                    )
-                  }
-                />
-              </div>
-              <InkButton disabled={busy} onClick={() => choose(item)}>
-                移出
-              </InkButton>
-            </div>
-          ))}
-          <p className="text-ink-secondary text-sm">
-            已选{' '}
-            <span className="font-mono">
-              {total} / {requirement.quantity}
-            </span>
-            ；超出最低要求不会增加奖励。
-          </p>
-          <div className="flex justify-end gap-3">
-            <InkButton disabled={busy} onClick={onClose}>
-              取消
-            </InkButton>
-            <InkButton
-              variant="primary"
-              disabled={busy || loading || !valid}
-              pending={busy}
-              onClick={() => void submit()}
-            >
-              确认交付
-            </InkButton>
-          </div>
-        </div>
-        <section className="hidden min-w-0 lg:block" aria-label="选择物品">
-          {inventory}
-        </section>
-      </div>
-      <InkDetailDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        title="选择物品"
-        size="sm"
+      <Dialog.Surface
+        title={`移交 · ${task.presentation.title}`}
+        className="max-w-5xl"
       >
-        {inventory}
-      </InkDetailDrawer>
-    </InkModal>
+        <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+          <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
+            <p className="text-sm leading-7">
+              {describeSectDeliveryRequirement(requirement)}
+            </p>
+            {loading ? <p className="text-sm">正在查验物品…</p> : null}
+            {error || bagQuery.error ? (
+              <InkNotice tone="warning">{error || bagQuery.error}</InkNotice>
+            ) : null}
+            <div className="lg:hidden">
+              <Button
+                disabled={busy || loading}
+                onClick={() => setBagOpen(true)}
+              >
+                选择物品
+              </Button>
+            </div>
+            {selections.map(({ item, quantity }) => (
+              <div key={item.id} className="flex items-center gap-3">
+                <div className="w-16 shrink-0">
+                  <ItemSlot item={item} className="w-full" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">{item.name}</p>
+                  <QuantityInput
+                    label="交付数量"
+                    max={Math.min(item.quantity, requirement.quantity)}
+                    value={quantity}
+                    disabled={busy}
+                    onValueChange={(value) =>
+                      setSelections((current) =>
+                        current.map((s) =>
+                          s.item.id === item.id ? { ...s, quantity: value } : s,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+                <Button disabled={busy} onClick={() => choose(item)}>
+                  移出
+                </Button>
+              </div>
+            ))}
+            <p className="text-ink-secondary text-sm">
+              已选{' '}
+              <span className="font-mono">
+                {total} / {requirement.quantity}
+              </span>
+              ；超出最低要求不会增加奖励。
+            </p>
+            <div className="flex justify-end gap-3">
+              <Button disabled={busy} onClick={onClose}>
+                取消
+              </Button>
+              <Button
+                variant="primary"
+                disabled={busy || loading || !valid}
+                loading={busy}
+                onClick={() => void submit()}
+              >
+                确认交付
+              </Button>
+            </div>
+          </div>
+          <section className="hidden min-w-0 lg:block" aria-label="选择物品">
+            {inventory}
+          </section>
+        </div>
+        <Drawer.Root
+          open={bagOpen}
+          onOpenChange={(open) => {
+            if (!open) (() => setBagOpen(false))();
+          }}
+        >
+          <Drawer.Surface title="选择物品" size="sm">
+            {inventory}
+          </Drawer.Surface>
+        </Drawer.Root>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

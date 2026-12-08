@@ -1,3 +1,4 @@
+import { Input } from '@app/components/design-system/input';
 import { AddPoint } from '@app/components/feature/attributes/AttributeAllocation';
 
 const stepButton =
@@ -27,7 +28,7 @@ export function AttributePointInput({
       >
         −
       </button>
-      <input
+      <Input
         aria-label={`${label}加点`}
         type="number"
         inputMode="numeric"
@@ -37,8 +38,8 @@ export function AttributePointInput({
         placeholder="0"
         value={points || ''}
         disabled={disabled}
-        onChange={(event) => {
-          const value = Number(event.currentTarget.value);
+        onValueChange={(nextValue) => {
+          const value = Number(nextValue);
           onChange(() => value);
         }}
         className="border-ink/20 h-11 w-16 [appearance:textfield] rounded-sm border bg-transparent px-2 text-center font-mono text-base disabled:opacity-30 md:h-8 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"

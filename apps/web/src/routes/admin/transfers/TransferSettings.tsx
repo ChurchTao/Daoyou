@@ -1,7 +1,8 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+
 import { useRef, useState } from 'react';
 import {
   adminTransferApi,
@@ -18,7 +19,7 @@ export function TransferSettings({
   identity: ReturnType<typeof useTransferData<LocalIdentity>>;
   trusted: ReturnType<typeof useTransferData<TrustedServer[]>>;
 }) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const editor = useRef<HTMLDetailsElement>(null);
   const serverIdInput = useRef<HTMLDivElement>(null);
   const [serverId, setServerId] = useState('');
@@ -34,9 +35,9 @@ export function TransferSettings({
   async function copy(value: string, label: string) {
     try {
       await navigator.clipboard.writeText(value);
-      pushToast({ message: `${label}已复制`, tone: 'success' });
+      addToast({ title: `${label}已复制`, type: 'success' });
     } catch {
-      pushToast({ message: `复制失败，请手动选择${label}`, tone: 'warning' });
+      addToast({ title: `复制失败，请手动选择${label}`, type: 'warning' });
     }
   }
 
@@ -62,9 +63,9 @@ export function TransferSettings({
         editor.current.open = false;
         editor.current.querySelector('summary')?.focus();
       }
-      pushToast({
-        message: `已保存来源服 ${server.serverId}`,
-        tone: 'success',
+      addToast({
+        title: `已保存来源服 ${server.serverId}`,
+        type: 'success',
       });
     } catch (cause) {
       setError(errorMessage(cause));
@@ -88,9 +89,9 @@ export function TransferSettings({
         ),
       );
       setToggle(null);
-      pushToast({
-        message: `${server.serverId} 已${server.enabled ? '启用' : '停用'}`,
-        tone: 'success',
+      addToast({
+        title: `${server.serverId} 已${server.enabled ? '启用' : '停用'}`,
+        type: 'success',
       });
     } catch (cause) {
       setToggleError(errorMessage(cause));
@@ -112,15 +113,15 @@ export function TransferSettings({
       <section className="border-ink/15 bg-bgpaper/50 min-w-0 rounded-lg border p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h3 className="font-heading text-xl">来源服务器白名单</h3>
-          <InkButton
+          <Button
             variant="secondary"
             disabled={pending}
-            pending={trusted.loading}
-            pendingLabel="刷新中…"
+            loading={trusted.loading}
+            loadingLabel="刷新中…"
             onClick={() => void trusted.refresh()}
           >
             刷新白名单
-          </InkButton>
+          </Button>
         </div>
         <p className="text-ink-secondary mt-1 text-sm">
           核对来源服的服务器 ID 和 Ed25519
@@ -148,23 +149,23 @@ export function TransferSettings({
             }}
           >
             <div ref={serverIdInput}>
-              <InkInput
+              <InputField
                 label="来源服务器 ID"
                 maxLength={160}
                 value={serverId}
-                onChange={setServerId}
+                onValueChange={setServerId}
                 disabled={pending}
                 required
               />
             </div>
-            <InkInput
+            <TextareaField
               label="Ed25519 签名公钥（PEM）"
               maxLength={4096}
-              multiline
+
               rows={4}
               className="font-mono text-sm"
               value={publicKey}
-              onChange={setPublicKey}
+              onChange={(event) => setPublicKey(event.currentTarget.value)}
               disabled={pending}
               required
             />
@@ -179,16 +180,16 @@ export function TransferSettings({
               </p>
             )}
             <div className="flex justify-end">
-              <InkButton
+              <Button
                 type="submit"
                 variant="primary"
-                pending={pending}
+                loading={pending}
                 disabled={
                   trusted.loading || !serverId.trim() || !publicKey.trim()
                 }
               >
                 保存并启用
-              </InkButton>
+              </Button>
             </div>
           </form>
         </details>
@@ -213,14 +214,14 @@ export function TransferSettings({
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1">
-                    <InkButton
+                    <Button
                       variant="secondary"
                       disabled={pending || trusted.loading}
                       onClick={() => edit(server)}
                     >
                       编辑
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       variant="secondary"
                       disabled={pending || trusted.loading}
                       onClick={() => {
@@ -229,7 +230,7 @@ export function TransferSettings({
                       }}
                     >
                       {server.enabled ? '停用' : '启用'}
-                    </InkButton>
+                    </Button>
                   </div>
                 </div>
                 <details className="mt-1 text-sm">
@@ -239,14 +240,14 @@ export function TransferSettings({
                   <pre className="bg-ink/4 rounded-md p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">
                     {server.signingPublicKey}
                   </pre>
-                  <InkButton
+                  <Button
                     variant="secondary"
                     onClick={() =>
                       void copy(server.signingPublicKey, '签名公钥')
                     }
                   >
                     复制公钥
-                  </InkButton>
+                  </Button>
                 </details>
               </li>
             ))}
@@ -272,13 +273,13 @@ export function TransferSettings({
             <p className="text-crimson text-sm" role="alert">
               签名身份读取失败。{identity.error}
             </p>
-            <InkButton
+            <Button
               variant="secondary"
-              pending={identity.loading}
+              loading={identity.loading}
               onClick={() => void identity.refresh()}
             >
               重试
-            </InkButton>
+            </Button>
           </div>
         )}
         {identity.data?.enabled === false && (
@@ -299,7 +300,7 @@ export function TransferSettings({
               {identity.data.signingPublicKey}
             </pre>
             <div className="flex flex-wrap gap-2">
-              <InkButton
+              <Button
                 variant="secondary"
                 onClick={() => {
                   if (identity.data?.enabled)
@@ -307,8 +308,8 @@ export function TransferSettings({
                 }}
               >
                 复制服务器 ID
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="secondary"
                 onClick={() => {
                   if (identity.data?.enabled)
@@ -316,48 +317,53 @@ export function TransferSettings({
                 }}
               >
                 复制签名公钥
-              </InkButton>
+              </Button>
             </div>
           </>
         )}
       </section>
 
-      <InkModal
-        isOpen={Boolean(toggle)}
-        onClose={() => {
-          if (!pending) setToggle(null);
+      <Dialog.Root
+        open={Boolean(toggle)}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!pending) setToggle(null);
+            })();
         }}
-        manageFocus
-        title={toggle?.enabled ? '停用来源服务器' : '启用来源服务器'}
-        footer={
-          <div className="flex flex-wrap justify-end gap-2">
-            <InkButton disabled={pending} onClick={() => setToggle(null)}>
-              返回
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={pending}
-              onClick={() => void updateEnabled()}
-            >
-              {toggle?.enabled ? '确认停用' : '确认启用'}
-            </InkButton>
-          </div>
-        }
       >
-        <p className="font-mono text-sm font-semibold wrap-anywhere">
-          {toggle?.serverId}
-        </p>
-        <p className="mt-2 text-sm">
-          {toggle?.enabled
-            ? '该服将无法提交新申请，现有待审核申请也无法通过。'
-            : '恢复接收该服签发的存档，待审核申请可继续处理。'}
-        </p>
-        {toggleError && (
-          <p className="text-crimson mt-3 text-sm" role="alert">
-            {toggleError}
+        <Dialog.Surface
+          title={toggle?.enabled ? '停用来源服务器' : '启用来源服务器'}
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button disabled={pending} onClick={() => setToggle(null)}>
+                返回
+              </Button>
+              <Button
+                variant="primary"
+                loading={pending}
+                onClick={() => void updateEnabled()}
+              >
+                {toggle?.enabled ? '确认停用' : '确认启用'}
+              </Button>
+            </div>
+          }
+        >
+          <p className="font-mono text-sm font-semibold wrap-anywhere">
+            {toggle?.serverId}
           </p>
-        )}
-      </InkModal>
+          <p className="mt-2 text-sm">
+            {toggle?.enabled
+              ? '该服将无法提交新申请，现有待审核申请也无法通过。'
+              : '恢复接收该服签发的存档，待审核申请可继续处理。'}
+          </p>
+          {toggleError && (
+            <p className="text-crimson mt-3 text-sm" role="alert">
+              {toggleError}
+            </p>
+          )}
+        </Dialog.Surface>
+      </Dialog.Root>
     </div>
   );
 }

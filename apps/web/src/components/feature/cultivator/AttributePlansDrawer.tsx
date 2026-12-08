@@ -1,5 +1,7 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkDetailDrawer, InkNotice } from '@app/components/ui';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
@@ -47,7 +49,7 @@ export function AttributePlansDrawer({
   profileVersion: number;
   onClose: () => void;
 }) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { mutate } = useResourceMutation();
   const [selectedSlot, setSelectedSlot] = useState<number>();
   const [creatingSlot, setCreatingSlot] = useState<number>();
@@ -123,9 +125,9 @@ export function AttributePlansDrawer({
       );
       if (response.status === 409) setRefresh((value) => value + 1);
       await mutate(Promise.resolve(response));
-      pushToast({
-        message: action === 'create' ? '备用加点方案已保存' : '加点方案已切换',
-        tone: 'success',
+      addToast({
+        title: action === 'create' ? '备用加点方案已保存' : '加点方案已切换',
+        type: 'success',
       });
       setSelectedSlot(undefined);
       setCreatingSlot(undefined);
@@ -158,197 +160,192 @@ export function AttributePlansDrawer({
   }
 
   return (
-    <InkDetailDrawer
-      isOpen
-      size="sm"
-      title="加点方案"
-      onClose={() => {
-        if (!busy.current) onClose();
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!busy.current) onClose();
+          })();
       }}
     >
-      {mutationError ? <InkNotice>{mutationError}</InkNotice> : null}
-      {!list ? <InkNotice>正在读取加点方案……</InkNotice> : null}
-      {list && 'error' in list ? (
-        <div className="space-y-2">
-          <InkNotice>{list.error}</InkNotice>
-          <InkButton onClick={() => setRefresh((value) => value + 1)}>
-            重新读取
-          </InkButton>
-        </div>
-      ) : null}
-
-      {plans && !creating && selectedSlot === undefined ? (
-        <ul className="divide-ink/15 divide-y">
-          {slots.map((slot) => {
-            const entry = plans.plans.find((plan) => plan.slot === slot);
-            const active = slot === plans.activeSlot;
-            return (
-              <li
-                key={slot}
-                className="flex flex-wrap items-center justify-between gap-3 py-3"
-              >
-                <div>
-                  <p className="text-sm font-semibold">方案 {slot}</p>
-                  <p className="text-ink-secondary mt-1 text-xs">
-                    {active ? '当前使用' : entry ? '备用' : '尚未建立'}
-                    {entry ? (
-                      <>
-                        {' '}
-                        · 已投入{' '}
-                        <span className="font-mono">
-                          {totalAttributePoints(entry.points)}
-                        </span>{' '}
-                        点
-                      </>
-                    ) : null}
-                  </p>
-                </div>
-                {entry && !active ? (
-                  <InkButton
-                    onClick={() => {
-                      setMutationError(undefined);
-                      setSelectedSlot(slot);
-                    }}
-                  >
-                    预览切换
-                  </InkButton>
-                ) : slot === emptySlot ? (
-                  <InkButton
-                    onClick={() => {
-                      setMutationError(undefined);
-                      setCreatingSlot(slot);
-                    }}
-                  >
-                    建立方案
-                  </InkButton>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
-
-      {creating && plans && emptySlot !== undefined ? (
-        <section className="space-y-4">
-          <p className="text-sm">
-            方案 {emptySlot} 可从零配置一次。保存后，可切换至此方案。
-          </p>
-          <p className="text-sm" aria-live="polite">
-            待分配 <span className="font-mono font-semibold">{remaining}</span>{' '}
-            点
-          </p>
-          <div className="divide-ink/15 divide-y">
-            {keys.map((key) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-3 py-2 text-sm"
-              >
-                <span>{CHARACTER_ATTRIBUTE_LABELS[key]}</span>
-                <AttributePointInput
-                  label={CHARACTER_ATTRIBUTE_LABELS[key]}
-                  points={draft[key]}
-                  remaining={remaining}
-                  disabled={pending}
-                  onChange={(update) =>
-                    setDraft((previous) =>
-                      updateAttributeDraftPoints(
-                        previous,
-                        key,
-                        plans.totalPoints,
-                        update,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            ))}
+      <Drawer.Surface size="sm" title="加点方案">
+        {mutationError ? <InkNotice>{mutationError}</InkNotice> : null}
+        {!list ? <InkNotice>正在读取加点方案……</InkNotice> : null}
+        {list && 'error' in list ? (
+          <div className="space-y-2">
+            <InkNotice>{list.error}</InkNotice>
+            <Button onClick={() => setRefresh((value) => value + 1)}>
+              重新读取
+            </Button>
           </div>
-          <div className="flex justify-end gap-3">
-            <InkButton
-              variant="secondary"
-              disabled={pending}
-              onClick={showList}
-            >
-              返回
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={pending}
-              disabled={remaining < 0}
-              onClick={() =>
-                void submit('create', {
-                  slot: emptySlot,
-                  attributeBasis: plans.basis,
-                  points: draft,
-                })
-              }
-            >
-              保存方案
-            </InkButton>
-          </div>
-        </section>
-      ) : null}
+        ) : null}
 
-      {selectedSlot !== undefined ? (
-        <section className="space-y-4">
-          {!preview ? <InkNotice>正在读取方案属性……</InkNotice> : null}
-          {preview && 'error' in preview ? (
-            <InkNotice>{preview.error}</InkNotice>
-          ) : null}
-          {target ? (
-            <>
-              <div>
-                <p className="text-sm">
-                  启用方案 {target.slot}，当前方案 {target.activeSlot}{' '}
-                  将自动保存。
-                </p>
-                <p className="mt-1 text-sm">
-                  切换后可分配{' '}
-                  <span className="font-mono font-semibold">
-                    {target.unallocatedPoints}
-                  </span>{' '}
-                  点
-                </p>
-              </div>
-              <dl>
-                {keys.map((key) => (
-                  <CharacterSheetRow
-                    key={key}
+        {plans && !creating && selectedSlot === undefined ? (
+          <ul className="divide-ink/15 divide-y">
+            {slots.map((slot) => {
+              const entry = plans.plans.find((plan) => plan.slot === slot);
+              const active = slot === plans.activeSlot;
+              return (
+                <li
+                  key={slot}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div>
+                    <p className="text-sm font-semibold">方案 {slot}</p>
+                    <p className="text-ink-secondary mt-1 text-xs">
+                      {active ? '当前使用' : entry ? '备用' : '尚未建立'}
+                      {entry ? (
+                        <>
+                          {' '}
+                          · 已投入{' '}
+                          <span className="font-mono">
+                            {totalAttributePoints(entry.points)}
+                          </span>{' '}
+                          点
+                        </>
+                      ) : null}
+                    </p>
+                  </div>
+                  {entry && !active ? (
+                    <Button
+                      onClick={() => {
+                        setMutationError(undefined);
+                        setSelectedSlot(slot);
+                      }}
+                    >
+                      预览切换
+                    </Button>
+                  ) : slot === emptySlot ? (
+                    <Button
+                      onClick={() => {
+                        setMutationError(undefined);
+                        setCreatingSlot(slot);
+                      }}
+                    >
+                      建立方案
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+
+        {creating && plans && emptySlot !== undefined ? (
+          <section className="space-y-4">
+            <p className="text-sm">
+              方案 {emptySlot} 可从零配置一次。保存后，可切换至此方案。
+            </p>
+            <p className="text-sm" aria-live="polite">
+              待分配{' '}
+              <span className="font-mono font-semibold">{remaining}</span> 点
+            </p>
+            <div className="divide-ink/15 divide-y">
+              {keys.map((key) => (
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 py-2 text-sm"
+                >
+                  <span>{CHARACTER_ATTRIBUTE_LABELS[key]}</span>
+                  <AttributePointInput
                     label={CHARACTER_ATTRIBUTE_LABELS[key]}
-                  >
-                    <span className="font-mono">
-                      {target.nextAttributes[key]}
-                    </span>
-                  </CharacterSheetRow>
-                ))}
-              </dl>
-            </>
-          ) : null}
-          <div className="flex justify-end gap-3">
-            <InkButton
-              variant="secondary"
-              disabled={pending}
-              onClick={showList}
-            >
-              返回
-            </InkButton>
-            {target ? (
-              <InkButton
+                    points={draft[key]}
+                    remaining={remaining}
+                    disabled={pending}
+                    onChange={(update) =>
+                      setDraft((previous) =>
+                        updateAttributeDraftPoints(
+                          previous,
+                          key,
+                          plans.totalPoints,
+                          update,
+                        ),
+                      )
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" disabled={pending} onClick={showList}>
+                返回
+              </Button>
+              <Button
                 variant="primary"
-                pending={pending}
+                loading={pending}
+                disabled={remaining < 0}
                 onClick={() =>
-                  void submit('activate', {
-                    slot: target.slot,
-                    attributeBasis: target.basis,
+                  void submit('create', {
+                    slot: emptySlot,
+                    attributeBasis: plans.basis,
+                    points: draft,
                   })
                 }
               >
-                确认切换
-              </InkButton>
+                保存方案
+              </Button>
+            </div>
+          </section>
+        ) : null}
+
+        {selectedSlot !== undefined ? (
+          <section className="space-y-4">
+            {!preview ? <InkNotice>正在读取方案属性……</InkNotice> : null}
+            {preview && 'error' in preview ? (
+              <InkNotice>{preview.error}</InkNotice>
             ) : null}
-          </div>
-        </section>
-      ) : null}
-    </InkDetailDrawer>
+            {target ? (
+              <>
+                <div>
+                  <p className="text-sm">
+                    启用方案 {target.slot}，当前方案 {target.activeSlot}{' '}
+                    将自动保存。
+                  </p>
+                  <p className="mt-1 text-sm">
+                    切换后可分配{' '}
+                    <span className="font-mono font-semibold">
+                      {target.unallocatedPoints}
+                    </span>{' '}
+                    点
+                  </p>
+                </div>
+                <dl>
+                  {keys.map((key) => (
+                    <CharacterSheetRow
+                      key={key}
+                      label={CHARACTER_ATTRIBUTE_LABELS[key]}
+                    >
+                      <span className="font-mono">
+                        {target.nextAttributes[key]}
+                      </span>
+                    </CharacterSheetRow>
+                  ))}
+                </dl>
+              </>
+            ) : null}
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" disabled={pending} onClick={showList}>
+                返回
+              </Button>
+              {target ? (
+                <Button
+                  variant="primary"
+                  loading={pending}
+                  onClick={() =>
+                    void submit('activate', {
+                      slot: target.slot,
+                      attributeBasis: target.basis,
+                    })
+                  }
+                >
+                  确认切换
+                </Button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

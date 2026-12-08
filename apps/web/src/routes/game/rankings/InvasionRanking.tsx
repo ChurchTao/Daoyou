@@ -1,3 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { CultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import {
   activityDate,
@@ -9,7 +14,6 @@ import {
   WeeklyBoardEmpty,
   WeeklyBoardPending,
 } from '@app/components/feature/weekly-activity/WeeklyLeaderboard';
-import { InkDetailDrawer, InkSelect } from '@app/components/ui';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import type { InvasionRanking as Ranking } from '@daoyou/contracts/invasion';
@@ -174,16 +178,16 @@ export function InvasionRanking() {
         }}
       >
         <div className="invasion-score-toolbar">
-          <InkSelect
+          <SelectField
             label="挑战境界"
             value={realm}
             containerClassName="min-w-28"
-            onChange={(v) => setFilter(v as RealmType)}
+            onValueChange={(v) => setFilter(v as RealmType)}
           >
             {REALM_VALUES.map((value) => (
-              <option key={value}>{value}</option>
+              <SelectOption key={value}>{value}</SelectOption>
             ))}
-          </InkSelect>
+          </SelectField>
           <div>
             <p>{state.note}</p>
             {period.state !== 'unavailable' && (
@@ -220,60 +224,64 @@ export function InvasionRanking() {
           />
         )}
       </WeeklyBoard>
-      <InkDetailDrawer
-        isOpen={!!detail}
-        onClose={() => setSelection(undefined)}
-        title="队伍战绩"
-        size="sm"
+      <Drawer.Root
+        open={!!detail}
+        onOpenChange={(open) => {
+          if (!open) (() => setSelection(undefined))();
+        }}
       >
-        {detail && (
-          <div className="space-y-4">
-            <dl className="border-ink-border bg-paper-2 grid grid-cols-2 gap-3 border-y p-3">
+        <Drawer.Surface title="队伍战绩" size="sm">
+          {detail && (
+            <div className="space-y-4">
+              <dl className="border-ink-border bg-paper-2 grid grid-cols-2 gap-3 border-y p-3">
+                <div>
+                  <dt className="text-ink-secondary text-sm">
+                    {detail.realm}组
+                  </dt>
+                  <dd className="font-semibold">
+                    第 <b className="font-mono">{detail.rank}</b> 名
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-secondary text-sm">有效通关</dt>
+                  <dd className="text-teal font-semibold">
+                    第 <b className="font-mono">{detail.wave}</b> 波
+                  </dd>
+                </div>
+              </dl>
               <div>
-                <dt className="text-ink-secondary text-sm">{detail.realm}组</dt>
-                <dd className="font-semibold">
-                  第 <b className="font-mono">{detail.rank}</b> 名
-                </dd>
+                <h3 className="font-semibold">该波参战名单</h3>
+                <ul className="divide-ink-border divide-y">
+                  {detail.participants.map((m) => {
+                    const credited = detail.members.some(
+                      ({ cultivatorId }) => cultivatorId === m.cultivatorId,
+                    );
+                    return (
+                      <li
+                        key={m.cultivatorId}
+                        className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 py-2"
+                      >
+                        <TeamPortrait member={m} />
+                        <div className="min-w-0 break-words">
+                          <strong>{m.name}</strong>
+                          <p className="text-ink-secondary text-xs">
+                            {m.realm}
+                            {m.realmStage}
+                            {m.title && ` · ${m.title}`}
+                          </p>
+                        </div>
+                        {credited && (
+                          <small className="text-teal">计入本条成绩</small>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <div>
-                <dt className="text-ink-secondary text-sm">有效通关</dt>
-                <dd className="text-teal font-semibold">
-                  第 <b className="font-mono">{detail.wave}</b> 波
-                </dd>
-              </div>
-            </dl>
-            <div>
-              <h3 className="font-semibold">该波参战名单</h3>
-              <ul className="divide-ink-border divide-y">
-                {detail.participants.map((m) => {
-                  const credited = detail.members.some(
-                    ({ cultivatorId }) => cultivatorId === m.cultivatorId,
-                  );
-                  return (
-                    <li
-                      key={m.cultivatorId}
-                      className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 py-2"
-                    >
-                      <TeamPortrait member={m} />
-                      <div className="min-w-0 break-words">
-                        <strong>{m.name}</strong>
-                        <p className="text-ink-secondary text-xs">
-                          {m.realm}
-                          {m.realmStage}
-                          {m.title && ` · ${m.title}`}
-                        </p>
-                      </div>
-                      {credited && (
-                        <small className="text-teal">计入本条成绩</small>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
             </div>
-          </div>
-        )}
-      </InkDetailDrawer>
+          )}
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }

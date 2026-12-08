@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import { formatDocumentTitle } from '@app/lib/router/routeTitle';
 import type { ReactNode } from 'react';
@@ -44,14 +45,23 @@ export function SectImmersiveFrame({
           </div>
         ) : null}
         <header className="pointer-events-none sticky top-0 z-20 flex justify-between gap-2 pt-[calc(var(--app-safe-top)+0.65rem)] pr-[max(env(safe-area-inset-right),0.75rem)] pl-[max(env(safe-area-inset-left),0.75rem)]">
-          <InkButton
-            variant="secondary"
-            href={backAction.href}
-            onClick={backAction.onBack}
-            className="bg-paper/95 border-ink/15 pointer-events-auto min-h-11 rounded-sm border px-3 shadow-sm backdrop-blur-sm"
-          >
-            {backAction.label}
-          </InkButton>
+          {backAction.href ? (
+            <ButtonLink
+              variant="secondary"
+              href={backAction.href}
+              className="bg-paper/95 border-ink/15 pointer-events-auto min-h-11 rounded-sm border px-3 shadow-sm backdrop-blur-sm"
+            >
+              {backAction.label}
+            </ButtonLink>
+          ) : (
+            <Button
+              variant="secondary"
+              onClick={backAction.onBack}
+              className="bg-paper/95 border-ink/15 pointer-events-auto min-h-11 rounded-sm border px-3 shadow-sm backdrop-blur-sm"
+            >
+              {backAction.label}
+            </Button>
+          )}
           {sectName ? (
             <span className="bg-paper/95 border-ink/15 text-ink flex min-h-11 min-w-0 items-center truncate rounded-sm border px-3 text-sm shadow-sm">
               {sectName}

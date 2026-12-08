@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
-import { InkButton } from '@app/components/ui';
+
 import type {
   DirectMessageDTO,
   DirectPartyInvite,
@@ -67,15 +68,15 @@ export function PartyInviteMessage({
       {status ? (
         <span className="text-ink-secondary text-sm">{status}</span>
       ) : (
-        <InkButton
+        <Button
           variant="primary"
           className="min-h-11"
-          pending={pending}
+          loading={pending}
           disabled={pending}
           onClick={() => void accept()}
         >
           加入队伍
-        </InkButton>
+        </Button>
       )}
       {error && (
         <span className="text-crimson basis-full text-sm" role="alert">

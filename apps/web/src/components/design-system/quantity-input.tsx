@@ -1,16 +1,18 @@
 import { cn } from '@app/lib/cn';
 import { useId, type ReactNode } from 'react';
-import { InkField } from './InkField';
-import { INK_CONTROL_HEIGHTS } from './inkFieldStyles';
+import { FieldLayout } from './field';
+import { Button } from './button';
+import { Input } from './input';
+import { CONTROL_HEIGHTS } from './field-style';
 
-export interface InkQuantityInputProps {
+export interface QuantityInputProps {
   label: string;
   value: string | number;
-  onChange: (value: string) => void;
+  onValueChange: (value: string) => void;
   max: number;
   min?: number;
   disabled?: boolean;
-  size?: keyof typeof INK_CONTROL_HEIGHTS;
+  size?: keyof typeof CONTROL_HEIGHTS;
   showLabel?: boolean;
   fullWidth?: boolean;
   hint?: ReactNode;
@@ -21,10 +23,10 @@ export interface InkQuantityInputProps {
   id?: string;
 }
 
-export function InkQuantityInput({
+export function QuantityInput({
   label,
   value,
-  onChange,
+  onValueChange,
   min = 1,
   max,
   disabled = false,
@@ -37,19 +39,17 @@ export function InkQuantityInput({
   containerClassName,
   labelClassName,
   id,
-}: InkQuantityInputProps) {
+}: QuantityInputProps) {
   const quantity = Number(value);
   const valid = value !== '' && Number.isInteger(quantity);
   const unavailable = disabled || max < min;
   const generatedId = useId();
   const inputId = id ?? generatedId;
-  const messageId = `${inputId}-message`;
   const hasMessage = Boolean(error || hint);
-  const iconWidth =
-    size === 'sm' ? 'w-8' : size === 'lg' ? 'w-10' : 'w-9';
+  const iconWidth = size === 'sm' ? 'w-8' : size === 'lg' ? 'w-10' : 'w-9';
   const step = (delta: number) => {
     const next = valid ? quantity + delta : min;
-    onChange(String(Math.max(min, Math.min(max, next))));
+    onValueChange(String(Math.max(min, Math.min(max, next))));
   };
 
   const control = (
@@ -60,12 +60,13 @@ export function InkQuantityInput({
       className={cn(
         'border-ink/20 focus-within:border-crimson items-center border text-base',
         fullWidth ? 'flex w-full' : 'inline-flex max-w-full',
-        INK_CONTROL_HEIGHTS[size],
+        CONTROL_HEIGHTS[size],
         unavailable && !(showLabel || hasMessage) && 'opacity-60',
         className,
       )}
     >
-      <button
+      <Button
+        variant="icon"
         type="button"
         aria-label={`减少${label}`}
         disabled={unavailable || (valid && quantity <= min)}
@@ -76,11 +77,10 @@ export function InkQuantityInput({
         )}
       >
         −
-      </button>
-      <input
+      </Button>
+      <Input
         id={inputId}
         aria-label={label}
-        aria-describedby={hasMessage ? messageId : undefined}
         aria-invalid={error ? true : undefined}
         type="number"
         inputMode="numeric"
@@ -89,7 +89,7 @@ export function InkQuantityInput({
         max={max}
         value={value}
         disabled={unavailable}
-        onChange={(event) => onChange(event.target.value)}
+        onValueChange={onValueChange}
         style={
           fullWidth
             ? undefined
@@ -97,10 +97,12 @@ export function InkQuantityInput({
         }
         className={cn(
           'border-ink/20 h-full min-w-0 [appearance:textfield] border-x bg-transparent text-center font-mono [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+          'w-auto border-y-0 border-l border-r px-0',
           fullWidth && 'flex-1',
         )}
       />
-      <button
+      <Button
+        variant="icon"
         type="button"
         aria-label={`增加${label}`}
         disabled={unavailable || (valid && quantity >= max)}
@@ -111,33 +113,32 @@ export function InkQuantityInput({
         )}
       >
         +
-      </button>
-      <button
+      </Button>
+      <Button
+        variant="icon"
         type="button"
         aria-label={`设为最多${max}`}
         disabled={unavailable || (valid && quantity === max)}
-        onClick={() => onChange(String(max))}
+        onClick={() => onValueChange(String(max))}
         className="border-ink/20 disabled:text-ink-secondary/50 h-full shrink-0 cursor-pointer border-l px-1.5 disabled:cursor-default"
       >
         最多
-      </button>
+      </Button>
     </div>
   );
 
   if (!showLabel && !hasMessage) return control;
 
   return (
-    <InkField
-      id={inputId}
+    <FieldLayout
       label={showLabel ? label : undefined}
       hint={hint}
       error={error}
       disabled={unavailable}
       className={containerClassName}
       labelClassName={labelClassName}
-      messageId={messageId}
     >
       {control}
-    </InkField>
+    </FieldLayout>
   );
 }

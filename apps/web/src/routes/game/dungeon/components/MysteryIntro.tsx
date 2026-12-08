@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import { MysterySceneArt } from './MysterySceneArt';
@@ -64,9 +65,9 @@ export function MysteryIntro({
         <span className="font-mono">{view.hintsLeft}</span> 次，也不耗行动力。
       </p>
 
-      <InkButton variant="primary" className="self-center" onClick={onStart}>
+      <Button variant="primary" className="self-center" onClick={onStart}>
         开始调查
-      </InkButton>
+      </Button>
     </div>
   );
 }

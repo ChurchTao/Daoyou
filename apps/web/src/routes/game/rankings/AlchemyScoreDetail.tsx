@@ -1,6 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   ContestRankingDetail,
@@ -160,39 +161,44 @@ export function AlchemyScoreDetail({
   }, [entry.id, retry, week]);
 
   return (
-    <InkDetailDrawer
-      isOpen
-      title="成绩明细"
-      description={
-        <span>
-          {entry.name}
-          {entry.title && <> · {entry.title}</>} · 第{' '}
-          <b className="font-mono">{entry.rank}</b> 名
-        </span>
-      }
-      closeLabel="返回榜单"
-      size="md"
-      className="alchemy-score-drawer"
-      onClose={onClose}
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {error ? (
-        <InkNotice tone="warning">
-          {error}
-          <InkButton
-            variant="secondary"
-            onClick={() => {
-              setError('');
-              setRetry((count) => count + 1);
-            }}
-          >
-            重试
-          </InkButton>
-        </InkNotice>
-      ) : detail ? (
-        <ScoreSheet detail={detail} />
-      ) : (
-        <GameLoadingState variant="inline" message="正在读取成绩…" />
-      )}
-    </InkDetailDrawer>
+      <Drawer.Surface
+        title="成绩明细"
+        description={
+          <span>
+            {entry.name}
+            {entry.title && <> · {entry.title}</>} · 第{' '}
+            <b className="font-mono">{entry.rank}</b> 名
+          </span>
+        }
+        closeLabel="返回榜单"
+        size="md"
+        className="alchemy-score-drawer"
+      >
+        {error ? (
+          <InkNotice tone="warning">
+            {error}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setError('');
+                setRetry((count) => count + 1);
+              }}
+            >
+              重试
+            </Button>
+          </InkNotice>
+        ) : detail ? (
+          <ScoreSheet detail={detail} />
+        ) : (
+          <GameLoadingState variant="inline" message="正在读取成绩…" />
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

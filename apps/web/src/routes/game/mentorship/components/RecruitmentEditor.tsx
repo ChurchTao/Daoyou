@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import {
   MentorshipProfileSchema,
   type MentorshipProfileInput,
@@ -152,10 +153,10 @@ export function RecruitmentEditor({
       </div>
 
       <div className="space-y-5">
-        <InkInput
+        <InputField
           label="擅长方向"
           value={directions}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setDirections(value);
             setErrors((previous) => ({ ...previous, directions: undefined }));
           }}
@@ -165,10 +166,10 @@ export function RecruitmentEditor({
           error={errors.directions}
           className="min-h-11"
         />
-        <InkInput
+        <InputField
           label="常用时段"
           value={availableTimes}
-          onChange={(value) => {
+          onValueChange={(value) => {
             setAvailableTimes(value);
             setErrors((previous) => ({
               ...previous,
@@ -182,16 +183,17 @@ export function RecruitmentEditor({
           error={errors.availableTimes}
           className="min-h-11"
         />
-        <InkInput
+        <TextareaField
           label="收徒自述"
           value={introduction}
-          onChange={(value) => {
+          onChange={(event) => {
+            const value = event.currentTarget.value;
             setIntroduction(value);
             setErrors((previous) => ({ ...previous, introduction: undefined }));
           }}
           disabled={unavailable}
           maxLength={300}
-          multiline
+
           rows={5}
           placeholder="想与怎样的后辈结缘？你愿意分享哪些修行心得？"
           hint="选填，最多300字。"
@@ -216,16 +218,16 @@ export function RecruitmentEditor({
             草稿仍在。可先核对最新发布的资料，再决定是否用此草稿保存。
           </p>
           {!latest && !adopted ? (
-            <InkButton
+            <Button
               variant="secondary"
               onClick={() => void readLatest()}
-              pending={reading}
-              pendingLabel="读取中……"
+              loading={reading}
+              loadingLabel="读取中……"
               disabled={pending || submitting}
               className="min-h-11"
             >
               核对最新资料
-            </InkButton>
+            </Button>
           ) : null}
           {readError ? (
             <p role="alert" className="text-crimson text-sm leading-6">
@@ -268,7 +270,7 @@ export function RecruitmentEditor({
               <p className="text-ink-secondary text-sm leading-6">
                 采用此版本只更新保存依据，当前草稿保持不变。再次保存会用草稿替换上述资料。
               </p>
-              <InkButton
+              <Button
                 disabled={unavailable}
                 onClick={() => {
                   setExpectedRevision(latest.profile?.revision ?? 0);
@@ -277,7 +279,7 @@ export function RecruitmentEditor({
                 className="min-h-11"
               >
                 保留草稿并采用此版本
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           {adopted ? (
@@ -289,23 +291,23 @@ export function RecruitmentEditor({
       ) : null}
 
       <div className="border-ink/15 flex flex-wrap items-center justify-end gap-3 border-t pt-4">
-        <InkButton
+        <Button
           variant="secondary"
           disabled={unavailable}
           onClick={onClose}
           className="min-h-11"
         >
           取消
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           type="submit"
           variant="primary"
-          pending={unavailable}
-          pendingLabel={reading ? '核对资料中……' : '保存中……'}
+          loading={unavailable}
+          loadingLabel={reading ? '核对资料中……' : '保存中……'}
           className="min-h-11"
         >
           保存招募
-        </InkButton>
+        </Button>
       </div>
     </form>
   );

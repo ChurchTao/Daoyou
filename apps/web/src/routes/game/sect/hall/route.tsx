@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import {
@@ -18,7 +19,7 @@ import {
   useSectMembersQuery,
   useSectStipendQuery,
 } from '@app/components/feature/sect/sectResources';
-import { InkBadge, InkButton, InkNotice } from '@app/components/ui';
+import { InkBadge, InkNotice } from '@app/components/ui';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
   SectContributionRankingData,
@@ -195,7 +196,7 @@ function MemberRegistryWorkspace({
           同门名录 · 共 {members.total} 人 · 第 {members.page}/{totalPages} 页
           {refreshing ? ' · 正在更新' : ''}
         </p>
-        <InkButton onClick={onBack}>合上名录</InkButton>
+        <Button onClick={onBack}>合上名录</Button>
       </div>
       <div className="mt-5 overflow-x-auto">
         <table className="w-full min-w-[36rem] text-left text-sm">
@@ -229,20 +230,20 @@ function MemberRegistryWorkspace({
         </table>
       </div>
       <div className="mt-5 flex items-center justify-end gap-2">
-        <InkButton
+        <Button
           variant="secondary"
           disabled={members.page <= 1}
           onClick={() => onPageChange(members.page - 1)}
         >
           上一页
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           variant="secondary"
           disabled={members.page >= totalPages}
           onClick={() => onPageChange(members.page + 1)}
         >
           下一页
-        </InkButton>
+        </Button>
       </div>
     </div>
   );
@@ -285,15 +286,15 @@ function ContributionRankingWorkspace({
           </p>
         </div>
         <div className="flex gap-2">
-          <InkButton
+          <Button
             variant="secondary"
             onClick={onRefresh}
-            pending={refreshing}
-            pendingLabel="更新中……"
+            loading={refreshing}
+            loadingLabel="更新中……"
           >
             刷新
-          </InkButton>
-          <InkButton onClick={onBack}>收起榜单</InkButton>
+          </Button>
+          <Button onClick={onBack}>收起榜单</Button>
         </div>
       </div>
       {ranking.entries.length === 0 ? (

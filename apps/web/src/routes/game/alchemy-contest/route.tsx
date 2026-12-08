@@ -1,7 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { WeeklyActivityHeader } from '@app/components/feature/weekly-activity/WeeklyActivity';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { useStory } from '@app/lib/story/useStory';
 import { CONTEST_NODE_ID } from '@daoyou/game-domain/alchemy/contest';
 import { storyGateOpen } from '@daoyou/game-domain/story/gates';
@@ -37,9 +38,9 @@ export default function AlchemyContestPage() {
       {error && (
         <div className="contest-width contest-error" role="status">
           <span>{error}</span>
-          <InkButton variant="secondary" onClick={() => void refresh(true)}>
+          <Button variant="secondary" onClick={() => void refresh(true)}>
             刷新赛况
-          </InkButton>
+          </Button>
         </div>
       )}
       {!status ? (
@@ -76,15 +77,17 @@ export default function AlchemyContestPage() {
           start={() => void send('start', { week: status.week })}
         />
       )}
-      <InkDetailDrawer
-        isOpen={rulesOpen}
-        title={rulesTitle}
-        size="md"
-        onClose={() => setRulesOpen(false)}
+      <Drawer.Root
+        open={rulesOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setRulesOpen(false))();
+        }}
       >
-        <ContestScoringRules />
-        {!session && <ContestRewards />}
-      </InkDetailDrawer>
+        <Drawer.Surface title={rulesTitle} size="md">
+          <ContestScoringRules />
+          {!session && <ContestRewards />}
+        </Drawer.Surface>
+      </Drawer.Root>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { AdminDialog } from '@app/routes/admin/_components/AdminDialog';
 import { SPONSORSHIP_TIER_META } from '@daoyou/game-domain/sponsorship';
 import { useCallback, useEffect, useState } from 'react';
@@ -191,12 +192,12 @@ export function OrdersPanel({
                     {item.lastErrorMessage ?? '—'}
                   </td>
                   <td className="text-right">
-                    <InkButton
+                    <Button
                       disabled={busy}
                       onClick={() => void openOrder(item.id)}
                     >
                       处理
-                    </InkButton>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -209,20 +210,20 @@ export function OrdersPanel({
           第 {page} 页 · 共 {total} 条
         </span>
         <div className="flex gap-3">
-          <InkButton
+          <Button
             variant="secondary"
             disabled={page <= 1 || busy}
             onClick={() => setPage((current) => current - 1)}
           >
             上一页
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             variant="secondary"
             disabled={page * 20 >= total || busy}
             onClick={() => setPage((current) => current + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </div>
       </div>
       <AdminDialog
@@ -237,13 +238,13 @@ export function OrdersPanel({
         footer={
           order && (
             <>
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={busy || order.fulfillmentStatus === 'revoked'}
                 onClick={() => void act(order.id, 'retry')}
               >
                 重试
-              </InkButton>
+              </Button>
               {detail?.claims.some((claim) =>
                 ['active', 'expired'].includes(claim.status),
               ) &&
@@ -253,21 +254,21 @@ export function OrdersPanel({
                 ['awaiting_claim', 'retry_wait', 'needs_attention'].includes(
                   order.fulfillmentStatus,
                 ) && (
-                  <InkButton
+                  <Button
                     variant="secondary"
                     disabled={busy}
                     onClick={() => void act(order.id, 'rotate-claim')}
                   >
                     轮换认领码
-                  </InkButton>
+                  </Button>
                 )}
-              <InkButton
+              <Button
                 variant="primary"
                 disabled={busy || order.fulfillmentStatus === 'revoked'}
                 onClick={() => void act(order.id, 'revoke')}
               >
                 撤销功德
-              </InkButton>
+              </Button>
             </>
           )
         }
@@ -345,12 +346,12 @@ export function OrdersPanel({
                     {snapshot.source} ·{' '}
                     {new Date(snapshot.createdAt).toLocaleString('zh-CN')}
                   </span>
-                  <InkButton
+                  <Button
                     disabled={busy}
                     onClick={() => void revealSnapshot(snapshot.id)}
                   >
                     查看
-                  </InkButton>
+                  </Button>
                 </div>
               ))}
               {revealedSnapshot !== null && (

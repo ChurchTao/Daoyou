@@ -1,8 +1,9 @@
+import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastMutationTag } from '@app/components/feature/beasts/BeastMutationTag';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { InkTag } from '@app/components/ui/InkTag';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
@@ -167,29 +168,29 @@ export function WildSeekingScene({
         </div>
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <span data-guide="wild.seek" className="inline-flex">
-            <InkButton
+            <Button
               variant={encounter ? 'secondary' : 'primary'}
-              pending={searching}
-              pendingLabel="正在寻觅……"
+              loading={searching}
+              loadingLabel="正在寻觅……"
               disabled={unavailable || starting || insufficient || qi === null}
               className="min-h-11 px-4"
               onClick={onSearch}
             >
               {encounter ? '继续寻觅' : '寻觅灵兽'}
-            </InkButton>
+            </Button>
           </span>
           {encounter && !searching && (
             <span data-guide="wild.start" className="inline-flex">
-              <InkButton
+              <Button
                 variant="primary"
-                pending={starting}
-                pendingLabel="正在开战……"
+                loading={starting}
+                loadingLabel="正在开战……"
                 disabled={unavailable}
                 className="min-h-11 px-4"
                 onClick={onStart}
               >
                 开战捕捉
-              </InkButton>
+              </Button>
             </span>
           )}
         </div>

@@ -1,7 +1,22 @@
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import type { AlchemyFormula, PillFamily } from '@daoyou/game-domain/consumables';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  AlchemyFormula,
+  PillFamily,
+} from '@daoyou/game-domain/consumables';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { FormulaPagination } from './alchemyTypes';
 
 const EMPTY_PAGINATION: FormulaPagination = {
@@ -31,7 +46,10 @@ export function useAlchemyFormulaLibrary({
   enabled?: boolean;
   pageSize?: number;
 } = {}) {
-  const { pushToast, openDialog } = useInkUI();
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
+  const { add: addToast } = Toast.useToastManager();
   const [formulas, setFormulas] = useState<AlchemyFormula[]>([]);
   const [search, setSearchState] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -114,47 +132,70 @@ export function useAlchemyFormulaLibrary({
 
   const deleteFormula = useCallback(
     (formula: AlchemyFormula) => {
-      openDialog({
-        title: '删除丹方',
-        content: (
-          <div className="space-y-2 py-2 text-center">
-            <p>确定要删除丹方【{formula.name}】吗？</p>
-            <p className="text-ink-secondary text-xs">
-              此操作不会影响已经炼成的丹药。
-            </p>
-          </div>
-        ),
-        confirmLabel: '确认删除',
-        cancelLabel: '保留',
-        onConfirm: async () => {
-          try {
-            const response = await apiFetch(
-              `/api/alchemy/formulas/${formula.id}`,
-              { method: 'DELETE' },
-            );
-            const body = (await response.json()) as DeleteFormulaResponse;
-            if (!response.ok || !body.success)
-              throw new Error(body.error || '丹方删除失败');
-            pushToast({
-              message: body.message || `已删除丹方【${formula.name}】。`,
-              tone: 'success',
-            });
-            if (formulas.length === 1 && page > 1) setPage(page - 1);
-            else reload();
-          } catch (reason) {
-            pushToast({
-              message:
-                reason instanceof Error ? reason.message : '丹方删除失败',
-              tone: 'danger',
-            });
+      confirmationDialog.openWithPayload(
+        <AlertDialog.Surface
+          title={'删除丹方'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'保留'}
+              </AlertDialog.Close>
+              <DialogSubmit
+                action={async () => {
+                  try {
+                    const response = await apiFetch(
+                      `/api/alchemy/formulas/${formula.id}`,
+                      { method: 'DELETE' },
+                    );
+                    const body =
+                      (await response.json()) as DeleteFormulaResponse;
+                    if (!response.ok || !body.success)
+                      throw new Error(body.error || '丹方删除失败');
+                    addToast({
+                      title: body.message || `已删除丹方【${formula.name}】。`,
+                      type: 'success',
+                    });
+                    if (formulas.length === 1 && page > 1) setPage(page - 1);
+                    else reload();
+                  } catch (reason) {
+                    addToast({
+                      title:
+                        reason instanceof Error
+                          ? reason.message
+                          : '丹方删除失败',
+                      type: 'danger',
+                    });
+                  }
+                }}
+                onComplete={() => confirmationDialog.close()}
+              >
+                {'确认删除'}
+              </DialogSubmit>
+            </DialogActions>
           }
-        },
-      });
+        >
+          {
+            <div className="space-y-2 py-2 text-center">
+              <p>确定要删除丹方【{formula.name}】吗？</p>
+              <p className="text-ink-secondary text-xs">
+                此操作不会影响已经炼成的丹药。
+              </p>
+            </div>
+          }
+        </AlertDialog.Surface>,
+      );
     },
-    [formulas.length, openDialog, page, pushToast, reload],
+    [formulas.length, confirmationDialog, page, addToast, reload],
   );
 
   return {
+    dialogOutlet: (
+      <>
+        <AlertDialog.Root handle={confirmationDialog}>
+          {({ payload }) => payload}
+        </AlertDialog.Root>
+      </>
+    ),
     formulas,
     search,
     family,

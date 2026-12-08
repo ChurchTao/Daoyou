@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Textarea } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import { createPortal } from 'react-dom';
 
@@ -32,11 +34,11 @@ export function MysteryNotebook({
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-semibold">笔记</h2>
-          <InkButton variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             收起
-          </InkButton>
+          </Button>
         </div>
-        <textarea
+        <Textarea
           autoFocus
           aria-label="笔记内容"
           value={text}

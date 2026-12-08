@@ -1,11 +1,13 @@
+import { TextareaField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import type { FeedbackType } from '@daoyou/contracts/feedback';
 import { useState } from 'react';
 
@@ -115,12 +117,12 @@ export default function FeedbackPage() {
         </div>
 
         {/* 反馈内容 */}
-        <InkInput
+        <TextareaField
           label="反馈内容"
           placeholder="写下遇到的问题或你的建议"
           value={content}
-          onChange={setContent}
-          multiline
+          onChange={(event) => setContent(event.currentTarget.value)}
+
           rows={6}
           hint={`${contentLength} / 最少 10 字`}
           error={
@@ -132,15 +134,15 @@ export default function FeedbackPage() {
 
         {/* 提交按钮 */}
         <div className="flex items-center gap-4">
-          <InkButton
+          <Button
             variant="primary"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            pending={submitting}
-            pendingLabel="提交中……"
+            loading={submitting}
+            loadingLabel="提交中……"
           >
             提交反馈
-          </InkButton>
+          </Button>
 
           {message && (
             <span

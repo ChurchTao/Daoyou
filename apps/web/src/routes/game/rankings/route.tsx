@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import {
@@ -13,8 +15,7 @@ import {
   GameSceneSection,
   GameSceneTabs,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkList, InkListItem, InkNotice } from '@app/components/ui';
+import { InkList, InkListItem, InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import {
@@ -179,14 +180,14 @@ function RankingEmptyState({
           此境金榜初开，可直接登榜留名。
         </p>
         <div className="mt-4">
-          <InkButton
+          <Button
             onClick={onDirectEntry}
             variant="primary"
-            pending={challenging}
-            pendingLabel="登榜中……"
+            loading={challenging}
+            loadingLabel="登榜中……"
           >
             登榜留名
-          </InkButton>
+          </Button>
         </div>
       </div>
     );
@@ -204,7 +205,7 @@ function RankingEmptyState({
 export default function RankingsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const profile = useCultivatorIdentity();
   const currency = useCultivatorCurrency();
   const session = usePlayerSession();
@@ -261,7 +262,7 @@ export default function RankingsPage() {
         console.error('获取排行榜失败:', err);
         const errorMessage = '获取排行榜失败，请稍后重试';
         setError(errorMessage);
-        pushToast({ message: errorMessage, tone: 'danger' });
+        addToast({ title: errorMessage, type: 'danger' });
         setRankings([]);
       } finally {
         if (!cancelled) {
@@ -275,7 +276,7 @@ export default function RankingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeRealm, activeTab, contestTab, pushToast]);
+  }, [activeRealm, activeTab, contestTab, addToast]);
 
   useEffect(() => {
     if (!cultivator?.id || activeTab !== 'battle' || contestTab) {
@@ -308,7 +309,7 @@ export default function RankingsPage() {
       } catch (err) {
         if (cancelled) return;
         console.error('获取我的排名失败:', err);
-        pushToast({ message: '获取排名信息失败', tone: 'danger' });
+        addToast({ title: '获取排名信息失败', type: 'danger' });
       } finally {
         if (!cancelled) {
           setMyRankInfoLoadingState('loaded');
@@ -321,7 +322,7 @@ export default function RankingsPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeRealm, activeTab, contestTab, cultivator?.id, pushToast]);
+  }, [activeRealm, activeTab, contestTab, cultivator?.id, addToast]);
 
   const handleTabChange = (val: string) => {
     const isContest = isSpecialtyTab(val);
@@ -364,9 +365,9 @@ export default function RankingsPage() {
       if (request.targetId) params.set('targetId', request.targetId);
       navigate('/game/battle/challenge?' + params.toString());
     } catch (e) {
-      pushToast({
-        message: e instanceof Error ? e.message : '无法发起挑战',
-        tone: 'danger',
+      addToast({
+        title: e instanceof Error ? e.message : '无法发起挑战',
+        type: 'danger',
       });
     } finally {
       setChallenging(null);
@@ -566,12 +567,12 @@ export default function RankingsPage() {
         ) : null}
 
         {activeTab === 'battle' && pending ? (
-          <InkButton
+          <Button
             onClick={() => void handleChallenge(pending.targetId)}
-            pending={!!challenging}
+            loading={!!challenging}
           >
             恢复未完成挑战
-          </InkButton>
+          </Button>
         ) : null}
         {!cultivator ? (
           <InkNotice>请先觉醒角色再来挑战万界金榜。</InkNotice>

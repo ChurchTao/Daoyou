@@ -1,9 +1,10 @@
+import { Button } from '@app/components/design-system/button';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeCard } from '@app/components/feature/beasts/BeastTradeCard';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { AuctionAssetType } from '@daoyou/game-domain/auction';
 import { auctionBlockReason } from '@daoyou/game-rules/auction';
@@ -85,13 +86,13 @@ export function AuctionSellInventory({
           }
         />
 
-        <InkButton
+        <Button
           variant="secondary"
           disabled={loading}
           onClick={() => void refresh()}
         >
           刷新
-        </InkButton>
+        </Button>
       </div>
       {full && <InkNotice>寄售位已满，可先从摊位下架货品。</InkNotice>}
       {error ? (
@@ -113,7 +114,7 @@ export function AuctionSellInventory({
                 : undefined,
               children: item
                 ? (close) => (
-                    <InkButton
+                    <Button
                       variant="primary"
                       disabled={full || bag.isRefreshing}
                       onClick={() => {
@@ -122,7 +123,7 @@ export function AuctionSellInventory({
                       }}
                     >
                       上架
-                    </InkButton>
+                    </Button>
                   )
                 : undefined,
             })}

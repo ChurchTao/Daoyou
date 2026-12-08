@@ -1,3 +1,8 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
 import {
   combatV6Request,
   mutationBody,
@@ -9,11 +14,7 @@ import {
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
@@ -92,7 +93,7 @@ export function BeastBookDrawer({
       : rejuvenating
         ? 'beast_rejuvenation'
         : 'beast_book';
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const bagQuery = useInventoryBag();
   const [source, setSource] = useState<'bag' | 'storage'>('bag');
   const [filter, setFilter] = useState<InventoryFilter>({ kind: itemKind });
@@ -129,13 +130,13 @@ export function BeastBookDrawer({
       })
       .catch((e) => {
         if (!controller.signal.aborted)
-          pushToast({
-            message: e instanceof Error ? e.message : '读取失败',
-            tone: 'danger',
+          addToast({
+            title: e instanceof Error ? e.message : '读取失败',
+            type: 'danger',
           });
       });
     return () => controller.abort();
-  }, [beastId, refresh, pushToast]);
+  }, [beastId, refresh, addToast]);
   const beast = record?.beast;
   const ownerLevel = record?.ownerLevel;
   function bookReason(item: InventoryView['items'][number]) {
@@ -282,8 +283,8 @@ export function BeastBookDrawer({
         bagQuery.invalidate();
         storage.reload();
         if (!refining) setSelectedItem(undefined);
-        pushToast({
-          message: feeding
+        addToast({
+          title: feeding
             ? `喂养完成，${formatFeedingGains(result).join('，')}${result.gained ? `，当前${result.level}级` : ''}。`
             : refining
               ? `已重归初生，技能 ${result.oldSkillCount} → ${result.newSkillCount} 项。`
@@ -292,20 +293,20 @@ export function BeastBookDrawer({
                 : result.oldSkill
                   ? `${beastSkillPresentation(result.oldSkill).name} → ${beastSkillPresentation(result.newSkill!).name}`
                   : `已领悟${beastSkillPresentation(result.newSkill!).name}`,
-          tone: 'success',
+          type: 'success',
         });
       }
     } catch (e) {
       bagQuery.invalidate();
       storage.reload();
       if (!signal.aborted) {
-        pushToast({
-          message: committed
+        addToast({
+          title: committed
             ? '操作已完成，灵兽状态刷新失败，请刷新后查看。'
             : e instanceof Error
               ? e.message
               : '操作失败',
-          tone: 'danger',
+          type: 'danger',
         });
         setRecord(undefined);
         setRefresh((value) => value + 1);
@@ -320,281 +321,296 @@ export function BeastBookDrawer({
   }
   return (
     <>
-      <InkDetailDrawer
-        isOpen
-        title={`${beast?.name ?? '灵兽'} · ${actionName}`}
-        size="md"
-        footer={
-          selected ? (
-            <div className="space-y-2 text-sm">
-              <p>
-                {feeding
-                  ? `消耗${quantity}颗`
-                  : refining
-                    ? `消耗${consumeQuantity}瓶`
-                    : rejuvenating
-                      ? '消耗1颗'
-                      : '消耗1枚'}
-                {selected.name}
-                {feeding
-                  ? '。'
-                  : refining
-                    ? '，重归0级，重新孕育资质、成长与技能。'
-                    : rejuvenating
-                      ? '，已分配属性点退回待分配，等级与修为不变。'
-                      : `，领悟「${selectedSkillName}」，${learningEffect}，结果不可撤销。`}
-              </p>
-              {refining ? (
-                <p className="text-ink-secondary">
-                  当前灵露剩余{' '}
-                  <span className="font-mono">{selected.quantity}</span> 瓶
-                </p>
-              ) : null}
-              {feeding ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span>数量</span>
-                  <InkQuantityInput
-                    label="喂养数量"
-                    max={Math.min(99, selected.quantity)}
-                    value={quantity}
-                    disabled={pending || confirming}
-                    onChange={(value) => setQuantity(Number(value))}
-                  />
-                </div>
-              ) : null}
-              {feedingPreview && beast ? (
-                <p className="font-mono">
-                  {formatFeedingGains(feedingPreview).join(' · ')}
-                  {feedingPreview.gained > 0 && (
-                    <>
-                      {' '}
-                      · {beast.level}级 → {feedingPreview.beast.level}级
-                    </>
-                  )}
-                  {feedingPreview.lifespanGained > 0 && (
-                    <>
-                      {' '}
-                      · {beast.currentLifespan.toLocaleString()} →{' '}
-                      {feedingPreview.beast.currentLifespan.toLocaleString()}
-                    </>
-                  )}
-                </p>
-              ) : null}
-              {skipsEffects && (
-                <p className="text-ink-secondary">喂养时跳过附带的人物功效。</p>
-              )}
-              {feedingPreview?.wasted ? (
-                <p className="text-crimson">
-                  达到当前等级上限，将损失
-                  {feedingPreview.wasted.toLocaleString()}修为。
-                </p>
-              ) : null}
-              {!valid ? (
-                <p className="text-ink-secondary">
-                  {feedingError || bookReason(selected)}
-                </p>
-              ) : null}
-              <InkButton
-                pending={pending}
-                disabled={!valid}
-                onClick={() => {
-                  if (!requiresConfirmation) void learn();
-                  else setConfirming(true);
-                }}
-              >
-                {refining && refinementBefore ? '继续洗炼' : actionName}
-              </InkButton>
-            </div>
-          ) : null
-        }
-        onClose={() => {
-          if (!busy.current && !confirming) close();
+      <Drawer.Root
+        open={true}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!busy.current && !confirming) close();
+            })();
         }}
       >
-        <div className="space-y-4 text-sm">
-          {refining &&
-          refinementBefore &&
-          beast &&
-          beast.revision !== refinementBefore.revision ? (
-            <section className="border-ink/15 border-b pb-4">
-              <h3 className="text-teal mb-2">本次洗炼结果</h3>
-              <p className="font-mono">
-                成长 {refinementBefore.growth.toFixed(3)} →{' '}
-                {beast.growth.toFixed(3)}
-              </p>
-              <dl className="mt-2 grid grid-cols-2 gap-x-4 text-xs">
-                {(
-                  [
-                    ['attack', '攻击资质'],
-                    ['defense', '防御资质'],
-                    ['health', '体力资质'],
-                    ['mana', '法力资质'],
-                    ['speed', '速度资质'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key} className="flex justify-between gap-2 py-1">
-                    <dt>{label}</dt>
-                    <dd className="font-mono">
-                      {refinementBefore.aptitudes[key]} → {beast.aptitudes[key]}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-2 text-xs">
-                技能 {refinementBefore.skillSlotCapacity} →{' '}
-                {beast.skillSlotCapacity} 项
-              </p>
-            </section>
-          ) : null}
-          {refining &&
-          refinementBefore &&
-          selectedItem &&
-          !unavailable &&
-          !selected ? (
-            <p role="status" className="text-ink-secondary">
-              所选灵露当前不可用，请重新选择。
-            </p>
-          ) : null}
-          <CraftInventoryPanel
-            source={source}
-            onSource={(value) => {
-              if (value === 'storage') storage.reload();
-              setSource(value);
-              if (refining) setSelectedItem(undefined);
-            }}
-            view={inventory}
-            loading={inventoryLoading}
-            error={inventoryError}
-            filter={filter}
-            onFilter={(value) => {
-              setFilter(value);
-              storage.setPage(0);
-            }}
-            onPage={storage.setPage}
-            onReload={() => {
-              if (source === 'bag') void bagQuery.reload();
-              else storage.reload();
-              setRefresh((value) => value + 1);
-            }}
-          >
-            {record && inventory ? (
-              <>
-                <InventoryItems
-                  items={candidates}
-                  location={source}
-                  compact={source === 'bag' && inventoryFilterActive(filter)}
-                  quickTouchHint={candidates.length > 0}
-                  slotProps={(item) => {
-                    const reason = item ? bookReason(item) : '';
-                    return {
-                      selected: !!item && selected?.id === item.id,
-                      disabled: pending || unavailable,
-                      quickOnTouch: true,
-                      onQuickAction:
-                        item && !reason
-                          ? () => {
-                              setSelectedItem(item);
-                              setQuantity(1);
-                            }
-                          : undefined,
-                      children: item
-                        ? (hide) =>
-                            reason ? (
-                              <p className="text-ink-secondary">{reason}</p>
-                            ) : (
-                              <InkButton
-                                disabled={pending || unavailable}
-                                onClick={() => {
-                                  setSelectedItem(item);
-                                  setQuantity(1);
-                                  hide();
-                                }}
-                              >
-                                选择此{itemName}
-                              </InkButton>
-                            )
-                        : undefined,
-                    };
-                  }}
-                />
-                {!candidates.some((item) => !bookReason(item)) ? (
+        <Drawer.Surface
+          title={`${beast?.name ?? '灵兽'} · ${actionName}`}
+          size="md"
+          footer={
+            selected ? (
+              <div className="space-y-2 text-sm">
+                <p>
+                  {feeding
+                    ? `消耗${quantity}颗`
+                    : refining
+                      ? `消耗${consumeQuantity}瓶`
+                      : rejuvenating
+                        ? '消耗1颗'
+                        : '消耗1枚'}
+                  {selected.name}
+                  {feeding
+                    ? '。'
+                    : refining
+                      ? '，重归0级，重新孕育资质、成长与技能。'
+                      : rejuvenating
+                        ? '，已分配属性点退回待分配，等级与修为不变。'
+                        : `，领悟「${selectedSkillName}」，${learningEffect}，结果不可撤销。`}
+                </p>
+                {refining ? (
                   <p className="text-ink-secondary">
-                    当前没有可用的{itemName}。
+                    当前灵露剩余{' '}
+                    <span className="font-mono">{selected.quantity}</span> 瓶
                   </p>
                 ) : null}
+                {feeding ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>数量</span>
+                    <QuantityInput
+                      label="喂养数量"
+                      max={Math.min(99, selected.quantity)}
+                      value={quantity}
+                      disabled={pending || confirming}
+                      onValueChange={(value) => setQuantity(Number(value))}
+                    />
+                  </div>
+                ) : null}
+                {feedingPreview && beast ? (
+                  <p className="font-mono">
+                    {formatFeedingGains(feedingPreview).join(' · ')}
+                    {feedingPreview.gained > 0 && (
+                      <>
+                        {' '}
+                        · {beast.level}级 → {feedingPreview.beast.level}级
+                      </>
+                    )}
+                    {feedingPreview.lifespanGained > 0 && (
+                      <>
+                        {' '}
+                        · {beast.currentLifespan.toLocaleString()} →{' '}
+                        {feedingPreview.beast.currentLifespan.toLocaleString()}
+                      </>
+                    )}
+                  </p>
+                ) : null}
+                {skipsEffects && (
+                  <p className="text-ink-secondary">
+                    喂养时跳过附带的人物功效。
+                  </p>
+                )}
+                {feedingPreview?.wasted ? (
+                  <p className="text-crimson">
+                    达到当前等级上限，将损失
+                    {feedingPreview.wasted.toLocaleString()}修为。
+                  </p>
+                ) : null}
+                {!valid ? (
+                  <p className="text-ink-secondary">
+                    {feedingError || bookReason(selected)}
+                  </p>
+                ) : null}
+                <Button
+                  loading={pending}
+                  disabled={!valid}
+                  onClick={() => {
+                    if (!requiresConfirmation) void learn();
+                    else setConfirming(true);
+                  }}
+                >
+                  {refining && refinementBefore ? '继续洗炼' : actionName}
+                </Button>
+              </div>
+            ) : null
+          }
+        >
+          <div className="space-y-4 text-sm">
+            {refining &&
+            refinementBefore &&
+            beast &&
+            beast.revision !== refinementBefore.revision ? (
+              <section className="border-ink/15 border-b pb-4">
+                <h3 className="text-teal mb-2">本次洗炼结果</h3>
+                <p className="font-mono">
+                  成长 {refinementBefore.growth.toFixed(3)} →{' '}
+                  {beast.growth.toFixed(3)}
+                </p>
+                <dl className="mt-2 grid grid-cols-2 gap-x-4 text-xs">
+                  {(
+                    [
+                      ['attack', '攻击资质'],
+                      ['defense', '防御资质'],
+                      ['health', '体力资质'],
+                      ['mana', '法力资质'],
+                      ['speed', '速度资质'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <div key={key} className="flex justify-between gap-2 py-1">
+                      <dt>{label}</dt>
+                      <dd className="font-mono">
+                        {refinementBefore.aptitudes[key]} →{' '}
+                        {beast.aptitudes[key]}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="mt-2 text-xs">
+                  技能 {refinementBefore.skillSlotCapacity} →{' '}
+                  {beast.skillSlotCapacity} 项
+                </p>
+              </section>
+            ) : null}
+            {refining &&
+            refinementBefore &&
+            selectedItem &&
+            !unavailable &&
+            !selected ? (
+              <p role="status" className="text-ink-secondary">
+                所选灵露当前不可用，请重新选择。
+              </p>
+            ) : null}
+            <CraftInventoryPanel
+              source={source}
+              onSource={(value) => {
+                if (value === 'storage') storage.reload();
+                setSource(value);
+                if (refining) setSelectedItem(undefined);
+              }}
+              view={inventory}
+              loading={inventoryLoading}
+              error={inventoryError}
+              filter={filter}
+              onFilter={(value) => {
+                setFilter(value);
+                storage.setPage(0);
+              }}
+              onPage={storage.setPage}
+              onReload={() => {
+                if (source === 'bag') void bagQuery.reload();
+                else storage.reload();
+                setRefresh((value) => value + 1);
+              }}
+            >
+              {record && inventory ? (
+                <>
+                  <InventoryItems
+                    items={candidates}
+                    location={source}
+                    compact={source === 'bag' && inventoryFilterActive(filter)}
+                    quickTouchHint={candidates.length > 0}
+                    slotProps={(item) => {
+                      const reason = item ? bookReason(item) : '';
+                      return {
+                        selected: !!item && selected?.id === item.id,
+                        disabled: pending || unavailable,
+                        quickOnTouch: true,
+                        onQuickAction:
+                          item && !reason
+                            ? () => {
+                                setSelectedItem(item);
+                                setQuantity(1);
+                              }
+                            : undefined,
+                        children: item
+                          ? (hide) =>
+                              reason ? (
+                                <p className="text-ink-secondary">{reason}</p>
+                              ) : (
+                                <Button
+                                  disabled={pending || unavailable}
+                                  onClick={() => {
+                                    setSelectedItem(item);
+                                    setQuantity(1);
+                                    hide();
+                                  }}
+                                >
+                                  选择此{itemName}
+                                </Button>
+                              )
+                          : undefined,
+                      };
+                    }}
+                  />
+                  {!candidates.some((item) => !bookReason(item)) ? (
+                    <p className="text-ink-secondary">
+                      当前没有可用的{itemName}。
+                    </p>
+                  ) : null}
+                </>
+              ) : (
+                <p>正在读取{itemName}……</p>
+              )}
+            </CraftInventoryPanel>
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Dialog.Root
+        open={confirming}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!busy.current) setConfirming(false);
+            })();
+        }}
+      >
+        <Dialog.Surface
+          title={`确认${actionName}`}
+          footer={
+            <div className="flex justify-end gap-3">
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() => setConfirming(false)}
+              >
+                取消
+              </Button>
+              <Button
+                variant="primary"
+                loading={pending}
+                disabled={!valid}
+                onClick={() => void learn()}
+              >
+                确认{actionName}
+              </Button>
+            </div>
+          }
+        >
+          <p className="text-sm leading-7">
+            {feeding ? (
+              <>
+                为{beast?.name}喂养{quantity}颗{selected?.name}，增加
+                {feedingPreview?.gained.toLocaleString()}修为，等级
+                {beast?.level} → {feedingPreview?.beast.level}。
+                {feedingPreview?.wasted
+                  ? `达到当前等级上限，溢出的${feedingPreview.wasted.toLocaleString()}修为将损失。`
+                  : ''}
+              </>
+            ) : refining ? (
+              <>
+                为{beast?.name}使用
+                {selected
+                  ? itemDefinition(selected.definitionId).name
+                  : '归元灵露'}
+                将消耗{consumeQuantity}瓶。
+                {beast?.isMutant
+                  ? '洗炼后回到0级，仍是变异。每项基础属性20点，另有50点可分配。'
+                  : '洗炼后成为0级宝宝。每项基础属性10点，另有50点可分配。'}
+                修为与已加的点清零，资质、成长和技能都会重来，原先融合或领悟的技能不会留下，技能也可能变少。
+                用掉的传承灵印不退还，不能反悔。
+              </>
+            ) : rejuvenating ? (
+              <>
+                为{beast?.name}使用{BEAST_REJUVENATION.name}将消耗1颗。
+                等级与修为不变，已分配属性点全部退回待分配。捕获时已有等级的野生，原有点数亏损保留。
+                资质、成长、技能、身份、寿元和编组不变。确定洗点吗？
               </>
             ) : (
-              <p>正在读取{itemName}……</p>
+              <>
+                为{beast?.name}领悟「{selectedSkillName}」将消耗1枚
+                {selected
+                  ? itemDefinition(selected.definitionId).name
+                  : '传承灵印'}
+                ，{learningEffect}，结果不可撤销。确定领悟吗？
+              </>
             )}
-          </CraftInventoryPanel>
-        </div>
-      </InkDetailDrawer>
-      <InkModal
-        isOpen={confirming}
-        title={`确认${actionName}`}
-        onClose={() => {
-          if (!busy.current) setConfirming(false);
-        }}
-        footer={
-          <div className="flex justify-end gap-3">
-            <InkButton
-              variant="secondary"
-              disabled={pending}
-              onClick={() => setConfirming(false)}
-            >
-              取消
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={pending}
-              disabled={!valid}
-              onClick={() => void learn()}
-            >
-              确认{actionName}
-            </InkButton>
-          </div>
-        }
-      >
-        <p className="text-sm leading-7">
-          {feeding ? (
-            <>
-              为{beast?.name}喂养{quantity}颗{selected?.name}，增加
-              {feedingPreview?.gained.toLocaleString()}修为，等级{beast?.level}{' '}
-              → {feedingPreview?.beast.level}。
-              {feedingPreview?.wasted
-                ? `达到当前等级上限，溢出的${feedingPreview.wasted.toLocaleString()}修为将损失。`
-                : ''}
-            </>
-          ) : refining ? (
-            <>
-              为{beast?.name}使用
-              {selected
-                ? itemDefinition(selected.definitionId).name
-                : '归元灵露'}
-              将消耗{consumeQuantity}瓶。
-              {beast?.isMutant
-                ? '洗炼后回到0级，仍是变异。每项基础属性20点，另有50点可分配。'
-                : '洗炼后成为0级宝宝。每项基础属性10点，另有50点可分配。'}
-              修为与已加的点清零，资质、成长和技能都会重来，原先融合或领悟的技能不会留下，技能也可能变少。
-              用掉的传承灵印不退还，不能反悔。
-            </>
-          ) : rejuvenating ? (
-            <>
-              为{beast?.name}使用{BEAST_REJUVENATION.name}将消耗1颗。
-              等级与修为不变，已分配属性点全部退回待分配。捕获时已有等级的野生，原有点数亏损保留。
-              资质、成长、技能、身份、寿元和编组不变。确定洗点吗？
-            </>
-          ) : (
-            <>
-              为{beast?.name}领悟「{selectedSkillName}」将消耗1枚
-              {selected
-                ? itemDefinition(selected.definitionId).name
-                : '传承灵印'}
-              ，{learningEffect}，结果不可撤销。确定领悟吗？
-            </>
-          )}
-        </p>
-      </InkModal>
+          </p>
+        </Dialog.Surface>
+      </Dialog.Root>
     </>
   );
 }

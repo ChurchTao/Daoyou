@@ -1,3 +1,4 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { GuideOverlay } from '@app/components/feature/guide/GuideOverlay';
@@ -15,7 +16,7 @@ import { GameTopHud } from '@app/components/game-shell/GameTopHud';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
 import { RealtimeConnectionToasts } from '@app/components/game-shell/RealtimeConnectionToasts';
 import { useGameHudModel } from '@app/components/game-shell/useGameHudModel';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { PaperSurface } from '@app/components/ui/PaperSurface';
 import { TRANSFER_PENDING_NOTE, TRANSFERRED_NOTE } from '@daoyou/contracts/transfer';
 import { AuthProvider } from '@app/lib/auth/authContext';
@@ -100,18 +101,33 @@ function PlayerShell() {
               '当前账号下还没有活跃角色。可以创建新角色，也可以从其他服务器转入已有角色。'}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <InkButton
+            <ButtonLink
               variant="primary"
               href={isTransferPending ? '/transfer' : isDead ? '/game/reincarnate' : '/game/create'}
             >
-              {isTransferPending ? '查看转服进度' : isDead ? '前往转世重修' : '前往角色创建'}
-            </InkButton>
-            <InkButton href="/game">返回主界面</InkButton>
+              {isTransferPending
+                ? '查看转服进度'
+                : isDead
+                  ? '前往转世重修'
+                  : '前往角色创建'}
+            </ButtonLink>
+            <ButtonLink href="/game">返回主界面</ButtonLink>
           </div>
-          {!isDead && !isTransferPending && !wasTransferred && <div className="mt-4 text-sm text-ink-secondary">
-            已有旧服道身？<InkButton href="/transfer?mode=import" variant="secondary">从其他服务器转入</InkButton>
-          </div>}
-          {(isTransferPending || wasTransferred) && <div className="mt-4"><InkButton href="/transfer" variant="secondary">查看跨服记录</InkButton></div>}
+          {!isDead && !isTransferPending && !wasTransferred && (
+            <div className="mt-4 text-sm text-ink-secondary">
+              已有旧服道身？
+              <ButtonLink href="/transfer?mode=import" variant="secondary">
+                从其他服务器转入
+              </ButtonLink>
+            </div>
+          )}
+          {(isTransferPending || wasTransferred) && (
+            <div className="mt-4">
+              <ButtonLink href="/transfer" variant="secondary">
+                查看跨服记录
+              </ButtonLink>
+            </div>
+          )}
         </div>
       </PaperSurface>
     );
@@ -341,9 +357,9 @@ function GameGenesisLayoutBody() {
       <div className="flex h-full flex-col overflow-hidden">
         <header className="border-battle-rule-strong border-b border-dashed bg-paper">
           <div className="mx-auto flex max-w-6xl items-start justify-between gap-4 pt-[calc(var(--app-safe-top)+0.8rem)] pr-[max(env(safe-area-inset-right),0.75rem)] pb-3 pl-[max(env(safe-area-inset-left),0.75rem)] md:pr-[max(env(safe-area-inset-right),1.5rem)] md:pl-[max(env(safe-area-inset-left),1.5rem)]">
-            <InkButton href={descriptor.backAction.href}>
+            <ButtonLink href={descriptor.backAction.href}>
               {descriptor.backAction.label}
-            </InkButton>
+            </ButtonLink>
             <div className="min-w-0 text-right">
               <div className="text-battle-muted text-[0.66rem] tracking-[0.18em]">
                 入道宿主

@@ -1,9 +1,12 @@
+import { Textarea } from '@app/components/design-system/input';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
 import { FateEffectInlineList } from '@app/components/feature/fates/FateEffectInlineList';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkDetailDrawer, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -50,9 +53,9 @@ function GenesisPaper({
       style={{ transitionDuration: `${LEAVE_MS}ms` }}
     >
       <div className="absolute top-[calc(var(--app-safe-top)+0.15rem)] right-[calc(env(safe-area-inset-right)+0.35rem)] z-10">
-        <InkButton href="/game" className="text-ink/35 text-sm">
+        <ButtonLink href="/game" className="text-ink/35 text-sm">
           返回主界
-        </InkButton>
+        </ButtonLink>
       </div>
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-5 pt-[max(var(--app-safe-top),3rem)] pb-[max(env(safe-area-inset-bottom),2rem)] lg:px-12">
         {children}
@@ -114,7 +117,7 @@ function AttributeValue({
  */
 export default function CreatePage() {
   const navigate = useNavigate();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const session = usePlayerSession();
   const hasActiveCultivator = Boolean(session.data?.activeCultivator);
   const isLoading = session.loading;
@@ -215,7 +218,7 @@ export default function CreatePage() {
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : '生成气运失败';
-      pushToast({ message: errorMessage, tone: 'danger' });
+      addToast({ title: errorMessage, type: 'danger' });
     } finally {
       setIsGeneratingFates(false);
     }
@@ -268,7 +271,7 @@ export default function CreatePage() {
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : '这一次没能成形，请再试一次。';
-      pushToast({ message: errorMessage, tone: 'danger' });
+      addToast({ title: errorMessage, type: 'danger' });
     } finally {
       setIsGenerating(false);
     }
@@ -315,7 +318,7 @@ export default function CreatePage() {
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : '未能保存道身，请再试一次。';
-      pushToast({ message: errorMessage, tone: 'danger' });
+      addToast({ title: errorMessage, type: 'danger' });
       setIsSaving(false);
     }
   };
@@ -352,7 +355,7 @@ export default function CreatePage() {
           <InkNotice tone="warning">
             您已拥有道身，若想重修需先完成转世。
             <div className="mt-3">
-              <InkButton href="/game">返回道身</InkButton>
+              <ButtonLink href="/game">返回道身</ButtonLink>
             </div>
           </InkNotice>
         </section>
@@ -375,7 +378,7 @@ export default function CreatePage() {
           <Told past>在故乡的渡口，你时常望着河弯外的山。</Told>
           <label className="flex flex-col gap-3">
             <span className="text-ink text-xl leading-9">你想成为什么样的修士？</span>
-            <textarea
+            <Textarea
               value={userPrompt}
               rows={4}
               onChange={(event) => setUserPrompt(event.target.value)}
@@ -402,13 +405,13 @@ export default function CreatePage() {
             </p>
           ) : null}
           <div>
-            <InkButton
+            <Button
               variant="primary"
               disabled={!canWish}
               onClick={() => void handleGenerateCharacter()}
             >
               就想这个
-            </InkButton>
+            </Button>
           </div>
         </Leaf>
       ) : null}
@@ -494,12 +497,12 @@ export default function CreatePage() {
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <InkButton variant="primary" onClick={() => setBodyAccepted(true)}>
+            <Button variant="primary" onClick={() => setBodyAccepted(true)}>
               就是这个人
-            </InkButton>
-            <InkButton variant="secondary" onClick={wishAgain}>
+            </Button>
+            <Button variant="secondary" onClick={wishAgain}>
               换一个念头
-            </InkButton>
+            </Button>
           </div>
           <p className="text-ink-secondary text-sm leading-7">
             换一个念头会用掉一次机会。{remainingText}。
@@ -517,15 +520,15 @@ export default function CreatePage() {
               <span className="font-mono">{selectedFateIndices.length}/3</span>
             </p>
             {tempCultivatorId ? (
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={remainingRerolls <= 0}
-                pending={isGeneratingFates}
-                pendingLabel="正在重落……"
+                loading={isGeneratingFates}
+                loadingLabel="正在重落……"
                 onClick={() => void handleGenerateFates(tempCultivatorId)}
               >
                 {`重落一遍（还能 ${remainingRerolls} 次）`}
-              </InkButton>
+              </Button>
             ) : null}
           </div>
 
@@ -602,33 +605,33 @@ export default function CreatePage() {
                 启程之后，身世与命格就定下了。
               </p>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={isSaving}
-                  pendingLabel="正在启程……"
+                  loading={isSaving}
+                  loadingLabel="正在启程……"
                   onClick={() => void handleSaveCharacter()}
                 >
                   启程
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="secondary"
                   disabled={isSaving}
                   onClick={() => setConfirming(false)}
                 >
                   再想想
-                </InkButton>
+                </Button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-              <InkButton
+              <Button
                 variant="primary"
                 disabled={selectedFateIndices.length !== 3}
                 onClick={() => setConfirming(true)}
               >
                 就这三笔
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="secondary"
                 onClick={() => {
                   setBodyAccepted(false);
@@ -636,43 +639,48 @@ export default function CreatePage() {
                 }}
               >
                 回头看看这个人
-              </InkButton>
+              </Button>
             </div>
           )}
         </Leaf>
       ) : null}
 
-      <InkDetailDrawer
-        isOpen={attributeDrawerOpen}
-        onClose={() => setAttributeDrawerOpen(false)}
-        title="根基"
-        description="这个人眼下的根基与各项战斗属性。"
-        size="md"
+      <Drawer.Root
+        open={attributeDrawerOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setAttributeDrawerOpen(false))();
+        }}
       >
-        <div className="grid gap-2 sm:grid-cols-2">
-          {[
-            ...(previewStats?.primaryRows ?? []),
-            ...(previewStats?.secondaryAll ?? []),
-          ].map((item) => (
-            <div
-              key={item.type}
-              className="border-ink/15 flex items-baseline justify-between gap-3 border-b border-dashed py-2 text-sm"
-            >
-              <span className="text-ink">{item.label}</span>
-              <AttributeValue
-                type={item.type}
-                base={item.baseValue}
-                modifier={item.modifier}
-              />
-            </div>
-          ))}
-        </div>
-        {player?.balance_notes ? (
-          <p className="text-ink-secondary mt-4 text-sm leading-7">
-            推演说明：{player.balance_notes}
-          </p>
-        ) : null}
-      </InkDetailDrawer>
+        <Drawer.Surface
+          title="根基"
+          description="这个人眼下的根基与各项战斗属性。"
+          size="md"
+        >
+          <div className="grid gap-2 sm:grid-cols-2">
+            {[
+              ...(previewStats?.primaryRows ?? []),
+              ...(previewStats?.secondaryAll ?? []),
+            ].map((item) => (
+              <div
+                key={item.type}
+                className="border-ink/15 flex items-baseline justify-between gap-3 border-b border-dashed py-2 text-sm"
+              >
+                <span className="text-ink">{item.label}</span>
+                <AttributeValue
+                  type={item.type}
+                  base={item.baseValue}
+                  modifier={item.modifier}
+                />
+              </div>
+            ))}
+          </div>
+          {player?.balance_notes ? (
+            <p className="text-ink-secondary mt-4 text-sm leading-7">
+              推演说明：{player.balance_notes}
+            </p>
+          ) : null}
+        </Drawer.Surface>
+      </Drawer.Root>
 
       <FateDetailModal
         isOpen={detailFate !== null}

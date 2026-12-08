@@ -1,15 +1,25 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { fieldStyle } from '@app/components/design-system/field-style';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request as request } from '@app/components/feature/combat-v6/request';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkCard } from '@app/components/ui/InkCard';
-import { inkFieldVariants } from '@app/components/ui/inkFieldStyles';
+
 import { useSectCombatState } from '@app/lib/resources/player';
 import type { CombatV6TrainingSessionViewV1 } from '@daoyou/contracts/combat';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 type ContentView = {
   tiers: readonly (60 | 120 | 180)[];
@@ -29,7 +39,7 @@ function EncounterSelection({
     content.encounters[0]?.id ?? '',
   );
   const [tier, setTier] = useState<60 | 120 | 180>(60);
-  const fieldClass = inkFieldVariants({ size: 'sm' });
+  const fieldClass = fieldStyle({ size: 'sm' });
   return (
     <InkCard variant="elevated" padding="lg">
       <h2 className="font-heading text-xl">选择演武场景</h2>
@@ -39,51 +49,53 @@ function EncounterSelection({
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span>场景</span>
-          <select
+          <SelectField
             className={fieldClass}
             value={encounterId}
-            onChange={(event) => setEncounterId(event.target.value)}
+            onValueChange={(nextValue) => setEncounterId(nextValue)}
           >
             {content.encounters.map((encounter) => (
-              <option key={encounter.id} value={encounter.id}>
+              <SelectOption key={encounter.id} value={encounter.id}>
                 {encounter.name}
-              </option>
+              </SelectOption>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="space-y-1 text-sm">
           <span>训练档位</span>
-          <select
+          <SelectField
             className={fieldClass}
             value={tier}
-            onChange={(event) =>
-              setTier(Number(event.target.value) as 60 | 120 | 180)
+            onValueChange={(nextValue) =>
+              setTier(Number(nextValue) as 60 | 120 | 180)
             }
           >
             {content.tiers.map((value) => (
-              <option key={value} value={value}>
+              <SelectOption key={value} value={value}>
                 {value} 级
-              </option>
+              </SelectOption>
             ))}
-          </select>
+          </SelectField>
         </label>
       </div>
       <div className="mt-4">
-        <InkButton
+        <Button
           variant="primary"
-          pending={pending}
+          loading={pending}
           disabled={!encounterId}
           onClick={() => onCreate(encounterId, tier)}
         >
           开始训练
-        </InkButton>
+        </Button>
       </div>
     </InkCard>
   );
 }
 
 export default function TrainingRoomPage() {
-  const { openDialog } = useInkUI();
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
   const buildQuery = useSectCombatState();
   const build = buildQuery.data;
   const trainingAvailable = !!build?.membershipId && !!build.sectId;
@@ -115,102 +127,127 @@ export default function TrainingRoomPage() {
 
   const loading =
     buildQuery.loading ||
-    (trainingAvailable &&
-      (combat.loading || (!content && !contentError)));
+    (trainingAvailable && (combat.loading || (!content && !contentError)));
   const shownError = error || contentError || buildQuery.error || '';
 
   return (
-    <CombatV6Page
-      title="练功房"
-      loading={loading && !session}
-      error={shownError}
-      onRetry={error ? () => void combat.refresh(true) : undefined}
-      active={!!session}
-    >
-      {!loading && trainingAvailable && session === null ? (
-        <GameQuickDocks foodBlockedReason={pending ? '战斗准备中。' : undefined} />
-      ) : null}
-      {!loading && build && !build.membershipId ? (
-        <InkCard variant="highlighted" padding="lg">
-          <h2 className="font-heading text-xl">尚无有效宗门</h2>
-          <p className="text-ink-secondary mt-2 text-sm">
-            加入可演武的宗门后，才能使用练功房。
-          </p>
-          <div className="mt-3">
-            <InkButton href="/game/sect" variant="primary">
-              前往宗门
-            </InkButton>
-          </div>
-        </InkCard>
-      ) : null}
-      {!loading && build?.membershipId && !build.sectId ? (
-        <InkCard variant="highlighted" padding="lg">
-          当前宗门暂时无法使用练功房。
-        </InkCard>
-      ) : null}
-      {!loading && trainingAvailable && content && session === null ? (
-        <EncounterSelection
-          content={content}
-          pending={pending}
-          onCreate={(encounterId, tier) =>
-            void run(async () => {
-              acceptSession(
-                await request<CombatV6TrainingSessionViewV1>(
-                  '/api/combat-v6/training/sessions',
-                  {
-                    method: 'POST',
-                    body: JSON.stringify({ encounterId, tier }),
-                  },
-                ),
-              );
-            })
-          }
-        />
-      ) : null}
-      {session ? (
-        <CombatV6Battle
-          key={session.sessionId}
-          title={
-            content?.encounters.find((e) => e.id === session.encounterId)
-              ?.name ?? '练功房'
-          }
-          session={session}
-          pending={pending}
-          back="/game"
-          backLabel="返回洞府"
-          shown={combat.shown}
-          log={combat.log}
-          playing={combat.playing}
-          onCommand={submit}
-          onResolve={resolve}
-          onAuto={combat.submitAuto}
-          onClose={() => {
-            const closeTraining = () =>
-              run(async () => {
-                await request(
-                  `/api/combat-v6/training/sessions/${session.sessionId}`,
-                  {
-                    method: 'DELETE',
-                    body: JSON.stringify({ expectedRevision: session.revision }),
-                  },
+    <>
+      <CombatV6Page
+        title="练功房"
+        loading={loading && !session}
+        error={shownError}
+        onRetry={error ? () => void combat.refresh(true) : undefined}
+        active={!!session}
+      >
+        {!loading && trainingAvailable && session === null ? (
+          <GameQuickDocks
+            foodBlockedReason={pending ? '战斗准备中。' : undefined}
+          />
+        ) : null}
+        {!loading && build && !build.membershipId ? (
+          <InkCard variant="highlighted" padding="lg">
+            <h2 className="font-heading text-xl">尚无有效宗门</h2>
+            <p className="text-ink-secondary mt-2 text-sm">
+              加入可演武的宗门后，才能使用练功房。
+            </p>
+            <div className="mt-3">
+              <ButtonLink href="/game/sect" variant="primary">
+                前往宗门
+              </ButtonLink>
+            </div>
+          </InkCard>
+        ) : null}
+        {!loading && build?.membershipId && !build.sectId ? (
+          <InkCard variant="highlighted" padding="lg">
+            当前宗门暂时无法使用练功房。
+          </InkCard>
+        ) : null}
+        {!loading && trainingAvailable && content && session === null ? (
+          <EncounterSelection
+            content={content}
+            pending={pending}
+            onCreate={(encounterId, tier) =>
+              void run(async () => {
+                acceptSession(
+                  await request<CombatV6TrainingSessionViewV1>(
+                    '/api/combat-v6/training/sessions',
+                    {
+                      method: 'POST',
+                      body: JSON.stringify({ encounterId, tier }),
+                    },
+                  ),
                 );
-                acceptSession(null);
-              });
-            if (session.outcome) {
-              void closeTraining();
-              return;
+              })
             }
-            openDialog({
-              title: '放弃训练',
-              content: '结束后将离开当前战斗。训练没有奖励，战斗中的资源损耗不会保留到角色身上。',
-              confirmLabel: '确认放弃',
-              cancelLabel: '继续训练',
-              loadingLabel: '正在结束训练……',
-              onConfirm: closeTraining,
-            });
-          }}
-        />
-      ) : null}
-    </CombatV6Page>
+          />
+        ) : null}
+        {session ? (
+          <CombatV6Battle
+            key={session.sessionId}
+            title={
+              content?.encounters.find((e) => e.id === session.encounterId)
+                ?.name ?? '练功房'
+            }
+            session={session}
+            pending={pending}
+            back="/game"
+            backLabel="返回洞府"
+            shown={combat.shown}
+            log={combat.log}
+            playing={combat.playing}
+            onCommand={submit}
+            onResolve={resolve}
+            onAuto={combat.submitAuto}
+            onClose={() => {
+              const closeTraining = () =>
+                run(async () => {
+                  await request(
+                    `/api/combat-v6/training/sessions/${session.sessionId}`,
+                    {
+                      method: 'DELETE',
+                      body: JSON.stringify({
+                        expectedRevision: session.revision,
+                      }),
+                    },
+                  );
+                  acceptSession(null);
+                });
+              if (session.outcome) {
+                void closeTraining();
+                return;
+              }
+              confirmationDialog.openWithPayload(
+                <AlertDialog.Surface
+                  title={'放弃训练'}
+                  footer={
+                    <DialogActions>
+                      <AlertDialog.Close
+                        render={<Button variant="secondary" />}
+                      >
+                        {'继续训练'}
+                      </AlertDialog.Close>
+                      <DialogSubmit
+                        action={closeTraining}
+                        onComplete={() => confirmationDialog.close()}
+                        loadingLabel={'正在结束训练……'}
+                      >
+                        {'确认放弃'}
+                      </DialogSubmit>
+                    </DialogActions>
+                  }
+                >
+                  {
+                    '结束后将离开当前战斗。训练没有奖励，战斗中的资源损耗不会保留到角色身上。'
+                  }
+                </AlertDialog.Surface>,
+              );
+            }}
+          />
+        ) : null}
+      </CombatV6Page>
+      <AlertDialog.Root handle={confirmationDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }

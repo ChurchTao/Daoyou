@@ -1,10 +1,11 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUseActions';
 import { consumeInventoryItem } from '@app/components/feature/items/consumeInventoryItem';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCultivatorCondition } from '@app/lib/resources/player';
 import type { InventoryView } from '@daoyou/contracts/inventory';
@@ -27,7 +28,7 @@ export function WildLureStatus({
   const lit = searches > 0;
   const [open, setOpen] = useState(false);
   const bag = useInventoryBag(open);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const incense = (bag.data?.items ?? []).filter(
@@ -42,12 +43,12 @@ export function WildLureStatus({
       await consumeInventoryItem(item, 1);
       close();
       setOpen(false);
-      pushToast({ message: '引妖香已点燃。', tone: 'success' });
+      addToast({ title: '引妖香已点燃。', type: 'success' });
     } catch (error) {
       bag.invalidate();
-      pushToast({
-        message: error instanceof Error ? error.message : '引妖香没有点燃。',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '引妖香没有点燃。',
+        type: 'danger',
       });
     } finally {
       busy.current = false;
@@ -80,21 +81,23 @@ export function WildLureStatus({
           </button>
         )}
       </div>
-      <InkDetailDrawer
-        isOpen={open}
-        onClose={() => setOpen(false)}
-        title="引妖香"
-        size="md"
+      <Drawer.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) (() => setOpen(false))();
+        }}
       >
-        <LureBag
-          error={bag.error}
-          ready={!!bag.data}
-          pending={pending || bag.isRefreshing}
-          items={incense}
-          onRetry={() => void bag.reload()}
-          onUse={(item, close) => void ignite(item, close)}
-        />
-      </InkDetailDrawer>
+        <Drawer.Surface title="引妖香" size="md">
+          <LureBag
+            error={bag.error}
+            ready={!!bag.data}
+            pending={pending || bag.isRefreshing}
+            items={incense}
+            onRetry={() => void bag.reload()}
+            onUse={(item, close) => void ignite(item, close)}
+          />
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }
@@ -117,7 +120,7 @@ function LureBag({
   if (error) {
     return (
       <p role="alert" className="text-crimson text-sm">
-        {error} <InkButton onClick={onRetry}>重新读取</InkButton>
+        {error} <Button onClick={onRetry}>重新读取</Button>
       </p>
     );
   }

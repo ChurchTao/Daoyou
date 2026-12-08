@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import {
   useEffect,
   useLayoutEffect,
@@ -157,7 +158,7 @@ export function AttributeAllocation<K extends string>({
       </div>
       {available > 0 ? (
         <div className="mt-3 flex justify-end gap-3">
-          <InkButton
+          <Button
             variant="secondary"
             disabled={disabled || total === 0}
             onClick={() =>
@@ -170,14 +171,14 @@ export function AttributeAllocation<K extends string>({
             }
           >
             重置
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             variant="primary"
             disabled={disabled || total === 0}
             onClick={onConfirm}
           >
             确认分配
-          </InkButton>
+          </Button>
         </div>
       ) : null}
     </section>

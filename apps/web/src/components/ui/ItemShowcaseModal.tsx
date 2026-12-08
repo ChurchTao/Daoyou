@@ -1,3 +1,4 @@
+import { Dialog } from '@app/components/design-system/dialog';
 /**
  * 通用物品展示弹窗
  *
@@ -6,7 +7,6 @@
  * - 神通 / 功法 / 法宝可通过 summary / metaSection / footer 组装更丰富的展示内容
  */
 
-import { InkModal } from '@app/components/layout';
 import type { ReactNode } from 'react';
 
 export interface ItemShowcaseModalProps {
@@ -41,49 +41,56 @@ export function ItemShowcaseModal({
   footer,
 }: ItemShowcaseModalProps) {
   return (
-    <InkModal isOpen={isOpen} onClose={onClose}>
-      <div className="relative space-y-3">
-        {cornerMeta && (
-          <div className="absolute top-0 right-0 z-10">{cornerMeta}</div>
-        )}
-        <div className="flex flex-col items-center gap-2 p-4 text-center">
-          <div className="mb-2 text-4xl">{icon}</div>
-          <h4
-            className={`relative inline-flex max-w-full items-baseline text-lg font-semibold ${
-              nameMark ? 'pr-7' : ''
-            }`}
-          >
-            <span className="truncate">{name}</span>
-            {nameMark && (
-              <span className="absolute -top-2 right-0">{nameMark}</span>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Dialog.Surface>
+        <div className="relative space-y-3">
+          {cornerMeta && (
+            <div className="absolute top-0 right-0 z-10">{cornerMeta}</div>
+          )}
+          <div className="flex flex-col items-center gap-2 p-4 text-center">
+            <div className="mb-2 text-4xl">{icon}</div>
+            <h4
+              className={`relative inline-flex max-w-full items-baseline text-lg font-semibold ${
+                nameMark ? 'pr-7' : ''
+              }`}
+            >
+              <span className="truncate">{name}</span>
+              {nameMark && (
+                <span className="absolute -top-2 right-0">{nameMark}</span>
+              )}
+            </h4>
+            {badges.length > 0 && (
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {badges.map((badge, index) => (
+                  <div key={index}>{badge}</div>
+                ))}
+              </div>
             )}
-          </h4>
-          {badges.length > 0 && (
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              {badges.map((badge, index) => (
-                <div key={index}>{badge}</div>
-              ))}
-            </div>
-          )}
-          {summary && <div className="mt-3 w-full">{summary}</div>}
+            {summary && <div className="mt-3 w-full">{summary}</div>}
+          </div>
+
+          <div className="space-y-2 text-sm leading-7">
+            {metaSection}
+            {extraInfo}
+
+            {description && (
+              <div className="pt-2">
+                <span className="text-ink mb-1 block font-semibold">
+                  {descriptionTitle}
+                </span>
+                <p className="text-ink-secondary">{description}</p>
+              </div>
+            )}
+          </div>
+
+          {footer}
         </div>
-
-        <div className="space-y-2 text-sm leading-7">
-          {metaSection}
-          {extraInfo}
-
-          {description && (
-            <div className="pt-2">
-              <span className="text-ink mb-1 block font-semibold">
-                {descriptionTitle}
-              </span>
-              <p className="text-ink-secondary">{description}</p>
-            </div>
-          )}
-        </div>
-
-        {footer}
-      </div>
-    </InkModal>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

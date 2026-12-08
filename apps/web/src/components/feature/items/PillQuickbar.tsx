@@ -1,5 +1,6 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import {
   useCultivatorCondition,
@@ -40,7 +41,7 @@ export function PillQuickbar({
   const bag = useInventoryBag();
   const profile = useCultivatorIdentity();
   const condition = useCultivatorCondition();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
   const title = resources ? '随身药果' : trainingTrack ? '丹药' : '随身丹药';
@@ -101,14 +102,14 @@ export function PillQuickbar({
     try {
       const result = await consumeInventoryItem(item, quantity);
       close();
-      pushToast({ message: result.message, tone: 'success' });
+      addToast({ title: result.message, type: 'success' });
       onUsed?.();
     } catch (error) {
       bag.invalidate();
       close();
-      pushToast({
-        message: error instanceof Error ? error.message : '服用失败，请重试。',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '服用失败，请重试。',
+        type: 'danger',
       });
     } finally {
       busy.current = false;
@@ -133,8 +134,7 @@ export function PillQuickbar({
       </h2>
       {bag.error ? (
         <div role="alert" className="text-crimson text-sm">
-          {bag.error}{' '}
-          <InkButton onClick={() => void bag.reload()}>重试</InkButton>
+          {bag.error} <Button onClick={() => void bag.reload()}>重试</Button>
         </div>
       ) : !bag.data ? (
         <p role="status" className="text-ink-secondary text-sm">

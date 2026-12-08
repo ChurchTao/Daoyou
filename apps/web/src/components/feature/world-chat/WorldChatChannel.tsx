@@ -1,8 +1,9 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import {
@@ -103,7 +104,7 @@ function WorldChatChannelBody({
     messages,
     locateMessage,
   } = feed;
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [views, setViews] = useState(() => {
     const saved = viewCache.get(actorId);
     return saved
@@ -485,9 +486,9 @@ function WorldChatChannelBody({
         setHighlight(id);
         pendingPosition.current = { locateId: id };
         setScrollRevision((value) => value + 1);
-      } else pushToast({ message: '原消息已过期或不可见', tone: 'warning' });
+      } else addToast({ title: '原消息已过期或不可见', type: 'warning' });
     },
-    [activeChannel, captureAnchor, locateMessage, pushToast],
+    [activeChannel, captureAnchor, locateMessage, addToast],
   );
   async function returnToReading() {
     if (!returnAnchor) return;
@@ -509,7 +510,7 @@ function WorldChatChannelBody({
       setScrollRevision((value) => value + 1);
     } else {
       setReturnAnchor(null);
-      pushToast({ message: '原阅读位置已过期', tone: 'warning' });
+      addToast({ title: '原阅读位置已过期', type: 'warning' });
     }
   }
   async function send() {
@@ -586,13 +587,13 @@ function WorldChatChannelBody({
               ) : null}
             </button>
           ))}
-          <InkButton
+          <Button
             className="hidden min-h-11 md:mt-auto md:inline-flex"
             variant="secondary"
             onClick={() => setRefundsOpen(true)}
           >
             红包待退款
-          </InkButton>
+          </Button>
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-4">
           <div className="text-ink-secondary flex shrink-0 items-center justify-between gap-2 py-2 text-sm">
@@ -617,7 +618,7 @@ function WorldChatChannelBody({
               {feed.loadError ? (
                 <InkNotice tone="warning">
                   {feed.loadError}{' '}
-                  <InkButton
+                  <Button
                     onClick={() =>
                       void (feed.messages.length
                         ? older()
@@ -625,19 +626,19 @@ function WorldChatChannelBody({
                     }
                   >
                     重试
-                  </InkButton>
+                  </Button>
                 </InkNotice>
               ) : null}
               {reachedClearMarker ? null : feed.hasMore ? (
                 <div className="flex min-h-11 justify-center">
-                  <InkButton
+                  <Button
                     onClick={() => void older()}
-                    pending={feed.loadingMore}
-                    pendingLabel="接引早前传音……"
+                    loading={feed.loadingMore}
+                    loadingLabel="接引早前传音……"
                     variant="secondary"
                   >
                     查看更早消息
-                  </InkButton>
+                  </Button>
                 </div>
               ) : feed.historyInitialized && feed.messages.length ? (
                 <p className="text-ink-secondary py-3 text-center text-xs">
@@ -730,22 +731,22 @@ function WorldChatChannelBody({
                         <span className="text-crimson">
                           {message.error || '未发送'}
                         </span>
-                        <InkButton
+                        <Button
                           disabled={feed.cooldownRemaining > 0 || feed.posting}
                           onClick={() =>
                             void feed.retryMessage(message.clientMessageId)
                           }
                         >
                           重试
-                        </InkButton>
-                        <InkButton
+                        </Button>
+                        <Button
                           onClick={() => {
                             changeDraft(message.text);
                             inputRef.current?.focus();
                           }}
                         >
                           编辑
-                        </InkButton>
+                        </Button>
                       </>
                     )}
                   </div>
@@ -756,16 +757,16 @@ function WorldChatChannelBody({
           {returnAnchor || !following || feed.hasNewer ? (
             <div className="flex shrink-0 justify-center gap-3 py-1">
               {returnAnchor ? (
-                <InkButton
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   onClick={() => void returnToReading()}
                 >
                   返回刚才位置
-                </InkButton>
+                </Button>
               ) : null}
               {!following || feed.hasNewer ? (
-                <InkButton
+                <Button
                   variant="primary"
                   className="min-h-11"
                   onClick={() => void latest()}
@@ -773,7 +774,7 @@ function WorldChatChannelBody({
                   {feed.unreadCounts[feed.activeChannel] > 0
                     ? `↓ ${feed.unreadCounts[feed.activeChannel]} 条新消息`
                     : '↓ 回到最新'}
-                </InkButton>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -805,7 +806,7 @@ function WorldChatChannelBody({
                 onSend={() => void send()}
                 leading={
                   <>
-                    <InkButton
+                    <Button
                       disabled={feed.posting}
                       className="min-h-11"
                       variant="secondary"
@@ -813,8 +814,8 @@ function WorldChatChannelBody({
                     >
                       <GameIcon value="📦" className="mr-1" />
                       展示
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       disabled={feed.posting}
                       className="min-h-11"
                       variant="secondary"
@@ -822,14 +823,14 @@ function WorldChatChannelBody({
                     >
                       <GameIcon value="🧧" className="mr-1" />
                       红包
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       className="min-h-11 md:hidden"
                       variant="secondary"
                       onClick={() => setRefundsOpen(true)}
                     >
                       待退款
-                    </InkButton>
+                    </Button>
                   </>
                 }
               />

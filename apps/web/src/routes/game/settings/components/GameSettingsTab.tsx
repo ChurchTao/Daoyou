@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
@@ -97,13 +98,13 @@ export function GameSettingsTab() {
               {Math.round(imageOpacity * 100)}%
             </output>
           </label>
-          <InkButton
+          <Button
             variant="secondary"
             disabled={imageOpacity === 1}
             onClick={() => updateGameSettings({ imageOpacity: 1 })}
           >
             恢复默认
-          </InkButton>
+          </Button>
         </div>
         <input
           id="game-image-opacity"
@@ -128,14 +129,14 @@ export function GameSettingsTab() {
           action={
             <div role="group" aria-label="地图显示方式" className="flex gap-2">
               {(['atlas', 'text'] as const).map((mode) => (
-                <InkButton
+                <Button
                   key={mode}
                   variant={mapMode === mode ? 'primary' : 'secondary'}
                   aria-pressed={mapMode === mode}
                   onClick={() => updateGameSettings({ mapMode: mode })}
                 >
                   {mode === 'atlas' ? '画卷' : '文字'}
-                </InkButton>
+                </Button>
               ))}
             </div>
           }
@@ -148,9 +149,9 @@ export function GameSettingsTab() {
           mono
           action={
             cultivatorId ? (
-              <InkButton variant="secondary" onClick={handleCopyCultivatorId}>
+              <Button variant="secondary" onClick={handleCopyCultivatorId}>
                 复制
-              </InkButton>
+              </Button>
             ) : null
           }
         />
@@ -166,16 +167,13 @@ export function GameSettingsTab() {
           value={installValue}
           action={
             pwa.status === 'promptable' ? (
-              <InkButton
-                variant="secondary"
-                onClick={() => void handleInstall()}
-              >
+              <Button variant="secondary" onClick={() => void handleInstall()}>
                 安装到设备
-              </InkButton>
+              </Button>
             ) : pwa.status === 'manual' ? (
-              <InkButton variant="secondary" href="/game/download">
+              <ButtonLink variant="secondary" href="/game/download">
                 查看方法
-              </InkButton>
+              </ButtonLink>
             ) : null
           }
         />

@@ -1,10 +1,11 @@
+import { Button } from '@app/components/design-system/button';
 import {
   GameSceneAsideSection,
   GameSceneFrame,
   GameSceneNote,
 } from '@app/components/game-shell';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
 import { cn } from '@app/lib/cn';
 import type { PwaInstallOutcome, PwaInstallStatus } from '@app/lib/pwaInstall';
@@ -111,9 +112,9 @@ function InstallLead({
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p className="text-ink text-sm leading-7">这台浏览器可以直接安装。</p>
-        <InkButton variant="primary" onClick={onInstall}>
+        <Button variant="primary" onClick={onInstall}>
           安装到设备
-        </InkButton>
+        </Button>
       </div>
     );
   }

@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import Link from '@app/components/router/AppLink';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryPage } from '@daoyou/contracts/dungeon/history';
 import { useSearchParams } from 'react-router';
@@ -41,7 +42,7 @@ function HistoryList({
     return (
       <div role="alert">
         <InkNotice tone="danger">{error}</InkNotice>
-        <InkButton onClick={retry}>重新翻阅</InkButton>
+        <Button onClick={retry}>重新翻阅</Button>
       </div>
     );
   if (!data)
@@ -107,18 +108,18 @@ function HistoryList({
           aria-label="札记分页"
           className="flex items-center justify-between gap-3 pt-3 text-sm"
         >
-          <InkButton disabled={page <= 1} onClick={() => onPage(page - 1)}>
+          <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
             上一页
-          </InkButton>
+          </Button>
           <span className="text-ink-secondary font-mono">
             {page} / {Math.max(1, data.pagination.totalPages)}
           </span>
-          <InkButton
+          <Button
             disabled={page >= data.pagination.totalPages}
             onClick={() => onPage(page + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </nav>
       ) : null}
     </>

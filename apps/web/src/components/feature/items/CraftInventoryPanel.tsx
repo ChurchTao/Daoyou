@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import type { ReactNode } from 'react';
-import { InkButton } from '../../ui/InkButton';
+
 import { InventoryFilters } from './InventoryFilters';
 import type { InventoryFilter } from './inventoryFilterModel';
 
@@ -56,9 +57,9 @@ export function CraftInventoryPanel({
               ? `${view?.used ?? '—'} / 40`
               : `${view?.total ?? '—'} 格`}
           </span>
-          <InkButton disabled={loading} onClick={onReload}>
+          <Button disabled={loading} onClick={onReload}>
             刷新
-          </InkButton>
+          </Button>
         </div>
       </div>
       <InventoryFilters
@@ -74,21 +75,21 @@ export function CraftInventoryPanel({
       {children}
       {source === 'storage' && view && view.total > 40 ? (
         <div className="flex items-center justify-between">
-          <InkButton
+          <Button
             disabled={loading || view.page === 0}
             onClick={() => onPage(view.page - 1)}
           >
             上一页
-          </InkButton>
+          </Button>
           <span className="font-mono">
             {view.page + 1} / {Math.ceil(view.total / 40)}
           </span>
-          <InkButton
+          <Button
             disabled={loading || (view.page + 1) * 40 >= view.total}
             onClick={() => onPage(view.page + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </div>
       ) : null}
     </div>

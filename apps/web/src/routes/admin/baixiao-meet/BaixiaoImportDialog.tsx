@@ -1,4 +1,6 @@
-import { InkButton, InkInput } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { TextareaField } from '@app/components/design-system/input';
+
 import {
   BaixiaoImportFileSchema,
   type BaixiaoImportResult,
@@ -107,19 +109,19 @@ export function BaixiaoImportDialog({
       error={error}
       footer={
         result ? (
-          <InkButton variant="primary" onClick={close}>
+          <Button variant="primary" onClick={close}>
             完成
-          </InkButton>
+          </Button>
         ) : (
-          <InkButton
+          <Button
             variant="primary"
-            pending={busy === 'importing'}
-            pendingLabel="正在导入…"
+            loading={busy === 'importing'}
+            loadingLabel="正在导入…"
             disabled={!!busy || !draft.trim()}
             onClick={() => void submit()}
           >
             导入并启用
-          </InkButton>
+          </Button>
         )
       }
     >
@@ -162,15 +164,16 @@ export function BaixiaoImportDialog({
               </p>
             )}
           </div>
-          <InkInput
+          <TextareaField
             label="题库 JSON"
-            multiline
+
             rows={7}
             className="font-mono"
             placeholder="粘贴题目 JSON"
             value={draft}
             disabled={!!busy}
-            onChange={(value) => {
+            onChange={(event) => {
+              const value = event.currentTarget.value;
               setDraft(value);
               setError('');
               setFilename('');

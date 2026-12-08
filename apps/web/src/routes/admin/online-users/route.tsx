@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { InputField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { cn } from '@app/lib/cn';
 import type {
@@ -87,18 +88,18 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
           className="flex w-full items-center gap-2 sm:w-auto"
         >
           <div className="min-w-0 flex-1 sm:w-52">
-            <InkInput
+            <InputField
               value={draft}
-              onChange={setDraft}
+              onValueChange={setDraft}
               type="search"
               aria-label="搜索道号"
               placeholder="输入道号"
               maxLength={100}
             />
           </div>
-          <InkButton type="submit">搜索</InkButton>
+          <Button type="submit">搜索</Button>
           {search ? (
-            <InkButton
+            <Button
               variant="secondary"
               onClick={() => {
                 setDraft('');
@@ -107,7 +108,7 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
               }}
             >
               清除
-            </InkButton>
+            </Button>
           ) : null}
         </form>
       </div>
@@ -182,23 +183,23 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
               aria-label="在线角色分页"
               className="flex items-center justify-end gap-3"
             >
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
               >
                 上一页
-              </InkButton>
+              </Button>
               <span className="text-ink-secondary text-sm">
                 第 <span className="font-mono">{page}</span> 页
               </span>
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={!snapshot.hasNext}
                 onClick={() => setPage(page + 1)}
               >
                 下一页
-              </InkButton>
+              </Button>
             </nav>
           ) : null}
         </>
@@ -247,12 +248,12 @@ export default function AdminOnlineUsersPage() {
         title="在线监测"
         description="按有效游戏连接统计，同一角色打开多个页面只计一人。"
         actions={
-          <InkButton
+          <Button
             variant="secondary"
             onClick={() => setRefresh((current) => current + 1)}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
       <section aria-label="在线摘要" className="space-y-3">

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { CONTEST_ATTEMPTS } from '@daoyou/game-domain/alchemy/contest';
 import { getAlchemyPropertyLabel } from '@daoyou/game-rules/alchemy';
 import {
@@ -71,13 +72,9 @@ export function ContestTicket({
               {formatClock(seconds)}
             </time>
           </div>
-          <InkButton
-            variant="secondary"
-            disabled={busy}
-            onClick={confirmFinish}
-          >
+          <Button variant="secondary" disabled={busy} onClick={confirmFinish}>
             提前结算
-          </InkButton>
+          </Button>
         </div>
         <ContestRounds
           attempts={attempts}

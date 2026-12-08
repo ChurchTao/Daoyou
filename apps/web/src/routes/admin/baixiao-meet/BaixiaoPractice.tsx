@@ -1,9 +1,10 @@
+import { Button } from '@app/components/design-system/button';
 import { BaixiaoQuestionOptions } from '@app/components/feature/baixiao/BaixiaoTurn';
 import {
   categoryLabels,
   difficultyLabels,
 } from '@app/components/feature/baixiao/questionLabels';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import type { BaixiaoPracticeQuestion } from '@daoyou/contracts/baixiao/meet';
 import { useEffect, useRef, useState } from 'react';
 import { AdminDialog } from '../_components/AdminDialog';
@@ -55,17 +56,17 @@ export function BaixiaoPractice({
       busy={drawing}
       footer={
         <>
-          <InkButton
+          <Button
             variant={question ? 'secondary' : 'primary'}
             className="min-h-11"
-            pending={drawing}
-            pendingLabel="正在抽卷…"
+            loading={drawing}
+            loadingLabel="正在抽卷…"
             onClick={() => void drawPaper()}
           >
             {paper.length ? '重新抽卷' : '开始试玩'}
-          </InkButton>
+          </Button>
           {question && correct !== null && (
-            <InkButton
+            <Button
               variant="primary"
               className="min-h-11"
               disabled={drawing}
@@ -75,7 +76,7 @@ export function BaixiaoPractice({
               }}
             >
               {position + 1 === paper.length ? '完成试玩' : '下一题'}
-            </InkButton>
+            </Button>
           )}
         </>
       }

@@ -1,5 +1,5 @@
 import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
-import { InkUIProvider } from '@app/components/providers/InkUIProvider';
+import { AppToasts } from '@app/components/design-system/toast';
 import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider';
 import Link from '@app/components/router/AppLink';
 import { RouteDocumentTitle } from '@app/components/router/RouteDocumentTitle';
@@ -48,8 +48,11 @@ function NavigationIndicator() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
-    <InkUIProvider>
+    <AppToasts
+      placement={pathname === '/game/baixiao-meet' ? 'top' : undefined}
+    >
       <PwaInstallProvider>
         <AppVersionNotifier />
         <RouteDocumentTitle />
@@ -57,7 +60,7 @@ export default function App() {
         <NavigationIndicator />
         <Outlet />
       </PwaInstallProvider>
-    </InkUIProvider>
+    </AppToasts>
   );
 }
 

@@ -1,7 +1,8 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { MapLocationDrawer } from '@app/components/feature/map/MapLocationDrawer';
 import { SectMap } from '@app/components/feature/sect/SectMap';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
-import { InkButton } from '@app/components/ui';
+
 import { formatDocumentTitle } from '@app/lib/router/routeTitle';
 import { getSectPresentation } from '@app/lib/sect/sectPresentation';
 import { useNavigate } from 'react-router';
@@ -62,7 +63,9 @@ export function MountainGateMap({
                   return true;
                 }}
                 renderConversation={() => null}
-                footer={<InkButton href={choicesHref}>看看别家山门</InkButton>}
+                footer={
+                  <ButtonLink href={choicesHref}>看看别家山门</ButtonLink>
+                }
               />
             ) : null
           }

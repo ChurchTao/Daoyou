@@ -1,6 +1,5 @@
-import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
-import { useOverlayViewport } from '@app/lib/hooks/useOverlayViewport';
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Dialog } from '@app/components/design-system/dialog';
+import { useRef, type ReactNode } from 'react';
 
 export function ContestModal({
   open,
@@ -15,40 +14,30 @@ export function ContestModal({
   children: ReactNode;
   footer: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const titleId = useId();
-  useBodyScrollLock(open);
-  useOverlayViewport(dialog, open);
-  useLayoutEffect(() => {
-    const element = dialog.current;
-    if (!open || !element) return;
-    element.showModal();
-    heading.current?.focus();
-    return () => element.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialog}
-      className="contest-modal"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
+      disablePointerDismissal
     >
-      {open && (
-        <div className="contest-modal-layout">
-          <h2 id={titleId} ref={heading} tabIndex={-1}>
-            {title}
-          </h2>
-          <div className="contest-modal-body">{children}</div>
-          <footer className="contest-modal-actions">{footer}</footer>
-        </div>
-      )}
-    </dialog>
+      <Dialog.Frame backdropClassName="contest-modal-backdrop">
+        <Dialog.Popup
+          className="contest-modal pointer-events-auto"
+          initialFocus={heading}
+        >
+          <div className="contest-modal-layout">
+            <Dialog.Title ref={heading} tabIndex={-1}>
+              {title}
+            </Dialog.Title>
+            <div className="contest-modal-body">{children}</div>
+            <footer className="contest-modal-actions">{footer}</footer>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Frame>
+    </Dialog.Root>
   );
 }
 

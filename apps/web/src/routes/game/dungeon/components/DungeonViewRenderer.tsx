@@ -1,5 +1,6 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameSceneLoading } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkCard } from '@app/components/ui/InkCard';
 import { InkNotice } from '@app/components/ui/InkNotice';
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
@@ -331,14 +332,14 @@ export function DungeonViewRenderer({
           </div>
           <div className="flex flex-wrap gap-2">
             {actionsAvailable.map((action) => (
-              <InkButton
+              <Button
                 key={action}
                 variant={recoverActionVariants[action]}
                 disabled={processing}
                 onClick={() => actions.recoverDungeon(action)}
               >
                 {recoverActionLabels[action]}
-              </InkButton>
+              </Button>
             ))}
           </div>
         </InkCard>
@@ -384,13 +385,13 @@ export function DungeonViewRenderer({
           <p className="text-ink leading-7">
             这是旧版云游留下的未完成探索。云游探秘已改为解谜玩法，旧探索无法继续推进；结束后此前已确定的收获照常带回。
           </p>
-          <InkButton
+          <Button
             variant="primary"
             disabled={processing}
             onClick={() => void actions.quitDungeon()}
           >
             结束探索
-          </InkButton>
+          </Button>
         </InkCard>
       </DungeonSceneScreen>
     );
@@ -446,9 +447,9 @@ export function DungeonViewRenderer({
                 每场使用人物与灵兽当前的气血和法力，战后保留消耗。补给时可以调息、服用丹药或灵果，也可付费休养灵兽。
               </p>
             )}
-            <InkButton href="/game/dungeon/history" variant="ghost">
+            <ButtonLink href="/game/dungeon/history" variant="ghost">
               {mode === 'exorcism' ? '过往云游记录' : '过往探秘记录'}
-            </InkButton>
+            </ButtonLink>
           </aside>
         </div>
       </DungeonSceneScreen>

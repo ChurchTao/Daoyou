@@ -1,5 +1,10 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton } from '@app/components/ui/InkButton';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+
 import { InkDiscreteRange } from '@app/components/ui/InkDiscreteRange';
 import type { InventorySort } from '@daoyou/game-domain/inventory';
 import {
@@ -49,7 +54,7 @@ export function InventoryFilters({
   }
   return (
     <>
-      <InkButton
+      <Button
         onClick={() => {
           setDraft(value);
           setDraftSort(sort);
@@ -57,147 +62,157 @@ export function InventoryFilters({
         }}
       >
         筛选{inventoryFilterActive(value) || sort ? ' · 已启用' : ''}
-      </InkButton>
-      <InkModal
-        isOpen={open}
-        title="筛选物品"
-        onClose={() => setOpen(false)}
-        footer={
-          <div className="flex justify-between gap-3">
-            <InkButton
-              onClick={() => {
-                setDraft(
-                  kindDisabled ? { kind: value.kind } : defaultInventoryFilter,
-                );
-                setDraftSort(undefined);
-              }}
-            >
-              重置
-            </InkButton>
-            <div className="flex gap-3">
-              <InkButton onClick={() => setOpen(false)}>取消</InkButton>
-              <InkButton variant="primary" onClick={apply}>
-                应用筛选
-              </InkButton>
-            </div>
-          </div>
-        }
+      </Button>
+      <Dialog.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) (() => setOpen(false))();
+        }}
       >
-        <form
-          className="space-y-5 text-sm"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply();
-          }}
+        <Dialog.Surface
+          title="筛选物品"
+          footer={
+            <div className="flex justify-between gap-3">
+              <Button
+                onClick={() => {
+                  setDraft(
+                    kindDisabled
+                      ? { kind: value.kind }
+                      : defaultInventoryFilter,
+                  );
+                  setDraftSort(undefined);
+                }}
+              >
+                重置
+              </Button>
+              <div className="flex gap-3">
+                <Button onClick={() => setOpen(false)}>取消</Button>
+                <Button variant="primary" onClick={apply}>
+                  应用筛选
+                </Button>
+              </div>
+            </div>
+          }
         >
-          <label className="block space-y-2">
-            <span>物品类型</span>
-            <select
-              aria-label="物品类型"
-              value={draft.kind}
-              disabled={kindDisabled}
-              onChange={(event) =>
-                setDraft({ kind: event.target.value as InventoryKind })
-              }
-              className="border-ink/20 w-full border bg-transparent p-2 text-base"
-            >
-              {inventoryKinds.map(([kind, label]) => (
-                <option key={kind} value={kind}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {onSortChange ? (
+          <form
+            className="space-y-5 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              apply();
+            }}
+          >
             <label className="block space-y-2">
-              <span>排序方式</span>
-              <select
-                aria-label="排序方式"
-                value={draftSort ?? ''}
-                onChange={(event) =>
-                  setDraftSort(
-                    (event.target.value || undefined) as
-                      InventorySort | undefined,
-                  )
+              <span>物品类型</span>
+              <SelectField
+                aria-label="物品类型"
+                value={draft.kind}
+                disabled={kindDisabled}
+                onValueChange={(nextValue) =>
+                  setDraft({ kind: nextValue as InventoryKind })
                 }
                 className="border-ink/20 w-full border bg-transparent p-2 text-base"
               >
-                <option value="">默认顺序</option>
-                <option value="updatedAt">获得时间 · 最新优先</option>
-                <option value="quantity">堆叠数量 · 最多优先</option>
-                <option value="kind">物品类型</option>
-              </select>
+                {inventoryKinds.map(([kind, label]) => (
+                  <SelectOption key={kind} value={kind}>
+                    {label}
+                  </SelectOption>
+                ))}
+              </SelectField>
             </label>
-          ) : null}
-          {draft.kind === 'material' ? (
-            <>
-              <fieldset className="space-y-2">
-                <legend>品质范围</legend>
-                <InkDiscreteRange
-                  label="品质"
-                  options={QUALITY_VALUES}
-                  min={min}
-                  max={max}
-                  onChange={(nextMin, nextMax) =>
-                    setDraft((current) => ({
-                      ...current,
-                      minRank: nextMin ? QUALITY_VALUES[nextMin] : undefined,
-                      maxRank:
-                        nextMax === QUALITY_VALUES.length - 1
-                          ? undefined
-                          : QUALITY_VALUES[nextMax],
-                    }))
-                  }
-                />
-              </fieldset>
+            {onSortChange ? (
               <label className="block space-y-2">
-                <span>材料类型</span>
-                <select
-                  aria-label="材料类型"
-                  value={draft.materialType ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      materialType: (event.target.value || undefined) as
-                        MaterialType | undefined,
-                    }))
+                <span>排序方式</span>
+                <SelectField
+                  aria-label="排序方式"
+                  value={draftSort ?? ''}
+                  onValueChange={(nextValue) =>
+                    setDraftSort(
+                      (nextValue || undefined) as InventorySort | undefined,
+                    )
                   }
                   className="border-ink/20 w-full border bg-transparent p-2 text-base"
                 >
-                  <option value="">全部材料</option>
-                  {INVENTORY_MATERIAL_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {MATERIAL_TYPE_NAMES[type]}
-                    </option>
-                  ))}
-                </select>
+                  <SelectOption value="">默认顺序</SelectOption>
+                  <SelectOption value="updatedAt">
+                    获得时间 · 最新优先
+                  </SelectOption>
+                  <SelectOption value="quantity">
+                    堆叠数量 · 最多优先
+                  </SelectOption>
+                  <SelectOption value="kind">物品类型</SelectOption>
+                </SelectField>
               </label>
-              <label className="block space-y-2">
-                <span>五行属性</span>
-                <select
-                  aria-label="五行属性"
-                  value={draft.element ?? ''}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      element: (event.target.value || undefined) as
-                        ElementType | undefined,
-                    }))
-                  }
-                  className="border-ink/20 w-full border bg-transparent p-2 text-base"
-                >
-                  <option value="">全部属性</option>
-                  {ELEMENT_VALUES.map((element) => (
-                    <option key={element} value={element}>
-                      {element}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
-          ) : null}
-        </form>
-      </InkModal>
+            ) : null}
+            {draft.kind === 'material' ? (
+              <>
+                <fieldset className="space-y-2">
+                  <legend>品质范围</legend>
+                  <InkDiscreteRange
+                    label="品质"
+                    options={QUALITY_VALUES}
+                    min={min}
+                    max={max}
+                    onChange={(nextMin, nextMax) =>
+                      setDraft((current) => ({
+                        ...current,
+                        minRank: nextMin ? QUALITY_VALUES[nextMin] : undefined,
+                        maxRank:
+                          nextMax === QUALITY_VALUES.length - 1
+                            ? undefined
+                            : QUALITY_VALUES[nextMax],
+                      }))
+                    }
+                  />
+                </fieldset>
+                <label className="block space-y-2">
+                  <span>材料类型</span>
+                  <SelectField
+                    aria-label="材料类型"
+                    value={draft.materialType ?? ''}
+                    onValueChange={(nextValue) =>
+                      setDraft((current) => ({
+                        ...current,
+                        materialType: (nextValue || undefined) as
+                          MaterialType | undefined,
+                      }))
+                    }
+                    className="border-ink/20 w-full border bg-transparent p-2 text-base"
+                  >
+                    <SelectOption value="">全部材料</SelectOption>
+                    {INVENTORY_MATERIAL_TYPES.map((type) => (
+                      <SelectOption key={type} value={type}>
+                        {MATERIAL_TYPE_NAMES[type]}
+                      </SelectOption>
+                    ))}
+                  </SelectField>
+                </label>
+                <label className="block space-y-2">
+                  <span>五行属性</span>
+                  <SelectField
+                    aria-label="五行属性"
+                    value={draft.element ?? ''}
+                    onValueChange={(nextValue) =>
+                      setDraft((current) => ({
+                        ...current,
+                        element: (nextValue || undefined) as
+                          ElementType | undefined,
+                      }))
+                    }
+                    className="border-ink/20 w-full border bg-transparent p-2 text-base"
+                  >
+                    <SelectOption value="">全部属性</SelectOption>
+                    {ELEMENT_VALUES.map((element) => (
+                      <SelectOption key={element} value={element}>
+                        {element}
+                      </SelectOption>
+                    ))}
+                  </SelectField>
+                </label>
+              </>
+            ) : null}
+          </form>
+        </Dialog.Surface>
+      </Dialog.Root>
     </>
   );
 }

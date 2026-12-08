@@ -18,10 +18,21 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 
 ## 通用控件与颜色
 
-- 常规操作复用 `InkButton`：当前主要操作用 `primary`，普通操作用默认变体，返回、取消和次级管理用 `secondary`。场景样式只调整布局与命中区域，不覆盖其字体、颜色、括号、悬停和禁用态，不另建实心按钮体系。
+- 常规操作使用 `design-system/button` 的 `Button`，导航使用同模块的 `ButtonLink`。主要操作用 `primary`，普通操作用默认变体，返回、取消和次级管理用 `secondary`。尺寸、字体、括号、颜色和交互外观由主题变体负责。
 - 正文和名称用 `ink`，说明、时间和未达成状态用 `ink-secondary`；主要操作、选中态、待确认的重要决策与风险用 `crimson`；收成、正向收益和已完成状态用 `teal`。`wood` 是棕色，不替代收益或完成状态色。颜色均取自全局主题，不在场景内复制一套近似色。
 - 选择面优先复用 `InkChoiceButton`、`InkTabs` 等共享控件；保留原生田块、图录或单选交互时，选中与键盘焦点遵循相同的朱红语义，并保留文字或形状提示。插画、地图和场景底纹可以有独立美术色彩，不将其延伸为通用控件色板。
 - 常规按钮保持共享字号，不缩为 `text-xs`；辅助文案以 `text-xs` 为基线。数量沿用 `font-mono`，窄屏通过换行和布局适配，不靠缩小控件文字塞入一行。
+
+| 场景用途 | 设计系统入口 |
+| --- | --- |
+| 输入、标签和错误 | `input` 的 `Input`、`InputField`、`TextareaField`，自定义组合搭配 `field` 的 `Field.Root`、`Field.Label`、`Field.Error` |
+| 单选和筛选 | `select` 的 `Select`、`SelectField`、`CompactSelect` |
+| 操作菜单 | `menu` 的 `Menu.Root`、`Menu.Trigger`、`Menu.Surface`、`Menu.Item` |
+| 模态详情和确认 | `dialog` 的 `Dialog`、`AlertDialog`，状态由触发组件或业务流程维护 |
+| 边缘抽屉 | `drawer` 的 `Drawer`，保留场景所需的关闭、返回和滚动行为 |
+| 短时操作反馈 | `toast` 的 `Toast.useToastManager()`，使用 `add`、`update`、`close` |
+
+文字、水墨与宣纸为主题基础。新控件从 `@app/components/design-system/*` 导入，玩法专属的地图控件、战斗指令、田块和图鉴保留其语义及布局。字段错误就地显示，异步成功或短时反馈使用 Toast，费用、损失、概率和重要后果在提交前可见。
 
 ## 实现与验收
 

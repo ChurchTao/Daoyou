@@ -1,22 +1,14 @@
 .character-card-dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
+  display: flex;
+  flex-direction: column;
   padding: 0;
   width: min(27rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(var(--overlay-viewport-height, 100dvh) - 2rem);
   overflow: hidden;
   color: var(--color-ink);
   background: var(--color-bgpaper);
   border: 1px solid var(--color-ink-border);
   box-shadow: 0 1rem 4rem #17120c38;
-}
-.character-card-dialog[open] {
-  display: flex;
-  flex-direction: column;
-}
-.character-card-dialog::backdrop {
-  background: rgb(24 20 16 / 48%);
 }
 .character-card-actions {
   --action-divider: color-mix(in oklab, var(--color-ink) 15%, transparent);
@@ -31,8 +23,7 @@
 .character-card-actions:empty {
   display: none;
 }
-.character-card-actions > :is(button, a),
-.character-card-management > summary {
+.character-card-actions > :is(button, a) {
   flex: 1 0 auto;
   min-height: 2.75rem;
   justify-content: center;
@@ -42,30 +33,6 @@
   flex-basis: 100%;
   color: var(--color-crimson);
   font-size: 0.875rem;
-}
-.character-card-management,
-.character-card-management::details-content {
-  display: contents;
-}
-.character-card-management > summary {
-  align-content: center;
-  text-align: center;
-  cursor: pointer;
-  color: var(--color-ink-secondary);
-  font-size: 0.95rem;
-}
-.character-card-management > div {
-  display: flex;
-  flex: 1 0 100%;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  border-top: 1px dashed var(--action-divider);
-}
-.character-card-management:not([open]) > div {
-  display: none;
-}
-.character-card-management button {
-  min-height: 2.75rem;
 }
 .character-card-summary {
   display: grid;

@@ -1,3 +1,7 @@
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Button } from '@app/components/design-system/button';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   getTalismanActionHref,
   getTalismanActionLabel,
@@ -5,9 +9,7 @@ import {
   isQiRestoreTalisman,
   isSectMeridianResetTalisman,
 } from '@app/components/feature/consumables';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { useCultivatorCondition } from '@app/lib/resources/player';
 import type { InventoryView } from '@daoyou/contracts/inventory';
 import { isCharacterEdible } from '@daoyou/game-domain/consumables';
@@ -17,7 +19,7 @@ import {
   beastLureCharges,
 } from '@daoyou/game-rules/combat/wild';
 import { itemDefinition } from '@daoyou/game-rules/inventory';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 /** Bag and in-scene use share quantity controls and consumable eligibility. */
@@ -34,30 +36,48 @@ export function ConsumableUseActions({
 }) {
   const [quantity, setQuantity] = useState('1');
   const navigate = useNavigate();
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
   const lureCharges = beastLureCharges(useCultivatorCondition().data);
   const definition = itemDefinition(item.definitionId);
   if (item.location !== 'bag') return null;
   if (definition.kind === 'beast_lure') {
     return (
-      <InkButton
-        disabled={pending}
-        onClick={() => {
-          if (lureCharges > 0) {
-            openDialog({
-              title: '引妖香尚有余效',
-              content: `还剩 ${lureCharges} 次。再次点燃会把次数回到 ${BEAST_LURE_SEARCHES}。`,
-              confirmLabel: '点燃',
-              cancelLabel: '留下',
-              onConfirm: () => onUse(1),
-            });
-            return;
-          }
-          onUse(1);
-        }}
-      >
-        使用
-      </InkButton>
+      <>
+        <Button
+          disabled={pending}
+          onClick={() => {
+            if (lureCharges > 0) {
+              infoDialog.openWithPayload(
+                <Dialog.Surface
+                  title={'引妖香尚有余效'}
+                  footer={
+                    <DialogActions>
+                      <Dialog.Close render={<Button variant="secondary" />}>
+                        {'留下'}
+                      </Dialog.Close>
+                      <DialogSubmit
+                        action={() => onUse(1)}
+                        onComplete={() => infoDialog.close()}
+                      >
+                        {'点燃'}
+                      </DialogSubmit>
+                    </DialogActions>
+                  }
+                >
+                  {`还剩 ${lureCharges} 次。再次点燃会把次数回到 ${BEAST_LURE_SEARCHES}。`}
+                </Dialog.Surface>,
+              );
+              return;
+            }
+            onUse(1);
+          }}
+        >
+          使用
+        </Button>
+        <Dialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </Dialog.Root>
+      </>
     );
   }
   if (definition.kind !== 'consumable') return null;
@@ -86,30 +106,32 @@ export function ConsumableUseActions({
   return (
     <>
       {showQuantity ? (
-        <InkQuantityInput
+        <QuantityInput
           label="服用数量"
           value={quantity}
-          onChange={setQuantity}
+          onValueChange={setQuantity}
           max={max}
           disabled={pending}
         />
       ) : null}
       {directUse ? (
-        <InkButton
+        <Button
           disabled={
             pending || !Number.isInteger(amount) || amount < 1 || amount > max
           }
           onClick={() => onUse(amount)}
         >
           {isPillOrFruit ? '服用' : '使用'}
-        </InkButton>
+        </Button>
       ) : actionHref ? (
-        <InkButton disabled={pending} onClick={() => navigate(actionHref)}>
+        <Button disabled={pending} onClick={() => navigate(actionHref)}>
           {beastFood
             ? '前往喂养灵兽'
             : (getTalismanActionLabel(consumable) ?? '前往使用')}
-        </InkButton>
+        </Button>
       ) : null}
+
+      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
     </>
   );
 }

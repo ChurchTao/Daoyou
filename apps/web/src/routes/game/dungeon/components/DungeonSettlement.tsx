@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkCard } from '@app/components/ui/InkCard';
 import { InkTag } from '@app/components/ui/InkTag';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -36,13 +37,13 @@ export function DungeonSettlement({
   };
 
   const confirmButton = (
-    <InkButton
+    <Button
       onClick={handleConfirm}
       variant="primary"
       className="mt-4 block w-full text-center"
     >
       返回洞府
-    </InkButton>
+    </Button>
   );
 
   if (!settlement && !mysteryResult && realGains.length === 0) {

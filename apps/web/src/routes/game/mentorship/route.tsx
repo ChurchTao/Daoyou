@@ -1,11 +1,12 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import {
   socialRequest,
   useSocialQuery,
 } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice, InkTabs } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkNotice, InkTabs } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
@@ -117,7 +118,7 @@ function MentorshipWorkspace() {
   const [actionError, setActionError] = useState('');
   const [failedContact, setFailedContact] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const navigate = useNavigate();
   const data = overview.data;
   const pending =
@@ -226,15 +227,15 @@ function MentorshipWorkspace() {
         chooseTab('current', true);
       }
       await overview.reload();
-      pushToast({
-        message: key.startsWith('graduate:')
+      addToast({
+        title: key.startsWith('graduate:')
           ? '出师已成，声望已发放'
           : key.startsWith('request:')
             ? '申请已送达，等待对方回应'
             : key === 'profile'
               ? '招募资料已保存'
               : '师徒记录已更新',
-        tone: 'success',
+        type: 'success',
       });
       return true;
     } catch (error) {
@@ -376,13 +377,13 @@ function MentorshipWorkspace() {
           activeValue={tab}
           onChange={chooseTab}
         />
-        <InkButton
+        <Button
           className="min-h-11 shrink-0"
           variant="secondary"
           onClick={() => openPanel({ kind: 'rules' })}
         >
           须知
-        </InkButton>
+        </Button>
       </div>
       {overview.loading && !data ? (
         <GameLoadingState message="正在翻阅师承名录……" variant="inline" />
@@ -390,9 +391,7 @@ function MentorshipWorkspace() {
       {overview.error ? (
         <div role="alert" className="space-y-2">
           <InkNotice tone="warning">{overview.error}</InkNotice>
-          <InkButton onClick={() => void overview.reload()}>
-            重新读取师承
-          </InkButton>
+          <Button onClick={() => void overview.reload()}>重新读取师承</Button>
         </div>
       ) : null}
       {actionError && !drawerOpen ? (
@@ -403,12 +402,12 @@ function MentorshipWorkspace() {
           {actionError}
           {failedContact ? (
             <div>
-              <InkButton
+              <ButtonLink
                 className="min-h-11"
                 href={'/game/friends?addFriend=' + failedContact}
               >
                 查看好友关系
-              </InkButton>
+              </ButtonLink>
             </div>
           ) : null}
         </div>
@@ -461,335 +460,355 @@ function MentorshipWorkspace() {
           />
         )
       ) : null}
-      <InkDetailDrawer
-        className="[&>header_button]:min-h-11"
-        isOpen={drawerOpen}
-        title={drawerTitle}
-        size={panel?.kind === 'rules' ? 'md' : 'sm'}
-        onClose={closePanel}
-        closeOnEscape={!busy}
-        closeOnOverlayClick={!busy}
-        closeLabel={intent && (panel || targetId) ? '返回' : '收起'}
-        footer={
-          intent ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <InkButton
-                className="min-h-11"
-                variant="secondary"
-                disabled={!!busy}
-                onClick={closePanel}
-              >
-                {panel || targetId ? '返回资料' : '取消'}
-              </InkButton>
-              <InkButton
-                className="min-h-11"
-                variant="primary"
-                pending={!!busy}
-                pendingLabel="正在落定……"
-                onClick={confirmIntent}
-              >
-                {intent.kind === 'graduate'
-                  ? '确认出师'
-                  : intent.kind === 'dissolve'
-                    ? '确认解除'
-                    : intent.kind === 'accept'
-                      ? '接受师承'
-                      : '发出申请'}
-              </InkButton>
-            </div>
-          ) : selectedMentor ? (
-            <div className="space-y-2">
-              {selectedRequest ? (
-                <>
-                  <p className="text-ink-secondary text-sm">
-                    {selectedRequest.incoming
-                      ? '对方已递来拜帖，等待你回应。'
-                      : '拜帖已送达，等待对方回应。'}
-                  </p>
-                  <InkButton className="min-h-11" onClick={goToRequests}>
-                    查看结缘申请
-                  </InkButton>
-                </>
-              ) : (
-                <>
-                  <p
-                    className={
-                      data?.eligibility.canApprentice
-                        ? 'text-crimson text-sm leading-6'
-                        : 'text-ink-secondary text-sm leading-6'
-                    }
-                  >
-                    {data?.eligibility.canApprentice
-                      ? mentorStillOpen
-                        ? '拜师礼成后，账号永久绑定这位师父。'
-                        : '这位道友已不在当前开放名录中，可收起资料后重新寻访。'
-                      : blockReason}
-                  </p>
-                  <InkButton
-                    className="min-h-11"
-                    variant="primary"
-                    disabled={
-                      !!busy ||
-                      !data?.eligibility.canApprentice ||
-                      !mentorStillOpen ||
-                      !selectedMentor.remainingSeats
-                    }
-                    onClick={() =>
-                      openIntent({
-                        kind: 'request',
-                        targetId: selectedMentor.cultivatorId,
-                        name: selectedMentor.name,
-                        direction: 'apprentice',
-                      })
-                    }
-                  >
-                    {!mentorStillOpen
-                      ? '当前未开放收徒'
-                      : selectedMentor.remainingSeats
-                        ? '申请拜师'
-                        : '在授名额已满'}
-                  </InkButton>
-                </>
-              )}
-            </div>
-          ) : !panel && target.data && data && !intent ? (
-            <div className="flex flex-wrap justify-end gap-2">
-              {targetRequest ? (
-                <InkButton onClick={goToRequests}>查看结缘申请</InkButton>
-              ) : canRequestTarget ? (
-                <InkButton
-                  className="min-h-11"
-                  variant="primary"
-                  onClick={() =>
-                    openIntent({
-                      kind: 'request',
-                      targetId: target.data!.target.id,
-                      name: target.data!.target.name,
-                      direction:
-                        data.eligibility.canMentor &&
-                        targetRank < REALM_VALUES.indexOf('元婴')
-                          ? 'mentor'
-                          : 'apprentice',
-                    })
-                  }
-                >
-                  {data.eligibility.canMentor &&
-                  targetRank < REALM_VALUES.indexOf('元婴')
-                    ? '邀请收徒'
-                    : '申请拜师'}
-                </InkButton>
-              ) : null}
-            </div>
-          ) : undefined
-        }
+      <Drawer.Root
+        open={drawerOpen}
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (event.reason === 'escape-key' && !!busy) {
+            event.cancel();
+            return;
+          }
+          closePanel();
+        }}
+        disablePointerDismissal={!!busy}
       >
-        {intent ? (
-          <div className="space-y-6">
-            <p className="text-ink-secondary text-xs tracking-widest">
-              {intent.kind === 'graduate'
-                ? '修行已成 · 桃李留名'
-                : intent.kind === 'dissolve'
-                  ? '关系变更'
-                  : '结一段师缘'}
-            </p>
-            <h3 className="text-xl leading-8 font-semibold break-words">
-              {intentText}
-            </h3>
-            {intent.kind === 'graduate' ? (
-              <>
-                <dl className="border-teal/20 grid grid-cols-2 gap-4 border-y py-5">
-                  <div>
-                    <dt className="text-ink-secondary text-sm">徒弟声望</dt>
-                    <dd className="text-teal mt-1 font-mono text-3xl">+100</dd>
-                  </div>
-                  <div>
-                    <dt className="text-ink-secondary text-sm">师父声望</dt>
-                    <dd className="text-teal mt-1 font-mono text-3xl">+300</dd>
-                  </div>
-                </dl>
-                <p className="text-sm leading-7">
-                  出师喜讯将推送至世界系统消息，双方奖励仅发放一次。
-                </p>
-                <p className="text-ink-secondary text-sm leading-7">
-                  无需师父确认。出师后释放在授名额，师徒称谓和好友关系保留；此账号仍不能再次拜师。
-                </p>
-              </>
-            ) : (
-              <div className="border-crimson/25 space-y-3 border-l-2 pl-4 text-sm leading-7">
-                <p className="text-crimson">
-                  {intent.kind === 'dissolve'
-                    ? '解除后仍保留账号的一生一师绑定，无法再次拜师，包括原师父。'
-                    : '弟子账号一生只认这位师父。礼成后，解除、死亡或转世均无法再次拜师，包括原师父。'}
-                </p>
-                <p className="text-ink-secondary">
-                  {intent.kind === 'dissolve'
-                    ? '不扣除资源，个人修行与双方好友关系保留。'
-                    : intent.kind === 'request'
-                      ? '此次仅发送申请，对方接受后才正式结缘，并同时建立好友关系。'
-                      : '确认后正式结缘，并同时建立好友关系。'}
-                </p>
-              </div>
-            )}
-          </div>
-        ) : panel?.kind === 'rules' ? (
-          <Rules />
-        ) : panel?.kind === 'profile' && data ? (
-          <RecruitmentEditor
-            profile={data.profile}
-            pending={!!busy}
-            error={actionError}
-            onSave={(value) =>
-              mutation('profile', '/api/mentorship/profile', value, 'PUT')
-            }
-            onReadLatest={async () => {
-              const response = await apiFetch('/api/mentorship');
-              if (!response.ok) throw new Error('读取最新招募资料失败，请重试');
-              const latest = (await response.json()) as MentorshipOverview;
-              return latest.profile;
-            }}
-            onClose={() => setPanel(null)}
-          />
-        ) : selectedMentor ? (
-          <div className="space-y-6">
-            <div>
-              <p className="text-ink-secondary mb-2 text-xs tracking-widest">
-                {selectedMentor.realm} · {selectedMentor.realmStage}
-              </p>
-              <h3 className="text-2xl font-semibold break-words">
-                {selectedMentor.name}
-              </h3>
-              <p className="text-ink-secondary mt-2 text-sm">
-                {selectedMentor.sectName || '散修'} · 尚余{' '}
-                <span className="text-teal font-mono">
-                  {selectedMentor.remainingSeats}
-                </span>{' '}
-                席
-              </p>
-            </div>
-            <dl className="space-y-5 text-sm leading-7">
-              <div>
-                <dt className="text-ink-secondary mb-1 text-xs">擅长方向</dt>
-                <dd>
-                  {selectedMentor.profile.directions.join('、') ||
-                    '愿与后辈交流修行'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-ink-secondary mb-1 text-xs">常用时段</dt>
-                <dd className="break-words">
-                  {selectedMentor.profile.availableTimes ||
-                    '可结缘后通过私聊约定'}
-                </dd>
-              </div>
-              <div className="border-ink/15 border-t pt-5">
-                <dt className="text-ink-secondary mb-2 text-xs">收徒自述</dt>
-                <dd className="break-words whitespace-pre-wrap">
-                  {selectedMentor.profile.introduction ||
-                    '这位道友尚未留下自述。'}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        ) : selectedRelation && data ? (
-          <div className="space-y-6">
-            <div>
-              <p className="text-ink-secondary mb-2 text-xs">
-                {selectedRelation.role === 'mentor' ? '门下弟子' : '我的师父'}
-              </p>
-              <h3 className="text-xl font-semibold">
-                {selectedRelation.role === 'mentor'
-                  ? selectedRelation.disciple.name
-                  : selectedRelation.mentor.name}
-              </h3>
-              <p className="text-ink-secondary mt-2 text-sm">
-                结缘于 {date(selectedRelation.startedAt)}
-              </p>
-            </div>
-            {selectedRelation.role === 'mentor' ? (
-              <GraduationProgress
-                progress={selectedRelation.graduation}
-                actions={false}
-                title="出师进境"
-              />
-            ) : null}
-            {selectedRelation.paused ? (
-              <InkNotice>
-                {selectedRelation.pauseReason}。个人修行与自主出师照常进行。
-              </InkNotice>
-            ) : null}
-            <section className="border-ink/15 space-y-2 border-t pt-5">
-              <h3 className="text-ink-secondary text-xs">关系管理</h3>
-              <p className="text-ink-secondary text-sm leading-7">
-                解除不扣资源，账号的一生一师绑定仍保留。
-              </p>
-              {selectedRelation.status === 'active' &&
-              (selectedRelation.mentor.id === data.actor.id ||
-                selectedRelation.disciple.id === data.actor.id) ? (
-                <InkButton
+        <Drawer.Surface
+          className="[&>header_button]:min-h-11"
+          title={drawerTitle}
+          size={panel?.kind === 'rules' ? 'md' : 'sm'}
+          closeLabel={intent && (panel || targetId) ? '返回' : '收起'}
+          footer={
+            intent ? (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <Button
                   className="min-h-11"
                   variant="secondary"
                   disabled={!!busy}
-                  onClick={() =>
-                    openIntent({ kind: 'dissolve', relation: selectedRelation })
-                  }
+                  onClick={closePanel}
                 >
-                  解除师徒关系
-                </InkButton>
-              ) : null}
-            </section>
-          </div>
-        ) : targetId ? (
-          <>
-            {target.loading && !target.data ? (
-              <GameLoadingState message="正在查看道友身份……" variant="inline" />
-            ) : null}
-            {target.error ? (
-              <div role="alert">
-                <InkNotice tone="warning">{target.error}</InkNotice>
-                <InkButton onClick={() => void target.reload()}>重试</InkButton>
+                  {panel || targetId ? '返回资料' : '取消'}
+                </Button>
+                <Button
+                  className="min-h-11"
+                  variant="primary"
+                  loading={!!busy}
+                  loadingLabel="正在落定……"
+                  onClick={confirmIntent}
+                >
+                  {intent.kind === 'graduate'
+                    ? '确认出师'
+                    : intent.kind === 'dissolve'
+                      ? '确认解除'
+                      : intent.kind === 'accept'
+                        ? '接受师承'
+                        : '发出申请'}
+                </Button>
               </div>
-            ) : null}
-            {target.data && data ? (
-              <div className="space-y-5">
-                <div>
-                  <h3 className="text-xl font-semibold">
-                    {target.data.target.name}
-                  </h3>
-                  <p className="text-ink-secondary mt-2 text-sm">
-                    {target.data.target.realm}
-                    {target.data.target.realmStage}
-                  </p>
-                </div>
-                <p className="text-crimson text-sm leading-7">
-                  拜师礼成后，弟子账号一生只认这一位师父，解除后也无法再次拜师。
-                </p>
-                {!canRequestTarget && !targetRequest ? (
-                  <InkNotice>
-                    {target.data.relationship === 'unavailable'
-                      ? '当前无法联系这位道友，暂不能结缘。请先检查好友与屏蔽关系。'
-                      : targetId === data.actor.id
-                        ? '无法与自己结缘。'
-                        : data.eligibility.canMentor && ownDisciples >= 2
-                          ? '两席在授名额已满，弟子出师后可继续收徒。'
-                          : '当前双方不符合新的师徒结缘条件。化神及以上可收徒，徒弟须低于元婴且从未拜师。'}
-                  </InkNotice>
+            ) : selectedMentor ? (
+              <div className="space-y-2">
+                {selectedRequest ? (
+                  <>
+                    <p className="text-ink-secondary text-sm">
+                      {selectedRequest.incoming
+                        ? '对方已递来拜帖，等待你回应。'
+                        : '拜帖已送达，等待对方回应。'}
+                    </p>
+                    <Button className="min-h-11" onClick={goToRequests}>
+                      查看结缘申请
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <p
+                      className={
+                        data?.eligibility.canApprentice
+                          ? 'text-crimson text-sm leading-6'
+                          : 'text-ink-secondary text-sm leading-6'
+                      }
+                    >
+                      {data?.eligibility.canApprentice
+                        ? mentorStillOpen
+                          ? '拜师礼成后，账号永久绑定这位师父。'
+                          : '这位道友已不在当前开放名录中，可收起资料后重新寻访。'
+                        : blockReason}
+                    </p>
+                    <Button
+                      className="min-h-11"
+                      variant="primary"
+                      disabled={
+                        !!busy ||
+                        !data?.eligibility.canApprentice ||
+                        !mentorStillOpen ||
+                        !selectedMentor.remainingSeats
+                      }
+                      onClick={() =>
+                        openIntent({
+                          kind: 'request',
+                          targetId: selectedMentor.cultivatorId,
+                          name: selectedMentor.name,
+                          direction: 'apprentice',
+                        })
+                      }
+                    >
+                      {!mentorStillOpen
+                        ? '当前未开放收徒'
+                        : selectedMentor.remainingSeats
+                          ? '申请拜师'
+                          : '在授名额已满'}
+                    </Button>
+                  </>
+                )}
+              </div>
+            ) : !panel && target.data && data && !intent ? (
+              <div className="flex flex-wrap justify-end gap-2">
+                {targetRequest ? (
+                  <Button onClick={goToRequests}>查看结缘申请</Button>
+                ) : canRequestTarget ? (
+                  <Button
+                    className="min-h-11"
+                    variant="primary"
+                    onClick={() =>
+                      openIntent({
+                        kind: 'request',
+                        targetId: target.data!.target.id,
+                        name: target.data!.target.name,
+                        direction:
+                          data.eligibility.canMentor &&
+                          targetRank < REALM_VALUES.indexOf('元婴')
+                            ? 'mentor'
+                            : 'apprentice',
+                      })
+                    }
+                  >
+                    {data.eligibility.canMentor &&
+                    targetRank < REALM_VALUES.indexOf('元婴')
+                      ? '邀请收徒'
+                      : '申请拜师'}
+                  </Button>
                 ) : null}
               </div>
-            ) : null}
-          </>
-        ) : null}
-        {actionError && panel?.kind !== 'profile' ? (
-          <div
-            role="alert"
-            className="text-crimson border-crimson/25 mt-5 border-l-2 pl-3 text-sm leading-7"
-          >
-            {actionError}
-            <p className="text-ink-secondary mt-1">
-              若记录已更新，可返回重新核对后再操作。
-            </p>
-          </div>
-        ) : null}
-      </InkDetailDrawer>
+            ) : undefined
+          }
+        >
+          {intent ? (
+            <div className="space-y-6">
+              <p className="text-ink-secondary text-xs tracking-widest">
+                {intent.kind === 'graduate'
+                  ? '修行已成 · 桃李留名'
+                  : intent.kind === 'dissolve'
+                    ? '关系变更'
+                    : '结一段师缘'}
+              </p>
+              <h3 className="text-xl leading-8 font-semibold break-words">
+                {intentText}
+              </h3>
+              {intent.kind === 'graduate' ? (
+                <>
+                  <dl className="border-teal/20 grid grid-cols-2 gap-4 border-y py-5">
+                    <div>
+                      <dt className="text-ink-secondary text-sm">徒弟声望</dt>
+                      <dd className="text-teal mt-1 font-mono text-3xl">
+                        +100
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-secondary text-sm">师父声望</dt>
+                      <dd className="text-teal mt-1 font-mono text-3xl">
+                        +300
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-sm leading-7">
+                    出师喜讯将推送至世界系统消息，双方奖励仅发放一次。
+                  </p>
+                  <p className="text-ink-secondary text-sm leading-7">
+                    无需师父确认。出师后释放在授名额，师徒称谓和好友关系保留；此账号仍不能再次拜师。
+                  </p>
+                </>
+              ) : (
+                <div className="border-crimson/25 space-y-3 border-l-2 pl-4 text-sm leading-7">
+                  <p className="text-crimson">
+                    {intent.kind === 'dissolve'
+                      ? '解除后仍保留账号的一生一师绑定，无法再次拜师，包括原师父。'
+                      : '弟子账号一生只认这位师父。礼成后，解除、死亡或转世均无法再次拜师，包括原师父。'}
+                  </p>
+                  <p className="text-ink-secondary">
+                    {intent.kind === 'dissolve'
+                      ? '不扣除资源，个人修行与双方好友关系保留。'
+                      : intent.kind === 'request'
+                        ? '此次仅发送申请，对方接受后才正式结缘，并同时建立好友关系。'
+                        : '确认后正式结缘，并同时建立好友关系。'}
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : panel?.kind === 'rules' ? (
+            <Rules />
+          ) : panel?.kind === 'profile' && data ? (
+            <RecruitmentEditor
+              profile={data.profile}
+              pending={!!busy}
+              error={actionError}
+              onSave={(value) =>
+                mutation('profile', '/api/mentorship/profile', value, 'PUT')
+              }
+              onReadLatest={async () => {
+                const response = await apiFetch('/api/mentorship');
+                if (!response.ok)
+                  throw new Error('读取最新招募资料失败，请重试');
+                const latest = (await response.json()) as MentorshipOverview;
+                return latest.profile;
+              }}
+              onClose={() => setPanel(null)}
+            />
+          ) : selectedMentor ? (
+            <div className="space-y-6">
+              <div>
+                <p className="text-ink-secondary mb-2 text-xs tracking-widest">
+                  {selectedMentor.realm} · {selectedMentor.realmStage}
+                </p>
+                <h3 className="text-2xl font-semibold break-words">
+                  {selectedMentor.name}
+                </h3>
+                <p className="text-ink-secondary mt-2 text-sm">
+                  {selectedMentor.sectName || '散修'} · 尚余{' '}
+                  <span className="text-teal font-mono">
+                    {selectedMentor.remainingSeats}
+                  </span>{' '}
+                  席
+                </p>
+              </div>
+              <dl className="space-y-5 text-sm leading-7">
+                <div>
+                  <dt className="text-ink-secondary mb-1 text-xs">擅长方向</dt>
+                  <dd>
+                    {selectedMentor.profile.directions.join('、') ||
+                      '愿与后辈交流修行'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-secondary mb-1 text-xs">常用时段</dt>
+                  <dd className="break-words">
+                    {selectedMentor.profile.availableTimes ||
+                      '可结缘后通过私聊约定'}
+                  </dd>
+                </div>
+                <div className="border-ink/15 border-t pt-5">
+                  <dt className="text-ink-secondary mb-2 text-xs">收徒自述</dt>
+                  <dd className="break-words whitespace-pre-wrap">
+                    {selectedMentor.profile.introduction ||
+                      '这位道友尚未留下自述。'}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ) : selectedRelation && data ? (
+            <div className="space-y-6">
+              <div>
+                <p className="text-ink-secondary mb-2 text-xs">
+                  {selectedRelation.role === 'mentor' ? '门下弟子' : '我的师父'}
+                </p>
+                <h3 className="text-xl font-semibold">
+                  {selectedRelation.role === 'mentor'
+                    ? selectedRelation.disciple.name
+                    : selectedRelation.mentor.name}
+                </h3>
+                <p className="text-ink-secondary mt-2 text-sm">
+                  结缘于 {date(selectedRelation.startedAt)}
+                </p>
+              </div>
+              {selectedRelation.role === 'mentor' ? (
+                <GraduationProgress
+                  progress={selectedRelation.graduation}
+                  actions={false}
+                  title="出师进境"
+                />
+              ) : null}
+              {selectedRelation.paused ? (
+                <InkNotice>
+                  {selectedRelation.pauseReason}。个人修行与自主出师照常进行。
+                </InkNotice>
+              ) : null}
+              <section className="border-ink/15 space-y-2 border-t pt-5">
+                <h3 className="text-ink-secondary text-xs">关系管理</h3>
+                <p className="text-ink-secondary text-sm leading-7">
+                  解除不扣资源，账号的一生一师绑定仍保留。
+                </p>
+                {selectedRelation.status === 'active' &&
+                (selectedRelation.mentor.id === data.actor.id ||
+                  selectedRelation.disciple.id === data.actor.id) ? (
+                  <Button
+                    className="min-h-11"
+                    variant="secondary"
+                    disabled={!!busy}
+                    onClick={() =>
+                      openIntent({
+                        kind: 'dissolve',
+                        relation: selectedRelation,
+                      })
+                    }
+                  >
+                    解除师徒关系
+                  </Button>
+                ) : null}
+              </section>
+            </div>
+          ) : targetId ? (
+            <>
+              {target.loading && !target.data ? (
+                <GameLoadingState
+                  message="正在查看道友身份……"
+                  variant="inline"
+                />
+              ) : null}
+              {target.error ? (
+                <div role="alert">
+                  <InkNotice tone="warning">{target.error}</InkNotice>
+                  <Button onClick={() => void target.reload()}>重试</Button>
+                </div>
+              ) : null}
+              {target.data && data ? (
+                <div className="space-y-5">
+                  <div>
+                    <h3 className="text-xl font-semibold">
+                      {target.data.target.name}
+                    </h3>
+                    <p className="text-ink-secondary mt-2 text-sm">
+                      {target.data.target.realm}
+                      {target.data.target.realmStage}
+                    </p>
+                  </div>
+                  <p className="text-crimson text-sm leading-7">
+                    拜师礼成后，弟子账号一生只认这一位师父，解除后也无法再次拜师。
+                  </p>
+                  {!canRequestTarget && !targetRequest ? (
+                    <InkNotice>
+                      {target.data.relationship === 'unavailable'
+                        ? '当前无法联系这位道友，暂不能结缘。请先检查好友与屏蔽关系。'
+                        : targetId === data.actor.id
+                          ? '无法与自己结缘。'
+                          : data.eligibility.canMentor && ownDisciples >= 2
+                            ? '两席在授名额已满，弟子出师后可继续收徒。'
+                            : '当前双方不符合新的师徒结缘条件。化神及以上可收徒，徒弟须低于元婴且从未拜师。'}
+                    </InkNotice>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+          {actionError && panel?.kind !== 'profile' ? (
+            <div
+              role="alert"
+              className="text-crimson border-crimson/25 mt-5 border-l-2 pl-3 text-sm leading-7"
+            >
+              {actionError}
+              <p className="text-ink-secondary mt-1">
+                若记录已更新，可返回重新核对后再操作。
+              </p>
+            </div>
+          ) : null}
+        </Drawer.Surface>
+      </Drawer.Root>
     </GameSceneFrame>
   );
 }

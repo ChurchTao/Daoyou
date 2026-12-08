@@ -1,3 +1,7 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import {
@@ -5,11 +9,9 @@ import {
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkChoiceButton } from '@app/components/ui/InkChoiceButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -30,13 +32,10 @@ import {
   Suspense,
   useCallback,
   useEffect,
-  useId,
-  useLayoutEffect,
   useRef,
   useState,
   type RefObject,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { BeastIcon } from './BeastIcon';
 import { quoteBeastRest, restBeasts } from './beastRecovery';
 
@@ -71,7 +70,7 @@ export function BeastQuickDock({
   const active = useRef(false);
   const drawerBody = useRef<HTMLDivElement>(null);
   const read = useRef<AbortController>(null);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
 
   const refresh = useCallback(() => {
     read.current?.abort();
@@ -136,13 +135,13 @@ export function BeastQuickDock({
     setPending(true);
     try {
       await action();
-      if (active.current) pushToast({ message: success, tone: 'success' });
+      if (active.current) addToast({ title: success, type: 'success' });
     } catch (error) {
       if (active.current) {
         const message =
           error instanceof Error ? error.message : '灵兽操作未完成';
         if (choosing) setPickerError(message);
-        pushToast({ message, tone: 'warning' });
+        addToast({ title: message, type: 'warning' });
         await reload();
       }
     } finally {
@@ -270,132 +269,143 @@ export function BeastQuickDock({
           if (!busy.current) void reload();
         }}
       />
-      <InkDetailDrawer
-        isOpen={open}
-        title="灵兽"
-        size="sm"
-        onClose={close}
-        footer={
-          bagRest ? (
-            <div className="flex justify-end">
-              <InkButton
-                className="min-h-11 gap-1"
-                variant="primary"
-                disabled={unavailable || !bagRest.cost || bagRest.cost > stones}
-                onClick={rest}
-              >
-                <GameIcon value="💤" />
-                一键休养
-                {bagRest.cost > 0 ? (
-                  <span className="text-xs tracking-normal">
-                    ·{' '}
-                    <span className="font-mono">
-                      {formatFullGameNumber(bagRest.cost)}
-                    </span>{' '}
-                    灵石
-                    {bagRest.cost > stones ? '（不足）' : ''}
-                  </span>
-                ) : null}
-              </InkButton>
-            </div>
-          ) : null
-        }
+      <Drawer.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) close();
+        }}
       >
-        <div ref={drawerBody} tabIndex={-1} className="space-y-5 outline-none">
-          {readError ? (
-            <div
-              className="flex flex-wrap items-center justify-between gap-2 text-sm"
-              role="status"
-            >
-              <span className="text-ink-secondary">灵兽状态读取失败。</span>
-              <InkButton onClick={() => void reload()}>重试</InkButton>
-            </div>
-          ) : !view ? (
-            <p role="status" className="text-ink-secondary text-sm">
-              正在读取灵兽……
-            </p>
-          ) : null}
-          {lead && vitals ? (
-            <section aria-label="首发灵兽" className="space-y-3">
-              <div className="flex items-center gap-3">
-                <BeastIcon
-                  speciesId={lead.speciesId}
-                  isMutant={lead.isMutant}
-                  className="shrink-0 text-6xl"
-                />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-semibold">{lead.name}</h3>
-                  <p className="text-ink-secondary mt-1 text-xs">
-                    首发 · <span className="font-mono">{lead.level}</span> 级
-                  </p>
+        <Drawer.Surface
+          title="灵兽"
+          size="sm"
+          footer={
+            bagRest ? (
+              <div className="flex justify-end">
+                <Button
+                  className="min-h-11 gap-1"
+                  variant="primary"
+                  disabled={
+                    unavailable || !bagRest.cost || bagRest.cost > stones
+                  }
+                  onClick={rest}
+                >
+                  <GameIcon value="💤" />
+                  一键休养
+                  {bagRest.cost > 0 ? (
+                    <span className="text-xs tracking-normal">
+                      ·{' '}
+                      <span className="font-mono">
+                        {formatFullGameNumber(bagRest.cost)}
+                      </span>{' '}
+                      灵石
+                      {bagRest.cost > stones ? '（不足）' : ''}
+                    </span>
+                  ) : null}
+                </Button>
+              </div>
+            ) : null
+          }
+        >
+          <div
+            ref={drawerBody}
+            tabIndex={-1}
+            className="space-y-5 outline-none"
+          >
+            {readError ? (
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                role="status"
+              >
+                <span className="text-ink-secondary">灵兽状态读取失败。</span>
+                <Button onClick={() => void reload()}>重试</Button>
+              </div>
+            ) : !view ? (
+              <p role="status" className="text-ink-secondary text-sm">
+                正在读取灵兽……
+              </p>
+            ) : null}
+            {lead && vitals ? (
+              <section aria-label="首发灵兽" className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <BeastIcon
+                    speciesId={lead.speciesId}
+                    isMutant={lead.isMutant}
+                    className="shrink-0 text-6xl"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-base font-semibold">{lead.name}</h3>
+                    <p className="text-ink-secondary mt-1 text-xs">
+                      首发 · <span className="font-mono">{lead.level}</span> 级
+                    </p>
+                  </div>
+                  {showPicker ? (
+                    <Button
+                      variant="secondary"
+                      className="min-h-11"
+                      onClick={openPicker}
+                    >
+                      切换首发
+                    </Button>
+                  ) : null}
                 </div>
+                <VitalsRows vitals={vitals} />
+              </section>
+            ) : view ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <p className="text-ink-secondary text-sm">
+                  {beasts.length ? '尚未设置首发灵兽。' : '灵兽袋为空。'}
+                </p>
                 {showPicker ? (
-                  <InkButton
-                    variant="secondary"
+                  <Button
+                    variant="primary"
                     className="min-h-11"
                     onClick={openPicker}
                   >
-                    切换首发
-                  </InkButton>
+                    设置首发
+                  </Button>
                 ) : null}
               </div>
-              <VitalsRows vitals={vitals} />
-            </section>
-          ) : view ? (
-            <div className="flex flex-wrap items-center justify-between gap-x-2">
-              <p className="text-ink-secondary text-sm">
-                {beasts.length ? '尚未设置首发灵兽。' : '灵兽袋为空。'}
-              </p>
-              {showPicker ? (
-                <InkButton
-                  variant="primary"
-                  className="min-h-11"
-                  onClick={openPicker}
-                >
-                  设置首发
-                </InkButton>
-              ) : null}
-            </div>
-          ) : null}
-          {reason ? (
-            <p className="text-ink-secondary text-sm">{reason}</p>
-          ) : null}
-          {view && lead && !reason ? (
-            <section
-              aria-label="恢复与延寿药果"
-              className="border-ink/15 space-y-2 border-t border-dashed pt-4"
-            >
-              <h3 className="text-sm font-semibold">恢复与延寿药果</h3>
-              {inventory.error ? (
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <p className="text-ink-secondary">储物袋读取失败。</p>
-                  <InkButton onClick={() => void inventory.reload()}>
-                    重试
-                  </InkButton>
-                </div>
-              ) : inventory.loading ? (
-                <p className="text-ink-secondary text-sm">正在读取储物袋……</p>
-              ) : (
-                <Suspense
-                  fallback={
-                    <p role="status" className="text-ink-secondary text-sm">
-                      正在读取恢复与延寿药果……
-                    </p>
-                  }
-                >
-                  <RecoveryItems
-                    items={inventory.data?.items ?? []}
-                    beast={lead}
-                    ownerLevel={view.ownerLevel}
-                    disabled={unavailable || inventory.isRefreshing}
-                    onFeed={feed}
-                  />
-                </Suspense>
-              )}
-            </section>
-          ) : null}
-        </div>
-      </InkDetailDrawer>
+            ) : null}
+            {reason ? (
+              <p className="text-ink-secondary text-sm">{reason}</p>
+            ) : null}
+            {view && lead && !reason ? (
+              <section
+                aria-label="恢复与延寿药果"
+                className="border-ink/15 space-y-2 border-t border-dashed pt-4"
+              >
+                <h3 className="text-sm font-semibold">恢复与延寿药果</h3>
+                {inventory.error ? (
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <p className="text-ink-secondary">储物袋读取失败。</p>
+                    <Button onClick={() => void inventory.reload()}>
+                      重试
+                    </Button>
+                  </div>
+                ) : inventory.loading ? (
+                  <p className="text-ink-secondary text-sm">正在读取储物袋……</p>
+                ) : (
+                  <Suspense
+                    fallback={
+                      <p role="status" className="text-ink-secondary text-sm">
+                        正在读取恢复与延寿药果……
+                      </p>
+                    }
+                  >
+                    <RecoveryItems
+                      items={inventory.data?.items ?? []}
+                      beast={lead}
+                      ownerLevel={view.ownerLevel}
+                      disabled={unavailable || inventory.isRefreshing}
+                      onFeed={feed}
+                    />
+                  </Suspense>
+                )}
+              </section>
+            ) : null}
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
       {open && choosing && view && showPicker ? (
         <LeadPicker
           beasts={beasts}
@@ -431,116 +441,92 @@ function LeadPicker({
   onChoose: (beast: SummonedBeast) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useLayoutEffect(() => {
-    const dialog = ref.current!;
-    const fallback = fallbackFocus.current;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      queueMicrotask(() => {
-        if (fallback?.isConnected && document.activeElement === document.body)
-          fallback.focus({ preventScroll: true });
-      });
-    };
-  }, [fallbackFocus]);
-
-  return createPortal(
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      className="bg-bgpaper text-ink border-ink/20 fixed inset-0 m-auto h-fit w-[calc(100%-1.5rem)] max-w-md overflow-hidden border shadow-xl backdrop:bg-black/40"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') event.stopPropagation();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < rect.left ||
-          event.clientX > rect.right ||
-          event.clientY < rect.top ||
-          event.clientY > rect.bottom
-        )
-          onClose();
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <header className="border-ink/15 flex min-h-12 items-center justify-between gap-2 border-b px-3 sm:px-4">
-        <h2 id={titleId} className="text-base font-semibold">
-          {leadId ? '切换首发' : '设置首发'}
-        </h2>
-        <InkButton variant="secondary" className="min-h-11" onClick={onClose}>
-          关闭
-        </InkButton>
-      </header>
-      <div className="battle-scroll max-h-[min(65dvh,28rem)] overflow-y-auto overscroll-contain p-3 sm:p-4">
-        {status ? (
-          <p role="status" className="text-ink-secondary mb-2 text-sm">
-            {status}
-          </p>
-        ) : null}
-        <ul aria-label="袋内灵兽" className="grid grid-cols-2 gap-2">
-          {beasts.map((beast) => {
-            const selected = beast.id === leadId;
-            const eligible = canDeployBeast(beast, ownerLevel);
-            return (
-              <li key={beast.id} className="min-w-0">
-                <InkChoiceButton
-                  layout="card"
-                  selected={selected}
-                  disabled={selected || disabled || !eligible}
-                  onClick={() => onChoose(beast)}
-                  className={`focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`}
-                >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <BeastIcon
-                      speciesId={beast.speciesId}
-                      isMutant={beast.isMutant}
-                      className="shrink-0 text-3xl"
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm leading-5 break-all">
-                        {beast.name}
-                      </span>
-                      <span className="text-ink-secondary block text-xs">
-                        <span className="font-mono">{beast.level}</span> 级
-                        {selected ? (
-                          <span className="text-crimson"> · 首发</span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </span>
-                  {vitalValues(beastVitals(beast)).map(
-                    ([label, current, max, tone]) => (
-                      <span key={label} className="grid gap-1">
-                        <span className="text-ink-secondary flex flex-wrap justify-between gap-x-1 text-xs">
-                          <span>{label}</span>
-                          <span className="font-mono">
-                            {current}/{max}
+      <Dialog.Frame>
+        <Dialog.Popup
+          finalFocus={(cause) =>
+            cause === 'keyboard' ? fallbackFocus.current : true
+          }
+          className="pointer-events-auto bg-bgpaper text-ink border-ink/20 w-full max-w-md overflow-hidden border shadow-xl"
+        >
+          <header className="border-ink/15 flex min-h-12 items-center justify-between gap-2 border-b px-3 sm:px-4">
+            <Dialog.Title className="text-base font-semibold">
+              {leadId ? '切换首发' : '设置首发'}
+            </Dialog.Title>
+            <Button variant="secondary" className="min-h-11" onClick={onClose}>
+              关闭
+            </Button>
+          </header>
+          <div className="battle-scroll max-h-[min(65dvh,28rem)] overflow-y-auto overscroll-contain p-3 sm:p-4">
+            {status ? (
+              <p role="status" className="text-ink-secondary mb-2 text-sm">
+                {status}
+              </p>
+            ) : null}
+            <ul aria-label="袋内灵兽" className="grid grid-cols-2 gap-2">
+              {beasts.map((beast) => {
+                const selected = beast.id === leadId;
+                const eligible = canDeployBeast(beast, ownerLevel);
+                return (
+                  <li key={beast.id} className="min-w-0">
+                    <InkChoiceButton
+                      layout="card"
+                      selected={selected}
+                      disabled={selected || disabled || !eligible}
+                      onClick={() => onChoose(beast)}
+                      className={`focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <BeastIcon
+                          speciesId={beast.speciesId}
+                          isMutant={beast.isMutant}
+                          className="shrink-0 text-3xl"
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-sm leading-5 break-all">
+                            {beast.name}
+                          </span>
+                          <span className="text-ink-secondary block text-xs">
+                            <span className="font-mono">{beast.level}</span> 级
+                            {selected ? (
+                              <span className="text-crimson"> · 首发</span>
+                            ) : null}
                           </span>
                         </span>
-                        <Meter current={current} max={max} tone={tone} />
                       </span>
-                    ),
-                  )}
-                  {!selected && !eligible ? (
-                    <span className="text-ink-secondary text-xs">
-                      等级或寿元未满足出战条件
-                    </span>
-                  ) : null}
-                </InkChoiceButton>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-    </dialog>,
-    document.body,
+                      {vitalValues(beastVitals(beast)).map(
+                        ([label, current, max, tone]) => (
+                          <span key={label} className="grid gap-1">
+                            <span className="text-ink-secondary flex flex-wrap justify-between gap-x-1 text-xs">
+                              <span>{label}</span>
+                              <span className="font-mono">
+                                {current}/{max}
+                              </span>
+                            </span>
+                            <Meter current={current} max={max} tone={tone} />
+                          </span>
+                        ),
+                      )}
+                      {!selected && !eligible ? (
+                        <span className="text-ink-secondary text-xs">
+                          等级或寿元未满足出战条件
+                        </span>
+                      ) : null}
+                    </InkChoiceButton>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </Dialog.Popup>
+      </Dialog.Frame>
+    </Dialog.Root>
   );
 }
 

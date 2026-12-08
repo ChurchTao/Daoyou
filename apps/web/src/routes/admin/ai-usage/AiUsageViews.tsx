@@ -1,5 +1,9 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSelect } from '@app/components/ui/InkSelect';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
+
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
 import { Fragment, useState, type ReactNode } from 'react';
 
@@ -654,25 +658,25 @@ export function UsageEventTable({
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <InkSelect
+        <SelectField
           aria-label="每页条数"
           size="sm"
           value={String(pagination.pageSize)}
           disabled={disabled}
-          onChange={(value) => onPageSizeChange(Number(value))}
+          onValueChange={(value) => onPageSizeChange(Number(value))}
           containerClassName="w-32"
         >
-          <option value="25">每页 25 条</option>
-          <option value="50">每页 50 条</option>
-          <option value="100">每页 100 条</option>
-        </InkSelect>
+          <SelectOption value="25">每页 25 条</SelectOption>
+          <SelectOption value="50">每页 50 条</SelectOption>
+          <SelectOption value="100">每页 100 条</SelectOption>
+        </SelectField>
         <div className="flex items-center gap-3">
-          <InkButton
+          <Button
             disabled={disabled || pagination.page <= 1}
             onClick={() => onPageChange(pagination.page - 1)}
           >
             上一页
-          </InkButton>
+          </Button>
           <span className="text-ink-secondary text-sm">
             第 <span className="font-mono">{pagination.page}</span> /{' '}
             <span className="font-mono">
@@ -680,12 +684,12 @@ export function UsageEventTable({
             </span>{' '}
             页
           </span>
-          <InkButton
+          <Button
             disabled={disabled || pagination.page >= pagination.totalPages}
             onClick={() => onPageChange(pagination.page + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </div>
       </div>
     </section>

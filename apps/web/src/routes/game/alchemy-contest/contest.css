@@ -454,8 +454,7 @@ button.contest-round:disabled {
 }
 
 .contest-modal {
-  position: fixed;
-  inset: 0;
+  position: relative;
   width: calc(var(--overlay-viewport-width, 100vw) - 1.5rem);
   max-width: 34rem;
   max-height: calc(var(--overlay-viewport-height, 100dvh) * 0.9);
@@ -468,7 +467,7 @@ button.contest-round:disabled {
   animation: contest-view-in 210ms ease-out both;
 }
 
-.contest-modal::backdrop {
+.contest-modal-backdrop {
   background: color-mix(in srgb, var(--color-scene-scrim) 54%, transparent);
 }
 

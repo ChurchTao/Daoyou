@@ -1,14 +1,15 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 import {
   inventoryFilterActive,
   matchesInventoryFilters,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout/InkModal';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import {
   CHARACTER_MANUALS_V1,
   ENLIGHTENMENT_REALMS,
@@ -112,7 +113,7 @@ function MaterialPicker({ session }: { session: EnlightenmentSession }) {
                     {reason ? (
                       <p className="text-ink-secondary">{reason}</p>
                     ) : null}
-                    <InkButton
+                    <Button
                       disabled={session.pickerLocked || unavailable}
                       onClick={() => {
                         session.choose(item);
@@ -120,7 +121,7 @@ function MaterialPicker({ session }: { session: EnlightenmentSession }) {
                       }}
                     >
                       放入一本
-                    </InkButton>
+                    </Button>
                   </>
                 )
               : undefined,
@@ -153,27 +154,27 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
           <p className="text-ink-secondary leading-6">
             卷帙静陈，灵气微动。择几卷典籍，静心参悟其中法理。
           </p>
-          <InkButton href="/game/enlightenment/codex" className="shrink-0">
+          <ButtonLink href="/game/enlightenment/codex" className="shrink-0">
             功法图鉴
-          </InkButton>
+          </ButtonLink>
         </div>
         {session.error ? (
           <p role="alert" className="text-crimson">
             {session.error}{' '}
-            <InkButton disabled={session.pending} onClick={session.reload}>
+            <Button disabled={session.pending} onClick={session.reload}>
               重新核对
-            </InkButton>
+            </Button>
           </p>
         ) : null}
         {session.unresolved && !session.pending ? (
           <div role="status" className="space-y-2">
             <p>有一次参悟尚待核对，请先确认本次结果。</p>
-            <InkButton
+            <Button
               disabled={session.pending}
               onClick={() => void session.submit()}
             >
               核对本次结果
-            </InkButton>
+            </Button>
           </div>
         ) : null}
         <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -221,7 +222,7 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                     >
                       {item
                         ? (close) => (
-                            <InkButton
+                            <Button
                               disabled={session.locked}
                               onClick={() => {
                                 session.remove(index);
@@ -229,7 +230,7 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                               }}
                             >
                               移出典籍
-                            </InkButton>
+                            </Button>
                           )
                         : undefined}
                     </ItemSlot>
@@ -292,21 +293,21 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                       <span className="font-mono">{result.cost.insight}</span>{' '}
                       道心感悟
                     </p>
-                    <InkButton
+                    <Button
                       variant="primary"
                       onClick={session.continueEnlightenment}
                     >
                       继续参悟
-                    </InkButton>
+                    </Button>
                   </>
                 ) : (
                   <>
                     <p>卷中文字渐入心间……</p>
-                    <InkButton
+                    <Button
                       onClick={() => setRevealedRequest(result.requestId)}
                     >
                       查看结果
-                    </InkButton>
+                    </Button>
                   </>
                 )}
               </div>
@@ -328,13 +329,13 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                       '每本典籍增加 25% 成功率'
                     )}
                   </p>
-                  <InkButton
+                  <Button
                     className="md:hidden"
                     disabled={session.locked}
                     onClick={openBag}
                   >
                     选择典籍
-                  </InkButton>
+                  </Button>
                 </div>
                 <Probabilities session={session} />
                 <footer className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
@@ -369,15 +370,15 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                       {session.pending ? '正在静心参悟……' : session.problem}
                     </p>
                   </div>
-                  <InkButton
+                  <Button
                     variant="primary"
-                    pending={session.pending}
-                    pendingLabel="参悟中……"
+                    loading={session.pending}
+                    loadingLabel="参悟中……"
                     disabled={session.locked || !!session.problem}
                     onClick={() => setDrawer('confirm')}
                   >
                     开始参悟
-                  </InkButton>
+                  </Button>
                 </footer>
               </div>
             )}
@@ -403,64 +404,74 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
             </p>
           </div>
         </details>
-        <InkDetailDrawer
-          isOpen={drawer === 'bag'}
-          title="选择功法典籍"
-          onClose={() => setDrawer(undefined)}
-          size="md"
-          footer={
-            <InkButton onClick={() => setDrawer(undefined)}>选好了</InkButton>
-          }
+        <Drawer.Root
+          open={drawer === 'bag'}
+          onOpenChange={(open) => {
+            if (!open) (() => setDrawer(undefined))();
+          }}
         >
-          <MaterialPicker session={session} />
-        </InkDetailDrawer>
-        <InkModal
-          isOpen={drawer === 'confirm'}
-          title="确认参悟"
-          onClose={() => setDrawer(undefined)}
-          footer={
-            <div className="flex justify-end gap-3">
-              <InkButton onClick={() => setDrawer(undefined)}>取消</InkButton>
-              <InkButton
-                disabled={session.locked || !!session.problem}
-                onClick={() => {
-                  setDrawer(undefined);
-                  void session.submit();
-                }}
-              >
-                确认参悟
-              </InkButton>
-            </div>
-          }
+          <Drawer.Surface
+            title="选择功法典籍"
+            size="md"
+            footer={
+              <Button onClick={() => setDrawer(undefined)}>选好了</Button>
+            }
+          >
+            <MaterialPicker session={session} />
+          </Drawer.Surface>
+        </Drawer.Root>
+        <Dialog.Root
+          open={drawer === 'confirm'}
+          onOpenChange={(open) => {
+            if (!open) (() => setDrawer(undefined))();
+          }}
         >
-          <div className="space-y-4 text-sm">
-            {Array.from(session.quantities, ([id, quantity]) => (
-              <p key={id}>
-                {session.byId.get(id)?.name} ×
-                <span className="font-mono">{quantity}</span>
-              </p>
-            ))}
-            <Probabilities session={session} />
-            {session.preview ? (
-              <div className="space-y-1">
-                <p>
-                  天地灵气{' '}
-                  <span className="font-mono">{session.preview.cost.qi}</span>
-                </p>
-                <p>
-                  道心感悟{' '}
-                  <span className="font-mono">
-                    {session.preview.cost.insight}
-                  </span>
-                </p>
+          <Dialog.Surface
+            title="确认参悟"
+            footer={
+              <div className="flex justify-end gap-3">
+                <Button onClick={() => setDrawer(undefined)}>取消</Button>
+                <Button
+                  disabled={session.locked || !!session.problem}
+                  onClick={() => {
+                    setDrawer(undefined);
+                    void session.submit();
+                  }}
+                >
+                  确认参悟
+                </Button>
               </div>
-            ) : null}
-            <p className="text-crimson">
-              本次典籍及费用均会消耗，未能悟得功法也不返还。
-            </p>
-            {session.problem ? <p role="alert">{session.problem}</p> : null}
-          </div>
-        </InkModal>
+            }
+          >
+            <div className="space-y-4 text-sm">
+              {Array.from(session.quantities, ([id, quantity]) => (
+                <p key={id}>
+                  {session.byId.get(id)?.name} ×
+                  <span className="font-mono">{quantity}</span>
+                </p>
+              ))}
+              <Probabilities session={session} />
+              {session.preview ? (
+                <div className="space-y-1">
+                  <p>
+                    天地灵气{' '}
+                    <span className="font-mono">{session.preview.cost.qi}</span>
+                  </p>
+                  <p>
+                    道心感悟{' '}
+                    <span className="font-mono">
+                      {session.preview.cost.insight}
+                    </span>
+                  </p>
+                </div>
+              ) : null}
+              <p className="text-crimson">
+                本次典籍及费用均会消耗，未能悟得功法也不返还。
+              </p>
+              {session.problem ? <p role="alert">{session.problem}</p> : null}
+            </div>
+          </Dialog.Surface>
+        </Dialog.Root>
       </div>
     </GameSceneFrame>
   );

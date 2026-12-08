@@ -1,6 +1,7 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNodeSlider } from '@app/components/ui/InkNodeSlider';
 import { cn } from '@app/lib/cn';
 import { CHARACTER_MANUALS_V1, manualRule } from '@daoyou/game-content/manuals';
@@ -30,7 +31,7 @@ export default function ManualCodexPage() {
         <span>
           共 <span className="font-mono">{visible.length}</span> 门功法
         </span>
-        <InkButton href="/game/enlightenment">返回悟道室</InkButton>
+        <ButtonLink href="/game/enlightenment">返回悟道室</ButtonLink>
       </div>
       <GameSceneTabs
         activeValue={realm}

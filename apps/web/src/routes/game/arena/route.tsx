@@ -1,10 +1,12 @@
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
 import {
   NpcConversation,
   RoomView,
   type RoomActorView,
 } from '@app/components/feature/room';
 import { GameSceneFrame } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -320,13 +322,13 @@ function ArenaFacility({
                 : party && !partySize
                   ? '由队长带队入场，也可自行入场。'
                   : '可单人入场，也可先召集道友同行。'}
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => openParty()}
               >
                 {party ? '查看队伍' : '先去组队'}
-              </InkButton>
+              </Button>
             </div>
           )}
           <button
@@ -579,7 +581,7 @@ function ArenaInviteCodeInput({
   return (
     <label className="block cursor-text">
       <span className="text-ink-secondary text-sm">六位数字邀请码</span>
-      <input
+      <Input
         id="arena-invite-code"
         aria-label="六位数字邀请码"
         inputMode="numeric"
@@ -588,8 +590,8 @@ function ArenaInviteCodeInput({
         maxLength={6}
         value={value}
         disabled={disabled}
-        onChange={(event) =>
-          onChange(event.target.value.replace(/\D/g, '').slice(0, 6))
+        onValueChange={(nextValue) =>
+          onChange(nextValue.replace(/\D/g, '').slice(0, 6))
         }
         placeholder="000000"
         className="border-ink/20 focus:border-crimson/55 focus:ring-crimson/10 placeholder:text-ink-secondary/30 mt-2 w-full border bg-transparent px-4 py-3 text-center font-mono text-xl tracking-[0.45em] transition-colors outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-50"

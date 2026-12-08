@@ -1,6 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InputField, TextareaField } from '@app/components/design-system/input';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkInput } from '@app/components/ui';
+
 import { useState } from 'react';
 import { AdminSteps } from '../../_components/AdminPage';
 import {
@@ -13,7 +15,7 @@ import {
 } from '../../_components/RewardSelectionEditor.helpers';
 
 export function RedeemCodeCreateForm() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [step, setStep] = useState(0);
   const [code, setCode] = useState('');
   const [rewardSelections, setRewardSelections] = useState<
@@ -84,23 +86,23 @@ export function RedeemCodeCreateForm() {
         <h3 className="text-xl font-semibold">兑换码已创建</h3>
         <p className="font-mono text-2xl break-all">{createdCode}</p>
         <div className="flex flex-wrap gap-3">
-          <InkButton
+          <Button
             variant="primary"
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(createdCode);
-                pushToast({ message: '兑换码已复制', tone: 'success' });
+                addToast({ title: '兑换码已复制', type: 'success' });
               } catch {
-                pushToast({
-                  message: '复制失败，请手动选择兑换码复制',
-                  tone: 'warning',
+                addToast({
+                  title: '复制失败，请手动选择兑换码复制',
+                  type: 'warning',
                 });
               }
             }}
           >
             复制兑换码
-          </InkButton>
-          <InkButton href="/admin/redeem-codes">返回列表</InkButton>
+          </Button>
+          <ButtonLink href="/admin/redeem-codes">返回列表</ButtonLink>
         </div>
       </div>
     );
@@ -122,17 +124,17 @@ export function RedeemCodeCreateForm() {
               />
             </section>
             <div className="border-ink/10 space-y-4 border-t pt-5">
-              <InkInput
+              <InputField
                 label="邮件标题"
                 value={mailTitle}
-                onChange={setMailTitle}
+                onValueChange={setMailTitle}
                 placeholder="例如：活动兑换奖励"
               />
-              <InkInput
+              <TextareaField
                 label="邮件正文"
                 value={mailContent}
-                onChange={setMailContent}
-                multiline
+                onChange={(event) => setMailContent(event.currentTarget.value)}
+
                 rows={4}
               />
             </div>
@@ -140,34 +142,34 @@ export function RedeemCodeCreateForm() {
         )}
         {step === 1 && (
           <>
-            <InkInput
+            <InputField
               label="兑换码"
               value={code}
-              onChange={(v) => setCode(v.toUpperCase())}
+              onValueChange={(v) => setCode(v.toUpperCase())}
               placeholder="留空自动生成"
             />
-            <InkInput
+            <InputField
               label="领取名额"
               type="number"
               min={1}
               max={100000000}
               value={totalLimit}
-              onChange={setTotalLimit}
+              onValueChange={setTotalLimit}
               placeholder="留空表示不限"
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <InkInput
+              <InputField
                 label="生效时间"
                 type="datetime-local"
                 value={startsAt}
-                onChange={setStartsAt}
+                onValueChange={setStartsAt}
                 hint="留空立即生效"
               />
-              <InkInput
+              <InputField
                 label="结束时间"
                 type="datetime-local"
                 value={endsAt}
-                onChange={setEndsAt}
+                onValueChange={setEndsAt}
                 hint="留空长期有效"
               />
             </div>
@@ -206,23 +208,28 @@ export function RedeemCodeCreateForm() {
         </p>
       )}
       <div className="border-ink/15 flex justify-between gap-3 border-t pt-4">
-        <InkButton
-          disabled={loading}
-          href={step === 0 ? '/admin/redeem-codes' : undefined}
-          onClick={() => {
-            setError('');
-            setStep(step - 1);
-          }}
-        >
-          {step === 0 ? '取消' : '上一步'}
-        </InkButton>
-        <InkButton
+        {step === 0 ? (
+          <ButtonLink disabled={loading} href="/admin/redeem-codes">
+            取消
+          </ButtonLink>
+        ) : (
+          <Button
+            disabled={loading}
+            onClick={() => {
+              setError('');
+              setStep(step - 1);
+            }}
+          >
+            上一步
+          </Button>
+        )}
+        <Button
           variant="primary"
-          pending={loading}
+          loading={loading}
           onClick={() => (step < 2 ? next() : void submit())}
         >
           {step === 2 ? '确认创建' : '下一步'}
-        </InkButton>
+        </Button>
       </div>
     </div>
   );

@@ -1,3 +1,7 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import type { CombatV6ReplayView } from '@daoyou/game-rules/combat/replay';
 import { replaySeeker } from '@daoyou/game-rules/combat/playback';
 import {
@@ -158,35 +162,33 @@ export function CombatV6ReplayPlayer({
         <div className="cv6-replay-settings">
           <label>
             回合{' '}
-            <select
+            <SelectField
               aria-label="跳转回合"
               value={position.round}
-              onChange={(e) =>
-                move(
-                  rounds.find((r) => r.round === Number(e.target.value))!.index,
-                )
+              onValueChange={(nextValue) =>
+                move(rounds.find((r) => r.round === Number(nextValue))!.index)
               }
             >
               {rounds.map((r) => (
-                <option key={r.round} value={r.round}>
+                <SelectOption key={r.round} value={r.round}>
                   {r.round}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label>
             速度{' '}
-            <select
+            <SelectField
               aria-label="播放速度"
               value={speed}
-              onChange={(e) => setSpeed(Number(e.target.value))}
+              onValueChange={(nextValue) => setSpeed(Number(nextValue))}
             >
               {[0.5, 1, 2, 4].map((s) => (
-                <option key={s} value={s}>
+                <SelectOption key={s} value={s}>
                   {s}×
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <span>
             {position.index} / {count}

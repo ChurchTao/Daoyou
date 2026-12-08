@@ -1,5 +1,7 @@
+import { CompactSelect } from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkDropdownSelect, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import {
   PARTY_APPLICATION_LIMIT,
   PARTY_CAPACITY,
@@ -111,25 +113,25 @@ export function PartyRecruitmentBoard({
       {(!invite || outgoing.length > 0 || applications) && (
         <div className="border-ink-border flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b pb-1">
           {!invite && !applications && (
-            <InkDropdownSelect
+            <CompactSelect
               label="招募玩法"
               value={kind}
-              options={recruitmentOptions}
-              onChange={setKind}
+              items={recruitmentOptions}
+              onValueChange={setKind}
             />
           )}
           <div className="ms-auto flex flex-wrap items-center gap-x-1">
             {!invite && !applications && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => setRetry((count) => count + 1)}
               >
                 刷新
-              </InkButton>
+              </Button>
             )}
             {(outgoing.length > 0 || applications) && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={onToggleApplications}
@@ -141,7 +143,7 @@ export function PartyRecruitmentBoard({
                   : pending.length
                     ? `我的申请（${pending.length}）`
                     : '我的申请'}
-              </InkButton>
+              </Button>
             )}
           </div>
         </div>
@@ -171,7 +173,7 @@ export function PartyRecruitmentBoard({
                   </p>
                 </div>
                 {item.status === 'pending' && (
-                  <InkButton
+                  <Button
                     variant="secondary"
                     className="min-h-11"
                     disabled={busy}
@@ -180,7 +182,7 @@ export function PartyRecruitmentBoard({
                     }
                   >
                     撤回
-                  </InkButton>
+                  </Button>
                 )}
               </li>
             ))}
@@ -232,7 +234,7 @@ export function PartyRecruitmentBoard({
                     ) : entry.memberCount >= PARTY_CAPACITY ? (
                       <span className="text-ink-secondary text-sm">已满员</span>
                     ) : (
-                      <InkButton
+                      <Button
                         className="min-h-11"
                         variant="primary"
                         disabled={
@@ -247,7 +249,7 @@ export function PartyRecruitmentBoard({
                         }
                       >
                         申请入队
-                      </InkButton>
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -262,14 +264,14 @@ export function PartyRecruitmentBoard({
       </div>
       {!invite && !applications && (
         <footer className="border-ink-border flex shrink-0 justify-end border-t pt-2">
-          <InkButton
+          <Button
             className="min-h-11"
             variant="primary"
             disabled={busy}
             onClick={() => void send({ type: 'create' })}
           >
             创建队伍
-          </InkButton>
+          </Button>
         </footer>
       )}
     </section>

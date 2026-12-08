@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { INVASION_NODE_ID, INVASION_PATH } from '@daoyou/game-domain/invasion';
-import type { InkButton } from '@app/components/ui/InkButton';
+
 import { BAIXIAO_NODE_ID } from '@daoyou/game-domain/baixiao/meet';
 import { CONTEST_NODE_ID } from '@daoyou/game-domain/alchemy/contest';
 import type { WorldMapLocation } from '@daoyou/game-domain/world/map';
@@ -9,7 +10,7 @@ export interface MapNodeAction {
   key: string;
   label: string;
   onClick: () => void;
-  variant?: ComponentProps<typeof InkButton>['variant'];
+  variant?: ComponentProps<typeof Button>['variant'];
   gate?: 'dungeon' | 'market';
 }
 

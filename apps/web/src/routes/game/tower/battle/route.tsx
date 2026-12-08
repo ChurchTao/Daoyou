@@ -1,3 +1,4 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import {
@@ -5,7 +6,7 @@ import {
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { useCultivatorCurrency } from '@app/lib/resources/player';
 import type {
   TowerSessionView,
@@ -39,16 +40,13 @@ export default function TowerBattleRoute() {
       {combat.error ? (
         <p role="alert">
           {combat.error}{' '}
-          <InkButton onClick={() => void combat.refresh(true)}>重试</InkButton>
+          <Button onClick={() => void combat.refresh(true)}>重试</Button>
         </p>
       ) : null}
       {combat.session?.settlement === 'pending' ? (
-        <InkButton
-          pending={combat.pending}
-          onClick={() => void combat.resolve()}
-        >
+        <Button loading={combat.pending} onClick={() => void combat.resolve()}>
           重试结算
-        </InkButton>
+        </Button>
       ) : null}
       {combat.session ? (
         <CombatV6Battle
@@ -69,7 +67,7 @@ export default function TowerBattleRoute() {
       ) : (
         <p>
           {combat.loading ? '正在恢复战局…' : '当前战局已结束或失效。'}{' '}
-          <InkButton href="/game/tower">返回幻境</InkButton>
+          <ButtonLink href="/game/tower">返回幻境</ButtonLink>
         </p>
       )}
     </CombatV6Page>

@@ -1,4 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import type {
   AdminCaptchaCounts,
@@ -116,18 +122,18 @@ function FilterSelect({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       {label}
-      <select
+      <SelectField
         name={name}
         defaultValue={value ?? ''}
         className={filterControlClass}
       >
-        <option value="">全部</option>
+        <SelectOption value="">全部</SelectOption>
         {options.map(([value, label]) => (
-          <option key={value} value={value}>
+          <SelectOption key={value} value={value}>
             {label}
-          </option>
+          </SelectOption>
         ))}
-      </select>
+      </SelectField>
     </label>
   );
 }
@@ -192,9 +198,9 @@ function EventRow({
         {captchaDuration(event.serverMs)}
       </td>
       <td className="px-1 py-1 sm:px-3">
-        <InkButton className="min-h-11" onClick={onOpen}>
+        <Button className="min-h-11" onClick={onOpen}>
           详情
-        </InkButton>
+        </Button>
       </td>
     </tr>
   );
@@ -237,14 +243,14 @@ export default function AdminCaptchaPage() {
             : undefined
         }
         actions={
-          <InkButton
+          <Button
             disabled={paging}
-            pending={refreshing}
-            pendingLabel="正在刷新…"
+            loading={refreshing}
+            loadingLabel="正在刷新…"
             onClick={() => void refresh.revalidate()}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
       {overview ? (
@@ -263,14 +269,14 @@ export default function AdminCaptchaPage() {
             最近验证明细
           </h3>
           {!atLatest && (
-            <InkButton
+            <Button
               className="min-h-11"
               variant="secondary"
               disabled={busy}
               onClick={() => setSearch(filters)}
             >
               回到最新
-            </InkButton>
+            </Button>
           )}
         </div>
         <form
@@ -280,7 +286,7 @@ export default function AdminCaptchaPage() {
         >
           <label className="flex min-w-0 flex-col gap-1 text-sm">
             起始日期
-            <input
+            <Input
               name="from"
               type="date"
               defaultValue={filters.get('from') ?? ''}
@@ -289,7 +295,7 @@ export default function AdminCaptchaPage() {
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm">
             截止日期
-            <input
+            <Input
               name="to"
               type="date"
               defaultValue={filters.get('to') ?? ''}
@@ -323,17 +329,17 @@ export default function AdminCaptchaPage() {
             options={Object.entries(rejectionLabels)}
           />
           <div className="col-span-2 flex gap-3 sm:col-span-3">
-            <InkButton type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy}>
               筛选
-            </InkButton>
+            </Button>
             {filters.size > 0 && (
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={busy}
                 onClick={() => setSearch({})}
               >
                 清除筛选
-              </InkButton>
+              </Button>
             )}
           </div>
         </form>
@@ -403,7 +409,7 @@ export default function AdminCaptchaPage() {
                 aria-label="验证明细分页"
                 className="border-ink/10 flex items-center justify-end gap-3 border-t pt-1"
               >
-                <InkButton
+                <Button
                   className="min-h-11"
                   variant="secondary"
                   disabled={busy || !events.newerCursor}
@@ -418,8 +424,8 @@ export default function AdminCaptchaPage() {
                   }
                 >
                   上一页
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   className="min-h-11"
                   variant="secondary"
                   disabled={busy || !events.olderCursor}
@@ -434,7 +440,7 @@ export default function AdminCaptchaPage() {
                   }
                 >
                   下一页
-                </InkButton>
+                </Button>
               </nav>
             )}
           </>

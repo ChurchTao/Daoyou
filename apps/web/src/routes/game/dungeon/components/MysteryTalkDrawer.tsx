@@ -1,7 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { InputField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
 import { NpcConversation } from '@app/components/feature/room';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import { useState } from 'react';
 import { mysteryPortraitIcon } from './mysteryArt';
@@ -45,68 +46,73 @@ export function MysteryTalkDrawer({
   }
 
   return (
-    <InkDetailDrawer
-      isOpen
-      onClose={onClose}
-      size="md"
-      title="交谈"
-      footer={
-        <>
-          <p className="text-ink-secondary mb-2 text-xs leading-5">
-            {localNpc?.firstTalkFree
-              ? '第一问不耗行动力，之后每问一句耗 1 点。'
-              : '每问一句耗 1 点行动力。'}
-          </p>
-          <div className="flex flex-wrap items-end gap-2">
-            <InkInput
-              aria-label="提问内容"
-              containerClassName="min-w-32 flex-1"
-              value={question}
-              maxLength={80}
-              placeholder="你昨夜在做什么？"
-              onChange={setQuestion}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  void send();
-                }
-              }}
-            />
-            <InkButton
-              variant="primary"
-              disabled={!canSend}
-              pending={processing}
-              pendingLabel="对方思索中……"
-              onClick={() => void send()}
-            >
-              提问
-            </InkButton>
-            <InkButton
-              variant="ghost"
-              disabled={processing || exhausted}
-              onClick={() => void onSmallTalk()}
-            >
-              闲聊几句
-            </InkButton>
-          </div>
-        </>
-      }
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <NpcConversation
-        presentation="map"
-        collapseHistory
-        actor={{
-          sigil: npc.name.slice(0, 1),
-          name: npc.name,
-          identity: identity?.title ?? '',
-          responsibility: '',
-          portrait: mysteryPortraitIcon(identity?.portrait),
-        }}
-        messages={messages}
-        containedTranscript={messages.length > 0}
-        busy={processing}
-        error={exhausted ? '行动力已尽，不能再问了。' : undefined}
-      />
-    </InkDetailDrawer>
+      <Drawer.Surface
+        size="md"
+        title="交谈"
+        footer={
+          <>
+            <p className="text-ink-secondary mb-2 text-xs leading-5">
+              {localNpc?.firstTalkFree
+                ? '第一问不耗行动力，之后每问一句耗 1 点。'
+                : '每问一句耗 1 点行动力。'}
+            </p>
+            <div className="flex flex-wrap items-end gap-2">
+              <InputField
+                aria-label="提问内容"
+                containerClassName="min-w-32 flex-1"
+                value={question}
+                maxLength={80}
+                placeholder="你昨夜在做什么？"
+                onValueChange={setQuestion}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void send();
+                  }
+                }}
+              />
+              <Button
+                variant="primary"
+                disabled={!canSend}
+                loading={processing}
+                loadingLabel="对方思索中……"
+                onClick={() => void send()}
+              >
+                提问
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={processing || exhausted}
+                onClick={() => void onSmallTalk()}
+              >
+                闲聊几句
+              </Button>
+            </div>
+          </>
+        }
+      >
+        <NpcConversation
+          presentation="map"
+          collapseHistory
+          actor={{
+            sigil: npc.name.slice(0, 1),
+            name: npc.name,
+            identity: identity?.title ?? '',
+            responsibility: '',
+            portrait: mysteryPortraitIcon(identity?.portrait),
+          }}
+          messages={messages}
+          containedTranscript={messages.length > 0}
+          busy={processing}
+          error={exhausted ? '行动力已尽，不能再问了。' : undefined}
+        />
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

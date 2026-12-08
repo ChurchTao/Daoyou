@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
-import { InkButton } from '@app/components/ui';
+
 import type {
   ActivityImmersiveResult,
   ActivityViewportState,
@@ -66,28 +67,28 @@ export function GameActivityLaunchGate({
       </div>
       <div className="mt-5 flex flex-wrap justify-center gap-3">
         {attempt?.fullscreen !== 'unsupported' ? (
-          <InkButton
+          <Button
             variant="primary"
-            pending={retrying}
-            pendingLabel="正在切换……"
+            loading={retrying}
+            loadingLabel="正在切换……"
             onClick={() => void retry()}
           >
             {viewport.landscape ? '进入全屏并开始' : '进入横屏全屏'}
-          </InkButton>
+          </Button>
         ) : null}
         {fullscreenFailed && viewport.landscape ? (
-          <InkButton variant="primary" onClick={onContinue}>
+          <Button variant="primary" onClick={onContinue}>
             继续当前模式
-          </InkButton>
+          </Button>
         ) : null}
         {showInstall ? (
-          <InkButton variant="secondary" onClick={() => void pwa.install()}>
+          <Button variant="secondary" onClick={() => void pwa.install()}>
             {pwa.status === 'promptable' ? '安装到设备' : '查看安装方法'}
-          </InkButton>
+          </Button>
         ) : null}
-        <InkButton variant="secondary" onClick={onExit}>
+        <Button variant="secondary" onClick={onExit}>
           {exitLabel}
-        </InkButton>
+        </Button>
       </div>
     </GameActivityOverlay>
   );

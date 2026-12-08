@@ -1,4 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { autoStatusChoices } from '@daoyou/game-content/combat/auto-status-options';
 import {
@@ -213,27 +219,27 @@ function StatusThresholdFields({
             </label>
             {threshold ? (
               <>
-                <select
+                <SelectField
                   aria-label={`${label}比较关系`}
                   className={fieldClass}
                   value={threshold.comparison}
-                  onChange={(event) =>
+                  onValueChange={(nextValue) =>
                     onChange({
                       ...condition,
                       [key]: {
                         ...threshold,
-                        comparison: event.target.value as AutoComparison,
+                        comparison: nextValue as AutoComparison,
                       },
                     })
                   }
                 >
                   {comparisonChoices.map((choice) => (
-                    <option key={choice.value} value={choice.value}>
+                    <SelectOption key={choice.value} value={choice.value}>
                       {choice.label}
-                    </option>
+                    </SelectOption>
                   ))}
-                </select>
-                <input
+                </SelectField>
+                <Input
                   aria-label={label}
                   className={`${fieldClass} w-20 text-center font-mono`}
                   type="number"
@@ -241,12 +247,12 @@ function StatusThresholdFields({
                   max={10000}
                   step={1}
                   value={threshold.amount}
-                  onChange={(event) =>
+                  onValueChange={(nextValue) =>
                     onChange({
                       ...condition,
                       [key]: {
                         ...threshold,
-                        amount: Number(event.target.value),
+                        amount: Number(nextValue),
                       },
                     })
                   }
@@ -650,22 +656,22 @@ export function CombatAutoStrategyTab() {
                           <span className="text-ink-secondary w-5 text-xs">
                             {at === 0 ? '若' : '且'}
                           </span>
-                          <select
+                          <SelectField
                             aria-label={`第 ${index + 1} 条战术的第 ${at + 1} 个条件`}
                             className={`${fieldClass} max-w-48 flex-[1_0_9rem]`}
                             value={condition.type}
-                            onChange={(event) =>
+                            onValueChange={(nextValue) =>
                               replaceRule(index, {
                                 ...rule,
                                 conditions: rule.conditions.map((item, i) =>
                                   i === at
                                     ? newCondition(
-                                        event.target.value as Condition['type'],
+                                        nextValue as Condition['type'],
                                         view.availableResources[0]?.id,
                                         {
                                           ...statusChoices,
                                           target:
-                                            event.target.value === 'allyStatus'
+                                            nextValue === 'allyStatus'
                                               ? allyStatusChoices
                                               : targetStatusChoices,
                                         },
@@ -691,32 +697,35 @@ export function CombatAutoStrategyTab() {
                                       rule.action.type !== 'summonNext')),
                               )
                               .map((choice) => (
-                                <option key={choice.value} value={choice.value}>
+                                <SelectOption
+                                  key={choice.value}
+                                  value={choice.value}
+                                >
                                   {choice.value === 'allyHpBelow' &&
                                   condition.type === 'allyHpBelow' &&
                                   condition.recoverySkillId
                                     ? '可治疗的队友气血'
                                     : choice.label}
-                                </option>
+                                </SelectOption>
                               ))}
-                          </select>
+                          </SelectField>
                           {'percent' in condition ||
                           'count' in condition ||
                           'amount' in condition ||
                           'round' in condition ? (
-                            <select
+                            <SelectField
                               aria-label="比较关系"
                               className={fieldClass}
                               value={autoComparison(condition)}
-                              onChange={(event) =>
+                              onValueChange={(nextValue) =>
                                 replaceRule(index, {
                                   ...rule,
                                   conditions: rule.conditions.map((item, i) =>
                                     i === at
                                       ? {
                                           ...condition,
-                                          comparison: event.target
-                                            .value as AutoComparison,
+                                          comparison:
+                                            nextValue as AutoComparison,
                                         }
                                       : item,
                                   ),
@@ -724,15 +733,18 @@ export function CombatAutoStrategyTab() {
                               }
                             >
                               {comparisonChoices.map((choice) => (
-                                <option key={choice.value} value={choice.value}>
+                                <SelectOption
+                                  key={choice.value}
+                                  value={choice.value}
+                                >
                                   {choice.label}
-                                </option>
+                                </SelectOption>
                               ))}
-                            </select>
+                            </SelectField>
                           ) : null}
                           {'percent' in condition ? (
                             <>
-                              <input
+                              <Input
                                 aria-label={
                                   condition.type === 'ownPetMp'
                                     ? '灵兽法力百分比'
@@ -743,7 +755,7 @@ export function CombatAutoStrategyTab() {
                                 min={condition.type === 'ownPetMp' ? 0 : 1}
                                 max={100}
                                 value={condition.percent}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -751,9 +763,7 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? {
                                               ...condition,
-                                              percent: Number(
-                                                event.target.value,
-                                              ),
+                                              percent: Number(nextValue),
                                             }
                                           : item,
                                     ),
@@ -766,31 +776,30 @@ export function CombatAutoStrategyTab() {
                             </>
                           ) : null}
                           {condition.type === 'ownPetPresent' ? (
-                            <select
+                            <SelectField
                               aria-label="自己的灵兽是否在场"
                               className={fieldClass}
                               value={condition.present ? 'present' : 'absent'}
-                              onChange={(event) =>
+                              onValueChange={(nextValue) =>
                                 replaceRule(index, {
                                   ...rule,
                                   conditions: rule.conditions.map((item, i) =>
                                     i === at
                                       ? {
                                           ...condition,
-                                          present:
-                                            event.target.value === 'present',
+                                          present: nextValue === 'present',
                                         }
                                       : item,
                                   ),
                                 })
                               }
                             >
-                              <option value="present">在场</option>
-                              <option value="absent">未在场</option>
-                            </select>
+                              <SelectOption value="present">在场</SelectOption>
+                              <SelectOption value="absent">未在场</SelectOption>
+                            </SelectField>
                           ) : null}
                           {condition.type === 'roundNumber' ? (
-                            <input
+                            <Input
                               aria-label="回合数"
                               className={`${fieldClass} w-20 text-center font-mono`}
                               type="number"
@@ -798,14 +807,14 @@ export function CombatAutoStrategyTab() {
                               max={10000}
                               step={1}
                               value={condition.round}
-                              onChange={(event) =>
+                              onValueChange={(nextValue) =>
                                 replaceRule(index, {
                                   ...rule,
                                   conditions: rule.conditions.map((item, i) =>
                                     i === at
                                       ? {
                                           ...condition,
-                                          round: Number(event.target.value),
+                                          round: Number(nextValue),
                                         }
                                       : item,
                                   ),
@@ -840,14 +849,14 @@ export function CombatAutoStrategyTab() {
                           ) : null}
                           {'count' in condition ? (
                             <>
-                              <input
+                              <Input
                                 aria-label="敌人数量"
                                 className={`${fieldClass} w-16 text-center font-mono`}
                                 type="number"
                                 min={1}
                                 max={6}
                                 value={condition.count}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -855,7 +864,7 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? {
                                               ...condition,
-                                              count: Number(event.target.value),
+                                              count: Number(nextValue),
                                             }
                                           : item,
                                     ),
@@ -869,11 +878,11 @@ export function CombatAutoStrategyTab() {
                           ) : null}
                           {condition.type === 'selfResourceAtLeast' ? (
                             <>
-                              <select
+                              <SelectField
                                 aria-label="战斗资源"
                                 className={fieldClass}
                                 value={condition.resourceId}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -881,7 +890,7 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? {
                                               ...condition,
-                                              resourceId: event.target.value,
+                                              resourceId: nextValue,
                                             }
                                           : item,
                                     ),
@@ -889,18 +898,21 @@ export function CombatAutoStrategyTab() {
                                 }
                               >
                                 {view.availableResources.map((resource) => (
-                                  <option key={resource.id} value={resource.id}>
+                                  <SelectOption
+                                    key={resource.id}
+                                    value={resource.id}
+                                  >
                                     {resource.name}
-                                  </option>
+                                  </SelectOption>
                                 ))}
-                              </select>
-                              <input
+                              </SelectField>
+                              <Input
                                 aria-label="资源数量"
                                 className={`${fieldClass} w-20 text-center font-mono`}
                                 type="number"
                                 min={0}
                                 value={condition.amount}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -908,9 +920,7 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? {
                                               ...condition,
-                                              amount: Number(
-                                                event.target.value,
-                                              ),
+                                              amount: Number(nextValue),
                                             }
                                           : item,
                                     ),
@@ -921,18 +931,18 @@ export function CombatAutoStrategyTab() {
                           ) : null}
                           {condition.type === 'selfStatus' ? (
                             <>
-                              <select
+                              <SelectField
                                 aria-label="自身状态"
                                 className={fieldClass}
                                 value={statusKey(
                                   condition.kind,
                                   condition.statusId,
                                 )}
-                                onChange={(event) => {
+                                onValueChange={(nextValue) => {
                                   const choice = statusChoices.self.find(
                                     (item) =>
                                       statusKey(item.kind, item.statusId) ===
-                                      event.target.value,
+                                      nextValue,
                                   );
                                   if (choice)
                                     replaceRule(index, {
@@ -951,7 +961,7 @@ export function CombatAutoStrategyTab() {
                                 }}
                               >
                                 {statusChoices.self.map((choice) => (
-                                  <option
+                                  <SelectOption
                                     key={statusKey(
                                       choice.kind,
                                       choice.statusId,
@@ -962,14 +972,14 @@ export function CombatAutoStrategyTab() {
                                     )}
                                   >
                                     {choice.label}
-                                  </option>
+                                  </SelectOption>
                                 ))}
-                              </select>
-                              <select
+                              </SelectField>
+                              <SelectField
                                 aria-label="自身状态关系"
                                 className={fieldClass}
                                 value={condition.present ? 'has' : 'lacks'}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -977,22 +987,22 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? withStatusPresence(
                                               condition,
-                                              event.target.value === 'has',
+                                              nextValue === 'has',
                                             )
                                           : item,
                                     ),
                                   })
                                 }
                               >
-                                <option value="has">已有</option>
-                                <option value="lacks">没有</option>
-                              </select>
+                                <SelectOption value="has">已有</SelectOption>
+                                <SelectOption value="lacks">没有</SelectOption>
+                              </SelectField>
                             </>
                           ) : null}
                           {condition.type === 'targetStatus' ||
                           condition.type === 'allyStatus' ? (
                             <>
-                              <select
+                              <SelectField
                                 aria-label={
                                   condition.type === 'allyStatus'
                                     ? '己方状态'
@@ -1003,7 +1013,7 @@ export function CombatAutoStrategyTab() {
                                   condition.kind,
                                   condition.statusId,
                                 )}
-                                onChange={(event) => {
+                                onValueChange={(nextValue) => {
                                   const choices =
                                     condition.type === 'allyStatus'
                                       ? allyStatusChoices
@@ -1011,7 +1021,7 @@ export function CombatAutoStrategyTab() {
                                   const choice = choices.find(
                                     (item) =>
                                       statusKey(item.kind, item.statusId) ===
-                                      event.target.value,
+                                      nextValue,
                                   );
                                   if (choice)
                                     replaceRule(index, {
@@ -1034,7 +1044,7 @@ export function CombatAutoStrategyTab() {
                                   ? allyStatusChoices
                                   : targetStatusChoices
                                 ).map((choice) => (
-                                  <option
+                                  <SelectOption
                                     key={statusKey(
                                       choice.kind,
                                       choice.statusId,
@@ -1046,10 +1056,10 @@ export function CombatAutoStrategyTab() {
                                   >
                                     {choice.side === 'ally' ? '己方' : '敌方'} ·{' '}
                                     {choice.label}
-                                  </option>
+                                  </SelectOption>
                                 ))}
-                              </select>
-                              <select
+                              </SelectField>
+                              <SelectField
                                 aria-label={
                                   condition.type === 'allyStatus'
                                     ? '己方状态关系'
@@ -1057,7 +1067,7 @@ export function CombatAutoStrategyTab() {
                                 }
                                 className={fieldClass}
                                 value={condition.present ? 'has' : 'lacks'}
-                                onChange={(event) =>
+                                onValueChange={(nextValue) =>
                                   replaceRule(index, {
                                     ...rule,
                                     conditions: rule.conditions.map(
@@ -1065,16 +1075,16 @@ export function CombatAutoStrategyTab() {
                                         i === at
                                           ? withStatusPresence(
                                               condition,
-                                              event.target.value === 'has',
+                                              nextValue === 'has',
                                             )
                                           : item,
                                     ),
                                   })
                                 }
                               >
-                                <option value="has">已有</option>
-                                <option value="lacks">没有</option>
-                              </select>
+                                <SelectOption value="has">已有</SelectOption>
+                                <SelectOption value="lacks">没有</SelectOption>
+                              </SelectField>
                             </>
                           ) : null}
                           {condition.type === 'selfStatus' ||
@@ -1136,15 +1146,15 @@ export function CombatAutoStrategyTab() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                       优先行动
-                      <select
+                      <SelectField
                         className={fieldClass}
                         value={
                           rule.action.type === 'skill'
                             ? rule.action.skillId
                             : rule.action.type
                         }
-                        onChange={(event) => {
-                          const value = event.target.value;
+                        onValueChange={(nextValue) => {
+                          const value = nextValue;
                           const action: Rule['action'] =
                             value === 'attack' ||
                             value === 'defend' ||
@@ -1197,55 +1207,57 @@ export function CombatAutoStrategyTab() {
                           });
                         }}
                       >
-                        <option value="attack">普通攻击</option>
-                        <option value="defend">防御</option>
-                        <option value="summonNext">召唤下一只灵兽</option>
+                        <SelectOption value="attack">普通攻击</SelectOption>
+                        <SelectOption value="defend">防御</SelectOption>
+                        <SelectOption value="summonNext">
+                          召唤下一只灵兽
+                        </SelectOption>
                         {view.availableSkills.map((skill) => (
-                          <option key={skill.id} value={skill.id}>
+                          <SelectOption key={skill.id} value={skill.id}>
                             {skill.name}
-                          </option>
+                          </SelectOption>
                         ))}
                         {rule.action.type === 'skill' && unavailable ? (
-                          <option value={rule.action.skillId}>
+                          <SelectOption value={rule.action.skillId}>
                             {skillName(view, rule.action.skillId)} · 未习得
-                          </option>
+                          </SelectOption>
                         ) : null}
-                      </select>
+                      </SelectField>
                     </label>
                     {rule.action.type === 'skill' && !selfTarget ? (
                       <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                         目标范围
-                        <select
+                        <SelectField
                           className={fieldClass}
                           value={rule.targetScope ?? 'any'}
-                          onChange={(event) =>
+                          onValueChange={(nextValue) =>
                             replaceRule(index, {
                               ...rule,
-                              targetScope: event.target.value as NonNullable<
+                              targetScope: nextValue as NonNullable<
                                 Rule['targetScope']
                               >,
                             })
                           }
                         >
                           {targetScopeChoices.map((scope) => (
-                            <option key={scope.value} value={scope.value}>
+                            <SelectOption key={scope.value} value={scope.value}>
                               {scope.label}
-                            </option>
+                            </SelectOption>
                           ))}
-                        </select>
+                        </SelectField>
                       </label>
                     ) : null}
                     {!selfTarget && (rule.action.type === 'skill' ||
                     rule.action.type === 'attack') ? (
                       <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                         目标
-                        <select
+                        <SelectField
                           className={fieldClass}
                           value={rule.target}
-                          onChange={(event) =>
+                          onValueChange={(nextValue) =>
                             replaceRule(index, {
                               ...rule,
-                              target: event.target.value as Rule['target'],
+                              target: nextValue as Rule['target'],
                             })
                           }
                         >
@@ -1256,11 +1268,14 @@ export function CombatAutoStrategyTab() {
                                 target.value !== 'lowestHpAlly',
                             )
                             .map((target) => (
-                              <option key={target.value} value={target.value}>
+                              <SelectOption
+                                key={target.value}
+                                value={target.value}
+                              >
                                 {target.label}
-                              </option>
+                              </SelectOption>
                             ))}
-                        </select>
+                        </SelectField>
                       </label>
                     ) : null}
                   </div>
@@ -1291,21 +1306,21 @@ export function CombatAutoStrategyTab() {
                     </p>
                   ) : null}
                   <div className="border-ink/10 flex flex-wrap gap-x-3 border-t pt-2 text-sm">
-                    <InkButton
+                    <Button
                       variant="secondary"
                       disabled={busy || index === 0}
                       onClick={() => moveRule(index, -1)}
                     >
                       前移
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       variant="secondary"
                       disabled={busy || index === draft.rules.length - 1}
                       onClick={() => moveRule(index, 1)}
                     >
                       后移
-                    </InkButton>
-                    <InkButton
+                    </Button>
+                    <Button
                       variant="secondary"
                       disabled={busy}
                       onClick={() => {
@@ -1317,7 +1332,7 @@ export function CombatAutoStrategyTab() {
                       }}
                     >
                       删除此招
-                    </InkButton>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -1328,32 +1343,30 @@ export function CombatAutoStrategyTab() {
           <span className="min-w-7 font-mono">—</span>
           <label className="flex flex-wrap items-center gap-2">
             其余情况
-            <select
+            <SelectField
               aria-label="没有规则命中时的行动"
               className={fieldClass}
               value={draft.fallback ?? 'utility'}
               disabled={busy}
-              onChange={(event) =>
+              onValueChange={(nextValue) =>
                 setDraft({
                   ...draft,
-                  fallback: event.target.value as NonNullable<
-                    AutoStrategy['fallback']
-                  >,
+                  fallback: nextValue as NonNullable<AutoStrategy['fallback']>,
                 })
               }
             >
               {fallbackChoices.map((choice) => (
-                <option key={choice.value} value={choice.value}>
+                <SelectOption key={choice.value} value={choice.value}>
                   {choice.label}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
         </li>
       </ol>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <InkButton
+        <Button
           variant="outline"
           disabled={busy || draft.rules.length >= MAX_AUTO_STRATEGY_RULES}
           onClick={() => {
@@ -1368,9 +1381,9 @@ export function CombatAutoStrategyTab() {
           }}
         >
           添一招
-        </InkButton>
+        </Button>
         {changed ? (
-          <InkButton
+          <Button
             variant="secondary"
             disabled={busy}
             onClick={() => {
@@ -1381,11 +1394,11 @@ export function CombatAutoStrategyTab() {
             }}
           >
             撤销改动
-          </InkButton>
+          </Button>
         ) : null}
-        <InkButton
+        <Button
           variant="primary"
-          pending={busy}
+          loading={busy}
           disabled={selectedSaved && !changed && selectedActive}
           onClick={() =>
             void (selectedSaved && !changed && !selectedActive
@@ -1400,24 +1413,24 @@ export function CombatAutoStrategyTab() {
               : selectedActive
                 ? '当前出战'
                 : '用这套出战'}
-        </InkButton>
+        </Button>
         {view.activeSlot !== null ? (
-          <InkButton
+          <Button
             variant="secondary"
             disabled={busy}
             onClick={() => void reset()}
           >
             恢复流派战术
-          </InkButton>
+          </Button>
         ) : null}
         {selectedSaved ? (
-          <InkButton
+          <Button
             variant="secondary"
             disabled={busy}
             onClick={() => void removeSlot()}
           >
             删除此套
-          </InkButton>
+          </Button>
         ) : null}
       </div>
       {draft.rules.length > MAX_AUTO_STRATEGY_RULES ? (

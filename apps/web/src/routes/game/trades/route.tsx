@@ -1,8 +1,10 @@
+import { Input } from '@app/components/design-system/input';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { actOnTrade, editOffer } from '@app/components/feature/trades/tradeApi';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkModal } from '@app/components/layout';
-import { InkButton } from '@app/components/ui';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import {
   realtimeClient,
@@ -136,7 +138,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
   if (!trade)
     return query.error ? (
       <p role="alert">
-        {query.error} <InkButton href="/game/friends">返回道友</InkButton>
+        {query.error} <ButtonLink href="/game/friends">返回道友</ButtonLink>
       </p>
     ) : (
       <GameLoadingState variant="scene" message="读取交易……" />
@@ -228,19 +230,19 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
       unlock={
         open &&
         mine.locked && (
-          <InkButton
+          <Button
             variant="secondary"
             disabled={blocked}
             onClick={() => void act('unlock')}
           >
             修改报价
-          </InkButton>
+          </Button>
         )
       }
       editMoney={
         open &&
         !mine.locked && (
-          <InkButton
+          <Button
             variant="secondary"
             disabled={blocked}
             onClick={() => {
@@ -250,7 +252,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
             }}
           >
             编辑<span className="sr-only">灵石</span>
-          </InkButton>
+          </Button>
         )
       }
       remove={
@@ -316,13 +318,13 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
             与{peer.name}交易
           </h1>
           {open && (
-            <InkButton
+            <Button
               variant="secondary"
               disabled={busy}
               onClick={() => void act('cancel')}
             >
               取消交易
-            </InkButton>
+            </Button>
           )}
         </header>
         {open ? (
@@ -368,103 +370,110 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                   editable &&
                   (mine.items.length + mine.beasts.length > 0 ||
                     mine.offer.stones > 0) && (
-                    <InkButton
+                    <Button
                       onClick={() =>
                         void update({ stones: 0, beasts: [], items: [] })
                       }
                     >
                       清空我的报价
-                    </InkButton>
+                    </Button>
                   )}
               </div>
               {mine.locked ? (
-                <InkButton
+                <Button
                   variant="primary"
                   disabled={blocked || !peer.locked || mine.confirmed}
                   onClick={() => void act('confirm')}
                 >
                   确认成交
-                </InkButton>
+                </Button>
               ) : (
-                <InkButton
+                <Button
                   variant="primary"
                   disabled={blocked || !hasAssets || !!editor || legacy}
                   onClick={() => void act('lock')}
                 >
                   锁定报价
-                </InkButton>
+                </Button>
               )}
             </footer>
             {editor && !mine.locked && (
-              <InkModal
-                isOpen
-                title={
-                  editor.kind === 'stones'
-                    ? '编辑灵石'
-                    : (target?.name ?? '调整报价')
-                }
-                onClose={() => setEditor(undefined)}
+              <Dialog.Root
+                open={true}
+                onOpenChange={(open) => {
+                  if (!open) (() => setEditor(undefined))();
+                }}
               >
-                <form
-                  className="space-y-4"
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    if (!valid || !editable) return;
-                    const ok =
-                      editor.kind === 'stones'
-                        ? await update({
-                            ...mine.offer,
-                            stones: Number(amount),
-                          })
-                        : target && (await putItem(target, Number(amount)));
-                    if (ok) setEditor(undefined);
-                  }}
+                <Dialog.Surface
+                  title={
+                    editor.kind === 'stones'
+                      ? '编辑灵石'
+                      : (target?.name ?? '调整报价')
+                  }
                 >
-                  <label className="flex items-center gap-3">
-                    {editor.kind === 'stones' ? '给出灵石' : '放入数量'}
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={editor.kind === 'stones' ? 0 : 1}
-                      max={limit}
-                      step="1"
-                      autoFocus
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className="border-ink/30 w-28 border px-2 py-1 font-mono"
-                    />
-                  </label>
-                  <p className="text-ink-secondary text-sm">
-                    {editor.kind === 'stones' ? (
-                      <>
-                        持有灵石{' '}
-                        {currency.data ? (
-                          <SpiritStones amount={currency.data.spiritStones} />
-                        ) : (
-                          '…'
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        最多可放 {limit} 个（每格上限 {TRADE_STACK_LIMIT}）
-                      </>
-                    )}
-                  </p>
-                  {connectionNotice && <p role="status">{connectionNotice}</p>}
-                  {error && (
-                    <p role="alert" className="text-crimson">
-                      {error}
-                    </p>
-                  )}
-                  <InkButton
-                    disabled={!valid || !editable}
-                    variant="primary"
-                    type="submit"
+                  <form
+                    className="space-y-4"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!valid || !editable) return;
+                      const ok =
+                        editor.kind === 'stones'
+                          ? await update({
+                              ...mine.offer,
+                              stones: Number(amount),
+                            })
+                          : target && (await putItem(target, Number(amount)));
+                      if (ok) setEditor(undefined);
+                    }}
                   >
-                    确定
-                  </InkButton>
-                </form>
-              </InkModal>
+                    <label className="flex items-center gap-3">
+                      {editor.kind === 'stones' ? '给出灵石' : '放入数量'}
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={editor.kind === 'stones' ? 0 : 1}
+                        max={limit}
+                        step="1"
+                        autoFocus
+                        value={amount}
+                        onValueChange={(nextValue) => setAmount(nextValue)}
+                        className="border-ink/30 w-28 border px-2 py-1 font-mono"
+                      />
+                    </label>
+                    <p className="text-ink-secondary text-sm">
+                      {editor.kind === 'stones' ? (
+                        <>
+                          持有灵石{' '}
+                          {currency.data ? (
+                            <SpiritStones amount={currency.data.spiritStones} />
+                          ) : (
+                            '…'
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          最多可放 {limit} 个（每格上限 {TRADE_STACK_LIMIT}）
+                        </>
+                      )}
+                    </p>
+                    {connectionNotice && (
+                      <p role="status">{connectionNotice}</p>
+                    )}
+                    {error && (
+                      <p role="alert" className="text-crimson">
+                        {error}
+                      </p>
+                    )}
+                    <Button
+                      disabled={!valid || !editable}
+                      variant="primary"
+                      type="submit"
+                    >
+                      确定
+                    </Button>
+                  </form>
+                </Dialog.Surface>
+              </Dialog.Root>
             )}
           </>
         ) : final ? (
@@ -477,7 +486,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
               <p role="status" className="text-teal">
                 交易已成交
               </p>
-              <InkButton href="/game/friends">返回道友</InkButton>
+              <ButtonLink href="/game/friends">返回道友</ButtonLink>
             </footer>
           </>
         ) : (
@@ -491,24 +500,21 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                     : peer.name + ' 邀请你交易'}
                 </p>
                 {mine === trade.sender ? (
-                  <InkButton disabled={busy} onClick={() => void act('cancel')}>
+                  <Button disabled={busy} onClick={() => void act('cancel')}>
                     撤回申请
-                  </InkButton>
+                  </Button>
                 ) : (
                   <>
-                    <InkButton
+                    <Button
                       disabled={busy}
                       variant="primary"
                       onClick={() => void act('accept')}
                     >
                       同意交易
-                    </InkButton>
-                    <InkButton
-                      disabled={busy}
-                      onClick={() => void act('reject')}
-                    >
+                    </Button>
+                    <Button disabled={busy} onClick={() => void act('reject')}>
                       拒绝
-                    </InkButton>
+                    </Button>
                   </>
                 )}
               </>
@@ -523,7 +529,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                 }
               </p>
             )}
-            <InkButton href="/game/friends">返回道友</InkButton>
+            <ButtonLink href="/game/friends">返回道友</ButtonLink>
           </div>
         )}
       </div>

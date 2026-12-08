@@ -1,11 +1,13 @@
+import { Input, Textarea } from '@app/components/design-system/input';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Button } from '@app/components/design-system/button';
 import { NpcConversation } from '@app/components/feature/room';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
-import {
-  InkButton,
-  InkDialog,
-  type InkDialogState,
-  InkNotice,
-} from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { normalizeBlackMarketPlayerBody } from '@daoyou/game-rules/black-market';
 import type {
   BlackMarketNpcSummary,
@@ -54,35 +56,46 @@ export function BlackMarketConversation({
   const [offeredPrice, setOfferedPrice] = useState('');
   const [showOffer, setShowOffer] = useState(false);
   const messageInput = useRef<HTMLTextAreaElement>(null);
-  const [confirmDialog, setConfirmDialog] = useState<InkDialogState | null>(
-    null,
-  );
+  const [confirmDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const dealReady = session.phase === 'deal_ready';
   const conversationClosed = !session.canInteract && !dealReady;
   const actionDisabled = busy || dealReady || conversationClosed;
 
   const confirmPurchase = () => {
-    setConfirmDialog({
-      id: `black-market-buy-${session.id}-${session.version}`,
-      title: dealReady ? '就按这个价' : '暗巷成交',
-      content: (
-        <div className="space-y-3 text-sm leading-7">
-          <p>
-            以当前报价买下「{session.listing.disguisedName}
-            」？成交后将当场揭晓真品。
-          </p>
-          <p className="font-semibold">
-            将消耗：<SpiritStones amount={session.currentPrice} />
-          </p>
-          <p className="text-ink-secondary">暗巷交易落子无悔。</p>
-        </div>
-      ),
-      confirmLabel: dealReady ? '一手交钱，一手交货' : '成交揭晓',
-      cancelLabel: '再想想',
-      onConfirm: async () => {
-        await onCommit();
-      },
-    });
+    confirmDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={dealReady ? '就按这个价' : '暗巷成交'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'再想想'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={async () => {
+                await onCommit();
+              }}
+              onComplete={() => confirmDialog.close()}
+            >
+              {dealReady ? '一手交钱，一手交货' : '成交揭晓'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3 text-sm leading-7">
+            <p>
+              以当前报价买下「{session.listing.disguisedName}
+              」？成交后将当场揭晓真品。
+            </p>
+            <p className="font-semibold">
+              将消耗：
+              <SpiritStones amount={session.currentPrice} />
+            </p>
+            <p className="text-ink-secondary">暗巷交易落子无悔。</p>
+          </div>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   const submitTurn = () => {
@@ -207,9 +220,9 @@ export function BlackMarketConversation({
             <SpiritStones amount={session.currentPrice} />
           </strong>
         </span>
-        <InkButton onClick={confirmPurchase} disabled={busy} variant="primary">
+        <Button onClick={confirmPurchase} disabled={busy} variant="primary">
           {dealReady ? '一手交钱，一手交货' : '按此价拿下'}
-        </InkButton>
+        </Button>
       </div>
     </div>
   );
@@ -242,7 +255,7 @@ export function BlackMarketConversation({
       </div>
 
       <div className="border-ink/20 bg-paper focus-within:border-crimson/45 border">
-        <textarea
+        <Textarea
           ref={messageInput}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
@@ -255,24 +268,50 @@ export function BlackMarketConversation({
         />
       </div>
 
-      {showOffer ? (
-        <div className="border-ink/15 flex items-center gap-2 border-b border-dashed pb-2">
-          <span className="text-ink-secondary shrink-0 text-sm">
-            我的出价
-          </span>
-          <input
-            type="number"
-            min={1}
-            max={2_000_000_000}
-            value={offeredPrice}
-            onChange={(event) => setOfferedPrice(event.target.value)}
-            disabled={busy || !session.canHaggle}
-            className="text-ink min-w-20 flex-1 bg-transparent px-2 py-1 text-right outline-none"
-            placeholder="输入报价"
-            aria-label="我的灵石出价"
+        <div className="border-ink/20 bg-paper focus-within:border-crimson/45 border">
+          <Textarea
+            ref={messageInput}
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            maxLength={240}
+            disabled={busy}
+            rows={3}
+            className="w-full resize-none bg-transparent px-3 py-3 leading-7 outline-none"
+            placeholder="说出你的观察、疑问或试探……"
+            aria-label="跟摊主说点什么"
           />
-          <span className="text-ink-secondary shrink-0 text-sm">灵石</span>
-          <InkButton
+        </div>
+
+        {showOffer ? (
+          <div className="border-ink/15 flex items-center gap-2 border-b border-dashed pb-2">
+            <span className="text-ink-secondary shrink-0 text-sm">
+              我的出价
+            </span>
+            <Input
+              type="number"
+              min={1}
+              max={2_000_000_000}
+              value={offeredPrice}
+              onValueChange={(nextValue) => setOfferedPrice(nextValue)}
+              disabled={busy || !session.canHaggle}
+              className="text-ink min-w-20 flex-1 bg-transparent px-2 py-1 text-right outline-none"
+              placeholder="输入报价"
+              aria-label="我的灵石出价"
+            />
+            <span className="text-ink-secondary shrink-0 text-sm">灵石</span>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setShowOffer(false);
+                setOfferedPrice('');
+              }}
+            >
+              移除
+            </Button>
+          </div>
+        ) : (
+          <Button
             type="button"
             variant="ghost"
             onClick={() => {
@@ -280,35 +319,25 @@ export function BlackMarketConversation({
               setOfferedPrice('');
             }}
           >
-            移除
-          </InkButton>
+            附价试探
+          </Button>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-ink-secondary font-mono text-xs">
+            {message.length}/240
+          </span>
+          <Button
+            type="submit"
+            variant="primary"
+            loading={busy}
+            loadingLabel="对方斟酌中……"
+            disabled={actionDisabled || (!message.trim() && !offeredPrice)}
+          >
+            开口
+          </Button>
         </div>
-      ) : (
-        <InkButton
-          type="button"
-          variant="secondary"
-          disabled={busy || !session.canHaggle}
-          onClick={() => setShowOffer(true)}
-        >
-          附价试探
-        </InkButton>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-ink-secondary font-mono text-xs">
-          {message.length}/240
-        </span>
-        <InkButton
-          type="submit"
-          variant="primary"
-          pending={busy}
-          pendingLabel="对方斟酌中……"
-          disabled={actionDisabled || (!message.trim() && !offeredPrice)}
-        >
-          开口
-        </InkButton>
-      </div>
-    </form>
-  ) : undefined;
+      </form>
+    ) : undefined;
 
   return (
     <div className="px-5 py-6 sm:px-8">
@@ -326,10 +355,9 @@ export function BlackMarketConversation({
         onSelectOption={onLeave}
         footer={decisionFooter}
       />
-      <InkDialog
-        dialog={confirmDialog}
-        onClose={() => setConfirmDialog(null)}
-      />
+      <AlertDialog.Root handle={confirmDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </div>
   );
 }

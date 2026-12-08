@@ -1,8 +1,9 @@
+import { Button } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
-import { InkButton } from '@app/components/ui';
+
 import { useStory } from '@app/lib/story/useStory';
 import type { StoryBattleSessionView } from '@daoyou/contracts/combat/story-battle';
 import { storyArrivalHref } from '@daoyou/game-rules/story';
@@ -114,16 +115,16 @@ export default function StoryBattlePage() {
           onBack={mine.retry ? undefined : leave}
           endAction={
             settled && mine.retry ? (
-              <InkButton pending={combat.pending} onClick={() => void start()}>
+              <Button loading={combat.pending} onClick={() => void start()}>
                 再来一次
-              </InkButton>
+              </Button>
             ) : mine.settlement === 'pending' ? (
-              <InkButton
-                pending={combat.pending}
+              <Button
+                loading={combat.pending}
                 onClick={() => void combat.resolve()}
               >
                 重试结算
-              </InkButton>
+              </Button>
             ) : undefined
           }
           back="/game"

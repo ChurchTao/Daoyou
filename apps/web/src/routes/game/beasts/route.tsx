@@ -1,14 +1,23 @@
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
-import { BeastRestButton, BeastRestDialog } from '@app/components/feature/beasts/BeastRestButton';
+import {
+  BeastRestButton,
+  BeastRestDialog,
+} from '@app/components/feature/beasts/BeastRestButton';
 import { BeastRosterEntry } from '@app/components/feature/beasts/BeastRosterEntry';
 import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { useCultivatorIdentity, useCultivatorCondition } from '@app/lib/resources/player';
+
+import {
+  useCultivatorIdentity,
+  useCultivatorCondition,
+} from '@app/lib/resources/player';
 import { useStory } from '@app/lib/story/useStory';
 import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import type { BeastManagementView } from '@daoyou/contracts/beasts';
@@ -18,7 +27,7 @@ import {
   carriedBeastIds,
   warehouseBeastCount,
 } from '@daoyou/game-rules/beasts/growth';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { BeastActionDrawer, type BeastAction } from './BeastActionDrawer';
 import { BeastBookDrawer } from './BeastBookDrawer';
@@ -35,7 +44,8 @@ export default function BeastsPage() {
   const ownerId = useCultivatorIdentity().data?.cultivator?.id;
   const [view, setView] = useState<BeastManagementView>();
   const story = useStory();
-  const { openDialog, pushToast } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const { add: addToast } = Toast.useToastManager();
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const [pendingLineup, setPendingLineup] = useState<{
@@ -72,9 +82,17 @@ export default function BeastsPage() {
     const reload = () => {
       if (!busy.current) setRefresh((value) => value + 1);
     };
-    const unsubscribe = realtimeClient.subscribe('social.changed', ({payload}) => { if (payload.kind === 'trade' && payload.beastsChanged) reload(); });
+    const unsubscribe = realtimeClient.subscribe(
+      'social.changed',
+      ({ payload }) => {
+        if (payload.kind === 'trade' && payload.beastsChanged) reload();
+      },
+    );
     window.addEventListener('focus', reload);
-    return () => { unsubscribe(); window.removeEventListener('focus', reload); };
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', reload);
+    };
   }, []);
   useEffect(() => {
     if (!ownerId || busy.current) return;
@@ -87,14 +105,14 @@ export default function BeastsPage() {
       .catch((e) => {
         if (!read.signal.aborted) {
           setFailed(true);
-          pushToast({
-            message: e instanceof Error ? e.message : '灵兽袋读取失败',
-            tone: 'danger',
+          addToast({
+            title: e instanceof Error ? e.message : '灵兽袋读取失败',
+            type: 'danger',
           });
         }
       });
     return () => read.abort();
-  }, [ownerId, condition, pushToast, refresh]);
+  }, [ownerId, condition, addToast, refresh]);
   async function mutate(
     path: string,
     body: unknown,
@@ -116,8 +134,8 @@ export default function BeastsPage() {
       if (!read.signal.aborted) {
         setView(result);
         setAction(undefined);
-        pushToast({
-          message:
+        addToast({
+          title:
             message ??
             (path === 'lineup'
               ? '携带出战已更新'
@@ -130,15 +148,15 @@ export default function BeastsPage() {
                     : path === 'place'
                       ? '灵兽已转移'
                       : '灵兽已放生'),
-          tone: 'success',
+          type: 'success',
         });
         return true;
       }
     } catch (e) {
       if (!read.signal.aborted)
-        pushToast({
-          message: e instanceof Error ? e.message : '灵兽操作失败',
-          tone: 'danger',
+        addToast({
+          title: e instanceof Error ? e.message : '灵兽操作失败',
+          type: 'danger',
         });
     } finally {
       busy.current = false;
@@ -178,304 +196,337 @@ export default function BeastsPage() {
     (beast) => beast.id === action?.beastId,
   );
   return (
-    <GameSceneFrame variant="workflow">
-      {!view ? (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-ink-secondary text-sm">
-            {failed ? '灵兽袋读取失败' : '正在查看灵兽袋……'}
-          </p>
-          {failed ? (
-            <InkButton onClick={() => window.location.reload()}>
-              重新加载
-            </InkButton>
-          ) : null}
-        </div>
-      ) : fusion && ownerId ? (
-        <FusionWorkspace
-          key={fusion.nonce}
-          ownerId={ownerId}
-          ownerLevel={view.ownerLevel}
-          lineup={view.lineup}
-          initialBeast={view.beasts.find(
-            (beast) => beast.id === fusion.beastId,
-          )}
-          closeLabel="返回"
-          onClose={() => setFusion(null)}
-          onRoster={setView}
-          onViewResult={(beast, inBag) => {
-            setFusion(null);
-            if (inBag) setDetailId(beast.id);
-            else navigate(`/game/beasts/warehouse?beast=${beast.id}`);
-          }}
-        />
-      ) : (
-        <>
-          <div
-            data-guide="beast.bag"
-            className="text-ink-secondary flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
-          >
-            <span>
-              灵兽袋{' '}
-              <span className="font-mono">
-                {bagBeasts.length} / {BEAST_BAG_CAPACITY}
-              </span>
-            </span>
-            <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
-              {view && bagBeasts.length > 0 && <BeastRestButton disabled={pending} view={view} onRest={setView} />}
-              <span className={storySceneOpen(story.story?.unlocked, 'beast-codex') ? 'flex items-center gap-1' : 'hidden'}>
-              <InkButton disabled={pending} href="/game/beasts/codex">
-                图鉴
-              </InkButton>
-              <InkButton
-                disabled={pending || !ownerId}
-                onClick={() => openFusion(detail?.id)}
-              >
-                融合
-              </InkButton>
-              <InkButton disabled={pending} href="/game/beasts/warehouse">
-                仓库
-              </InkButton>
-              </span>
-            </div>
+    <>
+      <GameSceneFrame variant="workflow">
+        {!view ? (
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-ink-secondary text-sm">
+              {failed ? '灵兽袋读取失败' : '正在查看灵兽袋……'}
+            </p>
+            {failed ? (
+              <Button onClick={() => window.location.reload()}>重新加载</Button>
+            ) : null}
           </div>
-          <div className="grid min-w-0 gap-5 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
-            <aside
-              data-guide="beast.roster"
-              className="border-ink/15 min-w-0 border-b pb-4 md:relative md:min-h-60 md:border-r md:border-b-0 md:pb-0"
+        ) : fusion && ownerId ? (
+          <FusionWorkspace
+            key={fusion.nonce}
+            ownerId={ownerId}
+            ownerLevel={view.ownerLevel}
+            lineup={view.lineup}
+            initialBeast={view.beasts.find(
+              (beast) => beast.id === fusion.beastId,
+            )}
+            closeLabel="返回"
+            onClose={() => setFusion(null)}
+            onRoster={setView}
+            onViewResult={(beast, inBag) => {
+              setFusion(null);
+              if (inBag) setDetailId(beast.id);
+              else navigate(`/game/beasts/warehouse?beast=${beast.id}`);
+            }}
+          />
+        ) : (
+          <>
+            <div
+              data-guide="beast.bag"
+              className="text-ink-secondary flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs"
             >
-              <div className="md:absolute md:inset-0 md:flex md:min-h-0 md:flex-col md:pr-4">
-                <p className="text-ink-secondary mb-3 shrink-0 text-xs leading-5">
-                  袋中灵兽可在战斗中召唤，首发自动入场。
-                </p>
-                <BeastRosterScroll>
-                  {orderedBag.map((beast) => (
-                    <BeastRosterEntry
-                      key={beast.id}
-                      beast={beast}
-                      selected={detail?.id === beast.id}
-                      isLead={view.lineup.leadBeastId === beast.id}
-                      onSelect={() => setDetailId(beast.id)}
-                    />
-                  ))}
-                  {Array.from(
-                    {
-                      length: Math.max(
-                        0,
-                        BEAST_BAG_CAPACITY - orderedBag.length,
-                      ),
-                    },
-                    (_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        className="text-ink-secondary hover:bg-teal/5 hover:text-teal h-16 text-xs transition-colors"
-                        onClick={() =>
-                          pushToast({
-                            message: '可从灵兽仓库取出，或在野外捕捉。',
-                            tone: 'default',
-                          })
-                        }
-                      >
-                        ＋ 空位
-                      </button>
-                    ),
-                  )}
-                </BeastRosterScroll>
+              <span>
+                灵兽袋{' '}
+                <span className="font-mono">
+                  {bagBeasts.length} / {BEAST_BAG_CAPACITY}
+                </span>
+              </span>
+              <div className="ml-auto flex shrink-0 items-center justify-end gap-1">
+                {view && bagBeasts.length > 0 && (
+                  <BeastRestButton
+                    disabled={pending}
+                    view={view}
+                    onRest={setView}
+                  />
+                )}
+                <span
+                  className={
+                    storySceneOpen(story.story?.unlocked, 'beast-codex')
+                      ? 'flex items-center gap-1'
+                      : 'hidden'
+                  }
+                >
+                  <ButtonLink disabled={pending} href="/game/beasts/codex">
+                    图鉴
+                  </ButtonLink>
+                  <Button
+                    disabled={pending || !ownerId}
+                    onClick={() => openFusion(detail?.id)}
+                  >
+                    融合
+                  </Button>
+                  <ButtonLink disabled={pending} href="/game/beasts/warehouse">
+                    仓库
+                  </ButtonLink>
+                </span>
               </div>
-            </aside>
-            {detail ? (
-              <div data-guide="beast.detail" className="min-w-0">
-                <BeastPanel
-                  key={`${detail.id}:${detail.revision}:${view.ownerLevel}`}
-                  beast={detail}
-                  ownerLevel={view.ownerLevel}
-                  isLead={view.lineup.leadBeastId === detail.id}
-                  pending={pending}
-                  pendingLineup={
-                    pendingLineup?.beastId === detail.id
-                      ? pendingLineup.action
-                      : undefined
-                  }
-                  lineup={(type) => lineup(detail.id, type)}
-                  act={(type) => setAction({ beastId: detail.id, type })}
-                  setLocked={(isLocked) => {
-                    void mutate(
-                      'lock',
+            </div>
+            <div className="grid min-w-0 gap-5 md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)]">
+              <aside
+                data-guide="beast.roster"
+                className="border-ink/15 min-w-0 border-b pb-4 md:relative md:min-h-60 md:border-r md:border-b-0 md:pb-0"
+              >
+                <div className="md:absolute md:inset-0 md:flex md:min-h-0 md:flex-col md:pr-4">
+                  <p className="text-ink-secondary mb-3 shrink-0 text-xs leading-5">
+                    袋中灵兽可在战斗中召唤，首发自动入场。
+                  </p>
+                  <BeastRosterScroll>
+                    {orderedBag.map((beast) => (
+                      <BeastRosterEntry
+                        key={beast.id}
+                        beast={beast}
+                        selected={detail?.id === beast.id}
+                        isLead={view.lineup.leadBeastId === beast.id}
+                        onSelect={() => setDetailId(beast.id)}
+                      />
+                    ))}
+                    {Array.from(
                       {
-                        beastId: detail.id,
-                        expectedRevision: detail.revision,
-                        isLocked,
+                        length: Math.max(
+                          0,
+                          BEAST_BAG_CAPACITY - orderedBag.length,
+                        ),
                       },
-                      'POST',
-                      isLocked ? '灵兽已锁定' : '灵兽已解锁',
-                    );
-                  }}
-                  learn={() => setLearningId(detail.id)}
-                  refine={() => setRefiningId(detail.id)}
-                  rejuvenate={() => setRejuvenatingId(detail.id)}
-                  feed={() => setFeedingId(detail.id)}
-                  rename={() => setRenamingId(detail.id)}
-                  allocate={(points) =>
-                    mutate('allocate', {
-                      beastId: detail.id,
-                      expectedRevision: detail.revision,
-                      points,
-                    })
-                  }
-                  warehouseFull={warehouseCount >= BEAST_WAREHOUSE_CAPACITY}
-                  fuse={() => openFusion(detail.id)}
-                  store={() => {
-                    const save = () =>
-                      mutate(
-                        'place',
+                      (_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          className="text-ink-secondary hover:bg-teal/5 hover:text-teal h-16 text-xs transition-colors"
+                          onClick={() =>
+                            addToast({
+                              title: '可从灵兽仓库取出，或在野外捕捉。',
+                              type: 'default',
+                            })
+                          }
+                        >
+                          ＋ 空位
+                        </button>
+                      ),
+                    )}
+                  </BeastRosterScroll>
+                </div>
+              </aside>
+              {detail ? (
+                <div data-guide="beast.detail" className="min-w-0">
+                  <BeastPanel
+                    key={`${detail.id}:${detail.revision}:${view.ownerLevel}`}
+                    beast={detail}
+                    ownerLevel={view.ownerLevel}
+                    isLead={view.lineup.leadBeastId === detail.id}
+                    pending={pending}
+                    pendingLineup={
+                      pendingLineup?.beastId === detail.id
+                        ? pendingLineup.action
+                        : undefined
+                    }
+                    lineup={(type) => lineup(detail.id, type)}
+                    act={(type) => setAction({ beastId: detail.id, type })}
+                    setLocked={(isLocked) => {
+                      void mutate(
+                        'lock',
                         {
                           beastId: detail.id,
                           expectedRevision: detail.revision,
-                          location: 'warehouse',
+                          isLocked,
                         },
                         'POST',
-                        view.lineup.leadBeastId === detail.id
-                          ? '已存入灵兽仓库，并取消首发'
-                          : '已存入灵兽仓库',
+                        isLocked ? '灵兽已锁定' : '灵兽已解锁',
                       );
-                    if (view.lineup.leadBeastId === detail.id) {
-                      openDialog({
-                        title: '存入仓库',
-                        content: '这只灵兽正在首发。存入仓库后会取消首发。',
-                        confirmLabel: '存入',
-                        cancelLabel: '留下',
-                        onConfirm: () => {
-                          void save();
-                        },
-                      });
-                      return;
+                    }}
+                    learn={() => setLearningId(detail.id)}
+                    refine={() => setRefiningId(detail.id)}
+                    rejuvenate={() => setRejuvenatingId(detail.id)}
+                    feed={() => setFeedingId(detail.id)}
+                    rename={() => setRenamingId(detail.id)}
+                    allocate={(points) =>
+                      mutate('allocate', {
+                        beastId: detail.id,
+                        expectedRevision: detail.revision,
+                        points,
+                      })
                     }
-                    void save();
-                  }}
-                />
-              </div>
-            ) : (
-              <p
-                data-guide="beast.detail"
-                className="text-ink-secondary py-8 text-center text-sm"
-              >
-                {warehouseCount
-                  ? '灵兽袋尚空，可从仓库取出，或在野外捕捉。'
-                  : '灵兽袋尚空，可在野外捕捉灵兽。'}
-              </p>
-            )}
-          </div>
-        </>
-      )}
-      {renamingBeast ? (
-        <BeastRenameModal
-          key={renamingBeast.id}
-          name={renamingBeast.name}
-          pending={pending}
-          close={() => setRenamingId(undefined)}
-          save={(name) =>
-            mutate('rename', {
-              beastId: renamingBeast.id,
-              expectedRevision: renamingBeast.revision,
-              name,
-            })
-          }
-        />
-      ) : null}
-      {feedingId ? (
-        <BeastBookDrawer
-          beastId={feedingId}
-          mode="feed"
-          close={() => setFeedingId(undefined)}
-          onUpdate={(beast) =>
-            setView((current) =>
-              current
-                ? {
-                    ...current,
-                    beasts: current.beasts.map((entry) =>
-                      entry.id === beast.id ? beast : entry,
-                    ),
-                  }
-                : current,
-            )
-          }
-        />
-      ) : null}
-      {refiningId ? (
-        <BeastBookDrawer
-          beastId={refiningId}
-          mode="refine"
-          close={() => setRefiningId(undefined)}
-          onUpdate={(beast) =>
-            setView((current) =>
-              current
-                ? {
-                    ...current,
-                    beasts: current.beasts.map((entry) =>
-                      entry.id === beast.id ? beast : entry,
-                    ),
-                  }
-                : current,
-            )
-          }
-        />
-      ) : null}
-      {rejuvenatingId ? (
-        <BeastBookDrawer
-          beastId={rejuvenatingId}
-          mode="rejuvenate"
-          close={() => setRejuvenatingId(undefined)}
-          onUpdate={(beast) =>
-            setView((current) =>
-              current
-                ? {
-                    ...current,
-                    beasts: current.beasts.map((entry) =>
-                      entry.id === beast.id ? beast : entry,
-                    ),
-                  }
-                : current,
-            )
-          }
-        />
-      ) : null}
-      {learningId ? (
-        <BeastBookDrawer
-          beastId={learningId}
-          close={() => setLearningId(undefined)}
-          onUpdate={(beast) =>
-            setView((current) =>
-              current
-                ? {
-                    ...current,
-                    beasts: current.beasts.map((entry) =>
-                      entry.id === beast.id ? beast : entry,
-                    ),
-                  }
-                : current,
-            )
-          }
-        />
-      ) : null}
-      {actionBeast && action?.type === 'rest' ? (
-        <BeastRestDialog beasts={[actionBeast]} spiritStones={view!.spiritStones} scope="single"
-          onClose={() => setAction(undefined)} onRest={setView} />
-      ) : actionBeast && action ? (
-        <BeastActionDrawer
-          key={`${action.type}:${actionBeast.id}:${actionBeast.revision}`}
-          beast={actionBeast}
-          pending={pending}
-          close={() => {
-            if (!busy.current) setAction(undefined);
-          }}
-          confirm={() =>
-            void mutate(action.type, {
-              beastId: actionBeast.id,
-              expectedRevision: actionBeast.revision,
-            })
-          }
-        />
-      ) : null}
-    </GameSceneFrame>
+                    warehouseFull={warehouseCount >= BEAST_WAREHOUSE_CAPACITY}
+                    fuse={() => openFusion(detail.id)}
+                    store={() => {
+                      const save = () =>
+                        mutate(
+                          'place',
+                          {
+                            beastId: detail.id,
+                            expectedRevision: detail.revision,
+                            location: 'warehouse',
+                          },
+                          'POST',
+                          view.lineup.leadBeastId === detail.id
+                            ? '已存入灵兽仓库，并取消首发'
+                            : '已存入灵兽仓库',
+                        );
+                      if (view.lineup.leadBeastId === detail.id) {
+                        infoDialog.openWithPayload(
+                          <Dialog.Surface
+                            title={'存入仓库'}
+                            footer={
+                              <DialogActions>
+                                <Dialog.Close
+                                  render={<Button variant="secondary" />}
+                                >
+                                  {'留下'}
+                                </Dialog.Close>
+                                <DialogSubmit
+                                  action={() => {
+                                    void save();
+                                  }}
+                                  onComplete={() => infoDialog.close()}
+                                >
+                                  {'存入'}
+                                </DialogSubmit>
+                              </DialogActions>
+                            }
+                          >
+                            {'这只灵兽正在首发。存入仓库后会取消首发。'}
+                          </Dialog.Surface>,
+                        );
+                        return;
+                      }
+                      void save();
+                    }}
+                  />
+                </div>
+              ) : (
+                <p
+                  data-guide="beast.detail"
+                  className="text-ink-secondary py-8 text-center text-sm"
+                >
+                  {warehouseCount
+                    ? '灵兽袋尚空，可从仓库取出，或在野外捕捉。'
+                    : '灵兽袋尚空，可在野外捕捉灵兽。'}
+                </p>
+              )}
+            </div>
+          </>
+        )}
+        {renamingBeast ? (
+          <BeastRenameModal
+            key={renamingBeast.id}
+            name={renamingBeast.name}
+            pending={pending}
+            close={() => setRenamingId(undefined)}
+            save={(name) =>
+              mutate('rename', {
+                beastId: renamingBeast.id,
+                expectedRevision: renamingBeast.revision,
+                name,
+              })
+            }
+          />
+        ) : null}
+        {feedingId ? (
+          <BeastBookDrawer
+            beastId={feedingId}
+            mode="feed"
+            close={() => setFeedingId(undefined)}
+            onUpdate={(beast) =>
+              setView((current) =>
+                current
+                  ? {
+                      ...current,
+                      beasts: current.beasts.map((entry) =>
+                        entry.id === beast.id ? beast : entry,
+                      ),
+                    }
+                  : current,
+              )
+            }
+          />
+        ) : null}
+        {refiningId ? (
+          <BeastBookDrawer
+            beastId={refiningId}
+            mode="refine"
+            close={() => setRefiningId(undefined)}
+            onUpdate={(beast) =>
+              setView((current) =>
+                current
+                  ? {
+                      ...current,
+                      beasts: current.beasts.map((entry) =>
+                        entry.id === beast.id ? beast : entry,
+                      ),
+                    }
+                  : current,
+              )
+            }
+          />
+        ) : null}
+        {rejuvenatingId ? (
+          <BeastBookDrawer
+            beastId={rejuvenatingId}
+            mode="rejuvenate"
+            close={() => setRejuvenatingId(undefined)}
+            onUpdate={(beast) =>
+              setView((current) =>
+                current
+                  ? {
+                      ...current,
+                      beasts: current.beasts.map((entry) =>
+                        entry.id === beast.id ? beast : entry,
+                      ),
+                    }
+                  : current,
+              )
+            }
+          />
+        ) : null}
+        {learningId ? (
+          <BeastBookDrawer
+            beastId={learningId}
+            close={() => setLearningId(undefined)}
+            onUpdate={(beast) =>
+              setView((current) =>
+                current
+                  ? {
+                      ...current,
+                      beasts: current.beasts.map((entry) =>
+                        entry.id === beast.id ? beast : entry,
+                      ),
+                    }
+                  : current,
+              )
+            }
+          />
+        ) : null}
+        {actionBeast && action?.type === 'rest' ? (
+          <BeastRestDialog
+            beasts={[actionBeast]}
+            spiritStones={view!.spiritStones}
+            scope="single"
+            onClose={() => setAction(undefined)}
+            onRest={setView}
+          />
+        ) : actionBeast && action ? (
+          <BeastActionDrawer
+            key={`${action.type}:${actionBeast.id}:${actionBeast.revision}`}
+            beast={actionBeast}
+            pending={pending}
+            close={() => {
+              if (!busy.current) setAction(undefined);
+            }}
+            confirm={() =>
+              void mutate(action.type, {
+                beastId: actionBeast.id,
+                expectedRevision: actionBeast.revision,
+              })
+            }
+          />
+        ) : null}
+      </GameSceneFrame>
+      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+    </>
   );
 }

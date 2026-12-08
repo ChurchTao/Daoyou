@@ -1,8 +1,5 @@
-import {
-  InkBadge,
-  InkButton,
-  InkIdentifyCelebration,
-} from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+import { InkBadge, InkIdentifyCelebration } from '@app/components/ui';
 import { getMaterialTypeInfo } from '@daoyou/game-content/presentation/concepts';
 import type { BlackMarketReveal } from '@daoyou/game-domain/black-market';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -107,9 +104,9 @@ export function BlackMarketRevealPanel({
       <p className="text-ink-secondary mt-4 text-sm leading-7">
         {reveal.epilogue}
       </p>
-      <InkButton className="mt-8" onClick={onBack}>
+      <Button className="mt-8" onClick={onBack}>
         返回暗巷
-      </InkButton>
+      </Button>
     </div>
   );
 }

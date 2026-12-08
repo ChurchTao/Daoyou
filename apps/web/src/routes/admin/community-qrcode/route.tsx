@@ -1,7 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
+import { InputField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useCallback, useEffect, useState } from 'react';
 
 type LoadState = {
@@ -10,7 +11,7 @@ type LoadState = {
 };
 
 export default function CommunityQqGroupAdminPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [groupNumber, setGroupNumber] = useState('');
   const [customized, setCustomized] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -33,10 +34,9 @@ export default function CommunityQqGroupAdminPage() {
         await load();
       } catch (error) {
         if (!cancelled) {
-          pushToast({
-            message:
-              error instanceof Error ? error.message : '加载配置失败',
-            tone: 'danger',
+          addToast({
+            title: error instanceof Error ? error.message : '加载配置失败',
+            type: 'danger',
           });
         }
       } finally {
@@ -46,12 +46,12 @@ export default function CommunityQqGroupAdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [load, pushToast]);
+  }, [load, addToast]);
 
   const submit = async () => {
     const trimmed = groupNumber.trim();
     if (!trimmed) {
-      pushToast({ message: '请填写 QQ 群号', tone: 'warning' });
+      addToast({ title: '请填写 QQ 群号', type: 'warning' });
       return;
     }
 
@@ -68,12 +68,12 @@ export default function CommunityQqGroupAdminPage() {
       }
       setGroupNumber(data.groupNumber ?? trimmed);
       setCustomized(true);
-      pushToast({ message: '已保存，玩家端将显示新的 QQ 群号', tone: 'success' });
+      addToast({ title: '已保存，玩家端将显示新的 QQ 群号', type: 'success' });
       await load();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '保存失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '保存失败',
+        type: 'danger',
       });
     } finally {
       setSaving(false);
@@ -100,32 +100,32 @@ export default function CommunityQqGroupAdminPage() {
           </p>
         ) : null}
 
-        <InkInput
+        <InputField
           label="QQ 群号"
           value={groupNumber}
-          onChange={setGroupNumber}
+          onValueChange={setGroupNumber}
           placeholder="1107586928"
           hint="仅支持 5 到 12 位数字。"
           disabled={loading || saving}
         />
 
         <div className="flex flex-wrap gap-3">
-          <InkButton
+          <Button
             type="button"
             variant="primary"
             disabled={loading || saving}
             onClick={() => void submit()}
           >
             {saving ? '保存中…' : '保存'}
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             type="button"
             variant="secondary"
             disabled={loading || saving}
             onClick={() => void load()}
           >
             重新加载
-          </InkButton>
+          </Button>
         </div>
 
         <div className="border-ink/20 bg-paper p-4">

@@ -1,7 +1,11 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { GameSceneAsideSection, GameSceneFrame } from '@app/components/game-shell';
-import { InkButton } from '@app/components/ui/InkButton';
+import {
+  GameSceneAsideSection,
+  GameSceneFrame,
+} from '@app/components/game-shell';
+
 import { useCallback, useEffect, useState } from 'react';
 
 const DEFAULT_GROUP_NUMBER = '1107586928';
@@ -13,7 +17,7 @@ type CommunityGroupState = {
 };
 
 export default function CommunityPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [groupNumber, setGroupNumber] = useState(DEFAULT_GROUP_NUMBER);
   const [joinHint, setJoinHint] = useState('请复制群号后前往 QQ 搜索并申请加群');
 
@@ -34,9 +38,9 @@ export default function CommunityPage() {
         await loadGroupNumber();
       } catch (error) {
         if (!cancelled) {
-          pushToast({
-            message: error instanceof Error ? error.message : '加载 QQ 群号失败',
-            tone: 'warning',
+          addToast({
+            title: error instanceof Error ? error.message : '加载 QQ 群号失败',
+            type: 'warning',
           });
         }
       }
@@ -45,16 +49,16 @@ export default function CommunityPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadGroupNumber, pushToast]);
+  }, [loadGroupNumber, addToast]);
 
   const handleCopy = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(groupNumber);
-      pushToast({ message: 'QQ 群号已复制', tone: 'success' });
+      addToast({ title: 'QQ 群号已复制', type: 'success' });
     } catch {
-      pushToast({ message: '复制失败，请手动记下群号', tone: 'warning' });
+      addToast({ title: '复制失败，请手动记下群号', type: 'warning' });
     }
-  }, [groupNumber, pushToast]);
+  }, [groupNumber, addToast]);
 
   return (
     <GameSceneFrame
@@ -85,9 +89,9 @@ export default function CommunityPage() {
         </div>
 
         <div className="mt-4 flex justify-center gap-3">
-          <InkButton variant="primary" onClick={() => void handleCopy()}>
+          <Button variant="primary" onClick={() => void handleCopy()}>
             复制群号
-          </InkButton>
+          </Button>
         </div>
       </div>
     </GameSceneFrame>

@@ -1,3 +1,11 @@
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import type { ReactNode } from 'react';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { AuctionBuyOrderActions } from '@app/components/auction/AuctionBuyOrderActions';
 import { AuctionBuyOrders } from '@app/components/auction/AuctionBuyOrders';
 import { AuctionCatalog } from '@app/components/auction/AuctionCatalog';
@@ -13,13 +21,7 @@ import {
   GameSceneFrame,
   GameSceneTabs,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkButton,
-  InkDialog,
-  InkNotice,
-  type InkDialogState,
-} from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
@@ -156,7 +158,7 @@ export default function AuctionPage() {
     ? hasReachedLateQiRefining(identity.realm, identity.realm_stage)
     : false;
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [refresh, setRefresh] = useState(0);
   const viewQueries = useRef<Partial<Record<AuctionView, string>>>({});
   const [wantSameSource, setWantSameSource] =
@@ -168,7 +170,7 @@ export default function AuctionPage() {
     order: AuctionBuyOrderView;
     focusTrigger: () => void;
   } | null>(null);
-  const [dialog, setDialog] = useState<InkDialogState | null>(null);
+  const [dialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const [now, setNow] = useState(() => Date.now());
 
   // Consecutive controls can navigate before the router has committed the previous query.
@@ -273,12 +275,12 @@ export default function AuctionPage() {
         }),
       );
       buyAttempt.current = undefined;
-      pushToast({ message: response.message, tone: 'success' });
+      addToast({ title: response.message, type: 'success' });
       return true;
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '购买失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '购买失败',
+        type: 'danger',
       });
       return false;
     } finally {
@@ -291,7 +293,7 @@ export default function AuctionPage() {
   async function handleBuy(listing: AuctionListingView, quantity: number) {
     if (pending.current) return false;
     if (!identity || !currency.data) {
-      pushToast({ message: '角色信息读取中，请稍后重试', tone: 'warning' });
+      addToast({ title: '角色信息读取中，请稍后重试', type: 'warning' });
       return false;
     }
     const maxQuantity =
@@ -312,12 +314,12 @@ export default function AuctionPage() {
       total > AUCTION_MAX_TRANSACTION_TOTAL ||
       total > currency.data.spiritStones
     ) {
-      pushToast({
-        message:
+      addToast({
+        title:
           total > AUCTION_MAX_TRANSACTION_TOTAL
             ? '超过单次交易总额上限'
             : '囊中羞涩，灵石不足',
-        tone: 'warning',
+        type: 'warning',
       });
       return false;
     }
@@ -327,41 +329,53 @@ export default function AuctionPage() {
       quantity > 1 ||
       total > HIGH_VALUE_PURCHASE_CONFIRM_THRESHOLD
     ) {
-      setDialog({
-        id: `auction-buy-${listing.id}`,
-        title: '确认购入',
-        confirmLabel: '确认购入',
-        cancelLabel: '再看看',
-        content: (
-          <div className="space-y-3 text-sm leading-6">
-            <p>
-              购入「{listing.itemName}」
-              <span className="font-mono">{quantity}</span>
-              {listing.itemType === 'beast' ? '只' : '件'}。
-            </p>
-            <p>
-              单价 <SpiritStones amount={listing.price} />
-            </p>
-            <p className="dark:text-wood text-amber-800">
-              合计 <SpiritStones amount={total} className="font-semibold" />
-            </p>
-            {listing.itemType === 'beast' &&
-              !canDeployBeast(listing.beast, ownerLevel) && (
-                <p className="text-crimson">
-                  当前境界或灵兽寿元不满足出战条件，领取后暂不能出战。
-                </p>
-              )}
-            <p className="text-ink-secondary">
-              {listing.itemType === 'beast'
-                ? '通过邮件领入灵兽袋，袋满时保留附件。可在灵兽袋设置首发。'
-                : '购入后通过邮件领取。'}
-            </p>
-          </div>
-        ),
-        onConfirm: async () => {
-          await executeBuy(listing, quantity);
-        },
-      });
+      dialog.openWithPayload(
+        <AlertDialog.Surface
+          title={'确认购入'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'再看看'}
+              </AlertDialog.Close>
+              <DialogSubmit
+                action={async () => {
+                  await executeBuy(listing, quantity);
+                }}
+                onComplete={() => dialog.close()}
+              >
+                {'确认购入'}
+              </DialogSubmit>
+            </DialogActions>
+          }
+        >
+          {
+            <div className="space-y-3 text-sm leading-6">
+              <p>
+                购入「{listing.itemName}」
+                <span className="font-mono">{quantity}</span>
+                {listing.itemType === 'beast' ? '只' : '件'}。
+              </p>
+              <p>
+                单价 <SpiritStones amount={listing.price} />
+              </p>
+              <p className="dark:text-wood text-amber-800">
+                合计 <SpiritStones amount={total} className="font-semibold" />
+              </p>
+              {listing.itemType === 'beast' &&
+                !canDeployBeast(listing.beast, ownerLevel) && (
+                  <p className="text-crimson">
+                    当前境界或灵兽寿元不满足出战条件，领取后暂不能出战。
+                  </p>
+                )}
+              <p className="text-ink-secondary">
+                {listing.itemType === 'beast'
+                  ? '通过邮件领入灵兽袋，袋满时保留附件。可在灵兽袋设置首发。'
+                  : '购入后通过邮件领取。'}
+              </p>
+            </div>
+          }
+        </AlertDialog.Surface>,
+      );
       return true;
     }
     return executeBuy(listing, quantity);
@@ -374,12 +388,12 @@ export default function AuctionPage() {
       const response = await mutate<{ message: string }>(
         apiFetch(`/api/auction/${listing.id}`, { method: 'DELETE' }),
       );
-      pushToast({ message: response.message, tone: 'success' });
+      addToast({ title: response.message, type: 'success' });
       return true;
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '下架失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '下架失败',
+        type: 'danger',
       });
       return false;
     } finally {
@@ -455,7 +469,7 @@ export default function AuctionPage() {
   else if (result.error)
     content = (
       <InkNotice tone="warning">
-        {result.error} <InkButton onClick={refreshShelf}>重试</InkButton>
+        {result.error} <Button onClick={refreshShelf}>重试</Button>
       </InkNotice>
     );
   else if (!pagination?.total)
@@ -502,9 +516,9 @@ export default function AuctionPage() {
                   </span>
                 </span>
               )}
-              <InkButton variant="secondary" onClick={refreshShelf}>
+              <Button variant="secondary" onClick={refreshShelf}>
                 刷新摊位
-              </InkButton>
+              </Button>
             </div>
             <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
               {content}
@@ -544,25 +558,25 @@ export default function AuctionPage() {
             {content}
             {pagination && pagination.totalPages > 1 && (
               <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-                <InkButton
+                <Button
                   disabled={page <= 1}
                   onClick={() =>
                     updateQuery({ page: String(page - 1) }, { keepPage: true })
                   }
                 >
                   上一页
-                </InkButton>
+                </Button>
                 <span className="font-mono">
                   {page} / {pagination.totalPages}
                 </span>
-                <InkButton
+                <Button
                   disabled={page >= pagination.totalPages}
                   onClick={() =>
                     updateQuery({ page: String(page + 1) }, { keepPage: true })
                   }
                 >
                   下一页
-                </InkButton>
+                </Button>
               </div>
             )}
           </AuctionCatalog>
@@ -594,12 +608,14 @@ export default function AuctionPage() {
           }}
         />
       )}
-      <InkDialog
-        dialog={dialog}
-        onClose={() => {
-          if (!pending.current) setDialog(null);
+      <AlertDialog.Root
+        handle={dialog}
+        onOpenChange={(open, event) => {
+          if (!open && pending.current) event.cancel();
         }}
-      />
+      >
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </GameSceneFrame>
   );
 }

@@ -1,7 +1,8 @@
-import { InkModal } from '@app/components/layout';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { InkBadge } from '@app/components/ui/InkBadge';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { postEvents } from '@app/lib/api/postEvents';
 import {
@@ -27,7 +28,7 @@ interface YieldCardProps {
 }
 
 export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const owner = usePlayerSession().data?.activeCultivator?.id;
   const [now, setNow] = useState(Date.now);
   const lastYield = Date.parse(cultivator.last_yield_at ?? '');
@@ -87,13 +88,13 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
         } else if (data.type === 'state' && data.state) {
           consumeResourceChanges(data.state);
         } else if (data.type === 'error') {
-          pushToast({ message: data.error ?? '领取失败', tone: 'danger' });
+          addToast({ title: data.error ?? '领取失败', type: 'danger' });
         }
       }
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '领取失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '领取失败',
+        type: 'danger',
       });
       setYieldResult(null); // Close modal on error
     } finally {
@@ -113,16 +114,16 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
 
   const pendingYield = owner ? hasPendingCommandRequest(owner, 'yield') : false;
   const actionButton = (
-    <InkButton
+    <Button
       variant={timeSinceYield >= 1 ? 'primary' : 'secondary'}
       disabled={timeSinceYield < 1 && !pendingYield}
-      pending={claiming}
-      pendingLabel="结算中……"
+      loading={claiming}
+      loadingLabel="结算中……"
       onClick={handleClaimYield}
       className="min-w-20"
     >
       {pendingYield ? '重试领取' : timeSinceYield < 1 ? '历练中' : '领取'}
-    </InkButton>
+    </Button>
   );
   const spiritStonesInfo = getGameConceptInfo('spirit_stones');
   const cultivationInfo = getGameConceptInfo('cultivation_exp');
@@ -161,89 +162,96 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
         </div>
       )}
 
-      <InkModal
-        isOpen={!!yieldResult}
-        onClose={handleCloseYieldModal}
-        title="外出历练收益"
-        footer={
-          <InkButton
-            variant="primary"
-            className="w-full"
-            onClick={handleCloseYieldModal}
-          >
-            完成
-          </InkButton>
-        }
+      <Dialog.Root
+        open={!!yieldResult}
+        onOpenChange={(open) => {
+          if (!open) handleCloseYieldModal();
+        }}
       >
-        {yieldResult && (
-          <p className="text-ink-secondary mb-4 text-center text-sm">
-            本次结算{' '}
-            <b className="font-mono">{Number(yieldResult.hours.toFixed(1))}</b>{' '}
-            小时
-          </p>
-        )}
-        {yieldResult?.story && (
-          <div className="text-ink bg-ink/5 border-ink/10 mb-6 max-w-none border border-dashed p-4 text-sm leading-relaxed whitespace-pre-line">
-            {yieldResult.story}
-          </div>
-        )}
-
-        <div className="mb-4 flex items-center justify-center gap-2">
-          <span className="text-ink-secondary">
-            获得{spiritStonesInfo.label}：
-          </span>
-          <span className="flex items-center gap-1 text-2xl font-bold">
-            {yieldResult && <SpiritStones amount={yieldResult.amount} />}
-          </span>
-        </div>
-
-        {yieldResult?.expGain && (
-          <div className="mb-4 flex items-center justify-center gap-2">
-            <span className="text-ink-secondary">修为精进：</span>
-            <span className="text-teal text-2xl font-bold">
-              {cultivationInfo.icon} {yieldResult.expGain}
-            </span>
-          </div>
-        )}
-
-        {yieldResult?.insightGain && (
-          <div className="mb-4 flex items-center justify-center gap-2">
-            <span className="text-ink-secondary">{insightInfo.label}：</span>
-            <span className="text-wood text-2xl font-bold">
-              {insightInfo.icon} {yieldResult.insightGain}
-            </span>
-          </div>
-        )}
-
-        {yieldResult?.materials && yieldResult.materials.length > 0 && (
-          <div className="mb-6">
-            <p className="text-ink mb-2 text-sm font-bold">天材地宝：</p>
-            <div className="flex flex-wrap gap-2">
-              {yieldResult.materials.map(
-                (m: GeneratedMaterial, idx: number) => (
-                  <InkBadge key={idx} tier={m.rank}>
-                    {`${m.name} x ${m.quantity}`}
-                  </InkBadge>
-                ),
-              )}
-            </div>
-          </div>
-        )}
-
-        {yieldResult?.rewardCount &&
-          yieldResult.rewardCount > 0 &&
-          (!yieldResult.materials || yieldResult.materials.length === 0) && (
-            <div className="border-crimson/30 bg-bgpaper mb-6 border border-dashed p-3 text-center">
-              <p className="text-ink-secondary text-sm">
-                另有{' '}
-                <span className="text-crimson font-bold">
-                  {yieldResult.rewardCount}
-                </span>{' '}
-                件历练所得正在运送中，稍后将通过传音玉简（邮件）送达。
-              </p>
+        <Dialog.Surface
+          title="外出历练收益"
+          footer={
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={handleCloseYieldModal}
+            >
+              完成
+            </Button>
+          }
+        >
+          {yieldResult && (
+            <p className="text-ink-secondary mb-4 text-center text-sm">
+              本次结算{' '}
+              <b className="font-mono">
+                {Number(yieldResult.hours.toFixed(1))}
+              </b>{' '}
+              小时
+            </p>
+          )}
+          {yieldResult?.story && (
+            <div className="text-ink bg-ink/5 border-ink/10 mb-6 max-w-none border border-dashed p-4 text-sm leading-relaxed whitespace-pre-line">
+              {yieldResult.story}
             </div>
           )}
-      </InkModal>
+
+          <div className="mb-4 flex items-center justify-center gap-2">
+            <span className="text-ink-secondary">
+              获得{spiritStonesInfo.label}：
+            </span>
+            <span className="flex items-center gap-1 text-2xl font-bold">
+              {yieldResult && <SpiritStones amount={yieldResult.amount} />}
+            </span>
+          </div>
+
+          {yieldResult?.expGain && (
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <span className="text-ink-secondary">修为精进：</span>
+              <span className="text-teal text-2xl font-bold">
+                {cultivationInfo.icon} {yieldResult.expGain}
+              </span>
+            </div>
+          )}
+
+          {yieldResult?.insightGain && (
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <span className="text-ink-secondary">{insightInfo.label}：</span>
+              <span className="text-wood text-2xl font-bold">
+                {insightInfo.icon} {yieldResult.insightGain}
+              </span>
+            </div>
+          )}
+
+          {yieldResult?.materials && yieldResult.materials.length > 0 && (
+            <div className="mb-6">
+              <p className="text-ink mb-2 text-sm font-bold">天材地宝：</p>
+              <div className="flex flex-wrap gap-2">
+                {yieldResult.materials.map(
+                  (m: GeneratedMaterial, idx: number) => (
+                    <InkBadge key={idx} tier={m.rank}>
+                      {`${m.name} x ${m.quantity}`}
+                    </InkBadge>
+                  ),
+                )}
+              </div>
+            </div>
+          )}
+
+          {yieldResult?.rewardCount &&
+            yieldResult.rewardCount > 0 &&
+            (!yieldResult.materials || yieldResult.materials.length === 0) && (
+              <div className="border-crimson/30 bg-bgpaper mb-6 border border-dashed p-3 text-center">
+                <p className="text-ink-secondary text-sm">
+                  另有{' '}
+                  <span className="text-crimson font-bold">
+                    {yieldResult.rewardCount}
+                  </span>{' '}
+                  件历练所得正在运送中，稍后将通过传音玉简（邮件）送达。
+                </p>
+              </div>
+            )}
+        </Dialog.Surface>
+      </Dialog.Root>
     </>
   );
 }

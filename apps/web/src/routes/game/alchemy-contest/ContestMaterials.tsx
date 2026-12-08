@@ -1,9 +1,10 @@
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import type { ContestMaterialView } from '@daoyou/contracts/alchemy/contest';
 import { useState } from 'react';
 import type { ContestDraft, ContestSession } from './presentation';
@@ -46,20 +47,20 @@ export function MaterialDoseAction({
         close();
       }}
     >
-      <InkQuantityInput
+      <QuantityInput
         label={`${name}投入份量`}
         value={amount}
-        onChange={setAmount}
+        onValueChange={setAmount}
         max={max}
         showLabel
         size="md"
       />
       <div className="flex flex-wrap gap-x-3">
-        <InkButton variant="primary" type="submit" disabled={!valid}>
+        <Button variant="primary" type="submit" disabled={!valid}>
           {dose ? '调整份量' : '投入丹炉'}
-        </InkButton>
+        </Button>
         {remove && (
-          <InkButton
+          <Button
             variant="secondary"
             onClick={() => {
               remove();
@@ -67,7 +68,7 @@ export function MaterialDoseAction({
             }}
           >
             移出丹炉
-          </InkButton>
+          </Button>
         )}
       </div>
     </form>

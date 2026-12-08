@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+
 import type {
   MentorshipOverview,
   MentorshipRequestView,
@@ -74,33 +75,33 @@ export function MentorshipRequests({
           <div className="flex gap-2">
             {request.incoming ? (
               <>
-                <InkButton
+                <Button
                   className="min-h-11"
                   variant="secondary"
                   disabled={!!busy}
                   onClick={() => onRespond(request, 'reject')}
                 >
                   婉拒
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   className="min-h-11"
                   variant="primary"
                   disabled={!!busy}
                   onClick={() => onAccept(request)}
                 >
                   接受师承
-                </InkButton>
+                </Button>
               </>
             ) : (
-              <InkButton
+              <Button
                 className="min-h-11"
                 variant="secondary"
-                pending={busy === 'cancel:' + request.id}
+                loading={busy === 'cancel:' + request.id}
                 disabled={!!busy}
                 onClick={() => onRespond(request, 'cancel')}
               >
                 撤回申请
-              </InkButton>
+              </Button>
             )}
           </div>
         </div>
@@ -223,13 +224,13 @@ export function MentorshipRecords({
             ) : (
               <p className="text-teal text-sm">桃李天下，师道长存。</p>
             )}
-            <InkButton
+            <ButtonLink
               className="mt-2 min-h-11"
               variant="secondary"
               href="/game/cultivator?tab=card"
             >
               设置名片成就
-            </InkButton>
+            </ButtonLink>
           </div>
         </section>
       ) : null}
@@ -288,14 +289,14 @@ export function MentorshipRecords({
                     ) : null}
                   </div>
                   {current && peer.id && peer.status === 'active' ? (
-                    <InkButton
+                    <Button
                       className="min-h-11 self-start justify-self-start"
                       variant="secondary"
                       disabled={!!busy}
                       onClick={() => onChat(peer.id!)}
                     >
                       好友私聊
-                    </InkButton>
+                    </Button>
                   ) : null}
                 </li>
               );

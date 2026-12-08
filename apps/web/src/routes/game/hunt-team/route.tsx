@@ -1,3 +1,8 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { huntTargetLabel } from '@app/components/feature/hunts/huntTeamView';
 import { useHuntActions } from '@app/components/feature/hunts/useHuntActions';
 import { useHuntBattleNavigation } from '@app/components/feature/hunts/useHuntBattleNavigation';
@@ -9,8 +14,7 @@ import {
   GameSceneNote,
 } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
 import type { HuntMine } from '@daoyou/contracts/hunts';
 import { HUNT_BOSSES } from '@daoyou/game-content/hunts';
@@ -38,35 +42,35 @@ function HuntRealmRange({
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <InkSelect
+        <SelectField
           label="最低境界"
           value={minRealm}
-          onChange={(value) => setMinRealm(value as RealmType)}
+          onValueChange={(value) => setMinRealm(value as RealmType)}
         >
           {REALM_VALUES.map((realm) => (
-            <option key={realm}>{realm}</option>
+            <SelectOption key={realm}>{realm}</SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="最高境界"
           value={maxRealm}
-          onChange={(value) => setMaxRealm(value as RealmType)}
+          onValueChange={(value) => setMaxRealm(value as RealmType)}
         >
           {REALM_VALUES.map((realm) => (
-            <option key={realm}>{realm}</option>
+            <SelectOption key={realm}>{realm}</SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
-      <InkButton
+      <Button
         type="submit"
-        pending={pending}
+        loading={pending}
         disabled={
           REALM_VALUES.indexOf(minRealm) > REALM_VALUES.indexOf(maxRealm) ||
           (minRealm === team.minRealm && maxRealm === team.maxRealm)
         }
       >
         保存境界范围
-      </InkButton>
+      </Button>
     </form>
   );
 }
@@ -87,13 +91,13 @@ export default function HuntTeamPage() {
         </GameSceneNote>
       )}
       {team?.battleId && team.status === 'in_battle' && (
-        <InkButton
+        <ButtonLink
           variant="primary"
           className="min-h-11"
           href={`/game/combat-v6/hunt/${team.battleId}`}
         >
           返回战斗
-        </InkButton>
+        </ButtonLink>
       )}
       {!feed.data ? (
         !feed.error && <GameSceneLoading message="正在探听妖兽行踪……" />
@@ -113,25 +117,25 @@ export default function HuntTeamPage() {
                   {event.locationName}
                 </p>
               </div>
-              <InkButton
+              <ButtonLink
                 variant="primary"
                 className="min-h-11"
                 href={huntMapHref(event)}
               >
                 前往查看
-              </InkButton>
+              </ButtonLink>
             </li>
           ))}
         </ul>
       )}
       <div className="flex flex-wrap items-start gap-x-3 text-sm">
-        <InkButton
+        <Button
           variant="secondary"
           className="min-h-11"
           onClick={() => openParty({ kind: 'hunt' })}
         >
           查看队伍
-        </InkButton>
+        </Button>
         {team?.leaderId === actorId && team.status === 'assembling' && (
           <details className="min-w-0 flex-1">
             <summary className="text-ink-secondary flex min-h-11 cursor-pointer items-center">

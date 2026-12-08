@@ -1,5 +1,9 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
 import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
 import type { RealmType } from '@daoyou/constants/realms';
@@ -20,17 +24,17 @@ export function TowerLeaderboard({
   return (
     <div className="w-full min-w-0 space-y-6">
       <div className="md:hidden">
-        <InkSelect
+        <SelectField
           value={activeRealm}
-          onChange={(value) => onRealmChange(value as RealmType)}
+          onValueChange={(value) => onRealmChange(value as RealmType)}
           className="w-full"
         >
           {TOWER_ELIGIBLE_REALMS.map((realm) => (
-            <option key={realm} value={realm}>
+            <SelectOption key={realm} value={realm}>
               {realm}榜
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
 
       <GameSceneTabs

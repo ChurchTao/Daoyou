@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { ButtonLink } from '@app/components/design-system/button';
+
 import { cn } from '@app/lib/cn';
 import type { TaskInstance } from '@daoyou/game-domain/tasks';
 import { TaskObjectiveRow } from './TaskObjectiveRow';
@@ -64,7 +65,7 @@ export function BreakthroughTaskCard({
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <InkButton href="/game/retreat">回静室冲关</InkButton>
+          <ButtonLink href="/game/retreat">回静室冲关</ButtonLink>
         </div>
       </div>
     );
@@ -130,12 +131,12 @@ export function BreakthroughTaskCard({
               link.href !== '/game/tasks' && link.href !== '/game/retreat',
           )
           .map((link) => (
-            <InkButton
+            <ButtonLink
               key={`${task.id}:${link.href}:${link.label}`}
               href={link.href}
             >
               {link.label}
-            </InkButton>
+            </ButtonLink>
           ))}
       </div>
     </div>

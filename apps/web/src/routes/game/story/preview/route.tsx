@@ -1,7 +1,12 @@
+import { InputField } from '@app/components/design-system/input';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { PerformancePlayer } from '@app/components/feature/performance/PerformancePlayer';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkInput } from '@app/components/ui';
-import { useCultivatorIdentity, usePlayerSession } from '@app/lib/resources/player';
+
+import {
+  useCultivatorIdentity,
+  usePlayerSession,
+} from '@app/lib/resources/player';
 import {
   fillStoryScript,
   storyPerformanceContext,
@@ -63,16 +68,16 @@ function PreviewShelf({
         }}
       >
         <div className="min-w-0 flex-1">
-          <InkInput
+          <InputField
             label="演出编号"
             value={draft}
             placeholder="mountain-two-peaks"
-            onChange={setDraft}
+            onValueChange={setDraft}
           />
         </div>
-        <InkButton type="submit" variant="primary">
+        <Button type="submit" variant="primary">
           去看
-        </InkButton>
+        </Button>
       </form>
       <ul className="mt-8 space-y-4">
         {scripts.length === 0 ? (
@@ -80,17 +85,19 @@ function PreviewShelf({
         ) : (
           scripts.map((script) => (
             <li key={script.id}>
-              <InkButton href={`/game/story/preview/${encodeURIComponent(script.id)}`}>
+              <ButtonLink
+                href={`/game/story/preview/${encodeURIComponent(script.id)}`}
+              >
                 {script.title}
-              </InkButton>
+              </ButtonLink>
               <p className="mt-1 text-sm text-ink-secondary">{script.id}</p>
             </li>
           ))
         )}
       </ul>
-      <InkButton href="/game" className="mt-10 self-start" variant="secondary">
+      <ButtonLink href="/game" className="mt-10 self-start" variant="secondary">
         回洞府
-      </InkButton>
+      </ButtonLink>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
@@ -19,8 +21,7 @@ import {
   readMiningResultOutcome,
   readMiningSessionOutcome,
 } from '@app/components/feature/sect/sectTaskOutcomeRegistry';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import {
   readActivityImmersiveNavigationState,
@@ -128,7 +129,7 @@ export default function SectSpiritVeinMiningPage() {
   const { data: taskData, error: taskError } = useSectTasksQuery();
   const presentation = getSectPresentationForContext(context.data);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const portraitBlocked = shouldBlockActivityForPortrait(viewport);
   const [immersiveAttempt, setImmersiveAttempt] = useState<
     ActivityImmersiveResult | undefined
@@ -240,11 +241,11 @@ export default function SectSpiritVeinMiningPage() {
         const miningResult = readMiningResultOutcome(decoded.value);
         if (!miningResult) throw new Error('宗门无法识别本次采掘成绩');
         setSettlement({ kind: 'reward', ...miningResult });
-        pushToast({
-          message: miningResult.qualified
+        addToast({
+          title: miningResult.qualified
             ? `灵矿采掘评定为 ${miningResult.tier} 档`
             : '本轮采掘尚未达到验收线',
-          tone: miningResult.qualified ? 'success' : 'warning',
+          type: miningResult.qualified ? 'success' : 'warning',
         });
       } catch (reason) {
         setOperationError(
@@ -254,7 +255,7 @@ export default function SectSpiritVeinMiningPage() {
         setSubmitting(false);
       }
     },
-    [mutate, pushToast, session],
+    [mutate, addToast, session],
   );
 
   useEffect(() => {
@@ -386,13 +387,13 @@ export default function SectSpiritVeinMiningPage() {
         <GameActivityOverlay>
           <InkNotice>{operationError}</InkNotice>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <InkButton onClick={() => void newGame()}>重新开启</InkButton>
-            <InkButton variant="secondary" onClick={beginPractice}>
+            <Button onClick={() => void newGame()}>重新开启</Button>
+            <Button variant="secondary" onClick={beginPractice}>
               改为自由练习
-            </InkButton>
-            <InkButton variant="secondary" onClick={() => void exit()}>
+            </Button>
+            <Button variant="secondary" onClick={() => void exit()}>
               返回灵脉
-            </InkButton>
+            </Button>
           </div>
         </GameActivityOverlay>
       ) : settlement ? (
@@ -439,10 +440,10 @@ export default function SectSpiritVeinMiningPage() {
                 : '委托仍在名下，可以重新开启采掘场。'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <InkButton variant="primary" onClick={() => void exit()}>
+            <Button variant="primary" onClick={() => void exit()}>
               返回灵脉
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="secondary"
               onClick={() => {
                 if (settlement.qualified && settlement.kind === 'reward')
@@ -453,7 +454,7 @@ export default function SectSpiritVeinMiningPage() {
               {settlement.qualified && settlement.kind === 'reward'
                 ? '自由练习'
                 : '再来一局'}
-            </InkButton>
+            </Button>
           </div>
         </GameActivityOverlay>
       ) : null}

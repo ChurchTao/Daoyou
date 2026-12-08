@@ -1,6 +1,7 @@
-import { InkModal } from '@app/components/layout';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { InkNotice } from '@app/components/ui';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -28,7 +29,7 @@ export function FriendTargetModal({
   );
   const actor = usePlayerSession().data?.activeCultivator;
   const [busy, setBusy] = useState(false);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const navigate = useNavigate();
 
   async function act() {
@@ -51,15 +52,15 @@ export function FriendTargetModal({
       pending.complete();
       if (result.relationship === 'friend')
         await onAdded?.(result.friend ?? target.data.target);
-      pushToast({
-        message: result.message || (incoming ? '已成为好友' : '好友申请已送达'),
-        tone: 'success',
+      addToast({
+        title: result.message || (incoming ? '已成为好友' : '好友申请已送达'),
+        type: 'success',
       });
       await target.reload();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '结缘未完成',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '结缘未完成',
+        type: 'warning',
       });
     } finally {
       setBusy(false);
@@ -77,9 +78,9 @@ export function FriendTargetModal({
       onClose();
       navigate(`/game/friends?chat=${result.conversation.id}`);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '暂时无法私聊',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '暂时无法私聊',
+        type: 'warning',
       });
     } finally {
       setBusy(false);
@@ -88,83 +89,95 @@ export function FriendTargetModal({
 
   const relationship = target.data?.relationship;
   return (
-    <InkModal isOpen={Boolean(targetId)} onClose={onClose} title="结识道友">
-      {target.loading && !target.data ? (
-        <p role="status" className="py-5 text-center text-sm">
-          正在辨认道友身份……
-        </p>
-      ) : null}
-      {target.error ? (
-        <InkNotice tone="warning">{target.error}</InkNotice>
-      ) : null}
-      {target.data ? (
-        <div className="space-y-4">
-          <div className="space-y-1 text-sm">
-            <p className="font-semibold">{target.data.target.name}</p>
-            <p className="text-ink-secondary">
-              {target.data.target.realm} {target.data.target.realmStage}
-              {target.data.target.title ? ` · ${target.data.target.title}` : ''}
-            </p>
-            <p className="text-ink-secondary font-mono text-xs">
-              道号标识：{target.data.target.id.slice(0, 8)}
-            </p>
-          </div>
-          {relationship === 'outgoing' ? (
-            <p className="text-ink-secondary text-sm">
-              申请已送达，等待对方接受。
-            </p>
-          ) : relationship === 'incoming' ? (
-            <p className="text-sm">这位道友也向你发来了好友申请。</p>
-          ) : relationship === 'unavailable' ? (
-            <p className="text-ink-secondary text-sm">当前无法联系这位道友。</p>
-          ) : relationship === 'none' ? (
-            <p className="text-ink-secondary text-sm">
-              对方接受后即可免费私聊，也可互寄传音玉简。
-            </p>
-          ) : null}
-          <div className="flex flex-wrap justify-end gap-2">
-            <InkButton onClick={onClose} variant="secondary">
-              关闭
-            </InkButton>
-            {relationship === 'friend' ? (
-              <>
-                <InkButton
-                  href={`/game/mentorship?target=${targetId}`}
-                  onClick={onClose}
-                >
-                  师徒结缘
-                </InkButton>
-                <InkButton
+    <Dialog.Root
+      open={Boolean(targetId)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <Dialog.Surface title="结识道友">
+        {target.loading && !target.data ? (
+          <p role="status" className="py-5 text-center text-sm">
+            正在辨认道友身份……
+          </p>
+        ) : null}
+        {target.error ? (
+          <InkNotice tone="warning">{target.error}</InkNotice>
+        ) : null}
+        {target.data ? (
+          <div className="space-y-4">
+            <div className="space-y-1 text-sm">
+              <p className="font-semibold">{target.data.target.name}</p>
+              <p className="text-ink-secondary">
+                {target.data.target.realm} {target.data.target.realmStage}
+                {target.data.target.title
+                  ? ` · ${target.data.target.title}`
+                  : ''}
+              </p>
+              <p className="text-ink-secondary font-mono text-xs">
+                道号标识：{target.data.target.id.slice(0, 8)}
+              </p>
+            </div>
+            {relationship === 'outgoing' ? (
+              <p className="text-ink-secondary text-sm">
+                申请已送达，等待对方接受。
+              </p>
+            ) : relationship === 'incoming' ? (
+              <p className="text-sm">这位道友也向你发来了好友申请。</p>
+            ) : relationship === 'unavailable' ? (
+              <p className="text-ink-secondary text-sm">
+                当前无法联系这位道友。
+              </p>
+            ) : relationship === 'none' ? (
+              <p className="text-ink-secondary text-sm">
+                对方接受后即可免费私聊，也可互寄传音玉简。
+              </p>
+            ) : null}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button onClick={onClose} variant="secondary">
+                关闭
+              </Button>
+              {relationship === 'friend' ? (
+                <>
+                  <ButtonLink
+                    href={`/game/mentorship?target=${targetId}`}
+                    onClick={onClose}
+                  >
+                    师徒结缘
+                  </ButtonLink>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    onClick={() => void chat()}
+                  >
+                    私聊
+                  </Button>
+                </>
+              ) : (
+                <Button
                   variant="primary"
-                  pending={busy}
-                  onClick={() => void chat()}
+                  loading={busy}
+                  disabled={
+                    relationship === 'outgoing' ||
+                    relationship === 'unavailable'
+                  }
+                  onClick={() => void act()}
                 >
-                  私聊
-                </InkButton>
-              </>
-            ) : (
-              <InkButton
-                variant="primary"
-                pending={busy}
-                disabled={
-                  relationship === 'outgoing' || relationship === 'unavailable'
-                }
-                onClick={() => void act()}
-              >
-                {relationship === 'incoming'
-                  ? '接受申请'
-                  : relationship === 'outgoing'
-                    ? '等待接受'
-                    : '申请好友'}
-              </InkButton>
-            )}
+                  {relationship === 'incoming'
+                    ? '接受申请'
+                    : relationship === 'outgoing'
+                      ? '等待接受'
+                      : '申请好友'}
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="flex justify-end">
-          <InkButton onClick={onClose}>关闭</InkButton>
-        </div>
-      )}
-    </InkModal>
+        ) : (
+          <div className="flex justify-end">
+            <Button onClick={onClose}>关闭</Button>
+          </div>
+        )}
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

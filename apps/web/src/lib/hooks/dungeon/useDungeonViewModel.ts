@@ -120,9 +120,10 @@ export function useDungeonViewModel(
     exorcismSupply,
     exorcismRetreat,
     processing,
+    dialogOutlet: actionDialog,
   } = useDungeonActions(refresh, state);
 
-  const { openQiActionConfirm } = useQiActionConfirm();
+  const { openQiActionConfirm, dialogOutlet: qiDialog } = useQiActionConfirm();
 
   /**
    * 计算当前视图状态
@@ -322,6 +323,8 @@ export function useDungeonViewModel(
   };
 
   return {
+    actionDialog,
+    qiDialog,
     viewState,
     processing: processing || stateLoading || !!readError,
     readError,

@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type {
   BlackMarketNpcSummary,
@@ -96,9 +97,9 @@ export function BlackMarketEntryPreview({
                 </div>
               )}
             </div>
-            <InkButton variant="primary" onClick={onEnter} disabled={busy}>
+            <Button variant="primary" onClick={onEnter} disabled={busy}>
               {actionLabel(npc.status)}
-            </InkButton>
+            </Button>
           </div>
         )}
       </div>

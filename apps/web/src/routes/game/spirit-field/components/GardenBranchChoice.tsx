@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import type { RealmType } from '@daoyou/constants/realms';
 import type {
   SpiritGardenBranch,
@@ -138,10 +139,10 @@ export function GardenBranchChoice({
 
       <p className="text-crimson text-xs">每株只选一次，确定后无法更改。</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <InkButton variant="secondary" disabled={locked} onClick={onBack}>
+        <Button variant="secondary" disabled={locked} onClick={onBack}>
           返回灵植
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           variant="primary"
           disabled={
             choiceDisabled ||
@@ -155,7 +156,7 @@ export function GardenBranchChoice({
           {selectedBranch
             ? `确认选择「${species.branches[selectedBranch].name}」`
             : '先选择培养方向'}
-        </InkButton>
+        </Button>
       </div>
     </div>
   );

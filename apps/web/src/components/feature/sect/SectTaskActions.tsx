@@ -1,7 +1,12 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Button } from '@app/components/design-system/button';
+
 import type { SectTaskViewData } from '@daoyou/contracts/sect';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createSectRoomNpcHref } from './sectRoomNavigation';
 import {
   createSectTaskBattleHref,
@@ -33,7 +38,7 @@ export function AcceptAction({
 }: SectTaskActionRendererProps) {
   const { busy, execute } = useSectTaskInteraction();
   return (
-    <InkButton
+    <Button
       variant="primary"
       className={actionClassName(display)}
       disabled={busy || !action.enabled}
@@ -46,7 +51,7 @@ export function AcceptAction({
           ? task.presentation.dialogue.offeredReply
           : action.label
         : (action.disabledReason ?? '尚未解锁')}
-    </InkButton>
+    </Button>
   );
 }
 
@@ -57,7 +62,7 @@ export function ClaimAction({
 }: SectTaskActionRendererProps) {
   const { busy, execute } = useSectTaskInteraction();
   return (
-    <InkButton
+    <Button
       variant="primary"
       className={actionClassName(display)}
       disabled={busy || !action.enabled}
@@ -70,7 +75,7 @@ export function ClaimAction({
           ? '请执事结清此事'
           : action.label
         : (action.disabledReason ?? '尚未解锁')}
-    </InkButton>
+    </Button>
   );
 }
 
@@ -102,7 +107,9 @@ export function AbandonAction({
   display,
 }: SectTaskActionRendererProps) {
   const { busy, execute } = useSectTaskInteraction();
-  const { openDialog } = useInkUI();
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
   const availability = readAbandonAvailability(action);
   const [now, setNow] = useState(() => Date.now());
   const remainingMs = availability.availableAt
@@ -128,38 +135,56 @@ export function AbandonAction({
         : action.label;
 
   return (
-    <InkButton
-      variant="secondary"
-      className={actionClassName(display)}
-      disabled={busy || !enabled}
-      onClick={() =>
-        openDialog({
-          title: '放弃宗门任务',
-          content: (
-            <p className="text-ink-secondary text-sm leading-7">
-              {`放弃「${task.presentation.title}」后，当前进度与已锁定目标都会作废。可以立即重新领取，任务内容会重新生成。`}
-            </p>
-          ),
-          confirmLabel: '确认放弃',
-          cancelLabel: '继续办理',
-          loadingLabel: '正在撤下委托……',
-          onConfirm: async () => {
-            await execute(
-              task,
-              action,
-              {},
-              `已放弃「${task.presentation.title}」`,
-            );
-          },
-        })
-      }
-    >
-      {enabled
-        ? label
-        : remainingMs > 0
+    <>
+      <Button
+        variant="secondary"
+        className={actionClassName(display)}
+        disabled={busy || !enabled}
+        onClick={() =>
+          confirmationDialog.openWithPayload(
+            <AlertDialog.Surface
+              title={'放弃宗门任务'}
+              footer={
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
+                    {'继续办理'}
+                  </AlertDialog.Close>
+                  <DialogSubmit
+                    action={async () => {
+                      await execute(
+                        task,
+                        action,
+                        {},
+                        `已放弃「${task.presentation.title}」`,
+                      );
+                    }}
+                    onComplete={() => confirmationDialog.close()}
+                    loadingLabel={'正在撤下委托……'}
+                  >
+                    {'确认放弃'}
+                  </DialogSubmit>
+                </DialogActions>
+              }
+            >
+              {
+                <p className="text-ink-secondary text-sm leading-7">
+                  {`放弃「${task.presentation.title}」后，当前进度与已锁定目标都会作废。可以立即重新领取，任务内容会重新生成。`}
+                </p>
+              }
+            </AlertDialog.Surface>,
+          )
+        }
+      >
+        {enabled
           ? label
-          : (action.disabledReason ?? '暂不可放弃')}
-    </InkButton>
+          : remainingMs > 0
+            ? label
+            : (action.disabledReason ?? '暂不可放弃')}
+      </Button>
+      <AlertDialog.Root handle={confirmationDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }
 
@@ -171,7 +196,7 @@ export function BattleAction({
   const { busy, navigate } = useSectTaskInteraction();
   const activityLocation = readSectTaskActivityLocation(action);
   return (
-    <InkButton
+    <Button
       variant="primary"
       className={actionClassName(display)}
       disabled={busy || !action.enabled}
@@ -192,7 +217,7 @@ export function BattleAction({
           ? (activityLocation?.travelReply ?? '我这就去应战')
           : action.label
         : (action.disabledReason ?? '尚未解锁')}
-    </InkButton>
+    </Button>
   );
 }
 
@@ -202,7 +227,7 @@ export function SweepEntryAction({
 }: SectTaskActionRendererProps) {
   const { busy, navigate } = useSectTaskInteraction();
   return (
-    <InkButton
+    <Button
       variant="primary"
       className={actionClassName(display)}
       disabled={busy || !action.enabled}
@@ -215,7 +240,7 @@ export function SweepEntryAction({
           ? '我这就去办'
           : action.label
         : (action.disabledReason ?? '尚未解锁')}
-    </InkButton>
+    </Button>
   );
 }
 
@@ -225,7 +250,7 @@ export function MiningEntryAction({
 }: SectTaskActionRendererProps) {
   const { busy, navigate } = useSectTaskInteraction();
   return (
-    <InkButton
+    <Button
       variant="primary"
       className={actionClassName(display)}
       disabled={busy || !action.enabled}
@@ -238,7 +263,7 @@ export function MiningEntryAction({
           ? '我这就去灵脉采掘'
           : action.label
         : (action.disabledReason ?? '尚未解锁')}
-    </InkButton>
+    </Button>
   );
 }
 
@@ -247,7 +272,7 @@ export function ItemDeliveryAction(props: SectTaskActionRendererProps) {
   const { busy } = useSectTaskInteraction();
   return (
     <>
-      <InkButton
+      <Button
         variant="primary"
         className={actionClassName(props.display)}
         disabled={busy || !props.action.enabled}
@@ -258,7 +283,7 @@ export function ItemDeliveryAction(props: SectTaskActionRendererProps) {
             ? '东西已经备好，请替我查验'
             : props.action.label
           : (props.action.disabledReason ?? '尚未解锁')}
-      </InkButton>
+      </Button>
       <SectTaskSubmissionDialog
         open={open}
         task={props.task}

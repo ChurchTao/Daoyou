@@ -1,6 +1,7 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { RewardItemGrid } from '@app/components/feature/items/RewardItemGrid';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { SYSTEM_MAIL_HREF } from '@app/lib/social/mailNavigation';
 import { getResourceTypeInfo } from '@daoyou/game-content/presentation/concepts';
 import type { ContestCompletionReward } from '@daoyou/game-domain/alchemy/contest';
@@ -105,16 +106,16 @@ export function ContestResult({
         <div>
           <div className="weekly-activity-actions">
             {items.length > 0 && (
-              <InkButton variant="primary" href={SYSTEM_MAIL_HREF}>
+              <ButtonLink variant="primary" href={SYSTEM_MAIL_HREF}>
                 查看传音
-              </InkButton>
+              </ButtonLink>
             )}
-            <InkButton
+            <ButtonLink
               variant={items.length > 0 ? 'secondary' : 'primary'}
               href={rankHref}
             >
               查看炼丹榜
-            </InkButton>
+            </ButtonLink>
           </div>
           {standing && !settled && (
             <p className="text-ink-secondary mt-1 text-sm">

@@ -1,14 +1,15 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { TextareaField } from '@app/components/design-system/input';
 import {
   defaultInventoryFilter,
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
 import { RoomView, type RoomActorView } from '@app/components/feature/room';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
@@ -87,7 +88,7 @@ export function ForgingRoom() {
     facility === 'archive' ? { kind: 'blueprint' } : filter,
   );
   const [selected, setSelected] = useState<string>();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [revealed, setRevealed] = useState(false);
   const [drawer, setDrawer] = useState<'bag' | 'confirm'>();
   const compact = useSyncExternalStore(
@@ -116,7 +117,7 @@ export function ForgingRoom() {
   function choose(item: ForgeItem) {
     setSelected(item.id);
     const message = session.choose(item);
-    if (message) pushToast({ message });
+    if (message) addToast({ title: message });
   }
   const bag = (
     <ForgingInventory
@@ -136,18 +137,18 @@ export function ForgingRoom() {
           <p role="alert" className="text-crimson">
             {session.error}{' '}
             {session.canRetry ? (
-              <InkButton disabled={session.pending} onClick={session.retry}>
+              <Button disabled={session.pending} onClick={session.retry}>
                 重试本次开炉
-              </InkButton>
+              </Button>
             ) : null}
-            <InkButton
+            <Button
               disabled={session.pending}
               onClick={() => {
                 session.reload();
               }}
             >
               重新核对
-            </InkButton>
+            </Button>
           </p>
         ) : null}
         {!facility ? (
@@ -166,24 +167,24 @@ export function ForgingRoom() {
               <h3 className="font-medium">
                 {facilities.find((entry) => entry.id === facility)?.name}
               </h3>
-              <InkButton
+              <Button
                 disabled={session.pending}
                 onClick={() => setFacility('')}
               >
                 返回炼器室
-              </InkButton>
+              </Button>
             </header>
             {facility === 'furnace' ? (
               <div className="grid gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                 <section className="min-w-0">
                   {compact ? (
                     <div className="flex justify-end">
-                      <InkButton
+                      <Button
                         disabled={session.locked}
                         onClick={() => openBag('all')}
                       >
                         选择图纸与灵材
-                      </InkButton>
+                      </Button>
                     </div>
                   ) : null}
                   <ForgingFurnace
@@ -192,9 +193,9 @@ export function ForgingRoom() {
                     revealed={revealed}
                     onReveal={() => {
                       setRevealed(true);
-                      pushToast({
-                        message: `道装已打造，存入${session.result?.destination === 'storage' ? '洞府储藏室' : '储物袋'}。`,
-                        tone: 'success',
+                      addToast({
+                        title: `道装已打造，存入${session.result?.destination === 'storage' ? '洞府储藏室' : '储物袋'}。`,
+                        type: 'success',
                       });
                     }}
                   />
@@ -215,7 +216,7 @@ export function ForgingRoom() {
                             : '储物袋'}
                         </p>
                         <div className="flex justify-center gap-4">
-                          <InkButton
+                          <Button
                             variant="primary"
                             disabled={!session.view}
                             onClick={() => {
@@ -225,7 +226,7 @@ export function ForgingRoom() {
                             }}
                           >
                             继续铸造
-                          </InkButton>
+                          </Button>
                         </div>
                       </section>
                     ) : (
@@ -264,13 +265,15 @@ export function ForgingRoom() {
                         </fieldset>
                       ) : null}
                       <div className="mt-4 [&_textarea]:min-h-16">
-                        <InkInput
+                        <TextareaField
                           label="铸器心念（选填）"
-                          multiline
+
                           size="sm"
                           rows={2}
                           value={session.intent}
-                          onChange={session.setIntent}
+                          onChange={(event) =>
+                            session.setIntent(event.currentTarget.value)
+                          }
                           disabled={session.locked}
                           placeholder="可写所愿、所念，或希望器物呈现的意境。"
                           error={
@@ -307,10 +310,10 @@ export function ForgingRoom() {
                           </div>
                         </div>
                         <span data-guide="forge.fire" className="inline-flex">
-                          <InkButton
+                          <Button
                             variant="primary"
-                            pending={session.pending}
-                            pendingLabel="铸造中……"
+                            loading={session.pending}
+                            loadingLabel="铸造中……"
                             disabled={
                               session.locked ||
                               !!session.problem ||
@@ -319,7 +322,7 @@ export function ForgingRoom() {
                             onClick={() => setDrawer('confirm')}
                           >
                             开炉铸造
-                          </InkButton>
+                          </Button>
                         </span>
                       </footer>
                     </>
@@ -372,80 +375,92 @@ export function ForgingRoom() {
             )}
           </>
         )}
-        <InkDetailDrawer
-          isOpen={drawer === 'bag' && compact}
-          title="选择图纸与灵材"
-          onClose={() => setDrawer(undefined)}
-          size="md"
-          footer={
-            <InkButton onClick={() => setDrawer(undefined)}>选好了</InkButton>
-          }
+        <Drawer.Root
+          open={drawer === 'bag' && compact}
+          onOpenChange={(open) => {
+            if (!open) (() => setDrawer(undefined))();
+          }}
         >
-          {bag}
-        </InkDetailDrawer>
-        <InkModal
-          isOpen={drawer === 'confirm'}
-          title="确认开炉"
-          onClose={() => setDrawer(undefined)}
-          footer={
-            <div className="flex justify-end gap-3">
-              <InkButton onClick={() => setDrawer(undefined)}>取消</InkButton>
-              <InkButton
-                disabled={
-                  session.locked || !!session.problem || session.intentTooLong
-                }
-                onClick={() => {
-                  setDrawer(undefined);
-                  setSelected(undefined);
-                  void session.submit();
-                }}
-              >
-                确认开炉
-              </InkButton>
-            </div>
-          }
+          <Drawer.Surface
+            title="选择图纸与灵材"
+            size="md"
+            footer={
+              <Button onClick={() => setDrawer(undefined)}>选好了</Button>
+            }
+          >
+            {bag}
+          </Drawer.Surface>
+        </Drawer.Root>
+        <Dialog.Root
+          open={drawer === 'confirm'}
+          onOpenChange={(open) => {
+            if (!open) (() => setDrawer(undefined))();
+          }}
         >
-          <div className="space-y-3 text-sm">
-            <p>{session.blueprint?.name} ×1</p>
-            {session.definition?.slot === 'weapon' ? (
-              <div className="space-y-1">
-                <p>器形：{weapon.name}</p>
-                {daoEquipmentTemplateOf(
-                  'dao_equipment.standard.weapon.v1',
-                )!.baseStats.map((stat) => {
-                  const range = daoEquipmentBaseRange(
-                    stat,
-                    session.definition!.level!,
-                    session.forging?.baseQuality ?? 0,
-                    session.weaponType,
-                  );
-                  return (
-                    <p key={stat.attr} className="text-ink-secondary">
-                      {EQUIPMENT_ATTRIBUTE_NAMES[stat.attr]}{' '}
-                      <span className="font-mono">
-                        {range.min}–{range.max}
-                      </span>
-                    </p>
-                  );
-                })}
+          <Dialog.Surface
+            title="确认开炉"
+            footer={
+              <div className="flex justify-end gap-3">
+                <Button onClick={() => setDrawer(undefined)}>取消</Button>
+                <Button
+                  disabled={
+                    session.locked || !!session.problem || session.intentTooLong
+                  }
+                  onClick={() => {
+                    setDrawer(undefined);
+                    setSelected(undefined);
+                    void session.submit();
+                  }}
+                >
+                  确认开炉
+                </Button>
               </div>
-            ) : null}
-            {session.intent.trim() ? (
-              <p className="text-ink-secondary break-words">
-                心念：{session.intent.trim()}
+            }
+          >
+            <div className="space-y-3 text-sm">
+              <p>{session.blueprint?.name} ×1</p>
+              {session.definition?.slot === 'weapon' ? (
+                <div className="space-y-1">
+                  <p>器形：{weapon.name}</p>
+                  {daoEquipmentTemplateOf(
+                    'dao_equipment.standard.weapon.v1',
+                  )!.baseStats.map((stat) => {
+                    const range = daoEquipmentBaseRange(
+                      stat,
+                      session.definition!.level!,
+                      session.forging?.baseQuality ?? 0,
+                      session.weaponType,
+                    );
+                    return (
+                      <p key={stat.attr} className="text-ink-secondary">
+                        {EQUIPMENT_ATTRIBUTE_NAMES[stat.attr]}{' '}
+                        <span className="font-mono">
+                          {range.min}–{range.max}
+                        </span>
+                      </p>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {session.intent.trim() ? (
+                <p className="text-ink-secondary break-words">
+                  心念：{session.intent.trim()}
+                </p>
+              ) : null}
+              {Array.from(session.quantities, ([id, quantity]) => (
+                <p key={id}>
+                  {session.byId.get(id)?.name} ×{quantity}
+                </p>
+              ))}
+              <p>
+                {session.cost && (
+                  <SpiritStones amount={session.cost.spiritStones} />
+                )}{' '}
+                · {session.cost?.qi} 天地灵气
               </p>
-            ) : null}
-            {Array.from(session.quantities, ([id, quantity]) => (
-              <p key={id}>
-                {session.byId.get(id)?.name} ×{quantity}
-              </p>
-            ))}
-            <p>
-              {session.cost && <SpiritStones amount={session.cost.spiritStones} />} ·{' '}
-              {session.cost?.qi} 天地灵气
-            </p>
-          </div>
-        </InkModal>
+            </div>
+          </Dialog.Surface>
+        </Dialog.Root>
       </div>
     </GameSceneFrame>
   );

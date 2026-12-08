@@ -1,6 +1,7 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InkSection } from '@app/components/layout';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -96,10 +97,10 @@ export default function ReincarnatePage() {
               握紧前世余音，重新凝聚真身，继续此段道途。
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <InkButton variant="primary" href="/game/create">
+              <ButtonLink variant="primary" href="/game/create">
                 以新身入道 →
-              </InkButton>
-              <InkButton onClick={() => navigate('/game')}>返回主界 →</InkButton>
+              </ButtonLink>
+              <Button onClick={() => navigate('/game')}>返回主界 →</Button>
             </div>
           </InkSection>
         </section>

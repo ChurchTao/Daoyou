@@ -1,6 +1,7 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { cn } from '@app/lib/cn';
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
@@ -51,9 +52,9 @@ export default function EquipmentCodexPage() {
           onChange={(value) => setView(value as CodexView)}
           items={views.map((entry) => ({ ...entry }))}
         />
-        <InkButton href="/game/craft/refine" className="mb-2 shrink-0">
+        <ButtonLink href="/game/craft/refine" className="mb-2 shrink-0">
           返回炼器室
-        </InkButton>
+        </ButtonLink>
       </div>
       {view === 'stats' && realm && selected ? (
         <StatView

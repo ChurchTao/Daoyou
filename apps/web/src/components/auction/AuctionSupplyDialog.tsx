@@ -1,12 +1,11 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { CompactSelect } from '@app/components/design-system/select';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { itemPresentation } from '@app/components/feature/items/itemPresentation';
 import { GameLoadingState } from '@app/components/game-shell';
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkButton,
-  InkDropdownSelect,
-  InkQuantityInput,
-} from '@app/components/ui';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -62,7 +61,7 @@ export function AuctionSupplyDialog({
   const pending = useRef(false);
   const attempt = useRef<{ key: string; id: string }>(undefined);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
 
   const count = Number(quantity);
   const valid =
@@ -160,7 +159,7 @@ export function AuctionSupplyDialog({
       const result = await mutate<{ message: string }>(
         Promise.resolve(response),
       );
-      pushToast({ message: result.message, tone: 'success' });
+      addToast({ title: result.message, type: 'success' });
       onComplete();
     } catch (error) {
       setSubmitMessage(
@@ -175,205 +174,216 @@ export function AuctionSupplyDialog({
   const appearance = item ? itemPresentation(item) : null;
 
   return (
-    <InkModal
-      isOpen
-      title="供货"
-      manageFocus
-      className="md:max-w-lg"
-      onClose={() => {
-        if (!pending.current) onClose();
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!pending.current) onClose();
+          })();
       }}
-      footer={
-        <div className="space-y-2">
-          {submitMessage && (
-            <p role="alert" className="text-crimson text-sm">
-              {submitMessage}
-            </p>
-          )}
-          {price && price.quantity > 0 && price.quantity < count && (
-            <p className="text-crimson text-sm">
-              卖出 <span className="font-mono">{price.quantity}</span> 件 ·
-              留在背包{' '}
-              <span className="font-mono">{count - price.quantity}</span> 件
-            </p>
-          )}
-          {(updating || !!price?.quantity) && (
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                <span className="text-ink text-sm font-medium">
-                  预计实得{' '}
-                  <span className="text-ink-secondary text-xs font-normal">
-                    （邮件领取）
-                  </span>
-                </span>
-                <span className="text-teal text-lg font-semibold" role="status">
-                  {price ? (
-                    <SpiritStones amount={price.netAmount} />
-                  ) : (
-                    <span className="text-ink-secondary text-sm font-normal">
-                      报价中…
-                    </span>
-                  )}
-                </span>
-              </div>
-              <div className="text-ink-secondary flex flex-wrap gap-x-4 text-xs">
-                <span>
-                  成交额{' '}
-                  {price ? <SpiritStones amount={price.grossAmount} /> : '…'}
-                </span>
-                <span>
-                  税费 {price ? <SpiritStones amount={price.feeAmount} /> : '…'}
-                </span>
-              </div>
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <InkButton
-              className="min-h-11"
-              variant="secondary"
-              disabled={busy}
-              onClick={onClose}
-            >
-              取消
-            </InkButton>
-            {(updating || !!price?.quantity) && (
-              <InkButton
-                className="min-h-11"
-                variant="primary"
-                disabled={!price?.quantity}
-                pending={busy}
-                onClick={() => void confirm()}
-              >
-                确认供货
-                {price ? (
-                  <>
-                    {' '}
-                    <span className="font-mono">{price.quantity}</span> 件
-                  </>
-                ) : null}
-              </InkButton>
-            )}
-          </div>
-        </div>
-      }
     >
-      <section aria-label="供货操作" className="min-w-0 space-y-3">
-        {(order.targetMode === 'condition' || !item) && (
-          <p className="text-ink-secondary text-sm">{order.itemName}</p>
-        )}
-        {!stockError && stock?.items.length === 0 ? (
-          <p role="status" className="text-ink-secondary">
-            {order.targetMode === 'condition'
-              ? '背包暂无符合条件的材料。'
-              : '背包暂无同款物品。'}
-          </p>
-        ) : stockError || (!loading && !item) ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <p
-              role="status"
-              className={stockError ? 'text-crimson' : 'text-ink-secondary'}
-            >
-              {stockError || '背包中的物品已变化，请重新核对。'}
-            </p>
-            <InkButton
-              variant="secondary"
-              onClick={() => {
-                setSelectedId(undefined);
-                setQuantity('');
-                setSubmitMessage('');
-                refreshStock();
-              }}
-            >
-              重新核对
-            </InkButton>
-          </div>
-        ) : loading || !item || !appearance ? (
-          <GameLoadingState variant="inline" message="正在核对背包……" />
-        ) : (
-          <div className="min-w-0 space-y-3">
-            {stacks.length > 1 ? (
-              <InkDropdownSelect
-                showLabel
-                label="供货物品"
-                value={item.id}
-                options={stacks.map((stack) => ({
-                  value: stack.id,
-                  label: `${stack.name} · 持有 ${stack.quantity} 件`,
-                }))}
-                onChange={(itemId) => {
-                  setSelectedId(itemId);
-                  setQuantity('');
-                  setSubmitMessage('');
-                }}
-                disabled={busy}
-              />
-            ) : (
-              <div className="flex items-center gap-2.5">
-                <div
-                  className="border-ink/15 bg-paper flex size-10 shrink-0 items-center justify-center rounded-sm border text-xl"
-                  aria-hidden="true"
-                >
-                  <GameIcon value={appearance.icon} purpose="artwork" />
-                </div>
-                <div className="min-w-0">
-                  <p className={'font-medium ' + appearance.color}>
-                    {item.name}
-                  </p>
-                  <p className="text-ink-secondary text-xs">
-                    背包持有 <span className="font-mono">{item.quantity}</span>{' '}
-                    件
-                  </p>
-                </div>
-              </div>
-            )}
-            <InkQuantityInput
-              label="供货数量"
-              showLabel
-              fullWidth
-              size="md"
-              max={item.quantity}
-              value={quantity}
-              disabled={busy}
-              error={
-                !valid && quantity ? `可填写 1–${item.quantity} 件` : undefined
-              }
-              onChange={(value) => {
-                setQuantity(value);
-                setSubmitMessage('');
-              }}
-            />
-            {ready?.error ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <p role="alert" className="text-crimson">
-                  {ready.error}
-                </p>
-                <InkButton
-                  variant="secondary"
-                  onClick={() => setRefresh((value) => value + 1)}
-                >
-                  重新报价
-                </InkButton>
-              </div>
-            ) : market &&
-              (market.buyLevels.length > 0 || market.levels.length > 0) ? (
-              <AuctionSupplyPriceTable
-                key={itemKey}
-                market={market}
-                previewing={valid}
-                updating={updating}
-              />
-            ) : loadingQuote ? (
-              <GameLoadingState variant="inline" message="正在查询成交价……" />
-            ) : null}
-            {(price?.quantity === 0 ||
-              (!valid && market?.buyLevels.length === 0)) && (
-              <p className="text-ink-secondary text-sm" role="status">
-                当前没有可成交的收购需求。
+      <Dialog.Surface
+        title="供货"
+        className="md:max-w-lg"
+        footer={
+          <div className="space-y-2">
+            {submitMessage && (
+              <p role="alert" className="text-crimson text-sm">
+                {submitMessage}
               </p>
             )}
+            {price && price.quantity > 0 && price.quantity < count && (
+              <p className="text-crimson text-sm">
+                卖出 <span className="font-mono">{price.quantity}</span> 件 ·
+                留在背包{' '}
+                <span className="font-mono">{count - price.quantity}</span> 件
+              </p>
+            )}
+            {(updating || !!price?.quantity) && (
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                  <span className="text-ink text-sm font-medium">
+                    预计实得{' '}
+                    <span className="text-ink-secondary text-xs font-normal">
+                      （邮件领取）
+                    </span>
+                  </span>
+                  <span
+                    className="text-teal text-lg font-semibold"
+                    role="status"
+                  >
+                    {price ? (
+                      <SpiritStones amount={price.netAmount} />
+                    ) : (
+                      <span className="text-ink-secondary text-sm font-normal">
+                        报价中…
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="text-ink-secondary flex flex-wrap gap-x-4 text-xs">
+                  <span>
+                    成交额{' '}
+                    {price ? <SpiritStones amount={price.grossAmount} /> : '…'}
+                  </span>
+                  <span>
+                    税费{' '}
+                    {price ? <SpiritStones amount={price.feeAmount} /> : '…'}
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                className="min-h-11"
+                variant="secondary"
+                disabled={busy}
+                onClick={onClose}
+              >
+                取消
+              </Button>
+              {(updating || !!price?.quantity) && (
+                <Button
+                  className="min-h-11"
+                  variant="primary"
+                  disabled={!price?.quantity}
+                  loading={busy}
+                  onClick={() => void confirm()}
+                >
+                  确认供货
+                  {price ? (
+                    <>
+                      {' '}
+                      <span className="font-mono">{price.quantity}</span> 件
+                    </>
+                  ) : null}
+                </Button>
+              )}
+            </div>
           </div>
-        )}
-      </section>
-    </InkModal>
+        }
+      >
+        <section aria-label="供货操作" className="min-w-0 space-y-3">
+          {(order.targetMode === 'condition' || !item) && (
+            <p className="text-ink-secondary text-sm">{order.itemName}</p>
+          )}
+          {!stockError && stock?.items.length === 0 ? (
+            <p role="status" className="text-ink-secondary">
+              {order.targetMode === 'condition'
+                ? '背包暂无符合条件的材料。'
+                : '背包暂无同款物品。'}
+            </p>
+          ) : stockError || (!loading && !item) ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p
+                role="status"
+                className={stockError ? 'text-crimson' : 'text-ink-secondary'}
+              >
+                {stockError || '背包中的物品已变化，请重新核对。'}
+              </p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setSelectedId(undefined);
+                  setQuantity('');
+                  setSubmitMessage('');
+                  refreshStock();
+                }}
+              >
+                重新核对
+              </Button>
+            </div>
+          ) : loading || !item || !appearance ? (
+            <GameLoadingState variant="inline" message="正在核对背包……" />
+          ) : (
+            <div className="min-w-0 space-y-3">
+              {stacks.length > 1 ? (
+                <CompactSelect
+                  showLabel
+                  label="供货物品"
+                  value={item.id}
+                  items={stacks.map((stack) => ({
+                    value: stack.id,
+                    label: `${stack.name} · 持有 ${stack.quantity} 件`,
+                  }))}
+                  onValueChange={(itemId) => {
+                    setSelectedId(itemId);
+                    setQuantity('');
+                    setSubmitMessage('');
+                  }}
+                  disabled={busy}
+                />
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className="border-ink/15 bg-paper flex size-10 shrink-0 items-center justify-center rounded-sm border text-xl"
+                    aria-hidden="true"
+                  >
+                    <GameIcon value={appearance.icon} purpose="artwork" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={'font-medium ' + appearance.color}>
+                      {item.name}
+                    </p>
+                    <p className="text-ink-secondary text-xs">
+                      背包持有{' '}
+                      <span className="font-mono">{item.quantity}</span> 件
+                    </p>
+                  </div>
+                </div>
+              )}
+              <QuantityInput
+                label="供货数量"
+                showLabel
+                fullWidth
+                size="md"
+                max={item.quantity}
+                value={quantity}
+                disabled={busy}
+                error={
+                  !valid && quantity
+                    ? `可填写 1–${item.quantity} 件`
+                    : undefined
+                }
+                onValueChange={(value) => {
+                  setQuantity(value);
+                  setSubmitMessage('');
+                }}
+              />
+              {ready?.error ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-crimson">
+                    {ready.error}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setRefresh((value) => value + 1)}
+                  >
+                    重新报价
+                  </Button>
+                </div>
+              ) : market &&
+                (market.buyLevels.length > 0 || market.levels.length > 0) ? (
+                <AuctionSupplyPriceTable
+                  key={itemKey}
+                  market={market}
+                  previewing={valid}
+                  updating={updating}
+                />
+              ) : loadingQuote ? (
+                <GameLoadingState variant="inline" message="正在查询成交价……" />
+              ) : null}
+              {(price?.quantity === 0 ||
+                (!valid && market?.buyLevels.length === 0)) && (
+                <p className="text-ink-secondary text-sm" role="status">
+                  当前没有可成交的收购需求。
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

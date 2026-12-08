@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { achievementCategoryIcon } from '@app/components/feature/achievements/achievementIcons';
 import {
   socialRequest,
@@ -5,7 +6,7 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { useAuth } from '@app/lib/auth/useAuth';
 import { cn } from '@app/lib/cn';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -118,13 +119,13 @@ function AchievementsWorkspace() {
           className="border-crimson/25 space-y-2 border-l-2 pl-4"
         >
           <p className="text-crimson text-sm leading-7">{query.error}</p>
-          <InkButton
+          <Button
             onClick={() => void query.reload()}
-            pending={query.loading}
+            loading={query.loading}
             className="min-h-11"
           >
             重新读取成就
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       {query.data ? (
@@ -170,14 +171,14 @@ function AchievementsWorkspace() {
               每项成就奖励仅可领取一次，已获得的成就也可补领。
             </p>
             {claimable.length ? (
-              <InkButton
+              <Button
                 variant="primary"
-                pending={claiming}
+                loading={claiming}
                 onClick={() => void claim(claimable.map((item) => item.id))}
               >
                 一键领取 <span className="font-mono">{pendingReputation}</span>{' '}
                 声望
-              </InkButton>
+              </Button>
             ) : (
               <span className="text-ink-secondary text-sm">暂无待领奖励</span>
             )}
@@ -245,13 +246,13 @@ function AchievementsWorkspace() {
                     className="text-ink-secondary mb-4 text-sm"
                   >
                     <p>这项成就暂未收录。</p>
-                    <InkButton
+                    <Button
                       variant="secondary"
                       className="min-h-11"
                       onClick={() => selectCategory(category.id)}
                     >
                       收起详情
-                    </InkButton>
+                    </Button>
                   </div>
                 ) : null}
                 <div className="space-y-7">

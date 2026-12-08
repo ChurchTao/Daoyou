@@ -1,9 +1,13 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { GameSceneFrame } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { usePlayerMailSummary, useCultivatorIdentity } from '@app/lib/resources/player';
+
+import {
+  usePlayerMailSummary,
+  useCultivatorIdentity,
+} from '@app/lib/resources/player';
 import {
   SPONSORSHIP_TIER_IDS,
   SPONSORSHIP_TIER_META,
@@ -66,7 +70,7 @@ async function fetchWorld(): Promise<MeritPublicRow[]> {
 }
 
 export default function MeritLedgerPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const mailSummary = usePlayerMailSummary();
   const identity = useCultivatorIdentity();
   const [tab, setTab] = useState<Tab>('mine');
@@ -98,13 +102,13 @@ export default function MeritLedgerPage() {
       try {
         await load();
       } catch (error) {
-        pushToast({
-          message: error instanceof Error ? error.message : '功德簿加载失败',
-          tone: 'danger',
+        addToast({
+          title: error instanceof Error ? error.message : '功德簿加载失败',
+          type: 'danger',
         });
       }
     })();
-  }, [load, pushToast]);
+  }, [load, addToast]);
 
   useEffect(
     () => () => {
@@ -127,9 +131,9 @@ export default function MeritLedgerPage() {
       await load();
     } catch (error) {
       setPublicListing(!checked);
-      pushToast({
-        message: error instanceof Error ? error.message : '公开设置更新失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '公开设置更新失败',
+        type: 'danger',
       });
     }
   };
@@ -149,11 +153,11 @@ export default function MeritLedgerPage() {
       await load();
       await mailSummary.reload();
       setTab('mine');
-      pushToast({ message: '功德已归入当前角色，回馈已结算', tone: 'success' });
+      addToast({ title: '功德已归入当前角色，回馈已结算', type: 'success' });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '认领失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '认领失败',
+        type: 'danger',
       });
     } finally {
       setBusy(false);
@@ -173,9 +177,9 @@ export default function MeritLedgerPage() {
       );
       setPendingCheckoutUrl(intent.checkoutUrl);
       window.open(intent.checkoutUrl, '_blank', 'noopener,noreferrer');
-      pushToast({
-        message: '已发起爱发电支付；若窗口未打开，请点击页面中的备用链接',
-        tone: 'success',
+      addToast({
+        title: '已发起爱发电支付；若窗口未打开，请点击页面中的备用链接',
+        type: 'success',
       });
       for (let attempt = 0; attempt < 60; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 3_000));
@@ -188,24 +192,24 @@ export default function MeritLedgerPage() {
           await mailSummary.reload();
           setTab('mine');
           const reputation = config?.tiers[tier].reputationPerMonth ?? 0;
-          pushToast({
-            message:
+          addToast({
+            title:
               reputation > 0
                 ? '功德已记，声望已按订阅月数入账'
                 : '功德已记，谢信已送至传音',
-            tone: 'success',
+            type: 'success',
           });
           return;
         }
       }
-      pushToast({
-        message: '暂未收到支付结果；订单仍会由后台继续核对，无需重复支付',
-        tone: 'warning',
+      addToast({
+        title: '暂未收到支付结果；订单仍会由后台继续核对，无需重复支付',
+        type: 'warning',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '发起支持失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '发起支持失败',
+        type: 'danger',
       });
     } finally {
       if (pollingGeneration.current === generation) setBusy(false);
@@ -229,14 +233,14 @@ export default function MeritLedgerPage() {
             ['support', '续添功德'],
           ] as const
         ).map(([id, label]) => (
-          <InkButton
+          <Button
             key={id}
             variant={tab === id ? 'primary' : 'ghost'}
             className="text-base"
             onClick={() => setTab(id)}
           >
             {label}
-          </InkButton>
+          </Button>
         ))}
       </nav>
 

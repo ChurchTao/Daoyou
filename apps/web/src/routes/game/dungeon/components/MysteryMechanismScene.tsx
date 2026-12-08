@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import { useBodyScrollLock } from '@app/lib/hooks/useBodyScrollLock';
 import type {
@@ -100,9 +101,9 @@ export function MysteryMechanismScene({
             <div className="text-ink-secondary text-sm">机关</div>
             <h2 className="text-xl font-semibold">{mechanism.name}</h2>
           </div>
-          <InkButton variant="ghost" onClick={onClose}>
+          <Button variant="ghost" onClick={onClose}>
             回到调查
-          </InkButton>
+          </Button>
         </div>
 
         <div className="grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_16rem]">
@@ -250,24 +251,24 @@ export function MysteryMechanismScene({
                     : `还能错 ${remaining - 1} 次，错满 ${mechanism.maxFailures} 次就锁死。`}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <InkButton
+                  <Button
                     variant="primary"
                     disabled={
                       processing || picked.length !== 3 || actionsLeft <= 0
                     }
-                    pending={processing}
-                    pendingLabel="机关转动中……"
+                    loading={processing}
+                    loadingLabel="机关转动中……"
                     onClick={submit}
                   >
                     确认这个次序
-                  </InkButton>
-                  <InkButton
+                  </Button>
+                  <Button
                     variant="ghost"
                     disabled={processing || picked.length === 0}
                     onClick={() => setPicked((prev) => prev.slice(0, -1))}
                   >
                     撤回一步
-                  </InkButton>
+                  </Button>
                 </div>
               </>
             )}
@@ -281,9 +282,9 @@ export function MysteryMechanismScene({
             ))}
             {done ? (
               <div className="pt-2 text-center">
-                <InkButton variant="primary" onClick={onClose}>
+                <Button variant="primary" onClick={onClose}>
                   回到调查
-                </InkButton>
+                </Button>
               </div>
             ) : null}
           </div>

@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { REALM_ORDER } from '@daoyou/constants/realms';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import { SPIRIT_GARDEN_MIN_REALM } from '@daoyou/game-content/spirit-field/config';
@@ -126,9 +127,9 @@ export function GardenCollection({
               </>
             ) : null}
           </p>
-          <InkButton variant="primary" disabled={locked} onClick={onHarvest}>
+          <Button variant="primary" disabled={locked} onClick={onHarvest}>
             领取全部收成
-          </InkButton>
+          </Button>
           <p className="text-ink-secondary w-full text-xs leading-5">
             同时领取灵田与暂存区中的产物和灵种。
           </p>
@@ -228,7 +229,7 @@ export function GardenCollection({
                       </p>
                     ) : null}
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <InkButton
+                      <Button
                         variant={plant.exhausted ? 'secondary' : 'primary'}
                         disabled={
                           locked ||
@@ -241,7 +242,7 @@ export function GardenCollection({
                         }
                       >
                         {plant.exhausted ? '永久移除灵植' : '移回灵田'}
-                      </InkButton>
+                      </Button>
                       {!plant.exhausted ? (
                         <details className="text-ink-secondary text-sm">
                           <summary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
@@ -253,13 +254,13 @@ export function GardenCollection({
                                 先领取全部产物和灵种，才能永久移除这株灵植。
                               </p>
                             ) : null}
-                            <InkButton
+                            <Button
                               disabled={locked || quantity > 0}
                               variant="secondary"
                               onClick={() => onRetire(plant)}
                             >
                               永久移除灵植
-                            </InkButton>
+                            </Button>
                           </div>
                         </details>
                       ) : null}

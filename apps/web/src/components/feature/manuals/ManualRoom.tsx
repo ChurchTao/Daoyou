@@ -1,7 +1,12 @@
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { GameImage } from '@app/components/ui/GameImage';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkDialog, type InkDialogState } from '@app/components/ui/InkDialog';
+
 import { tierColorMap } from '@app/components/ui/inkBadgeTiers';
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
@@ -246,12 +251,9 @@ export function ManualRoom() {
       {error ? (
         <p role="alert" className="text-crimson mb-3 text-sm">
           {error}
-          <InkButton
-            disabled={pending}
-            onClick={() => setRefresh((n) => n + 1)}
-          >
+          <Button disabled={pending} onClick={() => setRefresh((n) => n + 1)}>
             刷新重试
-          </InkButton>
+          </Button>
         </p>
       ) : null}
       {view?.blockedReason ? (
@@ -282,39 +284,51 @@ export function ManualRoom() {
   const learnedLevel = manualState?.learned.find(
     (entry) => entry.manualId === manual?.id,
   )?.level;
-  const forgetDialog: InkDialogState | null =
-    confirmForget && manual && manualState && learnedLevel
-      ? {
-          id: `forget-${manual.id}-${manualState.revision}`,
-          title: '遗忘此法',
-          confirmLabel: '确认遗忘',
-          cancelLabel: '再想想',
-          content: (
-            <div className="space-y-2 text-sm leading-7">
-              <p>
-                散去《{manual.name}》。此刻第{' '}
-                <span className="font-mono">{learnedLevel}</span>{' '}
-                层的进境一并散去。
-              </p>
-              <p>已投入的修为、感悟，以及先前耗去的玉简，都留在这条路上。</p>
-              <p>
-                只留下{' '}
-                <span className="font-mono">
-                  {FORGOTTEN_MANUAL_JADE_QUANTITY}
-                </span>{' '}
-                本《{manual.name}》玉简，以待后人学习，免得此法断绝。修到第几层，也都只这一本。
-              </p>
-            </div>
-          ),
-          onConfirm: () =>
-            submit({
-              action: 'forget',
-              expectedRevision: manualState.revision,
-              slot,
-              manualId: manual.id,
-            }),
+  const forgetDialog =
+    confirmForget && manual && manualState && learnedLevel ? (
+      <AlertDialog.Surface
+        title={'遗忘此法'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'再想想'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                submit({
+                  action: 'forget',
+                  expectedRevision: manualState.revision,
+                  slot,
+                  manualId: manual.id,
+                })
+              }
+              onComplete={() => setConfirmForget(false)}
+            >
+              {'确认遗忘'}
+            </DialogSubmit>
+          </DialogActions>
         }
-      : null;
+      >
+        {
+          <div className="space-y-2 text-sm leading-7">
+            <p>
+              散去《{manual.name}》。此刻第{' '}
+              <span className="font-mono">{learnedLevel}</span>{' '}
+              层的进境一并散去。
+            </p>
+            <p>已投入的修为、感悟，以及先前耗去的玉简，都留在这条路上。</p>
+            <p>
+              只留下{' '}
+              <span className="font-mono">
+                {FORGOTTEN_MANUAL_JADE_QUANTITY}
+              </span>{' '}
+              本《{manual.name}
+              》玉简，以待后人学习，免得此法断绝。修到第几层，也都只这一本。
+            </p>
+          </div>
+        }
+      </AlertDialog.Surface>
+    ) : null;
   const pageMessage =
     feedback && feedback.page && feedback.slot === slot ? feedback.message : '';
   const detailMessage =
@@ -416,7 +430,7 @@ export function ManualRoom() {
                   </span>
                 </div>
                 {learnedManuals.length < MAX_MANUALS_PER_SLOT ? (
-                  <InkButton
+                  <Button
                     disabled={
                       pending ||
                       !slotOpen ||
@@ -427,7 +441,7 @@ export function ManualRoom() {
                     className="min-h-11 text-sm"
                   >
                     学习新功法
-                  </InkButton>
+                  </Button>
                 ) : slotOpen ? (
                   <span className="text-ink-secondary text-xs">
                     已满，先遗忘一本
@@ -517,42 +531,51 @@ export function ManualRoom() {
           </div>
         )}
       </div>
-      <InkDetailDrawer
-        isOpen={drawer === 'picker' || (!desktop && drawer === 'detail')}
-        onClose={() => setDrawer(null)}
-        title={drawer === 'picker' ? '选择功法玉简' : '参悟功法'}
-        size="md"
+      <Drawer.Root
+        open={drawer === 'picker' || (!desktop && drawer === 'detail')}
+        onOpenChange={(open) => {
+          if (!open) (() => setDrawer(null))();
+        }}
       >
-        {notices}
-        {drawer === 'picker' && view ? (
-          <ManualJadePicker
-            view={view}
-            slot={slot}
-            disabled={pending || !!view.blockedReason}
-            onChoose={(action, item) => {
-              const chosen = CHARACTER_MANUALS_V1.find(
-                (m) => m.id === action.manualId,
-              )!;
-              setSelection({
-                slot: action.slot,
-                manualId: chosen.id,
-                item,
-              });
-              setFeedback(undefined);
-              setDrawer(desktop ? null : 'detail');
-            }}
-          />
-        ) : (
-          <>
-            {status}
-            {detail}
-          </>
-        )}
-      </InkDetailDrawer>
-      <InkDialog
-        dialog={forgetDialog}
-        onClose={() => setConfirmForget(false)}
-      />
+        <Drawer.Surface
+          title={drawer === 'picker' ? '选择功法玉简' : '参悟功法'}
+          size="md"
+        >
+          {notices}
+          {drawer === 'picker' && view ? (
+            <ManualJadePicker
+              view={view}
+              slot={slot}
+              disabled={pending || !!view.blockedReason}
+              onChoose={(action, item) => {
+                const chosen = CHARACTER_MANUALS_V1.find(
+                  (m) => m.id === action.manualId,
+                )!;
+                setSelection({
+                  slot: action.slot,
+                  manualId: chosen.id,
+                  item,
+                });
+                setFeedback(undefined);
+                setDrawer(desktop ? null : 'detail');
+              }}
+            />
+          ) : (
+            <>
+              {status}
+              {detail}
+            </>
+          )}
+        </Drawer.Surface>
+      </Drawer.Root>
+      <AlertDialog.Root
+        open={Boolean(forgetDialog)}
+        onOpenChange={(open) => {
+          if (!open) (() => setConfirmForget(false))();
+        }}
+      >
+        {forgetDialog}
+      </AlertDialog.Root>
     </>
   );
 }

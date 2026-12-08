@@ -1,7 +1,13 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { apiFetch } from '@app/lib/api/fetch';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkInput, InkNotice, InkSelect } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import {
   RewardItemSchema,
   rewardDisplayItem,
@@ -73,7 +79,7 @@ export function ItemExchangeShopAdminPage({
   emptyText,
   successText,
 }: ItemExchangeShopAdminPageProps) {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [items, setItems] = useState<ItemExchangeShopItemView[]>([]);
   const [draft, setDraft] = useState<DraftState>(emptyDraft);
   const [loading, setLoading] = useState(true);
@@ -94,14 +100,14 @@ export function ItemExchangeShopAdminPage({
       const nextItems = data.items ?? [];
       setItems(nextItems);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '加载失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '加载失败',
+        type: 'danger',
       });
     } finally {
       setLoading(false);
     }
-  }, [endpoint, pushToast]);
+  }, [endpoint, addToast]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
@@ -144,7 +150,7 @@ export function ItemExchangeShopAdminPage({
       );
       const data = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(data.error ?? '保存失败');
-      pushToast({ message: successText, tone: 'success' });
+      addToast({ title: successText, type: 'success' });
       reset();
       setEditorOpen(false);
       await load();
@@ -163,12 +169,12 @@ export function ItemExchangeShopAdminPage({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? '下架失败');
-      pushToast({ message: '商品已下架', tone: 'success' });
+      addToast({ title: '商品已下架', type: 'success' });
       await load();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '下架失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '下架失败',
+        type: 'danger',
       });
     } finally {
       setSaving(false);
@@ -186,7 +192,7 @@ export function ItemExchangeShopAdminPage({
         title={title}
         description="管理商品、兑换价格与每周限购。"
         actions={
-          <InkButton
+          <Button
             variant="primary"
             onClick={() => {
               reset();
@@ -195,16 +201,16 @@ export function ItemExchangeShopAdminPage({
             }}
           >
             新增商品
-          </InkButton>
+          </Button>
         }
       />
       <div className="flex flex-wrap items-end gap-4">
-        <InkInput label="搜索商品" value={query} onChange={setQuery} />
-        <InkSelect label="商品状态" value={filter} onChange={setFilter}>
-          <option value="all">全部</option>
-          <option value="active">上架中</option>
-          <option value="archived">已下架</option>
-        </InkSelect>
+        <InputField label="搜索商品" value={query} onValueChange={setQuery} />
+        <SelectField label="商品状态" value={filter} onValueChange={setFilter}>
+          <SelectOption value="all">全部</SelectOption>
+          <SelectOption value="active">上架中</SelectOption>
+          <SelectOption value="archived">已下架</SelectOption>
+        </SelectField>
         <span className="text-ink-secondary pb-2 text-sm">
           共 <span className="font-mono">{visibleItems.length}</span> 件商品
         </span>
@@ -247,17 +253,17 @@ export function ItemExchangeShopAdminPage({
                   每周限购 {item.perUserLimit ?? '不限'} · 排序 {item.sortOrder}
                 </p>
                 <div className="flex gap-2">
-                  <InkButton disabled={saving} onClick={() => edit(item)}>
+                  <Button disabled={saving} onClick={() => edit(item)}>
                     {item.item ? '编辑' : '重新配置'}
-                  </InkButton>
+                  </Button>
                   {item.status === 'active' && (
-                    <InkButton
+                    <Button
                       disabled={saving}
                       variant="secondary"
                       onClick={() => void archive(item)}
                     >
                       下架
-                    </InkButton>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -273,17 +279,17 @@ export function ItemExchangeShopAdminPage({
         title={draft.id ? '编辑商品' : '新增商品'}
         footer={
           <>
-            <InkButton disabled={saving} onClick={() => setEditorOpen(false)}>
+            <Button disabled={saving} onClick={() => setEditorOpen(false)}>
               取消
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
-              pending={saving}
+              loading={saving}
               onClick={save}
               disabled={!draft.item}
             >
               {draft.id ? '保存修改' : '保存商品'}
-            </InkButton>
+            </Button>
           </>
         }
       >
@@ -317,51 +323,51 @@ export function ItemExchangeShopAdminPage({
           </div>
           {draft.item && (
             <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-              <InkInput
+              <InputField
                 label={priceLabel}
                 value={draft.price}
-                onChange={(price) =>
+                onValueChange={(price) =>
                   setDraft((current) => ({ ...current, price }))
                 }
                 hint={`最高 ${ITEM_EXCHANGE_SHOP_MAX_PRICE}`}
               />
-              <InkInput
+              <InputField
                 label="单次获得"
                 value={draft.quantity}
-                onChange={(quantity) =>
+                onValueChange={(quantity) =>
                   setDraft((current) => ({ ...current, quantity }))
                 }
                 disabled={draft.item?.definitionId === 'equipment.v6'}
                 hint="道装固定 1 件，其他道具最高 30 件"
               />
-              <InkInput
+              <InputField
                 label="每周限购"
                 value={draft.perUserLimit}
-                onChange={(perUserLimit) =>
+                onValueChange={(perUserLimit) =>
                   setDraft((current) => ({ ...current, perUserLimit }))
                 }
                 placeholder="留空表示不限"
               />
-              <InkInput
+              <InputField
                 label="排序"
                 value={draft.sortOrder}
-                onChange={(sortOrder) =>
+                onValueChange={(sortOrder) =>
                   setDraft((current) => ({ ...current, sortOrder }))
                 }
               />
-              <InkSelect
+              <SelectField
                 label="状态"
                 value={draft.status}
-                onChange={(status) =>
+                onValueChange={(status) =>
                   setDraft((current) => ({
                     ...current,
                     status: status as DraftState['status'],
                   }))
                 }
               >
-                <option value="active">上架</option>
-                <option value="archived">下架</option>
-              </InkSelect>
+                <SelectOption value="active">上架</SelectOption>
+                <SelectOption value="archived">下架</SelectOption>
+              </SelectField>
             </fieldset>
           )}
         </div>

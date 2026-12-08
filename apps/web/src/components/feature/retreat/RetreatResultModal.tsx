@@ -1,6 +1,7 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { formatPercentValue } from '@daoyou/game-rules/presentation/numbers';
-import { InkModal } from '@app/components/layout';
-import { InkButton, InkIdentifyCelebration } from '@app/components/ui';
+import { InkIdentifyCelebration } from '@app/components/ui';
 import type { RetreatResultData } from '@daoyou/contracts/retreat';
 import type { BreakthroughResult, CultivationResult } from '@daoyou/game-domain/cultivation';
 import {
@@ -57,47 +58,56 @@ export function RetreatResultModal({
 
   return (
     <>
-      <InkModal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={title}
-        className="max-w-2xl"
-        footer={
-          <div className="flex w-full flex-wrap gap-3">
-            {canGoAllocateAttributes && allowAttributeNavigation ? (
-              <InkButton
-                href="/game/cultivator/attributes"
-                variant="secondary"
-                className="w-full sm:w-auto"
-              >
-                分配根基属性
-              </InkButton>
-            ) : null}
-            <InkButton
-              variant="primary"
-              onClick={retreatResult.depleted ? onGoReincarnate : onClose}
-              disabled={isStreaming}
-              className={canGoAllocateAttributes && allowAttributeNavigation ? 'w-full sm:w-auto' : 'w-full'}
-            >
-              {primaryLabel}
-            </InkButton>
-          </div>
-        }
+      <Dialog.Root
+        open={isOpen}
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
       >
-        <div className="space-y-5">
-          {showStoryPanel ? (
-            <div className="border-ink/10 bg-paper-2 border border-dashed p-4 text-sm leading-7 whitespace-pre-line">
-              {getStoryText(retreatResult, isStreaming)}
+        <Dialog.Surface
+          title={title}
+          className="max-w-2xl"
+          footer={
+            <div className="flex w-full flex-wrap gap-3">
+              {canGoAllocateAttributes && allowAttributeNavigation ? (
+                <ButtonLink
+                  href="/game/cultivator/attributes"
+                  variant="secondary"
+                  className="w-full sm:w-auto"
+                >
+                  分配根基属性
+                </ButtonLink>
+              ) : null}
+              <Button
+                variant="primary"
+                onClick={retreatResult.depleted ? onGoReincarnate : onClose}
+                disabled={isStreaming}
+                className={
+                  canGoAllocateAttributes && allowAttributeNavigation
+                    ? 'w-full sm:w-auto'
+                    : 'w-full'
+                }
+              >
+                {primaryLabel}
+              </Button>
             </div>
-          ) : null}
+          }
+        >
+          <div className="space-y-5">
+            {showStoryPanel ? (
+              <div className="border-ink/10 bg-paper-2 border border-dashed p-4 text-sm leading-7 whitespace-pre-line">
+                {getStoryText(retreatResult, isStreaming)}
+              </div>
+            ) : null}
 
-          {retreatResult.action === 'cultivate' ? (
-            <CultivationResultContent retreatResult={retreatResult} />
-          ) : (
-            <BreakthroughResultContent retreatResult={retreatResult} />
-          )}
-        </div>
-      </InkModal>
+            {retreatResult.action === 'cultivate' ? (
+              <CultivationResultContent retreatResult={retreatResult} />
+            ) : (
+              <BreakthroughResultContent retreatResult={retreatResult} />
+            )}
+          </div>
+        </Dialog.Surface>
+      </Dialog.Root>
 
       {isOpen &&
       celebrationTick > 0 &&

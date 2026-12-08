@@ -1,3 +1,11 @@
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import type { ReactNode } from 'react';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -7,9 +15,7 @@ import {
 } from '@app/components/feature/items/ItemSlot';
 import { GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkDialog, type InkDialogState } from '@app/components/ui/InkDialog';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -97,7 +103,7 @@ function MarketWorkspace({
   const [pending, setPending] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [marketOpen, setMarketOpen] = useState(false);
-  const [dialog, setDialog] = useState<InkDialogState | null>(null);
+  const [dialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const [now, setNow] = useState(Date.now);
   const busy = useRef(false);
   const attempt = useRef<{ key: string; input: MarketBuyInput } | null>(null);
@@ -211,19 +217,28 @@ function MarketWorkspace({
   }
   function confirmBuy() {
     if (total > 100000) {
-      setDialog({
-        id: 'market-purchase',
-        title: '确认购买',
-        content: (
-          <p>
-            确认购买所选 {picked.length} 项商品？ 本次交易将消耗{' '}
-            <SpiritStones amount={total} mode="compact" />。
-          </p>
-        ),
-        confirmLabel: '确认购买',
-        cancelLabel: '再看看',
-        onConfirm: buy,
-      });
+      dialog.openWithPayload(
+        <AlertDialog.Surface
+          title={'确认购买'}
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'再看看'}
+              </AlertDialog.Close>
+              <DialogSubmit action={buy} onComplete={() => dialog.close()}>
+                {'确认购买'}
+              </DialogSubmit>
+            </DialogActions>
+          }
+        >
+          {
+            <p>
+              确认购买所选 {picked.length} 项商品？ 本次交易将消耗{' '}
+              <SpiritStones amount={total} mode="compact" />。
+            </p>
+          }
+        </AlertDialog.Surface>,
+      );
     } else void buy();
   }
   function refreshShelf() {
@@ -236,9 +251,9 @@ function MarketWorkspace({
       <InventoryHeader
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
-          <InkButton disabled={pending} onClick={() => void bagQuery.reload()}>
+          <Button disabled={pending} onClick={() => void bagQuery.reload()}>
             刷新
-          </InkButton>
+          </Button>
         }
       />
       {bagError ? (
@@ -280,16 +295,16 @@ function MarketWorkspace({
         </button>
         <div className="flex gap-3">
           {currentNode?.allowedLayers.includes('black') ? (
-            <InkButton
+            <ButtonLink
               disabled={pending}
               href={`/game/black-market?nodeId=${encodeURIComponent(nodeId)}`}
             >
               暗巷黑市 <span aria-hidden="true">↗</span>
-            </InkButton>
+            </ButtonLink>
           ) : null}
-          <InkButton className="lg:hidden" onClick={() => setBagOpen(true)}>
+          <Button className="lg:hidden" onClick={() => setBagOpen(true)}>
             随身物品
-          </InkButton>
+          </Button>
         </div>
       </div>
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -345,13 +360,13 @@ function MarketWorkspace({
           {shelfError ? (
             <p role="alert" className="text-crimson text-sm">
               {shelfError}
-              <InkButton
+              <Button
                 className="ml-3"
                 disabled={pending}
                 onClick={refreshShelf}
               >
                 重试
-              </InkButton>
+              </Button>
             </p>
           ) : null}
           {!snapshot && !shelfError ? (
@@ -422,7 +437,7 @@ function MarketWorkspace({
                           ? '整叠价格，本批限购一叠'
                           : '本批限购一件'}
                       </p>
-                      <InkButton
+                      <Button
                         disabled={locked || item.quantity <= 0}
                         onClick={() => {
                           toggle(item);
@@ -434,7 +449,7 @@ function MarketWorkspace({
                           : selected.includes(item.id)
                             ? '取消选择'
                             : '选择商品'}
-                      </InkButton>
+                      </Button>
                     </div>
                   )}
                 </ItemSlot>
@@ -476,73 +491,79 @@ function MarketWorkspace({
             </strong>
           </span>
           <div className="flex items-center gap-3">
-            <InkButton disabled={pending} onClick={() => setSelected([])}>
+            <Button disabled={pending} onClick={() => setSelected([])}>
               清空选择
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               disabled={locked || insufficient || currency === undefined}
               onClick={confirmBuy}
             >
               {pending ? '正在成交……' : insufficient ? '灵石不足' : '购买所选'}
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
-      <InkDetailDrawer
-        isOpen={marketOpen}
-        onClose={() => setMarketOpen(false)}
-        title="选择坊市"
-        size="sm"
+      <Drawer.Root
+        open={marketOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setMarketOpen(false))();
+        }}
       >
-        <div className="space-y-6">
-          {regions.map((region) => (
-            <section key={region} aria-label={region}>
-              <h3 className="text-ink-secondary mb-2 text-xs">{region}</h3>
-              <div className="space-y-1">
-                {nodes
-                  .filter((node) => node.region === region)
-                  .map((node) => (
-                    <button
-                      key={node.id}
-                      type="button"
-                      aria-pressed={node.id === nodeId}
-                      disabled={pending}
-                      className={`focus-visible:outline-crimson w-full px-3 py-3 text-left transition-colors ${node.id === nodeId ? 'bg-crimson/8' : 'hover:bg-ink/5'}`}
-                      onClick={() => {
-                        if (busy.current) return;
-                        setMarketOpen(false);
-                        if (node.id !== nodeId)
-                          onNavigate(
-                            node.id,
-                            resolveMarketSwitchLayer(node.id, layer),
-                          );
-                      }}
-                    >
-                      <span className="flex items-center justify-between gap-2 text-sm">
-                        <span>{node.name}</span>
-                        {node.id === nodeId ? (
-                          <span className="text-crimson text-xs">当前</span>
-                        ) : null}
-                      </span>
-                      <span className="text-ink-secondary mt-1 block text-xs leading-5">
-                        {node.summary}
-                      </span>
-                    </button>
-                  ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        title="储物袋"
-        size="sm"
+        <Drawer.Surface title="选择坊市" size="sm">
+          <div className="space-y-6">
+            {regions.map((region) => (
+              <section key={region} aria-label={region}>
+                <h3 className="text-ink-secondary mb-2 text-xs">{region}</h3>
+                <div className="space-y-1">
+                  {nodes
+                    .filter((node) => node.region === region)
+                    .map((node) => (
+                      <button
+                        key={node.id}
+                        type="button"
+                        aria-pressed={node.id === nodeId}
+                        disabled={pending}
+                        className={`focus-visible:outline-crimson w-full px-3 py-3 text-left transition-colors ${node.id === nodeId ? 'bg-crimson/8' : 'hover:bg-ink/5'}`}
+                        onClick={() => {
+                          if (busy.current) return;
+                          setMarketOpen(false);
+                          if (node.id !== nodeId)
+                            onNavigate(
+                              node.id,
+                              resolveMarketSwitchLayer(node.id, layer),
+                            );
+                        }}
+                      >
+                        <span className="flex items-center justify-between gap-2 text-sm">
+                          <span>{node.name}</span>
+                          {node.id === nodeId ? (
+                            <span className="text-crimson text-xs">当前</span>
+                          ) : null}
+                        </span>
+                        <span className="text-ink-secondary mt-1 block text-xs leading-5">
+                          {node.summary}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Drawer.Root
+        open={bagOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setBagOpen(false))();
+        }}
       >
-        {inventory}
-      </InkDetailDrawer>
-      <InkDialog dialog={dialog} onClose={() => setDialog(null)} />
+        <Drawer.Surface title="储物袋" size="sm">
+          {inventory}
+        </Drawer.Surface>
+      </Drawer.Root>
+      <AlertDialog.Root handle={dialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </GameSceneFrame>
   );
 }

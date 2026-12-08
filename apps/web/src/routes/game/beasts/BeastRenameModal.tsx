@@ -1,6 +1,7 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
+
 import {
   BEAST_NAME_MAX_LENGTH,
   BeastNameSchema,
@@ -21,44 +22,50 @@ export function BeastRenameModal({
   const [draft, setDraft] = useState(name);
   const parsed = BeastNameSchema.safeParse(draft);
   return (
-    <InkModal
-      isOpen
-      title="灵兽改名"
-      onClose={() => {
-        if (!pending) close();
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!pending) close();
+          })();
       }}
-      footer={
-        <div className="flex justify-end gap-3">
-          <InkButton variant="secondary" disabled={pending} onClick={close}>
-            取消
-          </InkButton>
-          <InkButton
-            variant="primary"
-            pending={pending}
-            pendingLabel="保存中…"
-            disabled={!parsed.success}
-            onClick={async () => {
-              if (parsed.success && (await save(parsed.data))) close();
-            }}
-          >
-            保存
-          </InkButton>
-        </div>
-      }
     >
-      <InkInput
-        label="灵兽名字"
-        value={draft}
-        onChange={setDraft}
-        disabled={pending}
-        error={parsed.success ? undefined : parsed.error.issues[0]?.message}
-      />
-      <div className="text-ink-secondary mt-2 flex items-center justify-between gap-3 text-xs">
-        <span>最多 7 字，敏感词将自动替换为 *</span>
-        <span className="font-mono">
-          {Array.from(draft.trim()).length}/{BEAST_NAME_MAX_LENGTH}
-        </span>
-      </div>
-    </InkModal>
+      <Dialog.Surface
+        title="灵兽改名"
+        footer={
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" disabled={pending} onClick={close}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={pending}
+              loadingLabel="保存中…"
+              disabled={!parsed.success}
+              onClick={async () => {
+                if (parsed.success && (await save(parsed.data))) close();
+              }}
+            >
+              保存
+            </Button>
+          </div>
+        }
+      >
+        <InputField
+          label="灵兽名字"
+          value={draft}
+          onValueChange={setDraft}
+          disabled={pending}
+          error={parsed.success ? undefined : parsed.error.issues[0]?.message}
+        />
+        <div className="text-ink-secondary mt-2 flex items-center justify-between gap-3 text-xs">
+          <span>最多 7 字，敏感词将自动替换为 *</span>
+          <span className="font-mono">
+            {Array.from(draft.trim()).length}/{BEAST_NAME_MAX_LENGTH}
+          </span>
+        </div>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }

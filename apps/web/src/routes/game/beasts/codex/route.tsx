@@ -1,8 +1,9 @@
+import { Button } from '@app/components/design-system/button';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastSkillGrid } from '@app/components/feature/beasts/BeastSkillGrid';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 import { GameSceneTabs } from '@app/components/game-shell/GameSceneTabs';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkSwitch } from '@app/components/ui/InkSwitch';
 import { InkTooltip } from '@app/components/ui/InkTooltip';
 import { BEAST_RARE_SPECIES_IDS } from '@daoyou/game-content/beasts';
@@ -244,7 +245,7 @@ function CodexDetail({
                   级
                 </p>
               </div>
-              <InkButton onClick={() => onTravel(habitat)}>前往</InkButton>
+              <Button onClick={() => onTravel(habitat)}>前往</Button>
             </li>
           ))}
         </ul>

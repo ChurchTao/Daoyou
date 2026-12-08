@@ -1,11 +1,17 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Dialog } from '@app/components/design-system/dialog';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import type { MaterialType } from '@app/components/feature/items/inventoryFilterModel';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkDiscreteRange } from '@app/components/ui/InkDiscreteRange';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { inventoryBagResource, useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -129,22 +135,22 @@ function QuantityChoice({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span>出售份数</span>
-        <InkQuantityInput
+        <QuantityInput
           label={`${item.name}出售份数`}
           value={quantity}
-          onChange={setQuantity}
+          onValueChange={setQuantity}
           max={item.quantity}
           disabled={disabled}
         />
       </div>
       <div className="flex gap-2">
-        <InkButton type="submit" disabled={disabled || !valid}>
+        <Button type="submit" disabled={disabled || !valid}>
           {selected ? '更新份数' : '加入报价'}
-        </InkButton>
+        </Button>
         {selected ? (
-          <InkButton disabled={disabled} onClick={() => choose(0)}>
+          <Button disabled={disabled} onClick={() => choose(0)}>
             不卖这件
-          </InkButton>
+          </Button>
         ) : null}
       </div>
     </form>
@@ -564,20 +570,20 @@ export default function MarketRecyclePage() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {currentQuote ? (
-                  <InkButton
+                  <Button
                     className="hidden lg:inline-flex"
                     disabled={pending}
                     onClick={() => void sell()}
                   >
                     {pending ? '正在成交……' : '出售所选'}
-                  </InkButton>
+                  </Button>
                 ) : null}
                 {quoteError ? (
-                  <InkButton disabled={pending} onClick={() => void requote()}>
+                  <Button disabled={pending} onClick={() => void requote()}>
                     重新询价
-                  </InkButton>
+                  </Button>
                 ) : null}
-                <InkButton
+                <Button
                   disabled={pending}
                   onClick={() => {
                     setSelection([]);
@@ -586,7 +592,7 @@ export default function MarketRecyclePage() {
                   }}
                 >
                   清空选择
-                </InkButton>
+                </Button>
               </div>
             </div>
           ) : null}
@@ -608,21 +614,21 @@ export default function MarketRecyclePage() {
               role="group"
               aria-label="物品位置"
             >
-              <InkButton
+              <Button
                 variant={location === 'bag' ? 'primary' : 'default'}
                 onClick={() => changeLocation('bag')}
               >
                 储物袋
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant={location === 'storage' ? 'primary' : 'default'}
                 onClick={() => changeLocation('storage')}
               >
                 储藏室
-              </InkButton>
+              </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <InkButton
+              <Button
                 disabled={pending}
                 onClick={() => {
                   setDraftCategory(filterCategory);
@@ -633,16 +639,16 @@ export default function MarketRecyclePage() {
                 }}
               >
                 筛选
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 disabled={frozen || !filteredItems.length}
                 onClick={selectFiltered}
               >
                 批量选本页
-              </InkButton>
-              <InkButton disabled={pending} onClick={reload}>
+              </Button>
+              <Button disabled={pending} onClick={reload}>
                 刷新
-              </InkButton>
+              </Button>
             </div>
           </div>
           {location === 'bag' && readError ? (
@@ -705,21 +711,21 @@ export default function MarketRecyclePage() {
           />
           {location === 'storage' && storagePages > 1 ? (
             <div className="flex items-center justify-center gap-3 text-sm">
-              <InkButton
+              <Button
                 disabled={storagePage === 0}
                 onClick={() => changePage(storagePage - 1)}
               >
                 上一页
-              </InkButton>
+              </Button>
               <span className="font-mono">
                 {storagePage + 1} / {storagePages}
               </span>
-              <InkButton
+              <Button
                 disabled={storagePage + 1 >= storagePages}
                 onClick={() => changePage(storagePage + 1)}
               >
                 下一页
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           <p className="text-ink-secondary text-xs">
@@ -738,112 +744,114 @@ export default function MarketRecyclePage() {
               '等待重新报价'
             )}
           </span>
-          <InkButton
+          <Button
             disabled={pending || !currentQuote}
             onClick={() => void sell()}
           >
             {pending ? '正在成交……' : '出售所选'}
-          </InkButton>
+          </Button>
         </div>
       ) : null}
-      <InkModal
-        isOpen={filterOpen}
-        onClose={() => setFilterOpen(false)}
-        title="筛选待售物品"
+      <Dialog.Root
+        open={filterOpen}
+        onOpenChange={(open) => {
+          if (!open) (() => setFilterOpen(false))();
+        }}
       >
-        <form
-          className="space-y-4 text-sm"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setFilterCategory(draftCategory);
-            setMinQuality(draftMinQuality);
-            setMaxQuality(draftMaxQuality);
-            setMaterialType(
-              draftCategory === 'material' ? draftMaterialType : undefined,
-            );
-            setStoragePage(0);
-            setSelection([]);
-            setQuote(undefined);
-            setQuoteError('');
-            setFilterOpen(false);
-          }}
-        >
-          <label className="block space-y-1">
-            <span>种类</span>
-            <select
-              className="border-ink/20 w-full border bg-transparent p-2 text-base"
-              value={draftCategory}
-              onChange={(event) => {
-                setDraftCategory(event.target.value as RecycleCategory);
-              }}
-            >
-              {categories.map((entry) => (
-                <option key={entry.value} value={entry.value}>
-                  {entry.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {draftCategory === 'material' ? (
+        <Dialog.Surface title="筛选待售物品">
+          <form
+            className="space-y-4 text-sm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setFilterCategory(draftCategory);
+              setMinQuality(draftMinQuality);
+              setMaxQuality(draftMaxQuality);
+              setMaterialType(
+                draftCategory === 'material' ? draftMaterialType : undefined,
+              );
+              setStoragePage(0);
+              setSelection([]);
+              setQuote(undefined);
+              setQuoteError('');
+              setFilterOpen(false);
+            }}
+          >
             <label className="block space-y-1">
-              <span>材料类型</span>
-              <select
+              <span>种类</span>
+              <SelectField
                 className="border-ink/20 w-full border bg-transparent p-2 text-base"
-                value={draftMaterialType ?? ''}
-                onChange={(event) =>
-                  setDraftMaterialType(
-                    (event.target.value || undefined) as
-                      MaterialType | undefined,
-                  )
-                }
+                value={draftCategory}
+                onValueChange={(nextValue) => {
+                  setDraftCategory(nextValue as RecycleCategory);
+                }}
               >
-                <option value="">全部材料</option>
-                {INVENTORY_MATERIAL_TYPES.map((type) => (
-                  <option key={type} value={type}>
-                    {MATERIAL_TYPE_NAMES[type]}
-                  </option>
+                {categories.map((entry) => (
+                  <SelectOption key={entry.value} value={entry.value}>
+                    {entry.label}
+                  </SelectOption>
                 ))}
-              </select>
+              </SelectField>
             </label>
-          ) : null}
-          <div className="space-y-2">
-            <p>
-              品质范围：
-              {draftMinQuality > 0 ||
-              draftMaxQuality < QUALITY_VALUES.length - 1
-                ? '已限定'
-                : '不限'}
-            </p>
-            <InkDiscreteRange
-              label="品质"
-              options={QUALITY_VALUES}
-              min={draftMinQuality}
-              max={draftMaxQuality}
-              onChange={(min, max) => {
-                setDraftMinQuality(min);
-                setDraftMaxQuality(max);
-              }}
-            />
-            <p className="text-ink-secondary text-xs">
-              缩小范围后，仅显示有品质的材料、灵种、丹药和灵果。
-            </p>
-          </div>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={onePerStack}
-              onChange={(event) => setOnePerStack(event.target.checked)}
-            />
-            批量选择时每格只出售 1 份
-          </label>
-          <div className="flex justify-end gap-2">
-            <InkButton onClick={() => setFilterOpen(false)}>取消</InkButton>
-            <InkButton type="submit" disabled={pending}>
-              应用筛选
-            </InkButton>
-          </div>
-        </form>
-      </InkModal>
+            {draftCategory === 'material' ? (
+              <label className="block space-y-1">
+                <span>材料类型</span>
+                <SelectField
+                  className="border-ink/20 w-full border bg-transparent p-2 text-base"
+                  value={draftMaterialType ?? ''}
+                  onValueChange={(nextValue) =>
+                    setDraftMaterialType(
+                      (nextValue || undefined) as MaterialType | undefined,
+                    )
+                  }
+                >
+                  <SelectOption value="">全部材料</SelectOption>
+                  {INVENTORY_MATERIAL_TYPES.map((type) => (
+                    <SelectOption key={type} value={type}>
+                      {MATERIAL_TYPE_NAMES[type]}
+                    </SelectOption>
+                  ))}
+                </SelectField>
+              </label>
+            ) : null}
+            <div className="space-y-2">
+              <p>
+                品质范围：
+                {draftMinQuality > 0 ||
+                draftMaxQuality < QUALITY_VALUES.length - 1
+                  ? '已限定'
+                  : '不限'}
+              </p>
+              <InkDiscreteRange
+                label="品质"
+                options={QUALITY_VALUES}
+                min={draftMinQuality}
+                max={draftMaxQuality}
+                onChange={(min, max) => {
+                  setDraftMinQuality(min);
+                  setDraftMaxQuality(max);
+                }}
+              />
+              <p className="text-ink-secondary text-xs">
+                缩小范围后，仅显示有品质的材料、灵种、丹药和灵果。
+              </p>
+            </div>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={onePerStack}
+                onChange={(event) => setOnePerStack(event.target.checked)}
+              />
+              批量选择时每格只出售 1 份
+            </label>
+            <div className="flex justify-end gap-2">
+              <Button onClick={() => setFilterOpen(false)}>取消</Button>
+              <Button type="submit" disabled={pending}>
+                应用筛选
+              </Button>
+            </div>
+          </form>
+        </Dialog.Surface>
+      </Dialog.Root>
     </GameSceneFrame>
   );
 }

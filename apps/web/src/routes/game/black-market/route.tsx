@@ -1,14 +1,16 @@
 import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Button } from '@app/components/design-system/button';
+import { Toast } from '@app/components/design-system/toast';
+import {
   GameLoadingState,
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import {
-  InkDialog,
-  InkNotice,
-  type InkDialogState,
-} from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorCurrency } from '@app/lib/resources/player';
@@ -39,7 +41,7 @@ export default function BlackMarketPage() {
   const nodeId = searchParams.get('nodeId') || DEFAULT_NODE_ID;
   const currency = useCultivatorCurrency();
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [overview, setOverview] = useState<BlackMarketOverview>();
   const [session, setSession] = useState<BlackMarketSessionView>();
   const [selectedNpcId, setSelectedNpcId] = useState<BlackMarketNpcId>();
@@ -49,7 +51,7 @@ export default function BlackMarketPage() {
   const [notice, setNotice] = useState<ReactNode>();
   const [retryableMessage, setRetryableMessage] = useState<string>();
   const [openingStep, setOpeningStep] = useState<number>();
-  const [entryDialog, setEntryDialog] = useState<InkDialogState | null>(null);
+  const [entryDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const interactionControllerRef = useRef<AbortController | undefined>(
     undefined,
   );
@@ -96,10 +98,10 @@ export default function BlackMarketPage() {
             setNotice(undefined);
           } catch (reason) {
             if (cancelled) return;
-            pushToast({
-              message:
+            addToast({
+              title:
                 reason instanceof Error ? reason.message : '新一轮黑市暂未开门',
-              tone: 'warning',
+              type: 'warning',
             });
           }
         })();
@@ -110,7 +112,7 @@ export default function BlackMarketPage() {
       cancelled = true;
       window.clearTimeout(rolloverTimer);
     };
-  }, [loadOverview, overview, pushToast]);
+  }, [loadOverview, overview, addToast]);
 
   const selectedNpc = useMemo(
     () => overview?.npcs.find((npc) => npc.id === selectedNpcId),
@@ -302,26 +304,38 @@ export default function BlackMarketPage() {
       void startOpening(selectedNpc.id);
       return;
     }
-    setEntryDialog({
-      id: `black-market-entry:${overview.dayKey}:${selectedNpc.id}`,
-      title: '确认走近摊位',
-      content: (
-        <div className="space-y-2 text-sm leading-7">
-          <p>
-            今日的免费机会已用，此次入场需消耗
-            <span className="text-teal mx-1">5点天地灵气</span>。
-          </p>
-          <p className="text-ink-secondary">
-            当前灵气：{currency.data?.qi ?? '读取中'}
-          </p>
-        </div>
-      ),
-      confirmLabel: '支付并入场',
-      cancelLabel: '再想想',
-      onConfirm: () => {
-        void startOpening(selectedNpc.id);
-      },
-    });
+    entryDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'确认走近摊位'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'再想想'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() => {
+                void startOpening(selectedNpc.id);
+              }}
+              onComplete={() => entryDialog.close()}
+            >
+              {'支付并入场'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-2 text-sm leading-7">
+            <p>
+              今日的免费机会已用，此次入场需消耗
+              <span className="text-teal mx-1">5点天地灵气</span>。
+            </p>
+            <p className="text-ink-secondary">
+              当前灵气：{currency.data?.qi ?? '读取中'}
+            </p>
+          </div>
+        }
+      </AlertDialog.Surface>,
+    );
   };
 
   const handleCommit = async () => {
@@ -354,9 +368,9 @@ export default function BlackMarketPage() {
         const nextOverview = await loadOverview();
         setOverview(nextOverview);
       } catch {
-        pushToast({
-          message: '交易已经完成，但摊位状态暂未刷新',
-          tone: 'warning',
+        addToast({
+          title: '交易已经完成，但摊位状态暂未刷新',
+          type: 'warning',
         });
       }
     } catch (reason) {
@@ -458,7 +472,9 @@ export default function BlackMarketPage() {
           <InkNotice>{error || '黑市暂未开门。'}</InkNotice>
         )}
       </GameSceneFrame>
-      <InkDialog dialog={entryDialog} onClose={() => setEntryDialog(null)} />
+      <AlertDialog.Root handle={entryDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

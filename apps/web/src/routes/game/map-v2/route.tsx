@@ -1,3 +1,5 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { HuntLobbyDrawer } from '@app/components/feature/hunts/HuntLobbyDrawer';
 import {
   HuntMapMarkers,
@@ -15,8 +17,7 @@ import {
   type WandererMapPoint,
 } from '@app/components/feature/wanderer/WandererMarker';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import { bodyFontFamily } from '@app/lib/fonts';
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -608,7 +609,7 @@ function AtlasMap() {
           className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 p-3 text-sm"
         >
           当前区域没有符合类型的地点。
-          <InkButton onClick={() => updateCategories([])}>显示全部</InkButton>
+          <Button onClick={() => updateCategories([])}>显示全部</Button>
         </div>
       ) : null}
       {isAtlas && revealingFilteredNode ? (
@@ -643,31 +644,33 @@ function AtlasMap() {
         </section>
       ) : null}
 
-      <InkDetailDrawer
-        isOpen={isAtlas && overlapIds.length > 0}
-        title="选择地点"
-        size="sm"
-        onClose={() => setOverlapIds([])}
+      <Drawer.Root
+        open={isAtlas && overlapIds.length > 0}
+        onOpenChange={(open) => {
+          if (!open) (() => setOverlapIds([]))();
+        }}
       >
-        <ul className="divide-ink/10 divide-y">
-          {overlapIds.map((id) => {
-            const location = getWorldMapLocation(id);
-            if (!location) return null;
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => selectNode(id)}
-                  className="w-full py-3 text-left text-sm"
-                >
-                  <span className="mb-1 block">{location.name}</span>
-                  <AtlasNodeKinds location={location} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </InkDetailDrawer>
+        <Drawer.Surface title="选择地点" size="sm">
+          <ul className="divide-ink/10 divide-y">
+            {overlapIds.map((id) => {
+              const location = getWorldMapLocation(id);
+              if (!location) return null;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => selectNode(id)}
+                    className="w-full py-3 text-left text-sm"
+                  >
+                    <span className="mb-1 block">{location.name}</span>
+                    <AtlasNodeKinds location={location} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Drawer.Surface>
+      </Drawer.Root>
 
       {invalid ? (
         <div
@@ -675,7 +678,7 @@ function AtlasMap() {
           className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 px-3 py-2 text-sm"
         >
           未找到对应地点，已显示可用舆图。
-          <InkButton onClick={() => changeRegion()}>返回上层</InkButton>
+          <Button onClick={() => changeRegion()}>返回上层</Button>
         </div>
       ) : null}
 
@@ -686,7 +689,7 @@ function AtlasMap() {
         >
           <p>{error}</p>
           <div className="flex gap-4">
-            <InkButton
+            <Button
               onClick={() => {
                 setError(null);
                 setLoading(true);
@@ -694,31 +697,34 @@ function AtlasMap() {
               }}
             >
               重新展开
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               onClick={() => {
                 setError(null);
                 updateGameSettings({ mapMode: 'text' });
               }}
             >
               使用文字地图
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
 
       {unavailable && !searchOpen && (!isAtlas || !error) ? (
-        <InkDetailDrawer
-          isOpen
-          title={`${region.name}舆图`}
-          onClose={() => changeRegion()}
-          size="sm"
-          footer={
-            <InkButton onClick={() => changeRegion()}>返回上层</InkButton>
-          }
+        <Drawer.Root
+          open={true}
+          onOpenChange={(open) => {
+            if (!open) (() => changeRegion())();
+          }}
         >
-          <p className="text-sm leading-7">此区域尚未开放。</p>
-        </InkDetailDrawer>
+          <Drawer.Surface
+            title={`${region.name}舆图`}
+            size="sm"
+            footer={<Button onClick={() => changeRegion()}>返回上层</Button>}
+          >
+            <p className="text-sm leading-7">此区域尚未开放。</p>
+          </Drawer.Surface>
+        </Drawer.Root>
       ) : null}
     </div>
   );

@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
@@ -8,8 +10,7 @@ import {
 } from '@app/components/feature/friends/socialApi';
 import '@app/components/feature/world-chat/worldChatViewport.css';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useAuth } from '@app/lib/auth/useAuth';
@@ -117,7 +118,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
   const [friendDetails, setFriendDetails] =
     useState<FriendCultivatorSummary | null>(null);
   const [details, setDetails] = useState<DirectConversationDTO | null>(null);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const workspaceRef = useRef<HTMLDivElement>(null);
   const { height, keyboardViewport } = useChatViewport(workspaceRef);
   const nextCursor =
@@ -230,9 +231,9 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       });
       selectChat(result.conversation.id);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '暂时无法私聊',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '暂时无法私聊',
+        type: 'warning',
       });
     } finally {
       setOpening(null);
@@ -256,9 +257,9 @@ function FriendsWorkspace({ identity }: { identity: string }) {
       ]);
       setOlderCursor(result.pagination.nextCursor);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '会话读取失败',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '会话读取失败',
+        type: 'warning',
       });
     } finally {
       setLoadingOlder(false);
@@ -361,7 +362,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                 </span>
               </span>
               <div className="flex items-center gap-1">
-                <InkButton
+                <Button
                   variant="secondary"
                   className="min-h-11"
                   onClick={() => manage('requests')}
@@ -372,14 +373,14 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                       {incoming}
                     </span>
                   ) : null}
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="primary"
                   className="min-h-11"
                   onClick={() => manage('find')}
                 >
                   结缘
-                </InkButton>
+                </Button>
               </div>
             </div>
             <button
@@ -418,7 +419,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               {error ? (
                 <InkNotice tone="warning">
                   {error}{' '}
-                  <InkButton
+                  <Button
                     onClick={() => {
                       void friends.reload();
                       void conversations.reload();
@@ -426,7 +427,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
                     }}
                   >
                     重试
-                  </InkButton>
+                  </Button>
                 </InkNotice>
               ) : null}
               {friends.loading && !friends.data ? (
@@ -454,13 +455,13 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               ) : null}
               {nextCursor ? (
                 <div className="py-2 text-center">
-                  <InkButton
+                  <Button
                     variant="secondary"
-                    pending={loadingOlder}
+                    loading={loadingOlder}
                     onClick={() => void loadOlder()}
                   >
                     更早会话
-                  </InkButton>
+                  </Button>
                 </div>
               ) : null}
             </div>
@@ -468,13 +469,13 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               <span className="text-ink-secondary text-xs">
                 私聊记录保留 30 天
               </span>
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={() => manage('blocks')}
               >
                 屏蔽管理
-              </InkButton>
+              </Button>
             </div>
           </aside>
           <section

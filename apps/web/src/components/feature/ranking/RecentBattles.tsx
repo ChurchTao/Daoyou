@@ -1,7 +1,8 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { CombatV6HistoryPage } from '@daoyou/contracts/combat/replays';
@@ -35,14 +36,14 @@ function RecentBattleList() {
     return (
       <div role="alert">
         <InkNotice>近期战绩加载失败：{error}</InkNotice>
-        <InkButton
+        <Button
           onClick={() => {
             setError('');
             setAttempt((n) => n + 1);
           }}
         >
           重试
-        </InkButton>
+        </Button>
       </div>
     );
   if (!data)
@@ -51,9 +52,9 @@ function RecentBattleList() {
   return (
     <>
       <CombatV6HistoryList items={data.items.slice(0, 3)} compact />
-      <InkButton href="/game/battle/history" className="pt-2">
+      <ButtonLink href="/game/battle/history" className="pt-2">
         查看全部战绩
-      </InkButton>
+      </ButtonLink>
     </>
   );
 }

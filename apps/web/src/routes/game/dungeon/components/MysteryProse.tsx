@@ -1,6 +1,7 @@
+import { Menu } from '@app/components/design-system/menu';
 import { cn } from '@app/lib/cn';
 import type { MysteryLogEntry } from '@daoyou/game-domain/dungeon/mystery';
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import './mystery-scenes.css';
 import { useTypewriter } from './useMysteryTypewriter';
 
@@ -101,14 +102,7 @@ export function MysteryProse({
   menuFor: (target: ProseTarget) => ProseMenuItem[];
   footer?: ReactNode;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const latestRef = useRef<HTMLDivElement>(null);
-  const [menu, setMenu] = useState<{
-    target: ProseTarget;
-    left: number;
-    top: number;
-  } | null>(null);
-
   const texts = entries.map((entry) => entry.text);
   const { spans, missing } = locateTargets(texts, targets);
   const extra = fallbackLine(missing);
@@ -131,37 +125,6 @@ export function MysteryProse({
     latestRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [turn]);
 
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: PointerEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
-      if (
-        event instanceof PointerEvent &&
-        (event.target as HTMLElement).closest('[data-prose-menu]')
-      )
-        return;
-      setMenu(null);
-    };
-    window.addEventListener('pointerdown', close);
-    window.addEventListener('keydown', close);
-    return () => {
-      window.removeEventListener('pointerdown', close);
-      window.removeEventListener('keydown', close);
-    };
-  }, [menu]);
-
-  const open = (target: ProseTarget, button: HTMLButtonElement) => {
-    const box = containerRef.current?.getBoundingClientRect();
-    const rect = button.getBoundingClientRect();
-    if (!box) return;
-    const width = Math.min(240, box.width);
-    setMenu({
-      target,
-      left: Math.max(0, Math.min(rect.left - box.left, box.width - width)),
-      top: rect.bottom - box.top + 6,
-    });
-  };
-
   const renderText = (text: string, list: Span[]) => {
     const parts: ReactNode[] = [];
     let cursor = 0;
@@ -179,28 +142,36 @@ export function MysteryProse({
         cursor = span.end;
         continue;
       }
-      const active = menu?.target.key === span.target.key;
       parts.push(
-        <button
-          key={span.target.key}
-          type="button"
-          data-prose-menu
-          aria-haspopup="menu"
-          aria-expanded={active}
-          className={cn(
-            '-mx-0.5 inline px-0.5 underline decoration-dotted decoration-1 underline-offset-[6px] transition-colors',
-            span.target.kind === 'npc'
-              ? 'decoration-crimson/70'
-              : 'decoration-ink/50',
-            span.target.muted ? 'text-ink-secondary' : 'hover:text-crimson',
-            active && 'bg-ink/5 text-crimson',
-          )}
-          onClick={(event) =>
-            active ? setMenu(null) : open(span.target, event.currentTarget)
-          }
-        >
-          {text.slice(span.start, span.end)}
-        </button>,
+        <Menu.Root key={span.target.key}>
+          <Menu.Trigger
+            className={cn(
+              '-mx-0.5 inline px-0.5 underline decoration-dotted decoration-1 underline-offset-[6px] transition-colors data-popup-open:bg-ink/5 data-popup-open:text-crimson',
+              span.target.kind === 'npc'
+                ? 'decoration-crimson/70'
+                : 'decoration-ink/50',
+              span.target.muted ? 'text-ink-secondary' : 'hover:text-crimson',
+            )}
+          >
+            {text.slice(span.start, span.end)}
+          </Menu.Trigger>
+          <Menu.Surface>
+            {menuFor(span.target).map((item) => (
+              <Menu.Item
+                key={item.label}
+                disabled={item.disabled || !item.onSelect}
+                onClick={item.onSelect}
+              >
+                <span>{item.label}</span>
+                {item.note && (
+                  <span className="text-ink-secondary shrink-0 text-xs">
+                    {item.note}
+                  </span>
+                )}
+              </Menu.Item>
+            ))}
+          </Menu.Surface>
+        </Menu.Root>,
       );
       cursor = span.end;
     }
@@ -209,11 +180,7 @@ export function MysteryProse({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative space-y-4"
-      onClick={typing ? skip : undefined}
-    >
+    <div className="relative space-y-4" onClick={typing ? skip : undefined}>
       {entries.map((entry, index) => {
         const fresh = entry.turn === turn;
         const stateHead =
@@ -262,42 +229,6 @@ export function MysteryProse({
         <p className="text-ink-secondary text-xs">点一下显示全文</p>
       ) : null}
       {footer}
-
-      {menu ? (
-        <div
-          role="menu"
-          data-prose-menu
-          className="bg-paper border-ink/20 absolute z-20 w-60 max-w-full border py-1 shadow-[0_8px_24px_rgba(44,24,16,0.12)]"
-          style={{ left: menu.left, top: menu.top }}
-        >
-          {menuFor(menu.target).map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              disabled={item.disabled || !item.onSelect}
-              className="hover:bg-ink/5 flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left text-sm disabled:cursor-default disabled:hover:bg-transparent"
-              onClick={() => {
-                setMenu(null);
-                item.onSelect?.();
-              }}
-            >
-              <span
-                className={
-                  item.disabled || !item.onSelect ? 'text-ink-secondary' : ''
-                }
-              >
-                {item.label}
-              </span>
-              {item.note ? (
-                <span className="text-ink-secondary shrink-0 text-xs">
-                  {item.note}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }

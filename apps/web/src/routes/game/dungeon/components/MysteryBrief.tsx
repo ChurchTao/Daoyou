@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { InkTag } from '@app/components/ui/InkTag';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import { mysteryAnswerLabel } from './mysteryQuestions';
@@ -104,9 +105,9 @@ export function MysteryBrief({ view, notes, onAnswer }: MysteryBriefProps) {
           );
         })}
       </div>
-      <InkButton variant="secondary" onClick={() => onAnswer('')}>
+      <Button variant="secondary" onClick={() => onAnswer('')}>
         整理答案
-      </InkButton>
+      </Button>
     </div>
   );
 }

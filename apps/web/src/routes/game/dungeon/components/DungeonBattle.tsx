@@ -1,7 +1,8 @@
+import { Button } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import type { BattleCallbackData } from '@app/lib/hooks/dungeon/types';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -52,7 +53,7 @@ export function DungeonBattle({
       {combat.error ? (
         <p role="alert">
           {combat.error}{' '}
-          <InkButton onClick={() => void combat.refresh(true)}>重试</InkButton>
+          <Button onClick={() => void combat.refresh(true)}>重试</Button>
         </p>
       ) : null}
       {combat.session ? (

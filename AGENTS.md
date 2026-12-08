@@ -86,6 +86,8 @@ pnpm run db:migrate
 
 ## Frontend Rules
 
+- 通用按钮、输入、字段、选择、菜单、弹窗、抽屉和 Toast 从 `@app/components/design-system/*` 导入。业务通过主题组件使用 Base UI 的组合、受控状态和事件，通知使用 `Toast.useToastManager()`，弹窗归属触发它的组件或玩法。主题变体由设计系统维护，页面通过外部容器安排布局。组件选用和玩法特例遵循 [主流程场景 UI](.agents/skills/daoyou-game-ui/SKILL.md)。
+
 - 新增或迁移图标渲染统一使用 `apps/web/src/components/ui/GameIcon.tsx`：emoji 直接传值，SVG／WebP／PNG 使用 `icon:名称`；素材统一放在 `apps/web/public/assets/icons/`，名称与路径只在 `components/ui/icons/registry.ts` 注册，业务组件不得自行解析协议或直接引用图标文件。见 `docs/game-icons.md`。
 
 - Numeric data uses Tailwind default `font-mono`; prose inherits the body font. Keep quantity weight/spacing local (`font-semibold tracking-tight`), and do not override `--font-mono` or add numeric font tokens/classes. See `docs/numeric-typography.md`.

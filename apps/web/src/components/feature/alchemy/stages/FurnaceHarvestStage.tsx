@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { consumableFactsOf } from '@daoyou/game-domain/inventory';
 import { ItemSlot } from '../../items/ItemSlot';
 import { useAlchemyCraftSession } from '../alchemyCraftContext';
@@ -40,19 +41,19 @@ export function FurnaceHarvestStage() {
         <div className="border-ink/10 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
           <span>发现丹方：{session.result.formulaDiscovery.name}</span>
           <div className="flex gap-3">
-            <InkButton onClick={() => void session.resolveDiscovery(false)}>
+            <Button onClick={() => void session.resolveDiscovery(false)}>
               不保存
-            </InkButton>
-            <InkButton onClick={() => void session.resolveDiscovery(true)}>
+            </Button>
+            <Button onClick={() => void session.resolveDiscovery(true)}>
               保存丹方
-            </InkButton>
+            </Button>
           </div>
         </div>
       ) : null}
       <div className="flex justify-center">
-        <InkButton variant="primary" onClick={session.startNextBatch}>
+        <Button variant="primary" onClick={session.startNextBatch}>
           再炼一炉
-        </InkButton>
+        </Button>
       </div>
     </div>
   );

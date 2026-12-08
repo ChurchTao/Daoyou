@@ -1,4 +1,6 @@
-import { InkButton, InkQuantityInput } from '@app/components/ui';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type { AuctionListingView } from '@daoyou/contracts/auction';
 import {
@@ -78,13 +80,13 @@ export function AuctionListingActions({
       </p>
       {!isOwner && !isBeast && maxQuantity > 1 && (
         <div>
-          <InkQuantityInput
+          <QuantityInput
             showLabel
             fullWidth
             label="购买数量"
             max={maxQuantity}
             value={quantity}
-            onChange={setQuantity}
+            onValueChange={setQuantity}
             disabled={!!pendingId}
           />
         </div>
@@ -106,11 +108,11 @@ export function AuctionListingActions({
             ? '下架后通过邮件领回。'
             : '购入后通过邮件领取。'}
       </p>
-      <InkButton
+      <Button
         variant={isOwner ? 'secondary' : 'primary'}
         disabled={!!pendingId || expired || (!isOwner && !validQuantity)}
-        pending={pendingId === listing.id}
-        pendingLabel="处理中……"
+        loading={pendingId === listing.id}
+        loadingLabel="处理中……"
         onClick={async () => {
           const done = isOwner
             ? await onCancel(listing)
@@ -119,12 +121,12 @@ export function AuctionListingActions({
         }}
       >
         {isOwner ? '下架' : '购买'}
-      </InkButton>
+      </Button>
       {!isOwner &&
         !isBeast &&
         onWantSame &&
         isAuctionBuyOrderKind(listing.itemType) && (
-          <InkButton
+          <Button
             disabled={!!pendingId || expired}
             onClick={() => {
               onWantSame(listing);
@@ -132,7 +134,7 @@ export function AuctionListingActions({
             }}
           >
             {listing.itemType === 'material' ? '按条件收购' : '求购同款'}
-          </InkButton>
+          </Button>
         )}
     </div>
   );

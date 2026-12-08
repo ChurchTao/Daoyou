@@ -1,7 +1,8 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { FriendListEntry } from '@daoyou/contracts/friends';
 import type { CurrentTrades } from '@daoyou/contracts/trades';
@@ -42,15 +43,15 @@ export function TradeCardAction({ friend }: { friend: FriendListEntry }) {
   );
   if (incoming && trade?.status !== 'open')
     return (
-      <InkButton href={'/game/trades/' + incoming.id}>查看交易申请</InkButton>
+      <ButtonLink href={'/game/trades/' + incoming.id}>查看交易申请</ButtonLink>
     );
   if (trade)
     return (
-      <InkButton href={'/game/trades/' + trade.id}>返回当前交易</InkButton>
+      <ButtonLink href={'/game/trades/' + trade.id}>返回当前交易</ButtonLink>
     );
   return (
     <>
-      <InkButton
+      <Button
         variant="primary"
         disabled={busy || !friend.online || !current.data}
         onClick={async () => {
@@ -71,7 +72,7 @@ export function TradeCardAction({ friend }: { friend: FriendListEntry }) {
         }}
       >
         {friend.online ? '发起交易' : '道友离线'}
-      </InkButton>
+      </Button>
       {(error || current.error) && <p role="alert">{error || current.error}</p>}
     </>
   );

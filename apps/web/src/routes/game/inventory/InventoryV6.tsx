@@ -1,4 +1,11 @@
 import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import {
   combatV6Request,
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
@@ -13,8 +20,7 @@ import {
 import { InventoryFilters } from '@app/components/feature/items/InventoryFilters';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -39,7 +45,7 @@ import {
   sortInventoryItems,
 } from '@daoyou/game-rules/inventory';
 import { formatFullGameNumber } from '@daoyou/game-rules/presentation/numbers';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { EquipmentComparisonPreview } from './EquipmentComparisonPreview';
 import { EquipmentAction, EquipmentRack } from './EquipmentRack';
@@ -92,7 +98,10 @@ export default function InventoryV6() {
   const data = location === 'bag' ? bag : storage;
   const [readFailed, setReadFailed] = useState(false);
   const [slotFilter, setSlotFilter] = useState<DaoEquipmentSlot>();
-  const { pushToast, openDialog } = useInkUI();
+  const [confirmationDialog] = useState(() =>
+    AlertDialog.createHandle<ReactNode>(),
+  );
+  const { add: addToast } = Toast.useToastManager();
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const busy = useRef(false);
@@ -134,16 +143,18 @@ export default function InventoryV6() {
       .catch((e) => {
         if (!controller.signal.aborted) {
           setReadFailed(true);
-          pushToast({
-            message: e.message,
-            tone: 'danger',
-            actionLabel: '重新读取',
-            onAction: () => setRefresh((v) => v + 1),
+          addToast({
+            title: e.message,
+            type: 'danger',
+            actionProps: {
+              children: '重新读取',
+              onClick: () => setRefresh((v) => v + 1),
+            },
           });
         }
       });
     return () => controller.abort();
-  }, [location, page, filter, sort, refresh, pushToast]);
+  }, [location, page, filter, sort, refresh, addToast]);
   async function act(action: BagAction) {
     if (busy.current) return;
     busy.current = true;
@@ -163,13 +174,17 @@ export default function InventoryV6() {
               : '';
         message = `获得 ${reward.name} × ${formatFullGameNumber(reward.quantity)}${destination}。`;
       } else if (action.action === 'study_formation') {
-        const result = await consumeResourceMutation<{ name: string }>(await apiFetch(endpoint, mutationBody(action)));
+        const result = await consumeResourceMutation<{ name: string }>(
+          await apiFetch(endpoint, mutationBody(action)),
+        );
         message = `已学会${result.name}。`;
       } else if (action.action === 'use') {
         const result = await consumeInventoryItem(
           action,
           action.quantity,
-          character?.id ? { cultivatorId: character.id, profileVersion: identity.version } : undefined,
+          character?.id
+            ? { cultivatorId: character.id, profileVersion: identity.version }
+            : undefined,
         );
         message = result.message;
       } else
@@ -177,17 +192,17 @@ export default function InventoryV6() {
           await apiFetch(endpoint, mutationBody(action)),
         );
       if (!mounted.current) return;
-      pushToast({
-        message,
-        tone: 'success',
+      addToast({
+        title: message,
+        type: 'success',
       });
       setSelectedIds(new Set());
     } catch (e) {
       bagQuery.invalidate();
       if (mounted.current)
-        pushToast({
-          message: `${e instanceof Error ? e.message : '操作未完成'}；请重新核对物品状态后操作。`,
-          tone: 'danger',
+        addToast({
+          title: `${e instanceof Error ? e.message : '操作未完成'}；请重新核对物品状态后操作。`,
+          type: 'danger',
         });
     } finally {
       busy.current = false;
@@ -242,40 +257,61 @@ export default function InventoryV6() {
   function confirmDiscard(items: Item[]) {
     if (!items.length || pending) return;
     const only = items.length === 1 ? items[0] : undefined;
-    openDialog({
-      title: '丢弃物品',
-      content: only ? (
-        <p>
-          丢弃「{only.name}」
-          {only.quantity > 1 ? (
-            <>
-              {' '}
-              <span className="font-mono font-semibold tracking-tight">
-                ×{only.quantity}
-              </span>
-            </>
-          ) : null}
-          ？丢弃后无法找回。
-        </p>
-      ) : (
-        <p>
-          丢弃已选的{' '}
-          <span className="font-mono font-semibold tracking-tight">
-            {items.length}
-          </span>{' '}
-          件物品？丢弃后无法找回。
-        </p>
-      ),
-      confirmLabel: '丢弃',
-      cancelLabel: '留下',
-      onConfirm: () =>
-        only
-          ? act({ action: 'discard', id: only.id, revision: only.revision })
-          : act({
-              action: 'discard_many',
-              items: items.map(({ id, revision }) => ({ id, revision })),
-            }),
-    });
+    confirmationDialog.openWithPayload(
+      <AlertDialog.Surface
+        title={'丢弃物品'}
+        footer={
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'留下'}
+            </AlertDialog.Close>
+            <DialogSubmit
+              action={() =>
+                only
+                  ? act({
+                      action: 'discard',
+                      id: only.id,
+                      revision: only.revision,
+                    })
+                  : act({
+                      action: 'discard_many',
+                      items: items.map(({ id, revision }) => ({
+                        id,
+                        revision,
+                      })),
+                    })
+              }
+              onComplete={() => confirmationDialog.close()}
+            >
+              {'丢弃'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {only ? (
+          <p>
+            丢弃「{only.name}」
+            {only.quantity > 1 ? (
+              <>
+                {' '}
+                <span className="font-mono font-semibold tracking-tight">
+                  ×{only.quantity}
+                </span>
+              </>
+            ) : null}
+            ？丢弃后无法找回。
+          </p>
+        ) : (
+          <p>
+            丢弃已选的{' '}
+            <span className="font-mono font-semibold tracking-tight">
+              {items.length}
+            </span>{' '}
+            件物品？丢弃后无法找回。
+          </p>
+        )}
+      </AlertDialog.Surface>,
+    );
   }
   function renderActions(entry: Item, close: () => void) {
     return (
@@ -297,303 +333,310 @@ export default function InventoryV6() {
     );
   }
   return (
-    <GameSceneFrame variant="workflow">
-      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:gap-6">
-        <EquipmentRack
-          items={equipped}
-          gender={character?.gender}
-          level={level}
-          pending={unavailable}
-          onUnequip={(item) =>
-            act({
-              action: 'equip',
-              id: item.id,
-              revision: item.revision,
-              equipped: false,
-            })
-          }
-          onSlot={(slot) => {
-            if (location !== 'bag') {
-              showLocation('bag');
+    <>
+      <GameSceneFrame variant="workflow">
+        <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)] lg:gap-6">
+          <EquipmentRack
+            items={equipped}
+            gender={character?.gender}
+            level={level}
+            pending={unavailable}
+            onUnequip={(item) =>
+              act({
+                action: 'equip',
+                id: item.id,
+                revision: item.revision,
+                equipped: false,
+              })
             }
-            setPage(0);
-            setFilter({ kind: 'equipment' });
-            setSlotFilter(slot);
-            clearSelection();
-          }}
-        />
-        <div data-guide="inventory.items" className="space-y-2">
-          <div
-            data-guide="inventory.bag"
-            className="space-y-2 lg:flex lg:items-center lg:gap-3 lg:space-y-0"
-          >
-            <div className="flex items-center justify-between gap-3 text-sm lg:shrink-0">
-              <div className="flex min-w-0 items-center gap-4 whitespace-nowrap">
-                {(['bag', 'storage'] as const).map((value) => (
-                  <button
-                    key={value}
-                    disabled={pending}
-                    aria-pressed={location === value}
-                    className={
-                      location === value
-                        ? 'text-ink font-semibold underline underline-offset-4'
-                        : 'text-ink-secondary'
-                    }
-                    onClick={() => {
-                      clearSelection();
-                      showLocation(value);
-                      setSlotFilter(undefined);
-                    }}
-                  >
-                    {value === 'bag' ? '随身物品' : '洞府储藏室'}
-                  </button>
-                ))}
-              </div>
-              {selecting ? (
-                <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-                  <span
-                    className="text-ink-secondary font-mono text-xs"
-                    aria-live="polite"
-                  >
-                    已选 {selectedItems.length}
-                  </span>
-                  <InkButton
-                    onClick={() => {
-                      clearSelection();
-                      setSelecting(false);
-                    }}
-                  >
-                    完成
-                  </InkButton>
-                </div>
-              ) : (
-                <span
-                  className="text-ink-secondary shrink-0 font-mono text-xs whitespace-nowrap"
-                  aria-live="polite"
-                >
-                  {location === 'bag'
-                    ? `${visibleData?.used ?? '—'} / ${BAG_CAPACITY} 格`
-                    : `${data?.total ?? '—'} 件`}
-                </span>
-              )}
-            </div>
-            <div className="@container min-w-0 lg:flex-1">
-              <div className="flex min-w-0 items-center gap-2">
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-                  <InventoryFilters
-                    value={filter}
-                    sort={sort}
-                    onSortChange={setSort}
-                    onChange={(value) => {
-                      clearSelection();
-                      setFilter(value);
-                      setPage(0);
-                      if (location === 'storage') setData(undefined);
-                      setSlotFilter(undefined);
-                    }}
-                  />
-                  {slotFilter ? (
-                    <InkButton
+            onSlot={(slot) => {
+              if (location !== 'bag') {
+                showLocation('bag');
+              }
+              setPage(0);
+              setFilter({ kind: 'equipment' });
+              setSlotFilter(slot);
+              clearSelection();
+            }}
+          />
+          <div data-guide="inventory.items" className="space-y-2">
+            <div
+              data-guide="inventory.bag"
+              className="space-y-2 lg:flex lg:items-center lg:gap-3 lg:space-y-0"
+            >
+              <div className="flex items-center justify-between gap-3 text-sm lg:shrink-0">
+                <div className="flex min-w-0 items-center gap-4 whitespace-nowrap">
+                  {(['bag', 'storage'] as const).map((value) => (
+                    <button
+                      key={value}
+                      disabled={pending}
+                      aria-pressed={location === value}
+                      className={
+                        location === value
+                          ? 'text-ink font-semibold underline underline-offset-4'
+                          : 'text-ink-secondary'
+                      }
                       onClick={() => {
                         clearSelection();
+                        showLocation(value);
                         setSlotFilter(undefined);
-                        setFilter(defaultInventoryFilter);
                       }}
                     >
-                      {EQUIPMENT_SLOT_NAMES[slotFilter]} ×
-                    </InkButton>
-                  ) : null}
+                      {value === 'bag' ? '随身物品' : '洞府储藏室'}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex shrink-0 items-center justify-end gap-1">
-                  {selecting ? (
-                    <>
-                      <InkButton
-                        disabled={unavailable || !visibleItems.length}
-                        onClick={() =>
-                          setSelectedIds(
-                            selectedItems.length === visibleItems.length
-                              ? new Set()
-                              : new Set(visibleItems.map((item) => item.id)),
-                          )
-                        }
-                      >
-                        <span className="@min-[30rem]:hidden">
-                          {selectedItems.length === visibleItems.length &&
-                          visibleItems.length
-                            ? '清空'
-                            : '全选'}
-                        </span>
-                        <span className="hidden @min-[30rem]:inline">
-                          {selectedItems.length === visibleItems.length &&
-                          visibleItems.length
-                            ? '取消全选'
-                            : '全选本页'}
-                        </span>
-                      </InkButton>
-                      <InkButton
-                        disabled={unavailable || !selectedItems.length}
-                        onClick={() =>
-                          void act({
-                            action: 'transfer_many',
-                            items: selectedItems.map(({ id, revision }) => ({
-                              id,
-                              revision,
-                            })),
-                            location: location === 'bag' ? 'storage' : 'bag',
-                          })
-                        }
-                      >
-                        <span className="@min-[30rem]:hidden">
-                          {location === 'bag' ? '存入' : '取出'}
-                        </span>
-                        <span className="hidden @min-[30rem]:inline">
-                          {location === 'bag' ? '存入洞府储藏室' : '取入储物袋'}
-                        </span>
-                      </InkButton>
-                      <InkButton
-                        disabled={unavailable || !selectedItems.length}
-                        onClick={() => confirmDiscard(selectedItems)}
-                      >
-                        丢弃
-                      </InkButton>
-                    </>
-                  ) : (
-                    <>
-                      <InkButton
-                        disabled={unavailable}
+                {selecting ? (
+                  <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+                    <span
+                      className="text-ink-secondary font-mono text-xs"
+                      aria-live="polite"
+                    >
+                      已选 {selectedItems.length}
+                    </span>
+                    <Button
+                      onClick={() => {
+                        clearSelection();
+                        setSelecting(false);
+                      }}
+                    >
+                      完成
+                    </Button>
+                  </div>
+                ) : (
+                  <span
+                    className="text-ink-secondary shrink-0 font-mono text-xs whitespace-nowrap"
+                    aria-live="polite"
+                  >
+                    {location === 'bag'
+                      ? `${visibleData?.used ?? '—'} / ${BAG_CAPACITY} 格`
+                      : `${data?.total ?? '—'} 件`}
+                  </span>
+                )}
+              </div>
+              <div className="@container min-w-0 lg:flex-1">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                    <InventoryFilters
+                      value={filter}
+                      sort={sort}
+                      onSortChange={setSort}
+                      onChange={(value) => {
+                        clearSelection();
+                        setFilter(value);
+                        setPage(0);
+                        if (location === 'storage') setData(undefined);
+                        setSlotFilter(undefined);
+                      }}
+                    />
+                    {slotFilter ? (
+                      <Button
                         onClick={() => {
                           clearSelection();
-                          setSelecting(true);
+                          setSlotFilter(undefined);
+                          setFilter(defaultInventoryFilter);
                         }}
                       >
-                        多选
-                      </InkButton>
-                      <InkButton
-                        disabled={pending}
-                        onClick={() => {
-                          clearSelection();
-                          void bagQuery.reload();
-                          setData(undefined);
-                          setRefresh((value) => value + 1);
-                        }}
-                      >
-                        刷新
-                      </InkButton>
-                      {location === 'bag' ? (
-                        <InkButton
-                          disabled={unavailable || filtered || !!sort}
+                        {EQUIPMENT_SLOT_NAMES[slotFilter]} ×
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className="flex shrink-0 items-center justify-end gap-1">
+                    {selecting ? (
+                      <>
+                        <Button
+                          disabled={unavailable || !visibleItems.length}
+                          onClick={() =>
+                            setSelectedIds(
+                              selectedItems.length === visibleItems.length
+                                ? new Set()
+                                : new Set(visibleItems.map((item) => item.id)),
+                            )
+                          }
+                        >
+                          <span className="@min-[30rem]:hidden">
+                            {selectedItems.length === visibleItems.length &&
+                            visibleItems.length
+                              ? '清空'
+                              : '全选'}
+                          </span>
+                          <span className="hidden @min-[30rem]:inline">
+                            {selectedItems.length === visibleItems.length &&
+                            visibleItems.length
+                              ? '取消全选'
+                              : '全选本页'}
+                          </span>
+                        </Button>
+                        <Button
+                          disabled={unavailable || !selectedItems.length}
                           onClick={() =>
                             void act({
-                              action: 'sort',
-                              items: data!.items.map(({ id, revision }) => ({
+                              action: 'transfer_many',
+                              items: selectedItems.map(({ id, revision }) => ({
                                 id,
                                 revision,
                               })),
+                              location: location === 'bag' ? 'storage' : 'bag',
                             })
                           }
                         >
-                          整理
-                        </InkButton>
-                      ) : null}
-                    </>
-                  )}
+                          <span className="@min-[30rem]:hidden">
+                            {location === 'bag' ? '存入' : '取出'}
+                          </span>
+                          <span className="hidden @min-[30rem]:inline">
+                            {location === 'bag'
+                              ? '存入洞府储藏室'
+                              : '取入储物袋'}
+                          </span>
+                        </Button>
+                        <Button
+                          disabled={unavailable || !selectedItems.length}
+                          onClick={() => confirmDiscard(selectedItems)}
+                        >
+                          丢弃
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          disabled={unavailable}
+                          onClick={() => {
+                            clearSelection();
+                            setSelecting(true);
+                          }}
+                        >
+                          多选
+                        </Button>
+                        <Button
+                          disabled={pending}
+                          onClick={() => {
+                            clearSelection();
+                            void bagQuery.reload();
+                            setData(undefined);
+                            setRefresh((value) => value + 1);
+                          }}
+                        >
+                          刷新
+                        </Button>
+                        {location === 'bag' ? (
+                          <Button
+                            disabled={unavailable || filtered || !!sort}
+                            onClick={() =>
+                              void act({
+                                action: 'sort',
+                                items: data!.items.map(({ id, revision }) => ({
+                                  id,
+                                  revision,
+                                })),
+                              })
+                            }
+                          >
+                            整理
+                          </Button>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
+            {bagQuery.error ? (
+              <p role="alert" className="text-crimson text-sm">
+                {bagQuery.error}
+              </p>
+            ) : null}
+            {!visibleData ? (
+              readFailed ? null : (
+                <p className="text-ink-secondary text-sm">正在查看物品……</p>
+              )
+            ) : (
+              <BagInventoryItems
+                items={visibleItems}
+                location={location}
+                compact={location === 'bag' && (filtered || !!sort)}
+                quickTouchHint={selecting}
+                slotProps={(entry) => ({
+                  disabled: unavailable || (filtered && !entry),
+                  selected: !!entry && selectedIds.has(entry.id),
+                  badge:
+                    entry && selectedIds.has(entry.id)
+                      ? '已选'
+                      : entry && entry.id === focusedItemId
+                        ? '已定位'
+                        : entry?.equipped
+                          ? '穿'
+                          : undefined,
+                  onQuickAction:
+                    selecting && entry
+                      ? () => toggleSelection(entry.id)
+                      : undefined,
+                  quickOnTouch: selecting,
+                  renderItemPreview:
+                    entry &&
+                    !selecting &&
+                    location === 'bag' &&
+                    !entry.equipped &&
+                    itemDefinition(entry.definitionId).kind === 'equipment'
+                      ? (close) => (
+                          <EquipmentComparisonPreview
+                            key={`${character?.id}:${entry.id}:${entry.revision}`}
+                            item={entry}
+                            equipped={equipped}
+                            level={level}
+                            pending={unavailable}
+                            close={close}
+                            actions={renderActions(entry, close)}
+                          />
+                        )
+                      : undefined,
+                  children:
+                    entry && !selecting
+                      ? (close) => renderActions(entry, close)
+                      : undefined,
+                })}
+              />
+            )}
+            {visibleData &&
+            visibleItems.length === 0 &&
+            (location === 'storage' || filtered || !!sort) ? (
+              <p className="text-ink-secondary text-sm">
+                {filtered ? '暂无符合筛选条件的物品' : '暂无物品'}
+              </p>
+            ) : null}
+            {location === 'storage' && data ? (
+              <div className="flex items-center justify-between text-sm">
+                <Button
+                  disabled={!data.page || pending}
+                  onClick={() => {
+                    clearSelection();
+                    setPage(data.page - 1);
+                    setData(undefined);
+                  }}
+                >
+                  上一页
+                </Button>
+                <span>
+                  {data.page + 1} / {Math.max(1, Math.ceil(data.total / 40))}
+                </span>
+                <Button
+                  disabled={(data.page + 1) * 40 >= data.total || pending}
+                  onClick={() => {
+                    clearSelection();
+                    setPage(data.page + 1);
+                    setData(undefined);
+                  }}
+                >
+                  下一页
+                </Button>
+              </div>
+            ) : null}
           </div>
-          {bagQuery.error ? (
-            <p role="alert" className="text-crimson text-sm">
-              {bagQuery.error}
-            </p>
-          ) : null}
-          {!visibleData ? (
-            readFailed ? null : (
-              <p className="text-ink-secondary text-sm">正在查看物品……</p>
-            )
-          ) : (
-            <BagInventoryItems
-              items={visibleItems}
-              location={location}
-              compact={location === 'bag' && (filtered || !!sort)}
-              quickTouchHint={selecting}
-              slotProps={(entry) => ({
-                disabled: unavailable || (filtered && !entry),
-                selected: !!entry && selectedIds.has(entry.id),
-                badge:
-                  entry && selectedIds.has(entry.id)
-                    ? '已选'
-                    : entry && entry.id === focusedItemId
-                      ? '已定位'
-                      : entry?.equipped
-                        ? '穿'
-                        : undefined,
-                onQuickAction:
-                  selecting && entry
-                    ? () => toggleSelection(entry.id)
-                    : undefined,
-                quickOnTouch: selecting,
-                renderItemPreview:
-                  entry &&
-                  !selecting &&
-                  location === 'bag' &&
-                  !entry.equipped &&
-                  itemDefinition(entry.definitionId).kind === 'equipment'
-                    ? (close) => (
-                        <EquipmentComparisonPreview
-                          key={`${character?.id}:${entry.id}:${entry.revision}`}
-                          item={entry}
-                          equipped={equipped}
-                          level={level}
-                          pending={unavailable}
-                          close={close}
-                          actions={renderActions(entry, close)}
-                        />
-                      )
-                    : undefined,
-                children:
-                  entry && !selecting
-                    ? (close) => renderActions(entry, close)
-                    : undefined,
-              })}
-            />
-          )}
-          {visibleData &&
-          visibleItems.length === 0 &&
-          (location === 'storage' || filtered || !!sort) ? (
-            <p className="text-ink-secondary text-sm">
-              {filtered ? '暂无符合筛选条件的物品' : '暂无物品'}
-            </p>
-          ) : null}
-          {location === 'storage' && data ? (
-            <div className="flex items-center justify-between text-sm">
-              <InkButton
-                disabled={!data.page || pending}
-                onClick={() => {
-                  clearSelection();
-                  setPage(data.page - 1);
-                  setData(undefined);
-                }}
-              >
-                上一页
-              </InkButton>
-              <span>
-                {data.page + 1} / {Math.max(1, Math.ceil(data.total / 40))}
-              </span>
-              <InkButton
-                disabled={(data.page + 1) * 40 >= data.total || pending}
-                onClick={() => {
-                  clearSelection();
-                  setPage(data.page + 1);
-                  setData(undefined);
-                }}
-              >
-                下一页
-              </InkButton>
-            </div>
-          ) : null}
         </div>
-      </div>
-    </GameSceneFrame>
+      </GameSceneFrame>
+      <AlertDialog.Root handle={confirmationDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
+    </>
   );
 }
 
@@ -622,14 +665,22 @@ function ItemActions({
         onUse={(quantity) => void act({ action: 'use', ...ref, quantity })}
       />
       {item.location === 'bag' && definition.kind === 'formation_manual' ? (
-        <InkButton variant="primary" disabled={pending || item.formationLearned} onClick={() => void act({
-          action: 'study_formation', ...ref, requestId: crypto.randomUUID(),
-        })}>
+        <Button
+          variant="primary"
+          disabled={pending || item.formationLearned}
+          onClick={() =>
+            void act({
+              action: 'study_formation',
+              ...ref,
+              requestId: crypto.randomUUID(),
+            })
+          }
+        >
           {item.formationLearned ? '已学会' : '消耗 1 本研习'}
-        </InkButton>
+        </Button>
       ) : null}
       {item.location === 'bag' && definition.kind === 'mystery_bag' ? (
-        <InkButton
+        <Button
           variant="primary"
           disabled={pending}
           onClick={() =>
@@ -641,7 +692,7 @@ function ItemActions({
           }
         >
           打开 1 个
-        </InkButton>
+        </Button>
       ) : null}
       {item.location === 'bag' && definition.kind === 'equipment' ? (
         <EquipmentAction
@@ -658,7 +709,7 @@ function ItemActions({
           }
         />
       ) : null}
-      <InkButton
+      <Button
         disabled={pending || item.equipped}
         onClick={() =>
           void act({
@@ -669,10 +720,10 @@ function ItemActions({
         }
       >
         {item.location === 'bag' ? '存入' : '取出'}
-      </InkButton>
-      <InkButton disabled={pending || item.equipped} onClick={onDiscard}>
+      </Button>
+      <Button disabled={pending || item.equipped} onClick={onDiscard}>
         丢弃
-      </InkButton>
+      </Button>
     </div>
   );
 }

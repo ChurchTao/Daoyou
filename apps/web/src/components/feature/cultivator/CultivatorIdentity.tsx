@@ -1,7 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { getSectIdentityLabels } from '@app/components/feature/sect/sectIdentityDisplay';
 import { useActiveSectContextQuery } from '@app/components/feature/sect/sectResources';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useState } from 'react';
@@ -15,7 +16,7 @@ export function CultivatorIdentity({
 }: Pick<CultivatorDisplayProjection, 'cultivator'>) {
   const sect = useActiveSectContextQuery();
   const identity = sect.data ? getSectIdentityLabels(sect.data) : null;
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { mutate } = useResourceMutation();
   const cultivatorId = cultivator.id;
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -28,7 +29,7 @@ export function CultivatorIdentity({
       editingTitle.length > 0 &&
       (editingTitle.length < 2 || editingTitle.length > 8)
     ) {
-      pushToast({ message: '称号长度需在2-8字之间', tone: 'warning' });
+      addToast({ title: '称号长度需在2-8字之间', type: 'warning' });
       return;
     }
     try {
@@ -40,12 +41,12 @@ export function CultivatorIdentity({
           body: JSON.stringify({ title: editingTitle || null }),
         }),
       );
-      pushToast({ message: '名号已定，威震八方！', tone: 'success' });
+      addToast({ title: '名号已定，威震八方！', type: 'success' });
       setIsTitleModalOpen(false);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '保存失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '保存失败',
+        type: 'danger',
       });
     } finally {
       setIsSavingTitle(false);
@@ -82,7 +83,7 @@ export function CultivatorIdentity({
             <span className="break-words">
               {cultivator.title || '暂无名号'}
             </span>
-            <InkButton
+            <Button
               className="min-h-11 p-0 text-sm"
               onClick={() => {
                 setEditingTitle(cultivator.title || '');
@@ -90,7 +91,7 @@ export function CultivatorIdentity({
               }}
             >
               修改名号
-            </InkButton>
+            </Button>
           </div>
           <dl className="space-y-1">
             <div className="flex gap-3">

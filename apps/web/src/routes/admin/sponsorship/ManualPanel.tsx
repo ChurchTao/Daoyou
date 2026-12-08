@@ -1,4 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import type { SponsorshipSubscriptionSummary } from '@daoyou/contracts/sponsorship';
 import {
   SPONSORSHIP_TIER_IDS,
@@ -136,14 +142,14 @@ export function ManualPanel({
         <p className="text-ink-secondary mt-1 max-w-xl text-sm">
           按已履约、且不早于自动处理起点的订阅订单，向爱发电核对到期时间。
         </p>
-        <InkButton
+        <Button
           className="mt-3"
           variant="primary"
           disabled={busy}
           onClick={() => void sync()}
         >
           开始同步
-        </InkButton>
+        </Button>
       </section>
       <section className="py-6">
         <h3 className="text-lg">转移订阅受益角色</h3>
@@ -153,37 +159,37 @@ export function ManualPanel({
         <div className="mt-3 grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end">
           <label className="text-sm">
             订阅权益（最近更新的 200 条）
-            <select
+            <SelectField
               className="mt-1 w-full border p-2 text-sm"
               value={subscriptionId}
               disabled={busy}
-              onChange={(event) => setSubscriptionId(event.target.value)}
+              onValueChange={(nextValue) => setSubscriptionId(nextValue)}
             >
-              <option value="">请选择订阅</option>
+              <SelectOption value="">请选择订阅</SelectOption>
               {subscriptions.map((term) => (
-                <option key={term.id} value={term.id}>
+                <SelectOption key={term.id} value={term.id}>
                   {term.name} · {term.cultivatorName ?? '未分配'} ·{' '}
                   {term.providerUserId}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm">
             目标角色 ID
-            <input
+            <Input
               className="mt-1 w-full border p-2 font-mono text-sm"
               value={cultivatorId}
               disabled={busy}
-              onChange={(event) => setCultivatorId(event.target.value)}
+              onValueChange={(nextValue) => setCultivatorId(nextValue)}
             />
           </label>
-          <InkButton
+          <Button
             variant="primary"
             disabled={busy || !selectedSubscription || !cultivatorId.trim()}
             onClick={() => void transfer()}
           >
             转移订阅
-          </InkButton>
+          </Button>
         </div>
       </section>
       <section className="pt-6">
@@ -194,38 +200,38 @@ export function ManualPanel({
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             角色 ID
-            <input
+            <Input
               className="mt-1 w-72 border p-2 font-mono text-sm"
               value={grantCultivatorId}
               disabled={busy}
-              onChange={(event) => setGrantCultivatorId(event.target.value)}
+              onValueChange={(nextValue) => setGrantCultivatorId(nextValue)}
             />
           </label>
           <label className="text-sm">
             档位
-            <select
+            <SelectField
               className="mt-1 border p-2 text-sm"
               value={tier}
               disabled={busy}
-              onChange={(event) =>
-                setTier(event.target.value as SponsorshipTierId)
+              onValueChange={(nextValue) =>
+                setTier(nextValue as SponsorshipTierId)
               }
             >
               {SPONSORSHIP_TIER_IDS.map((item) => (
-                <option key={item} value={item}>
+                <SelectOption key={item} value={item}>
                   {SPONSORSHIP_TIER_META[item].name}
-                </option>
+                </SelectOption>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm">
             支持时间
-            <input
+            <Input
               className="mt-1 border p-2 text-sm"
               type="datetime-local"
               value={supportedAt}
               disabled={busy}
-              onChange={(event) => setSupportedAt(event.target.value)}
+              onValueChange={(nextValue) => setSupportedAt(nextValue)}
             />
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
@@ -246,13 +252,13 @@ export function ManualPanel({
             />
             寄送谢信
           </label>
-          <InkButton
+          <Button
             variant="primary"
             disabled={busy || !grantCultivatorId.trim()}
             onClick={() => void grant()}
           >
             补记
-          </InkButton>
+          </Button>
         </div>
       </section>
     </div>

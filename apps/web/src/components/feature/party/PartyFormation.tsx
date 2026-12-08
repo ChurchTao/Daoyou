@@ -1,5 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDropdownSelect } from '@app/components/ui/InkDropdownSelect';
+import { CompactSelect } from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
+
 import type { PartyView } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import {
@@ -125,11 +126,11 @@ export function PartyFormation({
             </p>
           </div>
           {editable && (
-            <InkDropdownSelect
+            <CompactSelect
               label="切换阵法"
-              mode="native"
+
               value={formationId ?? ''}
-              options={[
+              items={[
                 { value: '', label: '普通阵' },
                 ...FormationIdSchema.options.map((id) => ({
                   value: id,
@@ -137,7 +138,7 @@ export function PartyFormation({
                   disabled: !available.includes(id),
                 })),
               ]}
-              onChange={chooseFormation}
+              onValueChange={chooseFormation}
               disabled={busy}
             />
           )}
@@ -185,21 +186,21 @@ export function PartyFormation({
           </span>
           <div className="ml-auto flex items-center gap-x-1">
             {changed && (
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 onClick={resetDraft}
                 disabled={busy}
               >
                 重置
-              </InkButton>
+              </Button>
             )}
-            <InkButton
+            <Button
               variant="primary"
               className="min-h-11"
               disabled={!changed}
-              pending={busy}
-              pendingLabel="保存中……"
+              loading={busy}
+              loadingLabel="保存中……"
               onClick={() =>
                 void send({
                   type: 'set_formation',
@@ -210,7 +211,7 @@ export function PartyFormation({
               }
             >
               保存阵位
-            </InkButton>
+            </Button>
           </div>
         </footer>
       )}

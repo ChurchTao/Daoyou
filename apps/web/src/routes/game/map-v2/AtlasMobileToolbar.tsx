@@ -1,5 +1,6 @@
+import { Input } from '@app/components/design-system/input';
+import { Drawer } from '@app/components/design-system/drawer';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { ATLAS_CATEGORY_IDS } from '@daoyou/game-rules/world/atlas';
 import { useEffect, useRef, useState } from 'react';
 import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
@@ -161,120 +162,125 @@ export function AtlasMobileToolbar({
           </div>
         </div>
       </header>
-      <InkDetailDrawer
-        isOpen={open}
-        title="查找地点"
-        onClose={onDismiss}
-        closeLabel="完成"
-        className="max-h-[calc(var(--overlay-viewport-height,100dvh)*0.7)]"
-        size="sm"
+      <Drawer.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) onDismiss();
+        }}
       >
-        <label className="block">
-          <span className="sr-only">搜索地点</span>
-          <input
-            type="search"
-            value={query}
-            placeholder="输入地点名称"
-            autoComplete="off"
-            onChange={(event) => {
-              if (resultsList.current) resultsList.current.scrollTop = 0;
-              onQuery(event.target.value);
-            }}
-            className="border-ink/25 focus:border-ink/60 dark:bg-paper-2 dark:focus:border-crimson/70 placeholder:text-ink-secondary min-h-11 w-full rounded-sm border bg-white/50 px-3 text-base outline-none"
-          />
-        </label>
-        {canFilter ? (
-          <div
-            role="group"
-            aria-label="地点类型，可多选"
-            className="mt-3 flex flex-wrap gap-1"
-          >
-            <button
-              type="button"
-              aria-pressed={!categories.length}
-              onClick={() => {
-                onSearchAll(false);
-                onCategories([]);
+        <Drawer.Surface
+          title="查找地点"
+          closeLabel="完成"
+          className="max-h-[calc(var(--overlay-viewport-height,100dvh)*0.7)]"
+          size="sm"
+        >
+          <label className="block">
+            <span className="sr-only">搜索地点</span>
+            <Input
+              type="search"
+              value={query}
+              placeholder="输入地点名称"
+              autoComplete="off"
+              onValueChange={(nextValue) => {
+                if (resultsList.current) resultsList.current.scrollTop = 0;
+                onQuery(nextValue);
               }}
-              className={`${control} ${!categories.length ? 'bg-ink/10 font-semibold' : ''}`}
+              className="border-ink/25 focus:border-ink/60 dark:bg-paper-2 dark:focus:border-crimson/70 placeholder:text-ink-secondary min-h-11 w-full rounded-sm border bg-white/50 px-3 text-base outline-none"
+            />
+          </label>
+          {canFilter ? (
+            <div
+              role="group"
+              aria-label="地点类型，可多选"
+              className="mt-3 flex flex-wrap gap-1"
             >
-              全部
-            </button>
-            {ATLAS_CATEGORY_IDS.map((category) => {
-              const style = ATLAS_CATEGORY_STYLE[category];
-              const active = categories.includes(category);
+              <button
+                type="button"
+                aria-pressed={!categories.length}
+                onClick={() => {
+                  onSearchAll(false);
+                  onCategories([]);
+                }}
+                className={`${control} ${!categories.length ? 'bg-ink/10 font-semibold' : ''}`}
+              >
+                全部
+              </button>
+              {ATLAS_CATEGORY_IDS.map((category) => {
+                const style = ATLAS_CATEGORY_STYLE[category];
+                const active = categories.includes(category);
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      onSearchAll(false);
+                      onCategories(
+                        active
+                          ? categories.filter((item) => item !== category)
+                          : [...categories, category],
+                      );
+                    }}
+                    className={`${control} ${active ? 'bg-ink/10 font-semibold' : ''}`}
+                  >
+                    <GameIcon value={style.icon} className="text-2xl" />
+                    {style.name}
+                    {active ? ' ✓' : ''}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          <label className="text-ink-secondary flex min-h-11 items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={searchAll}
+              onChange={(event) => onSearchAll(event.target.checked)}
+              className="accent-ink size-4"
+            />
+            搜索所有地点（忽略类型筛选）
+          </label>
+          <p className="text-ink-secondary border-ink/10 border-t py-2 text-xs">
+            {query.trim()
+              ? '查找结果'
+              : searchAll || !hasRegion
+                ? '全部地点'
+                : regionName}{' '}
+            · <span className="font-mono">{results.length}</span>
+          </p>
+          <ul
+            ref={resultsList}
+            className="max-h-[30dvh] overflow-y-auto overscroll-contain"
+          >
+            {results.map((location) => {
+              const style = ATLAS_CATEGORY_STYLE[location.category];
               return (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    onSearchAll(false);
-                    onCategories(
-                      active
-                        ? categories.filter((item) => item !== category)
-                        : [...categories, category],
-                    );
-                  }}
-                  className={`${control} ${active ? 'bg-ink/10 font-semibold' : ''}`}
-                >
-                  <GameIcon value={style.icon} className="text-2xl" />
-                  {style.name}
-                  {active ? ' ✓' : ''}
-                </button>
+                <li key={`${location.areaId ?? ''}/${location.id}`}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(location)}
+                    className={`${control} w-full justify-start py-2 text-left`}
+                  >
+                    <GameIcon value={style.icon} className="text-3xl" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{location.name}</span>
+                      <span className="text-ink-secondary block text-xs">
+                        {location.context} · {style.name}
+                      </span>
+                    </span>
+                    <span aria-hidden="true">›</span>
+                  </button>
+                </li>
               );
             })}
-          </div>
-        ) : null}
-        <label className="text-ink-secondary flex min-h-11 items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={searchAll}
-            onChange={(event) => onSearchAll(event.target.checked)}
-            className="accent-ink size-4"
-          />
-          搜索所有地点（忽略类型筛选）
-        </label>
-        <p className="text-ink-secondary border-ink/10 border-t py-2 text-xs">
-          {query.trim()
-            ? '查找结果'
-            : searchAll || !hasRegion
-              ? '全部地点'
-              : regionName}{' '}
-          · <span className="font-mono">{results.length}</span>
-        </p>
-        <ul
-          ref={resultsList}
-          className="max-h-[30dvh] overflow-y-auto overscroll-contain"
-        >
-          {results.map((location) => {
-            const style = ATLAS_CATEGORY_STYLE[location.category];
-            return (
-              <li key={`${location.areaId ?? ''}/${location.id}`}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(location)}
-                  className={`${control} w-full justify-start py-2 text-left`}
-                >
-                  <GameIcon value={style.icon} className="text-3xl" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{location.name}</span>
-                    <span className="text-ink-secondary block text-xs">
-                      {location.context} · {style.name}
-                    </span>
-                  </span>
-                  <span aria-hidden="true">›</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        {!results.length ? (
-          <p role="status" className="text-ink-secondary py-4 text-sm">
-            没有找到符合条件的地点，试试其他名称或类型。
-          </p>
-        ) : null}
-      </InkDetailDrawer>
+          </ul>
+          {!results.length ? (
+            <p role="status" className="text-ink-secondary py-4 text-sm">
+              没有找到符合条件的地点，试试其他名称或类型。
+            </p>
+          ) : null}
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }

@@ -1,6 +1,11 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
 import { GameSceneFrame, GameSceneLoading } from '@app/components/game-shell';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import {
   drawDivination,
   getDivination,
@@ -199,21 +204,21 @@ function DivinationTable() {
                 </button>
                 <label className="bg-paper text-ink absolute top-3 left-3 flex min-h-11 items-center gap-2 px-3 text-base shadow-sm">
                   <span className="text-ink-secondary">问</span>
-                  <select
+                  <SelectField
                     aria-label="占卜方向"
                     value={direction}
                     disabled={busy || !canDraw}
-                    onChange={(event) =>
-                      setDirection(event.target.value as DivinationDirection)
+                    onValueChange={(nextValue) =>
+                      setDirection(nextValue as DivinationDirection)
                     }
                     className="min-h-11 cursor-pointer bg-transparent pr-1 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-current disabled:cursor-default"
                   >
                     {DIVINATION_DIRECTIONS.map((item) => (
-                      <option key={item.id} value={item.id}>
+                      <SelectOption key={item.id} value={item.id}>
                         {item.label}
-                      </option>
+                      </SelectOption>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
               </>
             )}
@@ -254,16 +259,16 @@ function DivinationTable() {
               </p>
             ) : (
               <div className="mt-5">
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={busy}
-                  pendingLabel={
+                  loading={busy}
+                  loadingLabel={
                     shown.interpretation ? '领取中……' : '正在解签……'
                   }
                   onClick={() => void perform()}
                 >
                   {shown.interpretation ? '领取签礼' : '继续解签'}
-                </InkButton>
+                </Button>
                 {shown.dayKey !== view?.today && (
                   <p className="text-ink-secondary mt-2 text-xs">
                     领取后即可开始今日占卜
@@ -276,14 +281,14 @@ function DivinationTable() {
         {error && (
           <div role="alert" className="text-crimson text-sm lg:col-span-full">
             {error}
-            <InkButton
+            <Button
               onClick={() => {
                 setError(null);
                 void refresh();
               }}
             >
               重新查看
-            </InkButton>
+            </Button>
           </div>
         )}
       </div>

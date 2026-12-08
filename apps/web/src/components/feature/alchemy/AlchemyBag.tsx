@@ -1,11 +1,12 @@
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
 import {
   defaultInventoryFilter,
   inventoryFilterActive,
   matchesInventoryFilters,
   type InventoryFilter,
 } from '@app/components/feature/items/inventoryFilterModel';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
 import {
@@ -167,17 +168,17 @@ function AlchemyDoseChoice({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span>投入份量</span>
-        <InkQuantityInput
+        <QuantityInput
           label={`${material.name}投入份量`}
           value={quantity}
-          onChange={setQuantity}
+          onValueChange={setQuantity}
           max={max}
           disabled={disabled}
         />
       </div>
-      <InkButton type="submit" disabled={disabled || !valid}>
+      <Button type="submit" disabled={disabled || !valid}>
         {full ? '材料格已满' : dose ? '调整份量' : '投入丹炉'}
-      </InkButton>
+      </Button>
     </form>
   );
 }

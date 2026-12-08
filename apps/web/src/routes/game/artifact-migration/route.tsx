@@ -1,3 +1,5 @@
+import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   combatV6Request,
@@ -5,8 +7,7 @@ import {
 } from '@app/components/feature/combat-v6/request';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
-import { InkModal } from '@app/components/layout/InkModal';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -124,13 +125,13 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
         <span>
           待兑换 <span className="font-mono">{pending.length}</span> 件
         </span>
-        <InkButton
+        <Button
           variant="secondary"
           disabled={busy}
           onClick={() => void reload()}
         >
           刷新核对
-        </InkButton>
+        </Button>
       </div>
       {!view ? (
         <p role="status">正在清点旧日法宝……</p>
@@ -170,7 +171,7 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                       </p>
                     )}
                   </div>
-                  <InkButton
+                  <Button
                     disabled={busy || !!view.blockedReason || !!source.problem}
                     onClick={() => {
                       setSlot('weapon');
@@ -179,173 +180,189 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                     }}
                   >
                     选择部位
-                  </InkButton>
+                  </Button>
                 </div>
               ))}
           </div>
           {pending.length > 20 && (
             <div className="flex items-center gap-3 py-3">
-              <InkButton
+              <Button
                 disabled={currentPage === 0}
                 onClick={() => setPage(currentPage - 1)}
               >
                 上一页
-              </InkButton>
+              </Button>
               <span className="font-mono">
                 {currentPage + 1} / {Math.ceil(pending.length / 20)}
               </span>
-              <InkButton
+              <Button
                 disabled={(currentPage + 1) * 20 >= pending.length}
                 onClick={() => setPage(currentPage + 1)}
               >
                 下一页
-              </InkButton>
+              </Button>
             </div>
           )}
-          <InkModal
-            isOpen={!!confirm}
-            onClose={() => {
-              if (!busy) setConfirm(null);
+          <Dialog.Root
+            open={!!confirm}
+            onOpenChange={(open) => {
+              if (!open)
+                (() => {
+                  if (!busy) setConfirm(null);
+                })();
             }}
-            title="兑换旧法宝"
-            footer={
-              <div className="flex justify-end gap-2">
-                <InkButton
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => setConfirm(null)}
-                >
-                  取消
-                </InkButton>
-                <InkButton
-                  disabled={busy || !!view.blockedReason}
-                  onClick={() => void submit()}
-                >
-                  {busy ? '正在结算…' : '兑换并全部领取'}
-                </InkButton>
-              </div>
-            }
           >
-            {confirm && (
-              <div className="space-y-4 text-sm">
-                <p className="break-words">
-                  收回「{confirm.name}」，获得{' '}
-                  <span className="font-mono">1</span> 件{confirm.realm}道装及{' '}
-                  <span className="font-mono">{confirm.blueprints}</span> 张
-                  {confirm.realm}图纸。
-                </p>
-                {confirm.spiritStones > 0 && (
-                  <p>
-                    神品额外赠送 <SpiritStones amount={confirm.spiritStones} />。
+            <Dialog.Surface
+              title="兑换旧法宝"
+              footer={
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => setConfirm(null)}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    disabled={busy || !!view.blockedReason}
+                    onClick={() => void submit()}
+                  >
+                    {busy ? '正在结算…' : '兑换并全部领取'}
+                  </Button>
+                </div>
+              }
+            >
+              {confirm && (
+                <div className="space-y-4 text-sm">
+                  <p className="break-words">
+                    收回「{confirm.name}」，获得{' '}
+                    <span className="font-mono">1</span> 件{confirm.realm}道装及{' '}
+                    <span className="font-mono">{confirm.blueprints}</span> 张
+                    {confirm.realm}图纸。
                   </p>
-                )}
-                <p className="text-ink-secondary">
-                  {confirm.fallback
-                    ? '旧境界缺失或无效，按金丹兑换。'
-                    : `旧锚定境界：${confirm.anchorRealm}；兑换境界：${confirm.realm}。`}
-                </p>
-                <fieldset disabled={busy} className="space-y-2">
-                  <legend className="mb-2">道装部位</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {DAO_EQUIPMENT_SLOTS.map((s) => (
-                      <InkButton
-                        key={s}
-                        variant={slot === s ? 'primary' : 'secondary'}
-                        aria-pressed={slot === s}
-                        onClick={() => setSlot(s)}
-                      >
-                        {EQUIPMENT_SLOT_NAMES[s]}
-                      </InkButton>
-                    ))}
-                  </div>
-                </fieldset>
-                {slot === 'weapon' && (
+                  {confirm.spiritStones > 0 && (
+                    <p>
+                      神品额外赠送{' '}
+                      <SpiritStones amount={confirm.spiritStones} />。
+                    </p>
+                  )}
+                  <p className="text-ink-secondary">
+                    {confirm.fallback
+                      ? '旧境界缺失或无效，按金丹兑换。'
+                      : `旧锚定境界：${confirm.anchorRealm}；兑换境界：${confirm.realm}。`}
+                  </p>
                   <fieldset disabled={busy} className="space-y-2">
-                    <legend className="mb-2">法兵器形</legend>
+                    <legend className="mb-2">道装部位</legend>
                     <div className="flex flex-wrap gap-2">
-                      {DAO_WEAPON_TYPES.map((w) => (
-                        <InkButton
-                          key={w}
-                          variant={weaponType === w ? 'primary' : 'secondary'}
-                          aria-pressed={weaponType === w}
-                          onClick={() => setWeaponType(w)}
+                      {DAO_EQUIPMENT_SLOTS.map((s) => (
+                        <Button
+                          key={s}
+                          variant={slot === s ? 'primary' : 'secondary'}
+                          aria-pressed={slot === s}
+                          onClick={() => setSlot(s)}
                         >
-                          {DAO_WEAPONS[w].name}
-                        </InkButton>
+                          {EQUIPMENT_SLOT_NAMES[s]}
+                        </Button>
                       ))}
                     </div>
                   </fieldset>
-                )}
-                <p>
-                  已选：{confirm.realm} · {EQUIPMENT_SLOT_NAMES[slot]}
-                  {slot === 'weapon'
-                    ? ` · ${DAO_WEAPONS[weaponType].name}`
-                    : ''}
-                </p>
-                <p className="text-ink-secondary">
-                  道装数值、器蕴和器诀按普通打造随机生成。图纸每张独立等概率抽取六个部位，可能重复。
-                </p>
-                <p className="text-ink-secondary">
-                  本次兑换不消耗材料、灵石或灵气；全部奖励同时发放，背包不足进入仓库。穿戴仍需满足道装要求，图纸后续打造按正常规则消耗资源。
-                </p>
-              </div>
-            )}
-          </InkModal>
-          <InkModal
-            isOpen={!!result}
-            onClose={() => setResult(undefined)}
-            title="焕新所得"
-            footer={
-              <InkButton onClick={() => setResult(undefined)}>收下</InkButton>
-            }
+                  {slot === 'weapon' && (
+                    <fieldset disabled={busy} className="space-y-2">
+                      <legend className="mb-2">法兵器形</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {DAO_WEAPON_TYPES.map((w) => (
+                          <Button
+                            key={w}
+                            variant={weaponType === w ? 'primary' : 'secondary'}
+                            aria-pressed={weaponType === w}
+                            onClick={() => setWeaponType(w)}
+                          >
+                            {DAO_WEAPONS[w].name}
+                          </Button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+                  <p>
+                    已选：{confirm.realm} · {EQUIPMENT_SLOT_NAMES[slot]}
+                    {slot === 'weapon'
+                      ? ` · ${DAO_WEAPONS[weaponType].name}`
+                      : ''}
+                  </p>
+                  <p className="text-ink-secondary">
+                    道装数值、器蕴和器诀按普通打造随机生成。图纸每张独立等概率抽取六个部位，可能重复。
+                  </p>
+                  <p className="text-ink-secondary">
+                    本次兑换不消耗材料、灵石或灵气；全部奖励同时发放，背包不足进入仓库。穿戴仍需满足道装要求，图纸后续打造按正常规则消耗资源。
+                  </p>
+                </div>
+              )}
+            </Dialog.Surface>
+          </Dialog.Root>
+          <Dialog.Root
+            open={!!result}
+            onOpenChange={(open) => {
+              if (!open) (() => setResult(undefined))();
+            }}
           >
-            {result && (
-              <div className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  <div className="w-24">
-                    <ItemSlot
-                      className="w-full"
-                      quantityLabel="奖励"
-                      item={{
-                        definitionId: 'equipment.v6',
-                        name: result.equipment.name,
-                        quantity: 1,
-                        instanceData: result.equipment,
-                      }}
-                    />
-                  </div>
-                  {(
-                    [...result.blueprints, ...result.bonusGrants] as ItemGrant[]
-                  ).map((g) => (
-                    <div key={g.definitionId} className="w-24">
+            <Dialog.Surface
+              title="焕新所得"
+              footer={
+                <Button onClick={() => setResult(undefined)}>收下</Button>
+              }
+            >
+              {result && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    <div className="w-24">
                       <ItemSlot
                         className="w-full"
                         quantityLabel="奖励"
                         item={{
-                          ...g,
-                          name:
-                            (g.instanceData && 'name' in g.instanceData ? g.instanceData.name : undefined) ??
-                            BLUEPRINTS.find((b) => b.id === g.definitionId)
-                              ?.name ??
-                            g.definitionId,
-                          instanceData: g.instanceData ?? null,
+                          definitionId: 'equipment.v6',
+                          name: result.equipment.name,
+                          quantity: 1,
+                          instanceData: result.equipment,
                         }}
                       />
                     </div>
-                  ))}
-                </div>
-                {result.spiritStones > 0 && (
+                    {(
+                      [
+                        ...result.blueprints,
+                        ...result.bonusGrants,
+                      ] as ItemGrant[]
+                    ).map((g) => (
+                      <div key={g.definitionId} className="w-24">
+                        <ItemSlot
+                          className="w-full"
+                          quantityLabel="奖励"
+                          item={{
+                            ...g,
+                            name:
+                              (g.instanceData && 'name' in g.instanceData
+                                ? g.instanceData.name
+                                : undefined) ??
+                              BLUEPRINTS.find((b) => b.id === g.definitionId)
+                                ?.name ??
+                              g.definitionId,
+                            instanceData: g.instanceData ?? null,
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {result.spiritStones > 0 && (
+                    <p className="text-sm">
+                      额外获得 <SpiritStones amount={result.spiritStones} />。
+                    </p>
+                  )}
                   <p className="text-sm">
-                    额外获得 <SpiritStones amount={result.spiritStones} />
-                    。
+                    奖励已发放，背包不足的部分已存入仓库。
                   </p>
-                )}
-                <p className="text-sm">
-                  奖励已发放，背包不足的部分已存入仓库。
-                </p>
-              </div>
-            )}
-          </InkModal>
+                </div>
+              )}
+            </Dialog.Surface>
+          </Dialog.Root>
         </>
       )}
     </GameSceneFrame>

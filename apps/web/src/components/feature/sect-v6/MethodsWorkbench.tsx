@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { methodLevelCap, methodTrainingCost } from '@daoyou/game-rules/sects';
@@ -217,29 +218,29 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
             </span>
           </div>
           <div className="flex flex-wrap gap-3">
-            <InkButton
+            <Button
               type="button"
               variant="primary"
               className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
               disabled={pending || !!problem}
-              pending={pending}
-              pendingLabel="研习中……"
+              loading={pending}
+              loadingLabel="研习中……"
               onClick={() => void act(singleAction)}
             >
               研习1级
-            </InkButton>
+            </Button>
             {fastSteps > 1 ? (
-              <InkButton
+              <Button
                 type="button"
                 variant="primary"
                 className="focus-visible:outline-crimson/60 min-h-10 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none"
                 disabled={pending || !!problem}
-                pending={pending}
-                pendingLabel="研习中……"
+                loading={pending}
+                loadingLabel="研习中……"
                 onClick={() => void act(fastAction)}
               >
                 研习{fastSteps}级
-              </InkButton>
+              </Button>
             ) : null}
           </div>
         </footer>

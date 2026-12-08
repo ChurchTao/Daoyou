@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { achievementIcon } from '@app/components/feature/achievements/achievementIcons';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { cn } from '@app/lib/cn';
 import type { AchievementView } from '@daoyou/contracts/achievements';
 import { useEffect, useId, useRef } from 'react';
@@ -154,16 +155,16 @@ export function AchievementEntry({
       </button>
       {achievement.unlocked && !achievement.rewardClaimedAt ? (
         <div className="ml-12 pb-3 sm:ml-16">
-          <InkButton
+          <Button
             variant="primary"
             onClick={onClaim}
-            pending={claiming}
+            loading={claiming}
             aria-label={'领取' + achievement.name + '奖励'}
           >
             领取{' '}
             <span className="font-mono">{achievement.reputationReward}</span>{' '}
             声望
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       {expanded ? (
@@ -186,13 +187,13 @@ export function AchievementEntry({
               <p className="text-ink-secondary">
                 达成事实已记录，成就正在更新。
               </p>
-              <InkButton
+              <Button
                 onClick={onRefresh}
-                pending={loading}
+                loading={loading}
                 className="min-h-11"
               >
                 刷新记录
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           {achievement.trackingHint ? (

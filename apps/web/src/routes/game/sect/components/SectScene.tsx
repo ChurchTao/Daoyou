@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { NpcConversationPresentationProvider } from '@app/components/feature/room';
 import { apiFetch } from '@app/lib/api/fetch';
 /* eslint-disable react-refresh/only-export-components -- scene components and their tightly coupled hooks share one private module */
@@ -7,8 +9,7 @@ import {
   useSectContextQuery,
 } from '@app/components/feature/sect/sectResources';
 import { GameLoadingState, GameSceneNote } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import {
   SECT_RANK_LABELS,
@@ -116,7 +117,7 @@ export function SectQueryError({
       backAction={{ label: '返回', href: backHref }}
     >
       <GameSceneNote tone="danger">{error}</GameSceneNote>
-      <InkButton onClick={retry}>重新读取</InkButton>
+      <Button onClick={retry}>重新读取</Button>
     </SectImmersiveFrame>
   );
 }
@@ -154,25 +155,25 @@ export function SectPermissionBoundary({
 export function useSectMutation() {
   const [busy, setBusy] = useState(false);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const run = useCallback(
     async <T,>(url: string, init: RequestInit, successMessage: string) => {
       setBusy(true);
       try {
         const result = await mutate<T>(apiFetch(url, init));
-        pushToast({ message: successMessage, tone: 'success' });
+        addToast({ title: successMessage, type: 'success' });
         return result;
       } catch (reason) {
-        pushToast({
-          message: reason instanceof Error ? reason.message : '宗门事务失败',
-          tone: 'danger',
+        addToast({
+          title: reason instanceof Error ? reason.message : '宗门事务失败',
+          type: 'danger',
         });
         return undefined;
       } finally {
         setBusy(false);
       }
     },
-    [mutate, pushToast],
+    [mutate, addToast],
   );
   return { busy, run };
 }

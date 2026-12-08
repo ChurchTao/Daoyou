@@ -1,6 +1,10 @@
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
-import { useInkUI } from '../providers/useInkUI.js';
+import {
+  Dialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
 
 export interface GameSceneHelp {
   title: string;
@@ -19,26 +23,29 @@ export interface GameSceneSectionProps {
 }
 
 export function GameSceneHelpButton({ help }: { help: GameSceneHelp }) {
-  const { openDialog } = useInkUI();
   const label = help.label ?? '说明';
 
   return (
-    <button
-      type="button"
-      aria-label={help.title}
-      title={help.title}
-      onClick={() =>
-        openDialog({
-          title: help.title,
-          content: help.content,
-          confirmLabel: help.confirmLabel ?? '知晓了',
-          cancelLabel: null,
-        })
-      }
-      className="border-ink/30 text-battle-muted hover:border-crimson/50 hover:text-crimson inline-flex shrink-0 items-center border-b border-dashed px-0.5 py-0 font-sans text-[0.78rem] leading-6 tracking-[0.08em] transition-colors"
-    >
-      {label}
-    </button>
+    <Dialog.Root>
+      <Dialog.Trigger
+        type="button"
+        aria-label={help.title}
+        title={help.title}
+        className="border-ink/30 text-battle-muted hover:border-crimson/50 hover:text-crimson inline-flex shrink-0 items-center border-b border-dashed px-0.5 py-0 font-sans text-[0.78rem] leading-6 tracking-[0.08em] transition-colors"
+      >
+        {label}
+      </Dialog.Trigger>
+      <Dialog.Surface
+        title={help.title}
+        footer={
+          <DialogActions>
+            <DialogDismiss>{help.confirmLabel ?? '知晓了'}</DialogDismiss>
+          </DialogActions>
+        }
+      >
+        {help.content}
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }
 

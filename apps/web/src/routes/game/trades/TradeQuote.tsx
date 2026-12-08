@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
-import { InkButton } from '@app/components/ui';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { TRADE_ITEM_SLOTS, type TradeSide } from '@daoyou/contracts/trades';
 import type { ReactNode } from 'react';
@@ -66,23 +67,23 @@ export function TradeQuote({
         remove && (
           <div className="flex gap-2">
             {editQuantity && (
-              <InkButton
+              <Button
                 onClick={() => {
                   close();
                   editQuantity(item.id);
                 }}
               >
                 修改数量
-              </InkButton>
+              </Button>
             )}
-            <InkButton
+            <Button
               onClick={() => {
                 close();
                 remove('items', item.id);
               }}
             >
               移出报价
-            </InkButton>
+            </Button>
           </div>
         )
       }

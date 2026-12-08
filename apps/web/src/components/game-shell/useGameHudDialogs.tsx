@@ -1,5 +1,7 @@
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { useState, type ReactNode } from 'react';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import {
   BOTTLENECK_THRESHOLD,
   BREAKTHROUGH_MIN_PROGRESS,
@@ -71,7 +73,7 @@ export function useGameHudDialogs(
   qiState: ReturnType<typeof useQiState>['state'],
   qiError: ReturnType<typeof useQiState>['error'],
 ) {
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
   if (!snapshot) return null;
 
   const insightMetric = snapshot.metrics.find(
@@ -104,34 +106,42 @@ export function useGameHudDialogs(
           : '恢复时机未定';
 
   const openRealmInfo = () => {
-    openDialog({
-      title: '境界',
-      content: (
-        <div className="space-y-3 text-sm leading-7">
-          <p>
-            境界代表当前道途层级，由大境界与小阶段共同组成。它会影响角色成长、玩法门槛、秘境匹配与突破目标。
-          </p>
-          <InfoTable
-            rows={[
-              {
-                label: '当前境界',
-                value: `${snapshot.realm}·${snapshot.realmStage}`,
-              },
-              {
-                label: '提升方式',
-                value: '在静室积累修为并尝试突破',
-              },
-              {
-                label: '大境界',
-                value: '通常还需完成破境卷宗',
-              },
-            ]}
-          />
-        </div>
-      ),
-      confirmLabel: null,
-      cancelLabel: '知道了',
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={'境界'}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'知道了'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3 text-sm leading-7">
+            <p>
+              境界代表当前道途层级，由大境界与小阶段共同组成。它会影响角色成长、玩法门槛、秘境匹配与突破目标。
+            </p>
+            <InfoTable
+              rows={[
+                {
+                  label: '当前境界',
+                  value: `${snapshot.realm}·${snapshot.realmStage}`,
+                },
+                {
+                  label: '提升方式',
+                  value: '在静室积累修为并尝试突破',
+                },
+                {
+                  label: '大境界',
+                  value: '通常还需完成破境卷宗',
+                },
+              ]}
+            />
+          </div>
+        }
+      </Dialog.Surface>,
+    );
   };
 
   const openCultivationInfo = () => {
@@ -146,193 +156,224 @@ export function useGameHudDialogs(
     const bottleneckThreshold = Math.ceil(
       (progress.cap * BOTTLENECK_THRESHOLD) / 100,
     );
-    openDialog({
-      title: cultivationLabel,
-      content: (
-        <div className="space-y-3 text-sm leading-7">
-          <p>
-            {cultivationLabel}
-            是当前小阶段内的积累。闭关、秘境、任务与部分丹药都可能带来
-            {cultivationLabel}
-            增长；突破成功后会扣除当前阶段所需修为，溢出的积累会带入下一阶段。
-          </p>
-          <p>
-            进度越接近上限，越适合在静室冲关。未满时也可强行尝试，但失败会折损修为，并可能提高走火入魔风险。
-          </p>
-          <InfoTable
-            rows={[
-              {
-                label: '当前修为',
-                value: `${formatHudNumber(progress.current)} / ${formatHudNumber(progress.cap)}`,
-              },
-              {
-                label: '当前进度',
-                value: `${progress.percent}%`,
-              },
-              ...(progress.overflow > 0
-                ? [
-                    {
-                      label: '溢出修为',
-                      value: formatHudNumber(progress.overflow),
-                    },
-                  ]
-                : []),
-              {
-                label: insightInfo.label,
-                value: `${progress.insight} / ${COMPREHENSION_INSIGHT_CAP}`,
-              },
-              {
-                label: '强行突破',
-                value: `${formatHudNumber(nextThreshold)} 修为起可尝试（${BREAKTHROUGH_MIN_PROGRESS}%）`,
-              },
-              {
-                label: '常规突破',
-                value: `${formatHudNumber(normalThreshold)} 修为起较稳（${NORMAL_BREAKTHROUGH_THRESHOLD}%）`,
-              },
-              {
-                label: '圆满突破',
-                value: `${formatHudNumber(progress.cap)} 修为且${insightInfo.label} ${PERFECT_BREAKTHROUGH_INSIGHT}+`,
-              },
-              {
-                label: '瓶颈期',
-                value: progress.bottleneckState
-                  ? `已进入，闭关收益衰减（阈值 ${formatHudNumber(bottleneckThreshold)}）`
-                  : `${formatHudNumber(bottleneckThreshold)} 修为后可能进入（${BOTTLENECK_THRESHOLD}%）`,
-              },
-              {
-                label: '冲关失败',
-                value:
-                  progress.breakthroughFailures > 0
-                    ? `连续 ${progress.breakthroughFailures} 次`
-                    : '暂无连续失败',
-              },
-              {
-                label: '走火风险',
-                value: progress.innerDemon
-                  ? `心魔缠身，风险 ${progress.deviationRisk}%`
-                  : `${progress.deviationRisk}%`,
-              },
-            ]}
-          />
-        </div>
-      ),
-      confirmLabel: null,
-      cancelLabel: '知道了',
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={cultivationLabel}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'知道了'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3 text-sm leading-7">
+            <p>
+              {cultivationLabel}
+              是当前小阶段内的积累。闭关、秘境、任务与部分丹药都可能带来
+              {cultivationLabel}
+              增长；突破成功后会扣除当前阶段所需修为，溢出的积累会带入下一阶段。
+            </p>
+            <p>
+              进度越接近上限，越适合在静室冲关。未满时也可强行尝试，但失败会折损修为，并可能提高走火入魔风险。
+            </p>
+            <InfoTable
+              rows={[
+                {
+                  label: '当前修为',
+                  value: `${formatHudNumber(progress.current)} / ${formatHudNumber(progress.cap)}`,
+                },
+                {
+                  label: '当前进度',
+                  value: `${progress.percent}%`,
+                },
+                ...(progress.overflow > 0
+                  ? [
+                      {
+                        label: '溢出修为',
+                        value: formatHudNumber(progress.overflow),
+                      },
+                    ]
+                  : []),
+                {
+                  label: insightInfo.label,
+                  value: `${progress.insight} / ${COMPREHENSION_INSIGHT_CAP}`,
+                },
+                {
+                  label: '强行突破',
+                  value: `${formatHudNumber(nextThreshold)} 修为起可尝试（${BREAKTHROUGH_MIN_PROGRESS}%）`,
+                },
+                {
+                  label: '常规突破',
+                  value: `${formatHudNumber(normalThreshold)} 修为起较稳（${NORMAL_BREAKTHROUGH_THRESHOLD}%）`,
+                },
+                {
+                  label: '圆满突破',
+                  value: `${formatHudNumber(progress.cap)} 修为且${insightInfo.label} ${PERFECT_BREAKTHROUGH_INSIGHT}+`,
+                },
+                {
+                  label: '瓶颈期',
+                  value: progress.bottleneckState
+                    ? `已进入，闭关收益衰减（阈值 ${formatHudNumber(bottleneckThreshold)}）`
+                    : `${formatHudNumber(bottleneckThreshold)} 修为后可能进入（${BOTTLENECK_THRESHOLD}%）`,
+                },
+                {
+                  label: '冲关失败',
+                  value:
+                    progress.breakthroughFailures > 0
+                      ? `连续 ${progress.breakthroughFailures} 次`
+                      : '暂无连续失败',
+                },
+                {
+                  label: '走火风险',
+                  value: progress.innerDemon
+                    ? `心魔缠身，风险 ${progress.deviationRisk}%`
+                    : `${progress.deviationRisk}%`,
+                },
+              ]}
+            />
+          </div>
+        }
+      </Dialog.Surface>,
+    );
   };
 
   const openInsightInfo = () => {
-    openDialog({
-      title: `${insightInfo.icon} ${insightInfo.label}`,
-      content: (
-        <div className="space-y-3 text-sm leading-7">
-          <p>
-            {insightInfo.label}
-            代表对功法、神通与天地法则的理解。它会参与突破火候，也会在推演功法、神通等玩法中作为关键消耗。
-          </p>
-          <InfoTable
-            rows={[
-              {
-                label: `当前${insightInfo.label}`,
-                value: insightMetric?.display ?? '--',
-              },
-              {
-                label: '圆满突破',
-                value: `至少需要 ${PERFECT_BREAKTHROUGH_INSIGHT}`,
-              },
-              {
-                label: '获取途径',
-                value: '闭关顿悟、秘境历练、任务或丹药',
-              },
-              {
-                label: '主要用途',
-                value: '辅助突破，推演功法与神通',
-              },
-            ]}
-          />
-        </div>
-      ),
-      confirmLabel: null,
-      cancelLabel: '知道了',
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={`${insightInfo.icon} ${insightInfo.label}`}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'知道了'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3 text-sm leading-7">
+            <p>
+              {insightInfo.label}
+              代表对功法、神通与天地法则的理解。它会参与突破火候，也会在推演功法、神通等玩法中作为关键消耗。
+            </p>
+            <InfoTable
+              rows={[
+                {
+                  label: `当前${insightInfo.label}`,
+                  value: insightMetric?.display ?? '--',
+                },
+                {
+                  label: '圆满突破',
+                  value: `至少需要 ${PERFECT_BREAKTHROUGH_INSIGHT}`,
+                },
+                {
+                  label: '获取途径',
+                  value: '闭关顿悟、秘境历练、任务或丹药',
+                },
+                {
+                  label: '主要用途',
+                  value: '辅助突破，推演功法与神通',
+                },
+              ]}
+            />
+          </div>
+        }
+      </Dialog.Surface>,
+    );
   };
 
   const openQiInfo = () => {
-    openDialog({
-      title: `${qiInfo.icon} ${qiInfo.label}`,
-      content: (
-        <div className="space-y-3 text-sm leading-7">
-          <p>进入秘境、闭关修行、突破与造物时需要消耗的一定的天地灵气。</p>
-          <div className="border-ink/10 bg-paper-2 space-y-1 border border-dashed px-3 py-2">
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={`${qiInfo.icon} ${qiInfo.label}`}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'知道了'}
+            </Dialog.Close>
+          </DialogActions>
+        }
+      >
+        {
+          <div className="space-y-3 text-sm leading-7">
+            <p>进入秘境、闭关修行、突破与造物时需要消耗的一定的天地灵气。</p>
+            <div className="border-ink/10 bg-paper-2 space-y-1 border border-dashed px-3 py-2">
+              <p>
+                当前{qiInfo.label}：
+                {qiState
+                  ? `${qiState.current}/${qiState.max}`
+                  : qiError
+                    ? '暂不可查'
+                    : '汇聚中'}
+              </p>
+              <p>
+                每 {QI_NATURAL_RESTORE_INTERVAL_MS / 60_000} 分钟自然恢复{' '}
+                {QI_NATURAL_RESTORE_PER_INTERVAL} 点，最高恢复到 {QI_MAX}。
+              </p>
+              <p>下次恢复：{qiState ? qiNextRestoreText : '--'}</p>
+              <p>预计回满：{qiState ? qiFullRestoreText : '--'}</p>
+            </div>
             <p>
-              当前{qiInfo.label}：
-              {qiState
-                ? `${qiState.current}/${qiState.max}`
-                : qiError
-                  ? '暂不可查'
-                  : '汇聚中'}
+              恢复符箓可临时溢出到 {QI_OVERFLOW_MAX}，每日最多使用{' '}
+              {QI_DAILY_RESTORE_ITEM_LIMIT} 次。
             </p>
-            <p>
-              每 {QI_NATURAL_RESTORE_INTERVAL_MS / 60_000} 分钟自然恢复{' '}
-              {QI_NATURAL_RESTORE_PER_INTERVAL} 点，最高恢复到 {QI_MAX}。
-            </p>
-            <p>下次恢复：{qiState ? qiNextRestoreText : '--'}</p>
-            <p>预计回满：{qiState ? qiFullRestoreText : '--'}</p>
+            <div className="border-ink/10 overflow-hidden border border-dashed">
+              <table className="w-full border-collapse text-xs leading-5">
+                <thead className="bg-ink/5 text-ink">
+                  <tr>
+                    <th className="px-3 py-1.5 text-left font-medium">玩法</th>
+                    <th className="px-3 py-1.5 text-right font-medium">消耗</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-ink/10 divide-y">
+                  <tr>
+                    <td className="px-3 py-1.5">云游·探秘</td>
+                    <td className="text-ink px-3 py-1.5 text-right font-mono">
+                      {QI_ACTION_COSTS.dungeon_start}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-1.5">云游·除祟</td>
+                    <td className="text-ink px-3 py-1.5 text-right font-mono">
+                      {QI_ACTION_COSTS.exorcism_start}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-1.5">突破</td>
+                    <td className="text-ink px-3 py-1.5 text-right font-mono">
+                      {QI_ACTION_COSTS.breakthrough_attempt}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-1.5">炼丹</td>
+                    <td className="text-ink px-3 py-1.5 text-right font-mono">
+                      1～20（每 200 药蕴 1 点）
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-1.5">炼器</td>
+                    <td className="text-ink px-3 py-1.5 text-right font-mono">
+                      7～39（随图纸境界）
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-          <p>
-            恢复符箓可临时溢出到 {QI_OVERFLOW_MAX}，每日最多使用{' '}
-            {QI_DAILY_RESTORE_ITEM_LIMIT} 次。
-          </p>
-          <div className="border-ink/10 overflow-hidden border border-dashed">
-            <table className="w-full border-collapse text-xs leading-5">
-              <thead className="bg-ink/5 text-ink">
-                <tr>
-                  <th className="px-3 py-1.5 text-left font-medium">玩法</th>
-                  <th className="px-3 py-1.5 text-right font-medium">消耗</th>
-                </tr>
-              </thead>
-              <tbody className="divide-ink/10 divide-y">
-                <tr>
-                  <td className="px-3 py-1.5">云游·探秘</td>
-                  <td className="text-ink px-3 py-1.5 text-right font-mono">
-                    {QI_ACTION_COSTS.dungeon_start}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-1.5">云游·除祟</td>
-                  <td className="text-ink px-3 py-1.5 text-right font-mono">
-                    {QI_ACTION_COSTS.exorcism_start}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-1.5">突破</td>
-                  <td className="text-ink px-3 py-1.5 text-right font-mono">
-                    {QI_ACTION_COSTS.breakthrough_attempt}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-1.5">炼丹</td>
-                  <td className="text-ink px-3 py-1.5 text-right font-mono">
-                    1～20（每 200 药蕴 1 点）
-                  </td>
-                </tr>
-                <tr>
-                  <td className="px-3 py-1.5">炼器</td>
-                  <td className="text-ink px-3 py-1.5 text-right font-mono">
-                    7～39（随图纸境界）
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ),
-      confirmLabel: null,
-      cancelLabel: '知道了',
-    });
+        }
+      </Dialog.Surface>,
+    );
   };
 
   return {
+    dialogOutlet: (
+      <>
+        <Dialog.Root handle={infoDialog}>
+          {({ payload }) => payload}
+        </Dialog.Root>
+      </>
+    ),
     openRealmInfo,
     openCultivationInfo,
     openInsightInfo,

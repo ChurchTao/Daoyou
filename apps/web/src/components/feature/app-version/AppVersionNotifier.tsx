@@ -1,4 +1,4 @@
-import { useInkUI } from '@app/components/providers/InkUIProvider';
+import { Toast } from '@app/components/design-system/toast';
 import {
   CURRENT_BUILD_ID,
   fetchLatestBuildId,
@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
 const VERSION_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 export function AppVersionNotifier() {
-  const { dismissToast, pushToast } = useInkUI();
+  const { close: closeToast, add: addToast } = Toast.useToastManager();
   const checkInFlightRef = useRef(false);
   const promptedBuildIdRef = useRef<string | null>(null);
   const promptToastIdRef = useRef<string | null>(null);
@@ -41,16 +41,18 @@ export function AppVersionNotifier() {
         }
 
         if (promptToastIdRef.current) {
-          dismissToast(promptToastIdRef.current);
+          closeToast(promptToastIdRef.current);
         }
 
         promptedBuildIdRef.current = latestBuildId;
-        promptToastIdRef.current = pushToast({
-          message: '天地法则已有更新，刷新后即可继续当前旅程。',
-          tone: 'warning',
-          duration: 0,
-          actionLabel: '刷新进入新版本',
-          onAction: reloadIntoLatestVersion,
+        promptToastIdRef.current = addToast({
+          title: '天地法则已有更新，刷新后即可继续当前旅程。',
+          type: 'warning',
+          timeout: 0,
+          actionProps: {
+            children: '刷新进入新版本',
+            onClick: reloadIntoLatestVersion,
+          },
         });
       } finally {
         checkInFlightRef.current = false;
@@ -75,7 +77,7 @@ export function AppVersionNotifier() {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [dismissToast, pushToast]);
+  }, [closeToast, addToast]);
 
   return null;
 }

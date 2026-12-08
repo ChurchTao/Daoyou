@@ -1,8 +1,9 @@
+import { Button } from '@app/components/design-system/button';
 import {
   ChatTextComposer,
   type ChatTextComposerProps,
 } from '@app/components/feature/chat/ChatTextComposer';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { WorldChatMessageDTO } from '@daoyou/contracts/world-chat';
 import { getWorldChatMessageBody } from './worldChatSummary';
 
@@ -28,13 +29,13 @@ export function WorldChatTextComposer({
                 {getWorldChatMessageBody(reply)}
               </p>
             </div>
-            <InkButton
+            <Button
               className="min-h-11"
               variant="secondary"
               onClick={onClearReply}
             >
               取消
-            </InkButton>
+            </Button>
           </div>
         ) : null
       }

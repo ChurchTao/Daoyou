@@ -1,6 +1,7 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type {
   BeastManagementView,
@@ -26,7 +27,7 @@ export function BeastRestDialog({
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const { beasts: needed, cost } = quoteBeastRest(beasts);
   const confirm = async () => {
     if (busy.current || cost <= 0 || cost > spiritStones) return;
@@ -41,11 +42,11 @@ export function BeastRestDialog({
       });
       onRest(result);
       onClose();
-      pushToast({ message: '休养完成', tone: 'success' });
+      addToast({ title: '休养完成', type: 'success' });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '休养未完成',
-        tone: 'warning',
+      addToast({
+        title: error instanceof Error ? error.message : '休养未完成',
+        type: 'warning',
       });
     } finally {
       busy.current = false;
@@ -53,44 +54,50 @@ export function BeastRestDialog({
     }
   };
   return (
-    <InkModal
-      isOpen
-      title={scope === 'single' ? `休养 · ${beasts[0].name}` : '灵兽休养'}
-      onClose={() => {
-        if (!busy.current) onClose();
+    <Dialog.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open)
+          (() => {
+            if (!busy.current) onClose();
+          })();
       }}
-      footer={
-        <div className="flex justify-end gap-3">
-          <InkButton variant="secondary" disabled={pending} onClick={onClose}>
-            取消
-          </InkButton>
-          <InkButton
-            variant="primary"
-            pending={pending}
-            disabled={!cost || cost > spiritStones}
-            onClick={() => void confirm()}
-          >
-            确认休养
-          </InkButton>
-        </div>
-      }
     >
-      <div className="space-y-3 text-sm">
-        {needed.length ? (
-          <p>
-            将 <span className="font-mono">{needed.length}</span>{' '}
-            只灵兽的气血和法力恢复至上限，需 <SpiritStones amount={cost} />。
-          </p>
-        ) : (
-          <p>灵兽的气血和法力已满。</p>
-        )}
-        {cost > 0 && (
-          <p>
-            现有灵石 <SpiritStones amount={spiritStones} mode="compact" />
-          </p>
-        )}
-      </div>
-    </InkModal>
+      <Dialog.Surface
+        title={scope === 'single' ? `休养 · ${beasts[0].name}` : '灵兽休养'}
+        footer={
+          <div className="flex justify-end gap-3">
+            <Button variant="secondary" disabled={pending} onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={pending}
+              disabled={!cost || cost > spiritStones}
+              onClick={() => void confirm()}
+            >
+              确认休养
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3 text-sm">
+          {needed.length ? (
+            <p>
+              将 <span className="font-mono">{needed.length}</span>{' '}
+              只灵兽的气血和法力恢复至上限，需 <SpiritStones amount={cost} />。
+            </p>
+          ) : (
+            <p>灵兽的气血和法力已满。</p>
+          )}
+          {cost > 0 && (
+            <p>
+              现有灵石 <SpiritStones amount={spiritStones} mode="compact" />
+            </p>
+          )}
+        </div>
+      </Dialog.Surface>
+    </Dialog.Root>
   );
 }
 
@@ -106,13 +113,13 @@ export function BeastRestButton({
   const [quote, setQuote] = useState<BeastManagementView>();
   return (
     <>
-      <InkButton
+      <Button
         variant="secondary"
         disabled={disabled}
         onClick={() => setQuote(view)}
       >
         休养
-      </InkButton>
+      </Button>
       {quote && (
         <BeastRestDialog
           beasts={quote.beasts.filter(({ id }) =>

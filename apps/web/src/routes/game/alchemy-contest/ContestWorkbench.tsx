@@ -1,6 +1,7 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+
 import type { ContestBrewCommand } from '@daoyou/contracts/alchemy/contest';
 import {
   CONTEST_ATTEMPTS,
@@ -197,14 +198,14 @@ export function ContestWorkbench({
                   <h3 ref={furnaceHeading} tabIndex={-1}>
                     玄火丹炉
                   </h3>
-                  <InkButton
+                  <Button
                     variant="secondary"
                     className="contest-rack-toggle"
                     disabled={firing}
                     onClick={openRack}
                   >
                     选材料
-                  </InkButton>
+                  </Button>
                 </header>
                 <ContestFurnace
                   heat={draft.heat}
@@ -289,30 +290,35 @@ export function ContestWorkbench({
                 )}
               </div>
             )}
-            <InkButton
+            <Button
               variant="primary"
               className="contest-main-action"
               disabled={!!blocked}
-              pending={firing}
-              pendingLabel="凝丹中…"
+              loading={firing}
+              loadingLabel="凝丹中…"
               onClick={submit}
             >
               投料开炉
-            </InkButton>
+            </Button>
           </div>
         </footer>
       )}
 
-      <InkDetailDrawer
-        isOpen={overlay?.kind === 'rack' && !ended && !receipt}
-        onClose={() => setOverlay(null)}
-        title="参赛材料"
-        size="md"
-        className="contest-drawer-transition"
-        closeLabel="返回丹炉"
+      <Drawer.Root
+        open={overlay?.kind === 'rack' && !ended && !receipt}
+        onOpenChange={(open) => {
+          if (!open) (() => setOverlay(null))();
+        }}
       >
-        {rack}
-      </InkDetailDrawer>
+        <Drawer.Surface
+          title="参赛材料"
+          size="md"
+          className="contest-drawer-transition"
+          closeLabel="返回丹炉"
+        >
+          {rack}
+        </Drawer.Surface>
+      </Drawer.Root>
 
       <ContestModal
         open={!!receipt || confirming}
@@ -322,35 +328,35 @@ export function ContestWorkbench({
           receipt ? (
             reviewingNew && !ended ? (
               <>
-                <InkButton variant="secondary" onClick={() => closeModal()}>
+                <Button variant="secondary" onClick={() => closeModal()}>
                   另配一炉
-                </InkButton>
-                <InkButton variant="primary" onClick={() => closeModal(true)}>
+                </Button>
+                <Button variant="primary" onClick={() => closeModal(true)}>
                   沿用配方
-                </InkButton>
+                </Button>
               </>
             ) : (
-              <InkButton variant="secondary" onClick={() => closeModal()}>
+              <Button variant="secondary" onClick={() => closeModal()}>
                 关闭
-              </InkButton>
+              </Button>
             )
           ) : (
             <>
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={pending === 'finish'}
                 onClick={() => closeModal()}
               >
                 继续炼丹
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="primary"
-                pending={pending === 'finish'}
-                pendingLabel="正在结算…"
+                loading={pending === 'finish'}
+                loadingLabel="正在结算…"
                 onClick={() => void finish().then(() => setOverlay(null))}
               >
                 确认结算
-              </InkButton>
+              </Button>
             </>
           )
         }

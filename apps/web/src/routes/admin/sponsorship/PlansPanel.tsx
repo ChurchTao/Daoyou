@@ -1,4 +1,6 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Input } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
+
 import {
   SPONSORSHIP_TIER_IDS,
   SPONSORSHIP_TIER_META,
@@ -109,40 +111,40 @@ export function PlansPanel({
                   <tr key={tier} className="border-ink/10 border-t">
                     <td className="py-3 pr-3">{SPONSORSHIP_TIER_META[tier].name}</td>
                     <td className="pr-3">
-                      <input
+                      <Input
                         className="w-full border p-2 font-mono text-sm"
                         value={config.tiers[tier].planId}
                         placeholder="留空表示尚未接入"
                         disabled={busy}
-                        onChange={(event) =>
-                          updateTier(tier, { planId: event.target.value })
+                        onValueChange={(nextValue) =>
+                          updateTier(tier, { planId: nextValue })
                         }
                       />
                     </td>
                     <td>
-                      <input
+                      <Input
                         className="w-full border p-2 font-mono text-sm font-semibold"
                         type="number"
                         min={1}
                         value={config.tiers[tier].minimumAmountFen}
                         disabled={busy}
-                        onChange={(event) =>
+                        onValueChange={(nextValue) =>
                           updateTier(tier, {
-                            minimumAmountFen: Number(event.target.value),
+                            minimumAmountFen: Number(nextValue),
                           })
                         }
                       />
                     </td>
                     <td className="pl-3">
-                      <input
+                      <Input
                         className="w-full border p-2 font-mono text-sm font-semibold"
                         type="number"
                         min={0}
                         value={config.tiers[tier].reputationPerMonth}
                         disabled={busy}
-                        onChange={(event) =>
+                        onValueChange={(nextValue) =>
                           updateTier(tier, {
-                            reputationPerMonth: Number(event.target.value),
+                            reputationPerMonth: Number(nextValue),
                           })
                         }
                       />
@@ -164,10 +166,14 @@ export function PlansPanel({
         </div>
       </section>
       <div className="flex gap-4">
-        <InkButton variant="primary" disabled={busy || !config} onClick={() => void save()}>
+        <Button
+          variant="primary"
+          disabled={busy || !config}
+          onClick={() => void save()}
+        >
           保存方案
-        </InkButton>
-        <InkButton
+        </Button>
+        <Button
           variant="secondary"
           disabled={busy}
           onClick={() =>
@@ -181,7 +187,7 @@ export function PlansPanel({
           }
         >
           测试连接
-        </InkButton>
+        </Button>
       </div>
     </div>
   );

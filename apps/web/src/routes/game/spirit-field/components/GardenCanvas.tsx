@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui';
+import { Button } from '@app/components/design-system/button';
+
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
@@ -138,35 +139,31 @@ export function GardenCanvas({
           </p>
         </div>
         <div className="garden-toolbar-actions">
-          <InkButton
+          <Button
             variant="primary"
-            pending={harvesting}
-            pendingLabel="正在收获……"
+            loading={harvesting}
+            loadingLabel="正在收获……"
             disabled={locked || snapshot.pendingQuantity === 0}
             onClick={onHarvest}
           >
             一键收获
-          </InkButton>
+          </Button>
           <div className="garden-secondary-links">
-            <InkButton
+            <Button
               variant="secondary"
               disabled={locked}
               onClick={onOpenCollection}
             >
               灵植暂存{' '}
               <span className="font-mono">{snapshot.collection.length}</span>
-            </InkButton>
-            <InkButton
-              variant="secondary"
-              disabled={locked}
-              onClick={onOpenCodex}
-            >
+            </Button>
+            <Button variant="secondary" disabled={locked} onClick={onOpenCodex}>
               灵植图鉴{' '}
               <span className="font-mono">
                 {snapshot.profile.maturedSpeciesCount}
                 <span>/{snapshot.species.length}</span>
               </span>
-            </InkButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -177,13 +174,13 @@ export function GardenCanvas({
             为<span className="font-semibold">{restorePlant.speciesName}</span>
             选一块空田，继续生长。
           </p>
-          <InkButton
+          <Button
             variant="secondary"
             onClick={onCancelRestore}
             disabled={locked}
           >
             取消移回
-          </InkButton>
+          </Button>
         </div>
       ) : null}
 
@@ -211,15 +208,15 @@ export function GardenCanvas({
                     : '先领取三种初始灵种，再点选空田栽种。'}
               </p>
               {!snapshot.profile.starterClaimed ? (
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={claimingStarter}
-                  pendingLabel="正在领种……"
+                  loading={claimingStarter}
+                  loadingLabel="正在领种……"
                   disabled={locked}
                   onClick={onStarter}
                 >
                   领取初始灵种
-                </InkButton>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -403,24 +400,24 @@ export function GardenCanvas({
           {matureReadyCount > 0 || branchReadyCount > 0 ? (
             <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
               {matureReadyCount > 0 ? (
-                <InkButton
+                <Button
                   variant="secondary"
                   disabled={locked || matureReadyCount === 0}
                   onClick={onMatureBatch}
                 >
                   批量培育成株 (
                   <span className="font-mono">{matureReadyCount}</span>)
-                </InkButton>
+                </Button>
               ) : null}
               {branchReadyCount > 0 ? (
-                <InkButton
+                <Button
                   variant="secondary"
                   disabled={locked || branchReadyCount === 0}
                   onClick={onBranchBatch}
                 >
                   批量选择培养方向 (
                   <span className="font-mono">{branchReadyCount}</span>)
-                </InkButton>
+                </Button>
               ) : null}
             </div>
           ) : null}
@@ -467,7 +464,7 @@ export function GardenCanvas({
                 </span>
                 <p>{opportunity.description}</p>
               </div>
-              <InkButton
+              <Button
                 variant={
                   opportunity.kind === 'mature' ||
                   opportunity.kind === 'branch' ||
@@ -489,7 +486,7 @@ export function GardenCanvas({
                 }
               >
                 {opportunity.actionLabel}
-              </InkButton>
+              </Button>
               {opportunity.kind !== 'exhausted' &&
               notedPlant.firstYieldGranted ? (
                 <div className="garden-notebook-output">

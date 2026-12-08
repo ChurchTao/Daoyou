@@ -1,6 +1,12 @@
+import { Toast } from '@app/components/design-system/toast';
+import { InputField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkInput, InkNotice, InkSelect } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { MailAttachmentsSchema } from '@daoyou/game-rules/mail';
 import { useEffect, useState } from 'react';
 import { AdminDialog } from '../../_components/AdminDialog';
@@ -75,7 +81,7 @@ function statusLabel(item: RedeemCodeItem) {
   return '可领取';
 }
 export function RedeemCodesTable() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [status, setStatus] = useState('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -102,9 +108,9 @@ export function RedeemCodesTable() {
         if (!controller.signal.aborted) setItems(data.redeemCodes ?? []);
       } catch (e) {
         if (!controller.signal.aborted)
-          pushToast({
-            message: e instanceof Error ? e.message : '加载失败',
-            tone: 'danger',
+          addToast({
+            title: e instanceof Error ? e.message : '加载失败',
+            type: 'danger',
           });
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -112,7 +118,7 @@ export function RedeemCodesTable() {
     };
     void load();
     return () => controller.abort();
-  }, [pushToast, status, revision]);
+  }, [addToast, status, revision]);
   const toggleStatus = async (item: RedeemCodeItem) => {
     setDetailError('');
     setPending(true);
@@ -122,9 +128,9 @@ export function RedeemCodesTable() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? '切换状态失败');
-      pushToast({
-        message: item.status === 'active' ? '兑换码已停用' : '兑换码已启用',
-        tone: 'success',
+      addToast({
+        title: item.status === 'active' ? '兑换码已停用' : '兑换码已启用',
+        type: 'success',
       });
       setSelectedId(null);
       setRevision((v) => v + 1);
@@ -142,26 +148,26 @@ export function RedeemCodesTable() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end gap-4">
-        <InkInput
+        <InputField
           label="搜索兑换码"
           value={query}
-          onChange={(v) => {
+          onValueChange={(v) => {
             setQuery(v);
             setPage(1);
           }}
         />
-        <InkSelect
+        <SelectField
           label="状态"
           value={status}
-          onChange={(v) => {
+          onValueChange={(v) => {
             setStatus(v);
             setPage(1);
           }}
         >
-          <option value="all">全部</option>
-          <option value="active">已启用</option>
-          <option value="disabled">已停用</option>
-        </InkSelect>
+          <SelectOption value="all">全部</SelectOption>
+          <SelectOption value="active">已启用</SelectOption>
+          <SelectOption value="disabled">已停用</SelectOption>
+        </SelectField>
       </div>
       {loading ? (
         <InkNotice>加载中…</InkNotice>
@@ -197,7 +203,7 @@ export function RedeemCodesTable() {
                   {item.claimedCount} / {item.totalLimit ?? '不限'}
                 </span>
                 <div className="col-span-2 text-right md:col-span-1">
-                  <InkButton
+                  <Button
                     onClick={() => {
                       setDetailError('');
                       setCopiedCode('');
@@ -205,7 +211,7 @@ export function RedeemCodesTable() {
                     }}
                   >
                     查看详情
-                  </InkButton>
+                  </Button>
                 </div>
               </article>
             ))}
@@ -213,21 +219,21 @@ export function RedeemCodesTable() {
       )}
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <InkButton
+          <Button
             disabled={loading || currentPage <= 1}
             onClick={() => setPage(currentPage - 1)}
           >
             上一页
-          </InkButton>
+          </Button>
           <span className="font-mono text-sm">
             {currentPage} / {totalPages}
           </span>
-          <InkButton
+          <Button
             disabled={loading || currentPage >= totalPages}
             onClick={() => setPage(currentPage + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </div>
       )}
       <AdminDialog
@@ -240,7 +246,7 @@ export function RedeemCodesTable() {
         footer={
           selected && (
             <>
-              <InkButton
+              <Button
                 disabled={pending}
                 onClick={async () => {
                   try {
@@ -252,13 +258,13 @@ export function RedeemCodesTable() {
                 }}
               >
                 {copiedCode === selected.code ? '已复制' : '复制兑换码'}
-              </InkButton>
-              <InkButton
-                pending={pending}
+              </Button>
+              <Button
+                loading={pending}
                 onClick={() => void toggleStatus(selected)}
               >
                 {selected.status === 'active' ? '停用兑换码' : '启用兑换码'}
-              </InkButton>
+              </Button>
             </>
           )
         }

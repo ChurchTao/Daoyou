@@ -1,7 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
+import { TextareaField } from '@app/components/design-system/input';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { useCallback, useEffect, useState } from 'react';
 
 type LoadState = {
@@ -9,7 +10,7 @@ type LoadState = {
 };
 
 export default function AuthAnnouncementAdminPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [announcement, setAnnouncement] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -30,9 +31,9 @@ export default function AuthAnnouncementAdminPage() {
         await load();
       } catch (error) {
         if (!cancelled) {
-          pushToast({
-            message: error instanceof Error ? error.message : '加载公告失败',
-            tone: 'danger',
+          addToast({
+            title: error instanceof Error ? error.message : '加载公告失败',
+            type: 'danger',
           });
         }
       } finally {
@@ -43,7 +44,7 @@ export default function AuthAnnouncementAdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [load, pushToast]);
+  }, [load, addToast]);
 
   const submit = async () => {
     setSaving(true);
@@ -58,17 +59,17 @@ export default function AuthAnnouncementAdminPage() {
         throw new Error(data.error ?? '保存失败');
       }
       setAnnouncement(data.announcement ?? '');
-      pushToast({
-        message: data.announcement
+      addToast({
+        title: data.announcement
           ? '已保存，认证页公告已更新'
           : '已保存，认证页公告已隐藏',
-        tone: 'success',
+        type: 'success',
       });
       await load();
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '保存失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '保存失败',
+        type: 'danger',
       });
     } finally {
       setSaving(false);
@@ -89,34 +90,34 @@ export default function AuthAnnouncementAdminPage() {
       </header>
 
       <section className="border-ink/15 bg-paper space-y-4 border border-dashed p-6">
-        <InkInput
+        <TextareaField
           label="公告内容"
           value={announcement}
-          onChange={setAnnouncement}
+          onChange={(event) => setAnnouncement(event.currentTarget.value)}
           placeholder="例如：今晚 23:00 至 23:30 例行维护，请提前下线。"
           hint="支持纯文本，保存时会自动去掉首尾空格。"
-          multiline
+
           rows={4}
           disabled={loading || saving}
         />
 
         <div className="flex flex-wrap gap-3">
-          <InkButton
+          <Button
             type="button"
             variant="primary"
             disabled={loading || saving}
             onClick={() => void submit()}
           >
             {saving ? '保存中…' : '保存'}
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             type="button"
             variant="secondary"
             disabled={loading || saving}
             onClick={() => void load()}
           >
             重新加载
-          </InkButton>
+          </Button>
         </div>
 
         <div className="border-ink/20 bg-paper p-4">

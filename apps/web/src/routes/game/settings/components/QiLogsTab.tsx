@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { QiLogEntry, QiLogsResponse } from '@daoyou/contracts/qi';
 import { useEffect, useState } from 'react';
 import {
@@ -179,14 +180,14 @@ export function QiLogsTab() {
             共 {data?.total ?? 0} 条，每页 {data?.pageSize ?? PAGE_SIZE} 条
           </SettingsMessage>
           <div className="flex gap-2">
-            <InkButton
+            <Button
               variant="secondary"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={isLoading || page <= 1}
             >
               上一页
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="secondary"
               onClick={() =>
                 setPage((current) => Math.min(totalPages, current + 1))
@@ -194,7 +195,7 @@ export function QiLogsTab() {
               disabled={isLoading || page >= totalPages}
             >
               下一页
-            </InkButton>
+            </Button>
           </div>
         </div>
       </div>

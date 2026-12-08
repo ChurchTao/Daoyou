@@ -1,10 +1,16 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkInput, InkNotice, InkSelect } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import {
   rewardDisplayItem,
   libraryMaterialGrant,
@@ -41,7 +47,7 @@ interface DailyMaterialGenerationSettingsResponse {
   error?: string;
 }
 export default function ItemLibraryAdminPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [items, setItems] = useState<ItemLibraryEntry[]>([]);
   const [draft, setDraft] = useState<ItemLibraryDraft>(() =>
     createEmptyDraft(),
@@ -115,9 +121,9 @@ export default function ItemLibraryAdminPage() {
         await loadItems(controller.signal);
       } catch (error) {
         if (!controller.signal.aborted)
-          pushToast({
-            message: error instanceof Error ? error.message : '加载材料库失败',
-            tone: 'danger',
+          addToast({
+            title: error instanceof Error ? error.message : '加载材料库失败',
+            type: 'danger',
           });
       } finally {
         if (!controller.signal.aborted) setLoading(false);
@@ -127,7 +133,7 @@ export default function ItemLibraryAdminPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [loadItems, pushToast]);
+  }, [loadItems, addToast]);
 
   useEffect(() => {
     if (panel !== 'daily') return;
@@ -159,7 +165,7 @@ export default function ItemLibraryAdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [pushToast, panel]);
+  }, [addToast, panel]);
 
   const setDraftField = <K extends keyof ItemLibraryDraft>(
     key: K,
@@ -208,7 +214,7 @@ export default function ItemLibraryAdminPage() {
       setDraft(entryToDraft(data.item));
       await loadItems();
       openPanel(null);
-      pushToast({ message: '材料已保存', tone: 'success' });
+      addToast({ title: '材料已保存', type: 'success' });
     } catch (error) {
       setDialogError(error instanceof Error ? error.message : '保存道具失败');
     } finally {
@@ -232,7 +238,7 @@ export default function ItemLibraryAdminPage() {
       setDraft(entryToDraft(data.item));
       await loadItems();
       openPanel(null);
-      pushToast({ message: '材料已归档', tone: 'success' });
+      addToast({ title: '材料已归档', type: 'success' });
     } catch (error) {
       setDialogError(error instanceof Error ? error.message : '归档道具失败');
     } finally {
@@ -267,9 +273,9 @@ export default function ItemLibraryAdminPage() {
       if (!response.ok) {
         throw new Error(data.error ?? '批量生成材料失败');
       }
-      pushToast({
-        message: `已生成 ${data.generated ?? data.items?.length ?? 0} 个材料`,
-        tone: 'success',
+      addToast({
+        title: `已生成 ${data.generated ?? data.items?.length ?? 0} 个材料`,
+        type: 'success',
       });
       await loadItems();
       openPanel(null);
@@ -305,9 +311,9 @@ export default function ItemLibraryAdminPage() {
       if (!response.ok) {
         throw new Error(data.error ?? '批量生成灵种失败');
       }
-      pushToast({
-        message: `已生成 ${data.generated ?? data.items?.length ?? 0} 枚灵种并写入道具库`,
-        tone: 'success',
+      addToast({
+        title: `已生成 ${data.generated ?? data.items?.length ?? 0} 枚灵种并写入道具库`,
+        type: 'success',
       });
       setQuery('');
       setPage(1);
@@ -346,7 +352,7 @@ export default function ItemLibraryAdminPage() {
       }
       setDailySettings(data.settings);
       openPanel(null);
-      pushToast({ message: '每日生成配置已保存', tone: 'success' });
+      addToast({ title: '每日生成配置已保存', type: 'success' });
     } catch (error) {
       setDialogError(
         error instanceof Error ? error.message : '保存每日生成配置失败',
@@ -373,7 +379,7 @@ export default function ItemLibraryAdminPage() {
         description="维护可用于上架和发放的材料与灵种。"
         actions={
           <>
-            <InkButton
+            <Button
               variant="primary"
               onClick={() => {
                 setDraft(createEmptyDraft());
@@ -381,52 +387,50 @@ export default function ItemLibraryAdminPage() {
               }}
             >
               新增材料
-            </InkButton>
-            <InkButton variant="secondary" onClick={() => openPanel('daily')}>
+            </Button>
+            <Button variant="secondary" onClick={() => openPanel('daily')}>
               每日生成设置
-            </InkButton>
-            <InkButton onClick={() => openPanel('generate')}>
-              批量生成
-            </InkButton>
+            </Button>
+            <Button onClick={() => openPanel('generate')}>批量生成</Button>
           </>
         }
       />
       <div className="flex flex-wrap items-end gap-4">
-        <InkInput
+        <InputField
           label="搜索材料"
           value={query}
-          onChange={(v) => {
+          onValueChange={(v) => {
             setQuery(v);
             setPage(1);
           }}
         />
-        <InkSelect
+        <SelectField
           label="材料分类"
           value={materialFilter}
-          onChange={(v) => {
+          onValueChange={(v) => {
             setMaterialFilter(v);
             setPage(1);
           }}
         >
-          <option value="">全部</option>
+          <SelectOption value="">全部</SelectOption>
           {INVENTORY_MATERIAL_TYPES.map((v) => (
-            <option key={v} value={v}>
+            <SelectOption key={v} value={v}>
               {MATERIAL_TYPE_NAMES[v]}
-            </option>
+            </SelectOption>
           ))}
-          <option value="seed">灵种</option>
-        </InkSelect>
-        <InkSelect
+          <SelectOption value="seed">灵种</SelectOption>
+        </SelectField>
+        <SelectField
           label="状态"
           value={statusFilter}
-          onChange={(v) => {
+          onValueChange={(v) => {
             setStatusFilter(v);
             setPage(1);
           }}
         >
-          <option value="published">已发布</option>
-          <option value="archived">已归档</option>
-        </InkSelect>
+          <SelectOption value="published">已发布</SelectOption>
+          <SelectOption value="archived">已归档</SelectOption>
+        </SelectField>
       </div>
       {loading ? (
         <InkNotice>加载中…</InkNotice>
@@ -437,7 +441,7 @@ export default function ItemLibraryAdminPage() {
             {available.map(({ entry, item }) => (
               <ItemSlot key={entry.id} item={item} quantityLabel="库存">
                 {(close) => (
-                  <InkButton
+                  <Button
                     onClick={() => {
                       close();
                       setDraft(entryToDraft(entry));
@@ -445,7 +449,7 @@ export default function ItemLibraryAdminPage() {
                     }}
                   >
                     编辑材料
-                  </InkButton>
+                  </Button>
                 )}
               </ItemSlot>
             ))}
@@ -466,21 +470,21 @@ export default function ItemLibraryAdminPage() {
         </>
       )}
       <div className="border-ink/10 flex items-center justify-between border-t pt-3">
-        <InkButton
+        <Button
           disabled={loading || page <= 1}
           onClick={() => setPage((p) => p - 1)}
         >
           上一页
-        </InkButton>
+        </Button>
         <span className="font-mono text-sm">
           {page} / {totalPages}
         </span>
-        <InkButton
+        <Button
           disabled={loading || page >= totalPages}
           onClick={() => setPage((p) => p + 1)}
         >
           下一页
-        </InkButton>
+        </Button>
       </div>
       <AdminDialog
         error={dialogError}
@@ -491,45 +495,45 @@ export default function ItemLibraryAdminPage() {
         footer={
           <>
             {draft.rowId && draft.status !== 'archived' && (
-              <InkButton
+              <Button
                 disabled={saving}
                 className="mr-auto"
                 onClick={() => void archive()}
               >
                 归档材料
-              </InkButton>
+              </Button>
             )}
-            <InkButton disabled={saving} onClick={() => openPanel(null)}>
+            <Button disabled={saving} onClick={() => openPanel(null)}>
               取消
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
-              pending={saving}
+              loading={saving}
               onClick={() => void save()}
             >
               保存材料
-            </InkButton>
+            </Button>
           </>
         }
       >
         <fieldset disabled={saving} className="grid gap-4 sm:grid-cols-2">
-          <InkInput
+          <InputField
             label="材料 ID"
             value={draft.itemId}
             disabled={Boolean(draft.rowId)}
-            onChange={(v) => setDraftField('itemId', v)}
+            onValueChange={(v) => setDraftField('itemId', v)}
           />
-          <InkInput
+          <InputField
             label="名称"
             value={draft.name}
             disabled={draft.materialType === 'seed'}
-            onChange={(v) => setDraftField('name', v)}
+            onValueChange={(v) => setDraftField('name', v)}
           />
-          <InkSelect
+          <SelectField
             label="种类"
             value={draft.materialType}
             disabled={draft.materialType === 'seed'}
-            onChange={(v) =>
+            onValueChange={(v) =>
               setDraftField(
                 'materialType',
                 v as ItemLibraryDraft['materialType'],
@@ -537,19 +541,19 @@ export default function ItemLibraryAdminPage() {
             }
           >
             {INVENTORY_MATERIAL_TYPES.map((v) => (
-              <option key={v} value={v}>
+              <SelectOption key={v} value={v}>
                 {MATERIAL_TYPE_NAMES[v]}
-              </option>
+              </SelectOption>
             ))}
             {draft.materialType === 'seed' && (
-              <option value="seed">灵种</option>
+              <SelectOption value="seed">灵种</SelectOption>
             )}
-          </InkSelect>
-          <InkSelect
+          </SelectField>
+          <SelectField
             label="品阶"
             value={draft.materialRank}
             disabled={draft.materialType === 'seed'}
-            onChange={(v) =>
+            onValueChange={(v) =>
               setDraftField(
                 'materialRank',
                 v as ItemLibraryDraft['materialRank'],
@@ -557,40 +561,40 @@ export default function ItemLibraryAdminPage() {
             }
           >
             {QUALITY_VALUES.map((v) => (
-              <option key={v}>{v}</option>
+              <SelectOption key={v}>{v}</SelectOption>
             ))}
-          </InkSelect>
-          <InkSelect
+          </SelectField>
+          <SelectField
             label="五行"
             value={draft.materialElement}
             disabled={draft.materialType === 'seed'}
-            onChange={(v) =>
+            onValueChange={(v) =>
               setDraftField(
                 'materialElement',
                 v as ItemLibraryDraft['materialElement'],
               )
             }
           >
-            <option value="">无</option>
+            <SelectOption value="">无</SelectOption>
             {ELEMENT_VALUES.map((v) => (
-              <option key={v}>{v}</option>
+              <SelectOption key={v}>{v}</SelectOption>
             ))}
-          </InkSelect>
-          <InkSelect
+          </SelectField>
+          <SelectField
             label="发布状态"
             value={draft.status}
-            onChange={(v) =>
+            onValueChange={(v) =>
               setDraftField('status', v as ItemLibraryDraft['status'])
             }
           >
-            <option value="published">已发布</option>
-            <option value="archived">已归档</option>
-          </InkSelect>
-          <InkInput
+            <SelectOption value="published">已发布</SelectOption>
+            <SelectOption value="archived">已归档</SelectOption>
+          </SelectField>
+          <InputField
             label="描述"
             value={draft.description}
             disabled={draft.materialType === 'seed'}
-            onChange={(v) => setDraftField('description', v)}
+            onValueChange={(v) => setDraftField('description', v)}
           />
         </fieldset>
       </AdminDialog>
@@ -602,12 +606,12 @@ export default function ItemLibraryAdminPage() {
         title="批量生成"
         footer={
           <>
-            <InkButton disabled={saving} onClick={() => openPanel(null)}>
+            <Button disabled={saving} onClick={() => openPanel(null)}>
               取消
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
-              pending={saving}
+              loading={saving}
               onClick={() =>
                 void (generationKind === 'material'
                   ? generateMaterials()
@@ -615,65 +619,65 @@ export default function ItemLibraryAdminPage() {
               }
             >
               生成并发布
-            </InkButton>
+            </Button>
           </>
         }
       >
         <fieldset disabled={saving} className="space-y-5">
-          <InkSelect
+          <SelectField
             label="生成内容"
             value={generationKind}
-            onChange={setGenerationKind}
+            onValueChange={setGenerationKind}
           >
-            <option value="material">材料</option>
-            <option value="seed">灵种</option>
-          </InkSelect>
+            <SelectOption value="material">材料</SelectOption>
+            <SelectOption value="seed">灵种</SelectOption>
+          </SelectField>
           {generationKind === 'material' ? (
             <div className="grid gap-3 sm:grid-cols-3">
-              <InkInput
+              <InputField
                 label="生成数量"
                 value={generateCount}
-                onChange={setGenerateCount}
+                onValueChange={setGenerateCount}
               />
-              <InkSelect
+              <SelectField
                 label="材料种类"
                 value={generateType}
-                onChange={(v) => setGenerateType(v as typeof generateType)}
+                onValueChange={(v) => setGenerateType(v as typeof generateType)}
               >
                 {INVENTORY_MATERIAL_TYPES.map((v) => (
-                  <option key={v} value={v}>
+                  <SelectOption key={v} value={v}>
                     {MATERIAL_TYPE_NAMES[v]}
-                  </option>
+                  </SelectOption>
                 ))}
-              </InkSelect>
-              <InkSelect
+              </SelectField>
+              <SelectField
                 label="生成品阶"
                 value={generateQuality}
-                onChange={(v) =>
+                onValueChange={(v) =>
                   setGenerateQuality(v as typeof generateQuality)
                 }
               >
                 {QUALITY_VALUES.map((v) => (
-                  <option key={v}>{v}</option>
+                  <SelectOption key={v}>{v}</SelectOption>
                 ))}
-              </InkSelect>
-              <InkInput
+              </SelectField>
+              <InputField
                 label="生成种子（可留空）"
                 value={generateSeed}
-                onChange={setGenerateSeed}
+                onValueChange={setGenerateSeed}
               />
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-3">
-              <InkInput
+              <InputField
                 label="灵种数量"
                 value={seedGenerateCount}
-                onChange={setSeedGenerateCount}
+                onValueChange={setSeedGenerateCount}
               />
-              <InkSelect
+              <SelectField
                 label="灵种品阶"
                 value={seedGenerateQuality}
-                onChange={(v) => {
+                onValueChange={(v) => {
                   const quality = v as Quality;
                   setSeedGenerateQuality(quality);
                   if (
@@ -685,23 +689,23 @@ export default function ItemLibraryAdminPage() {
                 }}
               >
                 {QUALITY_VALUES.map((v) => (
-                  <option key={v}>{v}</option>
+                  <SelectOption key={v}>{v}</SelectOption>
                 ))}
-              </InkSelect>
-              <InkSelect
+              </SelectField>
+              <SelectField
                 label="灵种五行"
                 value={seedGenerateElement}
-                onChange={setSeedGenerateElement}
+                onValueChange={setSeedGenerateElement}
               >
-                <option value="">随机</option>
+                <SelectOption value="">随机</SelectOption>
                 {ELEMENT_VALUES.filter((element) =>
                   seedGenerateCandidates.some(
                     (species) => species.element === element,
                   ),
                 ).map((element) => (
-                  <option key={element}>{element}</option>
+                  <SelectOption key={element}>{element}</SelectOption>
                 ))}
-              </InkSelect>
+              </SelectField>
             </div>
           )}
         </fieldset>
@@ -714,20 +718,20 @@ export default function ItemLibraryAdminPage() {
         title="每日生成设置"
         footer={
           <>
-            <InkButton
+            <Button
               disabled={dailySettingsSaving}
               onClick={() => openPanel(null)}
             >
               取消
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="primary"
               disabled={dailySettingsLoading}
-              pending={dailySettingsSaving}
+              loading={dailySettingsSaving}
               onClick={() => void saveDailySettings()}
             >
               保存设置
-            </InkButton>
+            </Button>
           </>
         }
       >
@@ -744,10 +748,10 @@ export default function ItemLibraryAdminPage() {
               />{' '}
               每日生成材料
             </label>
-            <InkInput
+            <InputField
               label="每日数量"
               value={String(dailySettings.count)}
-              onChange={(v) =>
+              onValueChange={(v) =>
                 setDailySettings((s) => ({ ...s, count: Number(v) }))
               }
             />

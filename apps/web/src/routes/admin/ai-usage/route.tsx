@@ -1,6 +1,10 @@
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
-import { InkSelect } from '@app/components/ui/InkSelect';
+import { Button } from '@app/components/design-system/button';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { InputField } from '@app/components/design-system/input';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -158,13 +162,13 @@ export default function AdminAiUsagePage() {
         title="AI 用量"
         description="仅统计已完成的模型步骤。费用按调用时的定价估算，不等同供应商账单；失败和中断调用的用量可能不完整。"
         actions={
-          <InkButton
-            pending={loading}
-            pendingLabel="加载中……"
+          <Button
+            loading={loading}
+            loadingLabel="加载中……"
             onClick={() => setRefresh((value) => value + 1)}
           >
             刷新
-          </InkButton>
+          </Button>
         }
       />
 
@@ -175,10 +179,10 @@ export default function AdminAiUsagePage() {
         className="border-ink/15 space-y-4 border-b pb-5"
       >
         <div className="grid gap-4 sm:grid-cols-3">
-          <InkSelect
+          <SelectField
             label="日期（北京时间）"
             value={period}
-            onChange={(value) => {
+            onValueChange={(value) => {
               const next = value as Period;
               setPeriod(next);
               if (next !== 'custom')
@@ -188,78 +192,84 @@ export default function AdminAiUsagePage() {
                 }));
             }}
           >
-            <option value="today">今日</option>
-            <option value="7">近 7 日</option>
-            <option value="30">近 30 日</option>
-            <option value="custom">自定义</option>
-          </InkSelect>
-          <InkInput
+            <SelectOption value="today">今日</SelectOption>
+            <SelectOption value="7">近 7 日</SelectOption>
+            <SelectOption value="30">近 30 日</SelectOption>
+            <SelectOption value="custom">自定义</SelectOption>
+          </SelectField>
+          <InputField
             label="开始日期"
             type="date"
             value={filters.from}
             disabled={period !== 'custom'}
-            onChange={(from) =>
+            onValueChange={(from) =>
               setFilters((previous) => ({ ...previous, from }))
             }
             max={filters.to}
             className="font-mono"
             required
           />
-          <InkInput
+          <InputField
             label="结束日期"
             type="date"
             value={filters.to}
             disabled={period !== 'custom'}
-            onChange={(to) => setFilters((previous) => ({ ...previous, to }))}
+            onValueChange={(to) =>
+              setFilters((previous) => ({ ...previous, to }))
+            }
             min={filters.from}
             className="font-mono"
             required
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
-          <InkSelect
+          <SelectField
             label="场景"
             value={filters.sceneId}
-            onChange={(sceneId) =>
+            onValueChange={(sceneId) =>
               setFilters((previous) => ({ ...previous, sceneId }))
             }
           >
-            <option value="">全部场景</option>
+            <SelectOption value="">全部场景</SelectOption>
             {filters.sceneId && !options?.sceneIds.includes(filters.sceneId) ? (
-              <option value={filters.sceneId}>{filters.sceneId}</option>
+              <SelectOption value={filters.sceneId}>
+                {filters.sceneId}
+              </SelectOption>
             ) : null}
             {options?.sceneIds.map((sceneId) => (
-              <option key={sceneId} value={sceneId}>
+              <SelectOption key={sceneId} value={sceneId}>
                 {sceneId}
-              </option>
+              </SelectOption>
             ))}
-          </InkSelect>
-          <InkSelect
+          </SelectField>
+          <SelectField
             label="供应商"
             value={filters.provider}
-            onChange={(provider) =>
+            onValueChange={(provider) =>
               setFilters((previous) => ({ ...previous, provider, modelId: '' }))
             }
           >
-            <option value="">全部供应商</option>
+            <SelectOption value="">全部供应商</SelectOption>
             {filters.provider &&
             !options?.providers.includes(filters.provider) ? (
-              <option value={filters.provider}>{filters.provider}</option>
+              <SelectOption value={filters.provider}>
+                {filters.provider}
+              </SelectOption>
             ) : null}
             {options?.providers.map((provider) => (
-              <option key={provider} value={provider}>
+              <SelectOption key={provider} value={provider}>
                 {provider}
-              </option>
+              </SelectOption>
             ))}
-          </InkSelect>
-          <InkSelect
+          </SelectField>
+          <SelectField
             label="实际模型"
             value={
               filters.modelId
                 ? JSON.stringify([filters.provider, filters.modelId])
                 : ''
             }
-            onChange={(value) => {
+            onValueChange={(value) => {
               if (!value)
                 setFilters((previous) => ({ ...previous, modelId: '' }));
               else {
@@ -271,33 +281,33 @@ export default function AdminAiUsagePage() {
               }
             }}
           >
-            <option value="">全部模型</option>
+            <SelectOption value="">全部模型</SelectOption>
             {filters.modelId &&
             !models.some(
               (model) =>
                 model.provider === filters.provider &&
                 model.modelId === filters.modelId,
             ) ? (
-              <option
+              <SelectOption
                 value={JSON.stringify([filters.provider, filters.modelId])}
               >
                 {filters.provider} / {filters.modelId}
-              </option>
+              </SelectOption>
             ) : null}
             {models.map((model) => (
-              <option
+              <SelectOption
                 key={JSON.stringify([model.provider, model.modelId])}
                 value={JSON.stringify([model.provider, model.modelId])}
               >
                 {model.provider} / {model.modelId}
-              </option>
+              </SelectOption>
             ))}
-          </InkSelect>
+          </SelectField>
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <InkButton type="submit" variant="primary">
+          <Button type="submit" variant="primary">
             应用筛选
-          </InkButton>
+          </Button>
           <p className="text-ink-secondary text-xs">起止日期均包含当天。</p>
         </div>
         {validationError ? (
@@ -321,12 +331,12 @@ export default function AdminAiUsagePage() {
         {error ? (
           <div role="alert" className="border-crimson/25 border p-5">
             <p className="text-crimson text-sm">{error}</p>
-            <InkButton
+            <Button
               className="mt-2"
               onClick={() => setRefresh((value) => value + 1)}
             >
               重新加载
-            </InkButton>
+            </Button>
           </div>
         ) : null}
         {snapshot ? (

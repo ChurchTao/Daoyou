@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { AppViewportColor } from '@app/components/layout/AppViewportColor';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
@@ -18,8 +20,7 @@ import {
   decodeSectTaskOutcome,
   readSweepSessionOutcome,
 } from '@app/components/feature/sect/sectTaskOutcomeRegistry';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { GameImage } from '@app/components/ui/GameImage';
 import {
   readActivityImmersiveNavigationState,
@@ -85,7 +86,7 @@ export default function SectGateSweepPage() {
   const { data: taskData, error: taskError } = useSectTasksQuery();
   const presentation = getSectPresentationForContext(context.data);
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const portraitBlocked = shouldBlockActivityForPortrait(viewport);
   const [immersiveAttempt, setImmersiveAttempt] = useState<
     ActivityImmersiveResult | undefined
@@ -190,9 +191,9 @@ export default function SectGateSweepPage() {
           ),
         );
         setSettlement({ kind: 'reward' });
-        pushToast({
-          message: `「${session.task.presentation.title}」已完成`,
-          tone: 'success',
+        addToast({
+          title: `「${session.task.presentation.title}」已完成`,
+          type: 'success',
         });
       } catch (reason) {
         setOperationError(
@@ -202,7 +203,7 @@ export default function SectGateSweepPage() {
         setSubmitting(false);
       }
     },
-    [mutate, pushToast, session],
+    [mutate, addToast, session],
   );
 
   useEffect(() => {
@@ -365,13 +366,13 @@ export default function SectGateSweepPage() {
         <GameActivityOverlay>
           <InkNotice>{operationError}</InkNotice>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <InkButton onClick={() => void newGame()}>重新开启</InkButton>
-            <InkButton variant="secondary" onClick={beginPractice}>
+            <Button onClick={() => void newGame()}>重新开启</Button>
+            <Button variant="secondary" onClick={beginPractice}>
               改为自由练习
-            </InkButton>
-            <InkButton variant="secondary" onClick={() => void exit()}>
+            </Button>
+            <Button variant="secondary" onClick={() => void exit()}>
               返回山门
-            </InkButton>
+            </Button>
           </div>
         </GameActivityOverlay>
       ) : settlement ? (
@@ -385,12 +386,12 @@ export default function SectGateSweepPage() {
               : '这是一局自由练习，没有产生任务奖励。'}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <InkButton variant="primary" onClick={() => void exit()}>
+            <Button variant="primary" onClick={() => void exit()}>
               返回山门
-            </InkButton>
-            <InkButton variant="secondary" onClick={() => void newGame()}>
+            </Button>
+            <Button variant="secondary" onClick={() => void newGame()}>
               再来一局
-            </InkButton>
+            </Button>
           </div>
         </GameActivityOverlay>
       ) : phaseFailure ? (
@@ -400,12 +401,12 @@ export default function SectGateSweepPage() {
             {phaseFailure}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <InkButton variant="primary" onClick={reset}>
+            <Button variant="primary" onClick={reset}>
               重走当前棋盘
-            </InkButton>
-            <InkButton variant="secondary" onClick={() => void exit()}>
+            </Button>
+            <Button variant="secondary" onClick={() => void exit()}>
               返回山门
-            </InkButton>
+            </Button>
           </div>
         </GameActivityOverlay>
       ) : !progress ? (

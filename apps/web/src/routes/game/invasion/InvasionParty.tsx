@@ -1,6 +1,9 @@
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { useState, type ReactNode } from 'react';
+import { Button } from '@app/components/design-system/button';
 import { useParty } from '@app/components/feature/party/useParty';
-import { useInkUI } from '@app/components/providers/useInkUI';
-import { InkButton } from '@app/components/ui';
+
 import type {
   InvasionCommand,
   InvasionStatus,
@@ -28,7 +31,7 @@ export function InvasionParty({
   send: (input: InvasionCommand) => Promise<boolean>;
 }) {
   const { openParty } = useParty();
-  const { openDialog } = useInkUI();
+  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
   const total = team.members.length;
   const ready = !!playerId && team.ready.includes(playerId);
   const waiting = team.members.filter(
@@ -41,73 +44,91 @@ export function InvasionParty({
       void send({ type: 'start' });
       return;
     }
-    openDialog({
-      title: '提前开阵？',
-      content: `还有 ${waiting} 名队员未备妥。`,
-      confirmLabel: '直接开阵',
-      cancelLabel: '再等等',
-      onConfirm: async () => {
-        await send({ type: 'start' });
-      },
-    });
+    infoDialog.openWithPayload(
+      <Dialog.Surface
+        title={'提前开阵？'}
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              {'再等等'}
+            </Dialog.Close>
+            <DialogSubmit
+              action={async () => {
+                await send({ type: 'start' });
+              }}
+              onComplete={() => infoDialog.close()}
+            >
+              {'直接开阵'}
+            </DialogSubmit>
+          </DialogActions>
+        }
+      >
+        {`还有 ${waiting} 名队员未备妥。`}
+      </Dialog.Surface>,
+    );
   };
   return (
-    <section className="invasion-operations" aria-label="镇魔营地备战">
-      <header className="invasion-wave-banner">
-        <div>
-          <p className="invasion-eyebrow">
-            {lostWave ? `第 ${lostWave} 波失守 · 回营整备` : '镇魔营地 · 集结'}
-          </p>
-          <h2>
-            第 <b className="font-mono">{team.wave}</b> 波 ·{' '}
-            {invasionWaveName(team.wave)}
-          </h2>
+    <>
+      <section className="invasion-operations" aria-label="镇魔营地备战">
+        <header className="invasion-wave-banner">
+          <div>
+            <p className="invasion-eyebrow">
+              {lostWave
+                ? `第 ${lostWave} 波失守 · 回营整备`
+                : '镇魔营地 · 集结'}
+            </p>
+            <h2>
+              第 <b className="font-mono">{team.wave}</b> 波 ·{' '}
+              {invasionWaveName(team.wave)}
+            </h2>
+            <p>
+              {team.realm}难度 ·{' '}
+              {team.firstClear ? '可推进个人进度' : '本波为助战'}
+              {team.formationName ? ` · ${team.formationName}` : ''}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            onClick={() => openParty({ kind: 'invasion' })}
+          >
+            查看队伍
+          </Button>
+        </header>
+        <div className="invasion-operation-footer">
           <p>
-            {team.realm}难度 ·{' '}
-            {team.firstClear ? '可推进个人进度' : '本波为助战'}
-            {team.formationName ? ` · ${team.formationName}` : ''}
+            {reason ??
+              (total - 1 === waiting
+                ? '等待队员备妥'
+                : `队员已备妥 ${total - 1 - waiting}/${total - 1}`)}
           </p>
+          {team.leader ? (
+            <Button
+              variant="primary"
+              disabled={!open || !!reason}
+              loading={busy}
+              onClick={start}
+            >
+              {lostWave === team.wave ? '再战' : '开启'}第 {team.wave} 波
+            </Button>
+          ) : (
+            <Button
+              variant={ready ? 'secondary' : 'primary'}
+              disabled={!open || busy || !!reason}
+              onClick={() => void send({ type: 'ready', ready: !ready })}
+            >
+              {ready ? '取消备妥' : '我已备妥'}
+            </Button>
+          )}
         </div>
-        <InkButton
-          variant="secondary"
-          onClick={() => openParty({ kind: 'invasion' })}
-        >
-          查看队伍
-        </InkButton>
-      </header>
-      <div className="invasion-operation-footer">
-        <p>
-          {reason ??
-            (total - 1 === waiting
-              ? '等待队员备妥'
-              : `队员已备妥 ${total - 1 - waiting}/${total - 1}`)}
-        </p>
-        {team.leader ? (
-          <InkButton
-            variant="primary"
-            disabled={!open || !!reason}
-            pending={busy}
-            onClick={start}
-          >
-            {lostWave === team.wave ? '再战' : '开启'}第 {team.wave} 波
-          </InkButton>
-        ) : (
-          <InkButton
-            variant={ready ? 'secondary' : 'primary'}
-            disabled={!open || busy || !!reason}
-            onClick={() => void send({ type: 'ready', ready: !ready })}
-          >
-            {ready ? '取消备妥' : '我已备妥'}
-          </InkButton>
-        )}
-      </div>
-      <InvasionPreparation
-        team={team}
-        playerId={playerId}
-        currentWave={currentWave}
-        enabled={open && !busy}
-        send={send}
-      />
-    </section>
+        <InvasionPreparation
+          team={team}
+          playerId={playerId}
+          currentWave={currentWave}
+          enabled={open && !busy}
+          send={send}
+        />
+      </section>
+      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+    </>
   );
 }

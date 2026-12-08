@@ -1,3 +1,5 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { toFateDisplayModel } from '@app/components/feature/fates/FateDisplayAdapter';
@@ -9,10 +11,8 @@ import {
   GameSceneNote,
   GameSceneSection,
 } from '@app/components/game-shell';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import {
   InkActionGroup,
-  InkButton,
   InkCard,
   InkList,
   InkNotice,
@@ -68,7 +68,7 @@ export default function FateReshapePage() {
   const note = playerSession.data?.note;
   const isLoading = profile.loading || playerSession.loading;
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [session, setSession] = useState<FateReshapeSessionDTO | null>(null);
   const [talismanCount, setTalismanCount] = useState(0);
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
@@ -99,17 +99,17 @@ export default function FateReshapePage() {
         setSelectedIndices([]);
       } catch (error) {
         if (showErrorToast) {
-          pushToast({
-            message:
+          addToast({
+            title:
               error instanceof Error ? error.message : '获取命格重塑状态失败',
-            tone: 'danger',
+            type: 'danger',
           });
         }
       } finally {
         setIsBooting(false);
       }
     },
-    [cultivator, pushToast],
+    [cultivator, addToast],
   );
 
   useEffect(() => {
@@ -183,14 +183,14 @@ export default function FateReshapePage() {
       setSession(result.session);
       setTalismanCount(result.talismanCount ?? talismanCount);
       setSelectedIndices([]);
-      pushToast({
-        message: '命格重塑已开启。',
-        tone: 'success',
+      addToast({
+        title: '命格重塑已开启。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '开启命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '开启命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -211,14 +211,14 @@ export default function FateReshapePage() {
 
       setSession(result.data.session);
       setSelectedIndices([]);
-      pushToast({
-        message: '天机再转，命格候选已重置。',
-        tone: 'success',
+      addToast({
+        title: '天机再转，命格候选已重置。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '命格重抽失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '命格重抽失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -227,7 +227,7 @@ export default function FateReshapePage() {
 
   const handleConfirm = async () => {
     if (selectedIndices.length !== 3) {
-      pushToast({ message: '请选择 3 个命格进行替换。', tone: 'warning' });
+      addToast({ title: '请选择 3 个命格进行替换。', type: 'warning' });
       return;
     }
 
@@ -244,14 +244,14 @@ export default function FateReshapePage() {
       setSession(null);
       setSelectedIndices([]);
       await loadSession(false);
-      pushToast({
-        message: '已用选中的 3 个命格替换原命格。',
-        tone: 'success',
+      addToast({
+        title: '已用选中的 3 个命格替换原命格。',
+        type: 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '确认命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '确认命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -272,15 +272,15 @@ export default function FateReshapePage() {
 
       setSession(null);
       setSelectedIndices([]);
-      pushToast({
-        message: '已放弃本次重塑，原命格保持不变。',
-        tone: 'success',
+      addToast({
+        title: '已放弃本次重塑，原命格保持不变。',
+        type: 'success',
       });
       await loadSession(false);
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '放弃命格重塑失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '放弃命格重塑失败',
+        type: 'danger',
       });
     } finally {
       setPendingAction(null);
@@ -381,12 +381,12 @@ export default function FateReshapePage() {
                   }
                   description={fate.description}
                   actions={
-                    <InkButton
+                    <Button
                       variant="secondary"
                       onClick={() => setDetailFate(fate)}
                     >
                       详情
-                    </InkButton>
+                    </Button>
                   }
                   layout="col"
                 />
@@ -421,18 +421,18 @@ export default function FateReshapePage() {
               </InkNotice>
             )}
             <InkActionGroup align="center">
-              <InkButton
+              <Button
                 variant="primary"
                 onClick={handleStart}
                 disabled={
                   (pendingAction !== null && pendingAction !== 'start') ||
                   talismanCount <= 0
                 }
-                pending={pendingAction === 'start'}
-                pendingLabel="启封中……"
+                loading={pendingAction === 'start'}
+                loadingLabel="启封中……"
               >
                 消耗 1 张天机逆命符，开启重塑
-              </InkButton>
+              </Button>
             </InkActionGroup>
           </InkCard>
         </GameSceneSection>
@@ -466,29 +466,29 @@ export default function FateReshapePage() {
             <div className="mb-4 flex items-center justify-between gap-3">
               <span className="text-ink-secondary text-sm">{`已选 ${selectedIndices.length}/3`}</span>
               <div className="flex flex-wrap items-center gap-2">
-                <InkButton
+                <Button
                   variant="secondary"
                   onClick={handleReroll}
                   disabled={
                     (pendingAction !== null && pendingAction !== 'reroll') ||
                     !session.canReroll
                   }
-                  pending={pendingAction === 'reroll'}
-                  pendingLabel="重塑中……"
+                  loading={pendingAction === 'reroll'}
+                  loadingLabel="重塑中……"
                 >
                   重抽候选
-                </InkButton>
-                <InkButton
+                </Button>
+                <Button
                   variant="secondary"
                   onClick={handleAbandon}
                   disabled={
                     pendingAction !== null && pendingAction !== 'abandon'
                   }
-                  pending={pendingAction === 'abandon'}
-                  pendingLabel="放弃中……"
+                  loading={pendingAction === 'abandon'}
+                  loadingLabel="放弃中……"
                 >
                   放弃重塑
-                </InkButton>
+                </Button>
               </div>
             </div>
 
@@ -539,12 +539,12 @@ export default function FateReshapePage() {
                               className="flex gap-2"
                               onClick={(event) => event.stopPropagation()}
                             >
-                              <InkButton
+                              <Button
                                 variant="secondary"
                                 onClick={() => setDetailFate(fate)}
                               >
                                 详情
-                              </InkButton>
+                              </Button>
                               {isSelected ? (
                                 <InkTag tone="good">已选</InkTag>
                               ) : null}
@@ -561,18 +561,18 @@ export default function FateReshapePage() {
           </GameSceneSection>
 
           <InkActionGroup align="center">
-            <InkButton
+            <Button
               variant="primary"
               onClick={handleConfirm}
               disabled={
                 (pendingAction !== null && pendingAction !== 'confirm') ||
                 selectedIndices.length !== 3
               }
-              pending={pendingAction === 'confirm'}
-              pendingLabel="替换中……"
+              loading={pendingAction === 'confirm'}
+              loadingLabel="替换中……"
             >
               确认替换 3 个命格
-            </InkButton>
+            </Button>
           </InkActionGroup>
         </>
       )}

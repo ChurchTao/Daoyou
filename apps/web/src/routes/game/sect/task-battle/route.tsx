@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
@@ -7,7 +8,7 @@ import {
   getSectTaskActivityLocation,
   resolveSectTaskActivityOrigin,
 } from '@app/components/feature/sect/sectTaskActivityLocations';
-import { InkButton } from '@app/components/ui';
+
 import { startSectTaskBattleOnce } from '@app/lib/sect/sectClient';
 import type { SectTaskSessionView } from '@daoyou/contracts/combat/sect-tasks';
 import { useEffect, useRef, useState } from 'react';
@@ -79,18 +80,19 @@ function SectTaskBattleBody() {
       {error ? (
         <p role="alert">
           {error}{' '}
-          <InkButton onClick={() => startError ? navigate(0) : void combat.refresh(true)}>
+          <Button
+            onClick={() =>
+              startError ? navigate(0) : void combat.refresh(true)
+            }
+          >
             刷新战局
-          </InkButton>
+          </Button>
         </p>
       ) : null}
       {session?.settlement === 'pending' ? (
-        <InkButton
-          pending={combat.pending}
-          onClick={() => void combat.resolve()}
-        >
+        <Button loading={combat.pending} onClick={() => void combat.resolve()}>
           重试结算
-        </InkButton>
+        </Button>
       ) : null}
       {session ? (
         <CombatV6Battle
@@ -114,9 +116,9 @@ function SectTaskBattleBody() {
       ) : (
         <p>
           {error ? '尚未进入战斗。' : '正在准备战局…'}{' '}
-          <InkButton onClick={() => navigate(back, { state: returnState })}>
+          <Button onClick={() => navigate(back, { state: returnState })}>
             返回任务地点
-          </InkButton>
+          </Button>
         </p>
       )}
     </CombatV6Page>

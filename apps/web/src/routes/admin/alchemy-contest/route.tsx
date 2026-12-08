@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -191,7 +192,7 @@ export default function AlchemyContestAdminPage() {
         title="炼丹大会管理"
         description="查看本期与下期的正选题、备用题和参赛材料。北京时间开赛后锁定配置。"
         actions={
-          <InkButton
+          <Button
             variant="secondary"
             disabled={loading || pending !== null}
             onClick={() => {
@@ -201,7 +202,7 @@ export default function AlchemyContestAdminPage() {
             }}
           >
             刷新赛期
-          </InkButton>
+          </Button>
         }
       />
       {error && <InkNotice tone="warning">{error}</InkNotice>}
@@ -246,10 +247,10 @@ export default function AlchemyContestAdminPage() {
                 <p className="text-ink-secondary text-sm">{status}</p>
               </div>
               {round.canPrepare && (
-                <InkButton
+                <Button
                   variant="primary"
-                  pending={pending === round.week}
-                  pendingLabel="准备中…"
+                  loading={pending === round.week}
+                  loadingLabel="准备中…"
                   disabled={
                     loading || (pending !== null && pending !== round.week)
                   }
@@ -260,7 +261,7 @@ export default function AlchemyContestAdminPage() {
                       ? '补跑备用题'
                       : '补跑正选题'
                     : '启用往期备用题'}
-                </InkButton>
+                </Button>
               )}
             </header>
             <p className="text-ink-secondary text-sm">

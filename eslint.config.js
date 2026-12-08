@@ -27,6 +27,28 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    ignores: ['apps/web/src/components/design-system/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@base-ui/react', '@base-ui/react/**'],
+              message: 'Use the themed component from @app/components/design-system.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/components/design-system/{dialog,drawer,field,menu,select}.tsx'],
+    // These modules export Base UI compound component namespaces.
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['packages/combat-core/src/**/*.ts'],
     ignores: ['**/*.test.*', '**/*.spec.*'],
     rules: {

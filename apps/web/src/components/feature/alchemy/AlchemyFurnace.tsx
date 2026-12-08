@@ -1,6 +1,7 @@
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Button } from '@app/components/design-system/button';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkQuantityInput } from '@app/components/ui/InkQuantityInput';
+
 import { consumableFactsOf } from '@daoyou/game-domain/inventory';
 import { cn } from '@app/lib/cn';
 import { FurnaceGatherEffect } from '../craft/FurnaceGatherEffect';
@@ -135,7 +136,7 @@ export function AlchemyFurnace({
                       <div className="space-y-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <span>入炉份量</span>
-                          <InkQuantityInput
+                          <QuantityInput
                             label={`${material.name}入炉份量`}
                             max={Math.min(
                               material.quantity ?? 1,
@@ -143,7 +144,7 @@ export function AlchemyFurnace({
                             )}
                             value={session.materials.doses[id] ?? 1}
                             disabled={locked}
-                            onChange={(value) => {
+                            onValueChange={(value) => {
                               if (value)
                                 session.setMaterialDose(id, Number(value));
                             }}
@@ -159,7 +160,7 @@ export function AlchemyFurnace({
                               {j.reason}
                             </p>
                           ))}
-                        <InkButton
+                        <Button
                           disabled={locked}
                           onClick={() => {
                             session.removeMaterial(id);
@@ -167,7 +168,7 @@ export function AlchemyFurnace({
                           }}
                         >
                           移出
-                        </InkButton>
+                        </Button>
                       </div>
                     )
                   : undefined}

@@ -1,3 +1,4 @@
+import { Button } from '@app/components/design-system/button';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6HistorySources as sources } from '@app/components/feature/combat-v6/presentation';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
@@ -6,7 +7,7 @@ import {
   GameSceneFrame,
   GameSceneTabs,
 } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { CombatV6HistoryPage } from '@daoyou/contracts/combat/replays';
 import { useEffect, useState } from 'react';
@@ -80,14 +81,14 @@ function HistoryPage({
     return (
       <div role="alert">
         <InkNotice>{error}</InkNotice>
-        <InkButton
+        <Button
           onClick={() => {
             setError('');
             setAttempt((n) => n + 1);
           }}
         >
           重试
-        </InkButton>
+        </Button>
       </div>
     );
   if (!data)
@@ -107,15 +108,15 @@ function HistoryPage({
         aria-label="战绩分页"
         className="flex items-center justify-between gap-3 pt-3 text-sm"
       >
-        <InkButton disabled={page === 1} onClick={() => onPage(page - 1)}>
+        <Button disabled={page === 1} onClick={() => onPage(page - 1)}>
           上一页
-        </InkButton>
+        </Button>
         <span className="text-ink-secondary">
           第 <span className="font-mono">{page}</span> 页
         </span>
-        <InkButton disabled={!data.hasMore} onClick={() => onPage(page + 1)}>
+        <Button disabled={!data.hasMore} onClick={() => onPage(page + 1)}>
           下一页
-        </InkButton>
+        </Button>
       </nav>
     </>
   );

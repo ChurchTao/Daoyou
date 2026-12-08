@@ -1,7 +1,8 @@
-import { InkModal } from '@app/components/layout/InkModal';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkInput } from '@app/components/ui/InkInput';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+
 import { InkTabs } from '@app/components/ui/InkTabs';
 import { cn } from '@app/lib/cn';
 import { useRef, useState } from 'react';
@@ -56,7 +57,7 @@ function ApplicationProof({ review }: { review: TransferReview }) {
 }
 
 export default function AdminTransfersPage() {
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const queue = useTransferData<TransferReview[]>('');
   const trusted = useTransferData<TrustedServer[]>('/trusted-servers');
   const identity = useTransferData<LocalIdentity>('/identity');
@@ -155,7 +156,7 @@ export default function AdminTransfersPage() {
       setResult(message);
       setDecision(null);
       window.requestAnimationFrame(() => queueHeading.current?.focus());
-      pushToast({ message, tone: 'success' });
+      addToast({ title: message, type: 'success' });
       void queue.refresh();
     } catch (cause) {
       setDecisionError(errorMessage(cause));
@@ -224,16 +225,16 @@ export default function AdminTransfersPage() {
                 >
                   申请队列
                 </h3>
-                <InkButton
+                <Button
                   variant="secondary"
-                  pending={refreshing}
-                  pendingLabel="刷新中…"
+                  loading={refreshing}
+                  loadingLabel="刷新中…"
                   onClick={() => void refreshQueue()}
                 >
                   刷新
-                </InkButton>
+                </Button>
               </div>
-              <InkInput
+              <InputField
                 type="search"
                 size="sm"
                 variant="outlined"
@@ -241,7 +242,7 @@ export default function AdminTransfersPage() {
                 labelClassName="sr-only"
                 placeholder="搜索角色、来源服或 ID"
                 value={query}
-                onChange={(value) => {
+                onValueChange={(value) => {
                   setQuery(value);
                   setSelectedId(null);
                 }}
@@ -301,13 +302,13 @@ export default function AdminTransfersPage() {
             >
               <header className="border-ink/10 shrink-0 space-y-3 border-b px-4 py-4 sm:px-5">
                 <div className="xl:hidden">
-                  <InkButton
+                  <Button
                     variant="secondary"
                     className="min-h-11"
                     onClick={backToQueue}
                   >
                     ← 返回申请队列
-                  </InkButton>
+                  </Button>
                 </div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -379,22 +380,22 @@ export default function AdminTransfersPage() {
                   通过后会在目标账号创建角色并写入转入资产。
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <InkButton
+                  <Button
                     variant="secondary"
                     className="min-h-11"
                     disabled={queue.loading}
                     onClick={() => openDecision('reject', review)}
                   >
                     驳回
-                  </InkButton>
-                  <InkButton
+                  </Button>
+                  <Button
                     variant="primary"
                     className="border-crimson/30 bg-crimson/8 min-h-11 rounded-md border px-3"
                     disabled={Boolean(approvalBlock) || queue.loading}
                     onClick={() => openDecision('approve', review)}
                   >
                     通过并转入
-                  </InkButton>
+                  </Button>
                 </div>
               </footer>
             </article>
@@ -410,63 +411,69 @@ export default function AdminTransfersPage() {
         <TransferSettings identity={identity} trusted={trusted} />
       </div>
 
-      <InkModal
-        isOpen={Boolean(decision)}
-        onClose={() => {
-          if (!submitting) setDecision(null);
+      <Dialog.Root
+        open={Boolean(decision)}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (!submitting) setDecision(null);
+            })();
         }}
-        manageFocus
-        title={isApproval ? '确认通过并转入' : '驳回转入申请'}
-        footer={
-          <div className="flex flex-wrap justify-end gap-2">
-            <InkButton disabled={submitting} onClick={() => setDecision(null)}>
-              返回审核
-            </InkButton>
-            <InkButton
-              variant="primary"
-              pending={submitting}
-              onClick={() => void submitDecision()}
-            >
-              {isApproval ? '确认通过并转入' : '确认驳回'}
-            </InkButton>
-          </div>
-        }
       >
-        {decision && (
-          <div className="space-y-3 text-sm">
-            <p className="font-semibold wrap-anywhere">
-              {decision.review.preview.name} · {decision.review.sourceServerId}
-            </p>
-            <dl className="bg-ink/4 rounded-md px-3 py-2">
-              <dt className="text-ink-secondary text-xs">目标账号 ID</dt>
-              <dd className="mt-1 font-mono text-xs wrap-anywhere">
-                {decision.review.userId}
-              </dd>
-            </dl>
-            <p>
-              {isApproval
-                ? '确认后将重新校验存档与目标账号。通过后立即创建角色和资产，本页无法撤销。'
-                : '驳回后，玩家可使用回执回到原服解冻角色。'}
-            </p>
-            {!isApproval && (
-              <InkInput
-                label="驳回理由（选填，玩家可见）"
-                multiline
-                rows={3}
-                maxLength={1000}
-                value={note}
-                onChange={setNote}
-                disabled={submitting}
-              />
-            )}
-            {decisionError && (
-              <p className="text-crimson" role="alert">
-                {decisionError} 可返回审核并刷新申请队列。
+        <Dialog.Surface
+          title={isApproval ? '确认通过并转入' : '驳回转入申请'}
+          footer={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button disabled={submitting} onClick={() => setDecision(null)}>
+                返回审核
+              </Button>
+              <Button
+                variant="primary"
+                loading={submitting}
+                onClick={() => void submitDecision()}
+              >
+                {isApproval ? '确认通过并转入' : '确认驳回'}
+              </Button>
+            </div>
+          }
+        >
+          {decision && (
+            <div className="space-y-3 text-sm">
+              <p className="font-semibold wrap-anywhere">
+                {decision.review.preview.name} ·{' '}
+                {decision.review.sourceServerId}
               </p>
-            )}
-          </div>
-        )}
-      </InkModal>
+              <dl className="bg-ink/4 rounded-md px-3 py-2">
+                <dt className="text-ink-secondary text-xs">目标账号 ID</dt>
+                <dd className="mt-1 font-mono text-xs wrap-anywhere">
+                  {decision.review.userId}
+                </dd>
+              </dl>
+              <p>
+                {isApproval
+                  ? '确认后将重新校验存档与目标账号。通过后立即创建角色和资产，本页无法撤销。'
+                  : '驳回后，玩家可使用回执回到原服解冻角色。'}
+              </p>
+              {!isApproval && (
+                <TextareaField
+                  label="驳回理由（选填，玩家可见）"
+
+                  rows={3}
+                  maxLength={1000}
+                  value={note}
+                  onChange={(event) => setNote(event.currentTarget.value)}
+                  disabled={submitting}
+                />
+              )}
+              {decisionError && (
+                <p className="text-crimson" role="alert">
+                  {decisionError} 可返回审核并刷新申请队列。
+                </p>
+              )}
+            </div>
+          )}
+        </Dialog.Surface>
+      </Dialog.Root>
     </div>
   );
 }

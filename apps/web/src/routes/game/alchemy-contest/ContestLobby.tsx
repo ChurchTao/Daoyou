@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { activityState } from '@app/components/feature/weekly-activity/schedule';
 import { WeeklyActivityLobby } from '@app/components/feature/weekly-activity/WeeklyActivity';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import type { ContestStatus } from '@daoyou/contracts/alchemy/contest';
 import { CONTEST_DURATION_MS } from '@daoyou/game-domain/alchemy/contest';
 import { CONTEST_REWARD_GRADES } from '@daoyou/game-rules/alchemy/contest';
@@ -80,14 +81,14 @@ export function ContestLobby({
       admission={canStart && '入场即开始计时，并锁定本期参赛角色。'}
       action={
         canStart && (
-          <InkButton
+          <Button
             variant="primary"
-            pending={pending}
-            pendingLabel="正在入场…"
+            loading={pending}
+            loadingLabel="正在入场…"
             onClick={start}
           >
             入场参赛
-          </InkButton>
+          </Button>
         )
       }
       rankHref={rankHref}

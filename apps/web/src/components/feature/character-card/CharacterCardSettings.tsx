@@ -1,12 +1,13 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { RoundCultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
-import { InkModal } from '@app/components/layout';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { apiFetch } from '@app/lib/api/fetch';
 import {
@@ -66,9 +67,16 @@ function SelectedBeastSlot({ beast }: { beast: CharacterCardBeast }) {
           {beast.name}
         </span>
       </button>
-      <InkModal isOpen={open} title={beast.name} onClose={() => setOpen(false)}>
-        <BeastTradeDetails beast={beast} tradeNotice={false} />
-      </InkModal>
+      <Dialog.Root
+        open={open}
+        onOpenChange={(open) => {
+          if (!open) (() => setOpen(false))();
+        }}
+      >
+        <Dialog.Surface title={beast.name}>
+          <BeastTradeDetails beast={beast} tradeNotice={false} />
+        </Dialog.Surface>
+      </Dialog.Root>
     </>
   );
 }
@@ -97,9 +105,9 @@ function CardDisplaySection({
           {count}/3
         </span>
       </h4>
-      <InkButton className="min-h-11" disabled={disabled} onClick={onChoose}>
+      <Button className="min-h-11" disabled={disabled} onClick={onChoose}>
         选择{label}
-      </InkButton>
+      </Button>
       {children ? (
         <div className="col-span-2 min-w-0 pb-2">{children}</div>
       ) : null}
@@ -124,7 +132,7 @@ function CharacterCardSettingsEditor({
   cultivatorId: string;
 }) {
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [view, setView] = useState<CharacterCardSettingsView | null>(null);
   const [avatarReadAt, setAvatarReadAt] = useState(0);
   const [savedView, setSavedView] = useState<CharacterCardSettingsView | null>(
@@ -240,7 +248,7 @@ function CharacterCardSettingsEditor({
       };
       setView(saved);
       setSavedView(saved);
-      pushToast({ message: '名片已保存', tone: 'success' });
+      addToast({ title: '名片已保存', type: 'success' });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '保存失败');
     } finally {
@@ -402,9 +410,9 @@ function CharacterCardSettingsEditor({
       <div className="space-y-3 text-sm">
         <p role={error ? 'alert' : 'status'}>{error || '正在读取名片……'}</p>
         {error ? (
-          <InkButton onClick={reloadLatest} pending={loading}>
+          <Button onClick={reloadLatest} loading={loading}>
             重新载入
-          </InkButton>
+          </Button>
         ) : null}
       </div>
     );
@@ -446,7 +454,7 @@ function CharacterCardSettingsEditor({
       onQuickAction: item ? () => toggleEquipment(item) : undefined,
       children: item
         ? (close: () => void) => (
-            <InkButton
+            <Button
               disabled={disabled}
               onClick={() => {
                 close();
@@ -454,7 +462,7 @@ function CharacterCardSettingsEditor({
               }}
             >
               {selected ? '取消展示' : '选择展示'}
-            </InkButton>
+            </Button>
           )
         : undefined,
     };
@@ -478,14 +486,14 @@ function CharacterCardSettingsEditor({
           <h3 className="font-heading text-2xl leading-tight wrap-anywhere sm:text-3xl">
             {view.card.name}
           </h3>
-          <InkInput
+          <InputField
             label="名号"
             value={settings.title ?? ''}
             maxLength={8}
             hint="2–8 字，留空可清除。"
             error={titleError}
             disabled={busy}
-            onChange={(title) =>
+            onValueChange={(title) =>
               setView({ ...view, settings: { ...settings, title } })
             }
           />
@@ -522,9 +530,9 @@ function CharacterCardSettingsEditor({
       <section aria-label="名片展示" className="min-w-0">
         <header className="border-ink/15 flex items-center justify-between gap-3 border-b pb-1">
           <h3 className="font-heading text-2xl">名片展示</h3>
-          <InkButton className="min-h-11" onClick={() => setDrawer('preview')}>
+          <Button className="min-h-11" onClick={() => setDrawer('preview')}>
             预览名片
-          </InkButton>
+          </Button>
         </header>
         <CardDisplaySection
           label="成就"
@@ -554,7 +562,7 @@ function CharacterCardSettingsEditor({
                         {achievement?.name ?? '此成就暂不可展示'}
                       </span>
                     </span>
-                    <InkButton
+                    <Button
                       variant="secondary"
                       className="min-h-11 shrink-0"
                       disabled={busy}
@@ -564,7 +572,7 @@ function CharacterCardSettingsEditor({
                       <span className="sr-only">
                         成就{achievement?.name ?? id}
                       </span>
-                    </InkButton>
+                    </Button>
                   </li>
                 );
               })}
@@ -582,14 +590,14 @@ function CharacterCardSettingsEditor({
               {view.card.equipment.map((item) => (
                 <div key={item.id} className="grid min-w-0 content-start gap-1">
                   <ItemSlot item={item} />
-                  <InkButton
+                  <Button
                     className="min-h-11 px-0"
                     variant="secondary"
                     disabled={busy}
                     onClick={() => remove('equipmentIds', item.id)}
                   >
                     移除<span className="sr-only">道装{item.name}</span>
-                  </InkButton>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -609,14 +617,14 @@ function CharacterCardSettingsEditor({
                   className="grid min-w-0 content-start gap-1"
                 >
                   <SelectedBeastSlot beast={beast} />
-                  <InkButton
+                  <Button
                     className="min-h-11 px-0"
                     variant="secondary"
                     disabled={busy}
                     onClick={() => remove('beastIds', beast.id)}
                   >
                     移除<span className="sr-only">灵兽{beast.name}</span>
-                  </InkButton>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -632,14 +640,14 @@ function CharacterCardSettingsEditor({
         {conflict ? (
           <div className="text-ink-secondary space-y-1 text-sm leading-6">
             <p>载入最新设置会放弃本次修改。</p>
-            <InkButton
+            <Button
               onClick={reloadLatest}
-              pending={loading}
+              loading={loading}
               disabled={saving}
               className="min-h-11"
             >
               载入最新设置
-            </InkButton>
+            </Button>
           </div>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -656,25 +664,25 @@ function CharacterCardSettingsEditor({
           </p>
           <div className="ml-auto flex gap-2">
             {dirty ? (
-              <InkButton
+              <Button
                 variant="secondary"
                 disabled={busy}
                 className="min-h-11"
                 onClick={restore}
               >
                 还原修改
-              </InkButton>
+              </Button>
             ) : null}
-            <InkButton
+            <Button
               variant="primary"
-              pending={saving}
-              pendingLabel="保存中……"
+              loading={saving}
+              loadingLabel="保存中……"
               disabled={!dirty || busy || !!titleError || conflict}
               className="min-h-11"
               onClick={() => void save()}
             >
               保存名片
-            </InkButton>
+            </Button>
           </div>
         </div>
       </footer>
@@ -687,186 +695,198 @@ function CharacterCardSettingsEditor({
           <CharacterCardView card={preview} readAt={avatarReadAt} />
         </CharacterCardDialog>
       )}
-      <InkDetailDrawer
-        isOpen={
+      <Drawer.Root
+        open={
           drawer !== null && drawer !== 'preview' && blocker.state !== 'blocked'
         }
-        onClose={() => setDrawer(null)}
-        title={
-          drawer === 'equipment'
-            ? '选择展示道装'
-            : drawer === 'beasts'
-              ? '选择展示灵兽'
-              : '选择展示成就'
-        }
-        size="md"
-        description={
-          <div>
-            <p>
-              已选择 <span className="font-mono">{drawerSelectedCount}/3</span>
-              ，每类最多展示3项。
-            </p>
-            {drawer === 'equipment' && drawerSelectedCount >= 3 ? (
-              <p className="mt-1">已选满，请先取消一项再替换。</p>
-            ) : null}
-          </div>
-        }
-        footer={
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-ink-secondary text-xs">
-              选择已加入草稿，保存名片后生效。
-            </p>
-            <InkButton
-              variant="primary"
-              className="min-h-11"
-              onClick={() => setDrawer(null)}
-            >
-              完成选择
-            </InkButton>
-          </div>
-        }
-      >
-        {drawer === 'achievements' ? (
-          <>
-            {achievementsQuery.error ? (
-              <InkNotice tone="warning">
-                {achievementsQuery.error}{' '}
-                <InkButton onClick={() => void achievementsQuery.reload()}>
-                  重试
-                </InkButton>
-              </InkNotice>
-            ) : null}
-            <AchievementPicker
-              achievements={achievementCatalog}
-              selectedIds={selectedAchievementIds}
-              disabled={busy}
-              onToggle={toggleAchievement}
-            />
-          </>
-        ) : drawer === 'equipment' ? (
-          <CraftInventoryPanel
-            source={source}
-            onSource={setSource}
-            view={inventory}
-            loading={inventoryLoading}
-            error={inventoryError}
-            filter={equipmentFilter}
-            kindDisabled
-            onFilter={() => {}}
-            onPage={storage.setPage}
-            onReload={() =>
-              source === 'bag' ? void bag.reload() : storage.reload()
-            }
-          >
-            <InventoryItems
-              items={(inventory?.items ?? []).filter((item) =>
-                matchesInventoryFilters(item, equipmentFilter),
-              )}
-              location={source}
-              compact
-              quickTouchHint
-              slotProps={equipmentSlotProps}
-            />
-            {source === 'bag' && bag.data?.equippedItems.length ? (
-              <section className="space-y-2">
-                <h3 className="text-ink-secondary text-sm">已穿戴道装</h3>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {bag.data.equippedItems.map((item) => (
-                    <ItemSlot
-                      key={item.id}
-                      item={item}
-                      {...equipmentSlotProps(item)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ) : null}
-          </CraftInventoryPanel>
-        ) : drawer === 'beasts' ? (
-          <div className="space-y-3">
-            {beasts.error ? (
-              <p role="alert" className="text-crimson text-sm">
-                {beasts.error}
-                <InkButton onClick={beasts.reload}>重试</InkButton>
-              </p>
-            ) : null}
-            {beasts.loading && !beasts.data ? (
-              <p role="status" className="text-ink-secondary text-sm">
-                正在读取灵兽……
-              </p>
-            ) : null}
-            <div className="grid grid-cols-2 gap-1">
-              {beasts.data?.beasts.map((beast) => (
-                <BeastRosterEntry
-                  key={beast.id}
-                  beast={beast}
-                  selected={settings.beastIds.includes(beast.id)}
-                  isLead={beasts.data?.lineup.leadBeastId === beast.id}
-                  disabled={
-                    busy ||
-                    beasts.loading ||
-                    (!settings.beastIds.includes(beast.id) &&
-                      settings.beastIds.length >= 3)
-                  }
-                  onSelect={() => toggleBeast(beast)}
-                />
-              ))}
-            </div>
-            {settings.beastIds.length >= 3 ? (
-              <p role="status" className="text-ink-secondary text-sm">
-                已选满3项，请先取消一项再替换。
-              </p>
-            ) : null}
-            {beasts.data ? (
-              <>
-                <BeastPickerPager
-                  page={beasts.data.page}
-                  total={beasts.data.total}
-                  loading={beasts.loading}
-                  onPage={beasts.setPage}
-                />
-                {!beasts.data.total ? (
-                  <p className="text-ink-secondary text-sm">尚未拥有灵兽。</p>
-                ) : null}
-              </>
-            ) : null}
-          </div>
-        ) : null}
-      </InkDetailDrawer>
-      <InkDetailDrawer
-        isOpen={blocker.state === 'blocked'}
-        title="名片尚未保存"
-        size="sm"
-        onClose={() => {
-          if (blocker.state === 'blocked') blocker.reset();
+        onOpenChange={(open) => {
+          if (!open) (() => setDrawer(null))();
         }}
-        footer={
-          <div className="flex flex-wrap justify-end gap-3">
-            <InkButton
-              variant="secondary"
-              className="min-h-11"
-              onClick={() => {
-                if (blocker.state === 'blocked') blocker.proceed();
-              }}
-            >
-              放弃修改并离开
-            </InkButton>
-            <InkButton
-              variant="primary"
-              className="min-h-11"
-              onClick={() => {
-                if (blocker.state === 'blocked') blocker.reset();
-              }}
-            >
-              继续编辑
-            </InkButton>
-          </div>
-        }
       >
-        <p className="text-ink-secondary text-sm leading-7">
-          离开会丢失本次选择。可返回保存名片，或放弃修改后离开。
-        </p>
-      </InkDetailDrawer>
+        <Drawer.Surface
+          title={
+            drawer === 'equipment'
+              ? '选择展示道装'
+              : drawer === 'beasts'
+                ? '选择展示灵兽'
+                : '选择展示成就'
+          }
+          size="md"
+          description={
+            <div>
+              <p>
+                已选择{' '}
+                <span className="font-mono">{drawerSelectedCount}/3</span>
+                ，每类最多展示3项。
+              </p>
+              {drawer === 'equipment' && drawerSelectedCount >= 3 ? (
+                <p className="mt-1">已选满，请先取消一项再替换。</p>
+              ) : null}
+            </div>
+          }
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-ink-secondary text-xs">
+                选择已加入草稿，保存名片后生效。
+              </p>
+              <Button
+                variant="primary"
+                className="min-h-11"
+                onClick={() => setDrawer(null)}
+              >
+                完成选择
+              </Button>
+            </div>
+          }
+        >
+          {drawer === 'achievements' ? (
+            <>
+              {achievementsQuery.error ? (
+                <InkNotice tone="warning">
+                  {achievementsQuery.error}{' '}
+                  <Button onClick={() => void achievementsQuery.reload()}>
+                    重试
+                  </Button>
+                </InkNotice>
+              ) : null}
+              <AchievementPicker
+                achievements={achievementCatalog}
+                selectedIds={selectedAchievementIds}
+                disabled={busy}
+                onToggle={toggleAchievement}
+              />
+            </>
+          ) : drawer === 'equipment' ? (
+            <CraftInventoryPanel
+              source={source}
+              onSource={setSource}
+              view={inventory}
+              loading={inventoryLoading}
+              error={inventoryError}
+              filter={equipmentFilter}
+              kindDisabled
+              onFilter={() => {}}
+              onPage={storage.setPage}
+              onReload={() =>
+                source === 'bag' ? void bag.reload() : storage.reload()
+              }
+            >
+              <InventoryItems
+                items={(inventory?.items ?? []).filter((item) =>
+                  matchesInventoryFilters(item, equipmentFilter),
+                )}
+                location={source}
+                compact
+                quickTouchHint
+                slotProps={equipmentSlotProps}
+              />
+              {source === 'bag' && bag.data?.equippedItems.length ? (
+                <section className="space-y-2">
+                  <h3 className="text-ink-secondary text-sm">已穿戴道装</h3>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {bag.data.equippedItems.map((item) => (
+                      <ItemSlot
+                        key={item.id}
+                        item={item}
+                        {...equipmentSlotProps(item)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+            </CraftInventoryPanel>
+          ) : drawer === 'beasts' ? (
+            <div className="space-y-3">
+              {beasts.error ? (
+                <p role="alert" className="text-crimson text-sm">
+                  {beasts.error}
+                  <Button onClick={beasts.reload}>重试</Button>
+                </p>
+              ) : null}
+              {beasts.loading && !beasts.data ? (
+                <p role="status" className="text-ink-secondary text-sm">
+                  正在读取灵兽……
+                </p>
+              ) : null}
+              <div className="grid grid-cols-2 gap-1">
+                {beasts.data?.beasts.map((beast) => (
+                  <BeastRosterEntry
+                    key={beast.id}
+                    beast={beast}
+                    selected={settings.beastIds.includes(beast.id)}
+                    isLead={beasts.data?.lineup.leadBeastId === beast.id}
+                    disabled={
+                      busy ||
+                      beasts.loading ||
+                      (!settings.beastIds.includes(beast.id) &&
+                        settings.beastIds.length >= 3)
+                    }
+                    onSelect={() => toggleBeast(beast)}
+                  />
+                ))}
+              </div>
+              {settings.beastIds.length >= 3 ? (
+                <p role="status" className="text-ink-secondary text-sm">
+                  已选满3项，请先取消一项再替换。
+                </p>
+              ) : null}
+              {beasts.data ? (
+                <>
+                  <BeastPickerPager
+                    page={beasts.data.page}
+                    total={beasts.data.total}
+                    loading={beasts.loading}
+                    onPage={beasts.setPage}
+                  />
+                  {!beasts.data.total ? (
+                    <p className="text-ink-secondary text-sm">尚未拥有灵兽。</p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </Drawer.Surface>
+      </Drawer.Root>
+      <Drawer.Root
+        open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open)
+            (() => {
+              if (blocker.state === 'blocked') blocker.reset();
+            })();
+        }}
+      >
+        <Drawer.Surface
+          title="名片尚未保存"
+          size="sm"
+          footer={
+            <div className="flex flex-wrap justify-end gap-3">
+              <Button
+                variant="secondary"
+                className="min-h-11"
+                onClick={() => {
+                  if (blocker.state === 'blocked') blocker.proceed();
+                }}
+              >
+                放弃修改并离开
+              </Button>
+              <Button
+                variant="primary"
+                className="min-h-11"
+                onClick={() => {
+                  if (blocker.state === 'blocked') blocker.reset();
+                }}
+              >
+                继续编辑
+              </Button>
+            </div>
+          }
+        >
+          <p className="text-ink-secondary text-sm leading-7">
+            离开会丢失本次选择。可返回保存名片，或放弃修改后离开。
+          </p>
+        </Drawer.Surface>
+      </Drawer.Root>
     </div>
   );
 }

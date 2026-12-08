@@ -1,7 +1,8 @@
+import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell';
 import type { Mail } from '@app/components/mail/types';
-import { useInkUI } from '@app/components/providers/InkUIProvider';
-import { InkButton } from '@app/components/ui';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
@@ -40,7 +41,7 @@ export function SystemMailPanel({
   const cultivator = usePlayerSession().data?.activeCultivator;
   const mailSummary = usePlayerMailSummary();
   const { mutate } = useResourceMutation();
-  const { pushToast } = useInkUI();
+  const { add: addToast } = Toast.useToastManager();
   const [mails, setMails] = useState<Mail[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lastViewedId, setLastViewedId] = useState<string | null>(null);
@@ -378,9 +379,9 @@ export function SystemMailPanel({
       );
       updateClaimed(new Set([mail.id]));
       if (result.locations?.length)
-        pushToast({
-          message: `附件已送至${mailLocationText(result.locations)}`,
-          tone: 'success',
+        addToast({
+          title: `附件已送至${mailLocationText(result.locations)}`,
+          type: 'success',
         });
     } catch (error) {
       setClaimErrors((previous) => ({
@@ -430,17 +431,17 @@ export function SystemMailPanel({
       const waiting = skipped.length
         ? `；${skipped.length} 封灵兽传音待${skipped.some((item) => item.reason === 'occupied') ? '战斗结束或腾出仓位' : '腾出仓位'}后领取`
         : '';
-      pushToast({
-        message:
+      addToast({
+        title:
           (ids.size
             ? `已领取 ${ids.size} 封传音附件${data.locations?.length ? ` · ${mailLocationText(data.locations)}` : ''}`
             : '暂无可领取附件') + waiting,
-        tone: skipped.length ? 'warning' : 'success',
+        type: skipped.length ? 'warning' : 'success',
       });
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '一键领取失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '一键领取失败',
+        type: 'danger',
       });
     } finally {
       operationRef.current = null;
@@ -462,9 +463,9 @@ export function SystemMailPanel({
       failedReadIdsRef.current.clear();
       setReadErrors({});
     } catch (error) {
-      pushToast({
-        message: error instanceof Error ? error.message : '标记已读失败',
-        tone: 'danger',
+      addToast({
+        title: error instanceof Error ? error.message : '标记已读失败',
+        type: 'danger',
       });
     } finally {
       operationRef.current = null;
@@ -476,13 +477,13 @@ export function SystemMailPanel({
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-ink/15 flex min-h-12 shrink-0 items-center justify-between gap-x-1 border-b border-dashed pb-2 md:gap-x-2">
         <div className="flex shrink-0 items-center gap-1">
-          <InkButton
+          <Button
             variant="secondary"
             className="min-h-11 min-w-11 px-0.5 md:hidden"
             onClick={onBack}
           >
             返回
-          </InkButton>
+          </Button>
           <p className="font-semibold whitespace-nowrap">系统传音</p>
         </div>
         <div
@@ -490,26 +491,26 @@ export function SystemMailPanel({
           aria-label="系统传音操作"
           className="flex shrink-0 items-center gap-x-0.5 md:gap-x-2"
         >
-          <InkButton
+          <Button
             variant="primary"
             className="min-h-11 px-0.5 md:px-1.5"
-            pending={operation === 'claim-all'}
-            pendingLabel="领取中…"
+            loading={operation === 'claim-all'}
+            loadingLabel="领取中…"
             disabled={operation !== null || !mails.length}
             onClick={() => void claimAll()}
           >
             领取全部
-          </InkButton>
-          <InkButton
+          </Button>
+          <Button
             variant="secondary"
             className="min-h-11 px-0.5 md:px-1.5"
-            pending={operation === 'read-all'}
-            pendingLabel="标记中…"
+            loading={operation === 'read-all'}
+            loadingLabel="标记中…"
             disabled={operation !== null || !mailSummary.data?.unreadCount}
             onClick={() => void readAll()}
           >
             全部已读
-          </InkButton>
+          </Button>
         </div>
       </div>
       {loadError ? (
@@ -518,7 +519,7 @@ export function SystemMailPanel({
           className="flex shrink-0 items-center gap-2 py-2 text-sm"
         >
           <span className="text-crimson flex-1">{loadError}</span>
-          <InkButton
+          <Button
             onClick={() =>
               void fetchMails(
                 failedPageRef.current.page,
@@ -528,7 +529,7 @@ export function SystemMailPanel({
             }
           >
             重试读取
-          </InkButton>
+          </Button>
         </div>
       ) : null}
       {selectedMail ? (
@@ -537,27 +538,27 @@ export function SystemMailPanel({
             aria-label="信件阅读导航"
             className="border-ink/10 flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-dashed py-1"
           >
-            <InkButton
+            <Button
               variant="secondary"
               className="min-h-11"
               onClick={returnToDirectory}
             >
               返回信件
-            </InkButton>
+            </Button>
             <div className="flex items-center gap-1">
-              <InkButton
+              <Button
                 variant="secondary"
                 className="min-h-11"
                 disabled={stepping || selectedIndex <= 0}
                 onClick={() => void adjacentMail(-1)}
               >
                 上一封
-              </InkButton>
-              <InkButton
+              </Button>
+              <Button
                 variant="secondary"
                 className="min-h-11"
-                pending={stepping}
-                pendingLabel="接续中……"
+                loading={stepping}
+                loadingLabel="接续中……"
                 disabled={
                   loading ||
                   loadingMore ||
@@ -566,7 +567,7 @@ export function SystemMailPanel({
                 onClick={() => void adjacentMail(1)}
               >
                 下一封
-              </InkButton>
+              </Button>
             </div>
           </nav>
           {!selectedMail.isRead && readErrors[selectedMail.id] ? (
@@ -577,7 +578,7 @@ export function SystemMailPanel({
               <span className="text-crimson flex-1">
                 {readErrors[selectedMail.id]}
               </span>
-              <InkButton
+              <Button
                 disabled={operation !== null}
                 onClick={() => {
                   if (
@@ -591,7 +592,7 @@ export function SystemMailPanel({
                 }}
               >
                 重试标记已读
-              </InkButton>
+              </Button>
             </div>
           ) : null}
           <div
@@ -637,10 +638,10 @@ export function SystemMailPanel({
           />
           {hasMore ? (
             <div className="flex min-h-11 justify-center py-2">
-              <InkButton
+              <Button
                 variant="secondary"
-                pending={loadingMore}
-                pendingLabel="读取中……"
+                loading={loadingMore}
+                loadingLabel="读取中……"
                 disabled={loading}
                 onClick={() =>
                   void fetchMails(
@@ -651,7 +652,7 @@ export function SystemMailPanel({
                 }
               >
                 更早信件
-              </InkButton>
+              </Button>
             </div>
           ) : null}
         </div>

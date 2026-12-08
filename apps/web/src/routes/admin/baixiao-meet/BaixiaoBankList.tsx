@@ -1,8 +1,14 @@
+import { InputField } from '@app/components/design-system/input';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
 import {
   categoryLabels,
   difficultyLabels,
 } from '@app/components/feature/baixiao/questionLabels';
-import { InkButton, InkInput, InkSelect } from '@app/components/ui';
+
 import { requestBaixiao } from '@app/lib/api/baixiao';
 import {
   BAIXIAO_ADMIN_PAGE_SIZE,
@@ -164,51 +170,53 @@ export function BaixiaoBankList({
         题目列表
       </h3>
       <div className="border-ink/15 bg-paper-2 grid grid-cols-2 items-end gap-3 border-y p-3 sm:grid-cols-[minmax(10rem,2fr)_minmax(7.5rem,1fr)_minmax(5rem,0.7fr)_minmax(5rem,0.7fr)]">
-        <InkInput
+        <InputField
           label="搜索题干"
           type="search"
           maxLength={180}
           placeholder="输入题干关键词"
           containerClassName="col-span-2 min-w-0 sm:col-span-1"
           value={filters.query}
-          onChange={(query) => updateFilters({ ...filters, query })}
+          onValueChange={(query) => updateFilters({ ...filters, query })}
         />
-        <InkSelect
+        <SelectField
           label="分类"
           value={filters.category}
-          onChange={(category) => updateFilters({ ...filters, category })}
+          onValueChange={(category) => updateFilters({ ...filters, category })}
         >
-          <option value="">全部分类</option>
+          <SelectOption value="">全部分类</SelectOption>
           {categories.map((category) => (
-            <option key={category} value={category}>
+            <SelectOption key={category} value={category}>
               {categoryLabels[category]}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="难度"
           value={filters.difficulty}
-          onChange={(difficulty) => updateFilters({ ...filters, difficulty })}
+          onValueChange={(difficulty) =>
+            updateFilters({ ...filters, difficulty })
+          }
         >
-          <option value="">全部难度</option>
+          <SelectOption value="">全部难度</SelectOption>
           {difficulties.map((difficulty) => (
-            <option key={difficulty} value={difficulty}>
+            <SelectOption key={difficulty} value={difficulty}>
               {difficultyLabels[difficulty]}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="状态"
           value={filters.status}
-          onChange={(status) => updateFilters({ ...filters, status })}
+          onValueChange={(status) => updateFilters({ ...filters, status })}
         >
-          <option value="">全部状态</option>
+          <SelectOption value="">全部状态</SelectOption>
           {Object.entries(statusLabels).map(([status, label]) => (
-            <option key={status} value={status}>
+            <SelectOption key={status} value={status}>
               {label}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
         <div className="flex flex-wrap items-center gap-x-3">
@@ -235,13 +243,13 @@ export function BaixiaoBankList({
             </p>
           )}
           {filtered && (
-            <InkButton
+            <Button
               variant="secondary"
               className="min-h-11"
               onClick={() => updateFilters(initialFilters)}
             >
               清除筛选
-            </InkButton>
+            </Button>
           )}
         </div>
         {selected.length > 0 && (
@@ -249,7 +257,7 @@ export function BaixiaoBankList({
             <span className="text-ink-secondary">
               已选 <b className="font-mono">{selected.length}</b> 题
             </span>
-            <InkButton
+            <Button
               disabled={
                 pending || !selected.some(({ status }) => status === 'retired')
               }
@@ -257,8 +265,8 @@ export function BaixiaoBankList({
               onClick={() => void applyStatus('published')}
             >
               恢复所选
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               disabled={
                 pending ||
                 !selected.some(({ status }) => status === 'published')
@@ -267,7 +275,7 @@ export function BaixiaoBankList({
               onClick={() => void applyStatus('retired')}
             >
               停用所选
-            </InkButton>
+            </Button>
           </div>
         )}
       </div>
@@ -310,23 +318,23 @@ export function BaixiaoBankList({
           aria-label="题库分页"
           className="flex items-center justify-end gap-3"
         >
-          <InkButton
+          <Button
             className="min-h-11"
             disabled={current === 0}
             onClick={() => movePage(current - 1)}
           >
             上一页
-          </InkButton>
+          </Button>
           <span className="font-mono text-sm">
             {current + 1} / {pageCount}
           </span>
-          <InkButton
+          <Button
             className="min-h-11"
             disabled={current + 1 === pageCount}
             onClick={() => movePage(current + 1)}
           >
             下一页
-          </InkButton>
+          </Button>
         </nav>
       )}
     </section>

@@ -1,8 +1,13 @@
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
+import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
-import { InkSelect } from '@app/components/ui/InkSelect';
+
 import type { AdminTowerView } from '@daoyou/contracts/admin/tower';
 import {
   TOWER_ELIGIBLE_REALMS,
@@ -132,10 +137,10 @@ export default function TowerEnemySetsRoute() {
         </p>
       </header>
       <div className="grid gap-3 md:grid-cols-3">
-        <InkSelect
+        <SelectField
           label="周次"
           value={seasonKey || data?.currentSeason.seasonKey || ''}
-          onChange={(value) => {
+          onValueChange={(value) => {
             if (value !== (seasonKey || data?.currentSeason.seasonKey)) {
               beginLoad();
               setSeasonKey(value);
@@ -143,22 +148,22 @@ export default function TowerEnemySetsRoute() {
           }}
           disabled={loading || publishing}
         >
-          {!data && <option value="">本周</option>}
+          {!data && <SelectOption value="">本周</SelectOption>}
           {weeks.map((key) => (
-            <option key={key} value={key}>
+            <SelectOption key={key} value={key}>
               {key.split('@')[0]}
               {key === data?.currentSeason.seasonKey
                 ? ' · 本周'
                 : key === data?.nextSeason.seasonKey
                   ? ' · 下周'
                   : ''}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="挑战境界"
           value={realm}
-          onChange={(value) => {
+          onValueChange={(value) => {
             if (value !== realm) {
               beginLoad();
               setRealm(value);
@@ -167,15 +172,15 @@ export default function TowerEnemySetsRoute() {
           disabled={loading || publishing}
         >
           {TOWER_ELIGIBLE_REALMS.map((value) => (
-            <option key={value} value={value}>
+            <SelectOption key={value} value={value}>
               {value}
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
-        <InkSelect
+        </SelectField>
+        <SelectField
           label="楼层"
           value={floor}
-          onChange={(value) => {
+          onValueChange={(value) => {
             if (value !== floor) {
               beginLoad();
               setFloor(value);
@@ -184,7 +189,7 @@ export default function TowerEnemySetsRoute() {
           disabled={loading || publishing}
         >
           {Array.from({ length: 20 }, (_, index) => (
-            <option key={index + 1} value={index + 1}>
+            <SelectOption key={index + 1} value={index + 1}>
               第 {index + 1} 层 ·{' '}
               {
                 kindLabels[
@@ -195,12 +200,12 @@ export default function TowerEnemySetsRoute() {
                       : 'normal'
                 ]
               }
-            </option>
+            </SelectOption>
           ))}
-        </InkSelect>
+        </SelectField>
       </div>
       <div className="flex flex-wrap gap-3">
-        <InkButton
+        <Button
           variant="secondary"
           disabled={loading || publishing}
           onClick={() => {
@@ -209,9 +214,9 @@ export default function TowerEnemySetsRoute() {
           }}
         >
           刷新
-        </InkButton>
+        </Button>
         {canPublish && (
-          <InkButton
+          <Button
             disabled={loading || publishing}
             onClick={() => setConfirming(true)}
           >
@@ -220,7 +225,7 @@ export default function TowerEnemySetsRoute() {
               : data?.published
                 ? '重新生成周配置'
                 : '生成并发布周配置'}
-          </InkButton>
+          </Button>
         )}
       </div>
       {confirming && (
@@ -233,16 +238,16 @@ export default function TowerEnemySetsRoute() {
             沿用现有确定性生成规则，相同周次、内容版本和历史配置可能生成相同阵容。
           </p>
           <div className="mt-3 flex gap-3">
-            <InkButton disabled={publishing} onClick={() => void regenerate()}>
+            <Button disabled={publishing} onClick={() => void regenerate()}>
               确认生成并发布
-            </InkButton>
-            <InkButton
+            </Button>
+            <Button
               variant="secondary"
               disabled={publishing}
               onClick={() => setConfirming(false)}
             >
               取消
-            </InkButton>
+            </Button>
           </div>
         </InkNotice>
       )}

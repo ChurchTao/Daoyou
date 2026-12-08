@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
 import { PerformancePlayer } from '@app/components/feature/performance/PerformancePlayer';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton } from '@app/components/ui';
+
 import { apiFetch } from '@app/lib/api/fetch';
 import { cn } from '@app/lib/cn';
 import { consumeResourceMutation } from '@app/lib/resources/mutations';
@@ -62,9 +63,9 @@ function StoryRead() {
       <div className="app-safe-area-page bg-paper text-ink flex min-h-dvh items-center justify-center px-6">
         <div className="max-w-md text-center">
           <p>故事暂时没能接上。</p>
-          <InkButton onClick={() => navigate('/game')} className="mt-5">
+          <Button onClick={() => navigate('/game')} className="mt-5">
             回洞府
-          </InkButton>
+          </Button>
         </div>
       </div>
     );

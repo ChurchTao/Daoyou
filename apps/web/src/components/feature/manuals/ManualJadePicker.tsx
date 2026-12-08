@@ -1,4 +1,5 @@
-import { InkButton } from '@app/components/ui/InkButton';
+import { Button } from '@app/components/design-system/button';
+
 import { useInventoryBag } from '@app/lib/resources/bag';
 import { useCraftStorage } from '@app/lib/resources/craftStorage';
 import type {
@@ -129,7 +130,7 @@ export function ManualJadePicker({
               : undefined,
             children: choice
               ? (close) => (
-                  <InkButton
+                  <Button
                     disabled={disabled || loading || !!error}
                     onClick={() => {
                       close();
@@ -137,7 +138,7 @@ export function ManualJadePicker({
                     }}
                   >
                     选择玉简
-                  </InkButton>
+                  </Button>
                 )
               : item
                 ? () => (

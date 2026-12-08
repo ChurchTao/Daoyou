@@ -1,7 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
+import { InputField } from '@app/components/design-system/input';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { InkButton } from '@app/components/ui/InkButton';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
-import { InkInput } from '@app/components/ui/InkInput';
+
 import { InkNotice } from '@app/components/ui/InkNotice';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -101,146 +102,153 @@ export function WorldChatGiveRedPacketDialog({
   }
 
   return (
-    <InkDetailDrawer
-      isOpen
-      title="发灵石红包"
-      size="sm"
-      onClose={() => {
-        if (!pending) onClose();
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open, event) => {
+        if (open) return;
+        if (event.reason === 'escape-key' && !!pending) {
+          event.cancel();
+          return;
+        }
+        (() => {
+          if (!pending) onClose();
+        })();
       }}
-      closeOnEscape={!pending}
-      closeOnOverlayClick={!pending}
-      footer={
-        <InkButton
-          variant="primary"
-          className="min-h-11"
-          onClick={() => void submit()}
-          pending={pending}
-          pendingLabel="正在确认扣款……"
-          disabled={
-            !!error ||
-            (!resumed && balance === undefined) ||
-            feed.posting ||
-            (!resumed && feed.cooldownRemaining > 0)
-          }
-        >
-          {resumed
-            ? '确认之前的红包'
-            : feed.cooldownRemaining > 0
-              ? `${feed.cooldownRemaining} 秒后可发送`
-              : (
-                  <>
-                    确认发出 <SpiritStones amount={amountValue || 0} />
-                  </>
-                )}
-        </InkButton>
-      }
+      disablePointerDismissal={!!pending}
     >
-      <div className="space-y-4">
-        {feed.redPacketOutcome === 'unknown' ? (
-          <InkNotice tone="warning">
-            上次发送结果尚未确认。保留原金额与份数，重试同一笔红包不会重复扣款。
-          </InkNotice>
-        ) : null}
-        <p className="text-ink-secondary text-sm">
-          发送到{feed.activeChannel === 'sect' ? '宗门频道' : '世界频道'} ·
-          可用灵石{' '}
-          {balance === undefined ? (
-            '读取中'
-          ) : (
-            <SpiritStones amount={balance} mode="compact" />
-          )}
-        </p>
-        <InkInput
-          label="总金额 · 灵石"
-          type="number"
-          min={50_000}
-          max={10_000_000}
-          value={amount}
-          onChange={setAmount}
-          hint={
-            <>
-              单个红包总额至少 <SpiritStones amount={50_000} />
-            </>
-          }
-          disabled={pending || !!resumed}
-        />
-        <div className="flex gap-3">
-          {[50_000, 100_000, 500_000].map((value) => (
-            <InkButton
-              key={value}
-              disabled={pending || !!resumed}
-              onClick={() => setAmount(String(value))}
-            >
-              {value / 10_000} 万
-            </InkButton>
-          ))}
-        </div>
-        <InkInput
-          label="红包数量"
-          type="number"
-          min={1}
-          max={100}
-          value={count}
-          onChange={setCount}
-          disabled={pending || !!resumed}
-        />
-        <fieldset disabled={pending || !!resumed}>
-          <legend className="mb-2 font-semibold">分配方式</legend>
-          <div className="flex gap-4">
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="red-packet-mode"
-                checked={mode === 'random'}
-                onChange={() => setMode('random')}
-              />
-              拼手气
-            </label>
-            <label className="flex min-h-11 items-center gap-2">
-              <input
-                type="radio"
-                name="red-packet-mode"
-                checked={mode === 'equal'}
-                onChange={() => setMode('equal')}
-              />
-              等额
-            </label>
-          </div>
-        </fieldset>
-        <InkInput
-          label="祝福语"
-          value={greeting}
-          onChange={(value) =>
-            setGreeting(Array.from(value).slice(0, 24).join(''))
-          }
-          disabled={pending || !!resumed}
-          hint={`${Array.from(greeting).length}/24`}
-        />
-        {error ? (
-          <InkNotice tone="warning">{error}</InkNotice>
-        ) : (
-          <p className="text-sm">
-            {mode === 'equal' ? (
-              <>
-                每份{' '}
-                <SpiritStones amount={amountValue / countValue} />
-              </>
+      <Drawer.Surface
+        title="发灵石红包"
+        size="sm"
+        footer={
+          <Button
+            variant="primary"
+            className="min-h-11"
+            onClick={() => void submit()}
+            loading={pending}
+            loadingLabel="正在确认扣款……"
+            disabled={
+              !!error ||
+              (!resumed && balance === undefined) ||
+              feed.posting ||
+              (!resumed && feed.cooldownRemaining > 0)
+            }
+          >
+            {resumed ? (
+              '确认之前的红包'
+            ) : feed.cooldownRemaining > 0 ? (
+              `${feed.cooldownRemaining} 秒后可发送`
             ) : (
               <>
-                共{' '}
-                <SpiritStones amount={amountValue} />，随机分为 <span className="font-mono">{countValue}</span>{' '}
-                份
+                确认发出 <SpiritStones amount={amountValue || 0} />
               </>
             )}
+          </Button>
+        }
+      >
+        <div className="space-y-4">
+          {feed.redPacketOutcome === 'unknown' ? (
+            <InkNotice tone="warning">
+              上次发送结果尚未确认。保留原金额与份数，重试同一笔红包不会重复扣款。
+            </InkNotice>
+          ) : null}
+          <p className="text-ink-secondary text-sm">
+            发送到{feed.activeChannel === 'sect' ? '宗门频道' : '世界频道'} ·
+            可用灵石{' '}
+            {balance === undefined ? (
+              '读取中'
+            ) : (
+              <SpiritStones amount={balance} mode="compact" />
+            )}
           </p>
-        )}
-        <p className="text-ink-secondary text-sm leading-6">
-          24
-          小时未领完，余款退回。余额无法容纳或出资角色已退场时，余款保留在待退款中。
-        </p>
-      </div>
-    </InkDetailDrawer>
+          <InputField
+            label="总金额 · 灵石"
+            type="number"
+            min={50_000}
+            max={10_000_000}
+            value={amount}
+            onValueChange={setAmount}
+            hint={
+              <>
+                单个红包总额至少 <SpiritStones amount={50_000} />
+              </>
+            }
+            disabled={pending || !!resumed}
+          />
+          <div className="flex gap-3">
+            {[50_000, 100_000, 500_000].map((value) => (
+              <Button
+                key={value}
+                disabled={pending || !!resumed}
+                onClick={() => setAmount(String(value))}
+              >
+                {value / 10_000} 万
+              </Button>
+            ))}
+          </div>
+          <InputField
+            label="红包数量"
+            type="number"
+            min={1}
+            max={100}
+            value={count}
+            onValueChange={setCount}
+            disabled={pending || !!resumed}
+          />
+          <fieldset disabled={pending || !!resumed}>
+            <legend className="mb-2 font-semibold">分配方式</legend>
+            <div className="flex gap-4">
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="red-packet-mode"
+                  checked={mode === 'random'}
+                  onChange={() => setMode('random')}
+                />
+                拼手气
+              </label>
+              <label className="flex min-h-11 items-center gap-2">
+                <input
+                  type="radio"
+                  name="red-packet-mode"
+                  checked={mode === 'equal'}
+                  onChange={() => setMode('equal')}
+                />
+                等额
+              </label>
+            </div>
+          </fieldset>
+          <InputField
+            label="祝福语"
+            value={greeting}
+            onValueChange={(value) =>
+              setGreeting(Array.from(value).slice(0, 24).join(''))
+            }
+            disabled={pending || !!resumed}
+            hint={`${Array.from(greeting).length}/24`}
+          />
+          {error ? (
+            <InkNotice tone="warning">{error}</InkNotice>
+          ) : (
+            <p className="text-sm">
+              {mode === 'equal' ? (
+                <>
+                  每份 <SpiritStones amount={amountValue / countValue} />
+                </>
+              ) : (
+                <>
+                  共 <SpiritStones amount={amountValue} />
+                  ，随机分为 <span className="font-mono">{countValue}</span> 份
+                </>
+              )}
+            </p>
+          )}
+          <p className="text-ink-secondary text-sm leading-6">
+            24
+            小时未领完，余款退回。余额无法容纳或出资角色已退场时，余款保留在待退款中。
+          </p>
+        </div>
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }
 
@@ -324,110 +332,114 @@ export function WorldChatRedPacketDialog({
     (detail.packet.status === 'expired' ||
       new Date(detail.packet.expiresAt).getTime() <= now);
   return (
-    <InkDetailDrawer
-      isOpen
-      size="sm"
-      title="灵石红包"
-      onClose={onClose}
-      footer={
-        canClaim ? (
-          <InkButton
-            variant="primary"
-            className="min-h-11"
-            pending={pending}
-            onClick={() => void act(false)}
-          >
-            开启红包
-          </InkButton>
-        ) : canRefund ? (
-          <InkButton
-            variant="primary"
-            className="min-h-11"
-            pending={pending}
-            onClick={() => void act(true)}
-          >
-            领取待退款
-          </InkButton>
-        ) : undefined
-      }
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {error ? (
-        <InkNotice tone="warning">
-          {error}{' '}
-          <InkButton onClick={() => setRevision((value) => value + 1)}>
-            重试
-          </InkButton>
-        </InkNotice>
-      ) : null}
-      {!detail ? (
-        <p className="text-ink-secondary py-6">正在读取红包……</p>
-      ) : (
-        <div className="space-y-5">
-          <div className="space-y-2 py-4 text-center">
-            <GameIcon value="🧧" className="text-4xl" />
-            <p className="text-lg">{detail.packet.greeting}</p>
-            <p className="text-ink-secondary text-sm">
-              {detail.packet.mode === 'equal' ? '等额' : '拼手气'} ·{' '}
-              <span className="font-mono">{detail.packet.count}</span> 份
-            </p>
-            {detail.myClaim ? (
-              <div className="py-3">
-                <p className="text-3xl">
-                  <SpiritStones amount={detail.myClaim.amount} />
-                </p>
-                <p className="text-ink-secondary text-sm">灵石已到账</p>
-              </div>
-            ) : null}
-            {detail.packet.status === 'exhausted' ? (
-              <p className="text-ink-secondary">已领完</p>
-            ) : expired ? (
-              <p className="text-ink-secondary">
-                已过期
-                {detail.packet.refundStatus === 'refunded'
-                  ? ' · 余款已退回'
-                  : ''}
+      <Drawer.Surface
+        size="sm"
+        title="灵石红包"
+        footer={
+          canClaim ? (
+            <Button
+              variant="primary"
+              className="min-h-11"
+              loading={pending}
+              onClick={() => void act(false)}
+            >
+              开启红包
+            </Button>
+          ) : canRefund ? (
+            <Button
+              variant="primary"
+              className="min-h-11"
+              loading={pending}
+              onClick={() => void act(true)}
+            >
+              领取待退款
+            </Button>
+          ) : undefined
+        }
+      >
+        {error ? (
+          <InkNotice tone="warning">
+            {error}{' '}
+            <Button onClick={() => setRevision((value) => value + 1)}>
+              重试
+            </Button>
+          </InkNotice>
+        ) : null}
+        {!detail ? (
+          <p className="text-ink-secondary py-6">正在读取红包……</p>
+        ) : (
+          <div className="space-y-5">
+            <div className="space-y-2 py-4 text-center">
+              <GameIcon value="🧧" className="text-4xl" />
+              <p className="text-lg">{detail.packet.greeting}</p>
+              <p className="text-ink-secondary text-sm">
+                {detail.packet.mode === 'equal' ? '等额' : '拼手气'} ·{' '}
+                <span className="font-mono">{detail.packet.count}</span> 份
               </p>
-            ) : detail.isSender ? (
-              <p className="text-ink-secondary">你发出的红包</p>
-            ) : null}
-            {canRefund ? (
-              <p className="text-sm">
-                待退款{' '}
-                <SpiritStones amount={detail.packet.refundAmount} />，将退回当前活跃角色。
-              </p>
-            ) : null}
-          </div>
-          <p className="text-ink-secondary text-sm">
-            已领{' '}
-            <span className="font-mono">
-              {detail.packet.count - detail.packet.remainingCount}/
-              {detail.packet.count}
-            </span>{' '}
-            份 · 共{' '}
-            <SpiritStones amount={detail.packet.amount} />
-          </p>
-          <div className="divide-ink/10 divide-y">
-            {detail.claims.map((claim, index) => (
-              <div
-                key={`${claim.claimedAt}:${index}`}
-                className="flex items-center justify-between gap-3 py-3"
-              >
-                <div>
-                  <p>{claim.senderName}</p>
-                  <p className="text-ink-secondary font-mono text-xs">
-                    {new Date(claim.claimedAt).toLocaleString('zh-CN')}
+              {detail.myClaim ? (
+                <div className="py-3">
+                  <p className="text-3xl">
+                    <SpiritStones amount={detail.myClaim.amount} />
                   </p>
+                  <p className="text-ink-secondary text-sm">灵石已到账</p>
                 </div>
-                <SpiritStones amount={claim.amount} className="shrink-0" />
-              </div>
-            ))}
-            {!detail.claims.length ? (
-              <p className="text-ink-secondary py-3 text-sm">尚无道友领取</p>
-            ) : null}
+              ) : null}
+              {detail.packet.status === 'exhausted' ? (
+                <p className="text-ink-secondary">已领完</p>
+              ) : expired ? (
+                <p className="text-ink-secondary">
+                  已过期
+                  {detail.packet.refundStatus === 'refunded'
+                    ? ' · 余款已退回'
+                    : ''}
+                </p>
+              ) : detail.isSender ? (
+                <p className="text-ink-secondary">你发出的红包</p>
+              ) : null}
+              {canRefund ? (
+                <p className="text-sm">
+                  待退款 <SpiritStones amount={detail.packet.refundAmount} />
+                  ，将退回当前活跃角色。
+                </p>
+              ) : null}
+            </div>
+            <p className="text-ink-secondary text-sm">
+              已领{' '}
+              <span className="font-mono">
+                {detail.packet.count - detail.packet.remainingCount}/
+                {detail.packet.count}
+              </span>{' '}
+              份 · 共 <SpiritStones amount={detail.packet.amount} />
+            </p>
+            <div className="divide-ink/10 divide-y">
+              {detail.claims.map((claim, index) => (
+                <div
+                  key={`${claim.claimedAt}:${index}`}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div>
+                    <p>{claim.senderName}</p>
+                    <p className="text-ink-secondary font-mono text-xs">
+                      {new Date(claim.claimedAt).toLocaleString('zh-CN')}
+                    </p>
+                  </div>
+                  <SpiritStones amount={claim.amount} className="shrink-0" />
+                </div>
+              ))}
+              {!detail.claims.length ? (
+                <p className="text-ink-secondary py-3 text-sm">尚无道友领取</p>
+              ) : null}
+            </div>
           </div>
-        </div>
-      )}
-    </InkDetailDrawer>
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }
 
@@ -471,47 +483,52 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
     }
   }
   return (
-    <InkDetailDrawer
-      isOpen
-      size="sm"
-      title="红包待退款"
-      onClose={onClose}
-      description="未退回的余款保留在账号中，可领取到当前活跃角色。"
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      {error ? (
-        <InkNotice tone="warning">
-          {error}{' '}
-          <InkButton onClick={() => setRevision((value) => value + 1)}>
-            重试
-          </InkButton>
-        </InkNotice>
-      ) : null}
-      {!packets ? (
-        <p className="text-ink-secondary">正在读取待退款……</p>
-      ) : packets.length ? (
-        <div className="divide-ink/10 divide-y">
-          {packets.map((packet) => (
-            <div key={packet.id} className="py-4">
-              <p>{packet.greeting}</p>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <span>
-                  <SpiritStones amount={packet.refundAmount} />
-                </span>
-                <InkButton
-                  variant="primary"
-                  disabled={!!pending && pending !== packet.id}
-                  pending={pending === packet.id}
-                  onClick={() => void refund(packet.id)}
-                >
-                  领取退款
-                </InkButton>
+      <Drawer.Surface
+        size="sm"
+        title="红包待退款"
+        description="未退回的余款保留在账号中，可领取到当前活跃角色。"
+      >
+        {error ? (
+          <InkNotice tone="warning">
+            {error}{' '}
+            <Button onClick={() => setRevision((value) => value + 1)}>
+              重试
+            </Button>
+          </InkNotice>
+        ) : null}
+        {!packets ? (
+          <p className="text-ink-secondary">正在读取待退款……</p>
+        ) : packets.length ? (
+          <div className="divide-ink/10 divide-y">
+            {packets.map((packet) => (
+              <div key={packet.id} className="py-4">
+                <p>{packet.greeting}</p>
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <span>
+                    <SpiritStones amount={packet.refundAmount} />
+                  </span>
+                  <Button
+                    variant="primary"
+                    disabled={!!pending && pending !== packet.id}
+                    loading={pending === packet.id}
+                    onClick={() => void refund(packet.id)}
+                  >
+                    领取退款
+                  </Button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="text-ink-secondary">暂无待退款</p>
-      )}
-    </InkDetailDrawer>
+            ))}
+          </div>
+        ) : (
+          <p className="text-ink-secondary">暂无待退款</p>
+        )}
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

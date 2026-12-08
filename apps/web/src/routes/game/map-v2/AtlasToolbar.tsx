@@ -1,3 +1,4 @@
+import { Input } from '@app/components/design-system/input';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { GameSettings } from '@app/lib/game-setting';
@@ -173,7 +174,7 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
             <label htmlFor="atlas-location-search" className="sr-only">
               搜索地点
             </label>
-            <input
+            <Input
               id="atlas-location-search"
               type="search"
               value={query}
@@ -182,9 +183,9 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
               aria-controls="atlas-search-results"
               autoComplete="off"
               onFocus={onSearchOpen}
-              onChange={(event) => {
+              onValueChange={(nextValue) => {
                 if (searchResults.current) searchResults.current.scrollTop = 0;
-                onQuery(event.target.value);
+                onQuery(nextValue);
                 onSearchOpen();
               }}
               onKeyDown={(event) => {

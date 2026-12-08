@@ -1,5 +1,6 @@
+import { ButtonLink } from '@app/components/design-system/button';
 import Link from '@app/components/router/AppLink';
-import { InkButton } from '@app/components/ui/InkButton';
+
 import { PaperSurface } from '@app/components/ui/PaperSurface';
 
 export default function NotFound() {
@@ -35,12 +36,12 @@ export default function NotFound() {
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <InkButton variant="primary" href="/">
+          <ButtonLink variant="primary" href="/">
             重返仙界（首页）
-          </InkButton>
-          <InkButton variant="secondary" href="/game">
+          </ButtonLink>
+          <ButtonLink variant="secondary" href="/game">
             继续仙途
-          </InkButton>
+          </ButtonLink>
         </div>
 
         <div className="mt-12">

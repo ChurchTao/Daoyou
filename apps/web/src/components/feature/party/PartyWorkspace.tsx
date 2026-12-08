@@ -1,7 +1,8 @@
+import { Drawer } from '@app/components/design-system/drawer';
+import { Button } from '@app/components/design-system/button';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { GameLoadingState, GameSceneTabs } from '@app/components/game-shell';
-import { InkButton, InkNotice } from '@app/components/ui';
-import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
+import { InkNotice } from '@app/components/ui';
 import { cn } from '@app/lib/cn';
 import { PARTY_CAPACITY, type PartyView } from '@daoyou/contracts/party';
 import { useEffect, useRef, useState } from 'react';
@@ -92,134 +93,140 @@ export function PartyWorkspace({
           : undefined;
 
   return (
-    <InkDetailDrawer
-      isOpen
-      onClose={showingFormation ? returnToRoster : onClose}
-      title={
-        showingFormation
-          ? captain
-            ? '布阵'
-            : '阵图'
-          : !value || party
-            ? '队伍'
-            : applications
-              ? '我的申请'
-              : invite
-                ? '入队邀请'
-                : '队伍'
-      }
-      closeLabel={showingFormation ? '返回队伍' : closeLabel}
-      size={showingFormation ? 'lg' : 'md'}
-      className={cn(
-        'party-drawer min-h-[min(26rem,calc(var(--overlay-viewport-height,100dvh)*0.86))] md:h-full md:max-h-full',
-        showingFormation
-          ? 'party-formation-modal h-[calc(var(--overlay-viewport-height,100dvh)*0.94)] max-h-[calc(var(--overlay-viewport-height,100dvh)*0.94)]'
-          : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.86)]',
-      )}
-      bodyClassName="flex flex-col overflow-hidden pt-2"
-      overlayClassName={inHuntOverlay ? 'bg-transparent' : undefined}
-      headerContent={
-        hasTabs && !showingFormation ? (
-          <GameSceneTabs
-            className="[&_button]:min-h-11 [&_button]:pb-0"
-            activeValue={tab}
-            items={[
-              { value: 'party', label: '队伍' },
-              {
-                value: 'chat',
-                label: unread
-                  ? `传音（${unread > 99 ? '99+' : unread}）`
-                  : '传音',
-              },
-            ]}
-            onChange={(next) => {
-              setCard(null);
-              setTab(next === 'chat' ? 'chat' : 'party');
-            }}
-          />
-        ) : undefined
-      }
+    <Drawer.Root
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) (showingFormation ? returnToRoster : onClose)();
+      }}
     >
-      <div
-        className="flex min-h-0 flex-1 flex-col gap-3"
-        data-party-tab={chat ? 'chat' : 'party'}
-      >
-        {error && (
-          <InkNotice tone="warning">
-            {error}
-            {!value && (
-              <InkButton variant="secondary" onClick={refresh}>
-                重试
-              </InkButton>
-            )}
-          </InkNotice>
+      <Drawer.Surface
+        placement={showingFormation ? 'centered' : 'edge'}
+        title={
+          showingFormation
+            ? captain
+              ? '布阵'
+              : '阵图'
+            : !value || party
+              ? '队伍'
+              : applications
+                ? '我的申请'
+                : invite
+                  ? '入队邀请'
+                  : '队伍'
+        }
+        closeLabel={showingFormation ? '返回队伍' : closeLabel}
+        size={showingFormation ? 'lg' : 'md'}
+        className={cn(
+          'party-drawer min-h-[min(26rem,calc(var(--overlay-viewport-height,100dvh)*0.86))]',
+          showingFormation
+            ? 'max-md:h-[calc(var(--overlay-viewport-height,100dvh)*0.94)] max-md:max-h-[calc(var(--overlay-viewport-height,100dvh)*0.94)]'
+            : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.86)]',
         )}
-        {!value ? (
-          !error && (
-            <GameLoadingState variant="inline" message="正在读取队伍……" />
-          )
-        ) : chat && party ? (
-          <PartyConversation key={party.id} party={party} />
-        ) : party ? (
-          <>
-            <div
-              className={cn(
-                'min-h-0 flex-1 flex-col',
-                showingFormation ? 'hidden' : 'flex',
+        bodyClassName="flex flex-col overflow-hidden pt-2"
+        backdropClassName={inHuntOverlay ? 'bg-transparent' : undefined}
+        headerContent={
+          hasTabs && !showingFormation ? (
+            <GameSceneTabs
+              className="[&_button]:min-h-11 [&_button]:pb-0"
+              activeValue={tab}
+              items={[
+                { value: 'party', label: '队伍' },
+                {
+                  value: 'chat',
+                  label: unread
+                    ? `传音（${unread > 99 ? '99+' : unread}）`
+                    : '传音',
+                },
+              ]}
+              onChange={(next) => {
+                setCard(null);
+                setTab(next === 'chat' ? 'chat' : 'party');
+              }}
+            />
+          ) : undefined
+        }
+      >
+        <div
+          className="flex min-h-0 flex-1 flex-col gap-3"
+          data-party-tab={chat ? 'chat' : 'party'}
+        >
+          {error && (
+            <InkNotice tone="warning">
+              {error}
+              {!value && (
+                <Button variant="secondary" onClick={refresh}>
+                  重试
+                </Button>
               )}
-            >
-              <PartyRoster
-                key={party.id}
-                party={party}
-                current={value}
-                focus={focus}
-                onInspect={(id, path) => setCard({ id, path })}
-                onOpenFormation={() => {
-                  formationTrigger.current =
-                    document.activeElement instanceof HTMLElement
-                      ? document.activeElement
-                      : null;
-                  setFormationView({ partyId: party.id, open: true });
-                }}
-              />
-            </div>
-            {hasFormationView && (
+            </InkNotice>
+          )}
+          {!value ? (
+            !error && (
+              <GameLoadingState variant="inline" message="正在读取队伍……" />
+            )
+          ) : chat && party ? (
+            <PartyConversation key={party.id} party={party} />
+          ) : party ? (
+            <>
               <div
                 className={cn(
                   'min-h-0 flex-1 flex-col',
-                  showingFormation ? 'flex' : 'hidden',
+                  showingFormation ? 'hidden' : 'flex',
                 )}
               >
-                <PartyFormation
-                  key={JSON.stringify([
-                    party.id,
-                    party.revision,
-                    party.formation,
-                  ])}
+                <PartyRoster
+                  key={party.id}
                   party={party}
-                  editable={captain}
-                  visible={showingFormation}
+                  current={value}
+                  focus={focus}
+                  onInspect={(id, path) => setCard({ id, path })}
+                  onOpenFormation={() => {
+                    formationTrigger.current =
+                      document.activeElement instanceof HTMLElement
+                        ? document.activeElement
+                        : null;
+                    setFormationView({ partyId: party.id, open: true });
+                  }}
                 />
               </div>
-            )}
-          </>
-        ) : (
-          <PartyRecruitmentBoard
-            focus={focus}
-            invite={invite}
-            applications={applications}
-            onToggleApplications={() => showApplications(!applications)}
-          />
-        )}
-        {hasTabs && !chat && card ? (
-          <PublicCharacterCardDialog
-            onClose={() => setCard(null)}
-            key={card.path}
-            id={card.id}
-            path={card.path}
-          />
-        ) : null}
-      </div>
-    </InkDetailDrawer>
+              {hasFormationView && (
+                <div
+                  className={cn(
+                    'min-h-0 flex-1 flex-col',
+                    showingFormation ? 'flex' : 'hidden',
+                  )}
+                >
+                  <PartyFormation
+                    key={JSON.stringify([
+                      party.id,
+                      party.revision,
+                      party.formation,
+                    ])}
+                    party={party}
+                    editable={captain}
+                    visible={showingFormation}
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <PartyRecruitmentBoard
+              focus={focus}
+              invite={invite}
+              applications={applications}
+              onToggleApplications={() => showApplications(!applications)}
+            />
+          )}
+          {hasTabs && !chat && card ? (
+            <PublicCharacterCardDialog
+              onClose={() => setCard(null)}
+              key={card.path}
+              id={card.id}
+              path={card.path}
+            />
+          ) : null}
+        </div>
+      </Drawer.Surface>
+    </Drawer.Root>
   );
 }

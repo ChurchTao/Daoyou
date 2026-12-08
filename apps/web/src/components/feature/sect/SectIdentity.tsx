@@ -1,5 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
-import { InkButton, InkNotice } from '@app/components/ui';
+import { InkNotice } from '@app/components/ui';
 import type {
   SectContextData,
   SectPromotionEvaluationData,
@@ -134,7 +135,7 @@ export function SectIdentityDialogContent() {
     return (
       <InkNotice>
         <p>{context.error}</p>
-        <InkButton onClick={() => void context.retry()}>重新核验</InkButton>
+        <Button onClick={() => void context.retry()}>重新核验</Button>
       </InkNotice>
     );
   }
