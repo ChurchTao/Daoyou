@@ -1,7 +1,6 @@
-import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Progress } from '@app/components/design-system/progress';
 import { Toast } from '@app/components/design-system/toast';
+import { Button } from '@app/components/design-system/button';
 import {
   BaixiaoFeedbackToast,
   BaixiaoHandPanel,
@@ -20,6 +19,7 @@ import { GameLoadingState } from '@app/components/game-shell';
 
 import { loadCapWidget } from '@app/components/ui/captcha/capLoader';
 import { GameImage } from '@app/components/ui/GameImage';
+import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import { resolveApiUrl } from '@app/lib/api/url';
 import type {
   BaixiaoSessionView,
@@ -288,7 +288,7 @@ function SeatLoading({ message, note }: { message: string; note?: string }) {
     <div className="baixiao-between px-4 py-6">
       <div className="grid max-w-sm justify-items-center gap-3" role="status">
         <p className="font-heading text-ink text-xl">{message}</p>
-        <Progress value={null} aria-label="加载中" className="w-24" />
+        <InkLoadingBar immediate />
         {note && (
           <p className="text-ink-secondary text-sm leading-relaxed">{note}</p>
         )}

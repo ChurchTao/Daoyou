@@ -11,6 +11,7 @@ export {
   type InkListItemProps,
   type InkListProps,
 } from './InkList';
+export { InkLoadingBar, type InkLoadingBarProps } from './InkLoadingBar';
 export { ItemCard, type ItemCardProps } from './ItemCard';
 export {
   ItemShowcaseModal,

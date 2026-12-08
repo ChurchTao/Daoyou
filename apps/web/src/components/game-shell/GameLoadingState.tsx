@@ -1,4 +1,4 @@
-import { Progress } from '@app/components/design-system/progress';
+import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
 
@@ -39,10 +39,10 @@ export function GameLoadingState({
           !immediate && 'ink-loading-delay',
         )}
       >
-        <Progress
-          value={null}
-          aria-label="加载中"
-          className={inline ? 'w-16' : 'w-24'}
+        <InkLoadingBar
+          tone={inverse ? 'inverse' : 'ink'}
+          size={inline ? 'inline' : 'scene'}
+          immediate
         />
         <div
           className={cn(

@@ -1,4 +1,4 @@
-import { Progress } from '@app/components/design-system/progress';
+import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
 
 export function AppBootScreen() {
   return (
@@ -33,7 +33,7 @@ export function AppBootScreen() {
             fetchPriority="high"
           />
         </div>
-        <Progress value={null} aria-label="加载中" className="w-28" />
+        <InkLoadingBar size="boot" immediate />
         <img
           aria-hidden="true"
           alt=""

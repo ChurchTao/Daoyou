@@ -173,7 +173,7 @@
         user-select: none;
       }
 
-      .app-boot-progress {
+      .ink-loading-bar {
         --ink-loading-track: color-mix(
           in srgb,
           var(--app-boot-text) 14%,
@@ -186,28 +186,85 @@
         );
 
         position: relative;
-        width: min(13.5rem, 68vw);
-        height: 0.375rem;
-        margin-top: 2rem;
+        height: 2px;
         overflow: hidden;
         border-radius: 999px;
         background: var(--ink-loading-track);
       }
 
-      .app-boot-progress__indicator {
-        display: block;
-        height: 100%;
-        width: 35%;
-        background: var(--ink-loading-segment);
-        animation: ink-progress 1.3s ease-in-out infinite;
+      .ink-loading-bar[data-tone='inverse'] {
+        --ink-loading-track: rgba(231, 220, 198, 0.18);
+        --ink-loading-segment: rgba(231, 220, 198, 0.88);
       }
 
-      @keyframes ink-progress {
-        from {
-          transform: translateX(-100%);
-        }
+      .ink-loading-bar[data-tone='accent'] {
+        --ink-loading-track: color-mix(
+          in srgb,
+          var(--color-crimson, #c1121f) 10%,
+          transparent
+        );
+        --ink-loading-segment: color-mix(
+          in srgb,
+          var(--color-crimson, #c1121f) 92%,
+          transparent
+        );
+      }
+
+      .ink-loading-bar[data-size='boot'] {
+        width: min(13.5rem, 68vw);
+        margin-top: 2rem;
+      }
+
+      .ink-loading-bar[data-size='scene'] {
+        width: min(10rem, 48vw);
+      }
+
+      .ink-loading-bar[data-size='inline'] {
+        width: min(6rem, 36vw);
+        height: 1.5px;
+      }
+
+      .ink-loading-bar[data-size='navigation'] {
+        width: 100%;
+        height: 2px;
+        border-radius: 0;
+      }
+
+      .ink-loading-bar__segment {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        width: 34%;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--ink-loading-segment),
+          transparent
+        );
+        transform: translateX(-110%);
+        animation: ink-loading-bar-cycle 1.6s ease-in-out infinite;
+      }
+
+      .ink-loading-bar[data-size='navigation'] .ink-loading-bar__segment {
+        width: 24%;
+        animation-duration: 1.25s;
+      }
+
+      .ink-loading-delay {
+        visibility: hidden;
+        animation: ink-loading-reveal 1ms linear 180ms forwards;
+      }
+
+      @keyframes ink-loading-bar-cycle {
         to {
-          transform: translateX(290%);
+          transform: translateX(405%);
+        }
+      }
+
+      @keyframes ink-loading-reveal {
+        to {
+          visibility: visible;
         }
       }
 
@@ -265,7 +322,7 @@
           margin-right: 0.3rem;
         }
 
-        .app-boot-progress {
+        .ink-loading-bar[data-size='boot'] {
           width: min(11.5rem, 58vw);
           margin-top: 0.9rem;
         }
@@ -281,7 +338,10 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .app-boot-progress__indicator {
+        .ink-loading-bar__segment,
+        .ink-loading-bar[data-size='navigation'] .ink-loading-bar__segment {
+          width: 42%;
+          transform: translateX(70%);
           animation: none;
         }
       }
@@ -349,8 +409,13 @@
               fetchpriority="high"
             />
           </div>
-          <div class="app-boot-progress" aria-hidden="true">
-            <span class="app-boot-progress__indicator"></span>
+          <div
+            class="ink-loading-bar"
+            data-tone="ink"
+            data-size="boot"
+            aria-hidden="true"
+          >
+            <span class="ink-loading-bar__segment"></span>
           </div>
           <img
             aria-hidden="true"

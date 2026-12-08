@@ -1,7 +1,6 @@
 import { cn } from '@app/lib/cn';
 import { Meter as BaseMeter } from '@base-ui/react/meter';
 import { Progress as BaseProgress } from '@base-ui/react/progress';
-import './progress.css';
 
 const track = 'bg-ink/10 block h-1.5 overflow-hidden';
 const indicator = 'block h-full bg-current';
@@ -9,8 +8,9 @@ const indicator = 'block h-full bg-current';
 export function Progress({
   className,
   ...props
-}: Omit<BaseProgress.Root.Props, 'className' | 'children'> & {
+}: Omit<BaseProgress.Root.Props, 'className' | 'children' | 'value'> & {
   className?: string;
+  value: number;
 }) {
   return (
     <BaseProgress.Root
@@ -19,10 +19,7 @@ export function Progress({
       className={cn('text-teal block', className)}
     >
       <BaseProgress.Track render={<span />} className={track}>
-        <BaseProgress.Indicator
-          render={<span />}
-          className={cn(indicator, 'ink-progress-indicator')}
-        />
+        <BaseProgress.Indicator render={<span />} className={indicator} />
       </BaseProgress.Track>
     </BaseProgress.Root>
   );
