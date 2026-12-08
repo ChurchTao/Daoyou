@@ -53,7 +53,7 @@ export const MINE_SPARRING_MOVES = {
   guard: 'jiujie.skill.divine_guardian',
   zhuxie: 'bailu.skill.zhuxie',
   rift: 'wanqiao.skill.pierce',
-  pounce: 'xiaoyue.skill.tiger_pounce',
+  pounce: 'xiaoyue.skill.lion_strike',
 } as const;
 
 export type MineSparringEffect =

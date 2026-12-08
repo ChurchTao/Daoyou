@@ -211,7 +211,7 @@ export function CombatV6SkillChoice({
               <p className="cv6-choice-description">
                 <SkillDescription
                   text={
-                    session.display?.skillDetails?.[selected.skillId]
+                    session.display?.skillDetails?.[selected.resolvedSkillId ?? selected.skillId]
                       ?.description ?? '暂无效果说明。'
                   }
                 />

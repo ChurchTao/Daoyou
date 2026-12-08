@@ -1,1766 +1,309 @@
 {
   "$schema": "./xiaoyue-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "passives": [
     {
-      "id": "xiaoyue.passive.bond.foundation",
-      "name": "狮魂同契",
-      "description": "你用狮搏命中敌人时，自己仍在场且存活的灵兽会获得[[xiaoyue.status.lion_soul]]，每回合最多触发一次。你用最佳搭档击倒非灵兽敌人时，或灵兽用最佳搭档接力击倒标记目标时，也会获得狮魂；灵兽接力获得的狮魂在本次行动结束后赋予。",
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.lion_soul",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.lion_strike"
-            ],
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetEnemy": true,
-            "sourceHasStandingPet": true,
-            "sourceStanding": true,
-            "oncePerRound": true
-          }
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.lion_soul",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.best_partners"
-            ],
-            "excludeFoeKinds": [
-              "pet"
-            ],
-            "sourceHasStandingPet": true,
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": "1+0.08+0.02*known.xiaoyue.passive.bond.1.1",
-              "when": {
-                "requireKind": "physical"
-              }
-            },
-            {
-              "type": "modifyStrike",
-              "factor": "1+0.08+0.02*known.xiaoyue.passive.bond.1.1",
-              "when": {
-                "requireKind": "spell",
-                "rootActionOnly": true,
-                "excludeSpellRepeat": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.lion_soul"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "normal",
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.lion_soul"
-              ],
-              "when": {
-                "requireKind": "physical"
-              }
-            },
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.lion_soul"
-              ],
-              "when": {
-                "requireKind": "spell",
-                "rootActionOnly": true,
-                "excludeSpellRepeat": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "aim": "hookSource",
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.lion_soul"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "normal",
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_lion_soul_pending",
-              "value": 1,
-              "when": {
-                "requireKind": "physical"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_lion_soul_pending",
-              "value": 1,
-              "when": {
-                "requireKind": "spell",
-                "rootActionOnly": true,
-                "excludeSpellRepeat": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "self",
-          "when": {
-            "targetOwnedStatus": {
-              "kind": "xiaoyue.status.best_partner_mark"
-            },
-            "sourceStanding": true,
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.best_partner_pet"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "normal"
-          }
-        },
-        {
-          "on": "afterActionWindow",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_lion_soul_pending",
-              "value": 0
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.lion_soul",
-              "duration": 99,
-              "when": {
-                "expression": "1-combatEnded",
-                "sourceStanding": true,
-                "sourceHasStandingPet": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookSource",
-          "when": {
-            "expression": "fact.xiaoyue_lion_soul_pending>0"
-          }
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 1.1
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.rebirth_bonus"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.rebirth_bonus"
-              ]
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "aim": "hookSource",
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.rebirth_bonus"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.1.1",
-      "name": "爪印",
-      "description": "你的直接物理攻击命中敌人，或敌人的直接物理攻击使你损失气血时，为对方叠加一层[[xiaoyue.status.claw]]，最多六层。每回合首次用直接物理攻击命中同一敌人时，它已有的每层爪印都额外造成相当于你人物等级的伤害。",
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.claw",
-              "duration": 5
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetEnemy": true,
-            "oncePerActionTarget": true
-          }
-        },
-        {
-          "on": "onBeHit",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.claw",
-              "duration": 5
-            }
-          ],
-          "targetIsSelf": true,
-          "sourceIsEnemy": true,
-          "aim": "hookSource",
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "oncePerActionTarget": true
-          }
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "finalAdd": "level*ownedTargetStatusStacks.xiaoyue.status.claw"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "oncePerRoundTarget": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.1.2",
-      "name": "迅捷",
-      "description": "对战非玩家敌人时，开场自动获得两回合[[xiaoyue.status.transform]]。期间物攻降低，降低值等于你的人物等级。",
-      "hooks": [
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.transform",
-              "duration": 1,
-              "self": true
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.quick_penalty",
-              "duration": 1,
-              "self": true
-            }
-          ],
-          "aim": "self",
-          "when": {
-            "pvp": false,
-            "oncePerBattle": true,
-            "expression": "round==1",
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.1.3",
-      "name": "驭兽",
-      "description": "我方在场灵兽造成的伤害提高3%，受到的伤害降低3%。同队的驭兽效果不会叠加。",
+      "id": "xiaoyue.passive.mobile.lionheart",
+      "name": "狮心",
+      "description": "有形时额外忽视 3% 物防。",
       "modifiers": [
         {
-          "teamAura": "xiaoyue.blood.beast_aura",
-          "damageBonus": 0.03,
-          "when": {
-            "sourceKind": "pet"
-          }
-        },
-        {
-          "teamAura": "xiaoyue.blood.beast_aura_taken",
-          "allDamageTakenBonus": -0.03,
-          "when": {
-            "sourceKind": "pet"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.2.1",
-      "name": "化血",
-      "description": "你的每次直接物理攻击使目标损失气血时，有30%概率为自己回复所造成气血损失的16%。多段攻击逐段判定。",
-      "hooks": [
-        {
-          "on": "afterDamage",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "hpDamage*0.16"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "chance": 0.3,
+          "defenseIgnoreAdd": 0.03,
           "when": {
             "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "expression": "hpDamage>0"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.2.2",
-      "name": "宁息",
-      "description": "主动施放的[[xiaoyue.status.transform]]多持续一回合。兽形期间击倒敌人时，有15%概率再延长一回合，每回合最多判定一次。",
-      "modifiers": [
-        {
-          "statusDurationAdd": {
-            "statusId": "xiaoyue.status.transform",
-            "amount": 1
-          },
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.transform"
-            ]
-          }
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyStatusDuration",
-              "kinds": [
-                "xiaoyue.status.transform"
-              ],
-              "amount": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "chance": 0.15,
-          "when": {
-            "oncePerRound": true,
             "requireStatusKinds": [
               "xiaoyue.status.transform"
             ]
-          },
-          "limitConsumption": "onAttempt"
+          }
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.blood.2.3",
+      "id": "xiaoyue.passive.mobile.sole_king",
       "name": "兽王",
-      "description": "敌人尝试封印你时，我方每有一只灵兽在场，这次封印的命中率上限-2%。",
+      "description": "当前玩家侧人物中唯一百兽崖时，物攻 +floor(0.5×C)。",
       "modifiers": [
         {
-          "sealChanceCeilTakenAdd": "-0.02*allyStandingPets"
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.3.1",
-      "name": "威压",
-      "description": "狮搏对敌方灵兽的伤害提高20%。命中时有35%概率施加[[xiaoyue.status.pressure_pending]]，使它从下回合起无法行动。",
-      "modifiers": [
-        {
-          "damageResultFactor": 1.2,
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.lion_strike"
-            ],
-            "foeKind": "pet",
-            "requireKind": "physical"
-          }
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.pressure_pending",
-              "duration": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "chance": 0.35,
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.lion_strike"
-            ],
-            "foeKind": "pet",
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.3.2",
-      "name": "鹰啸",
-      "description": "主动变为兽形后，首次施放鹏击时有30%概率使本次鹏击对所有目标的伤害提高40%。施放后消耗这次机会。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.active_transform_ready"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.3.3",
-      "name": "怒象",
-      "description": "当前气血低于上限的30%时，施放镇形有70%概率保留[[xiaoyue.status.transform]]，并延长两回合。"
-    },
-    {
-      "id": "xiaoyue.passive.blood.4.1",
-      "name": "九天",
-      "description": "你是队中唯一的百兽崖弟子时，鹏击伤害提高5%。普攻命中增加《观羽步》等级的平方除以60，舍去小数。",
-      "modifiers": [
-        {
-          "hitAdd": "floor(knownSkillLevel.xiaoyue.passive.blood.4.1*knownSkillLevel.xiaoyue.passive.blood.4.1/60)",
+          "physicalAttackAdd": "floor(0.5 * level)",
           "when": {
             "teamUniqueTag": "sect.xiaoyue"
           }
-        },
-        {
-          "damageResultFactor": 1.05,
-          "when": {
-            "teamUniqueTag": "sect.xiaoyue",
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
-            "requireKind": "physical"
-          }
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.blood.4.2",
-      "name": "展翅",
-      "description": "主动变为兽形后，下回合获得[[xiaoyue.status.wing_guard]]，躲避提高，增加值为人物等级的20%，舍去小数。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.wing_guard_pending",
-              "duration": 1,
-              "self": true
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.transform"
-            ]
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.renew",
+      "name": "续形",
+      "description": "每次主动兽形成功比上一次主动兽形的目标时长多 1 回合，首次为 7，最高 10。开场自动不计，倒地不清本战序号。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.blood.4.3",
-      "name": "协战",
-      "description": "本人出战灵兽存活时，本人物理伤害+7%。",
+      "id": "xiaoyue.passive.mobile.soul",
+      "name": "狮魂",
+      "description": "鹏击目标少于 6 时伤害结果 +8%；每多一名友方百兽崖递减 2 个百分点，最低 0。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.companion",
+      "name": "劈山",
+      "description": "自己的存活灵兽在场时，物攻 +floor(0.5×C)。",
       "modifiers": [
         {
-          "damageResultFactor": 1.07,
+          "physicalAttackAdd": "floor(0.5 * level)",
           "when": {
-            "sourceHasStandingPet": true,
-            "requireKind": "physical"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.5.1",
-      "name": "怒火",
-      "description": "成功施放道装器诀「双剑合璧」或「摧灵斩」后，自己的出战灵兽获得[[xiaoyue.status.anger_pet]]。它本回合下一次直接物理攻击的首击伤害提高32%。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.anger_pet",
-              "duration": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.diefeng",
-              "dao_equipment.skill.cuiling"
-            ],
-            "actionSucceeded": true
-          }
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 1.32
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.anger_pet"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal"
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.anger_pet"
-              ]
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "aim": "hookSource",
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.anger_pet"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.5.2",
-      "name": "狂袭",
-      "description": "你因敌方反震损失气血时，获得[[xiaoyue.status.recoil]]，物攻提高所损失气血的5%，持续一回合。若反震本会使你倒地，你先保留1点气血，等引发反震的那次行动结束后再倒地。",
-      "hooks": [
-        {
-          "on": "afterDamage",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_recoil_bonus",
-              "value": "fact.xiaoyue_recoil_bonus+hpDamage*0.05"
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.recoil",
-              "duration": 1,
-              "self": true
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self",
-          "when": {
-            "retaliationDamage": true,
-            "requireKind": "fixed",
-            "damageOrigins": [
-              "hook-derived"
-            ],
-            "expression": "hpDamage>0"
-          }
-        },
-        {
-          "on": "onStatusRemoved",
-          "targetIsSelf": true,
-          "aim": "self",
-          "when": {
-            "removedStatusKind": "xiaoyue.status.recoil",
-            "statusRemoveReason": "expired"
-          },
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_recoil_bonus",
-              "value": 0
-            }
-          ]
-        },
-        {
-          "on": "onDeath",
-          "targetIsSelf": true,
-          "aim": "self",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_recoil_bonus",
-              "value": 0
-            }
-          ]
-        }
-      ],
-      "modifiers": [
-        {
-          "deferFatalRetaliation": true
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.5.3",
-      "name": "癫狂",
-      "description": "裂甲狂身期间物理暴击率额外+12%。",
-      "modifiers": [
-        {
-          "critChanceAdd": 0.12,
-          "when": {
-            "requireStatusKinds": [
-              "xiaoyue.status.demon_unbound"
-            ],
-            "requireKind": "physical"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.6.1",
-      "name": "死地",
-      "description": "本场战斗中倒地再起后，下一次施放鹏击时临时提高200点物攻。",
-      "modifiers": [
-        {
-          "physicalAttackAdd": 200,
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
-            "expression": "fact.xiaoyue_has_died>0"
-          }
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_has_died",
-              "value": 1
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_has_died",
-              "value": 0
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
-            "expression": "fact.xiaoyue_has_died>0"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.6.2",
-      "name": "乱击",
-      "description": "施放连环击时临时提高相当于《狂兽诀》等级的物攻，本次伤害额外提高10%。",
-      "modifiers": [
-        {
-          "physicalAttackAdd": "skillLevel",
-          "damageResultFactor": 1.1,
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.chain_strike"
-            ],
-            "requireKind": "physical"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.6.3",
-      "name": "肝胆",
-      "description": "本场每有一只自己的灵兽首次出战，施放鹏击或连环击后跳过[[xiaoyue.status.rest]]的概率+2%。最多计六只，同一只灵兽再次出战不重复计算。",
-      "hooks": [
-        {
-          "on": "onPetSummoned",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_unique_pets",
-              "value": "min(6,fact.xiaoyue_unique_pets+1)"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "targetAbsentStatusKinds": [
-              "xiaoyue.status.seen_pet"
-            ]
-          }
-        },
-        {
-          "on": "onPetSummoned",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.seen_pet",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "targetAbsentStatusKinds": [
-              "xiaoyue.status.seen_pet"
-            ]
-          }
-        }
-      ],
-      "modifiers": [
-        {
-          "recoverySkipChance": "min(0.12,fact.xiaoyue_unique_pets*0.02)",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike",
-              "xiaoyue.skill.chain_strike"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.blood.7.2",
-      "name": "背水",
-      "description": "友方用净化解除你身上的封印后，你获得[[xiaoyue.status.backwater]]。两回合内下一次鹏击额外攻击一名敌人。",
-      "hooks": [
-        {
-          "on": "onStatusRemoved",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.backwater",
-              "duration": 2,
-              "self": true
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self",
-          "when": {
-            "statusRemoveReason": "dispel",
-            "statusRemovedByAlly": true,
-            "removedStatusWasSeal": true
-          }
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.backwater"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
-            "actionSucceeded": true
-          }
-        }
-      ],
-      "modifiers": [
-        {
-          "targetCountAdd": 1,
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
-            "requireStatusKinds": [
-              "xiaoyue.status.backwater"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.1.1",
-      "name": "狮王",
-      "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]后，下一次主动直接物理或法术攻击命中的第一击增伤由8%提高到10%。"
-    },
-    {
-      "id": "xiaoyue.passive.bond.1.2",
-      "name": "健壮",
-      "description": "本人出战灵兽物防、法防各提高5%。",
-      "modifiers": [
-        {
-          "ownedPetAura": true,
-          "physicalDefenseAdd": "effective.physicalDef*0.05",
-          "magicDefenseAdd": "effective.magicDef*0.05"
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.1.3",
-      "name": "图腾",
-      "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]时，你的下一次狮搏伤害提高4%。触发时的灵兽须仍在场且存活，最迟下回合末失效。",
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.totem",
-              "duration": 1,
-              "self": true
-            }
-          ],
-          "targetIsOwnedPet": true,
-          "aim": "self",
-          "when": {
-            "resolvedStatusKinds": [
-              "xiaoyue.status.lion_soul"
-            ],
-            "statusResults": [
-              "applied"
-            ],
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "onStatusResolved",
-          "targetIsOwnedPet": true,
-          "aim": "ownedPet",
-          "when": {
-            "resolvedStatusKinds": [
-              "xiaoyue.status.lion_soul"
-            ],
-            "statusResults": [
-              "applied"
-            ],
-            "sourceStanding": true
-          },
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.totem_link",
-              "duration": 1
-            }
-          ]
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.totem"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.lion_strike"
-            ],
-            "expression": "statusAge.xiaoyue.status.totem>0"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.2.1",
-      "name": "回光",
-      "description": "自己的出战灵兽阵亡后，第一次换上替补时，有50%概率让替补获得[[xiaoyue.status.rebirth_bonus]]，使它下一次直接物理攻击的首击伤害提高10%。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "xiaoyue_pet_died",
-              "value": 1
-            }
-          ],
-          "targetIsOwnedPet": true,
-          "aim": "self",
-          "when": {
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "onPetSummoned",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.rebirth_bonus",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "chance": 0.5,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "petEntryKind": "switch",
-            "oncePerBattle": true,
-            "expression": "fact.xiaoyue_pet_died>0",
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.2.2",
-      "name": "育养",
-      "description": "每回合你的直接物理攻击首次使敌人损失气血时，有30%概率为自己的出战灵兽回复相当于这次气血损失18%的气血，最多回复它最大气血的8%。",
-      "hooks": [
-        {
-          "on": "afterDamage",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "hpDamage*0.18",
-              "maxGainPerRound": "target.maxHp*0.08"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "ownedPet",
-          "chance": 0.3,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "oncePerRound": true,
-            "expression": "hpDamage>0",
             "sourceHasStandingPet": true
           }
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.bond.2.3",
-      "name": "守势",
-      "description": "自己的出战灵兽每回合第一次被敌人直接攻击命中时，该次伤害降低10%，再由护盾吸收。",
-      "hooks": [
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 0.9
-            }
-          ],
-          "targetIsOwnedPet": true,
-          "sourceIsEnemy": true,
-          "when": {
-            "oncePerRound": true,
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "sourceStanding": true
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.dark_sky",
+      "name": "暝空",
+      "description": "裂甲狂身成功后 30% 概率额外续形 1 回合，每次一次，仍受 10 回合上限。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.3.1",
-      "name": "护盾",
-      "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]时，同时获得护盾。护盾值为《狂兽诀》等级的12倍，最多为灵兽最大气血的10%。再次触发时刷新护盾。",
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "applyBarrier",
-              "id": "xiaoyue.barrier.lion_soul",
-              "kind": "xiaoyue.lion_soul",
-              "name": "狮魂护盾",
-              "power": "min(12*skillLevel,target.maxHp*0.1)",
-              "duration": 2,
-              "maxPower": "target.maxHp*0.1"
-            }
-          ],
-          "targetIsOwnedPet": true,
-          "aim": "ownedPet",
-          "when": {
-            "resolvedStatusKinds": [
-              "xiaoyue.status.lion_soul"
-            ],
-            "statusResults": [
-              "applied"
-            ],
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.3.2",
-      "name": "狂化",
-      "description": "你处于兽形时，自己的出战灵兽每回合首次直接物理攻击命中时，有12%概率使这一击的伤害翻倍。",
-      "hooks": [
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 2
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookTarget",
-          "chance": 0.12,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "requireStatusKinds": [
-              "xiaoyue.status.transform"
-            ],
-            "oncePerRound": true,
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.3.3",
-      "name": "矫健",
-      "description": "本宠气血至少70%时，正常直接物理伤害提高10%。",
+      "id": "xiaoyue.passive.mobile.long_sky",
+      "name": "长空",
+      "description": "普通鹏击物暴 +4 个百分点。有直接攻击暴击时整招判 30%，成功延长现有兽形 1 回合，每招一次，上限 10。",
       "modifiers": [
         {
-          "ownedPetAura": true,
-          "damageResultFactor": 1.1,
           "when": {
-            "sourceKind": "pet",
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "expression": "hp/maxHp>=0.7"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.4.1",
-      "name": "协同",
-      "description": "你是队中唯一的百兽崖弟子时，你和自己的出战灵兽每回合首次用直接物理攻击命中已被封印的敌人，各自的这一击伤害提高12%。",
-      "hooks": [
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 1.12
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "teamUniqueTag": "sect.xiaoyue",
-            "targetHasSeal": true,
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "oncePerRound": true
-          }
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 1.12
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "when": {
-            "teamUniqueTag": "sect.xiaoyue",
-            "targetHasSeal": true,
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "oncePerRound": true,
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.4.2",
-      "name": "九天",
-      "description": "你是队中唯一的百兽崖弟子时，鹏击伤害提高5%。普攻命中增加《观羽步》等级的平方除以60，舍去小数。",
-      "modifiers": [
-        {
-          "hitAdd": "floor(knownSkillLevel.xiaoyue.passive.bond.4.2*knownSkillLevel.xiaoyue.passive.bond.4.2/60)",
-          "when": {
-            "teamUniqueTag": "sect.xiaoyue"
-          }
-        },
-        {
-          "damageResultFactor": 1.05,
-          "when": {
-            "teamUniqueTag": "sect.xiaoyue",
             "skillIds": [
               "xiaoyue.skill.eagle_strike"
-            ],
-            "requireKind": "physical"
-          }
+            ]
+          },
+          "critChanceAdd": 0.04
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.bond.4.3",
+      "id": "xiaoyue.passive.mobile.greed",
+      "name": "贪狼",
+      "description": "绝技额外忽视 10% 物防。有形时绝技直接击倒任一原定目标，追加 30% 延形 1 回合的判定，每招一次，上限 10。",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "xiaoyue.skill.rage_eagle"
+            ]
+          },
+          "defenseIgnoreAdd": 0.1
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.passive.mobile.hunt",
+      "name": "猎禽",
+      "description": "本人主动直接物理真实击倒，每回合至多得 1 层，每层物暴 +2 个百分点，最多 5 层，倒地清空。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.blood",
       "name": "嗜血",
-      "description": "玩家对战中，自己的出战灵兽用直接攻击击倒敌方玩家角色后，获得持续两回合的[[xiaoyue.status.bloodlust]]，直接物理伤害提高10%。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.bloodlust",
-              "duration": 2
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookSource",
-          "when": {
-            "pvp": true,
-            "foeKind": "player",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "sourceStanding": true,
-            "targetSlot": "normal"
-          }
-        }
-      ],
+      "description": "鹏击对人物目标命中时，追加 min(floor(自身最大气血×3%), 3×C) 到同次物理伤害结果，仍走减伤和护盾，不另触发一次伤害。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.rage_return",
+      "name": "魔印",
+      "description": "有养息状态时成功施放本门绝技返 30 战意，整次一次且结算在扣费之后。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.raid",
+      "name": "狂袭",
+      "description": "本人主动直接物理击倒，每回合至多得 1 层，每层忽视 1% 物防，最多 5 层，倒地向下取整减半。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.fury_wing",
+      "name": "怒翼",
+      "description": "回合开始尚有恰好 1 回合兽形、且当轮无需休息时判 15%。成功后本轮下一次普通鹏击额外选 min(3, 1+floor((R-1)/10)) 目标，实际施放才消耗，回合末清除。",
       "modifiers": [
         {
-          "ownedPetAura": true,
-          "damageResultFactor": 1.1,
           "when": {
             "requireStatusKinds": [
-              "xiaoyue.status.bloodlust"
+              "xiaoyue.status.fury_wing"
             ],
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
             ]
-          }
+          },
+          "targetCountAdd": "min(3, 1 + floor((round-1)/10))"
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.bond.5.1",
-      "name": "羁绊",
-      "description": "你或自己的出战灵兽受到治疗后，另一方也回复相当于实际治疗量18%的气血。每回合最多为另一方回复其最大气血的8%。这份额外治疗不会再次触发羁绊。",
-      "hooks": [
-        {
-          "on": "afterHeal",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "heal*0.18",
-              "maxGainPerRound": "target.maxHp*0.08"
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "expression": "heal>0",
-            "sourceHasStandingPet": true
-          }
-        },
-        {
-          "on": "afterHeal",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "heal*0.18",
-              "maxGainPerRound": "target.maxHp*0.08"
-            }
-          ],
-          "targetIsOwnedPet": true,
-          "aim": "self",
-          "when": {
-            "expression": "heal>0",
-            "sourceStanding": true
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.cloudguard",
+      "name": "云梯",
+      "description": "受到敌方灵兽的直接法术伤害结果减少 8%。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.5.2",
-      "name": "报恩",
-      "description": "自己的出战灵兽每回合首次用直接物理攻击使敌人损失气血时，有30%概率为你回复相当于这次气血损失18%的气血，最多回复你最大气血的8%。",
-      "hooks": [
-        {
-          "on": "afterDamage",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "hpDamage*0.18",
-              "maxGainPerRound": "target.maxHp*0.08"
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "self",
-          "chance": 0.3,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "oncePerRound": true,
-            "expression": "hpDamage>0",
-            "sourceStanding": true
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.protect",
+      "name": "护主",
+      "description": "主人本轮首次受到可保护的直接物理攻击、且当前没有其他保护者时，存活的自有灵兽有 15% 概率代护该段，每回合最多判一次，沿用原保护分伤。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.5.3",
-      "name": "钢牙",
-      "description": "武器和衣甲每有一件带金元素，你的狮搏和自己出战灵兽每回合首次直接物理命中的伤害就提高5%，最多提高10%。",
+      "id": "xiaoyue.passive.mobile.focused_eagle",
+      "name": "裂空",
+      "description": "唯一百兽崖且裂甲狂身存在时，普通鹏击目标上限减 2，最少 1；伤害结果 +18%。",
       "modifiers": [
         {
-          "damageResultFactor": "1+0.05*min(2,fact.metalEquipmentCount)",
           "when": {
+            "requireStatusKinds": [
+              "xiaoyue.status.unbound"
+            ],
+            "teamUniqueTag": "sect.xiaoyue",
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
+            ]
+          },
+          "targetCountAdd": -2,
+          "damageResultFactor": 1.18
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.passive.mobile.breath_mana",
+      "name": "归息",
+      "description": "养息每跳额外回复 floor(S×0.25) 法力，仍受目标资源上限。移植魔印的续航定位，采用 V6 补值。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.lion_power",
+      "name": "狮魄",
+      "description": "狮搏附伤增加 floor(1.5×C)。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.nonhuman_crit",
+      "name": "惊兽",
+      "description": "狮搏对非人物目标额外 +10 个百分点物暴。",
+      "modifiers": [
+        {
+          "when": {
+            "excludeFoeKinds": [
+              "player"
+            ],
             "skillIds": [
               "xiaoyue.skill.lion_strike"
-            ],
-            "requireKind": "physical"
-          }
+            ]
+          },
+          "critChanceAdd": 0.1
         }
-      ],
-      "hooks": [
+      ]
+    },
+    {
+      "id": "xiaoyue.passive.mobile.pet_damage",
+      "name": "狂枭",
+      "description": "本人直接物理攻击对敌方灵兽伤害结果 +10%。",
+      "modifiers": [
         {
-          "on": "onHitCalc",
-          "sourceIsOwnedPet": true,
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": "1+0.05*min(2,fact.metalEquipmentCount)"
-            }
-          ],
           "when": {
-            "sourceStanding": true,
+            "foeKind": "pet",
             "requireKind": "physical",
             "damageOrigins": [
               "action-direct"
-            ],
-            "targetSlot": "normal",
-            "oncePerRound": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.passive.bond.6.1",
-      "name": "复仇",
-      "description": "你倒地时，若自己的出战灵兽仍在场且存活，就给击倒你的敌人施加[[xiaoyue.status.revenge]]。这只灵兽下一次行动若用直接物理攻击命中该敌人，首击伤害提高20%。每场战斗只能触发一次。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.revenge",
-              "duration": 99
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "hookSource",
-          "when": {
-            "oncePerBattle": true,
-            "sourceHasStandingPet": true
-          }
-        },
-        {
-          "on": "onDeath",
-          "targetIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "oncePerBattle": true,
-            "sourceHasStandingPet": true
-          },
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.revenge_pet",
-              "duration": 99
-            }
-          ]
-        },
-        {
-          "on": "afterStrike",
-          "sourceIsOwnedPet": true,
-          "aim": "ownedPet",
-          "when": {
-            "targetOwnedStatus": {
-              "kind": "xiaoyue.status.revenge"
-            },
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.revenge_pet"
             ]
           },
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.revenge_pet"
-              ]
-            }
-          ]
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.revenge"
-              ],
-              "ownedOnly": true
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookTarget",
-          "when": {
-            "targetOwnedStatus": {
-              "kind": "xiaoyue.status.revenge"
-            },
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal",
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.revenge_pet"
-            ]
-          }
-        },
-        {
-          "on": "afterAction",
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "aim": "hookSource",
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.revenge_pet"
-            ]
-          },
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.revenge_pet"
-              ]
-            }
-          ]
+          "damageResultFactor": 1.1
         }
       ]
     },
     {
-      "id": "xiaoyue.passive.bond.6.2",
-      "name": "逞凶",
-      "description": "玩家对战中，你或自己的出战灵兽击倒敌方玩家角色时，为该角色施加[[xiaoyue.status.chengxiong]]。之后你和自己的出战灵兽对该角色所属灵兽造成的直接物理伤害提高8%。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.chengxiong",
-              "duration": 99,
-              "targeting": {
-                "side": "enemy",
-                "includeDowned": true,
-                "onlyDowned": true
-              }
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "pvp": true,
-            "foeKind": "player"
-          }
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.chengxiong",
-              "duration": 99,
-              "targeting": {
-                "side": "enemy",
-                "includeDowned": true,
-                "onlyDowned": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookTarget",
-          "when": {
-            "pvp": true,
-            "foeKind": "player",
-            "sourceStanding": true
-          }
-        }
-      ],
-      "modifiers": [
-        {
-          "damageResultFactor": 1.08,
-          "when": {
-            "targetOwnerStatusKinds": [
-              "xiaoyue.status.chengxiong"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical"
-          }
-        },
-        {
-          "ownedPetAura": true,
-          "damageResultFactor": 1.08,
-          "when": {
-            "targetOwnerStatusKinds": [
-              "xiaoyue.status.chengxiong"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical"
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.pet_heal",
+      "name": "同愈",
+      "description": "本人实际获得气血回复时，若自有灵兽在场且存活、低于满血，30% 概率令其恢复等量气血，每轮最多一次，走目标减疗且不得链式触发。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.6.3",
-      "name": "救主",
-      "description": "回合结束时，若你已倒地、可以复活，且自己的出战灵兽仍在场并能在扣除30%最大气血后存活，有50%概率扣除这部分气血，使你以10%最大气血复活。每场战斗只判定一次。",
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "revive",
-              "hpRatio": 0.1,
-              "ownedPetHpCostRatio": 0.3
-            }
-          ],
-          "aim": "self",
-          "chance": 0.5,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "oncePerBattle": true,
-            "sourceHasStandingPet": true,
-            "expression": "(hp==0)*(1-reviveBlocked)*(ownPetHp>floor((ownPetMaxHp*3+9)/10))*(1-combatEnded)"
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.lion_kill",
+      "name": "狮吼",
+      "description": "狮搏直接击倒目标，续现有兽形 1 回合，最多 10。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.7.1",
-      "name": "兽势",
-      "description": "第七层自动奖励使本人物理暴击率+2%。",
-      "modifiers": [
-        {
-          "critChanceAdd": 0.02,
-          "when": {
-            "requireKind": "physical"
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.pet_drain",
+      "name": "饮血",
+      "description": "首次以直接物理攻击击倒敌方灵兽后回复该灵兽最大气血的 10%，上限 5×C，每回合一次。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.7.2",
-      "name": "最佳搭档",
-      "description": "解锁最佳搭档。处于兽形且自己的出战灵兽存活时，可攻击并标记一名敌人。该灵兽下一次行动若用直接物理或法术攻击命中同一目标，对该目标的第一击伤害提高20%。",
-      "modifiers": [
-        {
-          "ownedPetAura": true,
-          "ignoreProtection": true,
-          "when": {
-            "targetStatusFromSourceOwnerKinds": [
-              "xiaoyue.status.best_partner_mark"
-            ],
-            "requireStatusKinds": [
-              "xiaoyue.status.best_partner_pet"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal"
-          }
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "sourceIsSelf": true,
-          "aim": "ownedPet",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.best_partners"
-            ],
-            "actionSucceeded": true,
-            "sourceStanding": true
-          },
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.best_partner_pet",
-              "duration": 1
-            }
-          ]
-        },
-        {
-          "on": "onHitCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": 1.2,
-              "when": {
-                "requireKind": "physical"
-              }
-            },
-            {
-              "type": "modifyStrike",
-              "factor": 1.2,
-              "when": {
-                "requireKind": "spell",
-                "rootActionOnly": true,
-                "excludeSpellRepeat": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "normal",
-            "targetOwnedStatus": {
-              "kind": "xiaoyue.status.best_partner_mark"
-            },
-            "sourceStanding": true,
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.best_partner_pet"
-            ]
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.best_partner_mark"
-              ],
-              "ownedOnly": true,
-              "when": {
-                "requireKind": "physical"
-              }
-            },
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.best_partner_mark"
-              ],
-              "ownedOnly": true,
-              "when": {
-                "requireKind": "spell",
-                "rootActionOnly": true,
-                "excludeSpellRepeat": true
-              }
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "aim": "hookTarget",
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "normal",
-            "targetOwnedStatus": {
-              "kind": "xiaoyue.status.best_partner_mark"
-            },
-            "sourceStanding": true,
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.best_partner_pet"
-            ]
-          }
-        },
-        {
-          "on": "afterAction",
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "aim": "hookSource",
-          "when": {
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.best_partner_pet"
-            ],
-            "sourceStanding": true
-          },
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.best_partner_pet"
-              ]
-            }
-          ]
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.pet_strike",
+      "name": "并击",
+      "description": "自身出战灵兽每回合第一次直接物理攻击，整次判 25%，成功的所有直接伤害结果 +10%。",
+      "ruleDriven": true
     },
     {
-      "id": "xiaoyue.passive.bond.7.3",
-      "name": "兽威",
-      "description": "第七层自动奖励使本人物理暴击率+2%。",
-      "modifiers": [
-        {
-          "critChanceAdd": 0.02,
-          "when": {
-            "requireKind": "physical"
-          }
-        }
-      ]
+      "id": "xiaoyue.passive.mobile.lion_follow",
+      "name": "回狮",
+      "description": "狮搏实际直接命中后，原目标仍存活时 40% 概率追同目标一次，伤害结果为狮搏的 30%，每回合最多判一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.wild",
+      "name": "莽兽",
+      "description": "任一方真实在场灵兽倒地时 +1 层，每层物攻 +max(1,floor(0.15×C))，每轮至多一层、最多 5 层，自己倒地清零。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.reject",
+      "name": "拒锋",
+      "description": "受到敌方人物直接物理伤害结果降低 5%。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.drain",
+      "name": "汲血",
+      "description": "自己主动出手的第一段有效直接物理扣血后判 20%，成功恢复该段实际扣血的 15%，每次行动仅判一次，走现有回复规则。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.preserve",
+      "name": "力拔",
+      "description": "连环击直接击倒原目标时保留剩余兽形，未击倒额外减少 3 回合，仍休息一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.double_seal",
+      "name": "破胆",
+      "description": "镇形整次施放前 30% 概率加一个合法敌人。追加目标独立判伤、控与免疫，限 2 个，费用、休息和自降速只计一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.sole_resist",
+      "name": "兽骨",
+      "description": "当初始队伍中只有一个百兽崖时，封抗 +floor(0.30×C)。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.chain_heal",
+      "name": "收势",
+      "description": "本人连环击打满全部预定段数且未击倒，获得 floor(0.5×C) 点气血回复，只在整次结算后一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.protect_bond",
+      "name": "伏护",
+      "description": "主人本轮首次受到可保护的直接物理攻击、且当前没有其他保护者时，存活的自有灵兽有 15% 概率代护该段，每回合最多判一次，沿用原保护分伤。",
+      "ruleDriven": true
+    },
+    {
+      "id": "xiaoyue.passive.mobile.gather",
+      "name": "蓄羽",
+      "description": "每次实际释放狮搏或连环击叠势，下一次普通鹏击消耗层数提高伤害；两招真实击倒敌方灵兽还有机会借得兽技。对应鹏程万里。",
+      "ruleDriven": true
     }
   ],
   "paths": [
     {
       "id": "xiaoyue.path.blood",
       "name": "百相化形",
-      "description": "观百兽之形而炼己身，善用兽形与群攻，在攻守转换间保持气息。",
+      "description": "以鹏击压制多名敌人，合息时借用出战灵兽的本领。",
       "requiresConnectedNodes": true,
       "foundationPassives": [],
       "grantSkills": [],
@@ -1768,453 +311,469 @@
       "resources": [],
       "nodes": [
         {
-          "id": "xiaoyue.node.blood.1.1",
-          "name": "爪印",
-          "description": "你的直接物理攻击命中敌人，或敌人的直接物理攻击使你损失气血时，为对方叠加一层[[xiaoyue.status.claw]]，最多六层。每回合首次用直接物理攻击命中同一敌人时，它已有的每层爪印都额外造成相当于你人物等级的伤害。",
+          "id": "xiaoyue.node.blood.lionheart",
+          "name": "狮心",
+          "description": "有形时额外忽视 3% 物防。",
           "layer": 1,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.blood.1.1"
+            "xiaoyue.passive.mobile.lionheart"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.1.2",
-          "name": "迅捷",
-          "description": "对战非玩家敌人时，开场自动获得两回合[[xiaoyue.status.transform]]。期间物攻降低，降低值等于你的人物等级。",
+          "id": "xiaoyue.node.blood.windguard",
+          "name": "捕风",
+          "description": "物防 +5%。",
           "layer": 1,
           "slot": 2,
-          "passives": [
-            "xiaoyue.passive.blood.1.2"
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "multiply",
+              "value": 1.05
+            }
           ]
         },
         {
-          "id": "xiaoyue.node.blood.1.3",
-          "name": "驭兽",
-          "description": "我方在场灵兽造成的伤害提高3%，受到的伤害降低3%。同队的驭兽效果不会叠加。",
-          "layer": 1,
-          "slot": 3,
-          "passives": [
-            "xiaoyue.passive.blood.1.3"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.2.1",
-          "name": "化血",
-          "description": "你的每次直接物理攻击使目标损失气血时，有30%概率为自己回复所造成气血损失的16%。多段攻击逐段判定。",
-          "layer": 2,
-          "slot": 1,
-          "passives": [
-            "xiaoyue.passive.blood.2.1"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.2.2",
-          "name": "宁息",
-          "description": "主动施放的[[xiaoyue.status.transform]]多持续一回合。兽形期间击倒敌人时，有15%概率再延长一回合，每回合最多判定一次。",
-          "layer": 2,
-          "slot": 2,
-          "passives": [
-            "xiaoyue.passive.blood.2.2"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.2.3",
+          "id": "xiaoyue.node.blood.sole_king",
           "name": "兽王",
-          "description": "敌人尝试封印你时，我方每有一只灵兽在场，这次封印的命中率上限-2%。",
+          "description": "当前玩家侧人物中唯一百兽崖时，物攻 +floor(0.5×C)。",
+          "layer": 1,
+          "slot": 3,
+          "passives": [
+            "xiaoyue.passive.mobile.sole_king"
+          ]
+        },
+        {
+          "id": "xiaoyue.node.blood.renew",
+          "name": "续形",
+          "description": "每次主动兽形成功比上一次主动兽形的目标时长多 1 回合，首次为 7，最高 10。开场自动不计，倒地不清本战序号。",
+          "layer": 2,
+          "slot": 1,
+          "passives": [
+            "xiaoyue.passive.mobile.renew"
+          ]
+        },
+        {
+          "id": "xiaoyue.node.blood.soul",
+          "name": "狮魂",
+          "description": "鹏击目标少于 6 时伤害结果 +8%；每多一名友方百兽崖递减 2 个百分点，最低 0。",
+          "layer": 2,
+          "slot": 2,
+          "passives": [
+            "xiaoyue.passive.mobile.soul"
+          ]
+        },
+        {
+          "id": "xiaoyue.node.blood.companion",
+          "name": "劈山",
+          "description": "自己的存活灵兽在场时，物攻 +floor(0.5×C)。",
           "layer": 2,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.blood.2.3"
+            "xiaoyue.passive.mobile.companion"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.3.1",
-          "name": "威压",
-          "description": "狮搏对敌方灵兽的伤害提高20%。命中时有35%概率施加[[xiaoyue.status.pressure_pending]]，使它从下回合起无法行动。",
+          "id": "xiaoyue.node.blood.dark_sky",
+          "name": "暝空",
+          "description": "裂甲狂身成功后 30% 概率额外续形 1 回合，每次一次，仍受 10 回合上限。",
           "layer": 3,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.blood.3.1"
+            "xiaoyue.passive.mobile.dark_sky"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.3.2",
-          "name": "鹰啸",
-          "description": "主动变为兽形后，首次施放鹏击时有30%概率使本次鹏击对所有目标的伤害提高40%。施放后消耗这次机会。",
+          "id": "xiaoyue.node.blood.long_sky",
+          "name": "长空",
+          "description": "普通鹏击物暴 +4 个百分点。有直接攻击暴击时整招判 30%，成功延长现有兽形 1 回合，每招一次，上限 10。",
           "layer": 3,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.blood.3.2"
+            "xiaoyue.passive.mobile.long_sky"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.3.3",
-          "name": "怒象",
-          "description": "当前气血低于上限的30%时，施放镇形有70%概率保留[[xiaoyue.status.transform]]，并延长两回合。",
+          "id": "xiaoyue.node.blood.greed",
+          "name": "贪狼",
+          "description": "绝技额外忽视 10% 物防。有形时绝技直接击倒任一原定目标，追加 30% 延形 1 回合的判定，每招一次，上限 10。",
           "layer": 3,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.blood.3.3"
+            "xiaoyue.passive.mobile.greed"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.4.1",
-          "name": "九天",
-          "description": "你是队中唯一的百兽崖弟子时，鹏击伤害提高5%。普攻命中增加《观羽步》等级的平方除以60，舍去小数。",
+          "id": "xiaoyue.node.blood.hunt",
+          "name": "猎禽",
+          "description": "本人主动直接物理真实击倒，每回合至多得 1 层，每层物暴 +2 个百分点，最多 5 层，倒地清空。",
           "layer": 4,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.blood.4.1"
+            "xiaoyue.passive.mobile.hunt"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.4.2",
-          "name": "展翅",
-          "description": "主动变为兽形后，下回合获得[[xiaoyue.status.wing_guard]]，躲避提高，增加值为人物等级的20%，舍去小数。",
+          "id": "xiaoyue.node.blood.blood",
+          "name": "嗜血",
+          "description": "鹏击对人物目标命中时，追加 min(floor(自身最大气血×3%), 3×C) 到同次物理伤害结果，仍走减伤和护盾，不另触发一次伤害。",
           "layer": 4,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.blood.4.2"
+            "xiaoyue.passive.mobile.blood"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.4.3",
-          "name": "协战",
-          "description": "本人出战灵兽存活时，本人物理伤害+7%。",
+          "id": "xiaoyue.node.blood.rage_return",
+          "name": "魔印",
+          "description": "有养息状态时成功施放本门绝技返 30 战意，整次一次且结算在扣费之后。",
           "layer": 4,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.blood.4.3"
+            "xiaoyue.passive.mobile.rage_return"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.5.1",
-          "name": "怒火",
-          "description": "成功施放道装器诀「双剑合璧」或「摧灵斩」后，自己的出战灵兽获得[[xiaoyue.status.anger_pet]]。它本回合下一次直接物理攻击的首击伤害提高32%。",
-          "layer": 5,
-          "slot": 1,
-          "passives": [
-            "xiaoyue.passive.blood.5.1"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.5.2",
+          "id": "xiaoyue.node.blood.raid",
           "name": "狂袭",
-          "description": "你因敌方反震损失气血时，获得[[xiaoyue.status.recoil]]，物攻提高所损失气血的5%，持续一回合。若反震本会使你倒地，你先保留1点气血，等引发反震的那次行动结束后再倒地。",
+          "description": "本人主动直接物理击倒，每回合至多得 1 层，每层忽视 1% 物防，最多 5 层，倒地向下取整减半。",
+          "layer": 5,
+          "slot": 1,
+          "passives": [
+            "xiaoyue.passive.mobile.raid"
+          ]
+        },
+        {
+          "id": "xiaoyue.node.blood.fury_wing",
+          "name": "怒翼",
+          "description": "回合开始尚有恰好 1 回合兽形、且当轮无需休息时判 15%。成功后本轮下一次普通鹏击额外选 min(3, 1+floor((R-1)/10)) 目标，实际施放才消耗，回合末清除。",
           "layer": 5,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.blood.5.2"
+            "xiaoyue.passive.mobile.fury_wing"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.5.3",
-          "name": "癫狂",
-          "description": "裂甲狂身期间物理暴击率额外+12%。",
+          "id": "xiaoyue.node.blood.cloudguard",
+          "name": "云梯",
+          "description": "受到敌方灵兽的直接法术伤害结果减少 8%。",
           "layer": 5,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.blood.5.3"
+            "xiaoyue.passive.mobile.cloudguard"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.6.1",
-          "name": "死地",
-          "description": "本场战斗中倒地再起后，下一次施放鹏击时临时提高200点物攻。",
+          "id": "xiaoyue.node.blood.protect",
+          "name": "护主",
+          "description": "主人本轮首次受到可保护的直接物理攻击、且当前没有其他保护者时，存活的自有灵兽有 15% 概率代护该段，每回合最多判一次，沿用原保护分伤。",
           "layer": 6,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.blood.6.1"
+            "xiaoyue.passive.mobile.protect"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.6.2",
-          "name": "乱击",
-          "description": "施放连环击时临时提高相当于《狂兽诀》等级的物攻，本次伤害额外提高10%。",
+          "id": "xiaoyue.node.blood.focused_eagle",
+          "name": "裂空",
+          "description": "唯一百兽崖且裂甲狂身存在时，普通鹏击目标上限减 2，最少 1；伤害结果 +18%。",
           "layer": 6,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.blood.6.2"
+            "xiaoyue.passive.mobile.focused_eagle"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.6.3",
-          "name": "肝胆",
-          "description": "本场每有一只自己的灵兽首次出战，施放鹏击或连环击后跳过[[xiaoyue.status.rest]]的概率+2%。最多计六只，同一只灵兽再次出战不重复计算。",
+          "id": "xiaoyue.node.blood.breath_mana",
+          "name": "归息",
+          "description": "养息每跳额外回复 floor(S×0.25) 法力，仍受目标资源上限。移植魔印的续航定位，采用 V6 补值。",
           "layer": 6,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.blood.6.3"
+            "xiaoyue.passive.mobile.breath_mana"
           ]
         },
         {
-          "id": "xiaoyue.node.blood.7.1",
-          "name": "迅行",
-          "description": "第七层自动奖励：速度+30。",
-          "layer": 7,
-          "slot": 1,
-          "automatic": true,
-          "panel": [
-            {
-              "attr": "speed",
-              "mode": "add",
-              "value": 30
-            }
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.7.2",
-          "name": "背水",
-          "description": "友方用净化解除你身上的封印后，你获得[[xiaoyue.status.backwater]]。两回合内下一次鹏击额外攻击一名敌人。",
-          "layer": 7,
-          "slot": 2,
-          "passives": [
-            "xiaoyue.passive.blood.7.2"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.blood.7.3",
+          "id": "xiaoyue.node.blood.swift_left",
           "name": "疾行",
-          "description": "第七层自动奖励：速度+30。",
+          "description": "速度 +30。",
           "layer": 7,
-          "slot": 3,
-          "automatic": true,
+          "slot": 1,
           "panel": [
             {
               "attr": "speed",
               "mode": "add",
               "value": 30
             }
+          ],
+          "automatic": true
+        },
+        {
+          "id": "xiaoyue.node.blood.union",
+          "name": "合息",
+          "description": "获得自身神通「合息」 xiaoyue.skill.beast_union，从当前出战的自有灵兽借用最多 5 个普通版被动，持续 9 回合。对应叱咤洪荒。",
+          "layer": 7,
+          "slot": 2,
+          "grantSkills": [
+            "xiaoyue.skill.beast_union"
           ]
+        },
+        {
+          "id": "xiaoyue.node.blood.swift_right",
+          "name": "疾行",
+          "description": "速度 +30。",
+          "layer": 7,
+          "slot": 3,
+          "panel": [
+            {
+              "attr": "speed",
+              "mode": "add",
+              "value": 30
+            }
+          ],
+          "automatic": true
         }
       ]
     },
     {
       "id": "xiaoyue.path.bond",
       "name": "灵兽同契",
-      "description": "与自己的出战灵兽并肩作战。你用狮搏命中敌人时，仍在场且存活的灵兽会获得狮魂，每回合最多触发一次，使下一次主动直接物理或法术攻击命中的第一击伤害提高8%。",
+      "description": "用狮搏和连环击单点蓄势，再用鹏击兑现，击倒敌方灵兽可借其本领。",
       "requiresConnectedNodes": true,
-      "foundationPassives": [
-        "xiaoyue.passive.bond.foundation"
-      ],
+      "foundationPassives": [],
       "grantSkills": [],
       "revokeSkillIds": [],
       "resources": [],
       "nodes": [
         {
-          "id": "xiaoyue.node.bond.1.1",
-          "name": "狮王",
-          "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]后，下一次主动直接物理或法术攻击命中的第一击增伤由8%提高到10%。",
+          "id": "xiaoyue.node.bond.spellguard",
+          "name": "腾云",
+          "description": "法防 +5%。",
           "layer": 1,
           "slot": 1,
-          "passives": [
-            "xiaoyue.passive.bond.1.1"
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "multiply",
+              "value": 1.05
+            }
           ]
         },
         {
-          "id": "xiaoyue.node.bond.1.2",
-          "name": "健壮",
-          "description": "本人出战灵兽物防、法防各提高5%。",
+          "id": "xiaoyue.node.bond.lion_power",
+          "name": "狮魄",
+          "description": "狮搏附伤增加 floor(1.5×C)。",
           "layer": 1,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.1.2"
+            "xiaoyue.passive.mobile.lion_power"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.1.3",
-          "name": "图腾",
-          "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]时，你的下一次狮搏伤害提高4%。触发时的灵兽须仍在场且存活，最迟下回合末失效。",
+          "id": "xiaoyue.node.bond.vitality",
+          "name": "镇山",
+          "description": "最大气血增加 4×C。",
           "layer": 1,
           "slot": 3,
-          "passives": [
-            "xiaoyue.passive.bond.1.3"
+          "panel": [
+            {
+              "attr": "maxHp",
+              "mode": "add",
+              "value": 4,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "xiaoyue.node.bond.2.1",
-          "name": "回光",
-          "description": "自己的出战灵兽阵亡后，第一次换上替补时，有50%概率让替补获得[[xiaoyue.status.rebirth_bonus]]，使它下一次直接物理攻击的首击伤害提高10%。",
+          "id": "xiaoyue.node.bond.nonhuman_crit",
+          "name": "惊兽",
+          "description": "狮搏对非人物目标额外 +10 个百分点物暴。",
           "layer": 2,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.bond.2.1"
+            "xiaoyue.passive.mobile.nonhuman_crit"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.2.2",
-          "name": "育养",
-          "description": "每回合你的直接物理攻击首次使敌人损失气血时，有30%概率为自己的出战灵兽回复相当于这次气血损失18%的气血，最多回复它最大气血的8%。",
+          "id": "xiaoyue.node.bond.pet_damage",
+          "name": "狂枭",
+          "description": "本人直接物理攻击对敌方灵兽伤害结果 +10%。",
           "layer": 2,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.2.2"
+            "xiaoyue.passive.mobile.pet_damage"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.2.3",
-          "name": "守势",
-          "description": "自己的出战灵兽每回合第一次被敌人直接攻击命中时，该次伤害降低10%，再由护盾吸收。",
+          "id": "xiaoyue.node.bond.pet_heal",
+          "name": "同愈",
+          "description": "本人实际获得气血回复时，若自有灵兽在场且存活、低于满血，30% 概率令其恢复等量气血，每轮最多一次，走目标减疗且不得链式触发。",
           "layer": 2,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.bond.2.3"
+            "xiaoyue.passive.mobile.pet_heal"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.3.1",
-          "name": "护盾",
-          "description": "出战灵兽获得[[xiaoyue.status.lion_soul]]时，同时获得护盾。护盾值为《狂兽诀》等级的12倍，最多为灵兽最大气血的10%。再次触发时刷新护盾。",
+          "id": "xiaoyue.node.bond.lion_kill",
+          "name": "狮吼",
+          "description": "狮搏直接击倒目标，续现有兽形 1 回合，最多 10。",
           "layer": 3,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.bond.3.1"
+            "xiaoyue.passive.mobile.lion_kill"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.3.2",
-          "name": "狂化",
-          "description": "你处于兽形时，自己的出战灵兽每回合首次直接物理攻击命中时，有12%概率使这一击的伤害翻倍。",
+          "id": "xiaoyue.node.bond.pet_drain",
+          "name": "饮血",
+          "description": "首次以直接物理攻击击倒敌方灵兽后回复该灵兽最大气血的 10%，上限 5×C，每回合一次。",
           "layer": 3,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.3.2"
+            "xiaoyue.passive.mobile.pet_drain"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.3.3",
-          "name": "矫健",
-          "description": "本宠气血至少70%时，正常直接物理伤害提高10%。",
+          "id": "xiaoyue.node.bond.pet_strike",
+          "name": "并击",
+          "description": "自身出战灵兽每回合第一次直接物理攻击，整次判 25%，成功的所有直接伤害结果 +10%。",
           "layer": 3,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.bond.3.3"
+            "xiaoyue.passive.mobile.pet_strike"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.4.1",
-          "name": "协同",
-          "description": "你是队中唯一的百兽崖弟子时，你和自己的出战灵兽每回合首次用直接物理攻击命中已被封印的敌人，各自的这一击伤害提高12%。",
+          "id": "xiaoyue.node.bond.lion_follow",
+          "name": "回狮",
+          "description": "狮搏实际直接命中后，原目标仍存活时 40% 概率追同目标一次，伤害结果为狮搏的 30%，每回合最多判一次。",
           "layer": 4,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.bond.4.1"
+            "xiaoyue.passive.mobile.lion_follow"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.4.2",
-          "name": "九天",
-          "description": "你是队中唯一的百兽崖弟子时，鹏击伤害提高5%。普攻命中增加《观羽步》等级的平方除以60，舍去小数。",
+          "id": "xiaoyue.node.bond.wild",
+          "name": "莽兽",
+          "description": "任一方真实在场灵兽倒地时 +1 层，每层物攻 +max(1,floor(0.15×C))，每轮至多一层、最多 5 层，自己倒地清零。",
           "layer": 4,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.4.2"
+            "xiaoyue.passive.mobile.wild"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.4.3",
-          "name": "嗜血",
-          "description": "玩家对战中，自己的出战灵兽用直接攻击击倒敌方玩家角色后，获得持续两回合的[[xiaoyue.status.bloodlust]]，直接物理伤害提高10%。",
+          "id": "xiaoyue.node.bond.reject",
+          "name": "拒锋",
+          "description": "受到敌方人物直接物理伤害结果降低 5%。",
           "layer": 4,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.bond.4.3"
+            "xiaoyue.passive.mobile.reject"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.5.1",
-          "name": "羁绊",
-          "description": "你或自己的出战灵兽受到治疗后，另一方也回复相当于实际治疗量18%的气血。每回合最多为另一方回复其最大气血的8%。这份额外治疗不会再次触发羁绊。",
+          "id": "xiaoyue.node.bond.drain",
+          "name": "汲血",
+          "description": "自己主动出手的第一段有效直接物理扣血后判 20%，成功恢复该段实际扣血的 15%，每次行动仅判一次，走现有回复规则。",
           "layer": 5,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.bond.5.1"
+            "xiaoyue.passive.mobile.drain"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.5.2",
-          "name": "报恩",
-          "description": "自己的出战灵兽每回合首次用直接物理攻击使敌人损失气血时，有30%概率为你回复相当于这次气血损失18%的气血，最多回复你最大气血的8%。",
+          "id": "xiaoyue.node.bond.preserve",
+          "name": "力拔",
+          "description": "连环击直接击倒原目标时保留剩余兽形，未击倒额外减少 3 回合，仍休息一次。",
           "layer": 5,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.5.2"
+            "xiaoyue.passive.mobile.preserve"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.5.3",
-          "name": "钢牙",
-          "description": "武器和衣甲每有一件带金元素，你的狮搏和自己出战灵兽每回合首次直接物理命中的伤害就提高5%，最多提高10%。",
+          "id": "xiaoyue.node.bond.double_seal",
+          "name": "破胆",
+          "description": "镇形整次施放前 30% 概率加一个合法敌人。追加目标独立判伤、控与免疫，限 2 个，费用、休息和自降速只计一次。",
           "layer": 5,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.bond.5.3"
+            "xiaoyue.passive.mobile.double_seal"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.6.1",
-          "name": "复仇",
-          "description": "你倒地时，若自己的出战灵兽仍在场且存活，就给击倒你的敌人施加[[xiaoyue.status.revenge]]。这只灵兽下一次行动若用直接物理攻击命中该敌人，首击伤害提高20%。每场战斗只能触发一次。",
+          "id": "xiaoyue.node.bond.sole_resist",
+          "name": "兽骨",
+          "description": "当初始队伍中只有一个百兽崖时，封抗 +floor(0.30×C)。",
           "layer": 6,
           "slot": 1,
           "passives": [
-            "xiaoyue.passive.bond.6.1"
+            "xiaoyue.passive.mobile.sole_resist"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.6.2",
-          "name": "逞凶",
-          "description": "玩家对战中，你或自己的出战灵兽击倒敌方玩家角色时，为该角色施加[[xiaoyue.status.chengxiong]]。之后你和自己的出战灵兽对该角色所属灵兽造成的直接物理伤害提高8%。",
+          "id": "xiaoyue.node.bond.chain_heal",
+          "name": "收势",
+          "description": "本人连环击打满全部预定段数且未击倒，获得 floor(0.5×C) 点气血回复，只在整次结算后一次。",
           "layer": 6,
           "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.6.2"
+            "xiaoyue.passive.mobile.chain_heal"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.6.3",
-          "name": "救主",
-          "description": "回合结束时，若你已倒地、可以复活，且自己的出战灵兽仍在场并能在扣除30%最大气血后存活，有50%概率扣除这部分气血，使你以10%最大气血复活。每场战斗只判定一次。",
+          "id": "xiaoyue.node.bond.protect_bond",
+          "name": "伏护",
+          "description": "主人本轮首次受到可保护的直接物理攻击、且当前没有其他保护者时，存活的自有灵兽有 15% 概率代护该段，每回合最多判一次，沿用原保护分伤。",
           "layer": 6,
           "slot": 3,
           "passives": [
-            "xiaoyue.passive.bond.6.3"
+            "xiaoyue.passive.mobile.protect_bond"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.7.1",
-          "name": "兽势",
-          "description": "第七层自动奖励使本人物理暴击率+2%。",
+          "id": "xiaoyue.node.bond.crit_left",
+          "name": "会心",
+          "description": "物暴 +2 个百分点。",
           "layer": 7,
           "slot": 1,
-          "automatic": true,
-          "passives": [
-            "xiaoyue.passive.bond.7.1"
-          ]
-        },
-        {
-          "id": "xiaoyue.node.bond.7.2",
-          "name": "最佳搭档",
-          "description": "解锁最佳搭档。处于兽形且自己的出战灵兽存活时，可攻击并标记一名敌人。该灵兽下一次行动若用直接物理或法术攻击命中同一目标，对该目标的第一击伤害提高20%。",
-          "layer": 7,
-          "slot": 2,
-          "grantSkills": [
-            "xiaoyue.skill.best_partners"
+          "panel": [
+            {
+              "attr": "critRate",
+              "mode": "add",
+              "value": 0.02
+            }
           ],
+          "automatic": true
+        },
+        {
+          "id": "xiaoyue.node.bond.gather",
+          "name": "蓄羽",
+          "description": "每次实际释放狮搏或连环击叠势，下一次普通鹏击消耗层数提高伤害；两招真实击倒敌方灵兽还有机会借得兽技。对应鹏程万里。",
+          "layer": 7,
+          "slot": 2,
           "passives": [
-            "xiaoyue.passive.bond.7.2"
+            "xiaoyue.passive.mobile.gather"
           ]
         },
         {
-          "id": "xiaoyue.node.bond.7.3",
-          "name": "兽威",
-          "description": "第七层自动奖励使本人物理暴击率+2%。",
+          "id": "xiaoyue.node.bond.crit_right",
+          "name": "会心",
+          "description": "物暴 +2 个百分点。",
           "layer": 7,
           "slot": 3,
-          "automatic": true,
-          "passives": [
-            "xiaoyue.passive.bond.7.3"
-          ]
+          "panel": [
+            {
+              "attr": "critRate",
+              "mode": "add",
+              "value": 0.02
+            }
+          ],
+          "automatic": true
         }
       ]
     }

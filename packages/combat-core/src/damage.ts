@@ -29,6 +29,7 @@ export type StrikeInput = {
   resultFactor?: number
   finalDamageAdd?: number
   attackFactor?: number
+  attackAdd?: number
   critMultiplier?: number
   healInstead?: boolean
   mpDamageRatio?: number
@@ -63,6 +64,9 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
 
   const skillId = input.skillId ?? ctx.currentAction?.skillId
   const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined
+  if (input.kind === DamageKind.Physical && !silent && !ctx.invokingAttackSkills && !ctx.invokedSkillDepth &&
+      !input.healInstead && ctx.currentAction?.sourceId === source.id)
+    ctx.currentAction.physicalStrikeAttempts = (ctx.currentAction.physicalStrikeAttempts ?? 0) + 1
   const spellAttack = !silent && !ctx.invokingAttackSkills && !input.healInstead && source.side !== target.side &&
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
@@ -74,7 +78,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
   dst.magicDef += modifierValue(defenseModifiers, 'magicDefenseAdd', target, source, skill, ctx)
-  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection) ? findProtector(ctx, target) : undefined
+  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection) ? (findProtector(ctx, target) ?? (origin === DamageOrigin.ActionDirect ? ctx.rules.selectProtector?.(ctx, target) : undefined)) : undefined
   if (protector) ctx.emit({ type: EventType.ProtectTrigger, protectorId: protector.id, originalTargetId: target.id })
 
   if (input.checkHit && !rollAttackHit(ctx, source, target, src, dst, skillId)) return
@@ -244,6 +248,8 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
       source,
       target,
       damage: amount,
+      unprotectedDamage: targetAmount,
+      crit,
       hpDamage,
       kind: input.kind,
       skillId,
@@ -396,8 +402,8 @@ function computeBase(
     origin: input.origin,
     family,
     kind: input.kind,
-    source: withAttrs(source, input.attackFactor === undefined ? src : {
-      ...src, physicalAtk: src.physicalAtk * input.attackFactor,
+    source: withAttrs(source, input.attackFactor === undefined && input.attackAdd === undefined ? src : {
+      ...src, physicalAtk: src.physicalAtk * (input.attackFactor ?? 1) + (input.attackAdd ?? 0),
     }),
     target: effectiveTarget,
     coeff: input.coeff,

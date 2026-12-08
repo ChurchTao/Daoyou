@@ -34,9 +34,9 @@ const lessons: Record<string, string> = {
   'wanqiao.path.subtlety':
     '入微学的是把声留住。人走了，身上那点声音还会发作。你再把它引响，伤得更重。',
   'xiaoyue.path.blood':
-    '百相化形先照着山兽练身手。练深了，你自己就能化作兽形，学它们扑击、冲阵。',
+    '百相化形以鹏击压住敌阵。再往深处练，合息能暂借你出战灵兽的本领。',
   'xiaoyue.path.bond':
-    '灵兽同契要和你的灵兽一道练。譬如你用「狮搏」打中人，它就能借你这股劲追上去。',
+    '灵兽同契先用狮搏、连环击积势，再以鹏击打出这股力。击倒敌方灵兽时，也有机会借到它的本领。',
 };
 
 export function createSectFirstPath(

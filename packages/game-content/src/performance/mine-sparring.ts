@@ -34,7 +34,7 @@ const battleDetails: Partial<Record<CombatV6SectId, PerformanceCue[]>> = {
     afterMove('rift-echo', '裂帛打中的地方又闷响了一声，隔着好几步也能听出来。'),
   ],
   xiaoyue: [
-    afterMove('beast-followup', '你刚扑中，灵兽就从你身边跟上来，也打了那木人一下。'),
+    afterMove('beast-followup', '你的狮搏刚打中木人，灵兽就从你身边跟了上去，也击中同一具木人。'),
   ],
 };
 

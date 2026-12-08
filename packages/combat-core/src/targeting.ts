@@ -123,7 +123,7 @@ export function targetCount(
       source,
     },
   );
-  const bonus = ctx ? modifierValue(combatModifiers(ctx, source, { skill, skillId: skill.id }), 'targetCountAdd', source, undefined, skill) : 0;
+  const bonus = ctx ? modifierValue(combatModifiers(ctx, source, { skill, skillId: skill.id }), 'targetCountAdd', source, undefined, skill, ctx) : 0;
   return Math.max(1, Math.floor(raw + bonus));
 }
 

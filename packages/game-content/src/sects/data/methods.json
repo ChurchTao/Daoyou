@@ -476,7 +476,12 @@
         "slot": 1,
         "name": "《百兽化形》",
         "description": "观山林百兽的形与息，悟得自身演化兽形的根基。",
-        "isPrimary": true
+        "isPrimary": true,
+        "panel": {
+          "attr": "physicalAtk",
+          "mode": "add",
+          "value": 0.5
+        }
       },
       {
         "id": "xiaoyue.method.onslaught",
@@ -484,7 +489,7 @@
         "name": "《生死搏》",
         "isPrimary": false,
         "panel": {
-          "attr": "physicalAtk",
+          "attr": "sealResist",
           "mode": "add",
           "value": 0.5
         },
@@ -496,9 +501,9 @@
         "name": "《驭灵诀》",
         "isPrimary": false,
         "panel": {
-          "attr": "magicDef",
+          "attr": "speed",
           "mode": "add",
-          "value": 0.4
+          "value": 0.3
         },
         "description": "与灵兽同息相应，各守其性，在并肩行进中悟得协同之法。"
       },
@@ -508,9 +513,9 @@
         "name": "《狂兽诀》",
         "isPrimary": false,
         "panel": {
-          "attr": "hit",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.5
+          "value": 2
         },
         "description": "以连绵攻势逼敌失守，出手越急，越要守住气息。"
       },
@@ -532,9 +537,9 @@
         "name": "《伏形诀》",
         "isPrimary": false,
         "panel": {
-          "attr": "physicalDef",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.4
+          "value": 2
         },
         "description": "观山兽伏身护体之势，守住气息，于承击后寻机反扑。"
       }

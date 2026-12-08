@@ -1159,94 +1159,242 @@
       "rules": [
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.rage_eagle"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.transform" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.transform"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "targetHpBelow", "percent": 30 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.chain_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "enemyCountAtLeast", "count": 3 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.eagle_strike" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
-        },
-        {
-          "conditions": [],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.tiger_pounce" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.lion_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "xiaoyue.path.bond": {
       "version": 1,
       "rules": [
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.gather",
+              "statusId": "xiaoyue.status.gather",
+              "present": true,
+              "stacks": {
+                "comparison": "gte",
+                "amount": 3
+              }
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": false }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.transform" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.rage_eagle"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "targetHpBelow", "percent": 30 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.transform"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true },
-            { "type": "enemyCountAtLeast", "count": 3 }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.eagle_strike" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.chain_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfStatus", "kind": "xiaoyue.status.transform", "statusId": "xiaoyue.status.transform", "present": true }
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3,
+              "comparison": "gte"
+            }
           ],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.lion_strike" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.eagle_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [],
-          "action": { "type": "skill", "skillId": "xiaoyue.skill.tiger_pounce" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "xiaoyue.status.transform",
+              "statusId": "xiaoyue.status.transform",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "xiaoyue.skill.lion_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     }
   }
 }

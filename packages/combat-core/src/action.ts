@@ -40,7 +40,7 @@ import { atLeast } from './math.js';
 import { standingUnits } from './unit-query.js';
 import { checkSkillRequirements, lowHpBarrier, randomHpSpend, skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
-import { invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
+import { commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
 import { removeStatus } from './status-removal.js';
 import { costTargets, isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
@@ -582,7 +582,7 @@ function resolveSkillCommand(
   skillId: string,
   targets: string[],
 ): void {
-  const skill = skillOf(ctx.skills, unit, skillId);
+  const skill = commandSkill(ctx.skills, unit, skillId);
   if (!skill) {
     ctx.emit({
       type: EventType.ActionFailed,
@@ -603,7 +603,7 @@ function resolveSkillCommand(
     ctx,
     unit,
     skill,
-    targets,
+    skill.id === skillId ? targets : [],
     commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomAttackTarget &&
       skill.tags.includes(SkillTag.Physical)
       ? targets[0]

@@ -235,6 +235,7 @@ export function chooseStrategyCandidate(
           targetIds.some((id) => {
             const target = observation.units.find((unit) => unit.id === id);
             if (!target || target.side !== source.side) return true;
+            if (rule.targetScope === 'self') return id !== sourceId;
             if (rule.targetScope === 'allyPet') return target.kind !== 'pet';
             if (rule.targetScope === 'ownPet')
               return target.kind !== 'pet' || target.ownerId !== sourceId;

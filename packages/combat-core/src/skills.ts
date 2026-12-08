@@ -40,6 +40,14 @@ export function skillOf(
   return unit.skillOverrides[id] ?? skills.get(id)
 }
 
+export function commandSkill(skills: ReadonlyMap<SkillId, SkillDef>, unit: Unit, id: SkillId): SkillDef | undefined {
+  const skill = skillOf(skills, unit, id)
+  const fallback = skill?.fallbackWithoutStatus
+  if (!fallback || !unit.skills.includes(id) || !unit.skills.includes(fallback.skillId) ||
+      unit.statuses.some(status => status.kind === fallback.kind)) return skill
+  return skillOf(skills, unit, fallback.skillId) ?? skill
+}
+
 export function overridesFrom(defs: SkillDef[] | undefined): Record<SkillId, SkillDef> {
   if (!defs?.length) return {}
   const out: Record<SkillId, SkillDef> = {}

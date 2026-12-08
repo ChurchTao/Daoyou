@@ -14,6 +14,9 @@ const choices: Record<string, StatusChoices> = {
   xiaoyue: {
     self: [
       { kind: 'xiaoyue.status.transform', statusId: 'xiaoyue.status.transform', label: '兽形' },
+      { kind: 'xiaoyue.status.gather', statusId: 'xiaoyue.status.gather', label: '蓄羽' },
+      { kind: 'xiaoyue.status.breath', statusId: 'xiaoyue.status.breath', label: '养息' },
+      { kind: 'xiaoyue.status.union', statusId: 'xiaoyue.status.union', label: '合息' },
     ],
     target: [],
   },

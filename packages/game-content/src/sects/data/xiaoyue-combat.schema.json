@@ -83,6 +83,45 @@
             "$ref": "#/$defs/__schema5"
           }
         },
+        "fallbackWithoutStatus": {
+          "type": "object",
+          "properties": {
+            "skillId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "kind": {
+              "$ref": "#/$defs/__schema0"
+            }
+          },
+          "required": [
+            "skillId",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        "failWithoutFallback": {
+          "type": "boolean"
+        },
+        "resourceCosts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceId": {
+                "type": "string",
+                "const": "combat.resource.rage"
+              },
+              "amount": {
+                "$ref": "#/$defs/__schema4"
+              }
+            },
+            "required": [
+              "resourceId",
+              "amount"
+            ],
+            "additionalProperties": false
+          }
+        },
         "requirement": {
           "$ref": "#/$defs/__schema4"
         },
@@ -139,9 +178,11 @@
                   "afterHit",
                   "afterStrike",
                   "onFatal",
+                  "onDirectPhysicalKill",
                   "onStatusRemoved",
                   "onStatusResolved",
                   "onHostileActionIntercepted",
+                  "onBeforeDown",
                   "onDeath",
                   "onRoundStart",
                   "onRoundEnd",
@@ -273,6 +314,12 @@
         "count": {
           "$ref": "#/$defs/__schema4"
         },
+        "extraCount": {
+          "$ref": "#/$defs/__schema4"
+        },
+        "extraChance": {
+          "$ref": "#/$defs/__schema4"
+        },
         "maxSelected": {
           "type": "integer",
           "exclusiveMinimum": 0,
@@ -354,10 +401,64 @@
                   }
                 }
               ]
+            },
+            "power": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "attackAdd": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "attackFactors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "finalDamageAdd": {
+              "$ref": "#/$defs/__schema4"
+            },
+            "checkHit": {
+              "type": "boolean"
+            },
+            "resultFactors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "targetResultFactors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
             }
           },
           "required": [
             "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema6"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "type": {
+              "type": "string",
+              "const": "rule"
+            },
+            "rule": {
+              "type": "string",
+              "pattern": "^xiaoyue\\.[a-z_]+$"
+            }
+          },
+          "required": [
+            "type",
+            "rule"
           ],
           "additionalProperties": false
         },
@@ -980,6 +1081,9 @@
         "ownedPetAura": {
           "type": "boolean"
         },
+        "defenseIgnoreAdd": {
+          "$ref": "#/$defs/__schema4"
+        },
         "damageBonus": {
           "$ref": "#/$defs/__schema4"
         },
@@ -1068,6 +1172,9 @@
         },
         "description": {
           "$ref": "#/$defs/__schema8"
+        },
+        "extendable": {
+          "type": "boolean"
         },
         "dispellable": {
           "type": "boolean"

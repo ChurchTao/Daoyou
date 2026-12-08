@@ -11,7 +11,7 @@ import raw from './data/xiaoyue-paths.json' with { type: 'json' };
 
 export const XiaoyuePathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id: xyId, name: z.string().min(1), description: z.string().min(1), hooks: z.array(xyHook).optional(), modifiers: z.array(xyModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id: xyId, name: z.string().min(1), description: z.string().min(1), ruleDriven: z.literal(true).optional(), hooks: z.array(xyHook).optional(), modifiers: z.array(xyModifier).optional() })).min(1),
   paths: z.array(z.strictObject({
     id: xyId, name: z.string().min(1), description: z.string().min(1), requiresConnectedNodes: z.literal(true),
     foundationPassives: z.array(xyId), grantSkills: z.array(xyId), revokeSkillIds: z.array(xyId), resources: z.array(xyId),
@@ -19,7 +19,7 @@ export const XiaoyuePathsPackShape = z.strictObject({
       id: xyId, name: z.string().min(1), description: z.string().min(1),
       layer: z.number().int().min(1).max(7), slot: z.number().int().min(1).max(3), automatic: z.boolean().optional(),
       passives: z.array(xyId).optional(), grantSkills: z.array(xyId).optional(),
-      panel: z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: z.number().finite() })).optional(),
+      panel: z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: z.number().finite(), perCharacterLevel: z.literal(true).optional() })).optional(),
     })).length(21),
   })).length(2),
 });
@@ -37,14 +37,14 @@ export function loadXiaoyuePathsPack(data: unknown) {
       try { sectSkillLearning(passive.id); } catch { issue(['passives', passive.id], '缺少学习关系'); }
       // A small number of nodes are read directly by a base skill or the path foundation.
       const formulaDriven = JSON.stringify([XIAOYUE_COMBAT.skills, pack.passives]).includes(`known.${passive.id}`);
-      if (!passive.hooks?.length && !passive.modifiers?.length && !formulaDriven) issue(['passives', passive.id], '被动缺少实际效果');
+      if (!passive.hooks?.length && !passive.modifiers?.length && !formulaDriven && !passive.ruleDriven) issue(['passives', passive.id], '被动缺少实际效果');
     }
     for (const path of pack.paths) {
       if (!['xiaoyue.path.blood', 'xiaoyue.path.bond'].includes(path.id)) issue(['paths', path.id], '仅允许百相化形与灵兽同契两道途');
       if (new Set(path.nodes.map(node => `${node.layer}.${node.slot}`)).size !== 21) issue(['paths', path.id], '层级槽位重复');
       if (path.nodes.some(node => Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2))) issue(['paths', path.id], '末端奖励位置不正确');
       for (const node of path.nodes) {
-        if (node.id !== `xiaoyue.node.${path.id.split('.').at(-1)}.${node.layer}.${node.slot}`) issue(['paths', path.id, node.id], '节点 ID 与道途坐标不符');
+        if (!node.id.startsWith(`xiaoyue.node.${path.id.split('.').at(-1)}.`) || !/[a-z_]+$/.test(node.id)) issue(['paths', path.id, node.id], '节点 ID 与道途坐标不符');
         if (!node.passives?.length && !node.grantSkills?.length && !node.panel?.length) issue(['paths', path.id, node.id], '经脉节点缺少实际效果');
       }
     }
@@ -55,8 +55,8 @@ export function loadXiaoyuePathsPack(data: unknown) {
 }
 
 export function compileXiaoyuePathsPack(pack: ReturnType<typeof loadXiaoyuePathsPack>): [SectPathDefV6, SectPathDefV6] {
-  const passives = new Map(pack.passives.map(passive => [passive.id, {
-    ...sectSkillLearning(passive.id), kind: 'passive', definition: { ...passive, school: 'xiaoyue', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
+  const passives = new Map(pack.passives.map(({ id, name, description, hooks, modifiers }) => [id, {
+    ...sectSkillLearning(id), kind: 'passive', definition: { id, name, description, hooks, modifiers, school: 'xiaoyue', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
   } satisfies SectSkillDefV6]));
   const paths = pack.paths.map(path => ({
     ...path, resources: [], foundationPassives: path.foundationPassives.map(id => passives.get(id)!),

@@ -8,7 +8,7 @@ export const xyId = z.string().regex(/^xiaoyue\.[a-z][a-z0-9_.]*$/);
 export const xyExpr = z.union([z.number().finite(), z.string().min(1).max(2000)]);
 const ref = z.string().min(1);
 export const xyTargeting = z.strictObject({
-  side: z.enum(TargetSide), mode: z.enum(TargetMode).optional(), count: xyExpr.optional(),
+  side: z.enum(TargetSide), mode: z.enum(TargetMode).optional(), count: xyExpr.optional(), extraCount: xyExpr.optional(), extraChance: xyExpr.optional(),
   maxSelected: z.number().int().positive().optional(), requireKind: z.enum(UnitKind).optional(),
   requireKinds: z.array(z.enum(UnitKind)).optional(), requireOwnedPet: z.boolean().optional(),
   includeDowned: z.boolean().optional(), onlyDowned: z.boolean().optional(),
@@ -36,7 +36,7 @@ export const xyWhen = z.strictObject({
 });
 export const xyModifier = z.strictObject({
   when: xyWhen.optional(), teamAura: ref.optional(), ownedPetAura: z.boolean().optional(),
-  damageBonus: xyExpr.optional(), damageResultFactor: xyExpr.optional(), allDamageTakenBonus: xyExpr.optional(),
+  defenseIgnoreAdd: xyExpr.optional(), damageBonus: xyExpr.optional(), damageResultFactor: xyExpr.optional(), allDamageTakenBonus: xyExpr.optional(),
   physicalAttackAdd: xyExpr.optional(), physicalDefenseAdd: xyExpr.optional(), magicDefenseAdd: xyExpr.optional(),
   hitAdd: xyExpr.optional(), critChanceAdd: xyExpr.optional(),
   targetCountAdd: xyExpr.optional(), recoverySkipChance: xyExpr.optional(), sealChanceAdd: xyExpr.optional(),
@@ -46,7 +46,9 @@ export const xyModifier = z.strictObject({
 });
 const common = { when: xyWhen.optional(), targeting: xyTargeting.optional() };
 export const xyEffect: z.ZodType<SkillEffect> = z.lazy(() => z.discriminatedUnion('type', [
-  z.strictObject({ ...common, type: z.literal(EffectType.PhysicalHit), hits: xyExpr.optional(), coeff: z.union([z.number(), z.array(z.number())]).optional() }),
+  z.strictObject({ ...common, type: z.literal(EffectType.PhysicalHit), hits: xyExpr.optional(), coeff: z.union([z.number(), z.array(z.number())]).optional(),
+    power: xyExpr.optional(), attackAdd: xyExpr.optional(), attackFactors: z.array(z.number()).optional(), finalDamageAdd: xyExpr.optional(), checkHit: z.boolean().optional(), resultFactors: z.array(z.number()).optional(), targetResultFactors: z.array(z.number()).optional() }),
+  z.strictObject({ ...common, type: z.literal(EffectType.Rule), rule: z.string().regex(/^xiaoyue\.[a-z_]+$/) }),
   z.strictObject({ ...common, type: z.literal(EffectType.ApplyStatus), statusId: xyId, duration: xyExpr, self: z.boolean().optional(), hit: z.enum(StatusHit).optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.RemoveStatus), statusIds: z.array(xyId), ownedOnly: z.boolean().optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.SkipNextAction) }),
@@ -71,7 +73,7 @@ export const xyHook = z.strictObject({
 });
 export const xyStatus = z.strictObject({
   id: xyId, kind: xyId, name: ref, school: z.literal('xiaoyue'), category: z.enum(StatusCategory),
-  description: ref, dispellable: z.boolean().optional(), sourceBound: z.boolean().optional(),
+  description: ref, extendable: z.boolean().optional(), dispellable: z.boolean().optional(), sourceBound: z.boolean().optional(),
   maxStacks: z.number().int().positive().optional(), isSeal: z.boolean().optional(), sealScope: z.enum(SealScope).optional(),
   selfRestriction: z.literal('schoolSkills').optional(), expireSameRound: z.boolean().optional(),
   onExpire: z.strictObject({ statusId: xyId, duration: z.number().int().positive() }).optional(),

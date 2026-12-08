@@ -4,7 +4,7 @@ import { XIAOYUE_V6_DEFINITION, XIAOYUE_SKILL_ID } from '@daoyou/game-content/se
 import { BEAST_SKILLS } from '@daoyou/game-content/beasts';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
+import { createDaoyouRuleset, daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 
@@ -17,10 +17,9 @@ function makeBattle(path: Path, scenario: Scenario, level: number, seed: number,
   const progress = createEmptySectCombatProgressV6('xiaoyue', pathId,
     Object.fromEntries(XIAOYUE_V6_DEFINITION.methods.map(method => [method.id, level])));
   progress.meridianDepth = loadout === 'baseline' ? 0 : level >= 170 ? 6 : level >= 90 ? 3 : 1;
-  const nodes = loadout === 'baseline' ? [] : level >= 170
-    ? path === 'blood' ? ['1.1', '2.1', '3.2', '4.2', '5.1', '6.2'] : ['1.1', '2.2', '3.3', '4.2', '5.3', '6.2']
-    : level >= 90 ? path === 'blood' ? ['1.1', '2.1', '3.2'] : ['1.1', '2.2', '3.3'] : ['1.1'];
-  progress.meridianLoadouts.find(loadout => loadout.pathId === pathId)!.nodeIds = nodes.map(node => `xiaoyue.node.${path}.${node}`);
+  const pathDefinition = XIAOYUE_V6_DEFINITION.paths.find(entry => entry.id === pathId)!;
+  progress.meridianLoadouts.find(loadout => loadout.pathId === pathId)!.nodeIds =
+    pathDefinition.nodes.filter(node => node.slot === 2 && node.layer <= progress.meridianDepth).map(node => node.id);
   const compiled = compileSectDefinitionV6({ definition: XIAOYUE_V6_DEFINITION, progress, characterLevel: level });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
   const content = compiled.projection;
@@ -28,11 +27,11 @@ function makeBattle(path: Path, scenario: Scenario, level: number, seed: number,
   const input: CreateBattleInput = {
     seed,
     versions,
-    ruleset: { ...createDaoyouRuleset({ formulas: {
+    ruleset: { ...daoyouRulesetV6, formulas: createDaoyouRuleset({ formulas: {
       physicalHitChance: () => 1,
       fluctuationMin: 1, fluctuationMax: 1,
       physicalFluctuationMin: 1, physicalFluctuationMax: 1,
-    } }), deferredPlayerCommands: true },
+    } }).formulas },
     skills: guaranteedCombo
       ? [...content.skills, ...BEAST_SKILLS.filter(skill => skill.id === 'beast.advanced-combo').map(skill => ({
         ...skill,
@@ -46,7 +45,7 @@ function makeBattle(path: Path, scenario: Scenario, level: number, seed: number,
           physicalAtk: 500 + level * 6, physicalDef: 100 },
         tags: content.unitTags, skills: content.activeSkillIds, passives: content.passiveSkillIds,
         skillLevels: content.skillLevels, skillOverrides: content.skillOverrides,
-        combatFacts: { metalEquipmentCount: 2 } },
+        combatFacts: {} },
       { id: 'pet', name: '本宠', side: 0, kind: 'pet', ownerId: 'owner', level, benched: !withPet,
         attrs: { hp: 10000, maxHp: 10000, speed: 500,
           physicalAtk: 250 + level * 4, physicalDef: 100 },
@@ -71,7 +70,7 @@ function simulate(path: Path, scenario: Scenario, level: number, seed: number, l
     let command: Command;
     if (turn === 0 && opening === 'lion' && available(XIAOYUE_SKILL_ID.LionStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.LionStrike, targets: ['enemy0'] };
-    else if (!owner.flags.skipNextAction && available(XIAOYUE_SKILL_ID.Transform))
+    else if (!owner.flags.skipNextAction && !owner.statuses.some(status => status.kind === "xiaoyue.status.transform") && available(XIAOYUE_SKILL_ID.Transform))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.Transform, targets: ['owner'] };
     else if (!owner.flags.skipNextAction && scenario !== 'single' && available(XIAOYUE_SKILL_ID.EagleStrike))
       command = { type: 'skill', skillId: XIAOYUE_SKILL_ID.EagleStrike, targets: ['enemy0'] };

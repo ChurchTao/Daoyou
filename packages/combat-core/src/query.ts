@@ -5,7 +5,7 @@ import type { BattleContext } from './context.js';
 import { BattlePhase, TargetMode, TargetSide } from './enums.js';
 import { skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
-import { skillOf } from './skills.js';
+import { commandSkill, skillOf } from './skills.js';
 import { commandPolicyOf, commandRestrictions } from './status.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } from './types.js';
@@ -40,7 +40,8 @@ export function commandOptions(
     ? afterPossibleRevivals(ctx, unitId)
     : undefined;
   const skills = unit.skills.flatMap((skillId) => {
-    const skill = skillOf(ctx.skills, unit, skillId);
+    const original = skillOf(ctx.skills, unit, skillId);
+    const skill = commandSkill(ctx.skills, unit, skillId);
     if (!skill) return [];
     const currentTargets = poolFor(ctx, unit, skill).sort(stableUnitOrder);
     let targets = currentTargets;
@@ -82,11 +83,12 @@ export function commandOptions(
     return [
       {
         skillId,
+        ...(skill.id !== skillId ? { resolvedSkillId: skill.id } : {}),
         domain: skillDomain(skill),
         ...((unit.cooldowns?.[skillId] ?? 0) > ctx.state.round
           ? { cooldownRemaining: unit.cooldowns![skillId] - ctx.state.round }
           : {}),
-        name: skill.name,
+        name: original && original.id !== skill.id ? original.name + "（" + skill.name + "）" : skill.name,
         costs: {
           mp: quote.mpCost,
           hp: quote.hpCost,

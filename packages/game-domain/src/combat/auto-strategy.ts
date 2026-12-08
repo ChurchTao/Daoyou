@@ -110,7 +110,7 @@ const rule = z.strictObject({
   ]),
   onlyWhenMatched: z.boolean().optional(),
   target: z.enum(['best', 'lowestHpEnemy', 'lowestHpAlly']).default('best'),
-  targetScope: z.enum(['any', 'allyPet', 'ownPet', 'teammatePlayer']).optional(),
+  targetScope: z.enum(['any', 'self', 'allyPet', 'ownPet', 'teammatePlayer']).optional(),
 }).refine(
   (value) => !value.onlyWhenMatched || value.action.type === 'skill',
   { message: '仅神通可限制为规则命中时使用' },

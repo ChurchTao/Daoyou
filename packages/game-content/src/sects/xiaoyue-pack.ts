@@ -15,6 +15,9 @@ export const XiaoyueCombatPackShape = z.strictObject({
   skills: z.array(z.strictObject({
     id: xyId, name: z.string().min(1), school: z.literal('xiaoyue'), description: z.string().min(1),
     tags: xyTags, targeting: xyTargeting, effects: z.array(xyEffect),
+    fallbackWithoutStatus: z.strictObject({ skillId: xyId, kind: xyId }).optional(),
+    failWithoutFallback: z.boolean().optional(),
+    resourceCosts: z.array(z.strictObject({ resourceId: z.literal('combat.resource.rage'), amount: xyExpr })).optional(),
     requirement: xyExpr.optional(), costMp: xyExpr.optional(), costHp: xyExpr.optional(),
     cooldownRounds: z.number().int().positive().optional(), initialCooldownRounds: z.number().int().nonnegative().optional(),
     recoveryStatusId: xyId.optional(), forbidRevivedRound: z.boolean().optional(), sealBase: z.number().min(0).max(100).optional(),
@@ -27,7 +30,7 @@ export function validateXiaoyueReferences(data: unknown, ids: Set<string>, issue
   if (typeof data === 'string') {
     for (const match of data.matchAll(/\b(?:known|knownSkillLevel)\.(xiaoyue\.(?:skill|passive)\.[a-z0-9_.]+)/g))
       if (!ids.has(match[1])) issue(path, '引用不存在：' + match[1]);
-    for (const match of data.matchAll(/\b(?:hasStatus|statusRounds|statusAge|targetStatusRounds|ownedTargetStatusStacks)\.(xiaoyue\.status\.[a-z0-9_.]+)/g))
+    for (const match of data.matchAll(/\b(?:hasStatus|statusStacks|statusRounds|statusAge|targetStatusRounds|ownedTargetStatusStacks)\.(xiaoyue\.status\.[a-z0-9_.]+)/g))
       if (!ids.has(match[1])) issue(path, '引用不存在：' + match[1]);
     return;
   }
@@ -37,7 +40,7 @@ export function validateXiaoyueReferences(data: unknown, ids: Set<string>, issue
     const refs = ['skillId', 'statusId', 'resourceId'].includes(key) ? [value]
       : ['skillIds', 'statusIds', 'kinds', 'requireStatusKinds', 'sourceOwnedPetStatusKinds', 'targetOwnerStatusKinds', 'targetStatusFromSourceOwnerKinds', 'targetAbsentStatusKinds', 'resolvedStatusKinds', 'foundationPassives', 'grantSkills', 'passives'].includes(key) && Array.isArray(value) ? value : [];
     for (const ref of refs) if (typeof ref === 'string' && ref.startsWith('xiaoyue.') && !ids.has(ref)) issue([...path, key], '引用不存在：' + ref);
-    if (key === 'kind' && path.at(-1) === 'targetOwnedStatus' && typeof value === 'string' && value.startsWith('xiaoyue.') && !ids.has(value))
+    if (key === 'kind' && ['targetOwnedStatus','fallbackWithoutStatus'].includes(String(path.at(-1))) && typeof value === 'string' && value.startsWith('xiaoyue.') && !ids.has(value))
       issue([...path, key], '引用不存在：' + value);
     validateXiaoyueReferences(value, ids, issue, [...path, key]);
   }

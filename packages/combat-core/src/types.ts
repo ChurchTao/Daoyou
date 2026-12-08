@@ -309,6 +309,7 @@ export type CombatV6SkillCommandOption = {
   domain: SkillDomain;
   cooldownRemaining?: number;
   skillId: SkillId;
+  resolvedSkillId?: SkillId;
   name: string;
   costs: {
     mp: number;
@@ -570,6 +571,9 @@ type EffectCore =
       /** Multiplies the resolved damage, rather than the attack formula. */
       resultFactors?: number[];
       attackFactors?: number[];
+      /** Flat physical attack added after the attack multiplier, before defense. */
+      attackAdd?: Expr;
+      finalDamageAdd?: Expr;
       targetResultFactors?: number[];
       resultFactor?: number;
       checkHit?: boolean;
@@ -859,6 +863,8 @@ export type SkillDef = {
   cooldownRounds?: number;
   initialCooldownRounds?: number;
   recoveryStatusId?: string;
+  /** Use another learned action when the required form is absent. */
+  fallbackWithoutStatus?: { skillId: SkillId; kind: StatusId };
   /** 折扣前资源标价，供跨系统效果读取。 */
   originalResourceCosts?: Array<{ resourceId: string; amount: Expr }>;
   /** Host freezes eligible targets/capacity; normal skill targeting and payment still apply. */
@@ -1105,6 +1111,8 @@ export type DecideCommandInput = {
 
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
+  reservePassiveHooks?(unit: Unit): readonly SkillId[];
+  selectProtector?(ctx: import("./context.js").BattleContext, target: Unit): Unit | undefined;
   bindBattleRules?(ctx: import("./context.js").BattleContext): void;
   applyRuleEffect?(ctx: import("./context.js").BattleContext, key: string, source: Unit, skill: SkillDef, targets: Unit[]): void;
   /** Final HP recovery multiplier; covers healing, exact recovery and revival. Defaults to 1. */

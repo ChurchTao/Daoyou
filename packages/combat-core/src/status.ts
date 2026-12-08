@@ -23,7 +23,7 @@ import {
   HookName,
 } from "./enums.js"
 import { evalExpr, skillLevelOf } from "./expr.js"
-import { skillOf, passiveSkills } from "./skills.js"
+import { commandSkill, skillOf, passiveSkills } from "./skills.js"
 import { standingUnits } from "./unit-query.js"
 import type { Attrs, Command, CommandQueryMode, ExprEnv, SkillDef, StatusApplyResult, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
 import type { CommandPolicy as CommandPolicyType } from './enums.js';
@@ -67,7 +67,7 @@ export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Comman
 }
 
 export function commandBlockReason(ctx: BattleContext, unit: Unit, command: Command, mode: CommandQueryMode = 'current'): string | undefined {
-  const skill = command.type === 'skill' ? skillOf(ctx.skills, unit, command.skillId) : undefined;
+  const skill = command.type === 'skill' ? commandSkill(ctx.skills, unit, command.skillId) : undefined;
   return commandRestrictions(ctx, unit, command.type, skill)[mode];
 }
 

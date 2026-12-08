@@ -99,6 +99,7 @@ const targetScopeChoices: {
   label: string;
 }[] = [
   { value: 'any', label: '不限制' },
+  { value: 'self', label: '自身' },
   { value: 'allyPet', label: '己方灵兽' },
   { value: 'ownPet', label: '自己的灵兽' },
   { value: 'teammatePlayer', label: '其他队友人物' },

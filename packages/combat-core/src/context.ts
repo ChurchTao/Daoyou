@@ -52,6 +52,9 @@ export type BattleContext = {
     directPhysicalKills?: UnitId[]
     physicalHitTargets?: UnitId[]
     physicalGuardAttempts?: string[]
+    physicalStrikeAttempts?: number
+    physicalCrit?: boolean
+    marks?: Record<string, boolean>
     physicalSegments?: Array<import('./damage.js').StrikeInput>
     hpZeroTargetIds?: UnitId[]
     skillId: SkillId

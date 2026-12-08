@@ -52,6 +52,10 @@
           "type": "string",
           "minLength": 1
         },
+        "ruleDriven": {
+          "type": "boolean",
+          "const": true
+        },
         "hooks": {
           "type": "array",
           "items": {
@@ -72,9 +76,11 @@
                   "afterHit",
                   "afterStrike",
                   "onFatal",
+                  "onDirectPhysicalKill",
                   "onStatusRemoved",
                   "onStatusResolved",
                   "onHostileActionIntercepted",
+                  "onBeforeDown",
                   "onDeath",
                   "onRoundStart",
                   "onRoundEnd",
@@ -170,6 +176,9 @@
               },
               "ownedPetAura": {
                 "type": "boolean"
+              },
+              "defenseIgnoreAdd": {
+                "$ref": "#/$defs/__schema5"
               },
               "damageBonus": {
                 "$ref": "#/$defs/__schema5"
@@ -275,10 +284,52 @@
                   }
                 }
               ]
+            },
+            "power": {
+              "$ref": "#/$defs/__schema5"
+            },
+            "checkHit": {
+              "type": "boolean"
+            },
+            "resultFactors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "targetResultFactors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
             }
           },
           "required": [
             "type"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema3"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "type": {
+              "type": "string",
+              "const": "rule"
+            },
+            "rule": {
+              "type": "string",
+              "pattern": "^xiaoyue\\.[a-z_]+$"
+            }
+          },
+          "required": [
+            "type",
+            "rule"
           ],
           "additionalProperties": false
         },
@@ -924,6 +975,12 @@
         "count": {
           "$ref": "#/$defs/__schema5"
         },
+        "extraCount": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "extraChance": {
+          "$ref": "#/$defs/__schema5"
+        },
         "maxSelected": {
           "type": "integer",
           "exclusiveMinimum": 0,
@@ -1106,6 +1163,10 @@
               },
               "value": {
                 "type": "number"
+              },
+              "perCharacterLevel": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [

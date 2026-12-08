@@ -4,6 +4,7 @@ import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
+import { applyXiaoyueRule, bindXiaoyueBattleRules, xiaoyuePassiveHooks, xiaoyueProtector } from './xiaoyue.js';
 import {
   applyCultivate,
   baseDamage,
@@ -73,12 +74,16 @@ export const daoyouRulesetV6: Ruleset = {
   name: 'daoyou-rules-v6',
   deferredPlayerCommands: true,
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
+  reservePassiveHooks: xiaoyuePassiveHooks,
+  selectProtector: xiaoyueProtector,
   bindBattleRules(ctx) {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
+    bindXiaoyueBattleRules(ctx);
   },
   applyRuleEffect(ctx, key, source, skill, targets) {
     if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
     if (key.startsWith('wuxiang.')) applyWuxiangRule(ctx, key, source, skill, targets);
+    if (key.startsWith('xiaoyue.')) applyXiaoyueRule(ctx, key, source, skill, targets);
   },
 }

@@ -19,21 +19,20 @@ import { isStanding } from "./units.js"
 
 export function bindDataHooks(ctx: BattleContext): void {
   for (const unit of ctx.state.units) {
-    const known = [...unit.passives, ...unit.skills]
-    const seen = new Set<string>()
+    // Reserve hook order up front so a temporary passive behaves identically after a session restore.
+    const reserved = new Set(ctx.rules.reservePassiveHooks?.(unit))
+    const known = new Set([...unit.passives, ...unit.skills].filter(id => !reserved.has(id)))
+    for (const id of reserved) known.add(id)
     for (const id of known) {
-      if (seen.has(id)) continue
-      seen.add(id)
       const skill = skillOf(ctx.skills, unit, id)
       if (!skill?.hooks?.length) continue
-      // 高级连击与连击不能同时生效，以 conflicts 声明为准。
-      if (skill.conflicts?.some((other) => unit.passives.includes(other) || unit.skills.includes(other))) {
-        continue
-      }
       skill.hooks.forEach((hook, hookIndex) => {
         const invoked = hook.effects.find(effect => effect.type === EffectType.InvokeSkill);
         const followUp = hook.followUpCommand;
         ctx.hooks.on(hook.on, (hctx) => {
+          if (!unit.passives.includes(id) && !unit.skills.includes(id)) return
+          if (reserved.has(id) && unit.flags.downed && hook.on !== HookName.OnFatal) return
+          if (skill.conflicts?.some(other => unit.passives.includes(other) || unit.skills.includes(other))) return
           // A terminal battle may cancel an early-opened defensive window.
           // Its closure is bookkeeping, not an opportunity for further effects.
           if (hook.on === HookName.AfterActionWindow && hctx.cancelled) return

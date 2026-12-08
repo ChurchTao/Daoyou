@@ -1,206 +1,91 @@
-import { createBattle } from '@daoyou/combat-core/session';
-import { effectiveAttrs } from '@daoyou/combat-core/units';
-import type { Command, CreateBattleInput } from '@daoyou/combat-core/types';
-import { XIAOYUE_V6_DEFINITION as definition, XIAOYUE_SKILL_ID, XIAOYUE_STATUS_ID } from '@daoyou/game-content/sects/xiaoyue';
-import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
-import { describe, expect, it } from 'vitest';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
-import { createEmptySectCombatProgressV6 } from './build-state.js';
-import { compileSectDefinitionV6 } from './compiler.js';
+import { effectiveAttrs } from '@daoyou/combat-core';
+import { XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
+import { expect, it } from 'vitest';
+import { cast, playRound, xiaoyueBattle } from './xiaoyue-fixtures.js';
 
-const guard = { id: 'hostile-guard', kind: 'hostile-guard', name: '拦截', interceptHostileAction: true };
+it('一级免费进兽形，耗尽后同一神通报价和实际动作都改为60法力兽形', () => {
+  const { battle } = xiaoyueBattle({ level: 1 });
+  const query = () => battle.queryCommands('s').skills.find(skill => skill.skillId === SKILL.LionStrike);
+  expect(query()?.costs.mp).toBe(80);
+  expect(battle.unit('s').statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(6);
+  playRound(battle, cast(SKILL.LionStrike));
+  expect(battle.log().some(event => event.type === 'damage' && event.sourceId === 's')).toBe(true);
+  for (let i = 0; i < 5; i++) playRound(battle);
+  const player = battle.unit('s');
+  player.attrs.mp = 59;
+  expect(query()).toMatchObject({ resolvedSkillId: SKILL.Transform, selectableTargetIds: ['s'], costs: { mp: 60 }, canExecuteNow: false });
+  playRound(battle, cast(SKILL.LionStrike));
+  expect(player.attrs.mp).toBe(59);
+  player.attrs.mp = 60;
+  playRound(battle, cast(SKILL.LionStrike));
+  expect(player.attrs.mp).toBe(0);
+  expect(player.flags.skipNextAction).toBeFalsy();
+  expect(player.statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(5);
+  expect(battle.log().filter(event => event.type === 'actionStart' && event.unitId === 's').at(-1)).toMatchObject({
+    command: { skillId: SKILL.Transform, targets: ['s'] },
+  });
+});
 
-function setup(methodLevel = 180, enemies = 6, quick = false, enemyKind: 'npc' | 'player' = 'npc', options: { canonLevel?: number; nodes?: string[] } = {}) {
-  const progress = createEmptySectCombatProgressV6('xiaoyue', definition.paths[0].id,
-    Object.fromEntries(definition.methods.map(method => [method.id, methodLevel])));
-  if (options.canonLevel !== undefined) progress.methods['xiaoyue.method.canon'] = options.canonLevel;
-  if (quick) {
-    progress.meridianDepth = 1;
-    progress.meridianLoadouts[0].nodeIds = ['xiaoyue.node.blood.1.2'];
+it('鹏击按合法目标收费，连环击分档，休息只限制人物并且连环击耗尽兽形', () => {
+  for (const [level, count, hits] of [[59, 4, 5], [60, 5, 6], [69, 5, 6], [70, 6, 6], [90, 6, 6]]) {
+    const { battle } = xiaoyueBattle({ level, enemyCount: 7 });
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === SKILL.EagleStrike)).toMatchObject({
+      targetCount: count, costs: { mp: 40 * count },
+    });
+    playRound(battle, cast(SKILL.EagleStrike, 't6'));
+    const player = battle.unit('s');
+    expect(player.attrs.mp).toBe(1000 - count * 40);
+    expect(battle.log().filter(event => event.type === 'damage' && event.sourceId === 's')).toHaveLength(count);
+    playRound(battle, cast(SKILL.ChainStrike), { pet: { type: 'attack', target: 't0' } });
+    expect(battle.log().some(event => event.type === 'damage' && event.sourceId === 'pet')).toBe(true);
+    expect(player.attrs.mp).toBe(1000 - count * 40);
+    playRound(battle, cast(SKILL.ChainStrike));
+    expect(battle.log().filter(event => event.type === 'damage' && event.sourceId === 's')).toHaveLength(count + hits);
+    expect(player.statuses.some(status => status.id === STATUS.Transform)).toBe(false);
   }
-  if (options.nodes) {
-    progress.meridianDepth = Math.max(...options.nodes.map(node => Number(node.split('.')[0]))) as typeof progress.meridianDepth;
-    progress.meridianLoadouts[0].nodeIds = options.nodes.map(node => `xiaoyue.node.blood.${node}`);
-  }
-  const compiled = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
-  if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
-  const content = compiled.projection;
-  const input: CreateBattleInput = {
-    seed: 34,
-    versions,
-    ruleset: { ...createDaoyouRuleset({ formulas: {
-      physicalHitChance: () => 1, sealHitChance: () => 1,
-      fluctuationMin: 1, fluctuationMax: 1,
-      physicalFluctuationMin: 1, physicalFluctuationMax: 1,
-    } }), deferredPlayerCommands: true },
-    skills: content.skills,
-    statusDefs: [...content.statusDefs, guard],
-    units: [
-      { id: 's', name: '啸岳', side: 0, kind: 'player', level: 180,
-        attrs: { hp: 10000, maxHp: 10000, mp: 10000, maxMp: 10000, speed: 1000, physicalAtk: 1000, physicalDef: 100 },
-        tags: content.unitTags, skills: content.activeSkillIds, passives: content.passiveSkillIds,
-        skillLevels: content.skillLevels, skillOverrides: content.skillOverrides },
-      { id: 'pet', name: '本宠', side: 0, kind: 'pet', ownerId: 's',
-        attrs: { hp: 10000, maxHp: 10000, speed: 500, physicalAtk: 400, physicalDef: 100 } },
-      ...Array.from({ length: enemies }, (_, i) => ({ id: `t${i}`, name: '对手', side: 1 as const,
-        kind: enemyKind, attrs: { hp: 100000, maxHp: 100000, speed: 10, physicalAtk: 0, physicalDef: 100 } })),
-    ],
+});
+
+it('镇形保持兽形且硬控跨当轮和下一轮，养息可指向队友并暂停一次兽形扣时', () => {
+  const { battle } = xiaoyueBattle({ level: 60 });
+  const player = battle.unit('s');
+  playRound(battle, cast(SKILL.ElephantSeal));
+  expect(player.statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(5);
+  expect(effectiveAttrs(player).speed).toBe(500);
+  expect(battle.unit('t0').statuses.find(status => status.id === STATUS.Seal)?.remainingRounds).toBe(1);
+  playRound(battle);
+  expect(battle.unit('t0').statuses.some(status => status.id === STATUS.Seal)).toBe(false);
+  battle.unit('pet').attrs.mp = 0;
+  battle.unit('pet').attrs.maxMp = 1000;
+  playRound(battle, cast(SKILL.ManaBreath, 'pet'));
+  expect(player.attrs.hp).toBe(9500);
+  expect(player.statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(4);
+  for (let i = 0; i < 3; i++) playRound(battle);
+  expect(battle.unit('pet').attrs.mp).toBe(200);
+  expect(battle.unit('pet').statuses.some(status => status.id === STATUS.Breath)).toBe(false);
+});
+
+it('绝技无需兽形，按实际绝技档加目标，实扣共享战意并进入休息', () => {
+  const { battle } = xiaoyueBattle({ level: 120, enemyCount: 8 });
+  battle.unit('s').statuses = [];
+  const quote = battle.queryCommands('s').skills.find(skill => skill.skillId === SKILL.RageEagle);
+  expect(quote).toMatchObject({ targetCount: 8, canExecuteNow: true, costs: { mp: 0, resources: [{ amount: 130 }] } });
+  playRound(battle, cast(SKILL.RageEagle));
+  expect(battle.log().filter(event => event.type === 'damage' && event.sourceId === 's')).toHaveLength(8);
+  expect(battle.unit('s').resources[0].current).toBe(0);
+  expect(battle.unit('s').flags.skipNextAction).toBe(true);
+  expect(battle.unit('s').statuses).toHaveLength(0);
+});
+
+it('狮搏和镇形的物攻倍率与心法附伤在扣防前进入共享公式', () => {
+  const { battle, input } = xiaoyueBattle({ level: 60 });
+  const seen: number[][] = [];
+  const formulas = input.ruleset.formulas;
+  const baseDamage = formulas.baseDamage;
+  formulas.baseDamage = detail => {
+    if (detail.source.id === 's') seen.push([detail.source.attrs.physicalAtk, detail.target.attrs.physicalDef, detail.power]);
+    return baseDamage(detail);
   };
-  return createBattle(input);
-}
-
-type Battle = ReturnType<typeof setup>;
-const cast = (skillId: string, targets = ['t0']): Command => ({ type: 'skill', skillId, targets });
-function round(battle: Battle, source: Command = { type: 'defend' }, pet: Command = { type: 'defend' }) {
-  for (const unit of battle.state.units) {
-    if (unit.flags.dead || unit.flags.downed || unit.flags.benched) continue;
-    battle.submit(unit.id, unit.id === 's' ? source : unit.id === 'pet' ? pet : { type: 'defend' });
-  }
-  battle.lockAndResolve();
-}
-const damage = (battle: Battle, sourceId: string) => battle.log().filter(event => event.type === 'damage' && event.sourceId === sourceId);
-
-describe('百兽崖首场狮搏化形', () => {
-  it('首次无兽形狮搏合扣法力并先化形再攻击', () => {
-    for (const enemyKind of ['npc', 'player'] as const) {
-      const battle = setup(50, 1, false, enemyKind, { canonLevel: 75 });
-      const before = structuredClone(battle.unit('s'));
-      expect(
-        battle
-          .queryCommands('s')
-          .skills.find(
-            (skill) => skill.skillId === XIAOYUE_SKILL_ID.LionStrike,
-          ),
-      ).toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
-      expect(battle.unit('s')).toEqual(before);
-      round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-      expect(battle.unit('s').attrs.mp).toBe(9860);
-      expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1075);
-      expect(
-        battle
-          .unit('s')
-          .statuses.find((status) => status.id === XIAOYUE_STATUS_ID.Transform)
-          ?.remainingRounds,
-      ).toBe(4);
-      const manual = setup(50, 1, false, enemyKind, { canonLevel: 75 });
-      round(manual, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-      round(manual, cast(XIAOYUE_SKILL_ID.LionStrike));
-      expect(
-        damage(battle, 's').map((event) =>
-          event.type === 'damage' ? event.amount : 0,
-        ),
-      ).toEqual(
-        damage(manual, 's').map((event) =>
-          event.type === 'damage' ? event.amount : 0,
-        ),
-      );
-      expect(
-        battle
-          .queryCommands('s')
-          .skills.find((skill) => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)
-          ?.costs.mp,
-      ).toBe(80);
-    }
-  });
-
-  it('不足完整法力费用不化形也不消费额度，补足后仍能使用', () => {
-    const battle = setup(75, 1);
-    battle.unit('s').attrs.mp = 139;
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.executionReasons)
-      .toContain('insufficient-mp');
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(139);
-    expect(battle.unit('s').statuses).toHaveLength(0);
-    battle.unit('s').attrs.mp = 140;
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(0);
-    expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
-  });
-
-  it('狮搏被拦截仍完成化形，兽形到期后不能再次合并，须主动重开', () => {
-    const battle = setup(75, 1, false, 'player');
-    battle.applyStatus('t0', guard.id, 1, 't0');
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(damage(battle, 's')).toHaveLength(0);
-    expect(battle.unit('s').attrs.mp).toBe(9860);
-    expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(true);
-    for (let i = 0; i < 4; i++) round(battle);
-    expect(battle.unit('s').statuses).toHaveLength(0);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike)?.executionReasons)
-      .toContain('skill-condition');
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(battle.unit('s').attrs.mp).toBe(9860);
-    round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    expect(battle.unit('s').attrs.mp).toBe(9800);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 80 }, executionReasons: [] });
-  });
-});
-
-describe('百兽崖迅捷入场兽形', () => {
-  const penalty = 'xiaoyue.status.quick_penalty';
-
-  it('对 NPC 入场即免费获得两回合兽形，首轮可用变身攻击，到期后不再触发', () => {
-    const battle = setup(75, 1, true);
-    expect(battle.unit('s').statuses.map(status => status.id)).toEqual(expect.arrayContaining([
-      XIAOYUE_STATUS_ID.Transform, penalty,
-    ]));
-    expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000 + 75 - 180);
-    expect(battle.unit('s').attrs.mp).toBe(10000);
-    expect(battle.unit('pet').statuses).toHaveLength(0);
-    for (const skillId of [XIAOYUE_SKILL_ID.LionStrike, XIAOYUE_SKILL_ID.EagleStrike,
-      XIAOYUE_SKILL_ID.ChainStrike, XIAOYUE_SKILL_ID.ElephantSeal]) {
-      expect(battle.queryCommands('s').skills.find(skill => skill.skillId === skillId)?.canExecuteNow, skillId).toBe(true);
-    }
-
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(damage(battle, 's')).toHaveLength(1);
-    expect(battle.unit('s').attrs.mp).toBe(9920);
-    expect(battle.unit('s').statuses.map(status => status.id)).toEqual(expect.arrayContaining([
-      XIAOYUE_STATUS_ID.Transform, penalty,
-    ]));
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(damage(battle, 's')).toHaveLength(2);
-    expect(battle.unit('s').statuses).toHaveLength(0);
-    expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000);
-    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === XIAOYUE_SKILL_ID.LionStrike))
-      .toMatchObject({ costs: { mp: 140 }, executionReasons: [] });
-    round(battle);
-    expect(battle.log().filter(event => event.type === 'statusApplied' && event.statusId === XIAOYUE_STATUS_ID.Transform))
-      .toHaveLength(1);
-  });
-});
-
-describe('啸岳岭基础技能回合边界', () => {
-  it('鹏击攻击至多六个不同目标，随后跳过人物下一行动而灵兽仍可攻击', () => {
-    const battle = setup();
-    round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    round(battle, cast(XIAOYUE_SKILL_ID.EagleStrike, ['t0']), { type: 'attack', target: 't0' });
-    const ownerHits = damage(battle, 's');
-    expect(ownerHits).toHaveLength(6);
-    expect(new Set(ownerHits.map(event => event.type === 'damage' ? event.targetId : '')).size).toBe(6);
-    const petHitsBefore = damage(battle, 'pet').length;
-    round(battle, cast(XIAOYUE_SKILL_ID.EagleStrike, ['t0']), { type: 'attack', target: 't0' });
-    expect(damage(battle, 's')).toHaveLength(6);
-    expect(damage(battle, 'pet').length).toBe(petHitsBefore + 1);
-    expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Rest)).toBe(false);
-    round(battle, cast(XIAOYUE_SKILL_ID.LionStrike));
-    expect(damage(battle, 's')).toHaveLength(7);
-  });
-
-  it('镇形命中后封住目标下一行动、取消自身兽形并付出下一行动的宗门法术限制', () => {
-    const battle = setup();
-    round(battle, cast(XIAOYUE_SKILL_ID.Transform, ['s']));
-    round(battle, cast(XIAOYUE_SKILL_ID.ElephantSeal));
-    expect(damage(battle, 's')).toHaveLength(1);
-    expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Transform)).toBe(false);
-    expect(battle.unit('t0').statuses.some(status => status.id === XIAOYUE_STATUS_ID.Stun ||
-      status.id === XIAOYUE_STATUS_ID.StunPending)).toBe(true);
-    expect(battle.unit('s').statuses.some(status => status.id === XIAOYUE_STATUS_ID.SpellRest ||
-      status.id === XIAOYUE_STATUS_ID.SpellRestPending)).toBe(true);
-    const mp = battle.unit('s').attrs.mp;
-    round(battle, cast(XIAOYUE_SKILL_ID.Meditate, ['s']));
-    expect(battle.unit('s').attrs.mp).toBe(mp);
-    expect(battle.unit('s').statuses.some(status => status.id === 'xiaoyue.status.calm')).toBe(false);
-  });
+  playRound(battle, cast(SKILL.LionStrike));
+  playRound(battle, cast(SKILL.ElephantSeal));
+  expect(seen).toEqual([[1210, 95, 0], [960, 95, 0]]);
 });

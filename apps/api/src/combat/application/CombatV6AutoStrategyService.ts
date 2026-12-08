@@ -51,7 +51,7 @@ export async function readCombatAutoStrategy(cultivatorId: string) {
   return {
     pathId,
     pathName: path.name,
-    defaultStrategy: defaultAutoStrategy(pathId) ?? {
+    defaultStrategy: defaultAutoStrategy(pathId, projected.unit.passives?.includes('xiaoyue.passive.mobile.gather')) ?? {
       version: 1 as const,
       rules: [],
     },

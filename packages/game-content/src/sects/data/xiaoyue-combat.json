@@ -1,37 +1,23 @@
 {
   "$schema": "./xiaoyue-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "baseSkillIds": [
-    "xiaoyue.skill.tiger_pounce",
     "xiaoyue.skill.transform",
     "xiaoyue.skill.lion_strike",
     "xiaoyue.skill.eagle_strike",
     "xiaoyue.skill.chain_strike",
     "xiaoyue.skill.elephant_seal",
-    "xiaoyue.skill.intimidate",
-    "xiaoyue.skill.meditate",
-    "xiaoyue.skill.frenzy",
     "xiaoyue.skill.mana_breath",
     "xiaoyue.skill.demon_unbound",
-    "xiaoyue.skill.foundation"
+    "xiaoyue.skill.rage_eagle"
   ],
   "skills": [
-    {
-      "id": "xiaoyue.skill.tiger_pounce",
-      "name": "虎扑",
-      "school": "xiaoyue",
-      "description": "伏低身子，借后腿蹬地之力扑向一名敌人。物理伤害系数1.05，无须兽形。\n施放消耗80点法力。",
-      "tags": ["physical"],
-      "targeting": { "side": "enemy", "count": 1 },
-      "effects": [{ "type": "physicalHit", "coeff": 1.05 }],
-      "costMp": 80
-    },
     {
       "id": "xiaoyue.skill.transform",
       "name": "兽形",
       "school": "xiaoyue",
-      "description": "观山林百兽之形，运息化为己用。\n获得[[xiaoyue.status.transform]]，物攻增加《百兽化形》等级，持续四个完整后续回合；鹏击、连环击和镇形须处于兽形，狮搏每场有一次合并化形的机会。\n施放消耗60点法力。",
+      "description": "开战自动化形。主动补足六回合，期间忽视 5% 物防，物理暴击率提高 5 个百分点。兽形中倒地保留 30% 战意。",
       "tags": [
         "support"
       ],
@@ -40,500 +26,297 @@
       },
       "effects": [
         {
-          "type": "removeStatus",
-          "statusIds": [
-            "xiaoyue.status.quick_penalty"
-          ],
-          "targeting": {
-            "side": "self"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.transform",
-          "duration": 4,
-          "self": true
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.active_transform_ready",
-          "duration": 99,
-          "self": true
+          "type": "rule",
+          "rule": "xiaoyue.transform"
         }
       ],
-      "requirement": "(1-hasStatus.xiaoyue.status.transform)+hasStatus.xiaoyue.status.quick_penalty",
+      "failWithoutFallback": true,
       "costMp": 60
     },
     {
       "id": "xiaoyue.skill.lion_strike",
       "name": "狮搏",
       "school": "xiaoyue",
-      "description": "借兽形之势，近身一搏。\n兽形期间攻击一名敌人，物理伤害系数1.15。已学会兽形时，每场战斗有一次机会在无兽形时施放，支付攻击与化形两部分法力，先获得完整兽形再攻击；继承宁息、展翅与主动兽形余势。启用灵兽同契时，狮搏命中即可让自己在场且存活的灵兽获得[[xiaoyue.status.lion_soul]]，每回合最多触发一次。\n施放消耗80点法力；合并化形时另付60点，共140点。",
+      "description": "兽形中扑击一名敌人，本次物理暴击率提高 20 个百分点。无兽形时当回合改用兽形。",
       "tags": [
         "physical"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "enemy"
       },
       "effects": [
         {
-          "type": "removeStatus",
-          "statusIds": [
-            "xiaoyue.status.quick_penalty"
-          ],
-          "targeting": {
-            "side": "self"
-          },
-          "when": {
-            "expression": "1-hasStatus.xiaoyue.status.transform"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "xiaoyue_opening_transform_used",
-          "value": 1,
-          "when": {
-            "expression": "1-hasStatus.xiaoyue.status.transform"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.active_transform_ready",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "1-hasStatus.xiaoyue.status.transform"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.wing_guard_pending",
-          "duration": 1,
-          "self": true,
-          "when": {
-            "expression": "(1-hasStatus.xiaoyue.status.transform)*known.xiaoyue.passive.blood.4.2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.transform",
-          "duration": "4+known.xiaoyue.passive.blood.2.2",
-          "self": true,
-          "when": {
-            "expression": "1-hasStatus.xiaoyue.status.transform"
-          }
-        },
-        {
           "type": "physicalHit",
-          "coeff": 1.15
+          "checkHit": true,
+          "coeff": 1,
+          "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
+          "attackFactors": [
+            1.15
+          ]
         }
       ],
-      "requirement": "hasStatus.xiaoyue.status.transform+(1-hasStatus.xiaoyue.status.transform)*(1-min(1,fact.xiaoyue_opening_transform_used))*known.xiaoyue.skill.transform",
-      "costMp": "80+60*(1-hasStatus.xiaoyue.status.transform)"
+      "failWithoutFallback": true,
+      "costMp": 80,
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      },
+      "modifiers": [
+        {
+          "critChanceAdd": 0.2
+        }
+      ]
     },
     {
       "id": "xiaoyue.skill.eagle_strike",
       "name": "鹏击",
       "school": "xiaoyue",
-      "description": "振羽凌空，俯冲敌阵。\n兽形期间可攻击多名敌人。《生死搏》达到30／50／75／125级时，最多攻击3／4／5／6名敌人。出手后进入[[xiaoyue.status.rest]]，冷却两回合。\n每名实际目标消耗40点法力。",
+      "description": "兽形中攻击 4～6 名敌人，依次衰减，下回合休息。心法达到 90 级时首目标额外忽视 10% 物防。无形时改为补形。",
       "tags": [
         "physical"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": "if(skillLevel>=125,6,if(skillLevel>=75,5,if(skillLevel>=50,4,3)))",
+        "count": "4 + (skillLevel >= 60) + (skillLevel >= 70)",
         "maxSelected": 1
       },
       "effects": [
         {
-          "type": "randomBranch",
-          "branchId": "xiaoyue.eagle.roar",
-          "chance": 0.3,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.roar_boost",
-              "duration": 1,
-              "self": true
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "known.xiaoyue.passive.blood.3.2*hasStatus.xiaoyue.status.active_transform_ready"
-          }
-        },
-        {
           "type": "physicalHit",
-          "coeff": 0.85
-        },
-        {
-          "type": "removeStatus",
-          "statusIds": [
-            "xiaoyue.status.roar_boost",
-            "xiaoyue.status.active_transform_ready"
+          "checkHit": true,
+          "coeff": 1,
+          "targetResultFactors": [
+            1,
+            0.9,
+            0.8,
+            0.75,
+            0.7,
+            0.65,
+            0.65,
+            0.65,
+            0.65
           ],
-          "targeting": {
-            "side": "self"
-          }
+          "attackAdd": "skillLevel",
+          "finalDamageAdd": "known.xiaoyue.passive.mobile.blood * targetIsPlayer * min(floor(maxHp * 0.03), 3 * level)"
         },
         {
           "type": "skipNextAction"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.rest",
-          "duration": 1,
-          "self": true
         }
       ],
-      "requirement": "hasStatus.xiaoyue.status.transform",
-      "costMp": "40*targets",
-      "cooldownRounds": 2,
-      "recoveryStatusId": "xiaoyue.status.rest"
+      "failWithoutFallback": true,
+      "costMp": "40 * targets",
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      },
+      "modifiers": [
+        {
+          "defenseIgnoreAdd": "0.10 * (skillLevel >= 90)",
+          "when": {
+            "targetSlot": "primary",
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "xiaoyue.skill.chain_strike",
       "name": "连环击",
       "school": "xiaoyue",
-      "description": "连势不绝，逼敌失守。\n兽形期间连续攻击一名敌人。《狂兽诀》达到30／50／75／125／175级时，分别攻击2／3／5／6／7次。目标倒地时，剩余攻击停止。出手后进入[[xiaoyue.status.rest]]，保留兽形且不额外缩短其时长，兽形仍按正常回合流逝。\n施放消耗80点法力。",
+      "description": "兽形中对一名敌人连攻 5 次，心法达到 60 级改为 6 次，逐段衰减。出手后结束兽形并休息一回合。",
       "tags": [
         "physical"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "enemy"
       },
       "effects": [
         {
           "type": "physicalHit",
-          "hits": "if(skillLevel>=175,7,if(skillLevel>=125,6,if(skillLevel>=75,5,if(skillLevel>=50,3,2))))",
-          "coeff": [
-            0.72,
-            0.62,
-            0.52,
-            0.42,
-            0.32,
-            0.27,
-            0.23
-          ]
+          "checkHit": true,
+          "hits": "5 + (skillLevel >= 60)",
+          "resultFactors": [
+            1,
+            0.82,
+            0.67,
+            0.55,
+            0.45,
+            0.37
+          ],
+          "attackAdd": "skillLevel"
         },
         {
           "type": "skipNextAction"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.rest",
-          "duration": 1,
-          "self": true
         }
       ],
-      "requirement": "hasStatus.xiaoyue.status.transform",
+      "failWithoutFallback": true,
       "costMp": 80,
-      "recoveryStatusId": "xiaoyue.status.rest"
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      }
     },
     {
       "id": "xiaoyue.skill.elephant_seal",
       "name": "镇形",
       "school": "xiaoyue",
-      "description": "踏地镇形，以攻势封住去路。\n兽形期间攻击一名敌人。物理攻击命中后，有机会封印目标，使其下回合进入[[xiaoyue.status.stun]]。施放后自己下回合进入[[xiaoyue.status.spell_rest]]。通常会结束兽形，经脉「怒象」有机会保留兽形。\n施放消耗80点法力。",
-      "tags": [
-        "physical",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 0.8
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "xiaoyue.elephant.keep_form",
-          "chance": "0.7*known.xiaoyue.passive.blood.3.3*(hp/maxHp<0.3)",
-          "successEffects": [
-            {
-              "type": "modifyStatusDuration",
-              "kinds": [
-                "xiaoyue.status.transform"
-              ],
-              "amount": 2,
-              "targeting": {
-                "side": "self"
-              }
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.transform"
-              ],
-              "targeting": {
-                "side": "self"
-              }
-            }
-          ]
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.spell_rest_pending",
-          "duration": 1,
-          "self": true
-        }
-      ],
-      "requirement": "hasStatus.xiaoyue.status.transform",
-      "costMp": 80,
-      "sealBase": 55,
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "xiaoyue.status.stun_pending",
-              "duration": 1,
-              "hit": "seal"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "xiaoyue.skill.elephant_seal"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.skill.intimidate",
-      "name": "兽威",
-      "school": "xiaoyue",
-      "description": "观兽之威，令敌暂缓进逼。\n尝试封印一名敌方灵兽或普通生灵。封印成功时，目标下回合进入[[xiaoyue.status.stun]]。玩家角色不能被选为目标，免疫控制的目标不会被封印。\n施放消耗80点法力。",
-      "tags": [
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1,
-        "requireKinds": [
-          "pet",
-          "npc"
-        ]
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.stun_pending",
-          "duration": 1,
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 55
-    },
-    {
-      "id": "xiaoyue.skill.meditate",
-      "name": "定心",
-      "school": "xiaoyue",
-      "description": "收束心神，稳住吐息。\n获得[[xiaoyue.status.calm]]，持续四个后续回合。法攻和法防各提高《百兽化形》等级的30%，舍去小数。\n施放消耗60点法力。",
-      "tags": [
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.calm",
-          "duration": 4,
-          "self": true
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "xiaoyue.skill.frenzy",
-      "name": "狂反",
-      "school": "xiaoyue",
-      "description": "守中蓄势，受击即反扑。\n获得[[xiaoyue.status.frenzy]]，持续三个后续回合；受到敌人的直接物理攻击并损失气血时自动反击，反击物理系数0.5，同一次行动至多反击一次。\n施放消耗60点法力。",
-      "tags": [
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.frenzy",
-          "duration": 3,
-          "self": true
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "xiaoyue.skill.mana_breath",
-      "name": "养息",
-      "school": "xiaoyue",
-      "description": "缓息归元，以气血换取法力。\n支付固定30气血获得[[xiaoyue.status.mana_breath]]，持续三个后续回合；每轮末回复《百兽化形》等级一半的法力，向下取整。",
-      "tags": [
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.mana_breath",
-          "duration": 4,
-          "self": true
-        }
-      ],
-      "costHp": 30
-    },
-    {
-      "id": "xiaoyue.skill.demon_unbound",
-      "name": "裂甲狂身",
-      "school": "xiaoyue",
-      "description": "舍护身之势，换迅猛攻势。\n获得[[xiaoyue.status.demon_unbound]]。物防降为施放前的一半，物攻提高施放前物防的10%，持续三个后续回合。倒地后解除，复活的回合无法施放。\n施放消耗60点法力。",
-      "tags": [
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.demon_unbound",
-          "duration": 3,
-          "self": true
-        }
-      ],
-      "costMp": 60,
-      "forbidRevivedRound": true
-    },
-    {
-      "id": "xiaoyue.skill.best_partners",
-      "name": "最佳搭档",
-      "school": "xiaoyue",
-      "description": "一人一兽各守其步，于同一破绽相应。\n处于兽形且自己的出战灵兽仍在场、存活时才可施放。用狮搏攻击并施加[[xiaoyue.status.best_partner_mark]]。施放时在场的灵兽在下次行动中用直接物理或法术攻击命中该目标时，对该目标的第一击伤害提高20%。这次狮搏和灵兽接力的物理攻击可绕过护卫代挡。开场冷却四回合，施放后冷却八回合。\n施放消耗80点法力。",
+      "description": "兽形中攻击一名敌人并封住行动，封印持续至下回合末且无法常规解除。自身休息一次并降速 3 回合。",
       "tags": [
         "physical"
       ],
       "targeting": {
         "side": "enemy",
-        "count": 1
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1,
+        "extraCount": "known.xiaoyue.passive.mobile.double_seal",
+        "extraChance": 0.3
       },
       "effects": [
         {
           "type": "physicalHit",
-          "coeff": 1.15
+          "checkHit": true,
+          "coeff": 1,
+          "attackAdd": "skillLevel",
+          "attackFactors": [
+            0.9
+          ]
         },
         {
-          "type": "applyStatus",
-          "statusId": "xiaoyue.status.best_partner_mark",
-          "duration": 1
+          "type": "rule",
+          "rule": "xiaoyue.self_slow"
+        },
+        {
+          "type": "skipNextAction"
         }
       ],
-      "requirement": "ownStandingPet*hasStatus.xiaoyue.status.transform",
+      "failWithoutFallback": true,
       "costMp": 80,
-      "cooldownRounds": 8,
-      "initialCooldownRounds": 4,
+      "fallbackWithoutStatus": {
+        "skillId": "xiaoyue.skill.transform",
+        "kind": "xiaoyue.status.transform"
+      }
+    },
+    {
+      "id": "xiaoyue.skill.mana_breath",
+      "name": "养息",
+      "school": "xiaoyue",
+      "description": "消耗自身最大气血的 5%，令一名己方单位连续四回合恢复法力。人物每次另回 5 战意，施放当回合自身兽形不扣时。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "xiaoyue.mana_breath"
+        }
+      ],
+      "failWithoutFallback": true,
+      "costHp": "max(1, floor(maxHp * 0.05))",
+      "requirement": "hp > max(1, floor(maxHp * 0.05))"
+    },
+    {
+      "id": "xiaoyue.skill.demon_unbound",
+      "name": "裂甲狂身",
+      "school": "xiaoyue",
+      "description": "增加 4 回合兽形，最多 10 回合。物暴提高 10 个百分点、物防降低 10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "xiaoyue.demon_unbound"
+        }
+      ],
+      "failWithoutFallback": true,
+      "costMp": 60
+    },
+    {
+      "id": "xiaoyue.skill.rage_eagle",
+      "name": "振翼破阵",
+      "school": "xiaoyue",
+      "description": "无需兽形发动鹏击，以心法等级额外攻击 0～2 名敌人，使用后休息。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": "4 + (skillLevel >= 60) + (skillLevel >= 70) + (skillLevel >= 90) + (skillLevel >= 120)",
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "physicalHit",
+          "checkHit": true,
+          "coeff": 1,
+          "targetResultFactors": [
+            1,
+            0.9,
+            0.8,
+            0.75,
+            0.7,
+            0.65,
+            0.65,
+            0.65,
+            0.65
+          ],
+          "attackAdd": "skillLevel"
+        },
+        {
+          "type": "skipNextAction"
+        }
+      ],
+      "failWithoutFallback": true,
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
       "modifiers": [
         {
-          "ignoreProtection": true,
+          "defenseIgnoreAdd": "0.10 * (skillLevel >= 90)",
           "when": {
+            "targetSlot": "primary",
             "skillIds": [
-              "xiaoyue.skill.best_partners"
+              "xiaoyue.skill.rage_eagle"
             ]
           }
         }
       ]
     },
     {
-      "id": "xiaoyue.skill.foundation",
-      "name": "兽王本能",
+      "id": "xiaoyue.skill.beast_union",
+      "name": "合息",
       "school": "xiaoyue",
-      "description": "兽形起落之间，留住反扑的本能。\n处于[[xiaoyue.status.mana_breath]]时，每回合结束回复法力。处于[[xiaoyue.status.frenzy]]时，受到敌人的直接物理攻击并损失气血时，会自动反击，同一次行动最多反击一次。兽形结束时，由迅捷或主动化形带来的额外效果一并消失。",
+      "description": "消耗一次行动，从自有出战灵兽借用最多五种普通被动，并借取其物攻的 5%。持续九回合。",
       "tags": [
-        "passive"
+        "support"
       ],
       "targeting": {
         "side": "self"
       },
-      "effects": [],
-      "hooks": [
+      "effects": [
         {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "restoreMp",
-              "power": "floor(knownSkillLevel.xiaoyue.skill.mana_breath/2)"
-            }
-          ],
-          "aim": "self",
-          "when": {
-            "requireStatusKinds": [
-              "xiaoyue.status.mana_breath"
-            ],
-            "sourceStanding": true,
-            "expression": "statusRounds.xiaoyue.status.mana_breath<4"
-          }
-        },
-        {
-          "on": "onBeHit",
-          "effects": [
-            {
-              "type": "physicalHit",
-              "coeff": 0.5
-            }
-          ],
-          "targetIsSelf": true,
-          "requireKind": "physical",
-          "retaliation": true,
-          "aim": "hookSource",
-          "when": {
-            "requireStatusKinds": [
-              "xiaoyue.status.frenzy"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "oncePerActionTarget": true
-          },
-          "sourceIsEnemy": true
-        },
-        {
-          "on": "onStatusRemoved",
-          "targetIsSelf": true,
-          "aim": "self",
-          "when": {
-            "removedStatusKind": "xiaoyue.status.transform"
-          },
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.quick_penalty",
-                "xiaoyue.status.active_transform_ready"
-              ]
-            }
-          ]
+          "type": "rule",
+          "rule": "xiaoyue.beast_union"
         }
-      ]
+      ],
+      "failWithoutFallback": true,
+      "costMp": 60,
+      "cooldownRounds": 9,
+      "requirement": "ownStandingPet"
     }
   ],
   "statuses": [
@@ -543,389 +326,166 @@
       "name": "兽形",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "物攻增加《百兽化形》等级；鹏击、连环击和镇形须处于兽形，狮搏每场有一次合并化形的机会。主动施放或狮搏合并化形后持续四个完整后续回合。",
-      "dispellable": true,
-      "attrMods": {
-        "physicalAtk": "knownSkillLevel.xiaoyue.skill.transform"
-      }
-    },
-    {
-      "id": "xiaoyue.status.active_transform_ready",
-      "kind": "xiaoyue.status.active_transform_ready",
-      "name": "主动兽形余势",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "主动变为兽形时获得。若选择了经脉「鹰啸」，接下来首次施放鹏击时，有30%概率使这次鹏击对所有目标的伤害提高40%。施放鹏击或兽形结束时解除。",
-      "dispellable": false
-    },
-    {
-      "id": "xiaoyue.status.quick_penalty",
-      "kind": "xiaoyue.status.quick_penalty",
-      "name": "迅捷减攻",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "对战非玩家敌人时，经脉「迅捷」会在开场自动变为兽形。期间物攻暂时降低，降低值等于人物等级。兽形结束时解除。",
-      "dispellable": false,
-      "attrMods": {
-        "physicalAtk": "-level"
-      }
-    },
-    {
-      "id": "xiaoyue.status.rest",
-      "kind": "xiaoyue.status.rest",
-      "name": "力竭休息",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "施放鹏击或连环击后，你要跳过下一次行动，灵兽照常行动。休息后解除。经脉「肝胆」有机会免去休息。",
-      "dispellable": false
-    },
-    {
-      "id": "xiaoyue.status.stun_pending",
-      "kind": "xiaoyue.status.stun_pending",
-      "name": "镇形待生效",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "被镇形或兽威成功封印时获得。下回合进入镇形禁动，无法行动。",
-      "dispellable": true,
-      "expireSameRound": true,
-      "onExpire": {
-        "statusId": "xiaoyue.status.stun",
-        "duration": 1
-      }
-    },
-    {
-      "id": "xiaoyue.status.stun",
-      "kind": "xiaoyue.status.stun",
-      "name": "镇形禁动",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "被镇形或兽威封印后，于下一回合生效。本回合无法行动，回合结束时解除。",
-      "dispellable": true,
-      "isSeal": true,
-      "sealScope": "all",
-      "expireSameRound": true
-    },
-    {
-      "id": "xiaoyue.status.spell_rest_pending",
-      "kind": "xiaoyue.status.spell_rest_pending",
-      "name": "禁法将至",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "施放镇形后的回气限制，将在自身下一回合转为镇形禁法。",
+      "description": "忽视 5% 物防，物暴提高 5 个百分点。",
+      "extendable": false,
       "dispellable": false,
       "expireSameRound": true,
-      "onExpire": {
-        "statusId": "xiaoyue.status.spell_rest",
-        "duration": 1
-      }
-    },
-    {
-      "id": "xiaoyue.status.spell_rest",
-      "kind": "xiaoyue.status.spell_rest",
-      "name": "镇形禁法",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "施放镇形后的下回合生效。本回合无法使用百兽崖神通。",
-      "dispellable": false,
-      "selfRestriction": "schoolSkills",
-      "expireSameRound": true
-    },
-    {
-      "id": "xiaoyue.status.calm",
-      "kind": "xiaoyue.status.calm",
-      "name": "定心",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "法攻和法防各增加《百兽化形》等级的30%，分别向下取整；持续四个后续回合。",
-      "dispellable": true,
-      "attrMods": {
-        "magicAtk": "floor(skillLevel*0.3)",
-        "magicDef": "floor(skillLevel*0.3)"
-      }
-    },
-    {
-      "id": "xiaoyue.status.frenzy",
-      "kind": "xiaoyue.status.frenzy",
-      "name": "狂反",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "持续三个后续回合；受到敌人的直接物理攻击并损失气血时，对攻击者反击一次，物理系数0.5，同一次行动至多反击一次。",
-      "dispellable": true
-    },
-    {
-      "id": "xiaoyue.status.mana_breath",
-      "kind": "xiaoyue.status.mana_breath",
-      "name": "养息",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "持续三个后续回合；每轮末回复《百兽化形》等级的一半法力，向下取整，不超过法力上限。",
-      "dispellable": true
-    },
-    {
-      "id": "xiaoyue.status.demon_unbound",
-      "kind": "xiaoyue.status.demon_unbound",
-      "name": "裂甲狂身",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "以施放前物防为基准，物防降低50%，原物防的10%转为物攻；持续三个后续回合，死亡即清除。",
-      "dispellable": true,
-      "attrMods": {
-        "physicalDef": "-floor(physicalDef*0.5)",
-        "physicalAtk": "floor(physicalDef*0.1)"
-      }
-    },
-    {
-      "id": "xiaoyue.status.claw",
-      "kind": "xiaoyue.status.claw",
-      "name": "爪印",
-      "school": "xiaoyue",
-      "category": "debuff",
-      "description": "选择经脉「爪印」后，你的直接物理攻击命中敌人，或敌人的直接物理攻击使你损失气血时，给对方叠加爪印，最多六层。每回合首次用直接物理攻击命中该敌人时，每层额外造成相当于你人物等级的伤害。",
-      "dispellable": false,
-      "maxStacks": 6,
-      "sourceBound": true
-    },
-    {
-      "id": "xiaoyue.status.roar_boost",
-      "kind": "xiaoyue.status.roar_boost",
-      "name": "鹰啸余威",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「鹰啸」后，主动变为兽形后的第一次鹏击有30%概率触发此效果，使本次鹏击对所有目标的伤害提高40%。本次鹏击结束时消耗。",
-      "dispellable": false,
       "modifiers": [
         {
-          "damageResultFactor": 1.4,
+          "defenseIgnoreAdd": 0.05,
+          "critChanceAdd": 0.05,
           "when": {
-            "skillIds": [
-              "xiaoyue.skill.eagle_strike"
-            ],
             "requireKind": "physical"
           }
         }
       ]
     },
     {
-      "id": "xiaoyue.status.wing_guard",
-      "kind": "xiaoyue.status.wing_guard",
-      "name": "展翅",
+      "id": "xiaoyue.status.seal",
+      "kind": "xiaoyue.status.seal",
+      "name": "镇形",
       "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「展翅」后，主动变为兽形的下回合生效。躲避提高，增加值为人物等级的20%，舍去小数。回合结束时解除。",
+      "category": "control",
+      "description": "封住所有行动，不能被常规净化。",
+      "extendable": false,
+      "isSeal": true,
+      "sealScope": "all",
       "dispellable": false,
-      "attrMods": {
-        "dodge": "floor(level*0.2)"
-      },
       "expireSameRound": true
     },
     {
-      "id": "xiaoyue.status.wing_guard_pending",
-      "kind": "xiaoyue.status.wing_guard_pending",
-      "name": "展翅待生效",
+      "id": "xiaoyue.status.slow",
+      "kind": "xiaoyue.status.slow",
+      "name": "镇形迟滞",
       "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「展翅」并主动变为兽形时获得。下回合开始时转为展翅，提高躲避。",
-      "dispellable": false,
+      "category": "debuff",
+      "description": "镇形出手后自身速度降低 50%。",
+      "extendable": false,
       "expireSameRound": true,
-      "onExpire": {
-        "statusId": "xiaoyue.status.wing_guard",
-        "duration": 1
+      "attrMods": {
+        "speed": "-fact.xiaoyue_slow"
       }
     },
     {
-      "id": "xiaoyue.status.recoil",
-      "kind": "xiaoyue.status.recoil",
+      "id": "xiaoyue.status.breath",
+      "kind": "xiaoyue.status.breath",
+      "name": "养息",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "每回合结束恢复法力，人物另恢复战意。",
+      "extendable": false,
+      "expireSameRound": true
+    },
+    {
+      "id": "xiaoyue.status.unbound",
+      "kind": "xiaoyue.status.unbound",
+      "name": "裂甲狂身",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "物防降低、物暴提升，物理暴击后结束。",
+      "extendable": false,
+      "untilBattleEnd": true,
+      "attrMods": {
+        "physicalDef": "-fact.xiaoyue_unbound_def"
+      },
+      "modifiers": [
+        {
+          "critChanceAdd": 0.1,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.union",
+      "kind": "xiaoyue.status.union",
+      "name": "合息",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "借用己方出战灵兽的部分物攻和最多五个被动。",
+      "extendable": false,
+      "persistWhenDowned": true,
+      "expireSameRound": true,
+      "attrMods": {
+        "physicalAtk": "fact.xiaoyue_union_attack"
+      }
+    },
+    {
+      "id": "xiaoyue.status.gather",
+      "kind": "xiaoyue.status.gather",
+      "name": "蓄羽",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "狮搏和连环击积势，下一次鹏击释放全部层数。",
+      "extendable": false,
+      "maxStacks": 5,
+      "expireSameRound": true
+    },
+    {
+      "id": "xiaoyue.status.hunt",
+      "kind": "xiaoyue.status.hunt",
+      "name": "猎禽",
+      "school": "xiaoyue",
+      "category": "buff",
+      "description": "主动直接物理击倒积层，每层提高 2 个百分点物暴。",
+      "extendable": false,
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "critChanceAdd": "0.02 * statusStacks.xiaoyue.status.hunt",
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "xiaoyue.status.raid",
+      "kind": "xiaoyue.status.raid",
       "name": "狂袭",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "选择经脉「狂袭」后，你因敌方反震损失气血时获得。物攻提高实际气血损失的5%，持续一回合。",
-      "dispellable": false,
-      "attrMods": {
-        "physicalAtk": "fact.xiaoyue_recoil_bonus"
-      }
-    },
-    {
-      "id": "xiaoyue.status.backwater",
-      "kind": "xiaoyue.status.backwater",
-      "name": "背水",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「背水」后，友方用净化解除你身上的封印时获得。两回合内下一次鹏击可多攻击一名敌人，施放后消耗。",
-      "dispellable": false
-    },
-    {
-      "id": "xiaoyue.status.lion_soul",
-      "kind": "xiaoyue.status.lion_soul",
-      "name": "狮魂",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "灵兽同契赋予出战灵兽的一次性增益。你用狮搏命中敌人时，自己仍在场且存活的灵兽会获得狮魂，每回合最多触发一次。你用最佳搭档击倒非灵兽敌人时，也会赋予狮魂；灵兽用最佳搭档接力击倒标记目标时，则在这次行动结束后获得狮魂。灵兽下一次主动直接物理或法术攻击命中的第一击伤害提高8%，选择狮王后为10%。命中后消耗，收回灵兽时清除。法术连击的追加施法和技能触发的额外施法不会消耗狮魂。狮搏在《生死搏》达到20级后解锁；已学会兽形时，每场可有一次在无兽形时合付狮搏与兽形的当前法力费用，先化形再攻击。",
-      "dispellable": false,
-      "sourceBound": true
-    },
-    {
-      "id": "xiaoyue.status.totem",
-      "kind": "xiaoyue.status.totem",
-      "name": "图腾狮搏",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「图腾」后，自己的出战灵兽获得狮魂时触发。下一次狮搏伤害提高4%，要求触发时的灵兽仍在场且存活。最迟在下回合结束时失效。",
-      "dispellable": false,
+      "description": "主动直接物理击倒积层，每层忽视 1% 物防。",
+      "extendable": false,
+      "maxStacks": 5,
+      "persistWhenDowned": true,
+      "untilBattleEnd": true,
       "modifiers": [
         {
-          "damageResultFactor": 1.04,
+          "defenseIgnoreAdd": "0.01 * statusStacks.xiaoyue.status.raid",
           "when": {
-            "skillIds": [
-              "xiaoyue.skill.lion_strike"
-            ],
-            "requireKind": "physical",
-            "sourceHasStandingPet": true,
-            "sourceOwnedPetStatusKinds": [
-              "xiaoyue.status.totem_link"
-            ]
+            "requireKind": "physical"
           }
         }
       ]
     },
     {
-      "id": "xiaoyue.status.rebirth_bonus",
-      "kind": "xiaoyue.status.rebirth_bonus",
-      "name": "回光",
+      "id": "xiaoyue.status.wild",
+      "kind": "xiaoyue.status.wild",
+      "name": "莽兽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "选择经脉「回光」后，出战灵兽阵亡后首次换上的替补有50%概率获得此效果。下一次直接物理攻击的首击伤害提高10%。",
-      "dispellable": false
+      "description": "灵兽倒地积层，每层提高物攻，最多五层。",
+      "extendable": false,
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "physicalAttackAdd": "max(1, floor(level * 0.15)) * statusStacks.xiaoyue.status.wild"
+        }
+      ]
     },
     {
-      "id": "xiaoyue.status.bloodlust",
-      "kind": "xiaoyue.status.bloodlust",
-      "name": "嗜血",
+      "id": "xiaoyue.status.fury_wing",
+      "kind": "xiaoyue.status.fury_wing",
+      "name": "怒翼",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "选择经脉「嗜血」后，自己的出战灵兽在玩家对战中用直接攻击击倒敌方玩家角色时获得此效果。它的直接物理伤害提高10%，持续两回合。",
-      "dispellable": false
-    },
-    {
-      "id": "xiaoyue.status.revenge",
-      "kind": "xiaoyue.status.revenge",
-      "name": "复仇",
-      "school": "xiaoyue",
-      "category": "debuff",
-      "description": "选择经脉「复仇」后，你倒地时会标记击倒你的敌人。自己的出战灵兽下一次行动若用直接物理攻击命中该敌人，首击伤害提高20%。",
-      "dispellable": false,
-      "sourceBound": true
-    },
-    {
-      "id": "xiaoyue.status.chengxiong",
-      "kind": "xiaoyue.status.chengxiong",
-      "name": "逞凶",
-      "school": "xiaoyue",
-      "category": "debuff",
-      "description": "选择经脉「逞凶」后，你或自己的出战灵兽击倒敌方玩家角色时，会标记该角色。你和自己的出战灵兽对其所属灵兽造成的直接物理伤害提高8%。",
-      "dispellable": false,
-      "sourceBound": true,
-      "persistWhenDowned": true
-    },
-    {
-      "id": "xiaoyue.status.best_partner_mark",
-      "kind": "xiaoyue.status.best_partner_mark",
-      "name": "最佳搭档",
-      "school": "xiaoyue",
-      "category": "debuff",
-      "description": "由神通「最佳搭档」施加。施放时出战的灵兽，下一次行动若用直接物理或法术攻击命中被标记的敌人，对该敌人的第一击伤害提高20%。灵兽以这次接力击倒目标时，会在行动结束后获得狮魂。法术连击的追加施法和技能触发的额外施法不算接力。",
-      "dispellable": false,
-      "sourceBound": true
-    },
-    {
-      "id": "xiaoyue.status.seen_pet",
-      "kind": "xiaoyue.status.seen_pet",
-      "name": "曾经出战",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "这只灵兽本场已经出战过。经脉「肝胆」只在每只灵兽首次出战时提高鹏击和连环击免休息的概率，最多计六只。",
-      "dispellable": false,
-      "persistWhenBenched": true,
-      "untilBattleEnd": true
-    },
-    {
-      "id": "xiaoyue.status.anger_pet",
-      "kind": "xiaoyue.status.anger_pet",
-      "name": "怒火",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "选择经脉「怒火」后，主人成功施放道装器诀「双剑合璧」或「摧灵斩」时，出战灵兽获得此效果。灵兽本回合下一次直接物理攻击的首击伤害提高32%，命中后消耗。",
-      "dispellable": false,
+      "description": "本回合下一次鹏击追加目标。",
+      "extendable": false,
       "expireSameRound": true
-    },
-    {
-      "id": "xiaoyue.status.revenge_pet",
-      "kind": "xiaoyue.status.revenge_pet",
-      "name": "复仇待击",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "主人选择了经脉「复仇」并倒地时，出战灵兽获得此效果。它下一次行动若用直接物理攻击命中击倒主人的敌人，首击伤害提高20%。",
-      "dispellable": false,
-      "modifiers": [
-        {
-          "damageResultFactor": 1.2,
-          "when": {
-            "targetStatusFromSourceOwnerKinds": [
-              "xiaoyue.status.revenge"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireKind": "physical",
-            "targetSlot": "normal"
-          }
-        }
-      ]
-    },
-    {
-      "id": "xiaoyue.status.pressure_pending",
-      "kind": "xiaoyue.status.pressure_pending",
-      "name": "威压待生效",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "选择经脉「威压」后，用狮搏命中敌方灵兽时有机会施加。下回合转为威压，使目标无法行动。",
-      "dispellable": true,
-      "expireSameRound": true,
-      "onExpire": {
-        "statusId": "xiaoyue.status.pressure_stun",
-        "duration": 2
-      }
-    },
-    {
-      "id": "xiaoyue.status.pressure_stun",
-      "kind": "xiaoyue.status.pressure_stun",
-      "name": "威压",
-      "school": "xiaoyue",
-      "category": "control",
-      "description": "由威压待生效转成。目标无法行动，持续两个回合。",
-      "isSeal": true,
-      "sealScope": "all",
-      "expireSameRound": true,
-      "dispellable": true
-    },
-    {
-      "id": "xiaoyue.status.totem_link",
-      "kind": "xiaoyue.status.totem_link",
-      "name": "图腾同契",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "主人选择了经脉「图腾」，这只出战灵兽获得狮魂时会留下此状态。它仍在场且存活时，主人才能获得图腾带来的狮搏增伤。",
-      "dispellable": false,
-      "sourceBound": true
-    },
-    {
-      "id": "xiaoyue.status.best_partner_pet",
-      "kind": "xiaoyue.status.best_partner_pet",
-      "name": "最佳搭档同契",
-      "school": "xiaoyue",
-      "category": "buff",
-      "description": "主人施放最佳搭档时，这只灵兽正在出战。只有它下一次行动用直接物理或法术攻击命中被标记的敌人时，才能获得首击增伤。",
-      "dispellable": false,
-      "sourceBound": true
     }
   ]
 }

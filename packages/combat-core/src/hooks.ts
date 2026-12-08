@@ -40,6 +40,8 @@ export type HookContext = {
   finalDamageAdd?: number
   /** 本次伤害实际扣除的气血，不包含过量部分。 */
   hpDamage?: number
+  /** Landed damage allocated to the selected target before barriers. */
+  unprotectedDamage?: number
   hitResourceFactor?: number
   /** 钩子可改物理忽防比例，最终由伤害入口夹取到 0～1。 */
   defenseIgnore?: number

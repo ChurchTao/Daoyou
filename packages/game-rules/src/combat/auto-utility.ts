@@ -407,6 +407,7 @@ export function rankAutoActions(
                   : 'fixed';
             const declared = modifiers(target, kind);
             const physical = effect.type === 'physicalHit' ? effect : undefined;
+            const attackAdd = value(physical?.attackAdd);
             const attackFactors = physical && (declared.find(m => m.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors);
             const hits = attackFactors?.length ?? Math.max(1, Math.floor(Math.min(20, value(effect.hits ?? 1))));
             const index = selected.indexOf(target);
@@ -444,8 +445,8 @@ export function rankAutoActions(
               const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
                 (physical?.resultFactor ?? (spell?.resultFactor === undefined ? 1 : value(spell.resultFactor))) * targetFactor *
                 (skill.school === 'wuxiang' ? declared.reduce((factor, modifier) => factor * (modifier.damageResultFactor === undefined ? 1 : value(modifier.damageResultFactor)), 1) : 1);
-              const attacker = attackFactors || spell ? {
-                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1),
+              const attacker = attackFactors || attackAdd || spell ? {
+                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1) + attackAdd,
                   magicAtk: source.attrs.magicAtk + modifier('magicAttackAdd') },
               } : source;
               const amount = (friendly
@@ -475,7 +476,7 @@ export function rankAutoActions(
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
                     targetCount: selected.length,
-                  })) * resultFactor * hitChance + value(spell?.finalDamageAdd);
+                  })) * resultFactor * hitChance + value(spell?.finalDamageAdd) + value(physical?.finalDamageAdd) * hitChance;
               damage += amount;
               strikeDamage.push(amount);
             }
@@ -803,9 +804,10 @@ export function rankAutoActions(
     );
   }
   for (const option of options.skills) {
+    const resolved = option.resolvedSkillId ?? option.skillId;
     const skill =
-      source.skillOverrides[option.skillId] ??
-      skills.find((s) => s.id === option.skillId);
+      source.skillOverrides[resolved] ??
+      skills.find((s) => s.id === resolved);
     if (!skill || skill.capture || !option.canExecuteNow)
       continue;
     const pool = option.selectableTargetIds
@@ -892,7 +894,7 @@ export function rankAutoActions(
       add(
         {
           type: 'skill',
-          skillId: skill.id,
+          skillId: option.skillId,
           targets: targets.slice(0, Math.min(count, skill.targeting.maxSelected ?? count)).map((target) => target.id),
         },
         benefits,
