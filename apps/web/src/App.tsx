@@ -1,10 +1,10 @@
+import { PaperSurface } from '@app/components/design-system/paper-surface';
 import { AppVersionNotifier } from '@app/components/feature/app-version/AppVersionNotifier';
 import { AppToasts } from '@app/components/design-system/toast';
 import { PwaInstallProvider } from '@app/components/providers/PwaInstallProvider';
 import Link from '@app/components/router/AppLink';
 import { RouteDocumentTitle } from '@app/components/router/RouteDocumentTitle';
 import { InkLoadingBar } from '@app/components/ui/InkLoadingBar';
-import { PaperSurface } from '@app/components/design-system/paper-surface';
 import {
   isDynamicImportError,
   reloadIntoLatestVersion,
@@ -48,11 +48,8 @@ function NavigationIndicator() {
 }
 
 export default function App() {
-  const { pathname } = useLocation();
   return (
-    <AppToasts
-      placement={pathname === '/game/baixiao-meet' ? 'top' : undefined}
-    >
+    <AppToasts>
       <PwaInstallProvider>
         <AppVersionNotifier />
         <RouteDocumentTitle />
