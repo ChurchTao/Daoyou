@@ -107,7 +107,7 @@ export function cloneUnit(unit: Unit): Unit {
     skillLevels: { ...unit.skillLevels },
     skillOverrides: { ...unit.skillOverrides },
     tags: [...unit.tags],
-    resources: unit.resources.map((resource) => ({ ...resource })),
+    resources: unit.resources.map((resource) => ({ ...resource, ...(resource.positions ? { positions: [...resource.positions] } : {}) })),
     barriers: unit.barriers.map((barrier) => ({ ...barrier })),
     marks: [...unit.marks],
     statuses: unit.statuses.map((s) => ({ ...s, attrMods: { ...s.attrMods }, ...(s.snapshotModifiers ? { snapshotModifiers: structuredClone(s.snapshotModifiers) } : {}) })),
@@ -125,7 +125,7 @@ function normalizeResources(resources: CombatResourceState[] | undefined): Comba
     seen.add(resource.id)
     const max = resource.max === null ? null : Math.max(0, Math.floor(finiteOr(resource.max, 0)))
     const current = Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(finiteOr(resource.current, 0))))
-    result.push({ id: resource.id, name: resource.name, current, max })
+    result.push({ id: resource.id, name: resource.name, current, max, ...(resource.positions ? { positions: [...resource.positions] } : {}) })
   }
   return result
 }

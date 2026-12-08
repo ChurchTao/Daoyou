@@ -39,6 +39,10 @@ export function CombatV6SkillChoice({
   const actor = session.units.find(
     (unit) => unit.id === session.commandOptions?.unitId,
   );
+  const orderedResources = actor?.resources.filter((resource) => resource.positions) ?? [];
+  const poolSize = orderedResources[0]?.max ?? 0;
+  const pool = Array.from({ length: poolSize }, (_, index) =>
+    orderedResources.find((resource) => resource.positions?.includes(index))?.name ?? '空');
   const title = category === 'skill' ? combatSkillLabel(actor?.kind) : '器诀';
   const selectionLabel = selected && skillNeedsTarget(selected, session.commandOptions?.unitId)
     ? '选择目标 →'
@@ -175,15 +179,23 @@ export function CombatV6SkillChoice({
             >
               <h3>{selected.name}</h3>
               <p className="cv6-choice-scope">{scope(selected)}</p>
+              {pool.length ? (
+                <p className="cv6-choice-current-mark">
+                  <strong>心念</strong> · {pool.join('／')}
+                  {pool[0] !== '空' ? <small>（左侧最早）</small> : null}
+                </p>
+              ) : null}
               {preview ? (
                 <section
                   className="cv6-choice-current-effect"
-                  aria-label="当前法印效果"
+                  aria-label={preview.currentMark || preview.nextMark ? "当前法印效果" : "当前施放效果"}
                 >
-                  <p className="cv6-choice-current-mark">
-                    <strong>当前{preview.currentMark ?? '无印'}</strong>
-                    {preview.reactionName ? ` · ${preview.reactionName}` : null}
-                  </p>
+                  {preview.currentMark || preview.nextMark || preview.reactionName ? (
+                    <p className="cv6-choice-current-mark">
+                      <strong>当前{preview.currentMark ?? '无印'}</strong>
+                      {preview.reactionName ? ` · ${preview.reactionName}` : null}
+                    </p>
+                  ) : null}
                   {preview.effects.length ? (
                     <p className="cv6-choice-description">
                       <SkillDescription text={preview.effects.join('\n')} />

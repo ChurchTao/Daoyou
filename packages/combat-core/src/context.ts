@@ -36,6 +36,7 @@ export type BattleContext = {
   /** One root command, including invoked child skills and native spell repeats. */
   hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
   /** 当前这次出手；OnHitCalc / when.skillIds 读这里。 */
+  afterCommand?: (() => void)[]
   currentAction?: {
     interceptedTargetIds?: UnitId[]
     allyPetSkillUnused?: boolean
@@ -63,6 +64,8 @@ export type BattleContext = {
     /** Valid direct healing effects, including healing an already full target. */
     healedTargetIds?: UnitId[]
     impactDamageByTarget: Record<UnitId, number>
+    effectiveSpellHits?: Record<UnitId, number>
+    afterSpellEffects?: (() => void)[]
     /** 本次主目标非比例、非派生直接伤害的实际扣血。 */
     primaryHpDamage?: number
     incomingAttackTargetIds?: UnitId[]

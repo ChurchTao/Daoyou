@@ -207,7 +207,6 @@ export function projectCharacterEquipment(
         } : {}),
         beltMaxHp: equipmentContribution(input.equipment.belt, 'maxHp'),
         beltPhysicalDef: equipmentContribution(input.equipment.belt, 'physicalDef'),
-        wuxiang_wind_weapon: input.equipment.weapon?.element === '风' ? 1 : 0,
         weaponDamage: equipmentContribution(input.equipment.weapon, 'physicalAtk'),
         metalFireWindEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(e => e?.element && MERIDIAN_EQUIPMENT_ELEMENTS.has(e.element)).length,
         weaponXuanfengLevel: Math.max(0, ...weaponXuanfeng.map(formation => formation.level)),

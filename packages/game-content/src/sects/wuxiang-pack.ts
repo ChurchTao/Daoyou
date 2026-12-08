@@ -1,7 +1,7 @@
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
-import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
-import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
+import { DamageKind, DamageOrigin, FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
+import { type CombatModifier, type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/wuxiang-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
@@ -9,9 +9,7 @@ import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import {
   wxEffect,
   wxExpr,
-  wxHook,
   wxId,
-  wxModifier,
   wxStatus,
   wxTargeting,
 } from './wuxiang-shapes.js';
@@ -43,8 +41,6 @@ export const WuxiangCombatPackShape = z.strictObject({
         preparation: z.strictObject({ effects: z.array(wxEffect), targetCount: wxExpr }).optional(),
         effects: z.array(wxEffect),
         successEffects: z.array(wxEffect).optional(),
-        hooks: z.array(wxHook).optional(),
-        modifiers: z.array(wxModifier).optional(),
       }),
     )
     .min(1),
@@ -134,13 +130,57 @@ export function validateWuxiangReferences(
     validateWuxiangReferences(value, ids, issue, [...path, key]);
   }
 }
+const spells = ['pierce', 'strike', 'stars', 'burn', 'overload'].map(id => 'wuxiang.skill.' + id);
+const [pierce, strike, stars, burn, overload] = spells;
+const directSpells = { requireKind: DamageKind.Spell, damageOrigins: [DamageOrigin.ActionDirect] };
+const openIgnore = 'if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0)';
+const brandIgnore = '0.02 * statusStacks.wuxiang.brand';
+const still = 'resource.wuxiang.resource.still';
+const fierce = 'resource.wuxiang.resource.fierce';
+const known = (path: string, node: string) => 'known.wuxiang.passive.' + path + '.' + node;
+const poise = '(' + known('compassion', 'poise') + ' + ' + known('wrath', 'poise') + ')';
+
+function compileSkill(definition: SkillDef): SkillDef {
+  if (definition.id === 'wuxiang.skill.mind') {
+    const modifiers: CombatModifier[] = [
+      { when: { requireKind: DamageKind.Spell }, magicAttackAdd: `floor(0.20 * level * (${still} + ${fierce})) * ${poise}` },
+      { when: { ...directSpells, excludeSkillIds: spells }, defenseIgnoreAdd: `${openIgnore} + ${brandIgnore}` },
+      { when: { ...directSpells, skillIds: [pierce, stars], targetOwnedStatus: { kind: 'wuxiang.fire_mark' } }, damageResultFactor: 1.1 },
+      { when: { ...directSpells, skillIds: [pierce, stars], expression: `${fierce} > 0` }, damageResultFactor: `1 + 0.05 * ${known('compassion', 'mix')}` },
+      { when: { ...directSpells, skillIds: [strike, burn], expression: 'targetEffective.speed > effective.speed' }, damageResultFactor: `1 + 0.1 * ${known('wrath', 'fast')}` },
+      { when: { ...directSpells, skillIds: [pierce, stars], expression: `${known('compassion', 'rage')} > 0` }, hitResourceFactor: 0.8 },
+    ];
+    return { ...definition, modifiers };
+  }
+  const ignore = [openIgnore, brandIgnore];
+  if (definition.id === stars) ignore.push(
+    'if(skillLevel >= 90, 0.10, if(skillLevel >= 70, 0.06, if(skillLevel >= 60, 0.03, 0)))',
+    `0.03 * ${still} * ${known('compassion', 'piercing')}`,
+    `if(targets >= 5, 0.06, 0) * ${known('compassion', 'wide')}`,
+  );
+  if (definition.id === strike || definition.id === burn)
+    ignore.push(`if(${still} > 0, 0.05, 0) * ${known('wrath', 'mix')}`);
+  if (definition.id === overload) return {
+    ...definition,
+    effects: definition.effects.map(effect => effect.type === 'rule'
+      ? { ...effect, dealsDirectDamage: true }
+      : effect),
+  };
+  return {
+    ...definition,
+    effects: definition.effects.map(effect => effect.type === 'spellHit'
+      ? { ...effect, defenseIgnore: `min(0.35, ${ignore.join(' + ')})` }
+      : effect),
+  };
+}
+
 export function compileWuxiangCombatPack(
   pack: ReturnType<typeof loadWuxiangCombatPack>,
 ) {
   const skills: SectSkillDefV6[] = pack.skills.map((definition) => ({
     ...sectSkillLearning(definition.id),
     kind: definition.tags.includes('passive') ? 'passive' : 'active',
-    definition: definition satisfies SkillDef,
+    definition: compileSkill(definition),
   }));
   const skill = (id: string): SectSkillDefV6 => {
     const found = skills.find((s) => s.definition.id === id);

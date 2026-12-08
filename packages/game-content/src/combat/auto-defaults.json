@@ -288,36 +288,274 @@
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "allyHpBelow", "percent": 50 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.nectar" },
-          "target": "lowestHpAlly"
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lt"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "wuxiang.ward",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.ward"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 45 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "wuxiang.open_vessel",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.open_vessel"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 2 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.overload"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.still",
+              "amount": 1
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.stars"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.strike"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
           "target": "best"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "wuxiang.path.wrath": {
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 2 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 30,
+              "comparison": "lt"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "wuxiang.ward",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.ward"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "wuxiang.open_vessel",
+              "present": false
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            },
+            {
+              "type": "roundNumber",
+              "comparison": "gte",
+              "round": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.open_vessel"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.overload"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 1,
+              "comparison": "eq"
+            },
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wuxiang.resource.fierce",
+              "amount": 1
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.burn"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.strike"
+          },
           "target": "best"
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 45 }],
-          "action": { "type": "skill", "skillId": "wuxiang.skill.pierce" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wuxiang.skill.pierce"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "tianyan.path.hetu": {
       "version": 1,

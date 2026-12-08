@@ -1,983 +1,411 @@
 {
   "$schema": "./wuxiang-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "passives": [
     {
-      "id": "wuxiang.passive.compassion.1.1",
-      "name": "余念",
-      "description": "法相自然消退时，有40%概率保留一枚原先占多数的念头。法相提前破除或人物倒地时无法保留。"
+      "id": "wuxiang.passive.compassion.entry",
+      "name": "无涯",
+      "description": "入战一次获 1 寂念"
     },
     {
-      "id": "wuxiang.passive.compassion.1.2",
-      "name": "愿力",
-      "description": "治疗强度增加武器所提供物理攻击的24%，向下取整。"
+      "id": "wuxiang.passive.compassion.mix",
+      "name": "金身",
+      "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高 5%"
     },
     {
-      "id": "wuxiang.passive.compassion.1.3",
-      "name": "凝念",
-      "description": "显相时，烈念带来的加成提高30%。魔心修罗强化物理伤害，佛心济世强化愿法。法相因「金身护命」破除时，回复的气血提高30%。"
+      "id": "wuxiang.passive.compassion.poise",
+      "name": "恣意",
+      "description": "每持有 1 枚心念，临时提高人物等级 × 0.2 的法攻"
     },
     {
-      "id": "wuxiang.passive.compassion.2.1",
-      "name": "慈佑灵兽",
-      "description": "甘露愿、护生愿、破障愿和归元愿对灵兽的效果提高25%。",
-      "hooks": [
-        {
-          "on": "onHealCalc",
-          "effects": [
-            {
-              "type": "modifyHeal",
-              "factor": 1.25
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "foeKind": "pet",
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "sourceIsSelf": true
-        },
-        {
-          "on": "onWoundCalc",
-          "effects": [
-            {
-              "type": "modifyWound",
-              "factor": 1.25
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "foeKind": "pet"
-          },
-          "sourceIsSelf": true
-        }
-      ]
+      "id": "wuxiang.passive.compassion.shield",
+      "name": "护念",
+      "description": "佛心度厄盾量在本体上额外加 人物等级 × 0.8（向下取整）"
     },
     {
-      "id": "wuxiang.passive.compassion.2.2",
-      "name": "本愿深结",
-      "description": "[[wuxiang.status.vow]]在施放愿法后额外回复的气血翻倍，甘露愿和归元愿本身回复的气血降低30%。"
+      "id": "wuxiang.passive.compassion.rage",
+      "name": "机锋",
+      "description": "斩业火和一念成佛结算该段伤害所给目标的受击战意变为 原应得战意的 80%（向下取整）。其他战意来源照常"
     },
     {
-      "id": "wuxiang.passive.compassion.2.3",
-      "name": "愿归一心",
-      "description": "显相时，护生愿、破障愿仍只选择一名友方，另可照拂[[wuxiang.status.vow]]的持有者。每10点治疗强度使两种愿法的效果额外提高1%，护生愿最多降低80%伤害。"
+      "id": "wuxiang.passive.compassion.piercing",
+      "name": "气定",
+      "description": "一念成佛每消耗 1 枚寂念，额外忽视每个目标 3% 法防"
     },
     {
-      "id": "wuxiang.passive.compassion.3.1",
-      "name": "危中自渡",
-      "description": "你的气血低于最大气血的30%时，甘露愿、护生愿、破障愿和归元愿对你的效果提高25%。",
-      "hooks": [
-        {
-          "on": "onHealCalc",
-          "effects": [
-            {
-              "type": "modifyHeal",
-              "factor": 1.25
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "sourceHpRatioBelow": 0.3,
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "targetIsSelf": true
-        },
-        {
-          "on": "onWoundCalc",
-          "effects": [
-            {
-              "type": "modifyWound",
-              "factor": 1.25
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "sourceHpRatioBelow": 0.3
-          },
-          "targetIsSelf": true
-        }
-      ]
+      "id": "wuxiang.passive.compassion.guard",
+      "name": "持戒",
+      "description": "佛心度厄每枚寂念的物伤减免从 5% 改为 6%，上限从 15% 改为 18%"
     },
     {
-      "id": "wuxiang.passive.compassion.3.2",
-      "name": "济世独行",
-      "description": "显相时，你的治疗提高5%。如果你是队里唯一修行治疗流派的人，增幅提高到15%。",
-      "hooks": [
-        {
-          "on": "onHealCalc",
-          "effects": [
-            {
-              "type": "modifyHeal",
-              "factor": "1.05 + if(allyTagCount.role.healer == 1, 0.1, 0)"
-            }
-          ],
-          "when": {
-            "expression": "fact.wuxiang_form"
-          },
-          "sourceIsSelf": true
-        }
-      ]
+      "id": "wuxiang.passive.compassion.brand",
+      "name": "戒印",
+      "description": "斩业火、一念成佛击败后加一层。每回合至多 1 层，每层为自身主动直接法术额外忽视 2% 法防，最多 5 层，倒地清除。新层从下一次动作生效"
     },
     {
-      "id": "wuxiang.passive.compassion.3.3",
-      "name": "金身不拘",
-      "description": "无论以何种念头显相，受到致命伤害时都可触发「金身护命」，消耗法相并回复人物等级×12的气血。"
+      "id": "wuxiang.passive.compassion.refund",
+      "name": "归念",
+      "description": "斩业火直接击败敌人时，有 50% 概率补回 1 枚寂念。每回合最多判一次，心念有空位时生效"
     },
     {
-      "id": "wuxiang.passive.compassion.4.1",
-      "name": "破妄蓄势",
-      "description": "破妄指对人物伤害提高100%，但获得4回合冷却。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.pierce"
-            ],
-            "foeKind": "player"
-          },
-          "damageBonus": 1
-        }
-      ]
+      "id": "wuxiang.passive.compassion.rescue",
+      "name": "照业",
+      "description": "佛心度厄给施法时气血低于 40% 的其他人物加盾时，盾量再提高 10%，最后取整"
     },
     {
-      "id": "wuxiang.passive.compassion.4.2",
-      "name": "众生安住",
-      "description": "回合结束时，若你在场存活且己方没有人物倒地，封印抵抗增加2点，持续本场，可继续累积。",
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_resist",
-              "value": "fact.wuxiang_resist + 2"
-            }
-          ],
-          "when": {
-            "sourceStanding": true,
-            "expression": "allyDownedPlayers == 0"
-          },
-          "aim": "self"
-        }
-      ]
+      "id": "wuxiang.passive.compassion.wide",
+      "name": "宝相",
+      "description": "一念成佛同时锁定至少 5 个可攻击目标时，额外忽视这些目标 6% 法防"
     },
     {
-      "id": "wuxiang.passive.compassion.4.3",
-      "name": "烈念护心",
-      "description": "以三枚烈念显化[[wuxiang.status.demon]]时，抵抗封印的概率额外+10%。"
+      "id": "wuxiang.passive.compassion.ultimate",
+      "name": "明镜",
+      "description": "魔临无间逐枚抽到寂念的概率设为 60%"
     },
     {
-      "id": "wuxiang.passive.compassion.5.1",
-      "name": "观照生慧",
-      "description": "成功施放慧眼观照后，你获得[[wuxiang.status.insight_self]]，治疗强度增加自身人物等级，持续3回合。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wuxiang.status.insight_self",
-              "duration": 3
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.insight"
-            ],
-            "actionSucceeded": true
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
-        }
-      ]
+      "id": "wuxiang.passive.compassion.fixed",
+      "name": "无相护世",
+      "description": "有效佛心度厄在身时，承受的直接固定伤害结果 -5%，先减伤后扣盾"
     },
     {
-      "id": "wuxiang.passive.compassion.5.2",
-      "name": "烈寂同修",
-      "description": "若你是队中唯一的无相禅宗弟子，显相期间受到的法术伤害提高20%。每枚烈念使腰带提供的气血上限提高20%，每枚寂念使腰带提供的物理防御提高20%。"
+      "id": "wuxiang.passive.compassion.extend",
+      "name": "续藏",
+      "description": "开藏期间，斩业火或一念成佛直接击败敌人时，有 15% 概率延长开藏 1 回合。每回合最多判一次，剩余最多 7 回合"
     },
     {
-      "id": "wuxiang.passive.compassion.5.3",
-      "name": "念转相生",
-      "description": "一念回转交换两种念头的数量后，额外积攒一枚数量较多的念头。数量相同时积一枚烈念，总数最多三枚。"
+      "id": "wuxiang.passive.compassion.dual",
+      "name": "双照",
+      "description": "施放佛心度厄时两色念各至少 1 枚，两种减伤各额外提高 2 个百分点，计入各自上限"
     },
     {
-      "id": "wuxiang.passive.compassion.6.1",
-      "name": "灵悟",
-      "description": "尚未显相时，成功施放器诀有36%概率额外积攒一枚当前数量较多的念头。两种念头数量相同时积烈念，总数最多三枚。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "resource.wuxiang.resource.fierce >= resource.wuxiang.resource.still",
-              "successEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.fierce",
-                  "amount": "min(3 - resource.wuxiang.resource.still, resource.wuxiang.resource.fierce + 1)",
-                  "mode": "set"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.still",
-                  "amount": "min(3 - resource.wuxiang.resource.fierce, resource.wuxiang.resource.still + 1)",
-                  "mode": "set"
-                }
-              ]
-            }
-          ],
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true,
-            "expression": "fact.wuxiang_form == 0"
-          },
-          "sourceIsSelf": true,
-          "aim": "self",
-          "chance": 0.36
-        }
-      ]
+      "id": "wuxiang.passive.compassion.terminal",
+      "name": "业焰焚心",
+      "description": "斩业火有 30% 概率多蓄 1 枚寂念。一念成佛有 50% 概率给首目标留下 4 回合火纹"
     },
     {
-      "id": "wuxiang.passive.compassion.6.2",
-      "name": "战念不息",
-      "description": "显相期间成功施放器诀后，显相时每用了一枚烈念，就回复20点战意。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": "fact.wuxiang_a * 20"
-            }
-          ],
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true,
-            "expression": "fact.wuxiang_form"
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
-        }
-      ]
+      "id": "wuxiang.passive.wrath.entry",
+      "name": "无极",
+      "description": "入战一次获 1 烈念"
     },
     {
-      "id": "wuxiang.passive.compassion.6.3",
-      "name": "解缚还生",
-      "description": "以解缚还生替换莲华还生。消耗30点战意和300点法力，使一名倒地友方人物的[[youdu.status.soul_seal]]缩短1回合。若目标此时已无拘灵，立即将其复活并恢复20%最大气血。"
+      "id": "wuxiang.passive.wrath.chill",
+      "name": "摄寒",
+      "description": "迷心障、一劫为魔的基础冰封率 +2 个百分点，计入基础上限"
     },
     {
-      "id": "wuxiang.passive.compassion.foundation",
-      "name": "佛心济世",
-      "hooks": [
-        {
-          "on": "onHealCalc",
-          "effects": [
-            {
-              "type": "modifyHeal",
-              "factor": "(1 + fact.wuxiang_form * (fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3)) + if(fact.wuxiang_a == 3, 0.1, 0))) * (1 - 0.3 * known.wuxiang.passive.compassion.2.2)"
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.renew"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "sourceIsSelf": true
-        },
-        {
-          "on": "onHealCalc",
-          "effects": [
-            {
-              "type": "modifyHeal",
-              "factor": 1.5
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "targetOwnedStatus": {
-              "kind": "wuxiang.vow"
-            },
-            "targetSlot": "normal",
-            "damageOrigins": [
-              "action-direct"
-            ]
-          },
-          "sourceIsSelf": true
-        },
-        {
-          "on": "onWoundCalc",
-          "effects": [
-            {
-              "type": "modifyWound",
-              "factor": "(1 + fact.wuxiang_form * (fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3)) + if(fact.wuxiang_a == 3, 0.1, 0))) * (1 + 0.5 * ownedTargetStatus.wuxiang.vow * normalTarget)"
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.renew"
-            ]
-          },
-          "sourceIsSelf": true
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "heal",
-              "power": "(level + effective.healPower * 0.2) * (1 + known.wuxiang.passive.compassion.2.2)",
-              "when": {
-                "targetOwnedStatus": {
-                  "kind": "wuxiang.vow"
-                }
-              },
-              "includeHealPower": false
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.renew"
-            ],
-            "actionSucceeded": true
-          },
-          "sourceIsSelf": true,
-          "targeting": {
-            "side": "ally",
-            "mode": "all",
-            "requireStatusKinds": [
-              "wuxiang.vow"
-            ]
-          }
-        }
-      ],
-      "description": "显相时，每枚烈念使甘露愿、护生愿、破障愿和归元愿的效果提高8%。有三枚烈念时，总增幅额外+10%。你可用[[wuxiang.status.vow]]指定这四种愿法额外照拂的友方，印记还会在每次成功施放愿法后为持有者额外回复气血。"
+      "id": "wuxiang.passive.wrath.poise",
+      "name": "恣意",
+      "description": "每持有 1 枚心念，临时提高人物等级 × 0.2 的法攻"
     },
     {
-      "id": "wuxiang.passive.wrath.1.1",
-      "name": "余念",
-      "description": "法相自然消退时，有40%概率保留一枚原先占多数的念头。法相提前破除或人物倒地时无法保留。"
+      "id": "wuxiang.passive.wrath.mix",
+      "name": "魔性",
+      "description": "出手前有寂念，迷心障和一劫为魔额外忽视 5% 法防"
     },
     {
-      "id": "wuxiang.passive.wrath.1.2",
-      "name": "魔相初成",
-      "description": "对战生灵时，开场即以三枚烈念显化[[wuxiang.status.demon]]。习得此节点后，魔心修罗的物理攻击附加[[wuxiang.status.breach]]的概率减半。"
+      "id": "wuxiang.passive.wrath.thick",
+      "name": "无计",
+      "description": "冻结速度高于自己的目标时，初始冰层提高 40%，向下取整"
     },
     {
-      "id": "wuxiang.passive.wrath.1.3",
-      "name": "凝念",
-      "description": "显相时，烈念带来的加成提高30%。魔心修罗强化物理伤害，佛心济世强化愿法。法相因「金身护命」破除时，回复的气血提高30%。"
+      "id": "wuxiang.passive.wrath.fast",
+      "name": "欺天",
+      "description": "迷心障、一劫为魔的首目标当前速度高于自己，本体伤害结果 +10%"
     },
     {
-      "id": "wuxiang.passive.wrath.2.1",
-      "name": "破执",
-      "description": "物理攻击命中并消耗你施加的[[wuxiang.status.breach]]时，额外随机驱散目标一个可驱散的增益。"
+      "id": "wuxiang.passive.wrath.focus",
+      "name": "强能",
+      "description": "一劫为魔实际消耗烈念后增加一层，从下一次动作生效。每层将基础冰封率再加 2 个百分点，每回合至多一层、最多五层，倒地清除，计入基础上限"
     },
     {
-      "id": "wuxiang.passive.wrath.2.2",
-      "name": "猎灵",
-      "description": "摧岳对召唤灵的伤害提高30%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.strike"
-            ],
-            "foeKind": "pet"
-          },
-          "damageBonus": 0.3
-        }
-      ]
+      "id": "wuxiang.passive.wrath.refund",
+      "name": "逐影",
+      "description": "一劫为魔直接击败原主目标后，50% 概率填回 1 烈念，每回合至多判一次"
     },
     {
-      "id": "wuxiang.passive.wrath.2.3",
-      "name": "先机",
-      "description": "每次显相后的下回合获得[[wuxiang.status.initiative]]，该回合速度提高15%。"
+      "id": "wuxiang.passive.wrath.guard",
+      "name": "守藏",
+      "description": "佛心度厄每枚烈念的法伤减免从 5% 改为 6%，上限从 15% 改为 18%"
     },
     {
-      "id": "wuxiang.passive.wrath.3.1",
-      "name": "灵悟",
-      "description": "尚未显相时，成功施放器诀有36%概率额外积攒一枚当前数量较多的念头。两种念头数量相同时积烈念，总数最多三枚。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "resource.wuxiang.resource.fierce >= resource.wuxiang.resource.still",
-              "successEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.fierce",
-                  "amount": "min(3 - resource.wuxiang.resource.still, resource.wuxiang.resource.fierce + 1)",
-                  "mode": "set"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.still",
-                  "amount": "min(3 - resource.wuxiang.resource.fierce, resource.wuxiang.resource.still + 1)",
-                  "mode": "set"
-                }
-              ]
-            }
-          ],
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true,
-            "expression": "fact.wuxiang_form == 0"
-          },
-          "sourceIsSelf": true,
-          "aim": "self",
-          "chance": 0.36
-        }
-      ]
+      "id": "wuxiang.passive.wrath.fracture",
+      "name": "魔障",
+      "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次"
     },
     {
-      "id": "wuxiang.passive.wrath.3.2",
-      "name": "借法助威",
-      "description": "显相时，你造成的物理伤害提高5%。如果有队友的法术攻击比你高出600点以上，增幅提高到15%。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "expression": "fact.wuxiang_form"
-          },
-          "damageBonus": "0.05 + if(allyMaxMagicAtk > source.magicAtk + 600, 0.1, 0)"
-        }
-      ]
+      "id": "wuxiang.passive.wrath.force",
+      "name": "神劲",
+      "description": "一劫为魔每消耗 1 烈念，每有效段结算额外 人物等级 × 0.15（向下取整） 法术伤害结果，与等级附伤相加"
     },
     {
-      "id": "wuxiang.passive.wrath.3.3",
-      "name": "金身不拘",
-      "description": "无论以何种念头显相，受到致命伤害时都可触发「金身护命」，消耗法相并回复人物等级×12的气血。"
+      "id": "wuxiang.passive.wrath.ultimate",
+      "name": "叩深",
+      "description": "魔临无间逐枚抽到烈念的概率设为 60%"
     },
     {
-      "id": "wuxiang.passive.wrath.4.1",
-      "name": "暴烈",
-      "description": "装备带有「双剑合璧」或「摧灵斩」器诀时，这两种器诀造成的伤害提高20%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.diefeng",
-              "dao_equipment.skill.cuiling"
-            ]
-          },
-          "damageBonus": 0.2
-        }
-      ]
+      "id": "wuxiang.passive.wrath.hard",
+      "name": "坚冰",
+      "description": "迷心障、一劫为魔成功冻结时，若该动作有至少 4 个有效段，冰层初始量另加 人物等级 × 1.5（向下取整），在无计倍率后加入"
     },
     {
-      "id": "wuxiang.passive.wrath.4.2",
-      "name": "孤阵见隙",
-      "description": "你在场存活时，每回合结束都会尝试给没有灵兽在场的敌方人物施加5回合的[[wuxiang.status.breach]]。目标本场每有一只灵兽曾出战，施加概率+20%，最高100%。",
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.exposed",
-              "chance": "min(1, 0.2 * targetDeployedPets)",
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wuxiang.status.breach",
-                  "duration": 5
-                }
-              ],
-              "failureEffects": [],
-              "when": {
-                "targetHasStandingPet": false
-              }
-            }
-          ],
-          "when": {
-            "sourceStanding": true
-          },
-          "targeting": {
-            "side": "enemy",
-            "mode": "all",
-            "requireKind": "player"
-          }
-        }
-      ]
+      "id": "wuxiang.passive.wrath.extend",
+      "name": "连势",
+      "description": "开藏期间一劫为魔直接击败原主目标时延续开藏 1 回合，每回合一次，按当前回合计剩余最多 7"
     },
     {
-      "id": "wuxiang.passive.wrath.4.3",
-      "name": "风劫",
-      "description": "武器为风行时，劫火散华有33%概率额外作用一人。"
+      "id": "wuxiang.passive.wrath.extra",
+      "name": "逆念",
+      "description": "开藏期间迷心障额外产念再加 5 个百分点，仍须有空格，仍只抽一次"
     },
     {
-      "id": "wuxiang.passive.wrath.5.1",
-      "name": "魔威",
-      "description": "魔相期间，施放摧岳或劫火散华时，若主目标身上没有你施加的[[wuxiang.status.breach]]，本击忽略主目标10%的物理防御。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.strike",
-              "wuxiang.skill.stars"
-            ],
-            "requireStatusIds": [
-              "wuxiang.status.demon"
-            ],
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetSlot": "primary",
-            "expression": "1 - ownedTargetStatus.wuxiang.breach"
-          },
-          "defenseIgnoreAdd": 0.1
-        }
-      ]
-    },
-    {
-      "id": "wuxiang.passive.wrath.5.2",
-      "name": "烈寂同修",
-      "description": "若你是队中唯一的无相禅宗弟子，显相期间受到的法术伤害提高20%。每枚烈念使腰带提供的气血上限提高20%，每枚寂念使腰带提供的物理防御提高20%。"
-    },
-    {
-      "id": "wuxiang.passive.wrath.5.3",
-      "name": "念转相生",
-      "description": "一念回转交换两种念头的数量后，额外积攒一枚数量较多的念头。数量相同时积一枚烈念，总数最多三枚。"
-    },
-    {
-      "id": "wuxiang.passive.wrath.6.1",
-      "name": "乘隙",
-      "description": "显相期间，物理攻击消耗自己施加的[[wuxiang.status.breach]]时，破绽提供的增伤幅度额外+5%。"
-    },
-    {
-      "id": "wuxiang.passive.wrath.6.2",
-      "name": "战念不息",
-      "description": "显相期间成功施放器诀后，显相时每用了一枚烈念，就回复20点战意。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": "fact.wuxiang_a * 20"
-            }
-          ],
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true,
-            "expression": "fact.wuxiang_form"
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
-        }
-      ]
-    },
-    {
-      "id": "wuxiang.passive.wrath.6.3",
-      "name": "四相圆融",
-      "description": "本场需要让四种念头组合各显相一次，并等待法相自然消退。四种组合分别是三枚烈念、两枚烈念加一枚寂念、一枚烈念加两枚寂念、三枚寂念。完成后，再用三枚烈念显相时，法相持续时间翻倍。开场自动显相与提前破除的法相不计。"
-    },
-    {
-      "id": "wuxiang.passive.wrath.foundation",
-      "name": "魔心修罗",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.overload"
-            ]
-          },
-          "damageBonus": "0.2 * fact.wuxiang_form"
-        },
-        {
-          "when": {
-            "requireKind": "physical",
-            "targetOwnedStatus": {
-              "kind": "wuxiang.breach"
-            },
-            "initialTargetOwnedStatus": "wuxiang.breach"
-          },
-          "damageBonus": "0.3 * (1 + if(fact.wuxiang_a == 3, fact.wuxiang_form, 0)) + known.wuxiang.passive.wrath.6.1 * fact.wuxiang_form * 0.05"
-        },
-        {
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.overload"
-            ]
-          },
-          "damageBonus": "fact.wuxiang_overload * fact.wuxiang_a * 0.08 * (1 + 0.3 * known.wuxiang.passive.wrath.1.3)"
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "ownedTargetStatus.wuxiang.breach",
-              "successEffects": [
-                {
-                  "type": "randomBranch",
-                  "branchId": "wuxiang.branch.choice",
-                  "chance": "known.wuxiang.passive.wrath.2.1",
-                  "successEffects": [
-                    {
-                      "type": "dispel",
-                      "categories": [
-                        "buff"
-                      ],
-                      "maxCount": 1,
-                      "random": true
-                    }
-                  ],
-                  "failureEffects": []
-                },
-                {
-                  "type": "removeStatus",
-                  "kinds": [
-                    "wuxiang.breach"
-                  ],
-                  "ownedOnly": true
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "randomBranch",
-                  "branchId": "wuxiang.branch.breach",
-                  "chance": "(0.3 + 0.15 * fact.wuxiang_form) * (1 - 0.5 * known.wuxiang.passive.wrath.1.2)",
-                  "successEffects": [
-                    {
-                      "type": "applyStatus",
-                      "statusId": "wuxiang.status.breach",
-                      "duration": 5
-                    }
-                  ],
-                  "failureEffects": []
-                }
-              ]
-            }
-          ],
-          "when": {
-            "requireKind": "physical",
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "oncePerActionTarget": true
-          },
-          "sourceIsSelf": true,
-          "aim": "hookTarget"
-        }
-      ],
-      "description": "物理攻击命中时，有30%概率施加5回合的[[wuxiang.status.breach]]，显相期间概率为45%。若目标已有你施加的破绽，则命中时增伤30%并消耗破绽。以三枚烈念显相时，破绽的基础增伤提高到60%。同一招对同一个目标只会施加或消耗一次。显相时，每枚烈念额外提高8%物理伤害。"
+      "id": "wuxiang.passive.wrath.terminal",
+      "name": "暗影迷心",
+      "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障"
     }
   ],
   "paths": [
     {
       "id": "wuxiang.path.compassion",
       "name": "佛心济世",
-      "description": "给友方结下本愿印后，施放甘露愿、护生愿、破障愿或归元愿时也会照拂对方。回合结束时，两种念头合计达到三枚便会显相，显相期间烈念越多，愿法越强。",
+      "description": "以斩业火积寂念，借一念成佛同时压制多名敌人。危急时用佛心度厄守住一名同伴。练到业焰焚心，一念成佛可在首目标身上留下火纹，后续的佛法会打得更重。",
       "requiresConnectedNodes": true,
-      "unitTags": [
-        "role.healer"
-      ],
-      "foundationPassives": [
-        "wuxiang.passive.compassion.foundation"
-      ],
-      "grantSkills": [
-        "wuxiang.skill.vow",
-        "wuxiang.skill.renew",
-        "wuxiang.skill.revive",
-        "wuxiang.skill.insight"
-      ],
+      "foundationPassives": [],
+      "grantSkills": [],
       "resources": [
-        "wuxiang.resource.fierce",
-        "wuxiang.resource.still"
+        "wuxiang.resource.still",
+        "wuxiang.resource.fierce"
       ],
       "nodes": [
         {
-          "id": "wuxiang.node.compassion.1.1",
-          "name": "余念",
+          "id": "wuxiang.meridian.compassion.resist",
+          "name": "独尊",
           "layer": 1,
           "slot": 1,
-          "description": "法相自然消退时，有40%概率保留一枚原先占多数的念头。法相提前破除或人物倒地时无法保留。",
-          "passives": [
-            "wuxiang.passive.compassion.1.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.1.2",
-          "name": "愿力",
-          "layer": 1,
-          "slot": 2,
-          "description": "治疗强度增加武器所提供物理攻击的24%，向下取整。",
-          "passives": [
-            "wuxiang.passive.compassion.1.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.1.3",
-          "name": "凝念",
-          "layer": 1,
-          "slot": 3,
-          "description": "显相时，烈念带来的加成提高30%。魔心修罗强化物理伤害，佛心济世强化愿法。法相因「金身护命」破除时，回复的气血提高30%。",
-          "passives": [
-            "wuxiang.passive.compassion.1.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.2.1",
-          "name": "慈佑灵兽",
-          "layer": 2,
-          "slot": 1,
-          "description": "甘露愿、护生愿、破障愿和归元愿对灵兽的效果提高25%。",
-          "passives": [
-            "wuxiang.passive.compassion.2.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.2.2",
-          "name": "本愿深结",
-          "layer": 2,
-          "slot": 2,
-          "description": "[[wuxiang.status.vow]]在施放愿法后额外回复的气血翻倍，甘露愿和归元愿本身回复的气血降低30%。",
-          "passives": [
-            "wuxiang.passive.compassion.2.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.2.3",
-          "name": "愿归一心",
-          "layer": 2,
-          "slot": 3,
-          "description": "显相时，护生愿、破障愿仍只选择一名友方，另可照拂[[wuxiang.status.vow]]的持有者。每10点治疗强度使两种愿法的效果额外提高1%，护生愿最多降低80%伤害。",
-          "passives": [
-            "wuxiang.passive.compassion.2.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.3.1",
-          "name": "危中自渡",
-          "layer": 3,
-          "slot": 1,
-          "description": "你的气血低于最大气血的30%时，甘露愿、护生愿、破障愿和归元愿对你的效果提高25%。",
-          "passives": [
-            "wuxiang.passive.compassion.3.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.3.2",
-          "name": "济世独行",
-          "layer": 3,
-          "slot": 2,
-          "description": "显相时，你的治疗提高5%。如果你是队里唯一修行治疗流派的人，增幅提高到15%。",
-          "passives": [
-            "wuxiang.passive.compassion.3.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.3.3",
-          "name": "金身不拘",
-          "layer": 3,
-          "slot": 3,
-          "description": "无论以何种念头显相，受到致命伤害时都可触发「金身护命」，消耗法相并回复人物等级×12的气血。",
-          "passives": [
-            "wuxiang.passive.compassion.3.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.compassion.4.1",
-          "name": "破妄蓄势",
-          "layer": 4,
-          "slot": 1,
-          "description": "破妄指对人物伤害提高100%，但获得4回合冷却。",
-          "passives": [
-            "wuxiang.passive.compassion.4.1"
-          ],
-          "patches": [
+          "description": "封抗 +10",
+          "panel": [
             {
-              "skillId": "wuxiang.skill.pierce",
-              "operation": "setCooldownRounds",
-              "value": 4
+              "attr": "sealResist",
+              "mode": "add",
+              "value": 10
             }
           ]
         },
         {
-          "id": "wuxiang.node.compassion.4.2",
-          "name": "众生安住",
+          "id": "wuxiang.meridian.compassion.attack",
+          "name": "佛象",
+          "layer": 1,
+          "slot": 2,
+          "description": "法攻 +3%",
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "multiply",
+              "value": 1.03
+            }
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.entry",
+          "name": "无涯",
+          "layer": 1,
+          "slot": 3,
+          "description": "入战一次获 1 寂念",
+          "passives": [
+            "wuxiang.passive.compassion.entry"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.mix",
+          "name": "金身",
+          "layer": 2,
+          "slot": 1,
+          "description": "出手前有烈念，斩业火和一念成佛的法术伤害结果提高 5%",
+          "passives": [
+            "wuxiang.passive.compassion.mix"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.poise",
+          "name": "恣意",
+          "layer": 2,
+          "slot": 2,
+          "description": "每持有 1 枚心念，临时提高人物等级 × 0.2 的法攻",
+          "passives": [
+            "wuxiang.passive.compassion.poise"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.mdef",
+          "name": "定息",
+          "layer": 2,
+          "slot": 3,
+          "description": "法防提高 5%",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "multiply",
+              "value": 1.05
+            }
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.shield",
+          "name": "护念",
+          "layer": 3,
+          "slot": 1,
+          "description": "佛心度厄盾量在本体上额外加 人物等级 × 0.8（向下取整）",
+          "passives": [
+            "wuxiang.passive.compassion.shield"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.rage",
+          "name": "机锋",
+          "layer": 3,
+          "slot": 2,
+          "description": "斩业火和一念成佛结算该段伤害所给目标的受击战意变为 原应得战意的 80%（向下取整）。其他战意来源照常",
+          "passives": [
+            "wuxiang.passive.compassion.rage"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.piercing",
+          "name": "气定",
+          "layer": 3,
+          "slot": 3,
+          "description": "一念成佛每消耗 1 枚寂念，额外忽视每个目标 3% 法防",
+          "passives": [
+            "wuxiang.passive.compassion.piercing"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.guard",
+          "name": "持戒",
+          "layer": 4,
+          "slot": 1,
+          "description": "佛心度厄每枚寂念的物伤减免从 5% 改为 6%，上限从 15% 改为 18%",
+          "passives": [
+            "wuxiang.passive.compassion.guard"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.compassion.brand",
+          "name": "戒印",
           "layer": 4,
           "slot": 2,
-          "description": "回合结束时，若你在场存活且己方没有人物倒地，封印抵抗增加2点，持续本场，可继续累积。",
+          "description": "斩业火、一念成佛击败后加一层。每回合至多 1 层，每层为自身主动直接法术额外忽视 2% 法防，最多 5 层，倒地清除。新层从下一次动作生效",
           "passives": [
-            "wuxiang.passive.compassion.4.2"
+            "wuxiang.passive.compassion.brand"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.4.3",
-          "name": "烈念护心",
+          "id": "wuxiang.meridian.compassion.refund",
+          "name": "归念",
           "layer": 4,
           "slot": 3,
-          "description": "以三枚烈念显化[[wuxiang.status.demon]]时，抵抗封印的概率额外+10%。",
+          "description": "斩业火直接击败敌人时，有 50% 概率补回 1 枚寂念。每回合最多判一次，心念有空位时生效",
           "passives": [
-            "wuxiang.passive.compassion.4.3"
+            "wuxiang.passive.compassion.refund"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.5.1",
-          "name": "观照生慧",
+          "id": "wuxiang.meridian.compassion.rescue",
+          "name": "照业",
           "layer": 5,
           "slot": 1,
-          "description": "成功施放慧眼观照后，你获得[[wuxiang.status.insight_self]]，治疗强度增加自身人物等级，持续3回合。",
+          "description": "佛心度厄给施法时气血低于 40% 的其他人物加盾时，盾量再提高 10%，最后取整",
           "passives": [
-            "wuxiang.passive.compassion.5.1"
+            "wuxiang.passive.compassion.rescue"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.5.2",
-          "name": "烈寂同修",
+          "id": "wuxiang.meridian.compassion.wide",
+          "name": "宝相",
           "layer": 5,
           "slot": 2,
-          "description": "若你是队中唯一的无相禅宗弟子，显相期间受到的法术伤害提高20%。每枚烈念使腰带提供的气血上限提高20%，每枚寂念使腰带提供的物理防御提高20%。",
+          "description": "一念成佛同时锁定至少 5 个可攻击目标时，额外忽视这些目标 6% 法防",
           "passives": [
-            "wuxiang.passive.compassion.5.2"
+            "wuxiang.passive.compassion.wide"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.5.3",
-          "name": "念转相生",
+          "id": "wuxiang.meridian.compassion.ultimate",
+          "name": "明镜",
           "layer": 5,
           "slot": 3,
-          "description": "一念回转交换两种念头的数量后，额外积攒一枚数量较多的念头。数量相同时积一枚烈念，总数最多三枚。",
+          "description": "魔临无间逐枚抽到寂念的概率设为 60%",
           "passives": [
-            "wuxiang.passive.compassion.5.3"
+            "wuxiang.passive.compassion.ultimate"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.6.1",
-          "name": "灵悟",
+          "id": "wuxiang.meridian.compassion.fixed",
+          "name": "无相护世",
           "layer": 6,
           "slot": 1,
-          "description": "尚未显相时，成功施放器诀有36%概率额外积攒一枚当前数量较多的念头。两种念头数量相同时积烈念，总数最多三枚。",
+          "description": "有效佛心度厄在身时，承受的直接固定伤害结果 -5%，先减伤后扣盾",
           "passives": [
-            "wuxiang.passive.compassion.6.1"
+            "wuxiang.passive.compassion.fixed"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.6.2",
-          "name": "战念不息",
+          "id": "wuxiang.meridian.compassion.extend",
+          "name": "续藏",
           "layer": 6,
           "slot": 2,
-          "description": "显相期间成功施放器诀后，显相时每用了一枚烈念，就回复20点战意。",
+          "description": "开藏期间，斩业火或一念成佛直接击败敌人时，有 15% 概率延长开藏 1 回合。每回合最多判一次，剩余最多 7 回合",
           "passives": [
-            "wuxiang.passive.compassion.6.2"
+            "wuxiang.passive.compassion.extend"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.6.3",
-          "name": "解缚还生",
+          "id": "wuxiang.meridian.compassion.dual",
+          "name": "双照",
           "layer": 6,
           "slot": 3,
-          "description": "以解缚还生替换莲华还生。消耗30点战意和300点法力，使一名倒地友方人物的[[youdu.status.soul_seal]]缩短1回合。若目标此时已无拘灵，立即将其复活并恢复20%最大气血。",
+          "description": "施放佛心度厄时两色念各至少 1 枚，两种减伤各额外提高 2 个百分点，计入各自上限",
           "passives": [
-            "wuxiang.passive.compassion.6.3"
-          ],
-          "grantSkills": [
-            "wuxiang.skill.unbind"
-          ],
-          "revokeSkillIds": [
-            "wuxiang.skill.revive"
+            "wuxiang.passive.compassion.dual"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.7.1",
-          "name": "慈悲愿",
+          "id": "wuxiang.meridian.compassion.master_attack",
+          "name": "圆满",
           "layer": 7,
           "slot": 1,
-          "description": "治疗能力增加30。",
+          "description": "法攻 +30",
           "automatic": true,
           "panel": [
             {
-              "attr": "healPower",
+              "attr": "magicAtk",
               "mode": "add",
               "value": 30
             }
           ]
         },
         {
-          "id": "wuxiang.node.compassion.7.2",
-          "name": "净业愿",
+          "id": "wuxiang.meridian.compassion.terminal",
+          "name": "业焰焚心",
           "layer": 7,
           "slot": 2,
-          "description": "显相时可用。随机解除一名友方的一种可净化异常，并在本回合内防止同类异常再次施加。拘灵等禁复活效果无法解除。施放后法相于本回合结束时消退。",
-          "grantSkills": [
-            "wuxiang.skill.cleanse"
+          "description": "斩业火有 30% 概率多蓄 1 枚寂念。一念成佛有 50% 概率给首目标留下 4 回合火纹",
+          "passives": [
+            "wuxiang.passive.compassion.terminal"
           ]
         },
         {
-          "id": "wuxiang.node.compassion.7.3",
-          "name": "佛心济世",
+          "id": "wuxiang.meridian.compassion.master_resist",
+          "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "治疗能力增加30。",
+          "description": "封抗 +10",
           "automatic": true,
           "panel": [
             {
-              "attr": "healPower",
+              "attr": "sealResist",
               "mode": "add",
-              "value": 30
+              "value": 10
             }
           ]
         }
@@ -986,240 +414,244 @@
     {
       "id": "wuxiang.path.wrath",
       "name": "魔心修罗",
-      "description": "物理攻击命中时有机会给敌人留下破绽，下次命中可消耗自己施加的破绽来提高伤害。回合结束时，两种念头合计达到三枚便会显相，显相期间烈念越多，物理伤害越高。",
+      "description": "以迷心障积烈念，借一劫为魔多段打击同一敌人。冰封可让对手错过出手，也能被伤害或治疗解除。修至暗影迷心，自己结下的冰被打碎时，还有机会追上两道寒锋。",
       "requiresConnectedNodes": true,
-      "unitTags": [],
-      "foundationPassives": [
-        "wuxiang.passive.wrath.foundation"
-      ],
-      "grantSkills": [
-        "wuxiang.skill.strike",
-        "wuxiang.skill.stars",
-        "wuxiang.skill.expose",
-        "wuxiang.skill.burn"
-      ],
+      "foundationPassives": [],
+      "grantSkills": [],
       "resources": [
-        "wuxiang.resource.fierce",
-        "wuxiang.resource.still"
+        "wuxiang.resource.still",
+        "wuxiang.resource.fierce"
       ],
       "nodes": [
         {
-          "id": "wuxiang.node.wrath.1.1",
-          "name": "余念",
+          "id": "wuxiang.meridian.wrath.speed",
+          "name": "魔影",
           "layer": 1,
           "slot": 1,
-          "description": "法相自然消退时，有40%概率保留一枚原先占多数的念头。法相提前破除或人物倒地时无法保留。",
-          "passives": [
-            "wuxiang.passive.wrath.1.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.1.2",
-          "name": "魔相初成",
-          "layer": 1,
-          "slot": 2,
-          "description": "对战生灵时，开场即以三枚烈念显化[[wuxiang.status.demon]]。习得此节点后，魔心修罗的物理攻击附加[[wuxiang.status.breach]]的概率减半。",
-          "passives": [
-            "wuxiang.passive.wrath.1.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.1.3",
-          "name": "凝念",
-          "layer": 1,
-          "slot": 3,
-          "description": "显相时，烈念带来的加成提高30%。魔心修罗强化物理伤害，佛心济世强化愿法。法相因「金身护命」破除时，回复的气血提高30%。",
-          "passives": [
-            "wuxiang.passive.wrath.1.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.2.1",
-          "name": "破执",
-          "layer": 2,
-          "slot": 1,
-          "description": "物理攻击命中并消耗你施加的[[wuxiang.status.breach]]时，额外随机驱散目标一个可驱散的增益。",
-          "passives": [
-            "wuxiang.passive.wrath.2.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.2.2",
-          "name": "猎灵",
-          "layer": 2,
-          "slot": 2,
-          "description": "摧岳对召唤灵的伤害提高30%。",
-          "passives": [
-            "wuxiang.passive.wrath.2.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.2.3",
-          "name": "先机",
-          "layer": 2,
-          "slot": 3,
-          "description": "每次显相后的下回合获得[[wuxiang.status.initiative]]，该回合速度提高15%。",
-          "passives": [
-            "wuxiang.passive.wrath.2.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.3.1",
-          "name": "灵悟",
-          "layer": 3,
-          "slot": 1,
-          "description": "尚未显相时，成功施放器诀有36%概率额外积攒一枚当前数量较多的念头。两种念头数量相同时积烈念，总数最多三枚。",
-          "passives": [
-            "wuxiang.passive.wrath.3.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.3.2",
-          "name": "借法助威",
-          "layer": 3,
-          "slot": 2,
-          "description": "显相时，你造成的物理伤害提高5%。如果有队友的法术攻击比你高出600点以上，增幅提高到15%。",
-          "passives": [
-            "wuxiang.passive.wrath.3.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.3.3",
-          "name": "金身不拘",
-          "layer": 3,
-          "slot": 3,
-          "description": "无论以何种念头显相，受到致命伤害时都可触发「金身护命」，消耗法相并回复人物等级×12的气血。",
-          "passives": [
-            "wuxiang.passive.wrath.3.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.4.1",
-          "name": "暴烈",
-          "layer": 4,
-          "slot": 1,
-          "description": "装备带有「双剑合璧」或「摧灵斩」器诀时，这两种器诀造成的伤害提高20%。",
-          "passives": [
-            "wuxiang.passive.wrath.4.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.4.2",
-          "name": "孤阵见隙",
-          "layer": 4,
-          "slot": 2,
-          "description": "你在场存活时，每回合结束都会尝试给没有灵兽在场的敌方人物施加5回合的[[wuxiang.status.breach]]。目标本场每有一只灵兽曾出战，施加概率+20%，最高100%。",
-          "passives": [
-            "wuxiang.passive.wrath.4.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.4.3",
-          "name": "风劫",
-          "layer": 4,
-          "slot": 3,
-          "description": "武器为风行时，劫火散华有33%概率额外作用一人。",
-          "passives": [
-            "wuxiang.passive.wrath.4.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.5.1",
-          "name": "魔威",
-          "layer": 5,
-          "slot": 1,
-          "description": "魔相期间，施放摧岳或劫火散华时，若主目标身上没有你施加的[[wuxiang.status.breach]]，本击忽略主目标10%的物理防御。",
-          "passives": [
-            "wuxiang.passive.wrath.5.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.5.2",
-          "name": "烈寂同修",
-          "layer": 5,
-          "slot": 2,
-          "description": "若你是队中唯一的无相禅宗弟子，显相期间受到的法术伤害提高20%。每枚烈念使腰带提供的气血上限提高20%，每枚寂念使腰带提供的物理防御提高20%。",
-          "passives": [
-            "wuxiang.passive.wrath.5.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.5.3",
-          "name": "念转相生",
-          "layer": 5,
-          "slot": 3,
-          "description": "一念回转交换两种念头的数量后，额外积攒一枚数量较多的念头。数量相同时积一枚烈念，总数最多三枚。",
-          "passives": [
-            "wuxiang.passive.wrath.5.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.6.1",
-          "name": "乘隙",
-          "layer": 6,
-          "slot": 1,
-          "description": "显相期间，物理攻击消耗自己施加的[[wuxiang.status.breach]]时，破绽提供的增伤幅度额外+5%。",
-          "passives": [
-            "wuxiang.passive.wrath.6.1"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.6.2",
-          "name": "战念不息",
-          "layer": 6,
-          "slot": 2,
-          "description": "显相期间成功施放器诀后，显相时每用了一枚烈念，就回复20点战意。",
-          "passives": [
-            "wuxiang.passive.wrath.6.2"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.6.3",
-          "name": "四相圆融",
-          "layer": 6,
-          "slot": 3,
-          "description": "本场需要让四种念头组合各显相一次，并等待法相自然消退。四种组合分别是三枚烈念、两枚烈念加一枚寂念、一枚烈念加两枚寂念、三枚寂念。完成后，再用三枚烈念显相时，法相持续时间翻倍。开场自动显相与提前破除的法相不计。",
-          "passives": [
-            "wuxiang.passive.wrath.6.3"
-          ]
-        },
-        {
-          "id": "wuxiang.node.wrath.7.1",
-          "name": "修罗骨",
-          "layer": 7,
-          "slot": 1,
-          "description": "物理攻击增加40。",
-          "automatic": true,
+          "description": "速度 +3%",
           "panel": [
             {
-              "attr": "physicalAtk",
-              "mode": "add",
-              "value": 40
+              "attr": "speed",
+              "mode": "multiply",
+              "value": 1.03
             }
           ]
         },
         {
-          "id": "wuxiang.node.wrath.7.2",
-          "name": "魔临无间",
-          "layer": 7,
+          "id": "wuxiang.meridian.wrath.attack",
+          "name": "神闲",
+          "layer": 1,
           "slot": 2,
-          "description": "显相时可用，两式各有一半概率。摧岳式对一名敌人造成物理伤害，烈念带来的物理增伤翻倍。若击倒目标，保留法相并延长1回合。散华式对至多六名敌人造成物理伤害。除摧岳式击倒目标外，施放后法相于本回合结束时消退。冷却4回合，开战冷却2回合。",
-          "grantSkills": [
-            "wuxiang.skill.overload"
+          "description": "法攻 +3%",
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "multiply",
+              "value": 1.03
+            }
           ]
         },
         {
-          "id": "wuxiang.node.wrath.7.3",
-          "name": "魔心修罗",
-          "layer": 7,
+          "id": "wuxiang.meridian.wrath.entry",
+          "name": "无极",
+          "layer": 1,
           "slot": 3,
-          "description": "物理攻击增加40。",
+          "description": "入战一次获 1 烈念",
+          "passives": [
+            "wuxiang.passive.wrath.entry"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.chill",
+          "name": "摄寒",
+          "layer": 2,
+          "slot": 1,
+          "description": "迷心障、一劫为魔的基础冰封率 +2 个百分点，计入基础上限",
+          "passives": [
+            "wuxiang.passive.wrath.chill"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.poise",
+          "name": "恣意",
+          "layer": 2,
+          "slot": 2,
+          "description": "每持有 1 枚心念，临时提高人物等级 × 0.2 的法攻",
+          "passives": [
+            "wuxiang.passive.wrath.poise"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.mix",
+          "name": "魔性",
+          "layer": 2,
+          "slot": 3,
+          "description": "出手前有寂念，迷心障和一劫为魔额外忽视 5% 法防",
+          "passives": [
+            "wuxiang.passive.wrath.mix"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.thick",
+          "name": "无计",
+          "layer": 3,
+          "slot": 1,
+          "description": "冻结速度高于自己的目标时，初始冰层提高 40%，向下取整",
+          "passives": [
+            "wuxiang.passive.wrath.thick"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.fast",
+          "name": "欺天",
+          "layer": 3,
+          "slot": 2,
+          "description": "迷心障、一劫为魔的首目标当前速度高于自己，本体伤害结果 +10%",
+          "passives": [
+            "wuxiang.passive.wrath.fast"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.pdef",
+          "name": "金刚",
+          "layer": 3,
+          "slot": 3,
+          "description": "物防 +5%",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "multiply",
+              "value": 1.05
+            }
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.focus",
+          "name": "强能",
+          "layer": 4,
+          "slot": 1,
+          "description": "一劫为魔实际消耗烈念后增加一层，从下一次动作生效。每层将基础冰封率再加 2 个百分点，每回合至多一层、最多五层，倒地清除，计入基础上限",
+          "passives": [
+            "wuxiang.passive.wrath.focus"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.refund",
+          "name": "逐影",
+          "layer": 4,
+          "slot": 2,
+          "description": "一劫为魔直接击败原主目标后，50% 概率填回 1 烈念，每回合至多判一次",
+          "passives": [
+            "wuxiang.passive.wrath.refund"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.guard",
+          "name": "守藏",
+          "layer": 4,
+          "slot": 3,
+          "description": "佛心度厄每枚烈念的法伤减免从 5% 改为 6%，上限从 15% 改为 18%",
+          "passives": [
+            "wuxiang.passive.wrath.guard"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.fracture",
+          "name": "魔障",
+          "layer": 5,
+          "slot": 1,
+          "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次",
+          "passives": [
+            "wuxiang.passive.wrath.fracture"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.force",
+          "name": "神劲",
+          "layer": 5,
+          "slot": 2,
+          "description": "一劫为魔每消耗 1 烈念，每有效段结算额外 人物等级 × 0.15（向下取整） 法术伤害结果，与等级附伤相加",
+          "passives": [
+            "wuxiang.passive.wrath.force"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.ultimate",
+          "name": "叩深",
+          "layer": 5,
+          "slot": 3,
+          "description": "魔临无间逐枚抽到烈念的概率设为 60%",
+          "passives": [
+            "wuxiang.passive.wrath.ultimate"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.hard",
+          "name": "坚冰",
+          "layer": 6,
+          "slot": 1,
+          "description": "迷心障、一劫为魔成功冻结时，若该动作有至少 4 个有效段，冰层初始量另加 人物等级 × 1.5（向下取整），在无计倍率后加入",
+          "passives": [
+            "wuxiang.passive.wrath.hard"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.extend",
+          "name": "连势",
+          "layer": 6,
+          "slot": 2,
+          "description": "开藏期间一劫为魔直接击败原主目标时延续开藏 1 回合，每回合一次，按当前回合计剩余最多 7",
+          "passives": [
+            "wuxiang.passive.wrath.extend"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.extra",
+          "name": "逆念",
+          "layer": 6,
+          "slot": 3,
+          "description": "开藏期间迷心障额外产念再加 5 个百分点，仍须有空格，仍只抽一次",
+          "passives": [
+            "wuxiang.passive.wrath.extra"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.master_attack",
+          "name": "圆满",
+          "layer": 7,
+          "slot": 1,
+          "description": "法攻 +30",
           "automatic": true,
           "panel": [
             {
-              "attr": "physicalAtk",
+              "attr": "magicAtk",
               "mode": "add",
-              "value": 40
+              "value": 30
+            }
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.terminal",
+          "name": "暗影迷心",
+          "layer": 7,
+          "slot": 2,
+          "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障",
+          "passives": [
+            "wuxiang.passive.wrath.terminal"
+          ]
+        },
+        {
+          "id": "wuxiang.meridian.wrath.master_resist",
+          "name": "贯通",
+          "layer": 7,
+          "slot": 3,
+          "description": "封抗 +10",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "sealResist",
+              "mode": "add",
+              "value": 10
             }
           ]
         }

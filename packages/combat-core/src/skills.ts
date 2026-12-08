@@ -12,7 +12,8 @@ export function isActiveAttackSkill(skill: SkillDef): boolean {
   const effects = [...skill.effects, ...(skill.successEffects ?? []), ...(skill.preparation?.effects ?? [])]
   return hasEffect(effects, effect =>
     (effect.type === EffectType.PhysicalHit && !effect.healInstead) ||
-    effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit) &&
+    effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit ||
+    (effect.type === EffectType.Rule && effect.dealsDirectDamage === true)) &&
     !hasEffect(effects, effect => effect.type === EffectType.InvokeAttackSkills)
 }
 

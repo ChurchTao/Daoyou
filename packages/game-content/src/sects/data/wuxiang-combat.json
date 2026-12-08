@@ -1,1273 +1,320 @@
 {
   "$schema": "./wuxiang-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
-    "wuxiang.skill.nectar",
+    "wuxiang.skill.strike",
+    "wuxiang.skill.stars",
+    "wuxiang.skill.burn",
     "wuxiang.skill.ward",
-    "wuxiang.skill.empower",
-    "wuxiang.skill.turn",
-    "wuxiang.skill.restore"
+    "wuxiang.skill.open_vessel",
+    "wuxiang.skill.overload"
   ],
   "skills": [
     {
       "id": "wuxiang.skill.mind",
       "name": "一念生相",
       "school": "wuxiang",
-      "description": "一念起处，佛魔自分。\n尚未显相时，每次成功施放破妄指、破障愿、摧岳、劫火散华或照隙，积1枚烈念。甘露愿、护生愿、归元愿、本愿印、莲华还生、慧眼观照、解缚还生和返照归真各积1枚寂念。\n集齐三枚后，回合结束时显相。三枚烈念显为[[wuxiang.status.demon]]，持续3回合。两烈念加一寂念也显为魔相，持续4回合。一烈念加两寂念显为[[wuxiang.status.buddha]]，持续5回合。三枚寂念也显为佛相，持续8回合。法相持续时暂停积念。\n以三枚寂念显相时，受到致命伤害会触发「金身护命」，消耗法相并回复人物等级×12的气血。受到的伤害降低1%。",
+      "description": "镜前坐定，两种心念都看得清。\n寂念和烈念共用两个位置。新念挤出旧念时，寂念化作白焰，追击另一名尚未命中的敌人。烈念追击首目标一段。倒地时有 50% 概率失去最早的一枚心念。",
       "tags": [
         "passive"
       ],
       "targeting": {
         "side": "self"
       },
-      "effects": [],
-      "hooks": [
+      "effects": []
+    },
+    {
+      "id": "wuxiang.skill.pierce",
+      "name": "斩业火",
+      "school": "wuxiang",
+      "description": "指尖一点火，照得人无处藏。\n法术攻击至多两名敌人，各目标伤害不衰减。施放后获得 1 枚寂念。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 2,
+        "maxSelected": 1,
+        "mode": "fill"
+      },
+      "effects": [
         {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.fierce",
-              "amount": 3,
-              "mode": "set"
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.still",
-              "amount": 0,
-              "mode": "set"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_normal",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_a",
-              "value": "resource.wuxiang.resource.fierce"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_b",
-              "value": "resource.wuxiang.resource.still"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_form",
-              "value": 1
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_broken",
-              "value": 0
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "resource.wuxiang.resource.fierce >= 2",
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wuxiang.status.demon",
-                  "duration": "(3 + fact.wuxiang_b + if(fact.wuxiang_b == 3, 2, 0)) * (1 + known.wuxiang.passive.wrath.6.3 * if(fact.wuxiang_a == 3, 1, 0) * fact.wuxiang_done0 * fact.wuxiang_done1 * fact.wuxiang_done2 * fact.wuxiang_done3)"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wuxiang.status.buddha",
-                  "duration": "(3 + fact.wuxiang_b + if(fact.wuxiang_b == 3, 2, 0)) * (1 + known.wuxiang.passive.wrath.6.3 * if(fact.wuxiang_a == 3, 1, 0) * fact.wuxiang_done0 * fact.wuxiang_done1 * fact.wuxiang_done2 * fact.wuxiang_done3)"
-                }
-              ]
-            },
-            {
-              "type": "modifyCooldown",
-              "skillId": "wuxiang.skill.restore",
-              "amount": -150
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_initiative_round",
-              "value": "if(known.wuxiang.passive.wrath.2.3, round + 1, 0)"
-            }
-          ],
-          "when": {
-            "pvp": false,
-            "oncePerBattle": true,
-            "expression": "known.wuxiang.passive.wrath.1.2"
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wuxiang.status.initiative",
-              "duration": 1
-            }
-          ],
-          "when": {
-            "expression": "if(fact.wuxiang_initiative_round == round, 1, 0)"
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wuxiang.status.cultivation",
-              "duration": 1
-            }
-          ],
-          "when": {
-            "sourceStanding": true
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_broken",
-              "value": 1
-            },
-            {
-              "type": "removeStatus",
-              "kinds": [
-                "wuxiang.form"
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_overloaded",
-              "value": 0
-            }
-          ],
-          "when": {
-            "expression": "fact.wuxiang_overloaded"
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_normal",
-              "value": 1
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_a",
-              "value": "resource.wuxiang.resource.fierce"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_b",
-              "value": "resource.wuxiang.resource.still"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_form",
-              "value": 1
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_broken",
-              "value": 0
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "resource.wuxiang.resource.fierce >= 2",
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wuxiang.status.demon",
-                  "duration": "(3 + fact.wuxiang_b + if(fact.wuxiang_b == 3, 2, 0)) * (1 + known.wuxiang.passive.wrath.6.3 * if(fact.wuxiang_a == 3, 1, 0) * fact.wuxiang_done0 * fact.wuxiang_done1 * fact.wuxiang_done2 * fact.wuxiang_done3)"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wuxiang.status.buddha",
-                  "duration": "(3 + fact.wuxiang_b + if(fact.wuxiang_b == 3, 2, 0)) * (1 + known.wuxiang.passive.wrath.6.3 * if(fact.wuxiang_a == 3, 1, 0) * fact.wuxiang_done0 * fact.wuxiang_done1 * fact.wuxiang_done2 * fact.wuxiang_done3)"
-                }
-              ]
-            },
-            {
-              "type": "modifyCooldown",
-              "skillId": "wuxiang.skill.restore",
-              "amount": -150
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_initiative_round",
-              "value": "if(known.wuxiang.passive.wrath.2.3, round + 1, 0)"
-            }
-          ],
-          "when": {
-            "sourceStanding": true,
-            "expression": "if(fact.wuxiang_form == 0, if(resource.wuxiang.resource.fierce + resource.wuxiang.resource.still >= 3, 1, 0), 0)"
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onStatusRemoved",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "if(fact.wuxiang_a == 0, fact.wuxiang_normal * (1 - fact.wuxiang_broken), 0)",
-              "successEffects": [
-                {
-                  "type": "modifyFact",
-                  "key": "wuxiang_done0",
-                  "value": 1
-                }
-              ],
-              "failureEffects": []
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "if(fact.wuxiang_a == 1, fact.wuxiang_normal * (1 - fact.wuxiang_broken), 0)",
-              "successEffects": [
-                {
-                  "type": "modifyFact",
-                  "key": "wuxiang_done1",
-                  "value": 1
-                }
-              ],
-              "failureEffects": []
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "if(fact.wuxiang_a == 2, fact.wuxiang_normal * (1 - fact.wuxiang_broken), 0)",
-              "successEffects": [
-                {
-                  "type": "modifyFact",
-                  "key": "wuxiang_done2",
-                  "value": 1
-                }
-              ],
-              "failureEffects": []
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "if(fact.wuxiang_a == 3, fact.wuxiang_normal * (1 - fact.wuxiang_broken), 0)",
-              "successEffects": [
-                {
-                  "type": "modifyFact",
-                  "key": "wuxiang_done3",
-                  "value": 1
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "when": {
-            "removedStatusKind": "wuxiang.form",
-            "statusRemoveReason": "expired"
-          },
-          "sourceIsSelf": true,
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onStatusRemoved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_retained",
-              "value": 0
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.retain",
-              "chance": "0.4 * (known.wuxiang.passive.compassion.1.1+known.wuxiang.passive.wrath.1.1) * (1 - fact.wuxiang_broken)",
-              "successEffects": [
-                {
-                  "type": "modifyFact",
-                  "key": "wuxiang_retained",
-                  "value": 1
-                }
-              ],
-              "failureEffects": []
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.fierce",
-              "amount": "if(fact.wuxiang_a >= fact.wuxiang_b, fact.wuxiang_retained, 0)",
-              "mode": "set"
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.still",
-              "amount": "if(fact.wuxiang_a < fact.wuxiang_b, fact.wuxiang_retained, 0)",
-              "mode": "set"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_form",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_a",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_b",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_normal",
-              "value": 0
-            }
-          ],
-          "when": {
-            "removedStatusKind": "wuxiang.form"
-          },
-          "sourceIsSelf": true,
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_broken",
-              "value": 1
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.fierce",
-              "amount": 0,
-              "mode": "set"
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.still",
-              "amount": 0,
-              "mode": "set"
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onFatal",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_broken",
-              "value": 1
-            },
-            {
-              "type": "restoreHp",
-              "power": "level * 12 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3))",
-              "allowFatal": true
-            },
-            {
-              "type": "removeStatus",
-              "kinds": [
-                "wuxiang.form"
-              ]
-            }
-          ],
-          "when": {
-            "expression": "fact.wuxiang_form * min(1, if(fact.wuxiang_b == 3, 1, 0) + (known.wuxiang.passive.compassion.3.3+known.wuxiang.passive.wrath.3.3))"
-          },
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.fierce",
-              "amount": "min(3 - resource.wuxiang.resource.still, resource.wuxiang.resource.fierce + 1)",
-              "mode": "set"
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.pierce",
-              "wuxiang.skill.empower",
-              "wuxiang.skill.strike",
-              "wuxiang.skill.stars",
-              "wuxiang.skill.expose"
-            ],
-            "actionSucceeded": true,
-            "sourceStanding": true,
-            "expression": "fact.wuxiang_form == 0"
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wuxiang.resource.still",
-              "amount": "min(3 - resource.wuxiang.resource.fierce, resource.wuxiang.resource.still + 1)",
-              "mode": "set"
-            }
-          ],
-          "when": {
-            "skillIds": [
-              "wuxiang.skill.nectar",
-              "wuxiang.skill.ward",
-              "wuxiang.skill.renew",
-              "wuxiang.skill.vow",
-              "wuxiang.skill.revive",
-              "wuxiang.skill.insight",
-              "wuxiang.skill.unbind",
-              "wuxiang.skill.restore"
-            ],
-            "actionSucceeded": true,
-            "sourceStanding": true,
-            "expression": "fact.wuxiang_form == 0"
-          },
-          "sourceIsSelf": true,
-          "aim": "self"
+          "type": "spellHit",
+          "coeff": 0.8,
+          "power": "0.70 * skillLevel"
         }
       ],
-      "modifiers": [
+      "costMp": "45 * targets",
+      "successEffects": [
         {
-          "allDamageTakenBonus": -0.01
+          "type": "rule",
+          "rule": "wuxiang.finish"
         }
       ]
     },
     {
-      "id": "wuxiang.skill.pierce",
-      "name": "破妄指",
+      "id": "wuxiang.skill.strike",
+      "name": "迷心障",
       "school": "wuxiang",
-      "description": "一指破妄，直指本相。\n造成固定伤害。对战人物时攻击一名敌人。对战生灵时，破妄指达到39级可攻击两名，达到60级可攻击三名。尚未显相时，成功施放获得1枚烈念。\n每名实际目标消耗45点法力。",
+      "description": "薄霜压在关节上，拳到半途便沉了。\n对一名敌人连续施加两段法术伤害，结算后有概率使其冰封。有效伤害段数越多，冰封越容易生效。施放后获得 1 枚烈念。",
       "tags": [
-        "spell",
-        "support"
+        "spell"
       ],
       "targeting": {
         "side": "enemy",
-        "mode": "fill",
-        "count": "if(enemyPlayers > 0, 1, if(skillLevel >= 60, 3, if(skillLevel >= 39, 2, 1)))"
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
       },
       "effects": [
         {
-          "type": "fixedHit",
-          "power": "20 + skillLevel * 2.45 + physicalAtk / 3"
+          "type": "spellHit",
+          "coeff": 0.44,
+          "power": "0.60 * skillLevel",
+          "hits": 2
         }
       ],
-      "formula": "fixed",
-      "costMp": "45*targets"
-    },
-    {
-      "id": "wuxiang.skill.nectar",
-      "name": "甘露愿",
-      "school": "wuxiang",
-      "description": "甘露回润，同门得济。\n为一名友方恢复气血。显相后，甘露愿每满40级多治疗一名友方，至多额外治疗三名。另可照拂持有你的[[wuxiang.status.vow]]的友方。尚未显相时，成功施放获得1枚寂念。\n每名实际目标消耗150点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "fill",
-        "count": "1 + fact.wuxiang_form * min(3, floor(skillLevel / 40))",
-        "includeOwnedStatusKind": "wuxiang.vow"
-      },
-      "effects": [
+      "costMp": 70,
+      "successEffects": [
         {
-          "type": "heal",
-          "power": "60 + skillLevel * 2"
+          "type": "rule",
+          "rule": "wuxiang.finish"
         }
-      ],
-      "costMp": "150*targets"
-    },
-    {
-      "id": "wuxiang.skill.ward",
-      "name": "护生愿",
-      "school": "wuxiang",
-      "description": "护生一愿，伤势暂歇。\n为一名友方施加[[wuxiang.status.ward]]，使其本回合受到的伤害降低，基础降幅为20%。显相后，护生愿每满40级多保护一名友方，至多额外保护三名。另可照拂持有你的[[wuxiang.status.vow]]的友方。尚未显相时，成功施放获得1枚寂念。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "fill",
-        "count": "1 + fact.wuxiang_form * min(3, floor(skillLevel / 40)) * (1 - known.wuxiang.passive.compassion.2.3)",
-        "includeOwnedStatusKind": "wuxiang.vow"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.ward",
-          "duration": 1
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "wuxiang.skill.empower",
-      "name": "破障愿",
-      "school": "wuxiang",
-      "description": "破障一愿，攻势骤起。\n为一名友方施加[[wuxiang.status.empower]]，使其本回合造成的伤害提高，基础增幅为20%。显相后，破障愿每满40级多强化一名友方，至多额外强化三名。另可照拂持有你的[[wuxiang.status.vow]]的友方。尚未显相时，成功施放获得1枚烈念。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "fill",
-        "count": "1 + fact.wuxiang_form * min(3, floor(skillLevel / 40)) * (1 - known.wuxiang.passive.compassion.2.3)",
-        "includeOwnedStatusKind": "wuxiang.vow"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.empower",
-          "duration": 1
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "wuxiang.skill.turn",
-      "name": "一念回转",
-      "school": "wuxiang",
-      "description": "一念回转，烈寂互换。\n尚未显相且已有念头时可用。将已积攒的烈念全部转为寂念，寂念全部转为烈念。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_swap",
-          "value": "resource.wuxiang.resource.fierce"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wuxiang.resource.fierce",
-          "amount": "resource.wuxiang.resource.still",
-          "mode": "set"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wuxiang.resource.still",
-          "amount": "fact.wuxiang_swap",
-          "mode": "set"
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wuxiang.branch.choice",
-          "chance": "(known.wuxiang.passive.compassion.5.3+known.wuxiang.passive.wrath.5.3)",
-          "successEffects": [
-            {
-              "type": "randomBranch",
-              "branchId": "wuxiang.branch.choice",
-              "chance": "resource.wuxiang.resource.fierce >= resource.wuxiang.resource.still",
-              "successEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.fierce",
-                  "amount": "min(3 - resource.wuxiang.resource.still, resource.wuxiang.resource.fierce + 1)",
-                  "mode": "set"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "wuxiang.resource.still",
-                  "amount": "min(3 - resource.wuxiang.resource.fierce, resource.wuxiang.resource.still + 1)",
-                  "mode": "set"
-                }
-              ]
-            }
-          ],
-          "failureEffects": []
-        }
-      ],
-      "requirement": "if(fact.wuxiang_form == 0, resource.wuxiang.resource.fierce + resource.wuxiang.resource.still > 0, 0)",
-      "costMp": 80
-    },
-    {
-      "id": "wuxiang.skill.restore",
-      "name": "返照归真",
-      "school": "wuxiang",
-      "description": "返照归真，伤损复原。\n回复自身气血，积攒的念头越多，回复越多。尚未显相时，先修复自身伤势再回复气血，成功施放后积1枚寂念。显相时获得[[wuxiang.status.repair_guard]]，并使法相延长1回合。每次显相时，本神通立即结束冷却。\n施放消耗150点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "removeWound",
-          "power": "level * 2",
-          "when": {
-            "expression": "fact.wuxiang_form == 0"
-          }
-        },
-        {
-          "type": "heal",
-          "power": "level * 4 * (1 + (resource.wuxiang.resource.fierce + resource.wuxiang.resource.still) * 0.2)"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.repair_guard",
-          "duration": 1,
-          "when": {
-            "expression": "fact.wuxiang_form"
-          }
-        },
-        {
-          "type": "modifyStatusDuration",
-          "kinds": [
-            "wuxiang.form"
-          ],
-          "amount": 1,
-          "when": {
-            "expression": "fact.wuxiang_form"
-          }
-        }
-      ],
-      "cooldownRounds": 150,
-      "costMp": 150
-    },
-    {
-      "id": "wuxiang.skill.strike",
-      "name": "摧岳",
-      "school": "wuxiang",
-      "description": "摧岳一击，势压一人。\n对一名敌人造成物理伤害。显相时基础威力提高40%，烈念的增幅另外计算。尚未显相时，成功施放获得1枚烈念。\n施放消耗80点法力。",
-      "tags": [
-        "physical"
-      ],
-      "targeting": {
-        "side": "enemy"
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "when": {
-            "expression": "fact.wuxiang_form == 0"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.4,
-          "when": {
-            "expression": "fact.wuxiang_form"
-          }
-        }
-      ],
-      "costMp": 80
+      ]
     },
     {
       "id": "wuxiang.skill.stars",
-      "name": "劫火散华",
+      "name": "一念成佛",
       "school": "wuxiang",
-      "description": "劫火散华，星火连落。\n对至多三名敌人造成物理伤害，威力为普通攻击的55%。显相时提高到80%，烈念的增幅另外计算。尚未显相时，成功施放获得1枚烈念。\n每名实际目标消耗40点法力。",
+      "description": "指上余火一送，便铺过敌阵。\n法术以三名敌人为基础目标数，消耗全部寂念。每枚寂念增加一个目标并提高法术伤害，各目标伤害不衰减。习至对应心法档位，额外忽视所击目标的法防。",
       "tags": [
-        "physical"
+        "spell"
       ],
       "targeting": {
         "side": "enemy",
-        "mode": "fill",
-        "count": 3,
-        "extraCount": 1,
-        "extraChance": "0.33 * known.wuxiang.passive.wrath.4.3 * fact.wuxiang_wind_weapon",
-        "reserveExtraCost": true
+        "count": "3 + resource.wuxiang.resource.still",
+        "maxSelected": 1,
+        "mode": "fill"
       },
       "effects": [
         {
-          "type": "physicalHit",
-          "coeff": 0.55,
-          "when": {
-            "expression": "fact.wuxiang_form == 0"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.8,
-          "when": {
-            "expression": "fact.wuxiang_form"
-          }
+          "type": "spellHit",
+          "coeff": 0.9,
+          "power": "0.85 * skillLevel",
+          "resultFactor": "1 + 0.07 * resource.wuxiang.resource.still"
         }
       ],
-      "costMp": "40*targets"
-    },
-    {
-      "id": "wuxiang.skill.expose",
-      "name": "照隙",
-      "school": "wuxiang",
-      "description": "照见空隙，破绽自现。\n给一名敌人施加[[wuxiang.status.breach]]，持续5回合。你的物理攻击命中带有自己所施破绽的目标时，伤害提高并消耗破绽。尚未显相时，成功施放获得1枚烈念。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "enemy"
-      },
-      "effects": [
+      "costMp": "50 * targets",
+      "successEffects": [
         {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.breach",
-          "duration": 5
+          "type": "rule",
+          "rule": "wuxiang.finish"
         }
-      ],
-      "costMp": 60
+      ]
     },
     {
       "id": "wuxiang.skill.burn",
-      "name": "三念俱焚",
+      "name": "一劫为魔",
       "school": "wuxiang",
-      "description": "三念俱焚，余火成伤。\n尚未显相时可用。对一名敌人造成固定伤害，消耗已积攒的全部烈念与寂念，每消耗一枚使本次伤害提高15%。\n施放消耗100点法力。",
+      "description": "寒焰连落三次，余下的烈念随之而至。\n对一名敌人连续施加三段法术伤害，消耗全部烈念。每枚烈念增加一段并提高每段伤害。所有段结算后，以有效伤害段数判一次冰封。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
+      },
+      "effects": [
+        {
+          "type": "spellHit",
+          "coeff": 0.45,
+          "power": "0.60 * skillLevel",
+          "hits": "3 + resource.wuxiang.resource.fierce",
+          "resultFactor": "1 + 0.12 * resource.wuxiang.resource.fierce",
+          "finalDamageAdd": "if(skillLevel >= 90, floor(0.25 * skillLevel), 0) + known.wuxiang.passive.wrath.force * resource.wuxiang.resource.fierce * floor(0.15 * level)"
+        }
+      ],
+      "costMp": "90 + 15 * resource.wuxiang.resource.fierce",
+      "successEffects": [
+        {
+          "type": "rule",
+          "rule": "wuxiang.finish"
+        }
+      ]
+    },
+    {
+      "id": "wuxiang.skill.ward",
+      "name": "佛心度厄",
+      "school": "wuxiang",
+      "description": "护光落在同伴肩头，替他接住来势。\n为一名友方施加持续三回合的护盾。施放时每有一枚寂念，提高盾在时的物理减伤。每有一枚烈念，提高盾在时的法术减伤。心念均保留。",
       "tags": [
         "spell",
         "support"
       ],
       "targeting": {
-        "side": "enemy"
+        "side": "ally",
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
       },
       "effects": [
         {
-          "type": "fixedHit",
-          "power": "(20 + skillLevel * 2.45 + physicalAtk / 3) * (1 + (resource.wuxiang.resource.fierce + resource.wuxiang.resource.still) * 0.15)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wuxiang.resource.fierce",
-          "amount": 0,
-          "mode": "set"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wuxiang.resource.still",
-          "amount": 0,
-          "mode": "set"
+          "type": "rule",
+          "rule": "wuxiang.ward"
         }
       ],
-      "formula": "fixed",
-      "requirement": "fact.wuxiang_form == 0",
-      "resourceCosts": [
+      "costMp": 90
+    },
+    {
+      "id": "wuxiang.skill.open_vessel",
+      "name": "无相开藏",
+      "school": "wuxiang",
+      "description": "收一息，心头便多容下一念。\n七回合内，心念上限从两枚提高至三枚，主动法术忽视部分法防。期间施放斩业火或迷心障时，有概率多获得一枚对应的心念。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
         {
-          "resourceId": "combat.resource.rage",
-          "amount": 40
+          "type": "rule",
+          "rule": "wuxiang.open_vessel"
         }
       ],
       "costMp": 100
     },
     {
-      "id": "wuxiang.skill.vow",
-      "name": "本愿印",
-      "school": "wuxiang",
-      "description": "本愿落印，护持相随。\n为一名友方结下[[wuxiang.status.vow]]。施放甘露愿、护生愿、破障愿或归元愿时，也会照拂这名友方。尚未显相时，成功施放获得1枚寂念。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally"
-      },
-      "effects": [
-        {
-          "type": "removeStatus",
-          "kinds": [
-            "wuxiang.vow"
-          ],
-          "ownedOnly": true,
-          "targeting": {
-            "side": "ally",
-            "mode": "all",
-            "includeDowned": true
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.vow",
-          "duration": 1
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "wuxiang.skill.renew",
-      "name": "归元愿",
-      "school": "wuxiang",
-      "description": "归元一愿，气血复全。\n为一名友方修复伤势，恢复受损的气血上限，再回复气血。也会照拂持有你的[[wuxiang.status.vow]]的友方。尚未显相时，成功施放获得1枚寂念。\n每名实际目标消耗200点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "fill",
-        "count": 1,
-        "includeOwnedStatusKind": "wuxiang.vow"
-      },
-      "effects": [
-        {
-          "type": "removeWound",
-          "power": "skillLevel * 2"
-        },
-        {
-          "type": "heal",
-          "power": "40 + skillLevel * 1.5"
-        }
-      ],
-      "costMp": "200*targets"
-    },
-    {
-      "id": "wuxiang.skill.revive",
-      "name": "莲华还生",
-      "school": "wuxiang",
-      "description": "莲华还生，神魂归位。\n复活一名倒地的友方人物，使其恢复20%最大气血。尚未显相时，成功施放获得1枚寂念。\n施放消耗250点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "requireKind": "player",
-        "includeDowned": true,
-        "onlyDowned": true
-      },
-      "effects": [
-        {
-          "type": "revive",
-          "hpRatio": 0.2
-        }
-      ],
-      "costMp": 250
-    },
-    {
-      "id": "wuxiang.skill.insight",
-      "name": "慧眼观照",
-      "school": "wuxiang",
-      "description": "慧眼观照，气机可医。\n修复一名友方的伤势，并使其获得[[wuxiang.status.insight]]，持续3回合。尚未显相时，成功施放获得1枚寂念。\n施放消耗150点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally"
-      },
-      "effects": [
-        {
-          "type": "removeWound",
-          "power": "level * 2"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wuxiang.status.insight",
-          "duration": 3
-        }
-      ],
-      "costMp": 150
-    },
-    {
-      "id": "wuxiang.skill.unbind",
-      "name": "解缚还生",
-      "school": "wuxiang",
-      "description": "解缚还生，拘灵松动。\n消耗30点战意和300点法力，使一名倒地友方人物的[[youdu.status.soul_seal]]缩短1回合。如果目标此时已无拘灵，立即将其复活并恢复20%最大气血。尚未显相时，成功施放获得1枚寂念。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "requireKind": "player",
-        "includeDowned": true,
-        "onlyDowned": true
-      },
-      "effects": [
-        {
-          "type": "modifyStatusDuration",
-          "kinds": [
-            "youdu.soul_seal"
-          ],
-          "amount": -1
-        },
-        {
-          "type": "revive",
-          "hpRatio": 0.2,
-          "when": {
-            "targetAbsentStatusKinds": [
-              "youdu.soul_seal"
-            ]
-          }
-        }
-      ],
-      "resourceCosts": [
-        {
-          "resourceId": "combat.resource.rage",
-          "amount": 30
-        }
-      ],
-      "costMp": 300
-    },
-    {
       "id": "wuxiang.skill.overload",
       "name": "魔临无间",
       "school": "wuxiang",
-      "description": "魔相临世，一式尽出。\n显相时可用，两式各有一半概率。摧岳式对一名敌人造成物理伤害，烈念带来的物理增伤翻倍。若击倒目标，保留法相并延长1回合。散华式对至多六名敌人造成物理伤害。除摧岳式击倒目标外，施放后法相于本回合结束时消退。冷却4回合，开战冷却2回合。\n摧岳式消耗80点法力，散华式每名实际攻击目标消耗40点。施放前须备足两式可能消耗的最高费用。",
+      "description": "白焰散向众敌，寒锋追着一人。\n随机生出 8／9／10 枚临时心念。寂念各攻击一名敌人，烈念逐一打向首目标。绝技用完后，原有心念照常保留。",
       "tags": [
-        "physical"
+        "spell"
       ],
       "targeting": {
         "side": "enemy",
-        "mode": "fill",
-        "count": 6,
-        "maxSelected": 1
+        "count": 1,
+        "maxSelected": 1,
+        "mode": "explicit"
       },
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "wuxiang_overloaded",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_overload",
-          "value": 1,
-          "when": {
-            "expression": "fact.wuxiang_overload_mode==1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "when": {
-            "expression": "fact.wuxiang_overload_mode==1"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wuxiang.branch.choice",
-          "chance": "actionKillsTarget",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wuxiang_overloaded",
-              "value": 0
-            },
-            {
-              "type": "modifyStatusDuration",
-              "kinds": [
-                "wuxiang.form"
-              ],
-              "amount": 1,
-              "targeting": {
-                "side": "self"
-              }
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wuxiang_overload_mode==1"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_overload",
-          "value": 0,
-          "when": {
-            "expression": "fact.wuxiang_overload_mode==1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.8,
-          "when": {
-            "expression": "fact.wuxiang_overload_mode==2"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_overload_mode",
-          "value": 0
+          "type": "rule",
+          "rule": "wuxiang.overload"
         }
       ],
-      "requirement": "fact.wuxiang_form",
-      "cooldownRounds": 4,
-      "initialCooldownRounds": 2,
-      "costMp": "if(fact.wuxiang_overload_mode==1,80,if(fact.wuxiang_overload_mode==2,40*targets,max(80,40*targets)))",
-      "preparation": {
-        "effects": [
-          {
-            "type": "randomBranch",
-            "branchId": "wuxiang.branch.overload",
-            "chance": 0.5,
-            "successEffects": [
-              {
-                "type": "modifyFact",
-                "key": "wuxiang_overload_mode",
-                "value": 1
-              }
-            ],
-            "failureEffects": [
-              {
-                "type": "modifyFact",
-                "key": "wuxiang_overload_mode",
-                "value": 2
-              }
-            ]
-          }
-        ],
-        "targetCount": "if(fact.wuxiang_overload_mode==1,1,6)"
-      }
-    },
-    {
-      "id": "wuxiang.skill.cleanse",
-      "name": "净业愿",
-      "school": "wuxiang",
-      "description": "净业一愿，异常暂消。\n显相时可用。随机解除一名友方的一种可净化异常，并在本回合内防止同类异常再次施加。拘灵等禁复活效果无法解除。施放后法相于本回合结束时消退。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally"
-      },
-      "effects": [
-        {
-          "type": "dispel",
-          "categories": [
-            "control",
-            "debuff",
-            "dot"
-          ],
-          "maxCount": 1,
-          "random": true,
-          "preventReapplyThisRound": true,
-          "excludeStatusFlags": [
-            "blocksRevive"
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_broken",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "wuxiang_overloaded",
-          "value": 1
-        }
-      ],
-      "requirement": "fact.wuxiang_form",
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
-          "amount": 20
+          "amount": 130
         }
-      ],
-      "cooldownRounds": 8,
-      "initialCooldownRounds": 4,
-      "costMp": 0
+      ]
     }
   ],
   "statuses": [
     {
       "id": "wuxiang.status.ward",
-      "name": "护生愿",
-      "description": "本回合受到的伤害降低。基础为20%，显相和经脉会进一步提高。",
+      "name": "佛心度厄",
       "kind": "wuxiang.ward",
       "category": "buff",
+      "description": "护盾存在期间，降低施放时心念对应的物理或法术伤害。",
       "expireSameRound": true,
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "allDamageTakenBonus": "-min(0.8, 0.2 * (1 + fact.wuxiang_form * (fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3)) + if(fact.wuxiang_a == 3, 0.1, 0))) * (1 + 0.5 * ownedTargetStatus.wuxiang.vow * normalTarget) * (1 + 0.25 * known.wuxiang.passive.compassion.2.1 * targetIsPet) * (1 + 0.25 * targetKnown.wuxiang.passive.compassion.3.1 * if(target.hp < target.maxHp * 0.3, 1, 0)) * (1 + fact.wuxiang_form * known.wuxiang.passive.compassion.2.3 * effective.healPower / 1000))"
-        }
-      ]
+      "extendable": false
     },
     {
-      "id": "wuxiang.status.empower",
-      "name": "破障愿",
-      "description": "本回合造成的伤害提高。基础为20%，显相和经脉会进一步提高。",
-      "kind": "wuxiang.empower",
+      "id": "wuxiang.status.open_vessel",
+      "name": "无相开藏",
+      "kind": "wuxiang.open_vessel",
       "category": "buff",
+      "description": "心念上限为三枚，主动法术忽视 12% 法防，斩业火和迷心障有概率多蓄一念。",
       "expireSameRound": true,
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "damageBonus": "0.2 * (1 + fact.wuxiang_form * (fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3)) + if(fact.wuxiang_a == 3, 0.1, 0))) * (1 + 0.5 * ownedTargetStatus.wuxiang.vow * normalTarget) * (1 + 0.25 * known.wuxiang.passive.compassion.2.1 * targetIsPet) * (1 + 0.25 * targetKnown.wuxiang.passive.compassion.3.1 * if(target.hp < target.maxHp * 0.3, 1, 0)) * (1 + fact.wuxiang_form * known.wuxiang.passive.compassion.2.3 * effective.healPower / 1000)"
-        }
-      ]
+      "extendable": false
     },
     {
-      "id": "wuxiang.status.vow",
-      "name": "本愿印",
-      "description": "由佛心济世的同名神通施加，持续整场。你施放甘露愿、护生愿、破障愿或归元愿时，也会照拂带有你所施印记的友方。如果对方已经在本次神通的目标中，受到的愿法效果提高50%。此外，每次成功施放这些愿法都会给印记持有者回复气血，回复量为你的人物等级加治疗强度的20%。再次结印会转移旧印。",
-      "kind": "wuxiang.vow",
+      "id": "wuxiang.status.ice",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.ice_spender",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.ice_followup",
+      "name": "冰封",
+      "kind": "wuxiang.ice",
+      "category": "control",
+      "description": "失去下一次主行动。伤害打碎冰层，治疗也能化开冰层。",
+      "isSeal": true,
+      "sealScope": "all",
+      "consumeOnSkippedAction": true,
+      "expireSameRound": true
+    },
+    {
+      "id": "wuxiang.status.fire_mark",
+      "name": "火纹",
+      "kind": "wuxiang.fire_mark",
+      "category": "dot",
+      "description": "回合末受到施法者常驻法攻 10% 的伤害。施法者的斩业火、一念成佛和魔临无间寂念部分对你造成的伤害提高 10%。",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "hpPower": "floor(0.10 * skillLevel)"
+      }
+    },
+    {
+      "id": "wuxiang.status.brand",
+      "name": "戒印",
+      "kind": "wuxiang.brand",
       "category": "buff",
-      "sourceBound": true,
+      "description": "每层使主动直接法术额外忽视 2% 法防。",
+      "maxStacks": 5,
       "untilBattleEnd": true,
-      "persistWhenDowned": true
+      "dispellable": false
     },
     {
-      "id": "wuxiang.status.breach",
-      "name": "破绽",
-      "description": "魔心修罗可用照隙施加，也可在物理攻击命中时概率施加。受到施加者的物理攻击时，伤害提高30%，并消耗破绽。施加者以三枚烈念显相时，基础增幅提高到60%。",
-      "kind": "wuxiang.breach",
-      "category": "debuff",
-      "sourceBound": true
-    },
-    {
-      "id": "wuxiang.status.insight",
-      "name": "慧眼观照",
-      "description": "治疗能力提高施术者等级的一半。",
-      "kind": "wuxiang.insight",
+      "id": "wuxiang.status.focus",
+      "name": "强能",
+      "kind": "wuxiang.focus",
       "category": "buff",
-      "attrMods": {
-        "healPower": "floor(level * 0.5)"
-      }
-    },
-    {
-      "id": "wuxiang.status.insight_self",
-      "description": "习得「观照生慧」后，成功施放慧眼观照时获得，治疗强度增加自身人物等级，持续3回合。",
-      "name": "观照生慧",
-      "kind": "wuxiang.insight_self",
-      "category": "buff",
-      "attrMods": {
-        "healPower": "level"
-      }
-    },
-    {
-      "id": "wuxiang.status.initiative",
-      "description": "习得「先机」后，于每次显相的下回合获得，本回合速度提高15%。",
-      "name": "先机",
-      "kind": "wuxiang.initiative",
-      "category": "buff",
-      "expireSameRound": true,
-      "speedMod": "floor(target.speed * 0.15)"
-    },
-    {
-      "id": "wuxiang.status.repair_guard",
-      "name": "返照护持",
-      "description": "显相时施放返照归真获得，本回合受到的伤害降低20%。",
-      "kind": "wuxiang.repair_guard",
-      "category": "buff",
-      "expireSameRound": true,
-      "modifiers": [
-        {
-          "allDamageTakenBonus": -0.2
-        }
-      ]
-    },
-    {
-      "id": "wuxiang.status.demon",
-      "name": "魔相",
-      "description": "回合结束时集齐三枚烈念，或两枚烈念与一枚寂念后显化，分别持续3或4回合。所修流派决定烈念强化的效果，魔心修罗强化物理伤害，佛心济世强化愿法。",
-      "kind": "wuxiang.form",
-      "category": "buff",
-      "dispellable": false,
-      "extendable": false,
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageBonus": "known.wuxiang.passive.wrath.foundation * fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3))"
-        },
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": "0.2 * if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2)"
-        },
-        {
-          "sealResistanceAdd": "known.wuxiang.passive.compassion.4.3 * if(fact.wuxiang_a == 3, 0.1, 0)"
-        }
-      ],
-      "attrMods": {
-        "maxHp": "floor(if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2) * fact.wuxiang_a * 0.2 * fact.beltMaxHp)",
-        "physicalDef": "floor(if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2) * fact.wuxiang_b * 0.2 * fact.beltPhysicalDef)"
-      }
-    },
-    {
-      "id": "wuxiang.status.buddha",
-      "name": "佛相",
-      "description": "回合结束时集齐一枚烈念与两枚寂念，或三枚寂念后显化，分别持续5或8回合。以三枚寂念显相时，受到致命伤害会消耗法相并回复气血。",
-      "kind": "wuxiang.form",
-      "category": "buff",
-      "dispellable": false,
-      "extendable": false,
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageBonus": "known.wuxiang.passive.wrath.foundation * fact.wuxiang_a * 0.08 * (1 + 0.3 * (known.wuxiang.passive.compassion.1.3+known.wuxiang.passive.wrath.1.3))"
-        },
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": "0.2 * if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2)"
-        },
-        {
-          "sealResistanceAdd": "known.wuxiang.passive.compassion.4.3 * if(fact.wuxiang_a == 3, 0.1, 0)"
-        }
-      ],
-      "attrMods": {
-        "maxHp": "floor(if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2) * fact.wuxiang_a * 0.2 * fact.beltMaxHp)",
-        "physicalDef": "floor(if(allyTagCount.sect.wuxiang == 1, 1, 0) * (known.wuxiang.passive.compassion.5.2 + known.wuxiang.passive.wrath.5.2) * fact.wuxiang_b * 0.2 * fact.beltPhysicalDef)"
-      }
-    },
-    {
-      "id": "wuxiang.status.cultivation",
-      "description": "汇集「愿力」与「众生安住」两项经脉的效果。「愿力」使治疗强度增加武器所提供物理攻击的24%，向下取整。「众生安住」在己方无人倒地的回合结束时增加封印抵抗，持续本场，可累积。",
-      "name": "愿力修持",
-      "kind": "wuxiang.cultivation",
-      "category": "buff",
-      "dispellable": false,
-      "extendable": false,
-      "attrMods": {
-        "healPower": "floor(known.wuxiang.passive.compassion.1.2 * fact.weaponDamage * 0.24)",
-        "sealResist": "fact.wuxiang_resist"
-      }
+      "description": "每层提高冰封基础命中率 2 个百分点。",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "dispellable": false
     }
   ],
   "resources": [
     {
-      "id": "wuxiang.resource.fierce",
-      "name": "烈念",
-      "current": 0,
-      "max": 3
-    },
-    {
       "id": "wuxiang.resource.still",
       "name": "寂念",
       "current": 0,
-      "max": 3
+      "max": 2
+    },
+    {
+      "id": "wuxiang.resource.fierce",
+      "name": "烈念",
+      "current": 0,
+      "max": 2
     }
   ]
 }

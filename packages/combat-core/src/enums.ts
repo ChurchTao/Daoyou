@@ -118,6 +118,7 @@ export const HookName = {
   OnStatusRemoved: 'onStatusRemoved',
   OnStatusResolved: 'onStatusResolved',
   OnHostileActionIntercepted: 'onHostileActionIntercepted',
+  OnBeforeDown: 'onBeforeDown',
   OnDeath: 'onDeath',
   OnRoundStart: 'onRoundStart',
   OnRoundEnd: 'onRoundEnd',
@@ -190,6 +191,8 @@ export type FailReason = (typeof FailReason)[keyof typeof FailReason];
 export const StatusRemoveReason = {
   Expired: 'expired',
   Damage: 'damage',
+  BarrierBroken: 'barrier-broken',
+  BarrierMelted: 'barrier-melted',
   Dispel: 'dispel',
   Replaced: 'replaced',
   Downed: 'downed',
@@ -218,6 +221,7 @@ export const FormulaFamily = {
 export type FormulaFamily = (typeof FormulaFamily)[keyof typeof FormulaFamily];
 
 export const EffectType = {
+  Rule: 'rule',
   InvokeSkill: 'invokeSkill',
   InvokeAttackSkills: 'invokeAttackSkills',
   Repeat: 'repeat',
@@ -342,6 +346,7 @@ export const ExprVar = {
   Targets: 'targets',
   Damage: 'damage',
   HpDamage: 'hpDamage',
+  HitResourceFactor: 'hitResourceFactor',
   ImpactDamage: 'impactDamage',
   TargetStatusStacks: 'targetStatusStacks',
   Level: 'level',

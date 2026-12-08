@@ -260,12 +260,18 @@ export function appendBattleEntries(
         };
       case 'barrierChanged':
         return {
-          text: `${name(e.unitId)}${barrierReasons[e.reason]} · 护盾 ${e.before} → ${e.after}`,
+          text: e.barrierId === 'wuxiang.barrier.ice'
+            ? `${name(e.unitId)}的冰层 ${e.before} → ${e.after}`
+            : `${name(e.unitId)}${barrierReasons[e.reason]} · 护盾 ${e.before} → ${e.after}`,
           detail: e.reason === 'expired' || e.reason === 'downed',
         };
       case 'woundChanged':
         return { text: `${name(e.targetId)}伤势 ${e.before} → ${e.after}` };
       case 'mechanicTriggered':
+        if (e.mechanicId === 'wuxiang.ice_followup')
+          return { text: `${name(e.sourceId)}趁破冰对${name(e.targetId ?? '')}追击迷心障` };
+        if (e.mechanicId === 'wuxiang.fire_tick')
+          return { text: `火纹灼伤${name(e.targetId ?? '')}` };
         return { text: `${name(e.sourceId)}触发「${e.name}」` };
       case 'mpCost':
         return e.absorbedDamage !== undefined
@@ -310,6 +316,8 @@ const barrierReasons = {
   downed: '倒地失去护盾',
 };
 const statusRemoval: Record<string, string> = {
+  'barrier-broken': '碎裂',
+  'barrier-melted': '因治疗消融',
   expired: '到期',
   replaced: '被替换',
   downed: '随倒地解除',

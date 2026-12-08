@@ -165,6 +165,8 @@ export function cancelDefensiveWindow(ctx: BattleContext, unit: Unit): void {
 export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: DefensivePreparation): void {
   const previousHostileAction = ctx.hostileAction;
   ctx.hostileAction = { sourceId: unit.id, interceptedTargetIds: [] };
+  const previousAfterCommand = ctx.afterCommand;
+  ctx.afterCommand = [];
   if (!prepared) ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
   try {
     if (isActionable(unit) && prepared !== 'completed' &&
@@ -172,6 +174,8 @@ export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: Defensi
   } finally {
     ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
     settleDeferredRetaliationFatal(ctx, unit);
+    for (const settle of ctx.afterCommand) settle();
+    ctx.afterCommand = previousAfterCommand;
     ctx.checkEnd();
     ctx.hostileAction = previousHostileAction;
   }
@@ -191,12 +195,20 @@ function runBeforeAction(ctx: BattleContext, unit: Unit): boolean {
   return true;
 }
 
+function consumeActionSeals(ctx: BattleContext, unit: Unit): void {
+  for (const status of [...unit.statuses]) {
+    if (ctx.statusDefs.get(status.id)?.consumeOnSkippedAction)
+      removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
+}
+
 function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = false): boolean {
 
   // 横扫等「休息一回合」：跳过的是下一回合，不是当回合剩余出手。
   if (unit.flags.skipNextAction) {
     (unit.combatFacts ??= {}).lastRestRound = ctx.state.round;
     unit.flags.skipNextAction = false;
+    consumeActionSeals(ctx, unit);
     clearDefensiveFlags(unit);
     ctx.emit({
       type: EventType.ActionSkip,
@@ -208,6 +220,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
 
   const skipReason = actionSkipReason(ctx, unit);
   if (skipReason) {
+    consumeActionSeals(ctx, unit);
     clearDefensiveFlags(unit);
     ctx.emit({
       type: EventType.ActionSkip,
@@ -958,6 +971,7 @@ function resolveSkillAction(
       break;
     }
   }
+  for (const settle of ctx.currentAction.afterSpellEffects ?? []) settle();
   const kind = skill.tags.includes(SkillTag.Physical)
     ? DamageKind.Physical
     : skill.tags.includes(SkillTag.Spell)

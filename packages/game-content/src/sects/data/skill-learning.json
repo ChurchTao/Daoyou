@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 14,
+  "contentRevision": 15,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -352,222 +352,158 @@
       "unlockMethodLevel": 1
     },
     "wuxiang.skill.pierce": {
+      "sourceMethodId": "wuxiang.method.crossing",
+      "unlockMethodLevel": 1
+    },
+    "wuxiang.skill.strike": {
       "sourceMethodId": "wuxiang.method.purity",
       "unlockMethodLevel": 1
     },
-    "wuxiang.skill.nectar": {
+    "wuxiang.skill.stars": {
       "sourceMethodId": "wuxiang.method.compassion",
+      "unlockMethodLevel": 15
+    },
+    "wuxiang.skill.burn": {
+      "sourceMethodId": "wuxiang.method.wrath",
       "unlockMethodLevel": 25
     },
     "wuxiang.skill.ward": {
       "sourceMethodId": "wuxiang.method.guardian",
       "unlockMethodLevel": 35
     },
-    "wuxiang.skill.empower": {
-      "sourceMethodId": "wuxiang.method.compassion",
-      "unlockMethodLevel": 120
-    },
-    "wuxiang.skill.turn": {
+    "wuxiang.skill.open_vessel": {
       "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 120
-    },
-    "wuxiang.skill.restore": {
-      "sourceMethodId": "wuxiang.method.guardian",
       "unlockMethodLevel": 45
-    },
-    "wuxiang.skill.strike": {
-      "sourceMethodId": "wuxiang.method.wrath",
-      "unlockMethodLevel": 25
-    },
-    "wuxiang.skill.stars": {
-      "sourceMethodId": "wuxiang.method.wrath",
-      "unlockMethodLevel": 45
-    },
-    "wuxiang.skill.expose": {
-      "sourceMethodId": "wuxiang.method.purity",
-      "unlockMethodLevel": 25
-    },
-    "wuxiang.skill.burn": {
-      "sourceMethodId": "wuxiang.method.wrath",
-      "unlockMethodLevel": 45
-    },
-    "wuxiang.skill.vow": {
-      "sourceMethodId": "wuxiang.method.compassion",
-      "unlockMethodLevel": 25
-    },
-    "wuxiang.skill.renew": {
-      "sourceMethodId": "wuxiang.method.compassion",
-      "unlockMethodLevel": 45
-    },
-    "wuxiang.skill.revive": {
-      "sourceMethodId": "wuxiang.method.crossing",
-      "unlockMethodLevel": 45
-    },
-    "wuxiang.skill.insight": {
-      "sourceMethodId": "wuxiang.method.purity",
-      "unlockMethodLevel": 120
-    },
-    "wuxiang.skill.unbind": {
-      "sourceMethodId": "wuxiang.method.crossing",
-      "unlockMethodLevel": 0
     },
     "wuxiang.skill.overload": {
-      "sourceMethodId": "wuxiang.method.wrath",
-      "unlockMethodLevel": 0
+      "sourceMethodId": "wuxiang.method.canon",
+      "unlockMethodLevel": 50
     },
-    "wuxiang.skill.cleanse": {
-      "sourceMethodId": "wuxiang.method.purity",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.compassion.1.1": {
+    "wuxiang.passive.compassion.entry": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.1.2": {
+    "wuxiang.passive.compassion.mix": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.1.3": {
+    "wuxiang.passive.compassion.poise": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.2.1": {
+    "wuxiang.passive.compassion.shield": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.2.2": {
+    "wuxiang.passive.compassion.rage": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.2.3": {
+    "wuxiang.passive.compassion.piercing": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.3.1": {
+    "wuxiang.passive.compassion.guard": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.3.2": {
+    "wuxiang.passive.compassion.brand": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.3.3": {
+    "wuxiang.passive.compassion.refund": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.4.1": {
+    "wuxiang.passive.compassion.rescue": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.4.2": {
+    "wuxiang.passive.compassion.wide": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.4.3": {
+    "wuxiang.passive.compassion.ultimate": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.5.1": {
+    "wuxiang.passive.compassion.fixed": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.5.2": {
+    "wuxiang.passive.compassion.extend": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.5.3": {
+    "wuxiang.passive.compassion.dual": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.6.1": {
+    "wuxiang.passive.compassion.terminal": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.6.2": {
+    "wuxiang.passive.wrath.entry": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.6.3": {
+    "wuxiang.passive.wrath.chill": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.compassion.foundation": {
+    "wuxiang.passive.wrath.poise": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.1.1": {
+    "wuxiang.passive.wrath.mix": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.1.2": {
+    "wuxiang.passive.wrath.thick": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.1.3": {
+    "wuxiang.passive.wrath.fast": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.2.1": {
+    "wuxiang.passive.wrath.focus": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.2.2": {
+    "wuxiang.passive.wrath.refund": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.2.3": {
+    "wuxiang.passive.wrath.guard": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.3.1": {
+    "wuxiang.passive.wrath.fracture": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.3.2": {
+    "wuxiang.passive.wrath.force": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.3.3": {
+    "wuxiang.passive.wrath.ultimate": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.4.1": {
+    "wuxiang.passive.wrath.hard": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.4.2": {
+    "wuxiang.passive.wrath.extend": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.4.3": {
+    "wuxiang.passive.wrath.extra": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "wuxiang.passive.wrath.5.1": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.5.2": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.5.3": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.6.1": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.6.2": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.6.3": {
-      "sourceMethodId": "wuxiang.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "wuxiang.passive.wrath.foundation": {
+    "wuxiang.passive.wrath.terminal": {
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },

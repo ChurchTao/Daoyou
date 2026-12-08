@@ -48,6 +48,7 @@ const unitSchema = z
         name: z.string(),
         current: z.number(),
         max: z.number().nullable(),
+        positions: z.array(z.number().int().nonnegative()).optional(),
       }),
     ),
   })

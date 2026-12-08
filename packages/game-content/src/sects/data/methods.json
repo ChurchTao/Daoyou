@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "sects": {
     "lingxiao": [
       {
@@ -138,51 +138,18 @@
       {
         "id": "wuxiang.method.canon",
         "slot": 1,
-        "name": "《无相本心经》",
+        "name": "无相本愿经",
         "isPrimary": true,
         "panel": {
-          "attr": "maxHp",
+          "attr": "magicAtk",
           "mode": "add",
-          "value": 2
+          "value": 1.5
         }
       },
       {
         "id": "wuxiang.method.compassion",
         "slot": 2,
-        "name": "《大悲本愿经》",
-        "isPrimary": false,
-        "panel": {
-          "attr": "healPower",
-          "mode": "add",
-          "value": 0.5
-        }
-      },
-      {
-        "id": "wuxiang.method.guardian",
-        "slot": 3,
-        "name": "《金身护生经》",
-        "isPrimary": false,
-        "panel": {
-          "attr": "physicalDef",
-          "mode": "add",
-          "value": 0.4
-        }
-      },
-      {
-        "id": "wuxiang.method.wrath",
-        "slot": 4,
-        "name": "《修罗摧岳篇》",
-        "isPrimary": false,
-        "panel": {
-          "attr": "physicalAtk",
-          "mode": "add",
-          "value": 0.5
-        }
-      },
-      {
-        "id": "wuxiang.method.purity",
-        "slot": 5,
-        "name": "《般若照见经》",
+        "name": "佛",
         "isPrimary": false,
         "panel": {
           "attr": "sealResist",
@@ -191,14 +158,42 @@
         }
       },
       {
-        "id": "wuxiang.method.crossing",
-        "slot": 6,
-        "name": "《莲华续命篇》",
+        "id": "wuxiang.method.guardian",
+        "slot": 3,
+        "name": "金身",
+        "isPrimary": false
+      },
+      {
+        "id": "wuxiang.method.wrath",
+        "slot": 4,
+        "name": "魔",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "wuxiang.method.purity",
+        "slot": 5,
+        "name": "幻心",
         "isPrimary": false,
         "panel": {
           "attr": "speed",
           "mode": "add",
           "value": 0.15
+        }
+      },
+      {
+        "id": "wuxiang.method.crossing",
+        "slot": 6,
+        "name": "业火三灾",
+        "isPrimary": false,
+        "panel": {
+          "attr": "maxHp",
+          "mode": "add",
+          "value": 2
         }
       }
     ],

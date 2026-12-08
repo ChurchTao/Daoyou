@@ -23,30 +23,22 @@ export const WUXIANG_METHOD_ID = {
 export const WUXIANG_SKILL_ID = {
   Mind: 'wuxiang.skill.mind',
   Pierce: 'wuxiang.skill.pierce',
-  Nectar: 'wuxiang.skill.nectar',
   Ward: 'wuxiang.skill.ward',
-  Empower: 'wuxiang.skill.empower',
-  Turn: 'wuxiang.skill.turn',
-  Restore: 'wuxiang.skill.restore',
   Strike: 'wuxiang.skill.strike',
   Stars: 'wuxiang.skill.stars',
-  Expose: 'wuxiang.skill.expose',
   Burn: 'wuxiang.skill.burn',
-  Vow: 'wuxiang.skill.vow',
-  Renew: 'wuxiang.skill.renew',
-  Revive: 'wuxiang.skill.revive',
-  Insight: 'wuxiang.skill.insight',
-  Unbind: 'wuxiang.skill.unbind',
   Overload: 'wuxiang.skill.overload',
-  Cleanse: 'wuxiang.skill.cleanse',
+  Open: 'wuxiang.skill.open_vessel',
 } as const;
 export const WUXIANG_STATUS_ID = {
-  Demon: 'wuxiang.status.demon',
-  Buddha: 'wuxiang.status.buddha',
-  Vow: 'wuxiang.status.vow',
-  Breach: 'wuxiang.status.breach',
   Ward: 'wuxiang.status.ward',
-  Empower: 'wuxiang.status.empower',
+  Open: 'wuxiang.status.open_vessel',
+  Fire: 'wuxiang.status.fire_mark',
+  Ice: 'wuxiang.status.ice',
+  SpenderIce: 'wuxiang.status.ice_spender',
+  FollowUpIce: 'wuxiang.status.ice_followup',
+  Brand: 'wuxiang.status.brand',
+  Focus: 'wuxiang.status.focus',
 } as const;
 
 export const WUXIANG_V6_DEFINITION: SectDefinitionV6 = {

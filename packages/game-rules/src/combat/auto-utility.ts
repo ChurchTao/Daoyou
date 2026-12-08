@@ -5,6 +5,8 @@ import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, select
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
 import {
@@ -135,14 +137,15 @@ export function rankAutoActions(
       (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
     // Approximate local segment and shield changes without simulating hook chains.
     const segmentModifiers = ownPassives.filter(modifier => modifier.physicalAttackFactors ||
-      modifier.secondaryResultFactorAdd || modifier.barrierPowerAdd || modifier.recoverySkipChance);
+      modifier.secondaryResultFactorAdd || modifier.barrierPowerAdd || modifier.recoverySkipChance ||
+      (skill.school === 'wuxiang' && (modifier.damageResultFactor !== undefined || modifier.magicAttackAdd !== undefined)));
     function modifiers(target: Unit, kind: 'physical' | 'spell' | 'fixed') {
       return [...(skill.modifiers ?? []), ...segmentModifiers].filter(m => {
         if (target.side !== source.side && typeof m.when?.expression === 'string' && expressionReadsHiddenTarget(m.when.expression)) return false;
         return matchesWhen(candidateContext, m.when, { source, target, skill, skillId: skill.id, kind, origin: 'action-direct', isPrimary: target.id === action.primaryTargetId });
       });
     }
-    function sealChance(target: Unit, def: StatusDef | undefined, chanceFactor: number) {
+    function sealChance(target: Unit, def: StatusDef | undefined, chanceFactor: number, sealBase = skill.sealBase) {
       if (target.statuses.some(status => definitions.get(status.id)?.immuneToSeal)) return 0;
       const scope = { source, target, skill, skillId: skill.id, statusKind: def?.kind, statusHit: 'seal' as const };
       const applicable = [
@@ -162,8 +165,8 @@ export function rankAutoActions(
       const ceiling = Math.max(0, Math.min(1, (skill.sealChanceCeil ?? formulas.sealChanceCeil ?? 1) + sum('sealChanceCeilAdd')));
       const actor = { ...source, attrs: { ...source.attrs, sealHit: source.attrs.sealHit + sum('sealHitAdd') } };
       const base = target.side === source.side
-        ? formulas.sealHitChance(actor, target, env.skillLevel, skill.sealBase, sum('sealChanceAdd'), ceiling)
-        : visibleSealHitChance(actor, target.level, env.skillLevel, skill.sealBase, sum('sealChanceAdd'), ceiling);
+        ? formulas.sealHitChance(actor, target, env.skillLevel, sealBase, sum('sealChanceAdd'), ceiling)
+        : visibleSealHitChance(actor, target.level, env.skillLevel, sealBase, sum('sealChanceAdd'), ceiling);
       const ownFactor = applicable.reduce((factor, modifier) => factor * evalExpr(modifier.sealChanceFactor ?? 1, env), 1);
       const targetFactor = target.statuses.reduce((factor, status) => factor * (definitions.get(status.id)?.sealHitTakenFactor ?? 1), 1);
       return Math.min(ceiling, Math.max(0, base * ownFactor * targetFactor)) * Math.max(0, Math.min(1, chanceFactor));
@@ -238,6 +241,31 @@ export function rankAutoActions(
           }),
         );
         const effectTargetCount = effect.targeting ? targets.length : inheritedTargets;
+        if (effect.type === 'rule') {
+          const target = targets[0];
+          if (!target) continue;
+          if (effect.rule === 'wuxiang.ward') {
+            const { amount } = wuxiangWardValues(source, target);
+            const prior = target.barriers.find(barrier => barrier.id === 'wuxiang.barrier.ward')?.current ?? 0;
+            benefits.survival += Math.max(0, amount - prior) / Math.max(1, target.attrs.maxHp) * 90 * probability;
+          } else if (effect.rule === 'wuxiang.overload') {
+            const { total, ratio } = wuxiangUltimateAllocation(source);
+            const level = skillLevelOf(source, skill.id);
+            const attacks = [{ target, count: total * (1 - ratio), coeff: 0.34 }, ...[
+              target, ...observation.units.filter(unit => unit.id !== target.id && unit.side !== source.side && alive(unit)),
+            ].slice(0, Math.max(1, Math.round(total * ratio))).map(unit => ({ target: unit, count: 1, coeff: 0.50 }))];
+            for (const attack of attacks) {
+              const amount = visibleOutgoingDamage({ source, family: 'spell', coeff: attack.coeff, targetCount: 1,
+                power: 0.60 * level, skillLevel: level }) * attack.count;
+              benefits.offense += damageValue(attack.target, amount) * probability;
+            }
+          } else if (effect.rule === 'wuxiang.finish' && (skill.id === WUXIANG_SKILL_ID.Strike || skill.id === WUXIANG_SKILL_ID.Burn) &&
+                     !target.statuses.some(active => active.kind === 'wuxiang.ice')) {
+            const hits = skill.id === WUXIANG_SKILL_ID.Strike ? 2 : 3 + (source.resources.find(r => r.id === 'wuxiang.resource.fierce')?.current ?? 0);
+            benefits.control += 14 * sealChance(target, definitions.get('wuxiang.status.ice'), 1, wuxiangIceBase(source, hits)) * probability;
+          }
+          continue;
+        }
         if (effect.type === 'modifyFact') {
           if (targets.length) source.combatFacts[effect.key] = evalExpr(effect.value, expressionEnv(targets[0], effectTargetCount));
           continue;
@@ -359,7 +387,7 @@ export function rankAutoActions(
             const hitChance = physical?.checkHit ? (friendly
               ? formulas.physicalHitChance(source, target)
               : visiblePhysicalHitChance(source, target.level)) : 1;
-            const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus') => declared.reduce((sum, m) => sum + value(m[key]), 0);
+            const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
             const family =
               effect.formula ??
               skill.formula ??
@@ -384,9 +412,13 @@ export function rankAutoActions(
               const coeff = Array.isArray(effect.coeff)
                 ? (effect.coeff[Math.min(hit, effect.coeff.length - 1)] ?? 1)
                 : (effect.coeff ?? 1);
-              const resultFactor = (effect.resultFactors?.[hit] ?? 1) * (physical?.resultFactor ?? 1) * targetFactor;
-              const attacker = attackFactors ? {
-                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors[hit] ?? 1) },
+              const spell = effect.type === 'spellHit' ? effect : undefined;
+              const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
+                (physical?.resultFactor ?? (spell?.resultFactor === undefined ? 1 : value(spell.resultFactor))) * targetFactor *
+                (skill.school === 'wuxiang' ? declared.reduce((factor, modifier) => factor * (modifier.damageResultFactor === undefined ? 1 : value(modifier.damageResultFactor)), 1) : 1);
+              const attacker = attackFactors || spell ? {
+                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1),
+                  magicAtk: source.attrs.magicAtk + modifier('magicAttackAdd') },
               } : source;
               const amount = (friendly
                 ? formulas.baseDamage({
@@ -415,7 +447,7 @@ export function rankAutoActions(
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
                     targetCount: selected.length,
-                  })) * resultFactor * hitChance;
+                  })) * resultFactor * hitChance + value(spell?.finalDamageAdd);
               damage += amount;
               strikeDamage.push(amount);
             }

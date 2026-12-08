@@ -514,7 +514,8 @@ describe('当前场次托管', () => {
         const expectedUnlearned: Record<string, string[]> = {
           'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
-          'wuxiang.path.compassion': ['wuxiang.skill.nectar'],
+          'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
+          'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
           'wanqiao.path.resonance': [
             'wanqiao.skill.rest', 'wanqiao.skill.resonate',
             'wanqiao.skill.chorus',

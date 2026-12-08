@@ -237,6 +237,7 @@ class Parser {
       const status = this.env.source.statuses.find(s => s.kind === name.slice('statusAge.'.length) && s.sourceId === this.env.source.id)
       return status && this.env.state ? Math.max(0, this.env.state.round - status.appliedRound) : 0
     }
+    if (name.startsWith('statusStacks.')) return this.env.source.statuses.find(s => s.kind === name.slice('statusStacks.'.length))?.stacks ?? 0
     if (name.startsWith('statusRounds.')) return this.env.source.statuses.find(s => s.kind === name.slice(13))?.remainingRounds ?? 0
     if (name.startsWith('targetStatusRounds.')) return this.env.target?.statuses.find(s => s.kind === name.slice(19))?.remainingRounds ?? 0
     if (name.startsWith('ownedTargetStatus.')) return this.env.target?.statuses.some(s => s.kind === name.slice(18) && s.sourceId === this.env.source.id) ? 1 : 0
@@ -271,6 +272,7 @@ class Parser {
     if (name === ExprVar.SkillLevel) return this.env.skillLevel
     if (name === ExprVar.Targets) return this.env.targets
     if (name === ExprVar.Damage) return this.env.damage ?? 0
+    if (name === ExprVar.HitResourceFactor) return this.env.hitResourceFactor ?? 1
     if (name === ExprVar.HpDamage) return this.env.hpDamage ?? 0
     if (name === "roundHpDamage") {
       const loss = this.env.source.hpDamageThisRound

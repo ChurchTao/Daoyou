@@ -78,27 +78,13 @@ const choices: Record<string, StatusChoices> = {
   },
   wuxiang: {
     self: [
-      { kind: 'wuxiang.form', label: '佛相或魔相' },
-      {
-        kind: 'wuxiang.form',
-        statusId: 'wuxiang.status.buddha',
-        label: '佛相',
-      },
-      { kind: 'wuxiang.form', statusId: 'wuxiang.status.demon', label: '魔相' },
+      { kind: 'wuxiang.open_vessel', label: '无相开藏' },
+      { kind: 'wuxiang.ward', label: '佛心度厄护盾' },
     ],
     target: [
-      {
-        kind: 'wuxiang.breach',
-        label: '自己施加的破绽',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'wuxiang.vow',
-        label: '自己结下的本愿印',
-        side: 'ally',
-        ownedBySelf: true,
-      },
+      { kind: 'wuxiang.ward', label: '佛心度厄护盾', side: 'ally', ownedBySelf: false },
+      { kind: 'wuxiang.ice', label: '自己施加的冰封', side: 'enemy', ownedBySelf: true },
+      { kind: 'wuxiang.fire_mark', label: '自己留下的火纹', side: 'enemy', ownedBySelf: true },
     ],
   },
   tianyan: {
@@ -173,20 +159,6 @@ export function autoStatusChoices(pathId: string): StatusChoices {
       ...sectChoices,
       self: sectChoices.self.filter((choice) => choice.kind !== 'wanqiao.distill'),
       target: sectChoices.target.filter((choice) => choice.kind !== 'wanqiao.vulnerable'),
-    };
-  if (pathId === 'wuxiang.path.compassion')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) => choice.kind !== 'wuxiang.breach',
-      ),
-    };
-  if (pathId === 'wuxiang.path.wrath')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) => choice.kind !== 'wuxiang.vow',
-      ),
     };
   if (pathId === 'jiujie.path.law')
     return {

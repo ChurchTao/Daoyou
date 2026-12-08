@@ -25,19 +25,17 @@ describe('八宗门法力定价', () => {
         { id: 'enemy', name: '对手', kind: 'player', side: 1, attrs: { hp: 100000 } },
       ] });
   }
-  it('本愿印额外治疗计入预检与扣费，法力差一点时不会免费获得额外治疗', () => {
-    for (const mp of [299, 300]) {
-      const b = battle(get('wuxiang.skill.nectar'));
-      b.applyStatus('a', 'wuxiang.status.vow', 5, 's');
+  it('斩业火按合法目标预检和实扣，法力差一点时不蓄念', () => {
+    for (const mp of [44, 45]) {
+      const b = battle(get('wuxiang.skill.pierce'));
       b.unit('s').attrs.mp = mp;
       const option = b.queryCommands('s').skills[0];
-      expect(option.costs.mp).toBe(300);
-      expect(option.executionReasons.includes('insufficient-mp')).toBe(mp < 300);
-      b.submit('s', { type: 'skill', skillId: 'wuxiang.skill.nectar', targets: ['s'] });
+      expect(option.costs.mp).toBe(45);
+      expect(option.executionReasons.includes('insufficient-mp')).toBe(mp < 45);
+      b.submit('s', { type: 'skill', skillId: 'wuxiang.skill.pierce', targets: ['enemy'] });
       for (const id of ['a', 'pet', 'enemy']) b.submit(id, { type: 'defend' });
       b.lockAndResolve();
-      expect(b.unit('s').attrs.mp).toBe(mp === 300 ? 0 : 299);
-      expect(b.unit('a').attrs.hp).toBe(mp === 300 ? 520 : 100);
+      expect(b.unit('s').attrs.mp).toBe(mp === 45 ? 0 : 44);
     }
   });
 });

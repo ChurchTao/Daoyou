@@ -72,9 +72,13 @@ export type CombatResourceState = {
   current: number;
   /** null 表示本场累计资源没有玩法层数上限。 */
   max: number | null;
+  /** Zero-based positions within a shared ordered resource pool. */
+  positions?: number[];
 };
 
 export type BarrierState = {
+  linkedStatusId?: StatusId;
+  absorbsHealing?: boolean;
   breakStatus?: { id: string; duration: number; skillLevel: number };
   expireSameRound?: boolean;
   untilBattleEnd?: boolean;
@@ -163,6 +167,7 @@ export type CombatV6VersionStamp = {
     | 'daoyou_character_build_content_v3'
     | 'daoyou_character_build_content_v4'
     | 'daoyou_character_build_content_v5'
+    | 'daoyou_character_build_content_v6'
     | 'daoyou_training_encounter_content_v1'
     | 'daoyou_wild_encounter_content_v1';
   projectionVersion:
@@ -474,6 +479,7 @@ export type EffectWhen = {
   sourceStatusEnemyApplied?: boolean;
   sourceRemovableControl?: boolean;
   skillIds?: SkillId[];
+  excludeSkillIds?: SkillId[];
   skillTags?: SkillTag[];
   requireStatusIds?: StatusId[];
   requireStatusKinds?: string[];
@@ -544,6 +550,11 @@ type EffectCore =
       ownedOnly?: boolean;
     }
   | {
+      type: typeof EffectType.Rule;
+      rule: string;
+      dealsDirectDamage?: true;
+    }
+  | {
       type: typeof EffectType.RandomBranch;
       branchId: string;
       chance: Expr;
@@ -578,6 +589,8 @@ type EffectCore =
     }
   | {
       type: typeof EffectType.SpellHit;
+      resultFactor?: Expr;
+      finalDamageAdd?: Expr;
       hits?: Expr;
       coeff?: number | number[];
       /** Multiplies the resolved damage, rather than the attack formula. */
@@ -810,6 +823,8 @@ export type CombatModifier = {
   physicalAttackAdd?: Expr;
   physicalDefenseAdd?: Expr;
   magicDefenseAdd?: Expr;
+  magicAttackAdd?: Expr;
+  hitResourceFactor?: number;
   critChanceAdd?: Expr;
   critMultiplierAdd?: Expr;
   defenseIgnoreAdd?: Expr;
@@ -930,6 +945,7 @@ export type SkillDef = {
 
 /** 状态模板。字段是能力开关，不要为某个门派加专用字段。 */
 export type StatusDef = {
+  consumeOnSkippedAction?: boolean;
   physicalGuard?: { barrierId?: string; chance: number; slowerChance?: number };
   physicalKillFollowUp?: number;
   keepLongestDuration?: boolean;
@@ -1082,6 +1098,8 @@ export type DecideCommandInput = {
 
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
+  bindBattleRules?(ctx: import("./context.js").BattleContext): void;
+  applyRuleEffect?(ctx: import("./context.js").BattleContext, key: string, source: Unit, skill: SkillDef, targets: Unit[]): void;
   /** Final HP recovery multiplier; covers healing, exact recovery and revival. Defaults to 1. */
   hpRecoveryMultiplier?(state: BattleState): number;
   protectionTargetRatio?: number;
@@ -1293,6 +1311,7 @@ export type ExprEnv = {
   damage?: number;
   /** 实际气血损失，已排除过量伤害。 */
   hpDamage?: number;
+  hitResourceFactor?: number;
   /** 受疗倍率之前的治疗基数。 */
   healBase?: number;
   heal?: number;

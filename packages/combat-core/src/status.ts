@@ -371,7 +371,7 @@ export function applyEntryStatuses(ctx: BattleContext, unit: Unit): void {
   }
 }
 
-function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, source?: Unit): boolean {
+export function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, source?: Unit): boolean {
   if ((unit.flags.statusImmunityThroughRound?.[def.kind] ?? -1) >= ctx.state.round) return true
   const passives = passiveSkills(ctx.skills, unit)
   if (def.category === StatusCategory.Buff && passives.some(s => s.innate?.rejectBuffs)) return true

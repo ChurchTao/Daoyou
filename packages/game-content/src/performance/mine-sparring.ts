@@ -48,8 +48,8 @@ const reactions: Record<
     lose: ['triple', say('player', '三剑总算打全了。下回我先盯跑得快的那只。')],
   },
   wuxiang: {
-    win: ['pierce', describe('木人在走，那一指也正正点在你瞄的地方。')],
-    lose: ['pierce', say('peer', '那一指打得实，我在外头都听见了。'), say('player', '点得中。下回还得顾着另一只。')],
+    win: ['pierce', describe('木人在走，你指间那道白火还是落到了瞄准的地方。')],
+    lose: ['pierce', say('peer', '我看见你那一指打中了。下回木拳过来，你先站稳再出手。')],
   },
   tianyan: {
     win: ['fire-both', say('peer', '那团火是一起落的？我在外头看，两只身上都着了。')],

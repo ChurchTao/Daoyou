@@ -22,6 +22,8 @@ export function applyBarrier(
     decayPerRound?: number;
     breakStatus?: BarrierState['breakStatus'];
     expireSameRound?: boolean;
+    linkedStatusId?: string;
+    absorbsHealing?: boolean;
   },
 ): void {
   if (!isStanding(target)) return;
@@ -65,6 +67,8 @@ export function applyBarrier(
     appliedRound: ctx.state.round,
     ...(spec.breakStatus ? { breakStatus: spec.breakStatus } : {}),
     ...(spec.expireSameRound ? { expireSameRound: true } : {}),
+    ...(spec.linkedStatusId ? { linkedStatusId: spec.linkedStatusId } : {}),
+    ...(spec.absorbsHealing ? { absorbsHealing: true } : {}),
   });
   ctx.emit({
     type: EventType.BarrierChanged,
@@ -84,12 +88,13 @@ export function absorbBarriers(
   destructionFactor = 1,
   extraDrainBonus = 0,
   attacker?: Unit,
+  direct = false,
 ): number {
   let remaining = atLeast(0, Math.floor(amount));
   let absorbedPoints = 0;
   const factor = Math.max(1, destructionFactor);
   const ordered = target.barriers
-    .filter((barrier) => barrier.current > 0)
+    .filter((barrier) => barrier.current > 0 && !barrier.absorbsHealing)
     .sort(
       (a, b) => a.appliedRound - b.appliedRound || a.id.localeCompare(b.id),
     );
@@ -127,6 +132,7 @@ export function absorbBarriers(
   for (const barrier of ordered) {
     if (barrier.current > 0) continue;
     removeBarrierGuard(ctx, target, barrier.id);
+    if (barrier.linkedStatusId) removeStatus(ctx, target, barrier.linkedStatusId, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage, barrier.sourceId);
     const trigger = barrier.breakStatus;
     if (trigger && attacker && attacker.side !== target.side) {
       applyStatus(ctx, target, trigger.id, trigger.duration, barrier.sourceId, {
@@ -137,10 +143,46 @@ export function absorbBarriers(
   return Math.max(0, Math.floor(remaining));
 }
 
+/** A control barrier receives damage after defences and can be reduced by healing. */
+export function absorbControlBarrier(
+  ctx: BattleContext, target: Unit, amount: number,
+  reason: typeof StatusRemoveReason.BarrierBroken | typeof StatusRemoveReason.BarrierMelted | typeof StatusRemoveReason.Damage,
+): number {
+  let remaining = amount;
+  for (const barrier of target.barriers.filter(candidate => candidate.absorbsHealing)) {
+    if (remaining <= 0) break;
+    const before = barrier.current;
+    const absorbed = Math.min(before, remaining);
+    barrier.current -= absorbed;
+    remaining -= absorbed;
+    ctx.emit({ type: EventType.BarrierChanged, sourceId: barrier.sourceId, unitId: target.id,
+      barrierId: barrier.id, before, after: barrier.current, reason: 'absorbed' });
+    if (barrier.current > 0) continue;
+    target.barriers = target.barriers.filter(candidate => candidate !== barrier);
+    if (barrier.linkedStatusId) removeStatus(ctx, target, barrier.linkedStatusId, reason, barrier.sourceId);
+  }
+  return remaining;
+}
+
+export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: string, sourceId: string): void {
+  for (const barrier of unit.barriers.filter(candidate => candidate.linkedStatusId === statusId && candidate.sourceId === sourceId)) {
+    unit.barriers = unit.barriers.filter(candidate => candidate !== barrier);
+    ctx.emit({ type: EventType.BarrierChanged, sourceId, unitId: unit.id,
+      barrierId: barrier.id, before: barrier.current, after: 0, reason: 'consumed' });
+  }
+}
+
 export function tickBarriers(ctx: BattleContext): void {
   for (const unit of ctx.state.units) {
     if (unit.flags.benched) continue;
     for (const barrier of [...unit.barriers]) {
+      if (barrier.linkedStatusId) {
+        const linked = unit.statuses.find(status => status.id === barrier.linkedStatusId && status.sourceId === barrier.sourceId);
+        if (linked) {
+          barrier.remainingRounds = linked.remainingRounds;
+          continue;
+        }
+      }
       if (barrier.decayPerRound) {
         const before = barrier.current;
         barrier.current = Math.max(0, Math.floor(before * (1 - barrier.decayPerRound)));

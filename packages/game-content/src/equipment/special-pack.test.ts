@@ -26,7 +26,7 @@ describe('equipment special configuration', () => {
       compileRageGainPassive(1.5, pack.rageGain).hooks?.[0].effects[0],
     ).toMatchObject({
       amount:
-        'min(100, floor(floor(hpDamage / target.maxHp * 80) * 1.5))',
+        'floor(min(100, floor(floor(hpDamage / target.maxHp * 80) * 1.5)) * hitResourceFactor)',
     });
   });
 });

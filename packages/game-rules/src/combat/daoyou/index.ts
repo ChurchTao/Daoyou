@@ -2,6 +2,7 @@ import { CommandType, HpZeroOutcome, UnitKind } from '@daoyou/combat-core/enums'
 import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
+import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import {
   applyCultivate,
   baseDamage,
@@ -71,4 +72,6 @@ export const daoyouRulesetV6: Ruleset = {
   name: 'daoyou-rules-v6',
   deferredPlayerCommands: true,
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
+  bindBattleRules: bindWuxiangBattleRules,
+  applyRuleEffect: applyWuxiangRule,
 }

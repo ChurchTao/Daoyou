@@ -35,6 +35,8 @@ import type {
 import { formatRatioPercent } from '../presentation/numbers.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
+import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
+import { wuxiangExtraThoughtChance, wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
@@ -104,6 +106,47 @@ function describeStatus(
   const description = statusDescription(status, env);
   const application = effect.hit === 'seal' ? '尝试施加' : '施加';
   return `对${targetLabel(effect, count)}${application}${status.name}，持续 ${duration} 回合。${description ? `${description}。` : ''}`;
+}
+
+function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
+  const still = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Still)?.current ?? 0;
+  const fierce = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Fierce)?.current ?? 0;
+  const open = actor.statuses.some(active => active.kind === 'wuxiang.open_vessel');
+  const effects: string[] = [];
+  switch (skill.id) {
+    case WUXIANG_SKILL_ID.Pierce:
+    case WUXIANG_SKILL_ID.Strike: {
+      const fierceCast = skill.id === WUXIANG_SKILL_ID.Strike;
+      const extra = still + fierce + 1 < (open ? 3 : 2) ? wuxiangExtraThoughtChance(actor, skill.id) : 0;
+      effects.push(fierceCast ? '对首目标造成 2 段法术伤害。' : `法术攻击至多 ${option.targetCount} 名敌人。`);
+      effects.push(`蓄 1 枚${fierceCast ? '烈念' : '寂念'}。${extra ? `还有空位时，额外蓄念概率 ${percent(extra)}%。` : ''}`);
+      if (fierceCast) effects.push(`两段均有效时，冰封基础概率 ${percent(wuxiangIceBase(actor, 2))}%。`);
+      break;
+    }
+    case WUXIANG_SKILL_ID.Stars:
+      effects.push(`消耗 ${still} 枚寂念，法术攻击至多 ${option.targetCount} 名敌人。`);
+      if (actor.passives.includes('wuxiang.passive.compassion.terminal')) effects.push('首目标受到有效伤害且存活时，有 50% 概率留下火纹。');
+      break;
+    case WUXIANG_SKILL_ID.Burn:
+      effects.push(`消耗 ${fierce} 枚烈念，对首目标造成至多 ${3 + fierce} 段法术伤害。`);
+      effects.push(`全部命中有效时，冰封基础概率 ${percent(wuxiangIceBase(actor, 3 + fierce))}%。`);
+      break;
+    case WUXIANG_SKILL_ID.Ward: {
+      const ward = wuxiangWardValues(actor);
+      effects.push(`基础护盾 ${ward.amount} 点，持续 3 回合。物伤减免 ${percent(ward.physical)}%，法伤减免 ${percent(ward.spell)}%。`);
+      if (actor.passives.includes('wuxiang.passive.compassion.rescue')) effects.push('用于气血低于 40% 的其他人物时，盾量提高 10%。');
+      break;
+    }
+    case WUXIANG_SKILL_ID.Open:
+      effects.push('未来 7 回合心念上限为 3，主动法术额外忽视 12% 法防。');
+      break;
+    case WUXIANG_SKILL_ID.Overload: {
+      const { total, ratio } = wuxiangUltimateAllocation(actor);
+      effects.push(`随机结成 ${total} 枚临时心念，每枚有 ${percent(ratio)}% 概率为寂念。烈念集中攻击首目标。`);
+      break;
+    }
+  }
+  return { effects };
 }
 
 function previewSkill(
@@ -350,7 +393,7 @@ export function withCombatV6SkillPreviews(
   if (
     !actor ||
     !options.skills.some((option) =>
-      option.skillId.startsWith('tianyan.skill.'),
+      option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.'),
     )
   )
     return options;
@@ -369,6 +412,7 @@ export function withCombatV6SkillPreviews(
   const skillPreviews = Object.fromEntries(
     options.skills.flatMap((option): [string, CombatV6SkillPreview][] => {
       const skill = skillOf(skills, actor, option.skillId);
+      if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option)]];
       if (skill?.school !== TIANYAN_V6_ID) return [];
       return [
         [

@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest';
 import raw from './data/wuxiang-combat.json' with { type: 'json' };
 import { loadWuxiangCombatPack } from './wuxiang-pack.js';
 
-describe('无相天机技能包', () => {
-  it('拒绝不存在的状态引用、无效表达式和超限初始资源', () => {
+describe('无相禅宗佛魔技能包', () => {
+  it('拒绝不存在的技能引用、无效表达式和超限初始资源', () => {
     const condition = structuredClone(raw);
-    condition.skills[0].hooks![0].when!.requireAbsentStatusIds = [
-      'wuxiang.status.missing',
-    ];
+    condition.baseSkillIds[0] = 'wuxiang.skill.missing';
     expect(() => loadWuxiangCombatPack(condition)).toThrow('引用不存在');
     const formula = structuredClone(raw);
-    formula.skills[1].effects[0].power = 'floor(';
+    formula.skills.find(skill => skill.id === 'wuxiang.skill.pierce')!.effects[0].power = 'floor(';
     expect(() => loadWuxiangCombatPack(formula)).toThrow('power');
     const resource = structuredClone(raw);
     resource.resources[0].current = 4;

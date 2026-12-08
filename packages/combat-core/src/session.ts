@@ -82,6 +82,7 @@ export class BattleSession {
     this.ctx = ctx
     if (restored) rng.state = restored.state.rngState
     bindDataHooks(this.ctx)
+    ctx.rules.bindBattleRules?.(ctx)
 
     if (!restored) {
       this.ctx.emit({
@@ -250,6 +251,7 @@ export class BattleSession {
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
     else unit.flags.reviveAtRound = undefined
     const outcome = this.ctx.rules.hpZeroOutcome(unit)
+    this.ctx.hooks.emit(HookName.OnBeforeDown, { source, target: unit, skillId, kind, origin })
     unit.attrs.hp = 0
     if (outcome === HpZeroOutcome.Downed) {
       unit.flags.downed = true

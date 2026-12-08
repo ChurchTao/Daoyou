@@ -9,9 +9,13 @@ export { evalExpr, skillLevelOf } from "./expr.js"
 export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, isStanding, isActionable, resourceOf, recoverableHp } from "./units.js"
 export { absorbBarriers, applyBarrier, clearBarriers, tickBarriers } from "./barriers.js"
 export { isActiveAttackSkill, isInvokableAttackSkill, skillOf } from "./skills.js"
-export { applyWound, changeWound } from "./damage.js"
+export { applyEffect, makeEnv } from "./effects.js"
+export { commandRestrictions, applyStatus, isStatusImmune } from "./status.js"
+export { removeStatus } from "./status-removal.js"
+export { type BattleContext } from "./context.js"
+export { applyWound, changeWound, resolveStrike } from "./damage.js"
 export { standingUnits, enemiesOf, alliesOf, unitById } from "./query.js"
-export { injuredAllyTargets, selectableAllyTargets } from './targeting.js'
+export { injuredAllyTargets, selectableAllyTargets, poolFor } from './targeting.js'
 export { BattleError, ErrorCode } from "./errors.js"
 export { validateLineup } from "./validate.js"
 export {

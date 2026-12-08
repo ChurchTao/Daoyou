@@ -7,7 +7,7 @@ import raw from './data/wuxiang-paths.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { WUXIANG_COMBAT, validateWuxiangReferences } from './wuxiang-pack.js';
-import { wxHook, wxId, wxModifier } from './wuxiang-shapes.js';
+import { wxId } from './wuxiang-shapes.js';
 
 export const WuxiangPathsPackShape = z.strictObject({
   $schema: z.string().optional(),
@@ -18,8 +18,6 @@ export const WuxiangPathsPackShape = z.strictObject({
       id: wxId,
       name: z.string().min(1),
       description: z.string().optional(),
-      hooks: z.array(wxHook).optional(),
-      modifiers: z.array(wxModifier).optional(),
     }),
   ),
   paths: z

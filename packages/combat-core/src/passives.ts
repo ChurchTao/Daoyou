@@ -135,6 +135,7 @@ export function bindDataHooks(ctx: BattleContext): void {
             actionTargetIds: ctx.currentAction?.targetIds,
             damage: hctx.damage,
             hpDamage: hctx.hpDamage,
+            hitResourceFactor: hctx.hitResourceFactor,
             heal: hctx.heal,
             healBase: hctx.healBase,
             originalResourceCost,

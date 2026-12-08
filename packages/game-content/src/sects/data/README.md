@@ -45,21 +45,9 @@
 
 `lingxiao-paths.json` 维护斩尘证道、万剑归一两条流派、经脉与相关被动。每条流派的第七层中央节点为唯一终点，两侧为自动奖励。技能参数、联动和维护切换见[红尘剑宗手游迁移方案](../../../../../docs/combat-v6-lingxiao-mobile-migration-plan.md)。
 
-`wuxiang-combat.json` 维护无相禅宗的 10 个主动技能、6 个状态及“念”资源。治疗、护盾、复活、净化、法伤与无相状态沿用原内核原语。
+`wuxiang-combat.json` 维护无相禅宗的七项主动神通、一项被动，以及火纹、冰封、开藏等状态。六本心法见 `methods.json`，技能归属及解锁档位见 `skill-learning.json`。寂念和烈念共享一条队列，产念和耗念在法术结算完成后统一处理。
 
-- effects 是施法效果，successEffects 是施法成功后的效果；念增长放在 successEffects，不能移到普通效果列表而改变触发时机。
-- requireAbsentStatusIds／requireStatusIds 决定是否处于无相；加载时校验条件中的状态引用。
-- resourceCosts 是资源消耗，resourceRequirements 是门槛，两者都必须引用已定义的资源且不超过其上限。
-- 护盾携带自身 ID、名称、种类和公式；周期、结算与取整由原内核负责。
-- 无相节点／被动及节点的追加念效果由下述流派包维护。
-
-`wuxiang-paths.json` 已补齐无相两流派、42 节点、相关被动和节点追加念效果，原宗门文件收敛为目录。流派 patches 与节点 patches 分别保留：例如慈航流派在无相状态下的复活比例，由流派补丁配置。
-
-- setReviveRatio 的 whenStatusId／statusPresent 指定要修改的复活分支，不能省略后误改全部分支。
-- appendSuccessEffect 保留“施法成功后”触发语义，不替换成 appendEffect。
-- 吸取气血的 maxGainPerAction 是每行动上限表达式，与 power 分开配置；二者都校验表达式语法。
-- 护盾持续时间补丁通过 barrierId 引用技能或节点中定义的护盾，引用不存在会停止加载。
-- 此包 Schema 对重复结构使用引用，编辑器仍能补全各字段；节点／被动数组与同节点多项补丁的顺序保持原样。
+`wuxiang-paths.json` 维护佛心济世、魔心修罗及其 42 个节点。每派第七层中央为唯一终点，两侧为自动面板奖励。联动说明和停机命令见[无相禅宗手游迁移方案](../../../../../docs/combat-v6-wuxiang-mobile-migration-plan.md)。
 
 `tianyan-foundation.json` 是天衍自身法印与十种有向反应的真相源。
 

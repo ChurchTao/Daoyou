@@ -28,6 +28,9 @@ type EffectHandler<T extends SkillEffect = SkillEffect> = (
 ) => void
 
 const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect, { type: K }>> } = {
+  [EffectType.Rule]: (ctx, source, skill, effect, targets) => {
+    ctx.rules.applyRuleEffect?.(ctx, effect.rule, source, skill, targets);
+  },
   [EffectType.InvokeSkill]: (ctx, source, _skill, effect, targets) => {
     ctx.invokeSkill?.(source, effect.skillId, targets);
   },
@@ -256,6 +259,7 @@ export function applyEffect(
     if (!targets.length) return;
   }
   if (
+    effect.type !== EffectType.Rule &&
     effect.type !== EffectType.SkipNextAction &&
     effect.type !== EffectType.RandomBranch &&
     effect.type !== EffectType.Repeat &&
@@ -535,6 +539,7 @@ function handleHit(
 ): void {
   const hitModifiers = combatModifiers(ctx, source, { skill, skillId: skill.id });
   const physical = effect.type === EffectType.PhysicalHit ? effect : undefined
+  const spell = effect.type === EffectType.SpellHit ? effect : undefined
   const attackFactors = physical && (hitModifiers.find(mod => mod.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors)
   const countEnv = { ...env, state: ctx.state }
   const hits = attackFactors?.length ?? floorAtLeast(1, evalExpr(effect.hits ?? DEFAULT_HITS, countEnv) + (effect.type === EffectType.PhysicalHit ? modifierValue(hitModifiers, 'physicalHitsAdd', source, targets[0], skill) : 0))
@@ -560,7 +565,8 @@ function handleHit(
         target: t,
         kind,
         coeff: coeffs[i] ?? coeffs[coeffs.length - 1] ?? 1,
-        resultFactor: (effect.resultFactors?.[i] ?? 1) * (physical?.resultFactor ?? 1) * targetFactor,
+        resultFactor: (effect.resultFactors?.[i] ?? 1) * (physical?.resultFactor ?? (spell?.resultFactor === undefined ? 1 : evalExpr(spell.resultFactor, { ...env, target: t }))) * targetFactor,
+        finalDamageAdd: evalExpr(spell?.finalDamageAdd, { ...env, target: t }),
         attackFactor: attackFactors?.[i],
         checkHit: physical?.checkHit,
         critMultiplier: effect.type === EffectType.PhysicalHit ? effect.critMultiplier : undefined,

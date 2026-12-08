@@ -136,6 +136,7 @@ function beastComboDescription(skill: SkillDef): string | undefined {
   return `普通攻击命中后，有 ${Math.round(hook.chance * 100)}% 概率向原目标追加一次普攻；自身所有物理伤害降低 ${Math.round((1 - effect.physicalFactor) * 100)}%。目标拥有反震或高级反震时不触发，偷袭不解除此限制。${beastPhysicalPenaltyRule}`;
 }
 const effectLabels: Record<SkillEffect['type'], string> = {
+  rule: '结算神通附效',
   invokeSkill: '依规则施展指定神通',
   invokeAttackSkills: '依次施展已学主动攻击技能',
   repeat: '连续触发效果',

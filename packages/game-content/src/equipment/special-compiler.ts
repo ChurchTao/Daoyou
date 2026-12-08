@@ -687,7 +687,7 @@ export function compileRageGainPassive(
           {
             type: EffectType.ModifyResource,
             resourceId: DAO_RAGE_RESOURCE_ID,
-            amount: `min(100, floor(floor(hpDamage / target.maxHp * ${rule.damagePercentScale}) * ${factor}))`,
+            amount: `floor(min(100, floor(floor(hpDamage / target.maxHp * ${rule.damagePercentScale}) * ${factor})) * hitResourceFactor)`,
           },
         ],
       },

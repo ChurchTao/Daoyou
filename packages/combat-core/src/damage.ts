@@ -7,9 +7,9 @@ import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
 import { skillOf, passiveSkills } from "./skills.js"
 import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
-import { absorbBarriers } from "./barriers.js"
+import { absorbBarriers, absorbControlBarrier } from "./barriers.js"
 import type { BattleContext } from "./context.js"
-import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag, TargetMode, TargetSide } from "./enums.js"
+import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
@@ -27,6 +27,7 @@ export type StrikeInput = {
   kind: DamageKindType
   coeff: number
   resultFactor?: number
+  finalDamageAdd?: number
   attackFactor?: number
   critMultiplier?: number
   healInstead?: boolean
@@ -69,6 +70,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   if (input.checkHit) src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx)
+  src.magicAtk += modifierValue(modifiers, 'magicAttackAdd', source, target, skill, ctx)
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
   dst.magicDef += modifierValue(defenseModifiers, 'magicDefenseAdd', target, source, skill, ctx)
@@ -169,7 +171,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   const incomingFactor = Math.max(0, 1 + modifierValue(defenseModifiers, 'damageTakenBonus', target, source, skill, ctx))
   const incomingAdd = modifierValue(defenseModifiers, 'damageTakenAdd', target, source, skill, ctx)
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
-  const amount = floorAtLeast(MIN_DAMAGE, ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor * incomingFactor + incomingAdd + (hooked.finalDamageAdd ?? 0))
+  const amount = floorAtLeast(MIN_DAMAGE, ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor * incomingFactor + incomingAdd + ((input.finalDamageAdd ?? 0) * damageTakenFactor(target, input.kind)) + (hooked.finalDamageAdd ?? 0))
 
   ctx.emit({
     type: EventType.Hit,
@@ -197,7 +199,8 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   }
   const hpDamage = applyDamage(ctx, source, target, targetAmount, input.kind, silent, origin,
     input.cannotKill, barrierFactor, input.percentageDamage, barrierDrainBonus,
-    directPhysical ? { skillId, isPrimary } : undefined);
+    directPhysical ? { skillId, isPrimary } : undefined,
+    modifiers.reduce((factor, modifier) => factor * (modifier.hitResourceFactor ?? 1), 1));
   if (ctx.currentAction?.sourceId === source.id && origin === DamageOrigin.ActionDirect && !input.percentageDamage) {
     if (isPrimary) ctx.currentAction.primaryHpDamage = (ctx.currentAction.primaryHpDamage ?? 0) + hpDamage;
     if (input.kind !== DamageKind.Fixed && hpDamage > 0) {
@@ -458,6 +461,7 @@ export function applyDamage(
   percentageDamage = false,
   barrierDrainBonus = 0,
   directPhysicalStrike?: { skillId?: string; isPrimary: boolean },
+  hitResourceFactor = 1,
 ): number {
   if (!isStanding(target) || target.flags.downed) return 0
 
@@ -465,8 +469,15 @@ export function applyDamage(
   const finalModifiers = combatModifiers(ctx, target, { target: source, skill, skillId: skill?.id, kind, origin, percentageDamage })
   const received = Math.max(0, Math.floor(amount * Math.max(0, 1 + modifierValue(finalModifiers, 'allDamageTakenBonus', target, source, skill, ctx))))
   const kept = redirectOverflow(ctx, source, target, received, kind, origin)
-  const afterBarriers = origin === DamageOrigin.Status ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source)
-  const enteringHp = absorbDamageWithMp(ctx, target, afterBarriers)
+  const direct = origin === DamageOrigin.ActionDirect
+  const afterBarriers = origin === DamageOrigin.Status ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct)
+  const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
+  const enteringHp = absorbControlBarrier(ctx, target, afterMp, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage)
+  if (kind === DamageKind.Spell && direct && ctx.currentAction?.sourceId === source.id && !ctx.currentAction.spellRepeatFactor &&
+      (enteringHp > 0 || afterMp > enteringHp)) {
+    const counts = ctx.currentAction.effectiveSpellHits ??= {};
+    counts[target.id] = (counts[target.id] ?? 0) + 1;
+  }
   const absorbedBeforeHp = kept - enteringHp
   const deferFatal = !cannotKill && kind === DamageKind.Fixed && origin === DamageOrigin.HookDerived &&
     (ctx.retaliationDepth ?? 0) > 0 && ctx.currentAction?.sourceId === target.id &&
@@ -512,6 +523,7 @@ export function applyDamage(
       target,
       damage: enteringHp,
       hpDamage,
+      hitResourceFactor,
       kind,
       skillId: ctx.currentAction?.skillId,
       isPrimary: ctx.currentAction?.primaryTargetId === target.id,
@@ -640,7 +652,8 @@ export function applyHeal(ctx: BattleContext, source: Unit, target: Unit, power:
     isPrimary,
   })
   const finalHeal = floorAtLeast(0, (fixedBase ? amount * taken : hooked.heal ?? amount * taken) * (ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1))
-  const hp = Math.min(recoverableHp(target), target.attrs.hp + finalHeal)
+  const remainingHeal = absorbControlBarrier(ctx, target, finalHeal, StatusRemoveReason.BarrierMelted)
+  const hp = Math.min(recoverableHp(target), target.attrs.hp + remainingHeal)
   const healed = hp - target.attrs.hp
   target.attrs.hp = hp
   if (healed > 0) {

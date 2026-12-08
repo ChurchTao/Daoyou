@@ -192,6 +192,7 @@ export function matchesWhen(ctx: Pick<BattleContext, 'statusDefs' | 'currentActi
     (scope.target !== undefined && scope.target.id === ctx.currentAction?.primaryTargetId)
 
   if (when.skillIds && (!skillId || !when.skillIds.includes(skillId))) return false
+  if (scope.skillId && when.excludeSkillIds?.includes(scope.skillId)) return false
   if (when.skillTags?.length) {
     if (!skill) return false
     if (!when.skillTags.some((tag) => skill.tags.includes(tag))) return false
