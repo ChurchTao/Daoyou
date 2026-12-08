@@ -1,46 +1,81 @@
 # 万界道友
 
 <p align="center">
-  <img src="apps/web/public/assets/daoyou_logo.webp" alt="万界道友 Logo" width="200" />
+  <img src="apps/web/public/assets/daoyou_logo.webp" alt="万界道友水墨鼎 Logo" width="128" />
 </p>
 
-<p align="center">
-  <strong>一款 AIGC 驱动、高自由度文字体验、修仙世界观的开源游戏项目。</strong>
-</p>
+**浏览器即玩的开源文字修仙游戏。**
 
-> 本仓库默认入口已迁至 `NestJS + React SPA`，迁移收口进度见 [迁移记录](docs/nestjs-migration.md)。这里的说明以现有代码为准，已不再适用于旧版 Next.js 架构。
+[大陆线路](https://play.idaoyou.cn) · [海外线路](https://client.daoyou.org) · [技术架构](#技术架构) · [本地运行](#本地开发与部署) · [万界名录](#万界)
 
----
+![乱星海水墨插图](apps/web/public/assets/maps/luanxinghai-region-v1.webp)
+
+## 设计理念
+
+让 AI 生成的结果真正参与游戏机制。玩家可以用文字表达意图，由游戏规则判定行动的后果。
 
 ## 项目愿景
 
-**《万界道友》** 旨在打造一套"修仙宇宙的开源骨架"。它不仅是一个可以直接游玩的文字修仙游戏，更是一套高度结构化、AIGC 友好的底层架构。我们希望通过**高自由度的输入 + AIGC 反馈**，结合**严格的数值与战斗模型**，让创作者能够在此基础上快速搭建属于自己的修仙世界。
+我们希望创作者能在这套开源架构上编写自己的规则，搭建自己的修仙世界。
 
-- **玩法层面**：鼓励玩家通过文字描述塑造角色，AI 实时生成反馈，带来"千人千面"的体验。
-- **系统层面**：保持系统的稳定、正交与可组合性，确保数值平衡与逻辑自洽。
-- **表现层面**：坚持"文字即界面"，采用水墨意境 UI，适配移动端体验。
+## 实机截图
 
-## 核心特色
+<p align="center">
+  <a href="docs/assets/readme/01-cave.webp"><img src="docs/assets/readme/01-cave.webp" alt="洞府" title="洞府" width="31%" /></a>
+  <a href="docs/assets/readme/02-world-map.webp"><img src="docs/assets/readme/02-world-map.webp" alt="山河舆图" title="山河舆图" width="31%" /></a>
+  <a href="docs/assets/readme/03-forging.webp"><img src="docs/assets/readme/03-forging.webp" alt="炼器室" title="炼器室" width="31%" /></a>
+</p>
 
-- 🤖 **AIGC 深度集成**：角色背景、战斗播报、奇遇故事、物品描述全流程 AI 生成，每一次体验都独一无二。当前统一使用 DeepSeek。
-- ⚔️ **深度战斗引擎**：基于时间轴的回合制战斗，支持神通、法宝、状态效果（Buff/Debuff）、五行克制、伤害管道等复杂机制。
-- ☯️ **严谨修仙体系**：完整的境界（炼气至渡劫）、灵根（金木水火土风雷冰）、功法、命格、炼丹炼器系统。
-- 📱 **水墨风 UI**：基于 `Ink` 组件库（21 个组件）打造的纯文字 UI，简洁优雅，沉浸感强。
-- 🛠️ **开发者友好**：清晰的分层架构（Engine/Service/API），TypeScript 全栈开发，易于扩展与二创。
+<p align="center">
+  <a href="docs/assets/readme/04-spirit-garden.webp"><img src="docs/assets/readme/04-spirit-garden.webp" alt="洞府灵田" title="洞府灵田" width="31%" /></a>
+  <a href="docs/assets/readme/05-beast-codex.webp"><img src="docs/assets/readme/05-beast-codex.webp" alt="灵兽图鉴" title="灵兽图鉴" width="31%" /></a>
+  <a href="docs/assets/readme/06-character.webp"><img src="docs/assets/readme/06-character.webp" alt="角色面板" title="角色面板" width="31%" /></a>
+</p>
 
-## 🌌 万界
+## 技术架构
 
-「万界」收录基于本仓库开源部署、由不同维护者运营的《万界道友》服务器。各界可能拥有不同的玩法、设定与社区生态，欢迎选择感兴趣的世界游历。
+项目使用 TypeScript。pnpm 管理工作区，Turborepo 编排构建与开发任务。
 
-| 界名 | 特色 | 网站入口 | 源代码 | 维护者 |
+| 目录 | 职责 |
+| --- | --- |
+| [`apps/web`](apps/web) | React SPA，使用 React Router、Vite 与 Tailwind CSS。 |
+| [`apps/api`](apps/api) | Node.js 上的 NestJS API，负责认证、实时通信、模型调用与服务端结算。 |
+| [`packages`](packages) | 共享常量、领域模型、确定性战斗内核、玩法内容、规则与通信契约。 |
+
+服务端通过 `@nestjs/ai` 调用模型。参与机制的输出经过结构化校验，再交给游戏规则计算。PostgreSQL 与 Drizzle ORM 负责持久化，Redis 管理实时战局及并发协调，NATS 负责消息投递，Better Auth 处理身份认证。
+
+[架构与包边界](docs/architecture-boundaries.md) · [模型配置与校验](docs/development.md#ai-能力) · [战斗内核与回放](docs/combat-v6-runtime.md)
+
+## 本地开发与部署
+
+需要 Node.js 24.18+、pnpm 12.10.1 和 Docker。在仓库根目录运行以下命令。
+
+```bash
+pnpm install --frozen-lockfile
+test -e env/local.env || cp env/local.example.env env/local.env
+pnpm run services up -d --wait
+pnpm run db:migrate
+pnpm run dev
+```
+
+启动后访问 [本地游戏](http://127.0.0.1:5174)。[本地开发指南](docs/local-development.md) · [配置与部署](docs/development.md) · [验证规范](docs/testing.md)
+
+## 万界
+
+「万界」收录基于本项目部署的服务器。官方大陆与海外线路共用账号和角色进度，社区服由各自的维护者运营。
+
+| 界名 | 说明 | 网站入口 | 源代码 | 维护者 |
 | --- | --- | --- | --- | --- |
-| 万界道友 | 官方维护，提供原版玩法与最新功能体验 | [进入此界](https://client.daoyou.org) | [ChurchTao/Daoyou](https://github.com/ChurchTao/Daoyou) | [ChurchTao](https://github.com/ChurchTao) |
-| 云梦界 | 扩展暗巷黑市、拍卖行与灵田等玩法，侧重玩家交互、经济系统和长期养成；另有微信小游戏端，与网站共用同一服务器 | [进入此界](https://yzdoc.cn/game) | [sclzboywow/daoyou](https://github.com/sclzboywow/daoyou) | [sclzboywow](https://github.com/sclzboywow) |
-| 衍极界 | 保留文字修仙与 V6 战斗，加入天灵秘境、可配置秘境奖励、移动端后台及跨服切磋；正式站版本待同步源码中已移除的后台人机与战力模板，详见 [Issue #82](https://github.com/ChurchTao/Daoyou/issues/82) | [进入此界](https://daoyou.yanji.sbs) | [Daoyou-Yanji](https://github.com/1249534823-debug/Daoyou-Yanji) | [1249534823-debug](https://github.com/1249534823-debug) |
+| 万界道友 | 官方服 | [大陆线路](https://play.idaoyou.cn) · [海外线路](https://client.daoyou.org) | [ChurchTao/Daoyou](https://github.com/ChurchTao/Daoyou) | [ChurchTao](https://github.com/ChurchTao) |
+| 云梦界 | 网页与微信小游戏共用服务器 | [进入此界](https://yzdoc.cn/game) | [sclzboywow/daoyou](https://github.com/sclzboywow/daoyou) | [sclzboywow](https://github.com/sclzboywow) |
+| 衍极界 | [部署版本待同步](https://github.com/ChurchTao/Daoyou/issues/82) | [进入此界](https://daoyou.yanji.sbs) | [Daoyou-Yanji](https://github.com/1249534823-debug/Daoyou-Yanji) | [1249534823-debug](https://github.com/1249534823-debug) |
 
 ### 加入万界
 
-如果你运营着基于本项目部署的服务器，可以通过[「万界」收录申请](https://github.com/ChurchTao/Daoyou/issues/new?template=submit-world.yml)提交界名、特色、网站入口及源代码地址。申请需满足以下条件：
+运营者可提交[「万界」收录申请](https://github.com/ChurchTao/Daoyou/issues/new?template=submit-world.yml)。
+
+<details>
+<summary>收录条件</summary>
 
 - 界名由 2–5 个汉字组成，不得冒充官方或与已收录界名混淆。
 - 当前部署版本的完整源代码必须公开可访问，并保留本项目署名及许可证声明。
@@ -48,72 +83,13 @@
 - 不得包含违法、欺诈、恶意收集用户信息或明显侵权的内容。
 - 长期无法访问、停止公开源代码或违反上述规则的服务器可能被移出名录。
 
+</details>
+
 > 「万界」仅提供社区服务器索引，收录不代表官方对其安全性、可用性、内容或运营行为作出背书。请勿在不同服务器间复用密码，并自行判断账号、数据及付费风险。
-
-## 🖼 游戏画面
-
-<p align="center">
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_18-45-05.png" alt="游戏主界面" width="260" />
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_18-50-45.png" alt="主界面下方信息" width="260" />
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_19-03-00.png" alt="修仙界大地图" width="260" />
-</p>
-
-<p align="center">
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_19-01-06.png" alt="造物仙炉" width="260" />
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_19-01-32.png" alt="藏经阁" width="260" />
-  <img src="https://page-r2.daoyou.org/index/Xnip2026-02-02_19-02-21.png" alt="云游坊市" width="260" />
-</p>
-
-## 技术概览
-
-- 服务端：`NestJS 12` + `Node.js 24`，pnpm workspace管理依赖，Turborepo编排任务
-- 前端：`React 19` + `React Router 7` + `Vite 8`
-- 样式：`Tailwind CSS 4`
-- 数据库：`PostgreSQL` + `Drizzle ORM`
-- 缓存 / 分布式协调：`Redis`
-- 消息与实时广播：`NATS JetStream` + `NATS Core`
-- 认证：`Better Auth`
-- AI 能力：`AI SDK` + `DeepSeek`
-
-## 仓库布局
-
-```text
-.
-├── apps/api/                    # NestJS API（nest build → dist/main.js）
-│   ├── src/                     # 按功能划分的 Nest 模块及服务端基础设施
-│   └── scripts/                 # 数据维护工具
-├── apps/web/                    # React SPA（Vite → dist/）
-│   ├── src/
-│   └── public/
-├── packages/constants/          # 稳定基础词汇
-├── packages/game-domain/        # 领域模型、Schema 与不变量
-├── packages/combat-core/        # 确定性战斗内核
-├── packages/game-content/       # 游戏内容与数值表
-├── packages/game-rules/         # 纯玩法计算、生成与投影
-├── packages/contracts/          # 请求响应、资源与消息协议
-├── drizzle/                     # 业务表迁移
-├── drizzle-auth/                # Better Auth 独立迁移
-├── scripts/                     # 部署、Compose 与 SponsorKit 工具
-└── docker/Dockerfile.app         # 仅包含 API 生产依赖和构建产物
-```
-
-## 本地开发与部署
-
-环境要求、环境变量、数据库初始化、本地开发、构建、Docker、生产 cron 与部署脚本说明已整理到 [docs/development.md](docs/development.md)。
-
-首次将 `env/local.example.env` 复制为 `env/local.env`（已有文件保留），安装依赖后执行 `pnpm run services up -d --wait` → `pnpm run db:migrate` → `pnpm run dev`，访问 `http://127.0.0.1:5174`。预发布调试使用 `pnpm run prd`，读取被 Git 忽略的 `env/staging.env`；两组均可独立启动 `:api`／`:web`。详见 [本地开发指南](docs/local-development.md) 与 [测试规范](docs/testing.md)。
 
 ## 贡献指南
 
-欢迎道友们共建这个修仙世界！
-
-1. Fork 本仓库。
-2. 创建特性分支 (`git checkout -b feature/NewFeature`)。
-3. 提交更改 (`git commit -m 'Add some NewFeature'`)。
-4. 推送到分支 (`git push origin feature/NewFeature`)。
-5. 提交 Pull Request。
-
-开发与部署的完整约定请参见 [本地开发与部署](#本地开发与部署)。
+玩法讨论、新手问题与游戏反馈请到[官方论坛](https://forum.daoyou.org)。代码问题和需要附日志的报告请提交 [GitHub Issue](https://github.com/ChurchTao/Daoyou/issues)。贡献代码前可查阅 [架构约定](docs/architecture-boundaries.md) 和 [验证规范](docs/testing.md)。
 
 ## 💬 交流群
 
