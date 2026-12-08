@@ -268,6 +268,8 @@ export function appendBattleEntries(
       case 'woundChanged':
         return { text: `${name(e.targetId)}伤势 ${e.before} → ${e.after}` };
       case 'mechanicTriggered':
+        if (e.mechanicId === 'bailu.repeat')
+          return { text: `${name(e.sourceId)}触发雷厉，向${name(e.targetId ?? '')}追施诛邪` };
         if (e.mechanicId === 'wuxiang.ice_followup')
           return { text: `${name(e.sourceId)}趁破冰对${name(e.targetId ?? '')}追击迷心障` };
         if (e.mechanicId === 'wuxiang.fire_tick')

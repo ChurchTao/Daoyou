@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "sects": {
     "lingxiao": [
       {
@@ -338,7 +338,12 @@
         "id": "bailu.method.canon",
         "slot": 1,
         "name": "《白鹿正学》",
-        "isPrimary": true
+        "isPrimary": true,
+        "panel": {
+          "attr": "sealHit",
+          "mode": "add",
+          "value": 0.25
+        }
       },
       {
         "id": "bailu.method.song",
@@ -346,9 +351,9 @@
         "name": "《正气长歌》",
         "isPrimary": false,
         "panel": {
-          "attr": "magicAtk",
+          "attr": "physicalDef",
           "mode": "add",
-          "value": 0.5
+          "value": 0.4
         }
       },
       {
@@ -357,7 +362,7 @@
         "name": "《春秋笔法》",
         "isPrimary": false,
         "panel": {
-          "attr": "sealHit",
+          "attr": "sealResist",
           "mode": "add",
           "value": 0.25
         }
@@ -368,9 +373,9 @@
         "name": "《养气存诚》",
         "isPrimary": false,
         "panel": {
-          "attr": "physicalDef",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.4
+          "value": 2
         }
       },
       {
@@ -379,9 +384,9 @@
         "name": "《慎独明心》",
         "isPrimary": false,
         "panel": {
-          "attr": "magicDef",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.4
+          "value": 2
         }
       },
       {
@@ -390,9 +395,9 @@
         "name": "《君子行》",
         "isPrimary": false,
         "panel": {
-          "attr": "dodge",
+          "attr": "speed",
           "mode": "add",
-          "value": 0.3
+          "value": 0.5
         }
       }
     ],

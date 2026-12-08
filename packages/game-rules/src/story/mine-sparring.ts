@@ -59,14 +59,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
     )
       woodMark = false;
     if (
-      event.type === EventType.Heal &&
-      skill === moves.fuyuan &&
-      event.sourceId === playerId &&
-      event.targetId === playerId &&
-      event.amount > 0
-    )
-      effects.add('fuyuan');
-    if (
       event.type !== EventType.Damage ||
       event.sourceId !== actor ||
       !enemies.has(event.targetId) ||
@@ -92,7 +84,7 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         effects.add('thunder');
         if (hits.size >= 2) effects.add('thunder-both');
         break;
-      case moves.poxie:
+      case moves.zhuxie:
         effects.add('poxie');
         if (hits.size >= 2) effects.add('poxie-both');
         break;

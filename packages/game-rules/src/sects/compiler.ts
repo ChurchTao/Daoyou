@@ -563,7 +563,8 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
           return [{ ...method.panel, value: floorPanelValue(method.panel.attr, method.panel.value * level) }]
         }),
         ...(activePath?.panel ?? []).map((entry) => ({ ...entry })),
-        ...selectedNodes.flatMap((node) => node.panel ?? []).map((entry) => ({ ...entry })),
+        ...selectedNodes.flatMap((node) => node.panel ?? []).map(({ perCharacterLevel, ...entry }) =>
+          perCharacterLevel ? { ...entry, value: floorPanelValue(entry.attr, entry.value * input.characterLevel) } : entry),
       ],
       unitTags: [`sect.${input.definition.id}`, ...(activePath?.unitTags ?? [])],
       diagnostics,

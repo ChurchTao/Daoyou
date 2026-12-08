@@ -37,6 +37,8 @@ import { observeAutoBattle } from './auto-observation.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { wuxiangExtraThoughtChance, wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
+import { bailuBellSealFactor, bailuGroupSealChance } from './daoyou/bailu.js';
 
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
@@ -147,6 +149,30 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
     }
   }
   return { effects };
+}
+
+function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview | undefined {
+  const level = skillLevelOf(actor, skill.id);
+  switch (skill.id) {
+    case BAILU_SKILL_ID.Zhuxie: {
+      const base = bailuGroupSealChance(actor, false);
+      const low = bailuGroupSealChance(actor, true);
+      const effects = [`法术攻击至多 ${option.targetCount} 名敌人。首目标附加失魂的基础概率为 ${percent(base)}%。`];
+      if (low > base) effects.push(`首目标伤前高于半血时伤害结果提高 30%，低于半血时失魂概率为 ${percent(low)}%。`);
+      if (actor.passives.includes('bailu.passive.song.shock')) effects.push('首目标实际扣血超过气血上限的 20% 时，失魂概率额外提高 10 个百分点。');
+      return { effects };
+    }
+    case BAILU_SKILL_ID.Shihun:
+      return { effects: [`物理防御降低当前有效物防的 25% 加 ${level} 点，最多降至 0。`] };
+    case BAILU_SKILL_ID.Dingshen:
+      return { effects: [`下回合封印命中降低 ${actor.passives.includes('bailu.passive.edict.steady') ? 15 : 20} 个百分点。`] };
+    case BAILU_SKILL_ID.Jinsheng:
+      return { effects: [`首目标必中，副目标按对应封印命中率的 ${percent(bailuBellSealFactor(level))}% 判定。施放后休息一回合。`] };
+    case BAILU_SKILL_ID.Qingxin:
+      return { effects: [`清除自身可解除异常，被封概率降低 35 个百分点并持续 4 回合。基础护盾 ${15 * actor.level} 点，持续 5 回合。`] };
+    default:
+      return;
+  }
 }
 
 function previewSkill(
@@ -393,7 +419,8 @@ export function withCombatV6SkillPreviews(
   if (
     !actor ||
     !options.skills.some((option) =>
-      option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.'),
+      option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.') ||
+      option.skillId.startsWith('bailu.skill.'),
     )
   )
     return options;
@@ -413,6 +440,10 @@ export function withCombatV6SkillPreviews(
     options.skills.flatMap((option): [string, CombatV6SkillPreview][] => {
       const skill = skillOf(skills, actor, option.skillId);
       if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option)]];
+      if (skill?.school === BAILU_V6_ID) {
+        const preview = previewBailu(actor, skill, option);
+        return preview ? [[skill.id, preview]] : [];
+      }
       if (skill?.school !== TIANYAN_V6_ID) return [];
       return [
         [

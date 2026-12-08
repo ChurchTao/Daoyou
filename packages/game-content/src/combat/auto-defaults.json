@@ -777,37 +777,212 @@
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "selfHpBelow", "percent": 30 }],
-          "action": { "type": "skill", "skillId": "bailu.skill.fuyuan" },
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 35
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.clarity",
+              "statusId": "bailu.status.clarity",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.qingxin"
+          },
+          "onlyWhenMatched": true,
           "target": "best"
         },
         {
           "conditions": [
-            { "type": "targetHpBelow", "percent": 15 },
-            { "type": "targetStatus", "kind": "bailu.seal", "present": false, "ownedBySelf": false }
+            {
+              "type": "selfHpBelow",
+              "percent": 45
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.guard",
+              "statusId": "bailu.status.guard",
+              "present": false
+            }
           ],
-          "action": { "type": "skill", "skillId": "bailu.skill.poxie" },
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.hushen"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.jinsheng"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "bailu.focus",
+              "statusId": "bailu.status.focus",
+              "present": false
+            },
+            {
+              "type": "targetStatus",
+              "kind": "bailu.memory",
+              "statusId": "bailu.status.memory",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shiyi"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "bailu.path.song": {
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "selfHpBelow", "percent": 20 }],
-          "action": { "type": "skill", "skillId": "bailu.skill.fuyuan" },
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 35
+            },
+            {
+              "type": "selfStatus",
+              "kind": "bailu.guard",
+              "statusId": "bailu.status.guard",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.hushen"
+          },
+          "onlyWhenMatched": true,
           "target": "best"
         },
         {
           "conditions": [
-            { "type": "targetHpBelow", "percent": 20 },
-            { "type": "targetStatus", "kind": "bailu.seal", "present": false, "ownedBySelf": false }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 50,
+              "comparison": "gt"
+            }
           ],
-          "action": { "type": "skill", "skillId": "bailu.skill.poxie" },
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 50,
+              "comparison": "lt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "bailu.seal",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.shihun"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "bailu.skill.zhuxie"
+          },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "jiujie.path.thunder": {
       "version": 1,

@@ -9,7 +9,8 @@ import { type CombatV6VersionStamp, type LineupUnit } from '@daoyou/combat-core/
 import { daoFormationInscriptionOf, DAO_FORMATION_INSCRIPTION_ID } from '@daoyou/game-content/equipment/base';
 import { daoFormationPanel } from '../../equipment/inscriptions.js';
 import { type DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
-import { compileDaoEquipmentSpecialLoadoutV1 } from '../../equipment/compiler.js';
+import { compileDaoEquipmentSpecialLoadoutV1, discountRageCost } from '../../equipment/compiler.js';
+import { BAILU_SKILL_ID } from '@daoyou/game-content/sects/bailu';
 import { floorPanelValue } from '../panel-contribution.js';
 import { compileBodyCultivationV6 } from "./body-cultivation-v6.js"
 import { compileCharacterPanelV1 } from "./character-panel-v1.js"
@@ -176,6 +177,13 @@ export function projectCharacterEquipment(
     .filter((art) => equipment.projection.grantedArtIds.includes(art.id))
     .map((art) => art.skill.id)
   const artSkillLevels = Object.fromEntries(artSkillIds.map((id) => [id, 0]))
+  const sectOverrides = new Map(sect?.projection.skillOverrides.map(skill => [skill.id, skill]));
+  if (input.sect?.sectId === 'bailu' && equipment.projection.rageCostFactor !== 1) {
+    for (const id of [BAILU_SKILL_ID.Jinsheng, BAILU_SKILL_ID.Qingxin]) {
+      const skill = sectOverrides.get(id) ?? sect?.projection.skills.find(definition => definition.id === id);
+      if (skill) sectOverrides.set(id, discountRageCost(skill, equipment.projection.rageCostFactor));
+    }
+  }
   return {
     ok: true,
     ...(includeEffectiveAttributes ? { effectiveAttributes } : {}),
@@ -185,7 +193,7 @@ export function projectCharacterEquipment(
       skills: [...(sect?.projection.activeSkillIds ?? []), ...artSkillIds],
       passives: [...(sect?.projection.passiveSkillIds ?? []), ...equipment.projection.passiveSkillIds],
       skillLevels: { ...sect?.projection.skillLevels, ...artSkillLevels },
-      skillOverrides: [...(sect?.projection.skillOverrides ?? []), ...equipment.projection.skillOverrides],
+      skillOverrides: [...sectOverrides.values(), ...equipment.projection.skillOverrides],
       resources: [
         ...(sect?.projection.resources ?? []),
         {
@@ -198,6 +206,10 @@ export function projectCharacterEquipment(
       ],
       combatFacts: {
         ...meridianEquipmentFacts,
+        ...(input.sect?.sectId === 'bailu' ? {
+          bailu_still_level: input.sect.methods['bailu.method.step'] ?? 0,
+          bailu_confusion_level: input.sect.methods['bailu.method.edict'] ?? 0,
+        } : {}),
         wanqiao_undertone_level: input.sect?.methods['wanqiao.method.undertone'] ?? 0,
         ...(input.sect?.sectId === "jiujie" ? {
         spiritPoints: effectiveAttributes.spirit,

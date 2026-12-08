@@ -62,7 +62,7 @@ export function commandOptions(
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
     if (unit.flags.skipNextAction) executionReasons.push('rest');
     if (restriction.current) executionReasons.push(restriction.current);
-    if (forcedAttack) executionReasons.push('forced-attack');
+    if (forcedAttack && !skill.selfCleanse) executionReasons.push('forced-attack');
     const captureFull = skill.capture && ctx.state.units.filter(
       candidate => candidate.flags.capturedBy === unit.id,
     ).length >= skill.capture.capacity;

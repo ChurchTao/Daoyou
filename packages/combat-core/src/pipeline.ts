@@ -3,11 +3,13 @@
  */
 import { cancelDefensiveWindow, prepareDefensiveCommands, resolveAction, turnOrder } from "./action.js"
 import type { BattleContext } from "./context.js"
-import { EventType } from "./enums.js"
+import { EventType, UnitKind } from "./enums.js"
+import { isStanding } from './units.js';
 
 export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void): void {
   const order = turnOrder(ctx)
-  ctx.emit({ type: EventType.TurnOrder, unitIds: order.map((u) => u.id) })
+  ctx.firstStandingPlayerId = order.find(unit => unit.kind === UnitKind.Player && isStanding(unit))?.id;
+  ctx.emit({ type: EventType.TurnOrder, unitIds: order.map(unit => unit.id) })
   const defensiveCommands = prepareDefensiveCommands(ctx, order, afterAction)
   for (const unit of order) {
     if (ctx.state.result) break

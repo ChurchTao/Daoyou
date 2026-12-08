@@ -183,6 +183,7 @@ export function matchesWhen(ctx: Pick<BattleContext, 'statusDefs' | 'currentActi
   if (when.targetHasBarrier !== undefined && (!scope.target || scope.target.barriers.some(b => b.current > 0) !== when.targetHasBarrier)) return false
   if (when.sourceStatusCategories && !hasCategory(ctx, scope.source, when.sourceStatusCategories)) return false
   if (when.sourceStatusDispelClasses && !hasDispelClass(ctx, scope.source, when.sourceStatusDispelClasses, when.sourceStatusEnemyApplied, units, when.sourceStatusCategories)) return false
+  if (when.sourceSealed !== undefined && (scope.source?.statuses.some(status => ctx.statusDefs.get(status.id)?.isSeal) ?? false) !== when.sourceSealed) return false
   if (when.sourceRemovableControl && !scope.source.statuses.some(s => {
     const def = ctx.statusDefs.get(s.id)
     return def?.category === 'control' && def.dispellable !== false && !def.blocksRevive

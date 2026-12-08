@@ -13,7 +13,7 @@ export const COMBAT_V6_BASE_PROJECTION_VERSIONS: CombatV6VersionStamp = Object.f
 export const COMBAT_V6_CHARACTER_BUILD_VERSIONS: CombatV6VersionStamp = Object.freeze({
   engineVersion: 'combat-v6.2',
   rulesetVersion: 'daoyou_rules_v5',
-  contentVersion: 'daoyou_character_build_content_v6',
+  contentVersion: 'daoyou_character_build_content_v7',
   projectionVersion: 'character_build_v6',
 });
 

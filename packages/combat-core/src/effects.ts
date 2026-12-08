@@ -9,12 +9,12 @@ import { applyDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, app
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason } from "./enums.js"
 import { evalExpr } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
-import { applyStatus, copyStatusInstance, envFor } from './status.js';
+import { applyStatus, copyStatusInstance, envFor, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
 import { removeStatus } from './status-removal.js';
 import { resolveSkillTargets } from "./targeting.js"
-import type { ExprEnv, SkillDef, SkillEffect, Unit } from "./types.js"
+import type { ExprEnv, SkillDef, SkillEffect, StatusApplyResult, Unit } from "./types.js"
 import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
 import { matchesWhen, targetStatusStacks } from "./when.js"
 
@@ -378,61 +378,74 @@ function handleApplyStatus(
   targets: Unit[],
   env: ExprEnv,
 ): void {
-  const dest = effect.self ? [source] : targets
+  for (const target of effect.self ? [source] : targets)
+    resolveStatusEffect(ctx, source, target, skill, effect, env)
+}
+
+/** Resolve one targeted status through the ordinary guard, hit and immunity pipeline. */
+export function resolveStatusEffect(
+  ctx: BattleContext,
+  source: Unit,
+  t: Unit,
+  skill: SkillDef,
+  effect: Extract<SkillEffect, { type: typeof EffectType.ApplyStatus }>,
+  env: ExprEnv,
+  { forceSeal = false, checkImmunityBeforeRoll = false, origin = DamageOrigin.ActionDirect }: {
+    forceSeal?: boolean;
+    checkImmunityBeforeRoll?: boolean;
+    origin?: import('./enums.js').DamageOrigin;
+  } = {},
+): StatusApplyResult {
   const duration = floorAtLeast(1, evalExpr(effect.duration, env))
-  for (const t of dest) {
-    const resolution = { skillId: skill.id, hit: effect.hit ?? StatusHit.Always, duration };
-    if ((t.flags.downed || t.flags.dead) && !(effect.allowDowned || (effect.targeting?.includeDowned ?? skill.targeting.includeDowned))) {
-      reportStatusResult(ctx, t, effect.statusId, source.id, 'rejected', { ...resolution, reason: 'invalid-target' });
-      continue;
-    }
-    const modifiers = combatModifiers(ctx, source, { target: t, skill, skillId: skill.id })
-    const durationAdd = modifiers.reduce((sum, m) => sum + (m.statusDurationAdd?.statusId === effect.statusId ? evalExpr(m.statusDurationAdd.amount, { ...env, target: t, state: ctx.state }) : 0), 0)
-    resolution.duration = Math.max(1, Math.floor(duration + durationAdd));
-    const def = ctx.statusDefs.get(effect.statusId)
-    if (def && def.category !== StatusCategory.Buff && interceptHostileAction(ctx, source, t, skill.id)) {
-      reportStatusResult(ctx, t, effect.statusId, source.id, 'intercepted', resolution);
-      continue;
-    }
-    const actionSkill = ctx.currentAction?.sourceId === source.id ? (source.skillOverrides[ctx.currentAction.skillId] ?? ctx.skills.get(ctx.currentAction.skillId)) : undefined
-    // Resist hostile negative spell statuses, never damage or self-imposed costs/rest.
-    if (source.side !== t.side && def?.category && def.category !== StatusCategory.Buff &&
-        ((actionSkill ?? skill).tags.includes('spell') || (actionSkill ?? skill).tags.includes('seal')) &&
-        !modifiers.some(modifier => modifier.bypassNegativeSpellResistance)) {
-      const resistance = Math.min(0.25, t.passives.reduce((sum, id) => sum + ((t.skillOverrides[id] ?? ctx.skills.get(id))?.innate?.negativeSpellResistance ?? 0), 0))
-      if (resistance > 0 && ctx.rng.chance(resistance)) {
-        ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: t.id, kind: StatusHit.Seal })
-        reportStatusResult(ctx, t, effect.statusId, source.id, 'immune', { ...resolution, reason: 'negative-spell-resistance' });
-        continue
-      }
-    }
-    const hit = effect.hit ?? StatusHit.Always
-    let chance: number | undefined;
-    if (hit === StatusHit.Seal) {
-      const targetModifiers = combatModifiers(ctx, t, { target: source, skill, skillId: skill.id })
-      const additiveChance = modifierValue(modifiers, 'sealChanceAdd', source, t, skill, ctx) - modifierValue(targetModifiers, 'sealResistanceAdd', t, source, skill, ctx)
-      const ceiling = Math.min(1, Math.max(0, (skill.sealChanceCeil ?? ctx.rules.formulas.sealChanceCeil ?? 1) + modifierValue(modifiers, 'sealChanceCeilAdd', source, t, skill, ctx) + modifierValue(targetModifiers, 'sealChanceCeilTakenAdd', t, source, skill, ctx)));
-      const sourceAttrs = effectiveAttrs(source);
-      sourceAttrs.sealHit += modifierValue(modifiers, 'sealHitAdd', source, t, skill, ctx);
-      const baseChance = ctx.rules.formulas.sealHitChance({ ...source, attrs: sourceAttrs }, { ...t, attrs: effectiveAttrs(t) }, env.skillLevel, skill.sealBase, additiveChance, ceiling)
-      const sourceFactor = modifiers.reduce((factor, m) => factor * evalExpr(m.sealChanceFactor ?? 1, env), 1)
-      const targetFactor = sealHitTakenFactor(ctx, t, modifiers.flatMap(m => m.ignoreSealStatusKinds ?? []))
-      chance = Math.min(ceiling, Math.max(0, baseChance * sourceFactor * targetFactor)) * Math.min(1, Math.max(0, evalExpr(effect.chanceFactor ?? 1, { ...env, target: t })));
-      const forced = modifiers.some(modifier => modifier.sealAlwaysHit);
-      if (forced) chance = 1;
-      const immune = t.statuses.some(status => ctx.statusDefs.get(status.id)?.immuneToSeal);
-      if (immune || (!forced && !ctx.rng.chance(chance))) {
-        ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: t.id, kind: StatusHit.Seal })
-        reportStatusResult(ctx, t, effect.statusId, source.id, immune ? 'immune' : 'miss', { ...resolution, chance });
-        continue
-      }
-    }
-    applyStatus(ctx, t, effect.statusId, Math.max(1, Math.floor(duration + durationAdd)), source.id, {
-      storedTargetId: effect.storeTarget ? (t.id === source.id ? env.target?.id : t.id) : undefined,
-      env: { ...env, target: t },
-      resolution: { ...resolution, chance },
-    })
+  const resolution = { skillId: skill.id, hit: effect.hit ?? StatusHit.Always, duration };
+  if ((t.flags.downed || t.flags.dead) && !(effect.allowDowned || (effect.targeting?.includeDowned ?? skill.targeting.includeDowned))) {
+    return reportStatusResult(ctx, t, effect.statusId, source.id, 'rejected', { ...resolution, reason: 'invalid-target' });
   }
+  const modifiers = combatModifiers(ctx, source, { target: t, skill, skillId: skill.id })
+  const durationAdd = modifiers.reduce((sum, m) => sum + (m.statusDurationAdd?.statusId === effect.statusId ? evalExpr(m.statusDurationAdd.amount, { ...env, target: t, state: ctx.state }) : 0), 0)
+  resolution.duration = Math.max(1, Math.floor(duration + durationAdd));
+  const def = ctx.statusDefs.get(effect.statusId)
+  if (def && def.category !== StatusCategory.Buff && interceptHostileAction(ctx, source, t, skill.id, origin, undefined,
+      Boolean(def.isSeal || effect.hit === StatusHit.Seal))) {
+    return reportStatusResult(ctx, t, effect.statusId, source.id, 'intercepted', resolution);
+  }
+  const actionSkill = ctx.currentAction?.sourceId === source.id ? (source.skillOverrides[ctx.currentAction.skillId] ?? ctx.skills.get(ctx.currentAction.skillId)) : undefined
+  // Resist hostile negative spell statuses, never damage or self-imposed costs/rest.
+  if (source.side !== t.side && def?.category && def.category !== StatusCategory.Buff &&
+      ((actionSkill ?? skill).tags.includes('spell') || (actionSkill ?? skill).tags.includes('seal')) &&
+      !modifiers.some(modifier => modifier.bypassNegativeSpellResistance)) {
+    const resistance = Math.min(0.25, t.passives.reduce((sum, id) => sum + ((t.skillOverrides[id] ?? ctx.skills.get(id))?.innate?.negativeSpellResistance ?? 0), 0))
+    if (resistance > 0 && ctx.rng.chance(resistance)) {
+      ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: t.id, kind: StatusHit.Seal })
+      return reportStatusResult(ctx, t, effect.statusId, source.id, 'immune', { ...resolution, reason: 'negative-spell-resistance' });
+    }
+  }
+  const hit = effect.hit ?? StatusHit.Always
+  let chance: number | undefined;
+  if (hit === StatusHit.Seal) {
+    const targetModifiers = combatModifiers(ctx, t, { target: source, skill, skillId: skill.id })
+    const additiveChance = modifierValue(modifiers, 'sealChanceAdd', source, t, skill, ctx) - modifierValue(targetModifiers, 'sealResistanceAdd', t, source, skill, ctx)
+    const ceiling = Math.min(1, Math.max(0, (skill.sealChanceCeil ?? ctx.rules.formulas.sealChanceCeil ?? 1) + modifierValue(modifiers, 'sealChanceCeilAdd', source, t, skill, ctx) + modifierValue(targetModifiers, 'sealChanceCeilTakenAdd', t, source, skill, ctx)));
+    const sourceAttrs = effectiveAttrs(source);
+    sourceAttrs.sealHit += modifierValue(modifiers, 'sealHitAdd', source, t, skill, ctx);
+    const baseChance = ctx.rules.formulas.sealHitChance({ ...source, attrs: sourceAttrs }, { ...t, attrs: effectiveAttrs(t) }, env.skillLevel, skill.sealBase, additiveChance, ceiling)
+    const sourceFactor = modifiers.reduce((factor, m) => factor * evalExpr(m.sealChanceFactor ?? 1, env), 1)
+    const targetFactor = sealHitTakenFactor(ctx, t, modifiers.flatMap(m => m.ignoreSealStatusKinds ?? []))
+    chance = Math.min(ceiling, Math.max(0, baseChance * sourceFactor * targetFactor)) * Math.min(1, Math.max(0, evalExpr(effect.chanceFactor ?? 1, { ...env, target: t })));
+    const forced = forceSeal || modifiers.some(modifier => modifier.sealAlwaysHit);
+    if (forced) chance = 1;
+    const immune = t.statuses.some(status => ctx.statusDefs.get(status.id)?.immuneToSeal) ||
+      Boolean(def && checkImmunityBeforeRoll && isStatusImmune(ctx, t, def, source));
+    if (immune || (!forced && !ctx.rng.chance(chance))) {
+      ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: t.id, kind: StatusHit.Seal })
+      return reportStatusResult(ctx, t, effect.statusId, source.id, immune ? 'immune' : 'miss', { ...resolution, chance });
+    }
+  }
+  return applyStatus(ctx, t, effect.statusId, Math.max(1, Math.floor(duration + durationAdd)), source.id, {
+    storedTargetId: effect.storeTarget ? (t.id === source.id ? env.target?.id : t.id) : undefined,
+    env: { ...env, target: t },
+    resolution: { ...resolution, chance },
+  })
 }
 
 function handleDispel(

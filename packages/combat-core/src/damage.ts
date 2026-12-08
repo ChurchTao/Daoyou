@@ -52,7 +52,7 @@ export type StrikeInput = {
   segmentIndex?: number
 }
 
-export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
+export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamage: number } | undefined {
   // 物理才会触发保护；法术不拦。危机保护未实现。
   const source = input.source
   const target = input.target
@@ -66,7 +66,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   const spellAttack = !silent && !ctx.invokingAttackSkills && !input.healInstead && source.side !== target.side &&
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
-  if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin)) return
+  if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, input.kind)) return
   const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   if (input.checkHit) src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx)
@@ -254,6 +254,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
     ctx.hooks.emit(HookName.AfterStrike, { ...hit })
     if (hpDamage > 0) ctx.hooks.emit(HookName.AfterHit, hit)
   }
+  return { hpDamage };
 }
 
 /** A guard stops one landed segment; an effect returned by it cannot trigger another guard. */

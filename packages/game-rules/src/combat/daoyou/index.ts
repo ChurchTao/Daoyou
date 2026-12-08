@@ -3,6 +3,7 @@ import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
+import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
 import {
   applyCultivate,
   baseDamage,
@@ -72,6 +73,12 @@ export const daoyouRulesetV6: Ruleset = {
   name: 'daoyou-rules-v6',
   deferredPlayerCommands: true,
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
-  bindBattleRules: bindWuxiangBattleRules,
-  applyRuleEffect: applyWuxiangRule,
+  bindBattleRules(ctx) {
+    bindWuxiangBattleRules(ctx);
+    bindBailuBattleRules(ctx);
+  },
+  applyRuleEffect(ctx, key, source, skill, targets) {
+    if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
+    if (key.startsWith('wuxiang.')) applyWuxiangRule(ctx, key, source, skill, targets);
+  },
 }

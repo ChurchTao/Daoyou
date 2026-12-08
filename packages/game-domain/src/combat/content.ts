@@ -75,7 +75,7 @@ export type MeridianNodeDefV6 = {
   layer: 1 | 2 | 3 | 4 | 5 | 6 | 7
   slot: 1 | 2 | 3
   description: string
-  panel?: CombatV6PanelContribution[]
+  panel?: (CombatV6PanelContribution & { perCharacterLevel?: true })[]
   passives?: SectSkillDefV6[]
   grantSkills?: SectSkillDefV6[]
   revokeSkillIds?: string[]

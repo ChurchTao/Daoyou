@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 15,
+  "contentRevision": 16,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -939,215 +939,159 @@
       "sourceMethodId": "tianyan.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.skill.poxie": {
-      "sourceMethodId": "bailu.method.song",
-      "unlockMethodLevel": 1
-    },
-    "bailu.skill.zhuxie": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 20
-    },
-    "bailu.skill.rumeng": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 10
-    },
-    "bailu.skill.jinfa": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 40
-    },
     "bailu.skill.shihun": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 25
-    },
-    "bailu.skill.dingshen": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 30
-    },
-    "bailu.skill.luanshen": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 15
-    },
-    "bailu.skill.jinqi": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 20
-    },
-    "bailu.skill.fuyuan": {
-      "sourceMethodId": "bailu.method.recovery",
-      "unlockMethodLevel": 1
-    },
-    "bailu.skill.juqi": {
-      "sourceMethodId": "bailu.method.bearing",
-      "unlockMethodLevel": 30
-    },
-    "bailu.skill.ningshen": {
-      "sourceMethodId": "bailu.method.recovery",
-      "unlockMethodLevel": 100
-    },
-    "bailu.skill.hushen": {
-      "sourceMethodId": "bailu.method.bearing",
-      "unlockMethodLevel": 120
-    },
-    "bailu.skill.pojia": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 120
-    },
-    "bailu.skill.dianming": {
-      "sourceMethodId": "bailu.method.song",
+      "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
     "bailu.skill.jinsheng": {
-      "sourceMethodId": "bailu.method.edict",
-      "unlockMethodLevel": 1
+      "sourceMethodId": "bailu.method.canon",
+      "unlockMethodLevel": 60
     },
-    "bailu.skill.shesheng": {
+    "bailu.skill.zhuxie": {
       "sourceMethodId": "bailu.method.song",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.rectification": {
-      "sourceMethodId": "bailu.method.canon",
-      "unlockMethodLevel": 100
+    "bailu.skill.luanshen": {
+      "sourceMethodId": "bailu.method.edict",
+      "unlockMethodLevel": 30
     },
-    "bailu.passive.composition": {
-      "sourceMethodId": "bailu.method.canon",
-      "unlockMethodLevel": 1
+    "bailu.skill.shiyi": {
+      "sourceMethodId": "bailu.method.recovery",
+      "unlockMethodLevel": 45
     },
-    "bailu.passive.zhenbi": {
-      "sourceMethodId": "bailu.method.canon",
-      "unlockMethodLevel": 1
+    "bailu.skill.hushen": {
+      "sourceMethodId": "bailu.method.bearing",
+      "unlockMethodLevel": 65
     },
-    "bailu.passive.qiongjie": {
-      "sourceMethodId": "bailu.method.canon",
-      "unlockMethodLevel": 1
+    "bailu.skill.dingshen": {
+      "sourceMethodId": "bailu.method.step",
+      "unlockMethodLevel": 20
     },
-    "bailu.passive.yanci": {
-      "sourceMethodId": "bailu.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "bailu.passive.yuyin": {
+    "bailu.skill.qingxin": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.chiheng": {
+    "bailu.passive.edict.mountain": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.xiansheng": {
+    "bailu.passive.edict.dawn": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.shouzhi": {
+    "bailu.passive.edict.stone": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.lore_revive": {
+    "bailu.passive.edict.bird": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.bujuan": {
+    "bailu.passive.edict.moon": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.shenbian": {
+    "bailu.passive.edict.shade": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.xianying": {
+    "bailu.passive.edict.cicada": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.jiejci": {
+    "bailu.passive.edict.recollect": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.wenping": {
+    "bailu.passive.edict.solitary": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.tuna": {
+    "bailu.passive.edict.revive": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.bianfeng": {
+    "bailu.passive.edict.phantom": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.shouye": {
+    "bailu.passive.edict.repel": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.pozhi": {
+    "bailu.passive.edict.stillness": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.zhengsheng": {
+    "bailu.passive.edict.focus": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.bixue": {
+    "bailu.passive.edict.review": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.liyan": {
+    "bailu.passive.edict.steady": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.cifeng": {
+    "bailu.passive.song.stone": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.toubian": {
+    "bailu.passive.song.concentrate": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.dinglun": {
+    "bailu.passive.song.spark": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.yushe": {
+    "bailu.passive.song.mountain": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.cangfeng": {
+    "bailu.passive.song.trail": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.shoujie": {
+    "bailu.passive.song.thunder": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.buqu": {
+    "bailu.passive.song.wing": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.lianzhang": {
+    "bailu.passive.song.repeat": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.wenshi": {
+    "bailu.passive.song.shock": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.chengxi": {
+    "bailu.passive.song.ghost": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.yulun": {
+    "bailu.passive.song.critical": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.xuci": {
+    "bailu.passive.song.stillness": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.zhuxin": {
+    "bailu.passive.song.repel": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.cuozhi": {
+    "bailu.passive.song.solitary": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },
-    "bailu.passive.righteousness": {
+    "bailu.passive.song.terminal": {
       "sourceMethodId": "bailu.method.canon",
       "unlockMethodLevel": 1
     },

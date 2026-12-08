@@ -1,86 +1,139 @@
 {
   "$schema": "./bailu-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "baseSkillIds": [
-    "bailu.skill.poxie",
-    "bailu.skill.zhuxie",
-    "bailu.skill.rumeng",
-    "bailu.skill.jinfa",
     "bailu.skill.shihun",
     "bailu.skill.dingshen",
     "bailu.skill.luanshen",
-    "bailu.skill.jinqi",
-    "bailu.skill.fuyuan",
-    "bailu.skill.juqi",
-    "bailu.skill.ningshen",
+    "bailu.skill.shiyi",
+    "bailu.skill.zhuxie",
     "bailu.skill.hushen",
-    "bailu.passive.righteousness"
+    "bailu.skill.jinsheng"
   ],
   "skills": [
     {
-      "id": "bailu.skill.poxie",
-      "name": "破邪！",
+      "id": "bailu.skill.shihun",
+      "name": "失魂！",
       "school": "bailu",
-      "description": "浩然正气凝于笔端。\n对一名敌人造成法术伤害。启用浩气文章流派后，多攻击一名敌人，优先选中带有你施加的[[bailu.status.mark]]的目标。\n每名实际目标消耗45点法力。",
+      "description": "封禁首目标技能，基础4回合。命中时降低物理防御，心法越高降幅越大。消耗80法力。",
       "tags": [
-        "spell"
+        "spell",
+        "seal"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
         "count": 1,
-        "maxSelected": 1,
-        "secondaryOwnedStatusKind": "bailu.mark"
+        "maxSelected": 1
       },
       "effects": [
         {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
+          "type": "rule",
+          "rule": "bailu.seal"
         }
       ],
-      "costMp": "45*targets",
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
+      "failWithoutFallback": true,
+      "sealBase": 55,
+      "costMp": 80
+    },
+    {
+      "id": "bailu.skill.dingshen",
+      "name": "定身！",
+      "school": "bailu",
+      "description": "封禁首目标普攻和技能，基础3回合。施放后下回合封印命中降低。消耗80法力。",
+      "tags": [
+        "spell",
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "bailu.seal"
+        }
+      ],
+      "failWithoutFallback": true,
+      "sealBase": 70,
+      "costMp": 80
+    },
+    {
+      "id": "bailu.skill.luanshen",
+      "name": "乱神！",
+      "school": "bailu",
+      "description": "令首目标随机普攻，可能击中友方，持续2回合。药品无法解除。命中同一目标后，后续对其施放时命中降低。消耗80法力。",
+      "tags": [
+        "spell",
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "bailu.seal"
+        }
+      ],
+      "failWithoutFallback": true,
+      "sealBase": 35,
+      "costMp": 80
+    },
+    {
+      "id": "bailu.skill.shiyi",
+      "name": "失念！",
+      "school": "bailu",
+      "description": "扰乱首目标技能与器诀的选靶，持续3回合，可与常规封印共存。出手后自身封印命中提高10个百分点，持续5回合。消耗80法力。",
+      "tags": [
+        "spell",
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "bailu.seal"
+        }
+      ],
+      "failWithoutFallback": true,
+      "sealBase": 50,
+      "costMp": 80
     },
     {
       "id": "bailu.skill.zhuxie",
       "name": "诛邪！",
       "school": "bailu",
-      "description": "言辞化作枪剑，专诛邪祟。\n通常最多攻击三名敌人，造成法术伤害，你选定主目标后，优先追加拥有高级灵魂体或灵魂体的敌人，再按速度从高到低选择。仅在敌方没有修士时可用。\n每名实际目标消耗30点法力。",
+      "description": "对最多3名敌人造成法术伤害。心法达60／70／90级时上限增至4／5／6名。玩家施放时，首目标有10%概率附加失魂。每名实际目标消耗30法力。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": "min(3,floor(skillLevel/30)+1)",
-        "maxSelected": 1,
-        "fillPriority": "delayedRevivalThenSpeed",
-        "reserveExtraCost": true,
-        "extraCount": "2*known.bailu.passive.zhenbi",
-        "extraChance": "0.3*known.bailu.passive.zhenbi*(skillLevel>=150)",
-        "fillPriorityPassives": [
-          [
-            "beast.advanced-ghost"
-          ],
-          [
-            "beast.ghost"
-          ]
-        ]
+        "count": "if(known.bailu.passive.song.concentrate > 0, 3, 3+(skillLevel>=60)+(skillLevel>=70)+(skillLevel>=90))",
+        "maxSelected": 1
       },
       "effects": [
         {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
+          "type": "rule",
+          "rule": "bailu.zhuxie",
+          "dealsDirectDamage": true
         }
       ],
+      "failWithoutFallback": true,
       "costMp": "30*targets",
       "formula": "spell",
       "schoolTerm": {
@@ -90,267 +143,15 @@
       "splash": {
         "perTarget": 0.1,
         "floor": 0.1
-      },
-      "requirement": "enemyPlayerCount==0"
-    },
-    {
-      "id": "bailu.skill.rumeng",
-      "name": "入梦！",
-      "school": "bailu",
-      "description": "一声入梦，心神沉寂。\n使目标陷入[[bailu.status.sleep]]，无法行动。持续回合随《春秋笔法》等级提高。选择余音后，目标须单次受到超过30点气血伤害才会醒来。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.sleep",
-          "duration": "min(1+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125),if(enemyPlayerCount>0,4,5))",
-          "hit": "seal",
-          "when": {
-            "expression": "known.bailu.passive.yuyin==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.sleep_deep",
-          "duration": "min(1+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125),if(enemyPlayerCount>0,4,5))",
-          "hit": "seal",
-          "when": {
-            "expression": "known.bailu.passive.yuyin"
-          }
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.jinfa",
-      "name": "禁法！",
-      "school": "bailu",
-      "description": "一言封喉，法术难出。\n使目标陷入[[bailu.status.law]]，无法施展神通，法术防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.law",
-          "duration": "1+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.shihun",
-      "name": "失魂！",
-      "school": "bailu",
-      "description": "神魂一滞，攻术散乱。\n使目标陷入[[bailu.status.soul]]，无法施展神通，物理防御降低10%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.soul",
-          "duration": "1+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.dingshen",
-      "name": "定身！",
-      "school": "bailu",
-      "description": "正气定身，兵刃难举。\n使目标陷入[[bailu.status.still]]，无法普通攻击或施展神通，物理防御和法术防御各降低5%。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.still",
-          "duration": "2+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.luanshen",
-      "name": "乱神！",
-      "school": "bailu",
-      "description": "诘问乱神，攻向无定。\n使目标陷入[[bailu.status.confusion]]，无法施展神通，普通攻击会随机选择目标。持续回合随《春秋笔法》等级提高。选择辩锋后，若护身！获得的[[bailu.status.guard]]本回合还未触发，还会使目标的物理防御和法术防御各降低10%。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.confusion",
-          "duration": "1+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal",
-          "when": {
-            "expression": "1-known.bailu.passive.bianfeng*(1-guardUsedThisRound)*(statusRounds.bailu.guard>0)"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.confusion_full",
-          "duration": "1+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal",
-          "when": {
-            "expression": "known.bailu.passive.bianfeng*(1-guardUsedThisRound)*(statusRounds.bailu.guard>0)"
-          }
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.jinqi",
-      "name": "禁器！",
-      "school": "bailu",
-      "description": "缄诀封器，器灵哑然。\n使目标陷入[[bailu.status.device]]，无法使用装备器诀。持续回合随《春秋笔法》等级提高。\n施放消耗80点法力。",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.device",
-          "duration": "2+(skillLevel>=25)+(skillLevel>=45)+(skillLevel>=75)+(skillLevel>=100)+(skillLevel>=125)",
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9
-    },
-    {
-      "id": "bailu.skill.fuyuan",
-      "name": "复元！",
-      "school": "bailu",
-      "description": "一文复元，气血回生。\n恢复气血，恢复量为《养气存诚》等级加10点。\n施放消耗150点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "heal",
-          "power": "skillLevel+10",
-          "fixedBase": true,
-          "includeHealPower": false
-        }
-      ],
-      "costMp": 150
-    },
-    {
-      "id": "bailu.skill.juqi",
-      "name": "聚气！",
-      "school": "bailu",
-      "description": "以血换气，神意复聚。\n消耗最大气血的5%，恢复最大法力的10%。气血和法力均向下取整，支付后须至少保留1点气血。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "restoreMp",
-          "power": "floor(maxMp*0.1)"
-        }
-      ],
-      "costHp": "floor(maxHp*0.05)",
-      "requirement": "hp>floor(maxHp*0.05)"
-    },
-    {
-      "id": "bailu.skill.ningshen",
-      "name": "凝神！",
-      "school": "bailu",
-      "description": "凝神明志，言出必中。\n自身获得[[bailu.status.focus]]，持续10回合。封印命中率与封印命中率上限各+10%。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.focus",
-          "duration": 10
-        }
-      ],
-      "costMp": 60
+      }
     },
     {
       "id": "bailu.skill.hushen",
       "name": "护身！",
       "school": "bailu",
-      "description": "贤影护身，先机不侵。\n自身获得[[bailu.status.guard]]，持续4回合。\n施放消耗60点法力。",
+      "description": "获得5回合虚幻。每回合躲避首次直接物理攻击、法术攻击或封印。消耗60法力。",
       "tags": [
-        "spell",
-        "support"
+        "spell"
       ],
       "targeting": {
         "side": "self"
@@ -359,99 +160,17 @@
         {
           "type": "applyStatus",
           "statusId": "bailu.status.guard",
-          "duration": 4
+          "duration": 5
         }
       ],
+      "failWithoutFallback": true,
       "costMp": 60
-    },
-    {
-      "id": "bailu.skill.pojia",
-      "name": "破甲！",
-      "school": "bailu",
-      "description": "笔削落下，防备见骨。\n使最多三名敌人陷入[[bailu.status.armor]]，物理防御和法术防御各降低5%，持续4回合。选择笔削节点后，两项防御的降幅逐回合依次为10%、9%、8%、7%。\n施放消耗60点法力。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 3,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.armor",
-          "duration": 4,
-          "when": {
-            "expression": "known.bailu.passive.bixue==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.armor_strong",
-          "duration": 1,
-          "when": {
-            "expression": "known.bailu.passive.bixue"
-          }
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "bailu.skill.dianming",
-      "name": "点名！",
-      "school": "bailu",
-      "description": "点名留批，正气锁定一人。\n对一名敌人造成法术伤害，并留下[[bailu.status.mark]]。再次点名会把印记移到新目标。冷却8回合。\n施放消耗100点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "removeStatus",
-          "kinds": [
-            "bailu.mark"
-          ],
-          "ownedOnly": true,
-          "targeting": {
-            "side": "enemy",
-            "mode": "all",
-            "includeDowned": true,
-            "includeDead": true
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "bailu.status.mark",
-          "duration": 99
-        }
-      ],
-      "costMp": 100,
-      "cooldownRounds": 8,
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
     },
     {
       "id": "bailu.skill.jinsheng",
       "name": "噤声！",
       "school": "bailu",
-      "description": "战意化言，一语封喉。\n消耗70战意，必定使目标陷入[[bailu.status.law]]，持续2回合。冷却6回合。",
+      "description": "对最多5名敌人分别施加一种随机符咒。首目标必中，副目标按另一倍率判定。施放后休息1回合。基础消耗130战意。",
       "tags": [
         "spell",
         "seal"
@@ -459,526 +178,179 @@
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": 1,
+        "count": 5,
         "maxSelected": 1
       },
       "effects": [
         {
-          "type": "applyStatus",
-          "statusId": "bailu.status.law",
-          "duration": 2,
-          "hit": "seal"
+          "type": "rule",
+          "rule": "bailu.jinsheng"
+        },
+        {
+          "type": "skipNextAction"
         }
       ],
+      "failWithoutFallback": true,
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
-          "amount": 70
-        }
-      ],
-      "cooldownRounds": 6,
-      "sealBase": 70,
-      "sealChanceCeil": 0.9,
-      "modifiers": [
-        {
-          "sealAlwaysHit": true,
-          "bypassNegativeSpellResistance": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.jinsheng"
-            ]
-          }
+          "amount": 130
         }
       ]
     },
     {
-      "id": "bailu.skill.shesheng",
-      "name": "舍生！",
+      "id": "bailu.skill.qingxin",
+      "name": "清心！",
       "school": "bailu",
-      "description": "舍身立言，正气尽出。\n当前气血至少为最大气血的一半时可用。将自身气血降到1点，获得[[bailu.status.sacrifice]]，持续5回合。冷却8回合，开战冷却4回合。\n施放消耗200点法力。",
+      "description": "解除自身可驱散的异常，获得4回合抗封和5回合护盾。护盾为角色等级的15倍。冷却8回合，基础消耗60战意。",
       "tags": [
-        "spell",
-        "support"
+        "spell"
       ],
       "targeting": {
         "side": "self"
       },
       "effects": [
         {
-          "type": "applyStatus",
-          "statusId": "bailu.status.sacrifice",
-          "duration": 5
+          "type": "rule",
+          "rule": "bailu.qingxin"
         }
       ],
-      "costMp": 200,
-      "requireHpRatio": 0.5,
+      "failWithoutFallback": true,
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 60
+        }
+      ],
       "cooldownRounds": 8,
-      "initialCooldownRounds": 4,
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "modifyStatusDuration",
-              "kinds": [
-                "youdu.soul_seal"
-              ],
-              "amount": -1
-            }
-          ],
-          "aim": "self",
-          "when": {
-            "requireStatusIds": [
-              "bailu.status.sacrifice"
-            ]
-          }
-        }
-      ],
-      "costHp": "hp-1"
-    },
-    {
-      "id": "bailu.passive.righteousness",
-      "name": "浩然正气",
-      "school": "bailu",
-      "description": "浩然正气，邪不胜正。\n对幽都弟子造成的伤害提高10%。对拥有灵魂体或高级灵魂体的目标，物理伤害和法术伤害翻倍。两种条件同时满足时，两项加成相乘。",
-      "tags": [
-        "passive"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [],
-      "modifiers": [
-        {
-          "when": {
-            "foeTags": [
-              "sect.youdu"
-            ]
-          },
-          "damageBonus": 0.1
-        },
-        {
-          "when": {
-            "requireKind": "physical",
-            "expression": "targetDelayedRevival"
-          },
-          "damageResultFactor": 2
-        },
-        {
-          "when": {
-            "requireKind": "spell",
-            "expression": "targetDelayedRevival"
-          },
-          "damageResultFactor": 2
-        }
-      ]
+      "selfCleanse": true
     }
   ],
   "statuses": [
     {
-      "id": "bailu.status.sleep",
-      "name": "入梦",
-      "description": "无法行动。受到气血伤害后醒来。",
-      "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "breakOnDamage": true,
-      "sealScope": "all"
-    },
-    {
-      "id": "bailu.status.sleep_deep",
-      "name": "入梦",
-      "description": "无法行动。单次受到的气血伤害超过30点后醒来。",
-      "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "breakOnDamage": true,
-      "breakOnDamageAbove": 30,
-      "sealScope": "all"
-    },
-    {
-      "id": "bailu.status.law",
-      "name": "禁言",
-      "description": "无法施展神通。法术防御降低10%。",
-      "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "isSeal": true,
-      "attrMods": {
-        "magicDef": "-target.magicDef*0.1"
-      },
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
-        }
-      ],
-      "sealScope": "skills"
-    },
-    {
       "id": "bailu.status.soul",
-      "name": "折辩",
-      "description": "无法施展神通。物理防御降低10%。",
-      "kind": "bailu.seal",
+      "name": "失魂",
+      "description": "禁止使用技能并降低物理防御。",
       "school": "bailu",
+      "kind": "bailu.seal",
       "category": "control",
       "isSeal": true,
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.1"
-      },
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
-        }
-      ],
       "sealScope": "skills"
     },
     {
       "id": "bailu.status.still",
-      "name": "肃立",
-      "description": "无法普通攻击或施展神通。物理防御和法术防御各降低5%。",
-      "kind": "bailu.seal",
+      "name": "定身",
+      "description": "禁止普攻和使用技能。",
       "school": "bailu",
+      "kind": "bailu.seal",
       "category": "control",
       "isSeal": true,
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.05",
-        "magicDef": "-target.magicDef*0.05"
-      },
       "sealScope": "attackAndSkills"
     },
     {
       "id": "bailu.status.confusion",
-      "name": "诘问",
-      "description": "无法施展神通。普通攻击会随机选择目标。",
-      "kind": "bailu.seal",
+      "name": "乱神",
+      "description": "每次行动强制随机普攻，可能攻击友方。药品无法解除。",
       "school": "bailu",
-      "category": "control",
-      "commandPolicy": "randomNormalAttackTarget",
-      "sealScope": "skills"
-    },
-    {
-      "id": "bailu.status.confusion_full",
-      "name": "诘问",
-      "description": "无法施展神通。普通攻击会随机选择目标。物理防御和法术防御各降低10%。",
       "kind": "bailu.seal",
-      "school": "bailu",
-      "category": "control",
-      "commandPolicy": "randomNormalAttackTarget",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.1",
-        "magicDef": "-target.magicDef*0.1"
-      },
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
-        },
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": "0.03*known.bailu.passive.qiongjie"
-        }
-      ],
-      "sealScope": "skills"
-    },
-    {
-      "id": "bailu.status.device",
-      "name": "缄诀",
-      "description": "无法使用装备器诀。",
-      "kind": "bailu.seal",
-      "school": "bailu",
       "category": "control",
       "isSeal": true,
-      "sealScope": "arts"
+      "commandPolicy": "random",
+      "dispelClass": "forcedAttack"
     },
     {
-      "id": "bailu.status.restrain",
-      "description": "选择授业后，自家出战灵兽施放的法术有机会使敌人陷入此状态。无法普通攻击。",
-      "name": "敛锋",
-      "kind": "bailu.seal",
+      "id": "bailu.status.memory",
+      "name": "失念",
+      "description": "主动技能或器诀的首目标会在合法对象中随机选择。",
       "school": "bailu",
+      "kind": "bailu.memory",
       "category": "control",
       "isSeal": true,
-      "sealScope": "attack"
-    },
-    {
-      "id": "bailu.status.stern",
-      "description": "选择严辞节点后，定身！成功封住目标时附加此状态。目标本回合受到的物理伤害和法术伤害提高15%。",
-      "name": "严辞",
-      "kind": "bailu.stern",
-      "school": "bailu",
-      "category": "debuff",
-      "expireSameRound": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageTakenBonus": 0.15
-        },
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": 0.15
-        }
-      ]
+      "randomSkillTargets": true
     },
     {
       "id": "bailu.status.focus",
-      "name": "明志",
-      "description": "封印命中率与封印命中率上限各+10%。",
-      "kind": "bailu.focus",
+      "name": "凝意",
+      "description": "封印命中提高10个百分点。",
       "school": "bailu",
+      "kind": "bailu.focus",
       "category": "buff",
       "modifiers": [
         {
-          "sealChanceAdd": 0.1,
-          "sealChanceCeilAdd": 0.1
+          "sealChanceAdd": 0.1
         }
       ]
     },
     {
       "id": "bailu.status.guard",
-      "name": "贤影",
-      "description": "施放护身！后获得。每回合挡下敌人第一次直接对你造成的伤害或施加的负面状态。若挡下的是多段攻击，只挡首段伤害和这次攻击附带的负面状态。",
-      "kind": "bailu.guard",
+      "name": "虚幻护身",
+      "description": "每轮躲避首次直接物理攻击、法术攻击或封印。",
       "school": "bailu",
+      "kind": "bailu.guard",
       "category": "buff",
       "interceptHostileAction": true,
-      "extendable": false,
+      "interceptDamageAndSealsOnly": true
+    },
+    {
+      "id": "bailu.status.clarity",
+      "name": "清心抗封",
+      "description": "被封概率降低35个百分点。",
+      "school": "bailu",
+      "kind": "bailu.clarity",
+      "category": "buff",
       "modifiers": [
         {
-          "allDamageTakenBonus": "-0.2*known.bailu.passive.wenping-0.15*known.bailu.passive.wenshi"
-        },
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageBonus": "0.2*known.bailu.passive.wenshi"
+          "sealResistanceAdd": 0.35
         }
       ]
     },
     {
-      "id": "bailu.status.armor",
-      "name": "笔削",
-      "description": "物理防御和法术防御各降低5%。",
-      "kind": "bailu.armor",
+      "id": "bailu.status.moon",
+      "name": "幻月",
+      "description": "每层提高2个百分点封印命中，最多5层。",
       "school": "bailu",
-      "category": "debuff",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.05",
-        "magicDef": "-target.magicDef*0.05"
-      }
+      "kind": "bailu.moon",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "sealChanceAdd": "0.02 * statusStacks.bailu.moon"
+        }
+      ]
     },
     {
-      "id": "bailu.status.armor_strong",
-      "name": "笔削",
-      "description": "物理防御和法术防御先降低10%，降低幅度随后每回合依次变为9%、8%、7%，再解除。",
-      "kind": "bailu.armor",
+      "id": "bailu.status.shade",
+      "name": "轻影",
+      "description": "每层降低3个百分点被封概率，最多5层。",
       "school": "bailu",
-      "category": "debuff",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.1",
-        "magicDef": "-target.magicDef*0.1"
-      },
-      "onExpire": {
-        "statusId": "bailu.status.armor_90",
-        "duration": 1
-      },
-      "expireSameRound": true
+      "kind": "bailu.shade",
+      "category": "buff",
+      "maxStacks": 5,
+      "untilBattleEnd": true,
+      "modifiers": [
+        {
+          "sealResistanceAdd": "0.03 * statusStacks.bailu.shade"
+        }
+      ]
     },
     {
-      "id": "bailu.status.mark",
-      "name": "朱批",
-      "description": "浩气文章流派的点名！会留下这道印记，持续整场战斗。你的破邪！会优先把带有这道印记的敌人选为额外目标。再次点名会把印记移到新目标。",
-      "kind": "bailu.mark",
+      "id": "bailu.status.trail",
+      "name": "雷行",
+      "description": "每层提高角色等级20%的法术攻击，最多5层。",
       "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
+      "kind": "bailu.trail",
+      "category": "buff",
+      "maxStacks": 5,
       "untilBattleEnd": true
     },
     {
-      "id": "bailu.status.cage",
-      "description": "选择戒辞节点后，被你用白鹿言令封印的敌方修士倒地时会留下这道印记。后续回合开始时，如果你仍存活且目标未被白鹿言令封印，会随机尝试施加1回合禁言或折辩，仍有可能封印失败。",
-      "name": "戒辞",
-      "kind": "bailu.cage",
+      "id": "bailu.status.thunder",
+      "name": "雷霆",
+      "description": "临时提高法术攻击。",
       "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
-      "persistWhenDowned": true,
-      "dispellable": false
-    },
-    {
-      "id": "bailu.status.verdict",
-      "description": "选择定论节点后，本回合受过你法术攻击的敌方修士倒地时会留下印记，持续整场战斗。每标记一名修士，你对未标记的敌方修士造成的法术伤害提高7%。标记所有敌方修士后，破邪！额外攻击三人。",
-      "name": "定论",
-      "kind": "bailu.verdict",
-      "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
-      "persistWhenDowned": true,
-      "untilBattleEnd": true,
-      "dispellable": false
-    },
-    {
-      "id": "bailu.status.echo",
-      "description": "选择余论节点后，击倒带有你用点名！留下的朱批的敌方修士，会将朱批换为余论。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。目标倒地时印记仍会保留。",
-      "name": "余论",
-      "kind": "bailu.echo",
-      "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
-      "persistWhenDowned": true,
-      "dispellable": false
-    },
-    {
-      "id": "bailu.status.weaken",
-      "description": "选择挫志后，本回合被你的法术命中并倒地的敌人会陷入此状态，物理攻击、法术攻击、物理防御、法术防御各降低12%，倒地后仍保留。",
-      "name": "气势受挫",
-      "kind": "bailu.weaken",
-      "school": "bailu",
-      "category": "debuff",
-      "persistWhenDowned": true,
-      "attrMods": {
-        "physicalAtk": "-target.physicalAtk*0.12",
-        "magicAtk": "-target.magicAtk*0.12",
-        "physicalDef": "-target.physicalDef*0.12",
-        "magicDef": "-target.magicDef*0.12"
-      }
-    },
-    {
-      "id": "bailu.status.sacrifice",
-      "name": "舍生立言",
-      "description": "施放舍生！后获得。破邪！造成的法术伤害提高70%。每回合结束时，自身受到的幽都拘灵术缩短1回合。无法被驱散。",
-      "kind": "bailu.sacrifice",
-      "school": "bailu",
-      "category": "buff",
-      "dispellable": false,
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ]
-          },
-          "damageBonus": 0.7
-        }
-      ]
-    },
-    {
-      "id": "bailu.status.charged",
-      "description": "选择蓄辞后，成功施放凝神！时获得。下一次破邪！造成的伤害提高25%，成功施放该次破邪！后消耗。",
-      "name": "辞锋待发",
-      "kind": "bailu.charged",
-      "school": "bailu",
-      "category": "buff",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ]
-          },
-          "damageBonus": 0.25
-        }
-      ]
-    },
-    {
-      "id": "bailu.status.revive_growth",
-      "description": "选择不屈后，每次凭借文脉不绝复活，都会在本场战斗增加40点法术攻击。倒地后保留。",
-      "name": "文脉不绝",
-      "kind": "bailu.revive_growth",
-      "school": "bailu",
-      "category": "buff",
-      "persistWhenDowned": true,
-      "untilBattleEnd": true,
-      "dispellable": false,
-      "attrMods": {
-        "magicAtk": "40*fact.bailu_revives"
-      }
-    },
-    {
-      "id": "bailu.status.pet_history",
-      "description": "启用浩气文章流派后，你用破邪！打过的灵兽会留下余慑印记。选择余慑节点后，你的破邪！再次攻击该灵兽时，增伤由30%提高到45%。",
-      "name": "余慑",
-      "kind": "bailu.pet_history",
-      "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
-      "untilBattleEnd": true,
-      "dispellable": false
-    },
-    {
-      "id": "bailu.status.armor_90",
-      "description": "物理防御和法术防御各降低9%，本回合结束后转为降低8%的笔削。",
-      "name": "笔削",
-      "kind": "bailu.armor",
-      "school": "bailu",
-      "category": "debuff",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.09",
-        "magicDef": "-target.magicDef*0.09"
-      },
-      "onExpire": {
-        "statusId": "bailu.status.armor_80",
-        "duration": 1
-      },
-      "expireSameRound": true
-    },
-    {
-      "id": "bailu.status.armor_80",
-      "description": "物理防御和法术防御各降低8%，本回合结束后转为降低7%的笔削。",
-      "name": "笔削",
-      "kind": "bailu.armor",
-      "school": "bailu",
-      "category": "debuff",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.08",
-        "magicDef": "-target.magicDef*0.08"
-      },
-      "onExpire": {
-        "statusId": "bailu.status.armor_70",
-        "duration": 1
-      },
-      "expireSameRound": true
-    },
-    {
-      "id": "bailu.status.armor_70",
-      "description": "物理防御和法术防御各降低7%，本回合结束后解除。",
-      "name": "笔削",
-      "kind": "bailu.armor",
-      "school": "bailu",
-      "category": "debuff",
-      "attrMods": {
-        "physicalDef": "-target.physicalDef*0.07",
-        "magicDef": "-target.magicDef*0.07"
-      },
-      "expireSameRound": true
-    },
-    {
-      "id": "bailu.status.echo_spent",
-      "description": "本回合你已受到同一施加者的余论追击，不会再受到他的余论追击。本回合结束后解除。",
-      "name": "余论已发",
-      "kind": "bailu.echo_spent",
-      "school": "bailu",
-      "category": "debuff",
-      "sourceBound": true,
-      "persistWhenDowned": true,
-      "expireSameRound": true,
-      "dispellable": false
+      "kind": "bailu.thunder",
+      "category": "buff"
     }
   ]
 }

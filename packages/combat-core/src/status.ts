@@ -35,11 +35,16 @@ export function statusDef(ctx: BattleContext, id: StatusId): StatusDef | undefin
   return ctx.statusDefs.get(id)
 }
 
-export function actionSkipReason(ctx: BattleContext, unit: Unit): string | undefined {
+export function isCleansableStatus(def: StatusDef | undefined): boolean {
+  return def?.dispellable !== false &&
+    (def?.category === StatusCategory.Control || def?.category === StatusCategory.Debuff || def?.category === StatusCategory.Dot);
+}
+
+export function actionSkipReason(ctx: BattleContext, unit: Unit, skill?: SkillDef): string | undefined {
   let reason: string | undefined
   for (const instance of unit.statuses) {
     const def = statusDef(ctx, instance.id)
-    if (def?.sealScope === 'all') return 'seal-all'
+    if (def?.sealScope === 'all' && !(skill?.selfCleanse && isCleansableStatus(def))) return 'seal-all'
     if (def?.selfRestriction === 'rest') reason = 'rest'
   }
   return reason
@@ -52,7 +57,7 @@ export function commandRestrictions(ctx: BattleContext, unit: Unit, type: Comman
   for (const instance of unit.statuses) {
     const def = statusDef(ctx, instance.id);
     if (!def) continue;
-    seal ??= sealRestriction(def, type, skill);
+    if (!(skill?.selfCleanse && isCleansableStatus(def))) seal ??= sealRestriction(def, type, skill);
     const reason = selfRestriction(def, type, skill);
     independent ??= reason;
     // A cost or rest that may be deferred must not hide a school/command prohibition.

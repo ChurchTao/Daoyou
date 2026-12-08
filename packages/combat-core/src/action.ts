@@ -31,16 +31,19 @@ import {
   SkipReason,
   StatusFlag,
   StatusRemoveReason,
+  TargetMode,
+  TargetSide,
   UnitKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
 import { standingUnits } from './unit-query.js';
-import { checkSkillRequirements, lowHpBarrier, randomHpSpend } from './requirements.js';
+import { checkSkillRequirements, lowHpBarrier, randomHpSpend, skillCostsAndConditions } from './requirements.js';
+import { skillDomain } from './seal.js';
 import { invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { costTargets, poolFor, resolveSkillTargets } from './targeting.js';
+import { costTargets, isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
@@ -218,7 +221,11 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     return false;
   }
 
-  const skipReason = actionSkipReason(ctx, unit);
+  const selected = unit.command?.type === CommandType.Skill ? skillOf(ctx.skills, unit, unit.command.skillId) : undefined;
+  const selfCleanse = selected?.selfCleanse && unit.skills.includes(selected.id) &&
+    !skillCostsAndConditions(ctx, unit, selected, [unit]).reasons.length &&
+    !commandBlockReason(ctx, unit, unit.command!) ? selected : undefined;
+  const skipReason = actionSkipReason(ctx, unit, selfCleanse);
   if (skipReason) {
     consumeActionSeals(ctx, unit);
     clearDefensiveFlags(unit);
@@ -230,7 +237,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     return false;
   }
 
-  applyCommandPolicy(ctx, unit);
+  if (!selfCleanse) applyCommandPolicy(ctx, unit);
 
   if (!beforeActionCompleted && !runBeforeAction(ctx, unit)) return false;
 
@@ -252,6 +259,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     else ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: restriction });
     return false;
   }
+  if (command.type === CommandType.Skill && !selfCleanse) randomizeSkillTarget(ctx, unit, command);
   applyRoundFlags(unit, command);
   return true;
 }
@@ -324,11 +332,12 @@ const commandHandlers: Partial<
   },
   attack: (ctx, unit, command) => {
     if (command.type !== CommandType.Attack) return;
+    const { policy } = commandPolicyOf(ctx, unit);
     resolvePhysicalAttack(
       ctx,
       unit,
       command.target,
-      (commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomAttackTarget || commandPolicyOf(ctx, unit).policy === CommandPolicy.RandomNormalAttackTarget),
+      policy === CommandPolicy.Random || policy === CommandPolicy.RandomAttackTarget || policy === CommandPolicy.RandomNormalAttackTarget,
     );
   },
 };
@@ -349,8 +358,11 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
     return;
   }
   if (policy === CommandPolicy.Random) {
-    const pool = randomAttackPool(ctx, unit);
-    if (pool.length === 0) return;
+    const pool = randomAttackPool(ctx, unit).filter(target => !isUntargetableBy(ctx, unit, target));
+    if (pool.length === 0) {
+      unit.command = undefined;
+      return;
+    }
     const pick = pool[Math.floor(ctx.rng.next() * pool.length)];
     unit.command = { type: CommandType.Attack, target: pick.id };
     return;
@@ -381,6 +393,19 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
             ],
           };
   }
+}
+
+function randomizeSkillTarget(ctx: BattleContext, unit: Unit, command: Extract<Command, { type: 'skill' }>): void {
+  if (!unit.statuses.some(status => ctx.statusDefs.get(status.id)?.randomSkillTargets)) return;
+  const skill = skillOf(ctx.skills, unit, command.skillId);
+  if (!skill || skillDomain(skill) === 'other' || skill.targeting.side === TargetSide.Self ||
+      skill.targeting.mode === TargetMode.All || skill.targeting.mode === TargetMode.Random) return;
+  const pool = poolFor(ctx, unit, skill);
+  if (pool.length <= 1) return;
+  const pick = pool[Math.floor(ctx.rng.next() * pool.length)]!;
+  if (command.targets[0] && command.targets[0] !== pick.id)
+    ctx.emit({ type: EventType.Retarget, unitId: unit.id, from: command.targets[0], to: pick.id });
+  unit.command = { ...command, targets: [pick.id, ...command.targets.slice(1).filter(id => id !== pick.id)] };
 }
 
 function randomAttackPool(ctx: BattleContext, unit: Unit): Unit[] {

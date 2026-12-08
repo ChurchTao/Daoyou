@@ -1,131 +1,67 @@
 import {
-  BAILU_SKILL_ID,
+  BAILU_METHOD_ID as METHOD,
+  BAILU_SKILL_ID as SKILL,
   BAILU_V6_DEFINITION as definition,
 } from '@daoyou/game-content/sects/bailu';
 import { describe, expect, it } from 'vitest';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 
-describe('白鹿传承、人物投影与自动战斗接入', () => {
-  it('三列连通路线覆盖全部节点，能力、补丁与末层自动奖励均进入编译结果', () => {
-    const covered = new Set<string>();
-    for (const path of definition.paths) {
-      const fresh = () =>
-        createEmptySectCombatProgressV6(
-          'bailu',
-          path.id,
-          Object.fromEntries(
-            definition.methods.map((method) => [method.id, 180]),
-          ),
-        );
-      const base = compileSectDefinitionV6({
-        definition,
-        progress: fresh(),
-        characterLevel: 180,
-      });
-      expect(base.ok).toBe(true);
-      if (!base.ok) continue;
-      const automatic = path.nodes.filter((node) => node.automatic);
-      for (const column of [1, 2, 3]) {
-        const route = Array.from({ length: 7 }, (_, index) =>
-          path.nodes.find(
-            (node) =>
-              node.layer === index + 1 &&
-              node.slot === (index === 6 ? 2 : column),
-          )!,
-        );
-        const progress = fresh();
-        progress.meridianDepth = 7;
-        progress.meridianLoadouts.find(
-          (loadout) => loadout.pathId === path.id,
-        )!.nodeIds = route.map((node) => node.id);
-        const compiled = compileSectDefinitionV6({
-          definition,
-          progress,
-          characterLevel: 180,
-        });
-        expect(compiled.ok, `${path.id}/${column}`).toBe(true);
-        if (!compiled.ok) continue;
-        const projection = compiled.projection;
-        for (const node of [...route, ...automatic]) {
-          covered.add(node.id);
-          expect(
-            (node.passives?.length ?? 0) +
-              (node.grantSkills?.length ?? 0) +
-              (node.panel?.length ?? 0) +
-              (node.patches?.length ?? 0),
-            node.id,
-          ).toBeGreaterThan(0);
-          for (const passive of node.passives ?? [])
-            expect(projection.passiveSkillIds).toContain(passive.definition.id);
-          for (const skill of node.grantSkills ?? [])
-            expect(projection.activeSkillIds).toContain(skill.definition.id);
-          for (const panel of node.panel ?? [])
-            expect(projection.panel).toContainEqual(panel);
-          for (const patch of node.patches ?? []) {
-            const actual = projection.skillOverrides.find(
-              (skill) => skill.id === patch.skillId,
-            );
-            expect(actual, node.id).toBeDefined();
-            if (patch.operation === 'setCooldownRounds')
-              expect(actual!.cooldownRounds).toBe(patch.value);
-          }
-        }
-        const attribute = path.id.endsWith('.edict') ? 'speed' : 'magicAtk';
-        const total = (entries: typeof projection.panel) =>
-          entries
-            .filter((entry) => entry.attr === attribute && entry.mode === 'add')
-            .reduce((sum, entry) => sum + entry.value, 0);
-        expect(total(projection.panel) - total(base.projection.panel)).toBe(
-          attribute === 'speed' ? 60 : 80,
-        );
-      }
-    }
-    expect([...covered].sort()).toEqual(
-      definition.paths
-        .flatMap((path) => path.nodes.map((node) => node.id))
-        .sort(),
-    );
+function progressFor(pathId: string, level: number) {
+  return createEmptySectCombatProgressV6('bailu', pathId,
+    Object.fromEntries(definition.methods.map(method => [method.id, level])));
+}
+
+function compile(progress: ReturnType<typeof progressFor>, characterLevel = 120) {
+  const compiled = compileSectDefinitionV6({ definition, progress, characterLevel });
+  if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
+  return compiled.projection;
+}
+
+describe('白鹿手游心法和经脉', () => {
+  it('低级有失魂和诛邪，其他技能按各卷解锁，永久面板贡献各计算一次', () => {
+    const progress = progressFor(definition.paths[0].id, 1);
+    expect(compile(progress).activeSkillIds).toEqual([SKILL.Shihun, SKILL.Zhuxie]);
+    Object.assign(progress.methods, { [METHOD.Canon]: 120, [METHOD.Song]: 120, [METHOD.Edict]: 30,
+      [METHOD.Recovery]: 45, [METHOD.Bearing]: 65, [METHOD.Step]: 20 });
+    const projection = compile(progress);
+    expect(new Set(projection.activeSkillIds)).toEqual(new Set(Object.values(SKILL).filter(id => id !== SKILL.Qingxin)));
+    expect(projection.panel.map(({ attr, value }) => [attr, value])).toEqual([
+      ['sealHit', 30], ['physicalDef', 48], ['sealResist', 7], ['maxHp', 90], ['maxHp', 130], ['speed', 10],
+    ]);
   });
 
-  it('技能分别在所属心法门槛解锁，切换流派不携带另一系专属主动', () => {
-    for (const path of definition.paths) {
-      for (const level of [1, 10, 20, 30, 40, 99, 100, 119, 120, 180]) {
-        const progress = createEmptySectCombatProgressV6(
-          'bailu',
-          path.id,
-          Object.fromEntries(
-            definition.methods.map((method) => [method.id, level]),
-          ),
-        );
-        const result = compileSectDefinitionV6({
-          definition,
-          progress,
-          characterLevel: 180,
-        });
-        expect(
-          result.ok,
-          JSON.stringify(
-            result.ok ? result.projection.diagnostics : result.diagnostics,
-          ),
-        ).toBe(true);
-        if (!result.ok) continue;
-        const active = result.projection.activeSkillIds;
-        expect(active).toContain(BAILU_SKILL_ID.Poxie);
-        expect(active).toContain(BAILU_SKILL_ID.Fuyuan);
-        expect(active.includes(BAILU_SKILL_ID.Jinfa)).toBe(level >= 40);
-        expect(active.includes(BAILU_SKILL_ID.Ningshen)).toBe(level >= 100);
-        expect(active.includes(BAILU_SKILL_ID.Hushen)).toBe(level >= 120);
-        expect(active.includes(BAILU_SKILL_ID.Pojia)).toBe(
-          path.id.endsWith('.edict') && level >= 120,
-        );
-        expect(active.includes(BAILU_SKILL_ID.Dianming)).toBe(
-          path.id.endsWith('.song'),
-        );
-        expect(active).not.toContain('bailu.passive.righteousness');
-        expect(active).not.toContain(BAILU_SKILL_ID.Jinsheng);
-        expect(active).not.toContain(BAILU_SKILL_ID.Shesheng);
+  it('各列第六层均汇入本派唯一终点，两套已保存选点按当前派独立生效', () => {
+    for (const column of [1, 2, 3]) {
+      const [edict, song] = definition.paths;
+      const progress = progressFor(edict.id, 120);
+      progress.meridianDepth = 7;
+      for (const path of definition.paths) {
+        const selected = path.nodes.filter(node => node.layer < 7 && node.slot === column || node.layer === 7 && node.slot === 2);
+        expect(selected).toHaveLength(7);
+        expect(path.nodes.filter(node => node.layer === 7 && node.automatic).map(node => node.slot)).toEqual([1, 3]);
+        progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds = selected.map(node => node.id);
       }
+      const control = compile(progress);
+      expect(control.activeSkillIds).toContain(SKILL.Qingxin);
+      expect(control.passiveSkillIds).not.toContain('bailu.passive.song.terminal');
+      expect(control.panel).toContainEqual({ attr: 'maxHp', mode: 'add', value: 240 });
+      progress.activePathId = song.id;
+      const damage = compile(progress);
+      expect(damage.activeSkillIds).not.toContain(SKILL.Qingxin);
+      expect(damage.passiveSkillIds).toContain('bailu.passive.song.terminal');
+      expect(damage.panel).toContainEqual({ attr: 'magicAtk', mode: 'add', value: 36 });
     }
+  });
+
+  it('仅解锁深度七只获得两边奖励，中央必须连通并主动点选', () => {
+    const progress = progressFor(definition.paths[0].id, 120);
+    const before = compile(progress);
+    progress.meridianDepth = 7;
+    const after = compile(progress);
+    expect(after.activeSkillIds).toEqual(before.activeSkillIds);
+    expect(after.panel.slice(before.panel.length)).toEqual([
+      { attr: 'maxHp', mode: 'add', value: 240 }, { attr: 'sealResist', mode: 'add', value: 30 },
+    ]);
   });
 });

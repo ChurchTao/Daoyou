@@ -1,5 +1,5 @@
 import type { BattleContext } from './context.js';
-import { DamageOrigin, EventType, HookName } from './enums.js';
+import { DamageKind, DamageOrigin, EventType, HookName } from './enums.js';
 import type { SkillId, Unit } from './types.js';
 import { isStanding } from './units.js';
 
@@ -10,6 +10,8 @@ export function interceptHostileAction(
   target: Unit,
   skillId?: SkillId,
   origin: DamageOrigin = DamageOrigin.ActionDirect,
+  kind?: DamageKind,
+  seal = false,
 ): boolean {
   if (source.side === target.side || !isStanding(target) ||
       origin !== DamageOrigin.ActionDirect || ctx.suppressHooks > 0 ||
@@ -18,9 +20,16 @@ export function interceptHostileAction(
   if (action.sourceId !== source.id) return false;
   const intercepted = action.interceptedTargetIds ??= [];
   ctx.currentAction.interceptedTargetIds = intercepted;
-  if (intercepted.includes(target.id)) return true;
+  if (intercepted.includes(target.id)) {
+    const selective = target.statuses.some(instance => ctx.statusDefs.get(instance.id)?.interceptDamageAndSealsOnly);
+    return !selective || kind === undefined;
+  }
   if (target.flags.hostileActionGuardRound === ctx.state.round) return false;
-  const status = target.statuses.find(instance => ctx.statusDefs.get(instance.id)?.interceptHostileAction);
+  const status = target.statuses.find(instance => {
+    const def = ctx.statusDefs.get(instance.id);
+    return def?.interceptHostileAction && (!def.interceptDamageAndSealsOnly ||
+      kind === DamageKind.Physical || kind === DamageKind.Spell || seal);
+  });
   if (!status) return false;
   intercepted.push(target.id);
   target.flags.hostileActionGuardRound = ctx.state.round;

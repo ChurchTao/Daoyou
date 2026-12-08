@@ -52,6 +52,10 @@
           "type": "string",
           "minLength": 1
         },
+        "ruleDriven": {
+          "type": "boolean",
+          "const": true
+        },
         "hooks": {
           "type": "array",
           "items": {
@@ -80,9 +84,11 @@
                   "afterHit",
                   "afterStrike",
                   "onFatal",
+                  "onDirectPhysicalKill",
                   "onStatusRemoved",
                   "onStatusResolved",
                   "onHostileActionIntercepted",
+                  "onBeforeDown",
                   "onDeath",
                   "onRoundStart",
                   "onRoundEnd",
@@ -176,6 +182,12 @@
                 "$ref": "#/$defs/__schema3"
               },
               "sealChanceAdd": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "sealResistanceAdd": {
+                "$ref": "#/$defs/__schema3"
+              },
+              "physicalDefenseAdd": {
                 "$ref": "#/$defs/__schema3"
               },
               "sealChanceFactor": {
@@ -467,6 +479,9 @@
         "sourceStanding": {
           "type": "boolean"
         },
+        "sourceSealed": {
+          "type": "boolean"
+        },
         "actionSucceeded": {
           "type": "boolean"
         },
@@ -588,6 +603,58 @@
     },
     "__schema6": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "type": {
+              "type": "string",
+              "const": "rule"
+            },
+            "rule": {
+              "type": "string",
+              "enum": [
+                "bailu.seal",
+                "bailu.zhuxie",
+                "bailu.jinsheng",
+                "bailu.qingxin"
+              ]
+            },
+            "dealsDirectDamage": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "rule"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "type": {
+              "type": "string",
+              "const": "skipNextAction"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
         {
           "type": "object",
           "properties": {
@@ -1155,6 +1222,10 @@
               },
               "value": {
                 "type": "number"
+              },
+              "perCharacterLevel": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [

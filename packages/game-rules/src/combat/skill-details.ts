@@ -187,7 +187,9 @@ export function combatV6SkillDetails(
     if (status.sealScope) traits.push(describeSeal(status.sealScope));
     if (status.blocksRevive) traits.push('无法被复活');
     if (status.interceptHostileAction)
-      traits.push('每回合抵挡敌方第一次攻击的第一下');
+      traits.push(status.interceptDamageAndSealsOnly
+        ? '每回合躲避首次直接物理攻击、法术攻击或封印'
+        : '每回合抵挡敌方第一次攻击的第一下');
     if (status.breakOnDamage)
       traits.push(
         status.breakOnDamageAbove === undefined

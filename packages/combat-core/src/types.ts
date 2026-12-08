@@ -168,6 +168,7 @@ export type CombatV6VersionStamp = {
     | 'daoyou_character_build_content_v4'
     | 'daoyou_character_build_content_v5'
     | 'daoyou_character_build_content_v6'
+    | 'daoyou_character_build_content_v7'
     | 'daoyou_training_encounter_content_v1'
     | 'daoyou_wild_encounter_content_v1';
   projectionVersion:
@@ -475,6 +476,7 @@ export type EffectWhen = {
   targetHasBarrier?: boolean;
   sourceStatusCategories?: StatusCategory[];
   sourceStatusDispelClasses?: string[];
+  sourceSealed?: boolean;
   /** Restrict the source-status class predicate to statuses applied by an enemy. */
   sourceStatusEnemyApplied?: boolean;
   sourceRemovableControl?: boolean;
@@ -875,6 +877,8 @@ export type SkillDef = {
   randomHpCost?: { minPercent: number; maxPercent: number; basis: 'current' | 'max' };
   ignoreProtection?: boolean;
   failWithoutFallback?: boolean;
+  /** Can act through the dispellable harmful states this skill removes. */
+  selfCleanse?: boolean;
   excludeKillFollowUp?: boolean;
   costHpFrom?: CostHpFrom;
   requireHpRatio?: number;
@@ -951,6 +955,9 @@ export type StatusDef = {
   keepLongestDuration?: boolean;
   /** Ignore the first hostile root action against this unit each round. */
   interceptHostileAction?: boolean;
+  /** Restrict an intercept to direct weapon/spell damage and seal attempts. */
+  interceptDamageAndSealsOnly?: boolean;
+  randomSkillTargets?: boolean;
   /** Command domain restricted by this status, independent of dispel and hit classification. */
   sealScope?: SealScope;
   /** Owner-side recovery and stealth costs, never an offensive seal. */

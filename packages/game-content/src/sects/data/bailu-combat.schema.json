@@ -129,6 +129,14 @@
           "minimum": 0,
           "maximum": 9007199254740991
         },
+        "selfCleanse": {
+          "type": "boolean",
+          "const": true
+        },
+        "failWithoutFallback": {
+          "type": "boolean",
+          "const": true
+        },
         "sealBase": {
           "type": "number",
           "minimum": 0,
@@ -220,9 +228,11 @@
                   "afterHit",
                   "afterStrike",
                   "onFatal",
+                  "onDirectPhysicalKill",
                   "onStatusRemoved",
                   "onStatusResolved",
                   "onHostileActionIntercepted",
+                  "onBeforeDown",
                   "onDeath",
                   "onRoundStart",
                   "onRoundEnd",
@@ -422,6 +432,58 @@
     },
     "__schema6": {
       "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "type": {
+              "type": "string",
+              "const": "rule"
+            },
+            "rule": {
+              "type": "string",
+              "enum": [
+                "bailu.seal",
+                "bailu.zhuxie",
+                "bailu.jinsheng",
+                "bailu.qingxin"
+              ]
+            },
+            "dealsDirectDamage": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "rule"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "when": {
+              "$ref": "#/$defs/__schema7"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema9"
+            },
+            "type": {
+              "type": "string",
+              "const": "skipNextAction"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        },
         {
           "type": "object",
           "properties": {
@@ -966,6 +1028,9 @@
         "sourceStanding": {
           "type": "boolean"
         },
+        "sourceSealed": {
+          "type": "boolean"
+        },
         "actionSucceeded": {
           "type": "boolean"
         },
@@ -1109,6 +1174,12 @@
         "sealChanceAdd": {
           "$ref": "#/$defs/__schema4"
         },
+        "sealResistanceAdd": {
+          "$ref": "#/$defs/__schema4"
+        },
+        "physicalDefenseAdd": {
+          "$ref": "#/$defs/__schema4"
+        },
         "sealChanceFactor": {
           "$ref": "#/$defs/__schema4"
         },
@@ -1230,6 +1301,22 @@
         },
         "interceptHostileAction": {
           "type": "boolean"
+        },
+        "interceptDamageAndSealsOnly": {
+          "type": "boolean",
+          "const": true
+        },
+        "randomSkillTargets": {
+          "type": "boolean",
+          "const": true
+        },
+        "dispelClass": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "maxStacks": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
         },
         "breakOnDamage": {
           "type": "boolean"

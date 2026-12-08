@@ -5,8 +5,10 @@ import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, select
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
+import { BAILU_SKILL_ID, BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
 import {
@@ -244,7 +246,33 @@ export function rankAutoActions(
         if (effect.type === 'rule') {
           const target = targets[0];
           if (!target) continue;
-          if (effect.rule === 'wuxiang.ward') {
+          if (effect.rule === 'bailu.zhuxie') {
+            for (const recipient of targets) {
+              const damage = visibleOutgoingDamage({ source, family: 'spell',
+                coeff: 1, power: 0, targetCount: targets.length, skillLevel: skillLevelOf(source, skill.id),
+                schoolTerm: skill.schoolTerm, splash: skill.splash }) *
+                bailuGroupFactor(source, recipient, recipient === target) *
+                (source.passives.includes('bailu.passive.song.concentrate') ? 1.15 : 1);
+              benefits.offense += damageValue(recipient, damage) * probability;
+              intentions.push({ targetId: recipient.id, damage, healing: 0, statuses: [], revive: false });
+            }
+          } else if (effect.rule === 'bailu.seal') {
+            const id = skill.id === BAILU_SKILL_ID.Shihun ? BAILU_STATUS_ID.Soul
+              : skill.id === BAILU_SKILL_ID.Dingshen ? BAILU_STATUS_ID.Still
+              : skill.id === BAILU_SKILL_ID.Luanshen ? BAILU_STATUS_ID.Confusion : BAILU_STATUS_ID.Memory;
+            const base = skill.sealBase ?? 0;
+            const value = skill.id === BAILU_SKILL_ID.Shiyi ? 5 : skill.id === BAILU_SKILL_ID.Shihun ? 10 : 14;
+            benefits.control += value * probability * sealChance(target, definitions.get(id), 1, base);
+          } else if (effect.rule === 'bailu.jinsheng') {
+            benefits.control += (12 + Math.max(0, targets.length - 1) * 2.5) * probability;
+          } else if (effect.rule === 'bailu.qingxin') {
+            const debuffs = source.statuses.filter(status => {
+              const def = definitions.get(status.id);
+              return def?.dispellable !== false && (def?.category === 'control' || def?.category === 'debuff' || def?.category === 'dot');
+            }).length;
+            benefits.survival += (Math.min(source.attrs.maxHp, 15 * source.level) /
+              Math.max(1, source.attrs.maxHp) * 90 + 15 * debuffs) * probability;
+          } else if (effect.rule === 'wuxiang.ward') {
             const { amount } = wuxiangWardValues(source, target);
             const prior = target.barriers.find(barrier => barrier.id === 'wuxiang.barrier.ward')?.current ?? 0;
             benefits.survival += Math.max(0, amount - prior) / Math.max(1, target.attrs.maxHp) * 90 * probability;

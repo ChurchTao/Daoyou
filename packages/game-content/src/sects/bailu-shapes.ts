@@ -59,6 +59,7 @@ export const blWhen = z.strictObject({
   targetHasStandingPet: z.boolean().optional(),
   targetHasNegativeSpellResistance: z.boolean().optional(),
   sourceStanding: z.boolean().optional(),
+  sourceSealed: z.boolean().optional(),
   actionSucceeded: z.boolean().optional(),
   actionKilledTarget: z.boolean().optional(),
   targetSlot: z.enum(['primary', 'secondary', 'all', 'normal']).optional(),
@@ -89,6 +90,8 @@ export const blModifier = z.strictObject({
   damageTakenBonus: blExpr.optional(),
   allDamageTakenBonus: blExpr.optional(),
   sealChanceAdd: blExpr.optional(),
+  sealResistanceAdd: blExpr.optional(),
+  physicalDefenseAdd: blExpr.optional(),
   sealChanceFactor: blExpr.optional(),
   sealChanceCeilAdd: blExpr.optional(),
   sealHitAdd: blExpr.optional(),
@@ -107,6 +110,13 @@ export const blModifier = z.strictObject({
 const common = { when: blWhen.optional(), targeting: blTargeting.optional() };
 export const blEffect: z.ZodType<SkillEffect> = z.lazy(() =>
   z.discriminatedUnion('type', [
+    z.strictObject({
+      ...common,
+      type: z.literal(EffectType.Rule),
+      rule: z.enum(['bailu.seal', 'bailu.zhuxie', 'bailu.jinsheng', 'bailu.qingxin']),
+      dealsDirectDamage: z.literal(true).optional(),
+    }),
+    z.strictObject({ ...common, type: z.literal(EffectType.SkipNextAction) }),
     z.strictObject({
       ...common,
       type: z.literal(EffectType.InvokeSkill),
@@ -230,6 +240,10 @@ export const blStatus = z.strictObject({
   sealScope: z.enum(SealScope).optional(),
   commandPolicy: z.enum(CommandPolicy).optional(),
   interceptHostileAction: z.boolean().optional(),
+  interceptDamageAndSealsOnly: z.literal(true).optional(),
+  randomSkillTargets: z.literal(true).optional(),
+  dispelClass: ref.optional(),
+  maxStacks: z.number().int().positive().optional(),
   breakOnDamage: z.boolean().optional(),
   breakOnDamageAbove: z.number().nonnegative().optional(),
   attrMods: z.partialRecord(z.enum(ATTR_NAMES), blExpr).optional(),

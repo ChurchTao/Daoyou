@@ -1,980 +1,259 @@
 {
   "$schema": "./bailu-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "passives": [
     {
-      "id": "bailu.passive.rectification",
-      "name": "正名立论",
-      "description": "《白鹿正学》达到100级后，额外获得相当于武器伤害值12%的封印命中值。白鹿言令也可以封印拥有灵魂体或高级灵魂体的灵兽。",
+      "id": "bailu.passive.edict.mountain",
+      "name": "灵山",
+      "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
       "modifiers": [
         {
           "when": {
-            "expression": "knownSkillLevel.bailu.passive.righteousness>=100"
-          },
-          "sealHitAdd": "fact.weaponDamage*0.12"
-        },
-        {
-          "when": {
-            "expression": "knownSkillLevel.bailu.passive.righteousness>=100"
-          },
-          "bypassImmunity": {
-            "statusKinds": [
-              "bailu.seal"
-            ],
-            "passiveIds": [
-              "beast.ghost",
-              "beast.advanced-ghost"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.composition",
-      "name": "文章有势",
-      "description": "破邪！额外攻击一人，第二名目标受到的伤害和主目标使用相同的基础伤害。封印命中率变为原来的85%。破邪！和器诀三叠仙音对灵兽的伤害提高30%。选择余慑后，破邪！对你曾用此招攻击过的灵兽增伤45%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ]
-          },
-          "targetCountAdd": 1
-        },
-        {
-          "sealChanceFactor": 0.85
-        },
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "foeKind": "pet"
-          },
-          "damageBonus": "0.3+0.15*known.bailu.passive.yushe*ownedTargetStatus.bailu.pet_history"
-        },
-        {
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.sandie"
-            ],
-            "foeKind": "pet"
-          },
-          "damageBonus": 0.3
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.pet_history",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "foeKind": "pet",
+            "requireKind": "physical",
             "damageOrigins": [
               "action-direct"
             ],
-            "oncePerActionTarget": true
-          }
+            "expression": "2*hp > maxHp"
+          },
+          "damageTakenBonus": -0.08
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "2*hp < maxHp"
+          },
+          "damageTakenBonus": -0.08
         }
       ]
     },
     {
-      "id": "bailu.passive.zhenbi",
-      "name": "振笔",
-      "description": "诛邪！攻击主目标时法术暴击率+15%。《春秋笔法》达到150级后，每次施放有30%概率多攻击两人。",
+      "id": "bailu.passive.edict.dawn",
+      "name": "朝晖",
+      "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.stone",
+      "name": "顽石",
+      "description": "受封时临时获得角色等级60%的物理防御。",
+      "modifiers": [
+        {
+          "when": {
+            "sourceSealed": true
+          },
+          "physicalDefenseAdd": "0.6 * level"
+        }
+      ]
+    },
+    {
+      "id": "bailu.passive.edict.bird",
+      "name": "飞鸟",
+      "description": "提高角色等级20%的速度，轮末20%概率解除自身一项封印。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.moon",
+      "name": "幻月",
+      "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.shade",
+      "name": "轻影",
+      "description": "被封命中叠一层抗封，每层3个百分点，每轮一次，最多5层。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.cicada",
+      "name": "寒蝉",
+      "description": "自己施加的失念让目标被封概率提高5个百分点。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.recollect",
+      "name": "追思",
+      "description": "主动施放原价至少135战意的器诀后恢复10战意，每轮一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.solitary",
+      "name": "鼎峰",
+      "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+      "ruleDriven": true,
+      "modifiers": [
+        {
+          "when": {
+            "expression": "fact.bailu_solitary > 0"
+          },
+          "sealResistanceAdd": 0.03
+        }
+      ]
+    },
+    {
+      "id": "bailu.passive.edict.revive",
+      "name": "回生",
+      "description": "轮末20%概率复活并恢复20%气血，每场一次。全场修士一速时为35%概率、35%气血，每场最多两次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.phantom",
+      "name": "虚幻",
+      "description": "没有护身时，单次承受超过三成最大气血的直接物法伤害，20%概率获得五轮护身。每轮判一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.repel",
+      "name": "辟邪",
+      "description": "主动失魂命中后恢复5战意，每轮一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.stillness",
+      "name": "静观",
+      "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "requireStatusIds": [
+              "bailu.status.guard"
+            ]
+          },
+          "damageTakenBonus": -0.1
+        }
+      ]
+    },
+    {
+      "id": "bailu.passive.edict.focus",
+      "name": "持正",
+      "description": "失念使自身封印命中提高的时间延长至6回合。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.review",
+      "name": "审言",
+      "description": "主动单封掷骰失败时，15%概率给目标附加失念。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.edict.steady",
+      "name": "定言",
+      "description": "定身下一轮的命中惩罚减为15个百分点。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.song.stone",
+      "name": "顽石",
+      "description": "受封时临时获得角色等级60%的物理防御。",
+      "modifiers": [
+        {
+          "when": {
+            "sourceSealed": true
+          },
+          "physicalDefenseAdd": "0.6 * level"
+        }
+      ]
+    },
+    {
+      "id": "bailu.passive.song.concentrate",
+      "name": "惊雷",
+      "description": "诛邪最多攻击3名敌人，法术伤害结果提高15%。",
       "modifiers": [
         {
           "when": {
             "skillIds": [
               "bailu.skill.zhuxie"
-            ],
-            "targetSlot": "primary"
-          },
-          "critChanceAdd": 0.15
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.qiongjie",
-      "name": "穷诘",
-      "description": "禁法！等施加的[[bailu.status.law]]还会使目标受到的法术伤害提高3%。失魂！等施加的[[bailu.status.soul]]还会使目标受到的物理伤害提高3%。增伤随对应封印解除。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun"
             ]
           },
-          "sealChanceAdd": 0
+          "damageResultFactor": 1.15
         }
       ]
     },
     {
-      "id": "bailu.passive.yanci",
-      "name": "严辞",
-      "description": "定身！封印成功时，附加[[bailu.status.stern]]，使目标本回合受到的物理伤害和法术伤害提高15%。",
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.stern",
-              "duration": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "resolvedStatusIds": [
-              "bailu.status.still"
-            ],
-            "statusResults": [
-              "applied"
-            ],
-            "statusHit": "seal"
-          }
-        }
-      ]
+      "id": "bailu.passive.song.spark",
+      "name": "引电",
+      "description": "诛邪首目标附加失魂的概率提高5个百分点。",
+      "ruleDriven": true
     },
     {
-      "id": "bailu.passive.yuyin",
-      "name": "余音",
-      "description": "入梦！施加的[[bailu.status.sleep_deep]]在目标单次受到超过30点气血伤害时才会解除。",
+      "id": "bailu.passive.song.mountain",
+      "name": "灵山",
+      "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
       "modifiers": [
         {
           "when": {
-            "skillIds": [
-              "bailu.skill.rumeng"
-            ]
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "2*hp > maxHp"
           },
-          "sealChanceAdd": 0
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.chiheng",
-      "name": "持衡",
-      "description": "入梦！的封印命中率变为原来的95%，其他白鹿言令的封印命中率变为原来的105%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng"
-            ]
-          },
-          "sealChanceFactor": 0.95
+          "damageTakenBonus": -0.08
         },
         {
           "when": {
-            "skillIds": [
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ]
-          },
-          "sealChanceFactor": 1.05
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.xiansheng",
-      "name": "先声",
-      "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "player",
-            "targetHasNegativeSpellResistance": false,
-            "expression": "(target.level<=level)*(1-fact.bailu_seal_attempted)"
-          },
-          "sealAlwaysHit": true,
-          "bypassNegativeSpellResistance": true
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_seal_attempted",
-              "value": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "statusHit": "seal"
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.shouzhi",
-      "name": "守志",
-      "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
-      "hooks": [
-        {
-          "on": "onRoundStart",
-          "followUpCommand": "invokedSkill",
-          "effects": [
-            {
-              "type": "invokeSkill",
-              "skillId": "bailu.skill.ningshen"
-            }
-          ],
-          "aim": "self",
-          "chance": 0.35,
-          "when": {
-            "sourceStanding": true,
-            "sourceHpRatioBelow": 0.3,
-            "expression": "mp>=60"
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.lore_revive",
-      "name": "文脉不绝",
-      "description": "倒地的当回合结束时，有20%基础概率复活。成功后先修复相当于最大气血20%的伤势，再恢复最大气血20%的气血。基础上限为每场成功3次。若回合结束时已复活、被禁止复活，或战斗已结束，则不会触发。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_down_round",
-              "value": "round"
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "removeWound",
-              "power": "maxHp*0.2"
-            },
-            {
-              "type": "restoreHp",
-              "power": "maxHp*0.2",
-              "revive": true,
-              "gainCounter": "bailu_revives"
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.revive_growth",
-              "duration": 99,
-              "when": {
-                "expression": "known.bailu.passive.buqu*(hp>0)"
-              }
-            }
-          ],
-          "aim": "self",
-          "chance": "0.2*(1+0.15*known.bailu.passive.bujuan+0.15*known.bailu.passive.shoujie)*if(known.bailu.passive.cangfeng,max(1,1.8-0.1*(round-1)),1)",
-          "limitConsumption": "onAttempt",
-          "when": {
-            "expression": "(fact.bailu_down_round==round)*(hp==0)*(fact.bailu_revives<3+3*known.bailu.passive.buqu)*(1-reviveBlocked)*(1-combatEnded)",
-            "oncePerRound": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.bujuan",
-      "name": "不倦",
-      "description": "获得文脉不绝，倒地的当回合结束时有23%概率复活，每场最多成功3次。成功后先修复相当于最大气血20%的伤势，再恢复最大气血20%的气血。",
-      "modifiers": [
-        {
-          "sealChanceAdd": 0
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.shenbian",
-      "name": "审辨",
-      "description": "开战时若你是队内唯一的白鹿弟子，本场第一次对敌方灵兽使用白鹿言令封印时，若因命中概率落空，会以原本命中率的一半再试一次。",
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.sleep",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.sleep"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.sleep_deep",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.sleep_deep"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.law",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.law"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.soul",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.soul"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.still",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.still"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.confusion",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.confusion"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.confusion_full",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.confusion_full"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.device",
-              "duration": "max(1,statusDuration)",
-              "hit": "seal",
-              "chanceFactor": 0.5
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "resolvedStatusIds": [
-              "bailu.status.device"
-            ],
-            "statusResults": [
-              "miss"
-            ],
-            "statusHit": "seal",
-            "expression": "1-fact.bailu_pet_seal_attempted",
-            "oncePerBattle": true
-          },
-          "effectSkill": "eventSkill",
-          "limitConsumption": "onAttempt"
-        },
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_pet_seal_attempted",
-              "value": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "foeKind": "pet",
-            "teamUniqueTag": "sect.bailu",
-            "statusResults": [
-              "applied",
-              "miss",
-              "immune",
-              "rejected",
-              "intercepted"
-            ],
-            "statusHit": "seal"
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.xianying",
-      "name": "贤影",
-      "description": "护身！获得的[[bailu.status.guard]]多持续1回合。",
-      "modifiers": [
-        {
-          "statusDurationAdd": {
-            "statusId": "bailu.status.guard",
-            "amount": 1
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.jiejci",
-      "name": "戒辞",
-      "description": "被你用白鹿言令封印的敌方修士倒地时，会留下持续5回合的[[bailu.status.cage]]。后续回合开始时，若你仍存活且目标未被白鹿言令封印，会随机尝试施加1回合禁言或折辩。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.cage",
-              "duration": 5,
-              "targeting": {
-                "side": "enemy",
-                "mode": "explicit",
-                "count": 1,
-                "includeDowned": true,
-                "includeDead": true
-              }
-            }
-          ],
-          "when": {
-            "foeKind": "player",
-            "targetEnemy": true,
-            "targetOwnedStatus": {
-              "kind": "bailu.seal"
-            }
-          }
-        },
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "bailu.branch.cage",
-              "chance": 0.5,
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "bailu.status.law",
-                  "duration": 1,
-                  "hit": "seal"
-                }
-              ],
-              "failureEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "bailu.status.soul",
-                  "duration": 1,
-                  "hit": "seal"
-                }
-              ],
-              "when": {
-                "targetOwnedStatus": {
-                  "kind": "bailu.cage"
-                },
-                "targetAbsentStatusKinds": [
-                  "bailu.seal"
-                ]
-              }
-            }
-          ],
-          "targeting": {
-            "side": "enemy",
-            "mode": "all"
-          },
-          "when": {
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.wenping",
-      "name": "文屏",
-      "description": "护身！获得的[[bailu.status.guard]]持续期间，你受到的所有伤害降低20%。护身！的冷却改为8回合。",
-      "modifiers": [
-        {
-          "when": {
-            "requireStatusIds": [
-              "bailu.status.guard"
-            ]
-          },
-          "allDamageTakenBonus": 0
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.tuna",
-      "name": "吐纳",
-      "description": "聚气！会额外消耗高于半血的那部分气血，每消耗4点额外恢复1点法力。复元！会额外恢复至多一半最大气血，每额外恢复4点消耗1点法力。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_extra_hp",
-              "value": "max(0,hp-maxHp*0.5)"
-            },
-            {
-              "type": "loseHp",
-              "power": "fact.bailu_extra_hp"
-            },
-            {
-              "type": "restoreMp",
-              "power": "fact.bailu_extra_hp*0.25"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "bailu.skill.juqi"
-            ],
-            "actionSucceeded": true
-          }
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_extra_heal",
-              "value": "min(maxHp*0.5,max(0,maxHp-wound-hp),mp*4)"
-            },
-            {
-              "type": "restoreHp",
-              "power": "fact.bailu_extra_heal"
-            },
-            {
-              "type": "damageMp",
-              "power": "floor(fact.bailu_extra_heal*0.25)"
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "bailu.skill.fuyuan"
-            ],
-            "actionSucceeded": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.bianfeng",
-      "name": "辩锋",
-      "description": "若护身！获得的[[bailu.status.guard]]本回合还未触发，乱神！成功施加的[[bailu.status.confusion_full]]还会使目标的物理防御和法术防御各降低10%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.luanshen"
-            ]
-          },
-          "sealChanceAdd": 0
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.shouye",
-      "name": "授业",
-      "description": "你和自己的出战灵兽都存活时，灵兽每回合首次主动施放法术并直接命中主目标，有20%概率尝试对该目标施加2回合[[bailu.status.restrain]]。封印能否成功取决于灵兽的封印命中。",
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.restrain",
-              "duration": 2,
-              "hit": "seal"
-            }
-          ],
-          "sourceIsOwnedPet": true,
-          "effectSource": "eventSource",
-          "chance": 0.2,
-          "limitConsumption": "onAttempt",
-          "when": {
-            "sourceStanding": true,
             "requireKind": "spell",
             "damageOrigins": [
               "action-direct"
             ],
-            "targetSlot": "primary",
-            "rootActionOnly": true,
-            "excludeSpellRepeat": true,
-            "oncePerRound": true
-          }
+            "expression": "2*hp < maxHp"
+          },
+          "damageTakenBonus": -0.08
         }
       ]
     },
     {
-      "id": "bailu.passive.pozhi",
-      "name": "破执",
-      "description": "每用白鹿言令成功封印两次，第三次成功时给目标额外施加4回合[[bailu.status.armor]]，随后重新计数。",
-      "hooks": [
-        {
-          "on": "onStatusResolved",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.armor",
-              "duration": 4,
-              "when": {
-                "expression": "fact.bailu_seal_successes>=2"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "bailu_seal_successes",
-              "value": "if(fact.bailu_seal_successes>=2,0,fact.bailu_seal_successes+1)"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.rumeng",
-              "bailu.skill.jinfa",
-              "bailu.skill.shihun",
-              "bailu.skill.dingshen",
-              "bailu.skill.luanshen",
-              "bailu.skill.jinqi"
-            ],
-            "statusHit": "seal",
-            "statusResults": [
-              "applied"
-            ]
-          }
-        }
-      ]
+      "id": "bailu.passive.song.trail",
+      "name": "雷行",
+      "description": "主动诛邪叠加法术攻击，每层为角色等级的20%，每轮一次，最多5层。",
+      "ruleDriven": true
     },
     {
-      "id": "bailu.passive.zhengsheng",
-      "name": "正声",
-      "description": "护身！获得的[[bailu.status.guard]]每回合挡下敌人的首次直接伤害或负面状态时，获得8点战意。",
-      "hooks": [
-        {
-          "on": "onHostileActionIntercepted",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": 8
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self",
-          "when": {
-            "oncePerRound": true
-          }
-        }
-      ]
+      "id": "bailu.passive.song.thunder",
+      "name": "雷霆",
+      "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。",
+      "ruleDriven": true
     },
     {
-      "id": "bailu.passive.bixue",
-      "name": "笔削",
-      "description": "破甲！使目标的物理防御和法术防御各降低10%，随后每回合依次改为9%、8%、7%，之后解除。破甲！的冷却改为5回合。",
-      "modifiers": [
-        {
-          "sealChanceAdd": 0
-        }
-      ]
+      "id": "bailu.passive.song.wing",
+      "name": "风翼",
+      "description": "主动失魂命中后追加一次法术伤害。",
+      "ruleDriven": true
     },
     {
-      "id": "bailu.passive.liyan",
-      "name": "立言",
-      "description": "破邪！的法术暴击率+3%。",
+      "id": "bailu.passive.song.repeat",
+      "name": "雷厉",
+      "description": "诛邪首目标被失魂后，30%概率追施一次诛邪，伤害和封印触发率减半。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.song.shock",
+      "name": "震雷",
+      "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.song.ghost",
+      "name": "伏邪",
+      "description": "诛邪对灵魂体和高级灵魂体的伤害结果提高20%。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.song.critical",
+      "name": "灵慧",
+      "description": "诛邪法术暴击率提高3个百分点。",
       "modifiers": [
         {
           "when": {
             "skillIds": [
-              "bailu.skill.poxie"
+              "bailu.skill.zhuxie"
             ]
           },
           "critChanceAdd": 0.03
@@ -982,654 +261,297 @@
       ]
     },
     {
-      "id": "bailu.passive.cifeng",
-      "name": "辞锋",
-      "description": "破邪！对主目标的伤害提高10%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "targetSlot": "primary"
-          },
-          "damageBonus": 0.1
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.toubian",
-      "name": "透辩",
-      "description": "破邪！攻击第二名目标时，忽略该目标90%的法术防御。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "targetSlot": "secondary"
-          },
-          "defenseIgnoreAdd": 0.9
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.dinglun",
-      "name": "定论",
-      "description": "开战时若你是队内唯一的白鹿弟子，本回合受过你法术攻击的敌方修士倒地时会留下[[bailu.status.verdict]]，持续整场战斗。每标记一名修士，你对未标记的敌方修士造成的法术伤害提高7%。标记所有敌方修士后，破邪！额外攻击三人。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.verdict",
-              "duration": 99,
-              "targeting": {
-                "side": "enemy",
-                "mode": "explicit",
-                "count": 1,
-                "includeDowned": true,
-                "includeDead": true
-              }
-            }
-          ],
-          "when": {
-            "targetEnemy": true,
-            "foeKind": "player",
-            "teamUniqueTag": "sect.bailu",
-            "expression": "targetSpellAttackedBySourceThisRound"
-          }
-        }
-      ],
+      "id": "bailu.passive.song.stillness",
+      "name": "虚幻",
+      "description": "护身期间，未挡住的直接法术伤害结果减10%。",
       "modifiers": [
         {
           "when": {
             "requireKind": "spell",
-            "foeKind": "player",
-            "expression": "1-ownedTargetStatus.bailu.verdict"
-          },
-          "damageBonus": "0.07*ownedEnemyStatusCount.bailu.verdict"
-        },
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
+            "damageOrigins": [
+              "action-direct"
             ],
-            "expression": "(enemyPlayerCount>0)*(ownedEnemyStatusCount.bailu.verdict>=enemyPlayerCount)"
-          },
-          "targetCountAdd": 3
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.yushe",
-      "name": "余慑",
-      "description": "浩气文章原本使破邪！对灵兽增伤30%。选择余慑后，破邪！再次攻击你曾用此招攻击过的灵兽时，增伤提高到45%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ]
-          },
-          "damageBonus": 0
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.cangfeng",
-      "name": "藏锋",
-      "description": "获得文脉不绝。倒地的当回合结束时有机会复活，每场最多成功3次。第1回合复活概率为36%，此后每回合-2%，最低20%。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageResultFactor": "1+min(0.075,knownSkillLevel.bailu.passive.righteousness/2400)"
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.shoujie",
-      "name": "守节",
-      "description": "获得文脉不绝。倒地的当回合结束时有23%概率复活，每场最多成功3次。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageResultFactor": "1+min(0.075,knownSkillLevel.bailu.passive.righteousness/2400)"
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.buqu",
-      "name": "不屈",
-      "description": "获得文脉不绝。倒地的当回合结束时有20%概率复活，每场最多成功6次，每次以此方式复活都会在本场增加40点法术攻击。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageResultFactor": "1+min(0.075,knownSkillLevel.bailu.passive.righteousness/2400)"
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.lianzhang",
-      "name": "连章",
-      "description": "每施放五次破邪！，第六次额外攻击三人，随后重新计数。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "expression": "fact.bailu_chain>=5"
-          },
-          "targetCountAdd": 3
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "bailu_chain",
-              "value": "if(fact.bailu_chain>=5,0,fact.bailu_chain+1)"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "actionSucceeded": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.wenshi",
-      "name": "文势",
-      "description": "护身！获得的[[bailu.status.guard]]持续期间，你造成的法术伤害提高20%，受到的所有伤害降低15%。",
-      "modifiers": [
-        {
-          "when": {
             "requireStatusIds": [
               "bailu.status.guard"
             ]
           },
-          "damageBonus": 0
+          "damageTakenBonus": -0.1
         }
       ]
     },
     {
-      "id": "bailu.passive.chengxi",
-      "name": "乘隙",
-      "description": "对没有灵兽在场的敌方修士造成的法术伤害提高12%。",
+      "id": "bailu.passive.song.repel",
+      "name": "辟邪",
+      "description": "主动失魂命中后恢复5战意，每轮一次。",
+      "ruleDriven": true
+    },
+    {
+      "id": "bailu.passive.song.solitary",
+      "name": "鼎峰",
+      "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+      "ruleDriven": true,
       "modifiers": [
         {
           "when": {
-            "foeKind": "player",
-            "requireKind": "spell",
-            "targetHasStandingPet": false
+            "expression": "fact.bailu_solitary > 0"
           },
-          "damageBonus": 0.12
+          "sealResistanceAdd": 0.03
         }
       ]
     },
     {
-      "id": "bailu.passive.yulun",
-      "name": "余论",
-      "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.echo",
-              "duration": 3,
-              "targeting": {
-                "side": "enemy",
-                "mode": "explicit",
-                "count": 1,
-                "includeDowned": true,
-                "includeDead": true
-              }
-            },
-            {
-              "type": "removeStatus",
-              "kinds": [
-                "bailu.mark"
-              ],
-              "ownedOnly": true
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "foeKind": "player",
-            "targetEnemy": true,
-            "targetOwnedStatus": {
-              "kind": "bailu.mark"
-            }
-          }
-        },
-        {
-          "on": "onRoundStart",
-          "followUpCommand": "skill",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "bailu.branch.echo",
-              "chance": 1,
-              "when": {
-                "targetOwnedStatus": {
-                  "kind": "bailu.echo"
-                },
-                "expression": "1-ownedTargetStatus.bailu.echo_spent"
-              },
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "bailu.status.echo_spent",
-                  "duration": 1
-                },
-                {
-                  "type": "spellHit",
-                  "coeff": 1,
-                  "power": "skillLevel*skillLevel/120+skillLevel*1.5+30"
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "targeting": {
-            "side": "enemy",
-            "mode": "all"
-          },
-          "when": {
-            "sourceStanding": true
-          }
-        },
-        {
-          "on": "afterActionWindow",
-          "followUpCommand": "skill",
-          "effects": [
-            {
-              "type": "randomBranch",
-              "branchId": "bailu.branch.echo",
-              "chance": 1,
-              "when": {
-                "targetOwnedStatus": {
-                  "kind": "bailu.echo"
-                },
-                "expression": "1-ownedTargetStatus.bailu.echo_spent"
-              },
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "bailu.status.echo_spent",
-                  "duration": 1
-                },
-                {
-                  "type": "spellHit",
-                  "coeff": 1,
-                  "power": "skillLevel*skillLevel/120+skillLevel*1.5+30"
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "targeting": {
-            "side": "enemy",
-            "mode": "all"
-          },
-          "when": {
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.xuci",
-      "name": "蓄辞",
-      "description": "成功施放凝神！后获得[[bailu.status.charged]]，使下一次破邪！的伤害提高25%。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.charged",
-              "duration": 99
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "bailu.skill.ningshen"
-            ],
-            "actionSucceeded": true
-          }
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "bailu.status.charged"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "bailu.skill.poxie"
-            ],
-            "actionSucceeded": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.zhuxin",
-      "name": "诛心",
-      "description": "器诀三叠仙音攻击处于封印等控制状态的目标时，伤害提高40%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.sandie"
-            ],
-            "targetStatusCategories": [
-              "control"
-            ]
-          },
-          "damageBonus": 0.4
-        }
-      ]
-    },
-    {
-      "id": "bailu.passive.cuozhi",
-      "name": "挫志",
-      "description": "本回合被你的法术命中的敌人倒地时，会获得3回合[[bailu.status.weaken]]。物理攻击、法术攻击、物理防御和法术防御各降低12%。",
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "bailu.status.weaken",
-              "duration": 3,
-              "targeting": {
-                "side": "enemy",
-                "mode": "explicit",
-                "count": 1,
-                "includeDowned": true,
-                "includeDead": true
-              }
-            }
-          ],
-          "when": {
-            "targetEnemy": true,
-            "expression": "targetSpellHitBySourceThisRound"
-          }
-        }
-      ]
+      "id": "bailu.passive.song.terminal",
+      "name": "运转乾坤",
+      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率提高30个百分点。",
+      "ruleDriven": true
     }
   ],
   "paths": [
     {
       "id": "bailu.path.edict",
       "name": "正言执律",
-      "description": "以白鹿言令封住敌人的神通或普通攻击，并用护身！每回合挡下敌方对你的首次直接伤害或负面状态。选择授业后，出战灵兽也有机会封住敌人的普通攻击。",
+      "description": "以单体封印配合队友，修至光风霁月可主动自净。",
       "requiresConnectedNodes": true,
-      "foundationPassives": [
-        "bailu.passive.rectification"
-      ],
-      "grantSkills": [
-        "bailu.skill.pojia"
-      ],
+      "foundationPassives": [],
+      "grantSkills": [],
       "nodes": [
         {
-          "id": "bailu.node.edict.zhenbi",
-          "name": "振笔",
+          "id": "bailu.node.edict.1.1.mobile",
+          "name": "灵山",
           "layer": 1,
           "slot": 1,
-          "description": "诛邪！攻击主目标时法术暴击率+15%。《春秋笔法》达到150级后，每次施放有30%概率多攻击两人。",
+          "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
           "passives": [
-            "bailu.passive.zhenbi"
+            "bailu.passive.edict.mountain"
           ]
         },
         {
-          "id": "bailu.node.edict.qiongjie",
-          "name": "穷诘",
+          "id": "bailu.node.edict.1.2.mobile",
+          "name": "朝晖",
           "layer": 1,
           "slot": 2,
-          "description": "禁法！等施加的[[bailu.status.law]]还会使目标受到的法术伤害提高3%。失魂！等施加的[[bailu.status.soul]]还会使目标受到的物理伤害提高3%。增伤随对应封印解除。",
+          "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。",
           "passives": [
-            "bailu.passive.qiongjie"
+            "bailu.passive.edict.dawn"
           ]
         },
         {
-          "id": "bailu.node.edict.yanci",
-          "name": "严辞",
+          "id": "bailu.node.edict.1.3.mobile",
+          "name": "顽石",
           "layer": 1,
           "slot": 3,
-          "description": "定身！封印成功时，附加[[bailu.status.stern]]，使目标本回合受到的物理伤害和法术伤害提高15%。",
+          "description": "受封时临时获得角色等级60%的物理防御。",
           "passives": [
-            "bailu.passive.yanci"
+            "bailu.passive.edict.stone"
           ]
         },
         {
-          "id": "bailu.node.edict.yuyin",
-          "name": "余音",
+          "id": "bailu.node.edict.2.1.mobile",
+          "name": "飞鸟",
           "layer": 2,
           "slot": 1,
-          "description": "入梦！施加的[[bailu.status.sleep_deep]]在目标单次受到超过30点气血伤害时才会解除。",
-          "passives": [
-            "bailu.passive.yuyin"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.chiheng",
-          "name": "持衡",
-          "layer": 2,
-          "slot": 2,
-          "description": "入梦！的封印命中率变为原来的95%，其他白鹿言令的封印命中率变为原来的105%。",
-          "passives": [
-            "bailu.passive.chiheng"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.xiansheng",
-          "name": "先声",
-          "layer": 2,
-          "slot": 3,
-          "description": "本场第一次用白鹿言令封印时，若目标等级不高于你且没有抵抗封印的神通，这次封印必中。",
-          "passives": [
-            "bailu.passive.xiansheng"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.shouzhi",
-          "name": "守志",
-          "layer": 3,
-          "slot": 1,
-          "description": "回合开始时，若你存活、气血不足30%且满足「凝神！」的施放条件，有35%概率自动施放该神通，消耗60点法力并获得[[bailu.status.focus]]。",
-          "passives": [
-            "bailu.passive.shouzhi"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.bujuan",
-          "name": "不倦",
-          "layer": 3,
-          "slot": 2,
-          "description": "获得文脉不绝，倒地的当回合结束时有23%概率复活，每场最多成功3次。成功后先修复相当于最大气血20%的伤势，再恢复最大气血20%的气血。",
-          "passives": [
-            "bailu.passive.bujuan",
-            "bailu.passive.lore_revive"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.shenbian",
-          "name": "审辨",
-          "layer": 3,
-          "slot": 3,
-          "description": "开战时若你是队内唯一的白鹿弟子，本场第一次对敌方灵兽使用白鹿言令封印时，若因命中概率落空，会以原本命中率的一半再试一次。",
-          "passives": [
-            "bailu.passive.shenbian"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.xianying",
-          "name": "贤影",
-          "layer": 4,
-          "slot": 1,
-          "description": "护身！获得的[[bailu.status.guard]]多持续1回合。",
-          "passives": [
-            "bailu.passive.xianying"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.jiejci",
-          "name": "戒辞",
-          "layer": 4,
-          "slot": 2,
-          "description": "被你用白鹿言令封印的敌方修士倒地时，会留下持续5回合的[[bailu.status.cage]]。后续回合开始时，若你仍存活且目标未被白鹿言令封印，会随机尝试施加1回合禁言或折辩。",
-          "passives": [
-            "bailu.passive.jiejci"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.wenping",
-          "name": "文屏",
-          "layer": 4,
-          "slot": 3,
-          "description": "护身！获得的[[bailu.status.guard]]持续期间，你受到的所有伤害降低20%。护身！的冷却改为8回合。",
-          "passives": [
-            "bailu.passive.wenping"
-          ],
-          "patches": [
-            {
-              "skillId": "bailu.skill.hushen",
-              "operation": "setCooldownRounds",
-              "value": 8
-            }
-          ]
-        },
-        {
-          "id": "bailu.node.edict.tuna",
-          "name": "吐纳",
-          "layer": 5,
-          "slot": 1,
-          "description": "聚气！会额外消耗高于半血的那部分气血，每消耗4点额外恢复1点法力。复元！会额外恢复至多一半最大气血，每额外恢复4点消耗1点法力。",
-          "passives": [
-            "bailu.passive.tuna"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.bianfeng",
-          "name": "辩锋",
-          "layer": 5,
-          "slot": 2,
-          "description": "若护身！获得的[[bailu.status.guard]]本回合还未触发，乱神！成功施加的[[bailu.status.confusion_full]]还会使目标的物理防御和法术防御各降低10%。",
-          "passives": [
-            "bailu.passive.bianfeng"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.shouye",
-          "name": "授业",
-          "layer": 5,
-          "slot": 3,
-          "description": "你和自己的出战灵兽都存活时，灵兽每回合首次主动施放法术并直接命中主目标，有20%概率尝试对该目标施加2回合[[bailu.status.restrain]]。封印能否成功取决于灵兽的封印命中。",
-          "passives": [
-            "bailu.passive.shouye"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.pozhi",
-          "name": "破执",
-          "layer": 6,
-          "slot": 1,
-          "description": "每用白鹿言令成功封印两次，第三次成功时给目标额外施加4回合[[bailu.status.armor]]，随后重新计数。",
-          "passives": [
-            "bailu.passive.pozhi"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.zhengsheng",
-          "name": "正声",
-          "layer": 6,
-          "slot": 2,
-          "description": "护身！获得的[[bailu.status.guard]]每回合挡下敌人的首次直接伤害或负面状态时，获得8点战意。",
-          "passives": [
-            "bailu.passive.zhengsheng"
-          ]
-        },
-        {
-          "id": "bailu.node.edict.bixue",
-          "name": "笔削",
-          "layer": 6,
-          "slot": 3,
-          "description": "破甲！使目标的物理防御和法术防御各降低10%，随后每回合依次改为9%、8%、7%，之后解除。破甲！的冷却改为5回合。",
-          "passives": [
-            "bailu.passive.bixue"
-          ],
-          "patches": [
-            {
-              "skillId": "bailu.skill.pojia",
-              "operation": "setCooldownRounds",
-              "value": 5
-            }
-          ]
-        },
-        {
-          "id": "bailu.node.edict.reward_1",
-          "name": "进学",
-          "layer": 7,
-          "slot": 1,
-          "description": "速度增加30点。",
-          "automatic": true,
+          "description": "提高角色等级20%的速度，轮末20%概率解除自身一项封印。",
           "panel": [
             {
               "attr": "speed",
               "mode": "add",
-              "value": 30
+              "value": 0.2,
+              "perCharacterLevel": true
+            }
+          ],
+          "passives": [
+            "bailu.passive.edict.bird"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.2.2.mobile",
+          "name": "幻月",
+          "layer": 2,
+          "slot": 2,
+          "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。",
+          "passives": [
+            "bailu.passive.edict.moon"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.2.3.mobile",
+          "name": "轻影",
+          "layer": 2,
+          "slot": 3,
+          "description": "被封命中叠一层抗封，每层3个百分点，每轮一次，最多5层。",
+          "passives": [
+            "bailu.passive.edict.shade"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.3.1.mobile",
+          "name": "寒蝉",
+          "layer": 3,
+          "slot": 1,
+          "description": "自己施加的失念让目标被封概率提高5个百分点。",
+          "passives": [
+            "bailu.passive.edict.cicada"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.3.2.mobile",
+          "name": "追思",
+          "layer": 3,
+          "slot": 2,
+          "description": "主动施放原价至少135战意的器诀后恢复10战意，每轮一次。",
+          "passives": [
+            "bailu.passive.edict.recollect"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.3.3.mobile",
+          "name": "鼎峰",
+          "layer": 3,
+          "slot": 3,
+          "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+          "passives": [
+            "bailu.passive.edict.solitary"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.4.1.mobile",
+          "name": "回生",
+          "layer": 4,
+          "slot": 1,
+          "description": "轮末20%概率复活并恢复20%气血，每场一次。全场修士一速时为35%概率、35%气血，每场最多两次。",
+          "passives": [
+            "bailu.passive.edict.revive"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.4.2.mobile",
+          "name": "虚幻",
+          "layer": 4,
+          "slot": 2,
+          "description": "没有护身时，单次承受超过三成最大气血的直接物法伤害，20%概率获得五轮护身。每轮判一次。",
+          "passives": [
+            "bailu.passive.edict.phantom"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.4.3.mobile",
+          "name": "辟邪",
+          "layer": 4,
+          "slot": 3,
+          "description": "主动失魂命中后恢复5战意，每轮一次。",
+          "passives": [
+            "bailu.passive.edict.repel"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.5.1.mobile",
+          "name": "明理",
+          "layer": 5,
+          "slot": 1,
+          "description": "提高角色等级30%的法术防御。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
             }
           ]
         },
         {
-          "id": "bailu.node.edict.reward_2",
-          "name": "一言定局",
+          "id": "bailu.node.edict.5.2.mobile",
+          "name": "静观",
+          "layer": 5,
+          "slot": 2,
+          "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+          "passives": [
+            "bailu.passive.edict.stillness"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.5.3.mobile",
+          "name": "持正",
+          "layer": 5,
+          "slot": 3,
+          "description": "失念使自身封印命中提高的时间延长至6回合。",
+          "passives": [
+            "bailu.passive.edict.focus"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.6.1.mobile",
+          "name": "清规",
+          "layer": 6,
+          "slot": 1,
+          "description": "提高角色等级25%的抵抗封印。",
+          "panel": [
+            {
+              "attr": "sealResist",
+              "mode": "add",
+              "value": 0.25,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "bailu.node.edict.6.2.mobile",
+          "name": "审言",
+          "layer": 6,
+          "slot": 2,
+          "description": "主动单封掷骰失败时，15%概率给目标附加失念。",
+          "passives": [
+            "bailu.passive.edict.review"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.6.3.mobile",
+          "name": "定言",
+          "layer": 6,
+          "slot": 3,
+          "description": "定身下一轮的命中惩罚减为15个百分点。",
+          "passives": [
+            "bailu.passive.edict.steady"
+          ]
+        },
+        {
+          "id": "bailu.node.edict.7.1.mobile",
+          "name": "立德",
+          "layer": 7,
+          "slot": 1,
+          "description": "提高角色等级两倍的最大气血。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "maxHp",
+              "mode": "add",
+              "value": 2,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "bailu.node.edict.7.2.mobile",
+          "name": "光风霁月",
           "layer": 7,
           "slot": 2,
-          "description": "获得噤声！。消耗70战意，必定使目标陷入2回合[[bailu.status.law]]，冷却6回合。",
+          "description": "习得主动神通清心！。",
           "grantSkills": [
-            "bailu.skill.jinsheng"
+            "bailu.skill.qingxin"
           ]
         },
         {
-          "id": "bailu.node.edict.reward_3",
-          "name": "正言执律",
+          "id": "bailu.node.edict.7.3.mobile",
+          "name": "修身",
           "layer": 7,
           "slot": 3,
-          "description": "速度增加30点。",
+          "description": "提高角色等级25%的抵抗封印。",
           "automatic": true,
           "panel": [
             {
-              "attr": "speed",
+              "attr": "sealResist",
               "mode": "add",
-              "value": 30
+              "value": 0.25,
+              "perCharacterLevel": true
             }
           ]
         }
@@ -1638,235 +560,250 @@
     {
       "id": "bailu.path.song",
       "name": "浩气文章",
-      "description": "破邪！会多攻击一名敌人，优先攻击点名！留下朱批的目标。经脉还能强化对灵兽的伤害，或在敌人倒地后留下印记，延续攻势。",
+      "description": "以诛邪压制多名敌人，根据首目标气血选择增伤或争取封印。",
       "requiresConnectedNodes": true,
-      "foundationPassives": [
-        "bailu.passive.composition"
-      ],
-      "grantSkills": [
-        "bailu.skill.dianming"
-      ],
+      "foundationPassives": [],
+      "grantSkills": [],
       "nodes": [
         {
-          "id": "bailu.node.song.liyan",
-          "name": "立言",
+          "id": "bailu.node.song.1.1.mobile",
+          "name": "暝石",
           "layer": 1,
           "slot": 1,
-          "description": "破邪！的法术暴击率+3%。",
-          "passives": [
-            "bailu.passive.liyan"
-          ]
-        },
-        {
-          "id": "bailu.node.song.cifeng",
-          "name": "辞锋",
-          "layer": 1,
-          "slot": 2,
-          "description": "破邪！对主目标的伤害提高10%。",
-          "passives": [
-            "bailu.passive.cifeng"
-          ]
-        },
-        {
-          "id": "bailu.node.song.zhenbi",
-          "name": "振笔",
-          "layer": 1,
-          "slot": 3,
-          "description": "诛邪！攻击主目标时法术暴击率+15%。《春秋笔法》达到150级后，每次施放有30%概率多攻击两人。",
-          "passives": [
-            "bailu.passive.zhenbi"
-          ]
-        },
-        {
-          "id": "bailu.node.song.toubian",
-          "name": "透辩",
-          "layer": 2,
-          "slot": 1,
-          "description": "破邪！攻击第二名目标时，忽略该目标90%的法术防御。",
-          "passives": [
-            "bailu.passive.toubian"
-          ]
-        },
-        {
-          "id": "bailu.node.song.dinglun",
-          "name": "定论",
-          "layer": 2,
-          "slot": 2,
-          "description": "开战时若你是队内唯一的白鹿弟子，本回合受过你法术攻击的敌方修士倒地时会留下[[bailu.status.verdict]]，持续整场战斗。每标记一名修士，你对未标记的敌方修士造成的法术伤害提高7%。标记所有敌方修士后，破邪！额外攻击三人。",
-          "passives": [
-            "bailu.passive.dinglun"
-          ]
-        },
-        {
-          "id": "bailu.node.song.yushe",
-          "name": "余慑",
-          "layer": 2,
-          "slot": 3,
-          "description": "浩气文章原本使破邪！对灵兽增伤30%。选择余慑后，破邪！再次攻击你曾用此招攻击过的灵兽时，增伤提高到45%。",
-          "passives": [
-            "bailu.passive.yushe"
-          ]
-        },
-        {
-          "id": "bailu.node.song.cangfeng",
-          "name": "藏锋",
-          "layer": 3,
-          "slot": 1,
-          "description": "获得文脉不绝。倒地的当回合结束时有机会复活，每场最多成功3次。第1回合复活概率为36%，此后每回合-2%，最低20%。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-          "passives": [
-            "bailu.passive.cangfeng",
-            "bailu.passive.lore_revive"
-          ]
-        },
-        {
-          "id": "bailu.node.song.shoujie",
-          "name": "守节",
-          "layer": 3,
-          "slot": 2,
-          "description": "获得文脉不绝。倒地的当回合结束时有23%概率复活，每场最多成功3次。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-          "passives": [
-            "bailu.passive.shoujie",
-            "bailu.passive.lore_revive"
-          ]
-        },
-        {
-          "id": "bailu.node.song.buqu",
-          "name": "不屈",
-          "layer": 3,
-          "slot": 3,
-          "description": "获得文脉不绝。倒地的当回合结束时有20%概率复活，每场最多成功6次，每次以此方式复活都会在本场增加40点法术攻击。法术伤害也随《白鹿正学》提高，每24级增加1%，最多提高7.5%。",
-          "passives": [
-            "bailu.passive.buqu",
-            "bailu.passive.lore_revive"
-          ]
-        },
-        {
-          "id": "bailu.node.song.xianying",
-          "name": "贤影",
-          "layer": 4,
-          "slot": 1,
-          "description": "护身！获得的[[bailu.status.guard]]多持续1回合。",
-          "passives": [
-            "bailu.passive.xianying"
-          ]
-        },
-        {
-          "id": "bailu.node.song.lianzhang",
-          "name": "连章",
-          "layer": 4,
-          "slot": 2,
-          "description": "每施放五次破邪！，第六次额外攻击三人，随后重新计数。",
-          "passives": [
-            "bailu.passive.lianzhang"
-          ]
-        },
-        {
-          "id": "bailu.node.song.wenshi",
-          "name": "文势",
-          "layer": 4,
-          "slot": 3,
-          "description": "护身！获得的[[bailu.status.guard]]持续期间，你造成的法术伤害提高20%，受到的所有伤害降低15%。",
-          "passives": [
-            "bailu.passive.wenshi"
-          ]
-        },
-        {
-          "id": "bailu.node.song.chengxi",
-          "name": "乘隙",
-          "layer": 5,
-          "slot": 1,
-          "description": "对没有灵兽在场的敌方修士造成的法术伤害提高12%。",
-          "passives": [
-            "bailu.passive.chengxi"
-          ]
-        },
-        {
-          "id": "bailu.node.song.yulun",
-          "name": "余论",
-          "layer": 5,
-          "slot": 2,
-          "description": "击倒带有你用点名！留下的[[bailu.status.mark]]的敌方修士时，将朱批换为3回合的[[bailu.status.echo]]。你存活且神通可用时，可对每个带余论的目标发动法术追击，每个目标每回合限一次。",
-          "passives": [
-            "bailu.passive.yulun"
-          ]
-        },
-        {
-          "id": "bailu.node.song.tuna",
-          "name": "吐纳",
-          "layer": 5,
-          "slot": 3,
-          "description": "聚气！会额外消耗高于半血的那部分气血，每消耗4点额外恢复1点法力。复元！会额外恢复至多一半最大气血，每额外恢复4点消耗1点法力。",
-          "passives": [
-            "bailu.passive.tuna"
-          ]
-        },
-        {
-          "id": "bailu.node.song.xuci",
-          "name": "蓄辞",
-          "layer": 6,
-          "slot": 1,
-          "description": "成功施放凝神！后获得[[bailu.status.charged]]，使下一次破邪！的伤害提高25%。",
-          "passives": [
-            "bailu.passive.xuci"
-          ]
-        },
-        {
-          "id": "bailu.node.song.zhuxin",
-          "name": "诛心",
-          "layer": 6,
-          "slot": 2,
-          "description": "器诀三叠仙音攻击处于封印等控制状态的目标时，伤害提高40%。",
-          "passives": [
-            "bailu.passive.zhuxin"
-          ]
-        },
-        {
-          "id": "bailu.node.song.cuozhi",
-          "name": "挫志",
-          "layer": 6,
-          "slot": 3,
-          "description": "本回合被你的法术命中的敌人倒地时，会获得3回合[[bailu.status.weaken]]。物理攻击、法术攻击、物理防御和法术防御各降低12%。",
-          "passives": [
-            "bailu.passive.cuozhi"
-          ]
-        },
-        {
-          "id": "bailu.node.song.reward_1",
-          "name": "进学",
-          "layer": 7,
-          "slot": 1,
-          "description": "法术攻击增加40点。",
-          "automatic": true,
+          "description": "提高角色等级30%的法术攻击。",
           "panel": [
             {
               "attr": "magicAtk",
               "mode": "add",
-              "value": 40
+              "value": 0.3,
+              "perCharacterLevel": true
             }
           ]
         },
         {
-          "id": "bailu.node.song.reward_2",
-          "name": "舍生立言",
-          "layer": 7,
+          "id": "bailu.node.song.1.2.mobile",
+          "name": "明理",
+          "layer": 1,
           "slot": 2,
-          "description": "获得舍生！。当前气血至少为最大气血的一半时可用，并将自身气血降到1点，获得5回合[[bailu.status.sacrifice]]。冷却8回合，开战冷却4回合。施放消耗200点法力。",
-          "grantSkills": [
-            "bailu.skill.shesheng"
+          "description": "提高角色等级30%的法术防御。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
           ]
         },
         {
-          "id": "bailu.node.song.reward_3",
-          "name": "浩气文章",
-          "layer": 7,
+          "id": "bailu.node.song.1.3.mobile",
+          "name": "顽石",
+          "layer": 1,
           "slot": 3,
-          "description": "法术攻击增加40点。",
+          "description": "受封时临时获得角色等级60%的物理防御。",
+          "passives": [
+            "bailu.passive.song.stone"
+          ]
+        },
+        {
+          "id": "bailu.node.song.2.1.mobile",
+          "name": "惊雷",
+          "layer": 2,
+          "slot": 1,
+          "description": "诛邪最多攻击3名敌人，法术伤害结果提高15%。",
+          "passives": [
+            "bailu.passive.song.concentrate"
+          ]
+        },
+        {
+          "id": "bailu.node.song.2.2.mobile",
+          "name": "引电",
+          "layer": 2,
+          "slot": 2,
+          "description": "诛邪首目标附加失魂的概率提高5个百分点。",
+          "passives": [
+            "bailu.passive.song.spark"
+          ]
+        },
+        {
+          "id": "bailu.node.song.2.3.mobile",
+          "name": "灵山",
+          "layer": 2,
+          "slot": 3,
+          "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
+          "passives": [
+            "bailu.passive.song.mountain"
+          ]
+        },
+        {
+          "id": "bailu.node.song.3.1.mobile",
+          "name": "雷行",
+          "layer": 3,
+          "slot": 1,
+          "description": "主动诛邪叠加法术攻击，每层为角色等级的20%，每轮一次，最多5层。",
+          "passives": [
+            "bailu.passive.song.trail"
+          ]
+        },
+        {
+          "id": "bailu.node.song.3.2.mobile",
+          "name": "雷霆",
+          "layer": 3,
+          "slot": 2,
+          "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。",
+          "passives": [
+            "bailu.passive.song.thunder"
+          ]
+        },
+        {
+          "id": "bailu.node.song.3.3.mobile",
+          "name": "风翼",
+          "layer": 3,
+          "slot": 3,
+          "description": "主动失魂命中后追加一次法术伤害。",
+          "passives": [
+            "bailu.passive.song.wing"
+          ]
+        },
+        {
+          "id": "bailu.node.song.4.1.mobile",
+          "name": "雷厉",
+          "layer": 4,
+          "slot": 1,
+          "description": "诛邪首目标被失魂后，30%概率追施一次诛邪，伤害和封印触发率减半。",
+          "passives": [
+            "bailu.passive.song.repeat"
+          ]
+        },
+        {
+          "id": "bailu.node.song.4.2.mobile",
+          "name": "震雷",
+          "layer": 4,
+          "slot": 2,
+          "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。",
+          "passives": [
+            "bailu.passive.song.shock"
+          ]
+        },
+        {
+          "id": "bailu.node.song.4.3.mobile",
+          "name": "迅笔",
+          "layer": 4,
+          "slot": 3,
+          "description": "提高角色等级20%的速度。",
+          "panel": [
+            {
+              "attr": "speed",
+              "mode": "add",
+              "value": 0.2,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "bailu.node.song.5.1.mobile",
+          "name": "伏邪",
+          "layer": 5,
+          "slot": 1,
+          "description": "诛邪对灵魂体和高级灵魂体的伤害结果提高20%。",
+          "passives": [
+            "bailu.passive.song.ghost"
+          ]
+        },
+        {
+          "id": "bailu.node.song.5.2.mobile",
+          "name": "灵慧",
+          "layer": 5,
+          "slot": 2,
+          "description": "诛邪法术暴击率提高3个百分点。",
+          "passives": [
+            "bailu.passive.song.critical"
+          ]
+        },
+        {
+          "id": "bailu.node.song.5.3.mobile",
+          "name": "虚幻",
+          "layer": 5,
+          "slot": 3,
+          "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+          "passives": [
+            "bailu.passive.song.stillness"
+          ]
+        },
+        {
+          "id": "bailu.node.song.6.1.mobile",
+          "name": "凝雷",
+          "layer": 6,
+          "slot": 1,
+          "description": "提高角色等级25%的法术攻击。",
+          "panel": [
+            {
+              "attr": "magicAtk",
+              "mode": "add",
+              "value": 0.25,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "bailu.node.song.6.2.mobile",
+          "name": "辟邪",
+          "layer": 6,
+          "slot": 2,
+          "description": "主动失魂命中后恢复5战意，每轮一次。",
+          "passives": [
+            "bailu.passive.song.repel"
+          ]
+        },
+        {
+          "id": "bailu.node.song.6.3.mobile",
+          "name": "鼎峰",
+          "layer": 6,
+          "slot": 3,
+          "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+          "passives": [
+            "bailu.passive.song.solitary"
+          ]
+        },
+        {
+          "id": "bailu.node.song.7.1.mobile",
+          "name": "蓄文",
+          "layer": 7,
+          "slot": 1,
+          "description": "提高角色等级30%的法术攻击。",
           "automatic": true,
           "panel": [
             {
               "attr": "magicAtk",
               "mode": "add",
-              "value": 40
+              "value": 0.3,
+              "perCharacterLevel": true
+            }
+          ]
+        },
+        {
+          "id": "bailu.node.song.7.2.mobile",
+          "name": "运转乾坤",
+          "layer": 7,
+          "slot": 2,
+          "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率提高30个百分点。",
+          "passives": [
+            "bailu.passive.song.terminal"
+          ]
+        },
+        {
+          "id": "bailu.node.song.7.3.mobile",
+          "name": "砺意",
+          "layer": 7,
+          "slot": 3,
+          "description": "提高角色等级25%的封印命中。",
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "sealHit",
+              "mode": "add",
+              "value": 0.25,
+              "perCharacterLevel": true
             }
           ]
         }
