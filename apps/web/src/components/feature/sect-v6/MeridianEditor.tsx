@@ -1,3 +1,4 @@
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 import { InkButton } from '@app/components/ui/InkButton';
 import { InkDetailDrawer } from '@app/components/ui/InkDetailDrawer';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
@@ -504,8 +505,9 @@ function NodeDetails({
             {node.panel?.filter((panel) => !panel.sourceFact).map((panel, index) => (
               <p key={index}>
                 {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
-                {panel.value >= 0 ? '+' : ''}
-                {panel.value}
+                {panel.mode === 'multiply'
+                  ? `×${formatRatioPercent(panel.value)}`
+                  : `${panel.value >= 0 ? '+' : ''}${panel.value}`}
               </p>
             ))}
             <p className="text-ink-secondary text-xs leading-relaxed">

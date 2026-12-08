@@ -145,8 +145,14 @@ export function applyStatus(
       (existing?.remainingRounds ?? 0) > 1 || existing?.appliedRound === ctx.state.round
     if (existing && hasPendingTick && previousPriority !== undefined &&
       (previousPriority > priority || (previousPriority === priority &&
-        (previous?.untilBattleEnd || (!def.untilBattleEnd && existing.remainingRounds >= duration)))))
+        (previous?.untilBattleEnd || (!def.untilBattleEnd && existing.remainingRounds >= duration))))) {
+      if (def.keepLongestDuration && duration > existing.remainingRounds) {
+        existing.remainingRounds = duration
+        return reportStatusResult(ctx, unit, existing.id, sourceId, 'applied', { ...options.resolution, duration })
+      }
       return reportStatusResult(ctx, unit, statusId, sourceId, 'rejected', { ...options.resolution, duration, reason: 'priority' })
+    }
+    if (def.keepLongestDuration && existing) duration = Math.max(duration, existing.remainingRounds)
   }
   if (def.isSeal && source && source.side !== unit.side) {
     const ward = unit.statuses.find(status => statusDef(ctx, status.id)?.consumeToBlockSeal)

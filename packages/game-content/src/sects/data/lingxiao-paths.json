@@ -1,100 +1,11 @@
 {
   "$schema": "./lingxiao-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "passives": [
     {
-      "id": "lingxiao.passive.zhanchen.n1_1",
-      "name": "目空",
-      "description": "使用器诀造成物理伤害、施放惊鸿掠影，或以惊雷蓄势后自动出击时，忽视目标10%的物理防御。",
-      "modifiers": [
-        {
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "requireKind": "physical"
-          },
-          "defenseIgnoreAdd": 0.1
-        },
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          },
-          "defenseIgnoreAdd": 0.1
-        },
-        {
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
-            ]
-          },
-          "defenseIgnoreAdd": 0.1
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n1_2",
-      "name": "风刃",
-      "description": "与生灵交战时，普通攻击对另外两名随机敌人溅射20%的伤害。自身有[[lingxiao.status.sword_aura]]时，溅射提高到40%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "pvp": false,
-            "requireAbsentStatusIds": [
-              "lingxiao.status.sword_aura",
-              "lingxiao.status.sword_aura_ganjiang"
-            ]
-          },
-          "splash": {
-            "factor": 0.2,
-            "count": 2
-          }
-        },
-        {
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "pvp": false,
-            "requireStatusIds": [
-              "lingxiao.status.sword_aura",
-              "lingxiao.status.sword_aura_ganjiang"
-            ]
-          },
-          "splash": {
-            "factor": 0.4,
-            "count": 2
-          }
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n1_3",
-      "name": "扶阵",
-      "description": "自身在场存活时，全队总伤害提高3%，同名效果不叠加。",
-      "modifiers": [
-        {
-          "teamAura": "lingxiao.fuzhen",
-          "damageBonus": 0.03
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n2_1",
+      "id": "lingxiao.passive.zhanchen.long_shadow",
       "name": "翩鸿",
-      "description": "惊鸿掠影伤害提高35%，命中时随机驱散目标一个可驱散的增益。击倒目标时改为驱散其全部可驱散的增益，本次神通不进入冷却。",
       "modifiers": [
         {
           "when": {
@@ -102,1328 +13,1069 @@
               "lingxiao.skill.shadow_strike"
             ]
           },
-          "damageBonus": 0.35,
-          "resetCooldownOnKill": true
+          "statusDurationAdd": {
+            "statusId": "lingxiao.status.shadow",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.sweep",
+      "name": "临兵",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "damageResultFactor": 1.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.breach",
+      "name": "破势",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.formation"
+            ]
+          },
+          "secondaryResultFactorAdd": 0.07
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.chase_cloud",
+      "name": "追云",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "singleTargetPhysicalSkill": true,
+            "expression": "effective.speed > targetEffective.speed"
+          },
+          "damageResultFactor": 1.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.pierce_spirit",
+      "name": "弑神",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "singleTargetPhysicalSkill": true,
+            "requireStatusIds": [
+              "lingxiao.status.sword_aura"
+            ]
+          },
+          "defenseIgnoreAdd": 0.06
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.suppress_revival",
+      "name": "凌尘",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "foeKind": "pet",
+            "targetEnemy": true
+          },
+          "divineRevivalChanceTakenAdd": -0.15
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.guide_blade",
+      "name": "引锋",
+      "modifiers": [
+        {
+          "physicalGuardChanceAdd": 0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.strike_bloom",
+      "name": "催花",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.long_drive"
+            ]
+          },
+          "damageResultFactor": 1.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.low_sweep",
+      "name": "行气",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.formation"
+            ],
+            "sourceInitialHpRatioBelow": 0.3,
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "damageResultFactor": 1.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.keen_edge",
+      "name": "惊锋",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "critChanceAdd": "0.02 * fact.lingxiao_keen_edge"
         }
       ],
       "hooks": [
         {
-          "on": "afterStrike",
+          "on": "onDirectPhysicalKill",
           "effects": [
             {
-              "type": "dispel",
-              "categories": [
-                "buff"
-              ],
-              "maxCount": 1,
-              "random": true
+              "type": "modifyFact",
+              "key": "lingxiao_keen_edge",
+              "value": "min(3, fact.lingxiao_keen_edge + 1)"
             }
           ],
           "sourceIsSelf": true,
-          "aim": "hookTarget",
+          "aim": "self",
           "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
+            "oncePerRound": true,
+            "sourceStanding": true
           }
         },
         {
           "on": "onDeath",
           "effects": [
             {
-              "type": "dispel",
-              "categories": [
-                "buff"
-              ]
+              "type": "modifyFact",
+              "key": "lingxiao_keen_edge",
+              "value": 0
             }
           ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          }
+          "targetIsSelf": true,
+          "aim": "self"
         }
       ]
     },
     {
-      "id": "lingxiao.passive.zhanchen.n2_2",
-      "name": "勇武",
-      "description": "施放惊雷不再消耗气血，改为回复最大气血的15%（最多人物等级×8），并获得10点战意。下回合自动攻击时，额外造成相当于目标物理防御40%的伤害，命中还会留下[[lingxiao.status.bravery]]。",
+      "id": "lingxiao.passive.zhanchen.dull_blade",
+      "name": "无锋",
       "modifiers": [
         {
           "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
             ]
           },
-          "damageAdd": "target.physicalDef * 0.4"
+          "damageTakenBonus": -0.05
         }
-      ],
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.north_wind",
+      "name": "朔风",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "afterIdleRound": true
+          },
+          "damageResultFactor": 1.08
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.extend_aura",
+      "name": "肃杀",
       "hooks": [
         {
-          "on": "afterAction",
+          "on": "onDirectPhysicalKill",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "aim": "self",
           "effects": [
             {
-              "type": "restoreHp",
-              "power": "min(maxHp * 0.15, level * 8)"
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": 10
+              "type": "modifyStatusDuration",
+              "kinds": [
+                "lingxiao.sword_aura"
+              ],
+              "amount": 1,
+              "maxRemaining": 5
             }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.waiting"
-            ],
-            "actionSucceeded": true
-          }
-        },
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.zhanchen.break_enemy",
+      "name": "折敌",
+      "hooks": [
         {
-          "on": "afterStrike",
+          "on": "onDirectPhysicalKill",
+          "sourceIsSelf": true,
+          "when": {
+            "sourceStanding": true,
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ],
+            "foeKind": "player"
+          },
+          "aim": "hookTarget",
           "effects": [
             {
               "type": "applyStatus",
-              "statusId": "lingxiao.status.bravery",
-              "duration": 1
+              "statusId": "lingxiao.status.wound_short",
+              "duration": 2,
+              "allowDowned": true
             }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
-            ]
-          }
+          ]
         }
       ]
     },
     {
-      "id": "lingxiao.passive.zhanchen.n3_1",
-      "name": "杀意",
-      "description": "武器、衣服每件属于金、火、风任一行，物理暴击倍率增加0.20，两件可叠加。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "critMultiplierAdd": "fact.metalFireWindEquipmentCount * 0.2"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n3_2",
-      "name": "念心",
-      "description": "攻击敌方人物时，若其没有在场存活的出战灵兽，你的物理暴击率提高15%。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "foeKind": "player",
-            "targetHasStandingPet": false
-          },
-          "critChanceAdd": 0.15
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n3_3",
-      "name": "静岳",
-      "description": "有护盾时，物理暴击率提高4%。回合结束时若你仍在场存活且没有护盾，获得相当于人物等级的护盾。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "sourceHasBarrier": true
-          },
-          "critChanceAdd": 0.04
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "applyBarrier",
-              "id": "lingxiao.barrier.jingyue",
-              "kind": "lingxiao.jingyue",
-              "name": "静岳",
-              "power": "level",
-              "duration": 1,
-              "untilBattleEnd": true
-            }
-          ],
-          "aim": "self",
-          "when": {
-            "sourceHasBarrier": false,
-            "sourceStanding": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n4_2",
-      "name": "破血",
-      "description": "装备带有器诀「双剑合璧」时，该器诀由两次攻击增加到三次。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "dao_equipment.skill.diefeng"
-            ]
-          },
-          "physicalHitsAdd": 1
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n4_3",
-      "name": "乘势",
-      "description": "有[[lingxiao.status.pursuit]]时，断尘可以在低气血时施放，且不消耗气血。",
+      "id": "lingxiao.passive.zhanchen.invincible",
+      "name": "无敌",
       "modifiers": [
         {
           "when": {
             "skillIds": [
               "lingxiao.skill.triple"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.pursuit"
             ]
           },
-          "waiveHpCostAndRequirement": true
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n5_1",
-      "name": "执剑",
-      "description": "队伍只有一名红尘剑宗弟子时，本场首次临渊目标数增加3，且此次临渊暴击率提高10%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.formation"
-            ],
-            "teamUniqueTag": "sect.lingxiao"
-          },
-          "targetCountAdd": "if(uses.lingxiao.skill.formation == 0, 3, 0)",
-          "critChanceAdd": "if(uses.lingxiao.skill.formation == 0, 0.1, 0)"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n5_2",
-      "name": "不惊",
-      "description": "若武器上等级最高的玄锋阵纹超过6级，每超过一级，物理攻击额外忽视目标0.5%的物理防御。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "defenseIgnoreAdd": "max(0, fact.weaponXuanfengLevel * 0.5 - 3) / 100"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n5_3",
-      "name": "傲视",
-      "description": "你在场存活时，亲自击倒敌方人物后获得[[lingxiao.status.pride]]，物理伤害提高40%，持续3回合。",
-      "modifiers": [],
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "lingxiao.status.pride",
-              "duration": 3,
-              "self": true
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "foeKind": "player",
-            "targetEnemy": true,
-            "sourceStanding": true
-          }
+          "physicalAttackFactors": [
+            0.85,
+            0.95,
+            1.05,
+            1.15
+          ]
         }
       ]
     },
     {
-      "id": "lingxiao.passive.zhanchen.n6_1",
-      "name": "破空",
-      "description": "若其他敌人为你的攻击目标分担伤害，原目标分到的伤害提高15%。",
-      "modifiers": [
-        {
-          "protectedDamageBonus": 0.15
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.zhanchen.n6_2",
-      "name": "历战",
-      "description": "施放临渊前，若当前气血低于最大气血的50%，本次临渊伤害提高10%。仍须满足气血要求，复活当回合无法施放。",
+      "id": "lingxiao.passive.guiyi.low_strike",
+      "name": "行气",
       "modifiers": [
         {
           "when": {
-            "skillIds": [
-              "lingxiao.skill.formation"
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
             ],
+            "singleTargetPhysicalSkill": true,
             "sourceInitialHpRatioBelow": 0.5
           },
-          "damageBonus": 0.1
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.foundation",
-      "name": "剑意与连破",
-      "description": "成功施放断尘获得1层剑意，并有1%概率触发「连破」，免去断尘后的[[lingxiao.status.recovery]]。剑意没有层数上限，倒地后仍保留。达到2层时，若敌人替目标分担伤害，原目标分到的伤害提高5%。达到5层时，你造成的伤害提高5%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ]
-          },
-          "recoverySkipChance": 0.01
-        },
-        {
-          "when": {
-            "sourceResource": {
-              "id": "lingxiao.resource.sword_intent",
-              "min": 2
-            }
-          },
-          "protectedDamageBonus": 0.05
-        },
-        {
-          "when": {
-            "sourceResource": {
-              "id": "lingxiao.resource.sword_intent",
-              "min": 5
-            }
-          },
-          "damageBonus": 0.05
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "lingxiao.resource.sword_intent",
-              "amount": 1
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "lingxiao.resource.art_momentum",
-              "amount": 0,
-              "mode": "set"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "actionSucceeded": true
-          }
+          "damageResultFactor": 1.05
         }
       ]
     },
     {
-      "id": "lingxiao.passive.guiyi.n1_1",
-      "name": "目空",
-      "description": "使用器诀造成物理伤害、施放惊鸿掠影，或以惊雷蓄势后自动出击时，忽视目标10%的物理防御。",
-      "modifiers": [
-        {
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "requireKind": "physical"
-          },
-          "defenseIgnoreAdd": 0.1
-        },
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          },
-          "defenseIgnoreAdd": 0.1
-        },
-        {
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
-            ]
-          },
-          "defenseIgnoreAdd": 0.1
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n1_2",
-      "name": "勇进",
-      "description": "与其他修士交战时，本场第一次成功施放断尘必定触发「连破」，免去断尘后的[[lingxiao.status.recovery]]。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "pvp": true
-          },
-          "recoverySkipChance": "if(uses.lingxiao.skill.triple == 0, 1, 0)"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n1_3",
-      "name": "突刺",
-      "description": "若施放前的气血不低于最大气血的90%，本次断尘伤害提高5%。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "sourceInitialHpRatioMin": 0.9
-          },
-          "damageBonus": 0.05
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n2_1",
-      "name": "翩鸿",
-      "description": "惊鸿掠影伤害提高35%，每有一层剑意再提高5%。命中时随机驱散目标一个可驱散的增益。击倒目标时改为驱散其全部可驱散的增益，本次神通不进入冷却。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          },
-          "damageBonus": "0.35 + resource.lingxiao.resource.sword_intent * 0.05",
-          "resetCooldownOnKill": true
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "dispel",
-              "categories": [
-                "buff"
-              ],
-              "maxCount": 1,
-              "random": true
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          }
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "dispel",
-              "categories": [
-                "buff"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.shadow_strike"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n2_2",
-      "name": "勇武",
-      "description": "施放惊雷不再消耗气血，改为回复最大气血的15%（最多人物等级×8），并获得10点战意。下回合自动攻击时，额外造成相当于目标物理防御40%的伤害，命中还会留下[[lingxiao.status.bravery]]。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
-            ]
-          },
-          "damageAdd": "target.physicalDef * 0.4"
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "restoreHp",
-              "power": "min(maxHp * 0.15, level * 8)"
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "combat.resource.rage",
-              "amount": 10
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.waiting"
-            ],
-            "actionSucceeded": true
-          }
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "lingxiao.status.bravery",
-              "duration": 1
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "when": {
-            "skillIds": [
-              "attack"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.waiting"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n3_1",
-      "name": "亢强",
-      "description": "成功施放器诀后，按该器诀原本消耗的战意计算，每点战意使下次断尘免去[[lingxiao.status.recovery]]的概率+0.3%。以最近一次施放的器诀为准。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ]
-          },
-          "recoverySkipChance": "resource.lingxiao.resource.art_momentum * 0.003"
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "lingxiao.resource.art_momentum",
-              "amount": "originalResourceCost",
-              "mode": "set"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillTags": [
-              "art"
-            ],
-            "actionSucceeded": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n3_2",
-      "name": "念心",
-      "description": "攻击敌方人物时，若其没有在场存活的出战灵兽，你的物理暴击率提高15%。",
+      "id": "lingxiao.passive.guiyi.shield_body",
+      "name": "护身",
       "modifiers": [
         {
           "when": {
             "requireKind": "physical",
-            "foeKind": "player",
-            "targetHasStandingPet": false
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "sourceBarrierId": "lingxiao.barrier.waiting"
           },
-          "critChanceAdd": 0.15
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n3_3",
-      "name": "静岳",
-      "description": "有护盾时，物理暴击率提高4%。回合结束时若你仍在场存活且没有护盾，获得相当于人物等级的护盾。",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical",
-            "sourceHasBarrier": true
-          },
-          "critChanceAdd": 0.04
-        }
-      ],
-      "hooks": [
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "applyBarrier",
-              "id": "lingxiao.barrier.jingyue",
-              "kind": "lingxiao.jingyue",
-              "name": "静岳",
-              "power": "level",
-              "duration": 1,
-              "untilBattleEnd": true
-            }
-          ],
-          "aim": "self",
-          "when": {
-            "sourceHasBarrier": false,
-            "sourceStanding": true
-          }
+          "damageTakenBonus": -0.05
         }
       ]
     },
     {
-      "id": "lingxiao.passive.guiyi.n4_2",
-      "name": "杀伐",
-      "description": "武器与衣服都属于金、火或风行时，只要你在场存活，敌方人物倒地就有30%概率使你获得1层剑意。两件装备可以是不同的行，每回合最多触发一次。",
-      "modifiers": [],
-      "hooks": [
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "lingxiao.resource.sword_intent",
-              "amount": 1
-            }
-          ],
-          "aim": "self",
-          "chance": 0.3,
-          "when": {
-            "sourceTags": [
-              "equipment.weapon_armor.metal_fire_wind"
-            ],
-            "foeKind": "player",
-            "targetEnemy": true,
-            "sourceStanding": true,
-            "oncePerRound": true
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n4_3",
-      "name": "乘势",
-      "description": "有[[lingxiao.status.pursuit]]时，断尘可以在低气血时施放，且不消耗气血。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.pursuit"
-            ]
-          },
-          "waiveHpCostAndRequirement": true
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n5_1",
-      "name": "执剑",
-      "description": "队伍只有一名红尘剑宗弟子时，本场首次临渊目标数增加3，且此次临渊暴击率提高10%。",
+      "id": "lingxiao.passive.guiyi.break_formation",
+      "name": "破阵",
       "modifiers": [
         {
           "when": {
             "skillIds": [
               "lingxiao.skill.formation"
+            ]
+          },
+          "secondaryResultFactorAdd": 0.05
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.blade_ring",
+      "name": "锋鸣",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
             ],
-            "teamUniqueTag": "sect.lingxiao"
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ],
+            "expression": "targetIsPlayer == 0"
           },
-          "targetCountAdd": "if(uses.lingxiao.skill.formation == 0, 3, 0)",
-          "critChanceAdd": "if(uses.lingxiao.skill.formation == 0, 0.1, 0)"
+          "defenseIgnoreAdd": 0.06
         }
-      ],
-      "hooks": []
+      ]
     },
     {
-      "id": "lingxiao.passive.guiyi.n5_2",
-      "name": "不惊",
-      "description": "若武器上等级最高的玄锋阵纹超过6级，每超过一级，物理攻击额外忽视目标0.5%的物理防御。",
+      "id": "lingxiao.passive.guiyi.sheathe",
+      "name": "敛锋",
       "modifiers": [
         {
           "when": {
-            "requireKind": "physical"
+            "skillIds": [
+              "lingxiao.skill.waiting"
+            ]
           },
-          "defenseIgnoreAdd": "max(0, fact.weaponXuanfengLevel * 0.5 - 3) / 100"
+          "barrierPowerAdd": "3 * level"
         }
-      ],
-      "hooks": []
+      ]
     },
     {
-      "id": "lingxiao.passive.guiyi.n5_3",
-      "name": "突进",
-      "description": "你的物理攻击每有一击扣除目标气血，本场后续物理攻击就额外获得2点物理攻击。多段攻击按每击累积，附带的溅射伤害不会叠加此效果。",
+      "id": "lingxiao.passive.guiyi.build_momentum",
+      "name": "蓄势",
       "modifiers": [
         {
           "when": {
-            "requireKind": "physical"
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
           },
-          "physicalAttackAdd": "resource.lingxiao.resource.advance * 2"
+          "lowHpBarrierId": "lingxiao.barrier.waiting"
         }
-      ],
-      "hooks": [
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.rage_refund",
+      "name": "冲冠",
+      "modifiers": [
         {
-          "on": "afterHit",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "lingxiao.resource.advance",
-              "amount": 1
-            }
-          ],
-          "sourceIsSelf": true,
           "when": {
-            "requireKind": "physical"
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "resourceGain": {
+            "resourceId": "combat.resource.rage",
+            "amount": 15
           }
         }
       ]
     },
     {
-      "id": "lingxiao.passive.guiyi.n6_1",
-      "name": "剑破",
-      "description": "剑意达到13层时，武器上所有玄锋阵纹提供的物理攻击变为原来的三倍。",
+      "id": "lingxiao.passive.guiyi.hold_guard",
+      "name": "持守",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.waiting"
+            ]
+          },
+          "statusDurationAdd": {
+            "statusId": "lingxiao.status.waiting_break",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.mad_blade",
+      "name": "狂戈",
       "modifiers": [
         {
           "when": {
             "requireKind": "physical",
-            "sourceResource": {
-              "id": "lingxiao.resource.sword_intent",
-              "min": 13
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "physicalAttackAdd": "max(1, floor(level * 0.20)) * fact.lingxiao_mad_blade"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_mad_blade",
+              "value": "min(5, fact.lingxiao_mad_blade + 1)"
             }
-          },
-          "physicalAttackAdd": "fact.weaponXuanfengAttack * 2"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n6_2",
-      "name": "连斩",
-      "description": "每层剑意使你造成的伤害提高1.5%。这项加成与剑意达到5层时获得的5%增伤相加。",
-      "modifiers": [
-        {
-          "damageBonus": "resource.lingxiao.resource.sword_intent * 0.015"
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n6_3",
-      "name": "熟练",
-      "description": "若你是队中唯一的红尘剑宗弟子，断尘触发「连破」的概率+17%，触发时免去断尘后的[[lingxiao.status.recovery]]。",
-      "modifiers": [
-        {
+          ],
+          "sourceIsSelf": true,
+          "aim": "self",
           "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
+            "oncePerRound": true,
+            "sourceStanding": true,
+            "skillTags": [
+              "physical"
             ],
-            "teamUniqueTag": "sect.lingxiao"
-          },
-          "recoverySkipChance": 0.17
-        }
-      ],
-      "hooks": []
-    },
-    {
-      "id": "lingxiao.passive.guiyi.n7_2",
-      "name": "破军",
-      "description": "剑意达到11层时，敌人无法替断尘目标分担伤害，断尘还会对另外三名敌人溅射45%的伤害。达到17层时，溅射目标增至四名。达到23层时，即使带有禁复活状态，你也能被复活。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "sourceResource": {
-              "id": "lingxiao.resource.sword_intent",
-              "min": 11
-            }
-          },
-          "ignoreProtection": true,
-          "splash": {
-            "factor": 0.45,
-            "count": "if(resource.lingxiao.resource.sword_intent >= 17, 4, 3)"
+            "excludeSkillTags": [
+              "art"
+            ]
           }
         },
         {
-          "when": {
-            "sourceResource": {
-              "id": "lingxiao.resource.sword_intent",
-              "min": 23
+          "on": "onDeath",
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "lingxiao_mad_blade",
+              "value": 0
             }
-          },
-          "ignoreReviveBlock": true
+          ],
+          "targetIsSelf": true,
+          "aim": "self"
         }
-      ],
-      "hooks": []
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.return_blade",
+      "name": "挡锋",
+      "modifiers": [
+        {
+          "physicalGuardCounterAdd": 0.1
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.overrun",
+      "name": "越阵",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "defenseIgnoreAdd": 0.06
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.keep_alive",
+      "name": "守命",
+      "hooks": [
+        {
+          "on": "onFatal",
+          "effects": [
+            {
+              "type": "surviveFatal"
+            }
+          ],
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "aim": "self",
+          "chance": 0.25,
+          "when": {
+            "oncePerBattle": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "target.hp == 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.turn_tide",
+      "name": "守拙",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "lingxiao.skill.long_drive"
+            ],
+            "sourceInitialHpRatioBelow": 0.5,
+            "sourceBarrierId": "lingxiao.barrier.waiting"
+          },
+          "damageResultFactor": 1.12
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.final_refund",
+      "name": "决胜",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.rage_finisher"
+            ]
+          },
+          "resourceGain": {
+            "resourceId": "combat.resource.rage",
+            "amount": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "lingxiao.passive.guiyi.mountains",
+      "name": "山河",
+      "modifiers": [
+        {
+          "when": {
+            "skillIds": [
+              "lingxiao.skill.triple"
+            ]
+          },
+          "recoverySkipChance": 0.15
+        }
+      ]
     }
   ],
   "paths": [
     {
       "id": "lingxiao.path.zhanchen",
       "name": "斩尘证道",
-      "description": "侧重物理爆发。经脉强化破防、暴击与击倒后的追击，适合喜欢抓住机会集中出手的修士。",
+      "description": "先手点杀，以惊鸿抢速、断尘破阵，最终以无敌连出四剑。",
+      "requiresConnectedNodes": true,
       "nodes": [
         {
-          "id": "lingxiao.node.zhanchen.1.1",
-          "name": "目空",
+          "id": "lingxiao.node.zhanchen.light_step",
+          "name": "轻身",
           "layer": 1,
           "slot": 1,
-          "description": "使用器诀造成物理伤害、施放惊鸿掠影，或以惊雷蓄势后自动出击时，忽视目标10%的物理防御。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n1_1"
+          "description": "速度提高 4%。",
+          "panel": [
+            {
+              "attr": "speed",
+              "value": 1.04,
+              "mode": "multiply"
+            }
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.1.2",
-          "name": "风刃",
+          "id": "lingxiao.node.zhanchen.hone",
+          "name": "砺锋",
           "layer": 1,
           "slot": 2,
-          "description": "与生灵交战时，普通攻击对另外两名随机敌人溅射20%的伤害。自身有[[lingxiao.status.sword_aura]]时，溅射提高到40%。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n1_2"
+          "description": "物攻提高 3%。",
+          "panel": [
+            {
+              "attr": "physicalAtk",
+              "value": 1.03,
+              "mode": "multiply"
+            }
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.1.3",
-          "name": "扶阵",
+          "id": "lingxiao.node.zhanchen.spirit",
+          "name": "行神",
           "layer": 1,
           "slot": 3,
-          "description": "自身在场存活时，全队总伤害提高3%，同名效果不叠加。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n1_3"
+          "description": "法防提高 5%。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "value": 1.05,
+              "mode": "multiply"
+            }
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.2.1",
+          "id": "lingxiao.node.zhanchen.long_shadow",
           "name": "翩鸿",
           "layer": 2,
           "slot": 1,
-          "description": "惊鸿掠影伤害提高35%，命中时随机驱散目标一个可驱散的增益。击倒目标时改为驱散其全部可驱散的增益，本次神通不进入冷却。",
+          "description": "惊鸿延长 1 回合。",
           "passives": [
-            "lingxiao.passive.zhanchen.n2_1"
+            "lingxiao.passive.zhanchen.long_shadow"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.2.2",
-          "name": "勇武",
+          "id": "lingxiao.node.zhanchen.sweep",
+          "name": "临兵",
           "layer": 2,
           "slot": 2,
-          "description": "施放惊雷不再消耗气血，改为回复最大气血的15%（最多人物等级×8），并获得10点战意。下回合自动攻击时，额外造成相当于目标物理防御40%的伤害，命中还会留下[[lingxiao.status.bravery]]。",
+          "description": "断尘的直接物理伤害提高 5%。",
           "passives": [
-            "lingxiao.passive.zhanchen.n2_2"
-          ],
-          "patches": [
-            {
-              "skillId": "lingxiao.skill.waiting",
-              "operation": "setCostHp",
-              "value": 0
-            }
+            "lingxiao.passive.zhanchen.sweep"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.2.3",
-          "name": "长驱直入",
+          "id": "lingxiao.node.zhanchen.breach",
+          "name": "破势",
           "layer": 2,
           "slot": 3,
-          "description": "以长驱直入替换惊鸿掠影。造成普通攻击110%的物理伤害，敌人无法替目标分担伤害，命中后有60%概率使目标陷入[[lingxiao.status.wound]]，持续2回合。冷却6回合。",
-          "grantSkills": [
-            "lingxiao.skill.zhanchen_long_drive"
-          ],
-          "revokeSkillIds": [
-            "lingxiao.skill.shadow_strike"
+          "description": "临渊每个副目标的伤害系数提高 0.07，最高为 1。",
+          "passives": [
+            "lingxiao.passive.zhanchen.breach"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.3.1",
-          "name": "杀意",
+          "id": "lingxiao.node.zhanchen.chase_cloud",
+          "name": "追云",
           "layer": 3,
           "slot": 1,
-          "description": "武器、衣服每件属于金、火、风任一行，物理暴击倍率增加0.20，两件可叠加。",
+          "description": "对速度低于自身的敌人，主动单体物理神通伤害提高 5%。",
           "passives": [
-            "lingxiao.passive.zhanchen.n3_1"
+            "lingxiao.passive.zhanchen.chase_cloud"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.3.2",
-          "name": "念心",
+          "id": "lingxiao.node.zhanchen.pierce_spirit",
+          "name": "弑神",
           "layer": 3,
           "slot": 2,
-          "description": "攻击敌方人物时，若其没有在场存活的出战灵兽，你的物理暴击率提高15%。",
+          "description": "破极剑意期间，主动单体物理神通忽视目标 6% 物防。",
           "passives": [
-            "lingxiao.passive.zhanchen.n3_2"
+            "lingxiao.passive.zhanchen.pierce_spirit"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.3.3",
-          "name": "静岳",
+          "id": "lingxiao.node.zhanchen.suppress_revival",
+          "name": "凌尘",
           "layer": 3,
           "slot": 3,
-          "description": "有护盾时，物理暴击率提高4%。回合结束时若你仍在场存活且没有护盾，获得相当于人物等级的护盾。",
+          "description": "断尘对敌方灵兽造成致死伤害时，该次神佑概率降低 15 个百分点。",
           "passives": [
-            "lingxiao.passive.zhanchen.n3_3"
+            "lingxiao.passive.zhanchen.suppress_revival"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.4.1",
-          "name": "干将",
+          "id": "lingxiao.node.zhanchen.guide_blade",
+          "name": "引锋",
           "layer": 4,
           "slot": 1,
-          "description": "破极剑意仍仅对自身施放，改为获得强化的[[lingxiao.status.sword_aura_ganjiang]]，使自身的物理攻击忽视目标15%的物理防御，持续5回合。",
+          "description": "惊鸿格挡概率提高 5 个百分点。",
+          "passives": [
+            "lingxiao.passive.zhanchen.guide_blade"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.strike_bloom",
+          "name": "催花",
+          "layer": 4,
+          "slot": 2,
+          "description": "长驱直入的直接物理伤害提高 10%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.strike_bloom"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.low_sweep",
+          "name": "行气",
+          "layer": 4,
+          "slot": 3,
+          "description": "气血低于 30% 时，临渊伤害提高 10%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.low_sweep"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.keen_edge",
+          "name": "惊锋",
+          "layer": 5,
+          "slot": 1,
+          "description": "每回合首次主动直接物理击倒获得一层，每层物暴增加 2 个百分点，最多 3 层。倒地清空。",
+          "passives": [
+            "lingxiao.passive.zhanchen.keen_edge"
+          ]
+        },
+        {
+          "id": "lingxiao.node.zhanchen.heavy_wound",
+          "name": "重挫",
+          "layer": 5,
+          "slot": 2,
+          "description": "长驱直入的流血每次追加心法等级一半的伤害，向下取整。",
           "patches": [
             {
-              "skillId": "lingxiao.skill.sword_aura",
+              "skillId": "lingxiao.skill.long_drive",
               "operation": "replaceStatusId",
-              "from": "lingxiao.status.sword_aura",
-              "to": "lingxiao.status.sword_aura_ganjiang"
+              "from": "lingxiao.status.wound",
+              "to": "lingxiao.status.wound_heavy"
             }
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.4.2",
-          "name": "破血",
-          "layer": 4,
-          "slot": 2,
-          "description": "装备带有器诀「双剑合璧」时，该器诀由两次攻击增加到三次。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n4_2"
-          ]
-        },
-        {
-          "id": "lingxiao.node.zhanchen.4.3",
-          "name": "乘势",
-          "layer": 4,
-          "slot": 3,
-          "description": "有[[lingxiao.status.pursuit]]时，断尘可以在低气血时施放，且不消耗气血。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n4_3"
-          ]
-        },
-        {
-          "id": "lingxiao.node.zhanchen.5.1",
-          "name": "执剑",
-          "layer": 5,
-          "slot": 1,
-          "description": "队伍只有一名红尘剑宗弟子时，本场首次临渊目标数增加3，且此次临渊暴击率提高10%。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n5_1"
-          ]
-        },
-        {
-          "id": "lingxiao.node.zhanchen.5.2",
-          "name": "不惊",
-          "layer": 5,
-          "slot": 2,
-          "description": "若武器上等级最高的玄锋阵纹超过6级，每超过一级，物理攻击额外忽视目标0.5%的物理防御。",
-          "passives": [
-            "lingxiao.passive.zhanchen.n5_2"
-          ]
-        },
-        {
-          "id": "lingxiao.node.zhanchen.5.3",
-          "name": "傲视",
+          "id": "lingxiao.node.zhanchen.dull_blade",
+          "name": "无锋",
           "layer": 5,
           "slot": 3,
-          "description": "你在场存活时，亲自击倒敌方人物后获得[[lingxiao.status.pride]]，物理伤害提高40%，持续3回合。",
+          "description": "受到的直接物理伤害降低 5%。",
           "passives": [
-            "lingxiao.passive.zhanchen.n5_3"
+            "lingxiao.passive.zhanchen.dull_blade"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.6.1",
-          "name": "破空",
+          "id": "lingxiao.node.zhanchen.north_wind",
+          "name": "朔风",
           "layer": 6,
           "slot": 1,
-          "description": "若其他敌人为你的攻击目标分担伤害，原目标分到的伤害提高15%。",
+          "description": "上一回合未剑息、未以主动出手造成伤害，本回合下一次断尘伤害提高 8%。",
           "passives": [
-            "lingxiao.passive.zhanchen.n6_1"
+            "lingxiao.passive.zhanchen.north_wind"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.6.2",
-          "name": "历战",
+          "id": "lingxiao.node.zhanchen.extend_aura",
+          "name": "肃杀",
           "layer": 6,
           "slot": 2,
-          "description": "施放临渊前，若当前气血低于最大气血的50%，本次临渊伤害提高10%。仍须满足气血要求，复活当回合无法施放。",
+          "description": "断尘击倒主目标时，已有的破极剑意延长 1 回合，最多留存 5 回合。",
           "passives": [
-            "lingxiao.passive.zhanchen.n6_2"
+            "lingxiao.passive.zhanchen.extend_aura"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.6.3",
-          "name": "安神",
+          "id": "lingxiao.node.zhanchen.break_enemy",
+          "name": "折敌",
           "layer": 6,
           "slot": 3,
-          "description": "剑心通明改为施加强化的[[lingxiao.status.clarity_anshen]]，额外使你受到的法术伤害降低50%，仍持续5回合。",
-          "patches": [
-            {
-              "skillId": "lingxiao.skill.clarity",
-              "operation": "replaceStatusId",
-              "from": "lingxiao.status.clarity",
-              "to": "lingxiao.status.clarity_anshen"
-            }
+          "description": "断尘直接击倒人物主目标时施加 2 回合重创，受疗降低 30%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.break_enemy"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.7.1",
-          "name": "额外能力",
+          "id": "lingxiao.node.zhanchen.assault_reward",
+          "name": "剑修精进",
           "layer": 7,
           "slot": 1,
-          "description": "贯通第七层后自动获得40点物理攻击。",
+          "description": "物攻增加 40。",
           "automatic": true,
-          "legacyReplacementId": "lingxiao.node.zhanchen.7.2",
           "panel": [
             {
               "attr": "physicalAtk",
-              "mode": "add",
-              "value": 40
+              "value": 40,
+              "mode": "add"
             }
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.7.2",
+          "id": "lingxiao.node.zhanchen.invincible",
           "name": "无敌",
           "layer": 7,
           "slot": 2,
-          "description": "断尘由三击增加到四击，四击的伤害系数分别为75%、85%、95%和110%。",
-          "patches": [
-            {
-              "skillId": "lingxiao.skill.triple",
-              "operation": "addPhysicalCoefficient",
-              "hitIndex": 3,
-              "value": 1.1
-            }
+          "description": "断尘改为四段，物攻倍率依次为 85%、95%、105%、115%。",
+          "passives": [
+            "lingxiao.passive.zhanchen.invincible"
           ]
         },
         {
-          "id": "lingxiao.node.zhanchen.7.3",
-          "name": "斩尘证道",
+          "id": "lingxiao.node.zhanchen.assault_mastery",
+          "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "贯通第七层后自动获得40点物理攻击及本流派称谓。",
+          "description": "物攻增加 40。",
           "automatic": true,
-          "legacyReplacementId": "lingxiao.node.zhanchen.7.2",
           "panel": [
             {
               "attr": "physicalAtk",
-              "mode": "add",
-              "value": 40
+              "value": 40,
+              "mode": "add"
             }
           ]
         }
-      ],
-      "requiresConnectedNodes": true
+      ]
     },
     {
       "id": "lingxiao.path.guiyi",
       "name": "万剑归一",
-      "description": "成功施放断尘获得1层剑意，并有1%概率触发连破，免去出手后的休息。剑意倒地后仍保留，累积到5层时，你造成的伤害提高5%。",
+      "description": "以惊雷站场反击，蓄战意施展绝技，最终以山河争取免去剑息。",
+      "requiresConnectedNodes": true,
       "nodes": [
         {
-          "id": "lingxiao.node.guiyi.1.1",
-          "name": "目空",
+          "id": "lingxiao.node.guiyi.dull_blade",
+          "name": "无锋",
           "layer": 1,
           "slot": 1,
-          "description": "使用器诀造成物理伤害、施放惊鸿掠影，或以惊雷蓄势后自动出击时，忽视目标10%的物理防御。",
-          "passives": [
-            "lingxiao.passive.guiyi.n1_1"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.1.2",
-          "name": "勇进",
-          "layer": 1,
-          "slot": 2,
-          "description": "与其他修士交战时，本场第一次成功施放断尘必定触发「连破」，免去断尘后的[[lingxiao.status.recovery]]。",
-          "passives": [
-            "lingxiao.passive.guiyi.n1_2"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.1.3",
-          "name": "突刺",
-          "layer": 1,
-          "slot": 3,
-          "description": "若施放前的气血不低于最大气血的90%，本次断尘伤害提高5%。",
-          "passives": [
-            "lingxiao.passive.guiyi.n1_3"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.2.1",
-          "name": "翩鸿",
-          "layer": 2,
-          "slot": 1,
-          "description": "惊鸿掠影伤害提高35%，每有一层剑意再提高5%。命中时随机驱散目标一个可驱散的增益。击倒目标时改为驱散其全部可驱散的增益，本次神通不进入冷却。",
-          "passives": [
-            "lingxiao.passive.guiyi.n2_1"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.2.2",
-          "name": "勇武",
-          "layer": 2,
-          "slot": 2,
-          "description": "施放惊雷不再消耗气血，改为回复最大气血的15%（最多人物等级×8），并获得10点战意。下回合自动攻击时，额外造成相当于目标物理防御40%的伤害，命中还会留下[[lingxiao.status.bravery]]。",
-          "passives": [
-            "lingxiao.passive.guiyi.n2_2"
-          ],
-          "patches": [
+          "description": "物防提高 5%。",
+          "panel": [
             {
-              "skillId": "lingxiao.skill.waiting",
-              "operation": "setCostHp",
-              "value": 0
+              "attr": "physicalDef",
+              "value": 1.05,
+              "mode": "multiply"
             }
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.2.3",
-          "name": "长驱直入",
-          "layer": 2,
-          "slot": 3,
-          "description": "以长驱直入替换惊鸿掠影。造成普通攻击110%的物理伤害，敌人无法替目标分担伤害，命中后有60%概率使目标陷入[[lingxiao.status.wound]]，持续2回合。冷却6回合。",
-          "grantSkills": [
-            "lingxiao.skill.guiyi_long_drive"
-          ],
-          "revokeSkillIds": [
-            "lingxiao.skill.shadow_strike"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.3.1",
-          "name": "亢强",
-          "layer": 3,
-          "slot": 1,
-          "description": "成功施放器诀后，按该器诀原本消耗的战意计算，每点战意使下次断尘免去[[lingxiao.status.recovery]]的概率+0.3%。以最近一次施放的器诀为准。",
-          "passives": [
-            "lingxiao.passive.guiyi.n3_1"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.3.2",
-          "name": "念心",
-          "layer": 3,
+          "id": "lingxiao.node.guiyi.low_strike",
+          "name": "行气",
+          "layer": 1,
           "slot": 2,
-          "description": "攻击敌方人物时，若其没有在场存活的出战灵兽，你的物理暴击率提高15%。",
+          "description": "气血低于 50% 时，主动单体物理神通伤害提高 5%。",
           "passives": [
-            "lingxiao.passive.guiyi.n3_2"
+            "lingxiao.passive.guiyi.low_strike"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.3.3",
-          "name": "静岳",
-          "layer": 3,
+          "id": "lingxiao.node.guiyi.hone",
+          "name": "砺锋",
+          "layer": 1,
           "slot": 3,
-          "description": "有护盾时，物理暴击率提高4%。回合结束时若你仍在场存活且没有护盾，获得相当于人物等级的护盾。",
-          "passives": [
-            "lingxiao.passive.guiyi.n3_3"
-          ]
-        },
-        {
-          "id": "lingxiao.node.guiyi.4.1",
-          "name": "干将",
-          "layer": 4,
-          "slot": 1,
-          "description": "破极剑意仍仅对自身施放，改为获得强化的[[lingxiao.status.sword_aura_ganjiang]]，使自身的物理攻击忽视目标15%的物理防御，持续5回合。",
-          "patches": [
+          "description": "物攻提高 3%。",
+          "panel": [
             {
-              "skillId": "lingxiao.skill.sword_aura",
-              "operation": "replaceStatusId",
-              "from": "lingxiao.status.sword_aura",
-              "to": "lingxiao.status.sword_aura_ganjiang"
+              "attr": "physicalAtk",
+              "value": 1.03,
+              "mode": "multiply"
             }
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.4.2",
-          "name": "杀伐",
+          "id": "lingxiao.node.guiyi.shield_body",
+          "name": "护身",
+          "layer": 2,
+          "slot": 1,
+          "description": "惊雷护盾有效时，未被格挡的直接物理伤害降低 5%。",
+          "passives": [
+            "lingxiao.passive.guiyi.shield_body"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.break_formation",
+          "name": "破阵",
+          "layer": 2,
+          "slot": 2,
+          "description": "临渊每个副目标的伤害系数提高 0.05，最高为 1。",
+          "passives": [
+            "lingxiao.passive.guiyi.break_formation"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.blade_ring",
+          "name": "锋鸣",
+          "layer": 2,
+          "slot": 3,
+          "description": "万锋归一对非人物目标忽视 6% 物防。",
+          "passives": [
+            "lingxiao.passive.guiyi.blade_ring"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.sheathe",
+          "name": "敛锋",
+          "layer": 3,
+          "slot": 1,
+          "description": "惊雷护盾额外增加人物战斗等级 ×3。",
+          "passives": [
+            "lingxiao.passive.guiyi.sheathe"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.build_momentum",
+          "name": "蓄势",
+          "layer": 3,
+          "slot": 2,
+          "description": "低于半血且自身惊雷护盾有效时，可消耗护盾发动断尘，仍耗气血并进入剑息。",
+          "passives": [
+            "lingxiao.passive.guiyi.build_momentum"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.rage_refund",
+          "name": "冲冠",
+          "layer": 3,
+          "slot": 3,
+          "description": "万锋归一击倒主目标后返还 15 战意。",
+          "passives": [
+            "lingxiao.passive.guiyi.rage_refund"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.hold_guard",
+          "name": "持守",
+          "layer": 4,
+          "slot": 1,
+          "description": "惊雷护盾被击破后的增伤延长 1 回合。",
+          "passives": [
+            "lingxiao.passive.guiyi.hold_guard"
+          ]
+        },
+        {
+          "id": "lingxiao.node.guiyi.mad_blade",
+          "name": "狂戈",
           "layer": 4,
           "slot": 2,
-          "description": "武器与衣服都属于金、火或风行时，只要你在场存活，敌方人物倒地就有30%概率使你获得1层剑意。两件装备可以是不同的行，每回合最多触发一次。",
+          "description": "主动使用物理神通击倒，每回合最多获得 1 层，每层增加人物等级 20% 的物攻（向下取整且至少为 1），最多 5 层。倒地清空。",
           "passives": [
-            "lingxiao.passive.guiyi.n4_2"
+            "lingxiao.passive.guiyi.mad_blade"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.4.3",
-          "name": "乘势",
+          "id": "lingxiao.node.guiyi.armor",
+          "name": "镇甲",
           "layer": 4,
           "slot": 3,
-          "description": "有[[lingxiao.status.pursuit]]时，断尘可以在低气血时施放，且不消耗气血。",
-          "passives": [
-            "lingxiao.passive.guiyi.n4_3"
+          "description": "物防提高 6%。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "value": 1.06,
+              "mode": "multiply"
+            }
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.5.1",
-          "name": "执剑",
+          "id": "lingxiao.node.guiyi.return_blade",
+          "name": "挡锋",
           "layer": 5,
           "slot": 1,
-          "description": "队伍只有一名红尘剑宗弟子时，本场首次临渊目标数增加3，且此次临渊暴击率提高10%。",
+          "description": "惊雷反击伤害提高 10%。",
           "passives": [
-            "lingxiao.passive.guiyi.n5_1"
+            "lingxiao.passive.guiyi.return_blade"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.5.2",
-          "name": "不惊",
+          "id": "lingxiao.node.guiyi.focus",
+          "name": "凝神",
           "layer": 5,
           "slot": 2,
-          "description": "若武器上等级最高的玄锋阵纹超过6级，每超过一级，物理攻击额外忽视目标0.5%的物理防御。",
-          "passives": [
-            "lingxiao.passive.guiyi.n5_2"
+          "description": "封抗增加 10。",
+          "panel": [
+            {
+              "attr": "sealResist",
+              "value": 10,
+              "mode": "add"
+            }
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.5.3",
-          "name": "突进",
+          "id": "lingxiao.node.guiyi.overrun",
+          "name": "越阵",
           "layer": 5,
           "slot": 3,
-          "description": "你的物理攻击每有一击扣除目标气血，本场后续物理攻击就额外获得2点物理攻击。多段攻击按每击累积，附带的溅射伤害不会叠加此效果。",
+          "description": "万锋归一忽视目标 6% 物防。",
           "passives": [
-            "lingxiao.passive.guiyi.n5_3"
+            "lingxiao.passive.guiyi.overrun"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.6.1",
-          "name": "剑破",
+          "id": "lingxiao.node.guiyi.keep_alive",
+          "name": "守命",
           "layer": 6,
           "slot": 1,
-          "description": "剑意达到13层时，武器上所有玄锋阵纹提供的物理攻击变为原来的三倍。",
+          "description": "受敌方致死直接攻击时，有 25% 概率留 1 点气血，每场战斗最多生效一次。",
           "passives": [
-            "lingxiao.passive.guiyi.n6_1"
+            "lingxiao.passive.guiyi.keep_alive"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.6.2",
-          "name": "连斩",
+          "id": "lingxiao.node.guiyi.turn_tide",
+          "name": "守拙",
           "layer": 6,
           "slot": 2,
-          "description": "每层剑意使你造成的伤害提高1.5%。这项加成与剑意达到5层时获得的5%增伤相加。",
+          "description": "惊雷护盾有效且出手前低于半血，长驱直入伤害提高 12%。",
           "passives": [
-            "lingxiao.passive.guiyi.n6_2"
+            "lingxiao.passive.guiyi.turn_tide"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.6.3",
-          "name": "熟练",
+          "id": "lingxiao.node.guiyi.final_refund",
+          "name": "决胜",
           "layer": 6,
           "slot": 3,
-          "description": "若你是队中唯一的红尘剑宗弟子，断尘触发「连破」的概率+17%，触发时免去断尘后的[[lingxiao.status.recovery]]。",
+          "description": "万锋归一击倒主目标后额外返还 10 战意。",
           "passives": [
-            "lingxiao.passive.guiyi.n6_3"
+            "lingxiao.passive.guiyi.final_refund"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.7.1",
-          "name": "额外能力",
+          "id": "lingxiao.node.guiyi.guard_reward",
+          "name": "剑守精进",
           "layer": 7,
           "slot": 1,
-          "description": "贯通第七层后自动获得280点气血上限。",
+          "description": "最大气血增加 280。",
           "automatic": true,
-          "legacyReplacementId": "lingxiao.node.guiyi.7.2",
           "panel": [
             {
               "attr": "maxHp",
-              "mode": "add",
-              "value": 280
+              "value": 280,
+              "mode": "add"
             }
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.7.2",
-          "name": "破军",
+          "id": "lingxiao.node.guiyi.mountains",
+          "name": "山河",
           "layer": 7,
           "slot": 2,
-          "description": "剑意达到11层时，敌人无法替断尘目标分担伤害，断尘还会对另外三名敌人溅射45%的伤害。达到17层时，溅射目标增至四名。达到23层时，即使带有禁复活状态，你也能被复活。",
+          "description": "断尘整次施放后有 15% 概率免除当次剑息。",
           "passives": [
-            "lingxiao.passive.guiyi.n7_2"
+            "lingxiao.passive.guiyi.mountains"
           ]
         },
         {
-          "id": "lingxiao.node.guiyi.7.3",
-          "name": "万剑归一",
+          "id": "lingxiao.node.guiyi.guard_mastery",
+          "name": "贯通",
           "layer": 7,
           "slot": 3,
-          "description": "贯通第七层后自动获得280点气血上限及本流派称谓。",
+          "description": "最大气血增加 280。",
           "automatic": true,
-          "legacyReplacementId": "lingxiao.node.guiyi.7.2",
           "panel": [
             {
               "attr": "maxHp",
-              "mode": "add",
-              "value": 280
+              "value": 280,
+              "mode": "add"
             }
           ]
         }
-      ],
-      "resources": [
-        "lingxiao.resource.sword_intent",
-        "lingxiao.resource.art_momentum",
-        "lingxiao.resource.advance"
-      ],
-      "foundationPassives": [
-        "lingxiao.passive.guiyi.foundation"
-      ],
-      "requiresConnectedNodes": true
+      ]
     }
   ]
 }

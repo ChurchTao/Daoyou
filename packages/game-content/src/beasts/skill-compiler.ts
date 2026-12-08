@@ -512,6 +512,7 @@ export function compileBeastSkill(entry: BeastSkillContent): SkillDef {
         hooks: [
           {
             on: HookName.OnFatal,
+            divineRevival: true,
             targetIsSelf: true,
             chance: e.chance,
             aim: HookAim.Self,

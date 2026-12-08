@@ -31,6 +31,8 @@ export type BattleContext = {
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
   invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
   invokingAttackSkills?: boolean
+  invokedSkillDepth?: number
+  directPhysicalTargetId?: UnitId
   /** One root command, including invoked child skills and native spell repeats. */
   hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
   /** 当前这次出手；OnHitCalc / when.skillIds 读这里。 */
@@ -43,7 +45,12 @@ export type BattleContext = {
     splashTargetIds?: Record<string, UnitId[]>
     initialSourceStatusIds?: string[]
     initialHpRatio?: number
+    previousRoundIdle?: boolean
     killedTargetIds?: UnitId[]
+    directPhysicalKills?: UnitId[]
+    physicalHitTargets?: UnitId[]
+    physicalGuardAttempts?: string[]
+    physicalSegments?: Array<import('./damage.js').StrikeInput>
     hpZeroTargetIds?: UnitId[]
     skillId: SkillId
     sourceId: UnitId

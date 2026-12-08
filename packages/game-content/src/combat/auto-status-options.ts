@@ -41,20 +41,15 @@ const choices: Record<string, StatusChoices> = {
     ],
   },
   lingxiao: {
-    self: [{ kind: 'lingxiao.clarity', label: '剑心通明' }],
+    self: [
+      { kind: 'lingxiao.waiting', label: '惊雷护盾' },
+      { kind: 'lingxiao.waiting_break', label: '惊雷破势' },
+      { kind: 'lingxiao.shadow', label: '惊鸿' },
+      { kind: 'lingxiao.sword_aura', label: '破极剑意' },
+    ],
     target: [
-      {
-        kind: 'lingxiao.sword_aura',
-        label: '破极剑意',
-        side: 'ally',
-        ownedBySelf: false,
-      },
-      {
-        kind: 'lingxiao.confuse',
-        label: '剑龙吟',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
+      { kind: 'lingxiao.wound', label: '重创', side: 'enemy', ownedBySelf: false },
+      { kind: 'lingxiao.sword_aura', label: '破极剑意', side: 'ally', ownedBySelf: false },
     ],
   },
   youdu: {

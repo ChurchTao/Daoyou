@@ -106,7 +106,7 @@ describe("红尘剑宗 v6 内容与编译", () => {
     });
 
     const wrongPath = progress(LINGXIAO_PATH_ID.Zhanchen, [
-      'lingxiao.node.guiyi.1.1',
+      'lingxiao.node.guiyi.dull_blade',
     ]);
     expect(compile(wrongPath)).toMatchObject({
       ok: false,
@@ -116,7 +116,7 @@ describe("红尘剑宗 v6 内容与编译", () => {
     });
 
     const locked = progress(LINGXIAO_PATH_ID.Zhanchen, [
-      'lingxiao.node.zhanchen.2.1',
+      'lingxiao.node.zhanchen.long_shadow',
     ]);
     locked.meridianDepth = 1;
     expect(compile(locked)).toMatchObject({
@@ -127,8 +127,8 @@ describe("红尘剑宗 v6 内容与编译", () => {
     });
 
     const sameLayer = progress(LINGXIAO_PATH_ID.Zhanchen, [
-      'lingxiao.node.zhanchen.1.1',
-      'lingxiao.node.zhanchen.1.2',
+      'lingxiao.node.zhanchen.light_step',
+      'lingxiao.node.zhanchen.hone',
     ]);
     expect(compile(sameLayer)).toMatchObject({
       ok: false,
@@ -151,12 +151,12 @@ describe("红尘剑宗 v6 内容与编译", () => {
     });
 
     const conflict = cloneDefinition();
-    conflict.paths[0].patches = [
-      { skillId: LINGXIAO_SKILL_ID.Waiting, operation: 'setCostHp', value: 2 },
-    ];
+    const statusPatch = { skillId: LINGXIAO_SKILL_ID.LongDrive, operation: 'replaceStatusId',
+      from: 'lingxiao.status.wound', to: 'lingxiao.status.wound_heavy' } as const;
+    conflict.paths[0].patches = [statusPatch, { ...statusPatch, to: 'lingxiao.status.wound_short' }];
     expect(
       compile(
-        progress(LINGXIAO_PATH_ID.Zhanchen, ['lingxiao.node.zhanchen.2.2']),
+        progress(),
         conflict,
       ),
     ).toMatchObject({

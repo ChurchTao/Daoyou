@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "sects": {
     "lingxiao": [
       {
@@ -12,7 +12,7 @@
         "panel": {
           "attr": "physicalAtk",
           "mode": "add",
-          "value": 0.5
+          "value": 2.5
         }
       },
       {
@@ -21,9 +21,9 @@
         "name": "《秋毫》",
         "isPrimary": false,
         "panel": {
-          "attr": "hit",
+          "attr": "physicalDef",
           "mode": "add",
-          "value": 0.5
+          "value": 1
         }
       },
       {
@@ -32,9 +32,9 @@
         "name": "《且按剑》",
         "isPrimary": false,
         "panel": {
-          "attr": "physicalDef",
+          "attr": "sealResist",
           "mode": "add",
-          "value": 0.4
+          "value": 0.25
         }
       },
       {
@@ -45,19 +45,14 @@
         "panel": {
           "attr": "speed",
           "mode": "add",
-          "value": 0.15
+          "value": 0.5
         }
       },
       {
         "id": "lingxiao.method.formation",
         "slot": 5,
         "name": "《横剑当关》",
-        "isPrimary": false,
-        "panel": {
-          "attr": "maxHp",
-          "mode": "add",
-          "value": 2
-        }
+        "isPrimary": false
       },
       {
         "id": "lingxiao.method.clarity",
@@ -65,9 +60,9 @@
         "name": "《人剑合一》",
         "isPrimary": false,
         "panel": {
-          "attr": "sealResist",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.25
+          "value": 2
         }
       }
     ],

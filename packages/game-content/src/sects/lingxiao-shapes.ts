@@ -1,48 +1,78 @@
 import { z } from 'zod';
-import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { EffectType, HookAim, HookName, SkillTag, StatusCategory, TargetMode, UnitKind } from '@daoyou/combat-core/enums';
+import { ATTR_NAMES, BUILTIN_SKILL_ID } from '@daoyou/combat-core/constants';
+import { DamageOrigin, EffectType, HookAim, HookName, SkillTag, UnitKind } from '@daoyou/combat-core/enums';
 
 export const lxId = z.string().regex(/^lingxiao\.[a-z][a-z0-9_.]*$/);
-const ref = z.string().min(1);
-const n = z.number().nonnegative();
+export const lxText = z.string().min(1).max(500);
+export const lxNumber = z.number().nonnegative();
 export const lxExpr = z.union([z.number(), z.string().min(1).max(300)]);
-export const lxWhen = z.strictObject({
-  skillIds: z.array(ref).optional(), skillTags: z.array(z.enum(SkillTag)).optional(),
-  requireKind: z.literal('physical').optional(), pvp: z.boolean().optional(),
-  teamUniqueTag: ref.optional(), targetEnemy: z.boolean().optional(),
-  targetHasStandingPet: z.boolean().optional(), actionSucceeded: z.boolean().optional(),
-  actionKilledTarget: z.boolean().optional(), sourceInitialHpRatioMin: n.max(1).optional(),
-  sourceInitialHpRatioBelow: n.max(1).optional(),
-  sourceStanding: z.boolean().optional(), sourceTags: z.array(ref).optional(),
-  sourceHasBarrier: z.boolean().optional(), requireStatusIds: z.array(lxId).optional(),
-  requireAbsentStatusIds: z.array(lxId).optional(), foeKind: z.enum(UnitKind).optional(),
-  oncePerRound: z.boolean().optional(), oncePerBattle: z.boolean().optional(),
-  sourceResource: z.strictObject({ id: lxId, min: n.optional(), max: n.optional() }).optional(),
+export const lxRage = z.literal('combat.resource.rage');
+const ratio = lxNumber.max(1);
+export const lxAttackFactors = z.array(lxNumber).min(1).max(9);
+
+const when = z.strictObject({
+  expression: lxExpr.optional(),
+  skillIds: z.array(z.union([lxId, z.literal(BUILTIN_SKILL_ID.Attack)])).optional(),
+  skillTags: z.array(z.enum(SkillTag)).optional(),
+  excludeSkillTags: z.array(z.enum(SkillTag)).optional(),
+  requireKind: z.literal('physical').optional(),
+  requireStatusIds: z.array(lxId).optional(),
+  sourceBarrierId: lxId.optional(),
+  sourceInitialHpRatioBelow: ratio.optional(),
+  sourceStanding: z.boolean().optional(),
+  targetEnemy: z.boolean().optional(),
+  foeKind: z.enum(UnitKind).optional(),
+  sourceHpRatioBelow: ratio.optional(),
+  actionDirectPhysicalKill: z.boolean().optional(),
+  actionPhysicalHit: z.boolean().optional(),
+  afterIdleRound: z.boolean().optional(),
+  singleTargetPhysicalSkill: z.boolean().optional(),
+  oncePerRound: z.boolean().optional(),
+  oncePerBattle: z.boolean().optional(),
+  damageOrigins: z.array(z.enum(DamageOrigin)).optional(),
 });
 export const lxModifier = z.strictObject({
-  when: lxWhen.optional(), teamAura: ref.optional(),
-  damageBonus: lxExpr.optional(), damageAdd: lxExpr.optional(), physicalAttackAdd: lxExpr.optional(),
-  critChanceAdd: lxExpr.optional(), critMultiplierAdd: lxExpr.optional(), defenseIgnoreAdd: lxExpr.optional(),
-  protectedDamageBonus: lxExpr.optional(), ignoreProtection: z.boolean().optional(),
-  splash: z.strictObject({ factor: n.max(1), count: lxExpr }).optional(),
-  mirrorToTargetPet: z.boolean().optional(), recoverySkipChance: lxExpr.optional(),
-  waiveHpCostAndRequirement: z.boolean().optional(), hpRequirement: z.strictObject({ min: n.max(1) }).optional(),
-  targetCountAdd: lxExpr.optional(), physicalHitsAdd: n.int().max(10).optional(),
-  resetCooldownOnKill: z.boolean().optional(), ignoreReviveBlock: z.boolean().optional(),
+  when: when.optional(),
+  damageResultFactor: lxExpr.optional(),
+  physicalAttackAdd: lxExpr.optional(),
+  critChanceAdd: lxExpr.optional(),
+  defenseIgnoreAdd: lxExpr.optional(),
+  damageTakenBonus: lxExpr.optional(),
+  recoverySkipChance: ratio.optional(),
+  lowHpBarrierId: lxId.optional(),
+  physicalAttackFactors: lxAttackFactors.optional(),
+  secondaryResultFactorAdd: ratio.optional(),
+  physicalGuardChanceAdd: ratio.optional(),
+  physicalGuardCounterAdd: ratio.optional(),
+  divineRevivalChanceTakenAdd: z.number().min(-1).max(1).optional(),
+  barrierPowerAdd: lxExpr.optional(),
+  resourceGain: z.strictObject({ resourceId: lxRage, amount: lxNumber.int() }).optional(),
+  statusDurationAdd: z.strictObject({ statusId: lxId, amount: lxNumber.int() }).optional(),
 });
 export const lxEffect = z.discriminatedUnion('type', [
-  z.strictObject({ type: z.literal(EffectType.PhysicalHit), hits: n.int().min(1).max(20).optional(), coeff: z.union([n, z.array(n)]), resultFactors: z.array(n).optional(), power: lxExpr.optional(), when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.ApplyStatus), statusId: lxId, duration: lxExpr, self: z.boolean().optional(), storeTarget: z.boolean().optional(), hit: z.enum(['always', 'seal']).optional(), when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.ModifyResource), resourceId: ref, amount: lxExpr, mode: z.enum(['set', 'add']).optional(), when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.SkipNextAction), when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.RestoreHp), power: lxExpr, when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.ApplyBarrier), untilBattleEnd: z.boolean().optional(), id: lxId, kind: lxId, name: ref, power: lxExpr, duration: lxExpr, when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.RemoveStatus), statusIds: z.array(lxId), when: lxWhen.optional() }),
-  z.strictObject({ type: z.literal(EffectType.Dispel), categories: z.array(z.enum(StatusCategory)), maxCount: lxExpr.optional(), random: z.boolean().optional(), when: lxWhen.optional() }),
+  z.strictObject({ type: z.literal(EffectType.PhysicalHit), hits: lxExpr.optional(), coeff: lxNumber.optional(),
+    attackFactors: lxAttackFactors.optional(), targetResultFactors: z.array(ratio).min(1).max(4).optional(),
+    resultFactor: ratio.optional(), power: lxExpr.optional(), checkHit: z.boolean().optional() }),
+  z.strictObject({ type: z.literal(EffectType.ApplyStatus), statusId: lxId, duration: lxExpr,
+    self: z.boolean().optional(), allowDowned: z.boolean().optional(), when: when.optional() }),
+  z.strictObject({ type: z.literal(EffectType.ModifyResource), resourceId: lxRage, amount: lxExpr, when: when.optional() }),
+  z.strictObject({ type: z.literal(EffectType.SkipNextAction) }),
+  z.strictObject({ type: z.literal(EffectType.Heal), power: lxExpr, fixedBase: z.boolean().optional(),
+    includeHealPower: z.boolean().optional(), when: when.optional(), self: z.boolean().optional() }),
+  z.strictObject({ type: z.literal(EffectType.ApplyBarrier), id: lxId, kind: lxId, name: lxText,
+    power: lxExpr, duration: lxExpr, expireSameRound: z.boolean().optional(),
+    breakStatus: z.strictObject({ id: lxId, duration: lxNumber.int().min(1) }).optional() }),
+  z.strictObject({ type: z.literal(EffectType.ModifyFact), key: z.string().regex(/^lingxiao_[a-z_]+$/), value: lxExpr }),
+  z.strictObject({ type: z.literal(EffectType.ModifyStatusDuration), amount: lxExpr,
+    kinds: z.array(lxId), maxRemaining: lxNumber.int().min(1) }),
+  z.strictObject({ type: z.literal(EffectType.SurviveFatal) }),
 ]);
 export const lxHook = z.strictObject({
-  on: z.enum(HookName), sourceIsSelf: z.boolean().optional(), targetIsSelf: z.boolean().optional(),
-  aim: z.enum(HookAim).optional(), aimCount: lxExpr.optional(), aimMode: z.enum(TargetMode).optional(),
-  when: lxWhen.optional(), chance: lxExpr.optional(), effects: z.array(lxEffect).min(1),
+  on: z.enum(HookName),
+  sourceIsSelf: z.boolean().optional(),
+  sourceIsEnemy: z.boolean().optional(),
+  targetIsSelf: z.boolean().optional(),
+  aim: z.enum(HookAim).optional(), when: when.optional(),
+  chance: lxExpr.optional(), effects: z.array(lxEffect).min(1),
 });
-export const lxPanel = z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: n }));
+export const lxPanel = z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: lxNumber }));

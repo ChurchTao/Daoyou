@@ -27,7 +27,7 @@ type View = {
   customStrategy: AutoStrategy | null;
   slots: AutoStrategyBook['slots'];
   activeSlot: AutoStrategySlotIndex | null;
-  availableSkills: { id: string; name: string }[];
+  availableSkills: { id: string; name: string; selfTarget: boolean }[];
   availableResources: { id: string; name: string }[];
   skillNames: Record<string, string>;
 };
@@ -521,6 +521,8 @@ export function CombatAutoStrategyTab() {
   const selectedSaved = view.slots[selectedSlot] !== null;
   const selectedActive = view.activeSlot === selectedSlot;
   const learned = new Set(view.availableSkills.map((skill) => skill.id));
+  const selfSkills = new Set(view.availableSkills.filter(skill => skill.selfTarget).map(skill => skill.id));
+  const selfTargeting = (action: Rule['action']) => action.type === 'skill' && selfSkills.has(action.skillId);
   const statusChoices = autoStatusChoices(view.pathId);
   return (
     <div className="text-ink space-y-4">
@@ -570,8 +572,9 @@ export function CombatAutoStrategyTab() {
       <ol className="border-ink/15 border-b">
         {draft.rules.map((rule, index) => {
           const editing = editingIndex === index;
+          const selfTarget = selfTargeting(rule.action);
           const targetStatusChoices =
-            rule.action.type === 'defend' || rule.action.type === 'summonNext'
+            selfTarget || rule.action.type === 'defend' || rule.action.type === 'summonNext'
               ? []
               : rule.action.type === 'attack'
                 ? statusChoices.target.filter(
@@ -612,10 +615,10 @@ export function CombatAutoStrategyTab() {
                     {rule.action.type === 'skill' ||
                     rule.action.type === 'attack' ? (
                       <span className="text-ink-secondary text-xs">
-                        {targetChoices.find(
+                        {selfTarget ? '自身' : targetChoices.find(
                           (target) => target.value === rule.target,
                         )?.label ?? '收益最高'}
-                        {rule.targetScope && rule.targetScope !== 'any'
+                        {!selfTarget && rule.targetScope && rule.targetScope !== 'any'
                           ? ` · ${targetScopeChoices.find((scope) => scope.value === rule.targetScope)?.label}`
                           : ''}
                       </span>
@@ -684,7 +687,7 @@ export function CombatAutoStrategyTab() {
                                   (choice.value !== 'allyStatus' ||
                                     allyStatusChoices.length > 0) &&
                                   (choice.value !== 'targetHpBelow' ||
-                                    (rule.action.type !== 'defend' &&
+                                    (!selfTarget && rule.action.type !== 'defend' &&
                                       rule.action.type !== 'summonNext')),
                               )
                               .map((choice) => (
@@ -1148,10 +1151,15 @@ export function CombatAutoStrategyTab() {
                             value === 'summonNext'
                               ? { type: value }
                               : { type: 'skill', skillId: value };
+                          const nextSelfTarget = selfTargeting(action);
                           replaceRule(index, {
                             ...rule,
                             action,
-                            conditions: rule.conditions.filter((condition) => {
+                            conditions: rule.conditions.map((condition): Condition =>
+                              nextSelfTarget && condition.type === 'targetHpBelow'
+                                ? { ...condition, type: 'selfHpBelow' }
+                                : condition,
+                            ).filter((condition) => {
                               if (condition.type === 'targetHpBelow')
                                 return (
                                   action.type !== 'defend' &&
@@ -1160,7 +1168,7 @@ export function CombatAutoStrategyTab() {
                               if (condition.type !== 'targetStatus')
                                 return true;
                               return (
-                                action.type !== 'defend' &&
+                                !nextSelfTarget && action.type !== 'defend' &&
                                 action.type !== 'summonNext' &&
                                 (action.type !== 'attack' ||
                                   statusChoices.target.some(
@@ -1172,14 +1180,14 @@ export function CombatAutoStrategyTab() {
                               );
                             }),
                             target:
-                              value === 'defend' ||
+                              nextSelfTarget || value === 'defend' ||
                               value === 'summonNext' ||
                               (value === 'attack' &&
                                 rule.target === 'lowestHpAlly')
                                 ? 'best'
                                 : rule.target,
                             targetScope:
-                              action.type === 'skill'
+                              action.type === 'skill' && !nextSelfTarget
                                 ? rule.targetScope
                                 : undefined,
                             onlyWhenMatched:
@@ -1204,7 +1212,7 @@ export function CombatAutoStrategyTab() {
                         ) : null}
                       </select>
                     </label>
-                    {rule.action.type === 'skill' ? (
+                    {rule.action.type === 'skill' && !selfTarget ? (
                       <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                         目标范围
                         <select
@@ -1227,8 +1235,8 @@ export function CombatAutoStrategyTab() {
                         </select>
                       </label>
                     ) : null}
-                    {rule.action.type === 'skill' ||
-                    rule.action.type === 'attack' ? (
+                    {!selfTarget && (rule.action.type === 'skill' ||
+                    rule.action.type === 'attack') ? (
                       <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                         目标
                         <select

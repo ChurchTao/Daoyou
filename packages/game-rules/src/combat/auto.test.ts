@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
@@ -475,9 +476,8 @@ describe('当前场次托管', () => {
         )) {
           if (condition.type === 'selfResourceAtLeast')
             expect(
-              path.resources?.some(
-                (resource) => resource.id === condition.resourceId,
-              ),
+              condition.resourceId === DAO_RAGE_RESOURCE_ID ||
+                path.resources?.some(resource => resource.id === condition.resourceId),
             ).toBe(true);
           if (condition.type === 'selfStatus')
             expect(
@@ -512,6 +512,8 @@ describe('当前场次托管', () => {
             : [],
         );
         const expectedUnlearned: Record<string, string[]> = {
+          'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
+          'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'wuxiang.path.compassion': ['wuxiang.skill.nectar'],
           'wanqiao.path.resonance': [
             'wanqiao.skill.rest', 'wanqiao.skill.resonate',

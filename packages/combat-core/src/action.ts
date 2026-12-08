@@ -4,7 +4,7 @@ import { applyEntryStatuses } from "./status.js"
  * 单次出手结算。按指令类型派发，避免 resolveAction 堆叠成长方法。
  * 这里不出现门派/技能 id 分支。
  */
-import { clearBarriers } from './barriers.js';
+import { clearBarriers, consumeBarrier } from './barriers.js';
 import {
   fillMissingCommand,
   isUnsupported,
@@ -12,7 +12,7 @@ import {
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
 import type { BattleContext } from './context.js';
-import { resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
+import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
 import { recordHpLoss } from './hp-loss.js';
 import { applyEffect, makeEnv } from './effects.js';
 import {
@@ -36,7 +36,7 @@ import {
 import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
 import { standingUnits } from './unit-query.js';
-import { checkSkillRequirements } from './requirements.js';
+import { checkSkillRequirements, lowHpBarrier, randomHpSpend } from './requirements.js';
 import { invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
 import { removeStatus } from './status-removal.js';
@@ -49,7 +49,7 @@ import {
   isStanding,
   resourceOf,
 } from './units.js';
-import { consumeWhen, matchesWhen, targetStatusStacks } from './when.js';
+import { consumeWhen, matchesWhen, previousRoundIdle, targetStatusStacks } from './when.js';
 
 /** 防御/保护在锁指令时立刻生效，不必等该单位出手（保护者比被保护者慢时仍能拦刀）。 */
 function applyRoundFlags(unit: Unit, command: Command): void {
@@ -195,6 +195,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
 
   // 横扫等「休息一回合」：跳过的是下一回合，不是当回合剩余出手。
   if (unit.flags.skipNextAction) {
+    (unit.combatFacts ??= {}).lastRestRound = ctx.state.round;
     unit.flags.skipNextAction = false;
     clearDefensiveFlags(unit);
     ctx.emit({
@@ -428,7 +429,7 @@ function resolvePhysicalAttack(
     unitId: unit.id,
     command: { type: CommandType.Attack, target: target.id },
   });
-  resolveStrike(ctx, {
+  const strike = {
     source: unit,
     target,
     kind: DamageKind.Physical,
@@ -437,7 +438,10 @@ function resolvePhysicalAttack(
     skillId: BUILTIN_SKILL_ID.Attack,
     isPrimary: true,
     checkHit: true,
-  });
+  };
+  ctx.currentAction.physicalSegments = [strike];
+  resolveStrike(ctx, strike);
+  finishPhysicalKillFollowUp(ctx, unit);
   consumeDamagingActionStatuses(ctx, unit);
   ctx.hooks.emit(HookName.AfterAction, {
     source: unit,
@@ -579,7 +583,12 @@ export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, tar
   const normalTargetIds: string[] = [];
   const resolved = resolveSkillTargets(ctx, unit, skill, targets.map(target => target.id), undefined, normalTargetIds);
   if (checkSkillRequirements(ctx, unit, skill, resolved).reasons.length) return;
-  resolveSkill(ctx, unit, skill, resolved.map(target => target.id), undefined, { targets: resolved, normalTargetIds });
+  ctx.invokedSkillDepth = (ctx.invokedSkillDepth ?? 0) + 1;
+  try {
+    resolveSkill(ctx, unit, skill, resolved.map(target => target.id), undefined, { targets: resolved, normalTargetIds });
+  } finally {
+    ctx.invokedSkillDepth -= 1;
+  }
 }
 
 function resolveSkill(
@@ -676,8 +685,8 @@ function resolveSkillAction(
     forcedPrimaryId,
     normalTargetIds,
   );
-  const env = makeEnv(unit, skill, targets);
-  const { mpCost, hpCost, resourceCosts, reasons } = checkSkillRequirements(
+  const env = { ...makeEnv(unit, skill, targets), actionInitialSpeed: effectiveSpeed(unit) };
+  const { mpCost, hpCost, hpRange, resourceCosts, reasons } = checkSkillRequirements(
     ctx,
     unit,
     skill,
@@ -685,7 +694,7 @@ function resolveSkillAction(
   );
 
   if (targets.length === 0) {
-    if (skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
+    if (skill.failWithoutFallback || skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
       ctx.emit({
         type: EventType.ActionFailed,
         unitId: unit.id,
@@ -706,7 +715,7 @@ function resolveSkillAction(
     return;
   }
   if (reasons.includes(FailReason.HpRequirement)) {
-    if (skill.requireHpRatio !== undefined) fallbackToAttack(ctx, unit, targetIds, FailReason.HpRequirement);
+    if (skill.requireHpRatio !== undefined && !skill.randomHpCost) fallbackToAttack(ctx, unit, targetIds, FailReason.HpRequirement);
     else ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: FailReason.HpRequirement });
     return;
   }
@@ -732,6 +741,10 @@ function resolveSkillAction(
     (cost) => (resourceOf(unit, cost.resourceId)?.current ?? 0) < cost.amount,
   );
   if (missingCost) {
+    if (skill.failWithoutFallback) {
+      ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: failDetail(FailReason.ResourceRequirement, missingCost.resourceId) });
+      return;
+    }
     fallbackToAttack(
       ctx,
       unit,
@@ -741,7 +754,7 @@ function resolveSkillAction(
     return;
   }
   if (unit.attrs.mp < mpCost) {
-    if (skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
+    if (skill.failWithoutFallback || skill.capture || skill.targeting.requireRevivable || skill.targeting.requireKind) {
       ctx.emit({
         type: EventType.ActionFailed,
         unitId: unit.id,
@@ -758,6 +771,7 @@ function resolveSkillAction(
     initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [target.id, target.statuses.filter(s => s.sourceId === unit.id).map(s => s.kind)])),
     initialSourceStatusIds: unit.statuses.map(s => s.id),
     initialHpRatio: unit.attrs.hp / unit.attrs.maxHp,
+    previousRoundIdle: previousRoundIdle(unit, ctx.state.round),
     killedTargetIds: [],
     skillId: skill.id,
     sourceId: unit.id,
@@ -810,9 +824,16 @@ function resolveSkillAction(
       mpAfter: unit.attrs.mp,
     });
   }
-  if (hpCost > 0) {
-    // 横扫耗血不会把自己打到 0。
-    const spend = Math.min(atLeast(0, unit.attrs.hp - MIN_HP), hpCost);
+  if (skill.requireHpRatio !== undefined && (ctx.currentAction.initialHpRatio ?? 0) < skill.requireHpRatio) {
+    const barrier = lowHpBarrier(ctx, unit, skill);
+    if (barrier) consumeBarrier(ctx, unit, barrier);
+  }
+  const randomCost = skill.randomHpCost;
+  const spend = randomCost && hpRange
+    ? randomHpSpend(unit, randomCost.basis, randomCost.minPercent +
+      Math.floor(ctx.rng.next() * (randomCost.maxPercent - randomCost.minPercent + 1)))
+    : Math.min(atLeast(0, unit.attrs.hp - MIN_HP), hpCost);
+  if (spend > 0) {
     unit.attrs.hp -= spend;
     recordHpLoss(ctx, unit, spend);
     ctx.emit({
@@ -958,6 +979,7 @@ function resolveSkillAction(
       }
     }
   }
+  if (!ctx.currentAction.failed) finishPhysicalKillFollowUp(ctx, unit, skill);
   consumeDamagingActionStatuses(ctx, unit);
   if (!ctx.currentAction.failed && skill.tags.includes(SkillTag.Spell) && !invokesAttackSkills(skill))
     unit.spellActionsSinceEntry = (unit.spellActionsSinceEntry ?? 0) + 1;
@@ -1010,6 +1032,7 @@ function applyDeclaredEffects(
     // 战斗已结束后不再产生伤害/状态，但仍结清本次技能声明的事实与资源变化。
     if (
       ctx.state.result &&
+      !(effect.type === EffectType.ApplyStatus && effect.allowDowned) &&
       !new Set<string>([
         EffectType.ModifyResource,
         EffectType.ModifyFact,

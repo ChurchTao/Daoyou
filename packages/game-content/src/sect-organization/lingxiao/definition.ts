@@ -5,7 +5,7 @@ export const LINGXIAO_DEFINITION: SectDefinition = {
   id: 'lingxiao',
   name: '红尘剑宗',
   description:
-    '从红尘中学剑，向红尘中还剑。门人以平生所见养成剑意，于照影游尘、守拙藏锋二道中自定剑途。',
+    '从红尘中学剑，向红尘中还剑。门人于斩尘证道、万剑归一两道中自定剑途，一路务求先手，一路讲究守势反攻。',
   raceIds: ['human'],
   configVersion: 4,
   methods: [

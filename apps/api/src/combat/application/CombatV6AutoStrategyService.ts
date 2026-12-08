@@ -67,7 +67,7 @@ export async function readCombatAutoStrategy(cultivatorId: string) {
       const skill =
         projected.unit.skillOverrides?.find((entry) => entry.id === id) ??
         skillById.get(id);
-      return skill ? [{ id, name: skill.name }] : [];
+      return skill ? [{ id, name: skill.name, selfTarget: skill.targeting.side === 'self' }] : [];
     }),
     skillNames,
   };

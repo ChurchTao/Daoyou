@@ -1,3 +1,4 @@
+import { consumeBarrier } from './barriers.js';
 import { MIN_MAX_HP } from './constants.js';
 import type { BattleContext } from './context.js';
 import { EventType, HookName, StatusFlag, StatusRemoveReason } from './enums.js';
@@ -31,6 +32,8 @@ export function removeStatus(
     }
     unit.statuses = unit.statuses.filter((s) => s !== inst);
     const def = ctx.statusDefs.get(inst.id);
+    if (def?.physicalGuard?.barrierId && reason === StatusRemoveReason.Dispel)
+      consumeBarrier(ctx, unit, def.physicalGuard.barrierId);
     ctx.emit({
       type: EventType.StatusRemoved,
       unitId: unit.id,

@@ -4,6 +4,7 @@ import { evalExpr } from './expr.js'
  * 钩子/效果条件匹配。只认标签、状态、技能 id 列表和数值门槛，不认门派。
  */
 import type { BattleContext } from "./context.js"
+import { SkillTag } from './enums.js'
 import type { DamageKind, DamageOrigin, StatusCategory, StatusFlag } from "./enums.js"
 import type { EffectWhen, SkillDef, SkillId, StatusApplyResult, Unit } from "./types.js"
 import { isStanding, resourceOf } from "./units.js"
@@ -156,6 +157,14 @@ export function matchesWhen(ctx: Pick<BattleContext, 'statusDefs' | 'currentActi
   if (when.targetHasSeal !== undefined && (!scope.target || scope.target.statuses.some(s => ctx.statusDefs.get(s.id)?.isSeal) !== when.targetHasSeal)) return false
   if (when.actionSucceeded && (!ctx.currentAction || ctx.currentAction.failed)) return false
   if (when.actionHealedTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.healedTargetIds?.includes(scope.target.id)) !== when.actionHealedTarget)) return false
+  if (when.actionDirectPhysicalKill !== undefined &&
+      Boolean(scope.target && ctx.currentAction?.directPhysicalKills?.includes(scope.target.id)) !== when.actionDirectPhysicalKill) return false
+  if (when.actionPhysicalHit !== undefined &&
+      Boolean(scope.target && ctx.currentAction?.physicalHitTargets?.includes(scope.target.id)) !== when.actionPhysicalHit) return false
+  const previousIdle = ctx.currentAction?.sourceId === scope.source.id ? ctx.currentAction.previousRoundIdle : undefined
+  if (when.afterIdleRound && !(previousIdle ?? previousRoundIdle(scope.source, ctx.state.round))) return false
+  if (when.sourceBarrierId && !scope.source.barriers.some(barrier => barrier.id === when.sourceBarrierId &&
+      barrier.current > 0 && barrier.sourceId === scope.source.id)) return false
   if (when.actionKilledTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.killedTargetIds?.includes(scope.target.id)) !== when.actionKilledTarget)) return false
   if (when.actionReducedTargetToZero !== undefined && (Boolean(scope.target && ctx.currentAction?.hpZeroTargetIds?.includes(scope.target.id)) !== when.actionReducedTargetToZero)) return false
   const initialHpRatio = ctx.currentAction?.initialHpRatio ?? hpRatio(scope.source)
@@ -163,6 +172,8 @@ export function matchesWhen(ctx: Pick<BattleContext, 'statusDefs' | 'currentActi
   if (when.sourceInitialHpRatioBelow !== undefined && initialHpRatio >= when.sourceInitialHpRatioBelow) return false
   const skillId = scope.skillId ?? scope.skill?.id ?? ctx.currentAction?.skillId
   const skill = scope.skill
+  if (when.singleTargetPhysicalSkill && (!skill?.tags.includes(SkillTag.Physical) || skill.tags.includes(SkillTag.Art) || skill.excludeKillFollowUp ||
+      skill.targeting.side !== 'enemy' || skill.targeting.mode === 'fill' || skill.targeting.mode === 'all')) return false
   if (when.excludeSkillTags?.some(tag => skill?.tags.includes(tag))) return false
   if (when.excludePercentageDamage && scope.percentageDamage) return false
   const mpRatio = scope.source.attrs.mp / Math.max(1, scope.source.attrs.maxMp)
@@ -260,4 +271,9 @@ export function consumeWhen(ctx: BattleContext, when: EffectWhen | undefined, sc
   if (when.oncePerActionTarget && ctx.currentAction) (ctx.currentAction.triggeredTargets ??= []).push(`${scope.markKey}:${scope.target?.id}`)
   const key = markName(scope, ctx.state.round, when)
   if (key && !scope.source.marks.includes(key)) scope.source.marks.push(key)
+}
+
+export function previousRoundIdle(source: Unit, round: number): boolean {
+  return round > 1 && (source.combatFacts?.lastDamagingActionRound ?? 0) < round - 1 &&
+    source.combatFacts?.lastRestRound !== round - 1
 }

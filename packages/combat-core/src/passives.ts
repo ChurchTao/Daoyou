@@ -5,6 +5,7 @@
 import type { BattleContext } from "./context.js"
 import { applyEffect, makeEnv } from "./effects.js"
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, TargetMode } from "./enums.js"
+import { combatModifiers, modifierValue } from './modifiers.js'
 import { evalExpr, skillLevelOf } from "./expr.js"
 import type { HookContext } from "./hooks.js"
 import { commandRestrictions } from './status.js'
@@ -36,6 +37,7 @@ export function bindDataHooks(ctx: BattleContext): void {
           // A terminal battle may cancel an early-opened defensive window.
           // Its closure is bookkeeping, not an opportunity for further effects.
           if (hook.on === HookName.AfterActionWindow && hctx.cancelled) return
+          if (hook.divineRevival && unit.attrs.hp > 0) return
           if (hook.targetIsSelf && hctx.target?.id !== unit.id) return
           if (hook.sourceIsEnemy && (!hctx.source || hctx.source.side === unit.side)) return
           if (hook.sourceIsSelf && hctx.source?.id !== unit.id) return
@@ -139,7 +141,13 @@ export function bindDataHooks(ctx: BattleContext): void {
             resourceCost,
             targetStatusStacks: targetStatusStacks(ctx, hook.when, hctx.target),
           }
-          if (hook.chance !== undefined && !ctx.rng.chance(evalExpr(hook.chance, env))) return
+          if (hook.chance !== undefined) {
+            const reduction = hook.divineRevival && hctx.source && ctx.directPhysicalTargetId === unit.id
+              ? modifierValue(combatModifiers(ctx, hctx.source, { target: unit, skill: actionSkill,
+                skillId, kind: hctx.kind, origin: hctx.origin }), 'divineRevivalChanceTakenAdd', hctx.source, unit, actionSkill, ctx)
+              : 0;
+            if (!ctx.rng.chance(evalExpr(hook.chance, env) + reduction)) return
+          }
 
           const targets = resolveHookTargets(ctx, hook, unit, hctx, skill)
           const effectEnv = hook.effectSource === 'eventSource' || hook.effectSkill === 'eventSkill'

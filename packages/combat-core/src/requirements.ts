@@ -11,6 +11,7 @@ import { resourceOf } from './units.js';
 export type SkillRequirementCheck = {
   mpCost: number;
   hpCost: number;
+  hpRange?: readonly [number, number];
   resourceCosts: Array<{ resourceId: string; amount: number }>;
   reasons: string[];
 };
@@ -50,7 +51,12 @@ export function skillCostsAndConditions(
   const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id });
   const waivedHp = modifiers.some(m => m.waiveHpCostAndRequirement);
   const hpRequirement = modifiers.find(m => m.hpRequirement)?.hpRequirement;
-  const hpCost = waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env)));
+  const randomCost = !waivedHp ? skill.randomHpCost : undefined;
+  const hpRange = randomCost ? [
+    randomHpSpend(unit, randomCost.basis, randomCost.minPercent),
+    randomHpSpend(unit, randomCost.basis, randomCost.maxPercent),
+  ] as const : undefined;
+  const hpCost = hpRange?.[1] ?? (waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env))));
   const resourceCosts = resolveResourceCosts(skill, env);
   const reasons: string[] = [];
   if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push('skill-condition');
@@ -63,7 +69,7 @@ export function skillCostsAndConditions(
   if (!waivedHp && !hpRequirement && skill.requireHpAboveRatio !== undefined && unit.attrs.hp / unit.attrs.maxHp <= skill.requireHpAboveRatio)
     reasons.push(FailReason.HpRequirement);
   if (
-    !waivedHp && !hpRequirement && skill.requireHpRatio !== undefined &&
+    !waivedHp && !hpRequirement && !lowHpBarrier(ctx, unit, skill) && skill.requireHpRatio !== undefined &&
     unit.attrs.hp / unit.attrs.maxHp < skill.requireHpRatio
   )
     reasons.push(FailReason.HpRequirement);
@@ -93,7 +99,7 @@ export function skillCostsAndConditions(
     );
   if (unit.attrs.mp < mpCost) reasons.push(FailReason.InsufficientMp);
 
-  return { mpCost, hpCost, resourceCosts, reasons: [...new Set(reasons)] };
+  return { mpCost, hpCost, ...(hpRange ? { hpRange } : {}), resourceCosts, reasons: [...new Set(reasons)] };
 }
 
 function resolveResourceCosts(
@@ -116,4 +122,15 @@ function mpCostFactor(ctx: BattleContext, unit: Unit, skill: SkillDef): number {
     if (skill.tags.includes(SkillTag.Spell)) factor *= innate?.spellMpCostFactor ?? 1;
   }
   return factor;
+}
+
+export function lowHpBarrier(ctx: BattleContext, unit: Unit, skill: SkillDef): string | undefined {
+  const ids = combatModifiers(ctx, unit, { skill, skillId: skill.id }).flatMap(modifier =>
+    modifier.lowHpBarrierId ? [modifier.lowHpBarrierId] : []);
+  return unit.barriers.find(barrier => ids.includes(barrier.id) && barrier.sourceId === unit.id && barrier.current > 0)?.id;
+}
+
+export function randomHpSpend(unit: Unit, basis: 'current' | 'max', percent: number): number {
+  return Math.min(Math.max(0, unit.attrs.hp - 1),
+    Math.floor((basis === 'current' ? unit.attrs.hp : unit.attrs.maxHp) * percent / 100));
 }

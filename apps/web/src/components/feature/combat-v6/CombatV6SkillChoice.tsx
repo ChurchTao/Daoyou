@@ -47,7 +47,12 @@ export function CombatV6SkillChoice({
       ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
       : []),
     ...(skill.costs.hp
-      ? [{ name: '气血', amount: skill.costs.hp, current: actor?.hp }]
+      ? [{
+          name: '气血',
+          amount: skill.costs.hpRange && skill.costs.hpRange[0] !== skill.costs.hpRange[1]
+            ? skill.costs.hpRange.join('～') : skill.costs.hp,
+          current: actor?.hp,
+        }]
       : []),
     ...skill.costs.resources.map((cost) => ({
       name:

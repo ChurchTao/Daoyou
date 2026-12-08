@@ -90,6 +90,7 @@ export function commandOptions(
         costs: {
           mp: quote.mpCost,
           hp: quote.hpCost,
+          ...(quote.hpRange ? { hpRange: quote.hpRange } : {}),
           resources: quote.resourceCosts,
         },
         canPreselect: !preselectionReasons.length,

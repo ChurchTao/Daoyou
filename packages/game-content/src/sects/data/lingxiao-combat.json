@@ -1,40 +1,38 @@
 {
   "$schema": "./lingxiao-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 13,
+  "contentRevision": 14,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
     "lingxiao.skill.formation",
-    "lingxiao.skill.sword_aura",
-    "lingxiao.skill.clarity",
-    "lingxiao.skill.confuse",
     "lingxiao.skill.shadow_strike",
-    "lingxiao.skill.pursuit"
+    "lingxiao.skill.sword_aura",
+    "lingxiao.skill.long_drive",
+    "lingxiao.skill.rage_finisher"
   ],
   "skills": [
     {
       "id": "lingxiao.skill.triple",
       "name": "断尘",
       "school": "lingxiao",
-      "costHp": "maxHp * 0.1",
+      "description": "气血至少过半时连斩同一目标三次。耗最大气血的 7%～13%，每斩附加心法等级伤害，下回合剑息。",
       "tags": [
         "physical"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "enemy"
       },
       "effects": [
         {
           "type": "physicalHit",
-          "hits": 3,
-          "coeff": [
-            0.75,
-            0.85,
-            0.95
+          "attackFactors": [
+            1,
+            1.1,
+            1.2
           ],
-          "power": 0
+          "power": "skillLevel",
+          "checkHit": true
         },
         {
           "type": "skipNextAction"
@@ -42,75 +40,117 @@
         {
           "type": "applyStatus",
           "statusId": "lingxiao.status.recovery",
-          "duration": 1,
+          "duration": 2,
           "self": true
         }
       ],
-      "requireHpAboveRatio": 0.5,
-      "description": "凝剑断尘，剑势连斩。\n当前气血须高于一半，消耗最大气血的10%。对一名敌人造成三段物理伤害，后段更强。出手后进入[[lingxiao.status.recovery]]，下回合休息。",
-      "recoveryStatusId": "lingxiao.status.recovery"
+      "requireHpRatio": 0.5,
+      "randomHpCost": {
+        "minPercent": 7,
+        "maxPercent": 13,
+        "basis": "max"
+      },
+      "recoveryStatusId": "lingxiao.status.recovery",
+      "failWithoutFallback": true
     },
     {
       "id": "lingxiao.skill.waiting",
       "name": "惊雷",
       "school": "lingxiao",
-      "costHp": "hp * 0.05",
+      "description": "耗当前气血的 7%～13%，获得心法等级 ×20 的护盾，持续 4 回合。每回合首次被直接物理攻击命中时格挡一段并反击。护盾被敌方击破后获得心法等级 ×2 的物攻，持续 2 回合。",
       "tags": [
-        "physical"
+        "support"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "self"
       },
       "effects": [
         {
+          "type": "applyBarrier",
+          "id": "lingxiao.barrier.waiting",
+          "kind": "lingxiao.barrier.waiting",
+          "name": "惊雷",
+          "power": "skillLevel * 20",
+          "duration": 4,
+          "expireSameRound": true,
+          "breakStatus": {
+            "id": "lingxiao.status.waiting_break",
+            "duration": 2
+          }
+        },
+        {
           "type": "applyStatus",
-          "statusId": "lingxiao.status.preparing",
-          "duration": 1,
-          "self": true,
-          "storeTarget": true
+          "statusId": "lingxiao.status.waiting",
+          "duration": 4,
+          "self": true
         }
       ],
-      "description": "藏锋不发，静待惊雷。\n消耗当前气血的5%，本回合不攻击，并进入[[lingxiao.status.preparing]]。下回合转为[[lingxiao.status.waiting]]，提高物理攻击、命中和速度，自动攻击蓄势时选定的敌人。"
+      "randomHpCost": {
+        "minPercent": 7,
+        "maxPercent": 13,
+        "basis": "current"
+      }
     },
     {
       "id": "lingxiao.skill.formation",
       "name": "临渊",
       "school": "lingxiao",
-      "costHp": "maxHp * 0.1",
+      "description": "同时攻击最多 3 个目标，心法 80 级起最多 4 个。每个目标附加心法等级伤害，按序位递减，每个目标耗 40 法力。",
       "tags": [
         "physical"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": 3
+        "count": "3 + (skillLevel >= 80)"
       },
       "effects": [
         {
           "type": "physicalHit",
-          "coeff": 0.85,
-          "power": "floor(skillLevel * 0.4)"
-        },
+          "power": "skillLevel",
+          "targetResultFactors": [
+            1,
+            0.85,
+            0.6,
+            0.5
+          ],
+          "checkHit": true
+        }
+      ],
+      "costMp": "40 * targets",
+      "failWithoutFallback": true
+    },
+    {
+      "id": "lingxiao.skill.shadow_strike",
+      "name": "惊鸿掠影",
+      "school": "lingxiao",
+      "description": "普攻一名对手并使自身获得 4 回合提速，速度增加 10%。受直接物理攻击时有 10% 概率格挡并反击，速度低于来敌时升至 20%，每回合最多成功一次。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "effects": [
         {
-          "type": "skipNextAction"
+          "type": "physicalHit",
+          "checkHit": true
         },
         {
           "type": "applyStatus",
-          "statusId": "lingxiao.status.recovery",
-          "duration": 1,
+          "statusId": "lingxiao.status.shadow",
+          "duration": 4,
           "self": true
         }
       ],
-      "requireHpAboveRatio": 0.1,
-      "forbidRevivedRound": true,
-      "description": "以气血换剑势，一剑临渊。\n当前气血须高于最大气血的10%，消耗最大气血的10%，对至多三名敌人造成物理伤害。出手后进入[[lingxiao.status.recovery]]，下回合休息。复活当回合无法施放。"
+      "costMp": 80,
+      "failWithoutFallback": true
     },
     {
       "id": "lingxiao.skill.sword_aura",
       "name": "破极剑意",
       "school": "lingxiao",
-      "costMp": 60,
+      "description": "物攻提高心法等级数值，持续 5 回合。主动单体物理攻击击倒主目标时，以原招攻击段追击当前气血最低的敌方目标，结果为原招的 50%。",
       "tags": [
         "support"
       ],
@@ -125,426 +165,218 @@
           "self": true
         }
       ],
-      "description": "剑意破极，锋芒直入。\n自身获得[[lingxiao.status.sword_aura]]，持续5回合。物理攻击会忽视目标10%的物理防御。\n施放消耗60点法力。"
-    },
-    {
-      "id": "lingxiao.skill.clarity",
-      "name": "剑心通明",
-      "school": "lingxiao",
       "costMp": 60,
-      "tags": [
-        "support"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "lingxiao.status.clarity",
-          "duration": 5,
-          "self": true
-        }
-      ],
-      "description": "剑心通明，凝神守一。\n自身获得[[lingxiao.status.clarity]]，持续5回合。法术防御提高心法等级，封印抵抗提高心法等级的一半。\n施放消耗60点法力。"
+      "failWithoutFallback": true
     },
     {
-      "id": "lingxiao.skill.confuse",
-      "name": "剑龙吟",
+      "id": "lingxiao.skill.long_drive",
+      "name": "长驱直入",
       "school": "lingxiao",
-      "costMp": 80,
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "sealBase": 50,
-      "targeting": {
-        "side": "enemy",
-        "count": 1,
-        "requireKind": "npc"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "lingxiao.status.confuse",
-          "duration": 2,
-          "hit": "seal"
-        }
-      ],
-      "description": "剑鸣如龙，乱其心神。\n有概率使一只怪物陷入[[lingxiao.status.confuse]]，持续2回合。\n施放消耗80点法力。"
-    },
-    {
-      "id": "lingxiao.skill.shadow_strike",
-      "name": "惊鸿掠影",
-      "school": "lingxiao",
-      "costMp": 80,
+      "description": "主动直接物理击倒敌方后，可在当回合及之后 5 回合内施展。以 1.20 倍物攻斩击一人，附加心法等级伤害。命中附 3 回合重创，受疗降低 30%，每回合流血为心法等级 ×3。",
       "tags": [
         "physical"
       ],
       "targeting": {
-        "side": "enemy",
-        "count": 1
+        "side": "enemy"
       },
       "effects": [
         {
           "type": "physicalHit",
-          "coeff": 1,
-          "power": 0
+          "attackFactors": [
+            1.2
+          ],
+          "power": "skillLevel",
+          "checkHit": true
         },
         {
           "type": "applyStatus",
-          "statusId": "lingxiao.status.shadow_preparing",
-          "duration": 1,
-          "self": true
+          "statusId": "lingxiao.status.wound",
+          "duration": 3,
+          "when": {
+            "actionPhysicalHit": true
+          }
         }
       ],
-      "cooldownRounds": 6,
-      "description": "掠影一击，身法骤起。\n对一名敌人造成物理伤害。下一回合获得[[lingxiao.status.shadow]]，速度提高15%。冷却6回合。\n施放消耗80点法力。"
+      "requirement": "round - lastDirectPhysicalKillRound <= 5",
+      "failWithoutFallback": true
     },
     {
-      "id": "lingxiao.skill.pursuit",
-      "name": "乘胜追击",
+      "id": "lingxiao.skill.rage_finisher",
+      "name": "万锋归一",
       "school": "lingxiao",
-      "costMp": 60,
-      "cooldownRounds": 6,
+      "description": "消耗 130 战意，气血越低段数越多，共 5～9 段，每段为普攻的 60%。无视保护，下回合剑息。心法 90 级起击倒附重创，120 级起同时恢复自身 20% 最大气血。",
       "tags": [
-        "support"
+        "physical"
       ],
       "targeting": {
-        "side": "self"
+        "side": "enemy"
       },
       "effects": [
+        {
+          "type": "physicalHit",
+          "hits": "5 + (hp * 5 <= maxHp * 4) + (hp * 5 <= maxHp * 3) + (hp * 5 <= maxHp * 2) + (hp * 5 <= maxHp)",
+          "resultFactor": 0.6,
+          "checkHit": true
+        },
         {
           "type": "applyStatus",
-          "statusId": "lingxiao.status.pursuit",
-          "duration": 1,
+          "statusId": "lingxiao.status.wound",
+          "duration": 3,
+          "allowDowned": true,
+          "when": {
+            "actionDirectPhysicalKill": true,
+            "expression": "skillLevel >= 90"
+          }
+        },
+        {
+          "type": "heal",
+          "power": "source.maxHp * 0.20",
+          "self": true,
+          "fixedBase": true,
+          "includeHealPower": false,
+          "when": {
+            "actionDirectPhysicalKill": true,
+            "expression": "skillLevel >= 120"
+          }
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "combat.resource.rage",
+          "amount": 0,
+          "when": {
+            "actionDirectPhysicalKill": true
+          }
+        },
+        {
+          "type": "skipNextAction"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "lingxiao.status.recovery",
+          "duration": 2,
           "self": true
         }
       ],
-      "description": "追击之势，剑及灵兽。\n获得[[lingxiao.status.pursuit]]，使断尘击中敌方人物时也伤及其出战灵兽。断尘成功施放后消耗此状态，若击倒目标则保留。冷却6回合。\n施放消耗60点法力。",
-      "modifiers": [
+      "resourceCosts": [
         {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "requireStatusIds": [
-              "lingxiao.status.pursuit"
-            ]
-          },
-          "mirrorToTargetPet": true
+          "resourceId": "combat.resource.rage",
+          "amount": 130
         }
       ],
-      "hooks": [
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "lingxiao.status.pursuit"
-              ]
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self",
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.triple"
-            ],
-            "actionSucceeded": true,
-            "actionKilledTarget": false
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.skill.zhanchen_long_drive",
-      "name": "长驱直入",
-      "school": "lingxiao",
-      "costMp": 80,
-      "cooldownRounds": 6,
-      "tags": [
-        "physical"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            1.1
-          ],
-          "power": 0
-        }
-      ],
-      "description": "长驱直入，剑不容护。\n对一名敌人造成物理伤害，威力为普通攻击的110%，且不能被保护。有60%概率使目标陷入[[lingxiao.status.wound]]，持续2回合。冷却6回合。\n施放消耗80点法力。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.zhanchen_long_drive"
-            ]
-          },
-          "ignoreProtection": true
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "lingxiao.status.wound",
-              "duration": 2
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "chance": 0.6,
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.zhanchen_long_drive"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "lingxiao.skill.guiyi_long_drive",
-      "name": "长驱直入",
-      "school": "lingxiao",
-      "costMp": 80,
-      "cooldownRounds": 6,
-      "tags": [
-        "physical"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "physicalHit",
-          "coeff": 1,
-          "resultFactors": [
-            1.1
-          ],
-          "power": 0
-        }
-      ],
-      "description": "长驱直入，剑不容护。\n对一名敌人造成物理伤害，威力为普通攻击的110%，且不能被保护。有60%概率使目标陷入[[lingxiao.status.wound]]，持续2回合。冷却6回合。\n施放消耗80点法力。",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.guiyi_long_drive"
-            ]
-          },
-          "ignoreProtection": true
-        }
-      ],
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "lingxiao.status.wound",
-              "duration": 2
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "hookTarget",
-          "chance": 0.6,
-          "when": {
-            "skillIds": [
-              "lingxiao.skill.guiyi_long_drive"
-            ]
-          }
-        }
-      ]
+      "ignoreProtection": true,
+      "excludeKillFollowUp": true,
+      "failWithoutFallback": true,
+      "recoveryStatusId": "lingxiao.status.recovery"
     }
   ],
   "statuses": [
     {
-      "id": "lingxiao.status.waiting",
-      "name": "惊雷",
-      "description": "由惊雷施放后的藏锋转化而来。物理攻击和命中各增加惊雷的心法等级，速度增加该等级的两倍。自动攻击蓄势时选定的敌人。",
-      "kind": "lingxiao.waiting",
+      "id": "lingxiao.status.recovery",
+      "name": "剑息",
+      "description": "下次行动时休息。",
+      "kind": "lingxiao.rest",
       "category": "buff",
-      "commandPolicy": "storedAttack",
-      "attrMods": {
-        "physicalAtk": "skillLevel",
-        "hit": "skillLevel"
-      },
-      "speedMod": "skillLevel * 2",
-      "extendable": false,
+      "expireSameRound": true,
+      "selfRestriction": "rest",
       "dispellable": false
     },
     {
-      "id": "lingxiao.status.sword_aura",
-      "name": "破极剑意",
-      "description": "物理攻击忽视目标10%的物理防御。再次获得时刷新时间，不会叠加。",
-      "kind": "lingxiao.sword_aura",
+      "id": "lingxiao.status.waiting",
+      "name": "惊雷护盾",
+      "description": "护盾存在时，每回合格挡首次命中的直接物理攻击一段并反击。",
+      "kind": "lingxiao.waiting",
       "category": "buff",
-      "physicalDefenseIgnore": 0.1,
-      "priority": 1,
-      "extendable": false
-    },
-    {
-      "id": "lingxiao.status.clarity",
-      "name": "剑心通明",
-      "description": "法术防御增加剑心通明的心法等级，封印抵抗增加该等级的一半，向下取整。",
-      "kind": "lingxiao.clarity",
-      "category": "buff",
-      "attrMods": {
-        "magicDef": "skillLevel",
-        "sealResist": "floor(skillLevel / 2)"
+      "expireSameRound": true,
+      "physicalGuard": {
+        "barrierId": "lingxiao.barrier.waiting",
+        "chance": 1
       },
       "extendable": false
     },
     {
-      "id": "lingxiao.status.confuse",
-      "name": "剑龙吟",
-      "description": "行动不受控制，会随机攻击。",
-      "kind": "lingxiao.confuse",
-      "category": "control",
-      "commandPolicy": "random",
+      "id": "lingxiao.status.waiting_break",
+      "name": "惊雷破势",
+      "description": "惊雷的护盾被敌方击破，短暂提高物攻。",
+      "kind": "lingxiao.waiting_break",
+      "category": "buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "physicalAtk": "2 * skillLevel"
+      },
       "extendable": false
-    },
-    {
-      "id": "lingxiao.status.recovery",
-      "name": "剑息",
-      "description": "无法行动，期间不会被封印。",
-      "kind": "lingxiao.rest",
-      "category": "control",
-      "immuneToSeal": true,
-      "dispellable": false,
-      "extendable": false,
-      "selfRestriction": "rest"
-    },
-    {
-      "id": "lingxiao.status.preparing",
-      "name": "藏锋",
-      "description": "施放惊雷后进入藏锋，本回合不攻击。回合结束时转为惊雷，下回合自动攻击蓄势时选定的敌人。",
-      "kind": "lingxiao.preparing",
-      "category": "buff",
-      "expireSameRound": true,
-      "extendable": false,
-      "dispellable": false,
-      "onExpire": {
-        "statusId": "lingxiao.status.waiting",
-        "duration": 1
-      }
-    },
-    {
-      "id": "lingxiao.status.shadow_preparing",
-      "description": "施放惊鸿掠影后进入此状态，回合结束时转为惊鸿，下回合速度提高15%。",
-      "name": "惊鸿起势",
-      "kind": "lingxiao.shadow_preparing",
-      "category": "buff",
-      "expireSameRound": true,
-      "dispellable": false,
-      "extendable": false,
-      "onExpire": {
-        "statusId": "lingxiao.status.shadow",
-        "duration": 1
-      }
     },
     {
       "id": "lingxiao.status.shadow",
       "name": "惊鸿",
-      "description": "施放惊鸿掠影后于下回合获得，速度提高15%。",
+      "description": "提升速度，受直接物理攻击时有概率格挡并反击。",
       "kind": "lingxiao.shadow",
       "category": "buff",
-      "speedMod": "target.speed * 0.15",
+      "expireSameRound": true,
+      "speedMod": "floor(actionInitialSpeed * 0.10)",
+      "physicalGuard": {
+        "chance": 0.1,
+        "slowerChance": 0.2
+      },
       "extendable": false
     },
     {
-      "id": "lingxiao.status.sword_aura_ganjiang",
-      "description": "习得「干将」后，自身的破极剑意改为使物理攻击忽视目标15%的物理防御。",
+      "id": "lingxiao.status.sword_aura",
       "name": "破极剑意",
+      "description": "暂时提高物攻。主动单体物理击倒主目标后追斩。",
       "kind": "lingxiao.sword_aura",
       "category": "buff",
-      "physicalDefenseIgnore": 0.15,
-      "priority": 2,
-      "extendable": false
-    },
-    {
-      "id": "lingxiao.status.clarity_anshen",
-      "description": "习得「安神」后施放剑心通明获得。法术防御增加剑心通明的心法等级，封印抵抗增加该等级的一半并向下取整，受到的法术伤害降低50%。",
-      "name": "剑心通明",
-      "kind": "lingxiao.clarity",
-      "category": "buff",
+      "expireSameRound": true,
       "attrMods": {
-        "magicDef": "skillLevel",
-        "sealResist": "floor(skillLevel / 2)"
+        "physicalAtk": "skillLevel"
       },
-      "damageTakenSpell": 0.5,
-      "priority": 2,
+      "physicalKillFollowUp": 0.5,
       "extendable": false
     },
     {
       "id": "lingxiao.status.wound",
       "name": "重创",
-      "description": "受到的治疗降低30%。受到施加者的伤害提高10%。",
+      "description": "受疗减少 30%，回合末流血。",
+      "kind": "lingxiao.wound",
+      "category": "dot",
+      "expireSameRound": true,
+      "priority": "3 * skillLevel",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "hpPower": "3 * skillLevel"
+      },
+      "healTaken": 0.7,
+      "persistWhenDowned": true,
+      "keepLongestDuration": true
+    },
+    {
+      "id": "lingxiao.status.wound_heavy",
+      "name": "重创",
+      "description": "受疗减少 30%，重挫经脉提高每回合流血。",
+      "kind": "lingxiao.wound",
+      "category": "dot",
+      "expireSameRound": true,
+      "priority": "3 * skillLevel + floor(skillLevel * 0.5)",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "hpPower": "3 * skillLevel + floor(skillLevel * 0.5)"
+      },
+      "healTaken": 0.7,
+      "persistWhenDowned": true,
+      "keepLongestDuration": true
+    },
+    {
+      "id": "lingxiao.status.wound_short",
+      "name": "重创",
+      "description": "折敌造成的短时重创，受疗减少 30%。",
       "kind": "lingxiao.wound",
       "category": "debuff",
-      "sourceBound": true,
+      "expireSameRound": true,
+      "priority": 0,
       "healTaken": 0.7,
-      "damageTakenFromSource": 1.1
-    },
-    {
-      "id": "lingxiao.status.bravery",
-      "description": "勇武强化的惊雷命中后留下的破绽。受到施加者造成的伤害提高10%，目标倒地后清除。",
-      "name": "惊雷破绽",
-      "kind": "lingxiao.bravery",
-      "category": "debuff",
-      "sourceBound": true,
-      "untilBattleEnd": true,
-      "dispellable": false,
-      "damageTakenFromSource": 1.1
-    },
-    {
-      "id": "lingxiao.status.pride",
-      "description": "亲自击倒敌方人物后获得的傲视，造成的物理伤害提高40%。",
-      "name": "傲视",
-      "kind": "lingxiao.pride",
-      "category": "buff",
-      "damageDealtPhysical": 1.4
-    },
-    {
-      "id": "lingxiao.status.pursuit",
-      "name": "乘胜追击",
-      "description": "由同名神通施加。断尘对敌方人物造成物理伤害时，也会对其出战灵兽造成同等伤害。断尘成功施放后消耗此状态，若击倒目标则保留。",
-      "kind": "lingxiao.pursuit",
-      "category": "buff",
-      "untilBattleEnd": true,
-      "extendable": false
-    }
-  ],
-  "resources": [
-    {
-      "id": "lingxiao.resource.sword_intent",
-      "name": "剑意",
-      "current": 0,
-      "max": null
-    },
-    {
-      "id": "lingxiao.resource.art_momentum",
-      "name": "器诀余势",
-      "current": 0,
-      "max": null
-    },
-    {
-      "id": "lingxiao.resource.advance",
-      "name": "突进",
-      "current": 0,
-      "max": null
+      "persistWhenDowned": true,
+      "keepLongestDuration": true
     }
   ]
 }

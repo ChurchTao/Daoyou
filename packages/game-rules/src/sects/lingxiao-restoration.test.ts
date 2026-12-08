@@ -1,175 +1,263 @@
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { type Command, type LineupUnit, type SkillDef } from '@daoyou/combat-core/types';
-import { healTakenFactor } from '@daoyou/combat-core/units';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
+import type { Command, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import { effectiveAttrs, healTakenFactor } from '@daoyou/combat-core/units';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
+import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
+import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
-import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
-// 单独验证节点机制，不让前置节点的战斗效果干扰数值断言。
-const definition = structuredClone(LINGXIAO_V6_DEFINITION);
-for (const path of definition.paths) path.requiresConnectedNodes = false;
 
-const S = (id: string) => `lingxiao.skill.${id}`;
-const T = (id: string) => `lingxiao.status.${id}`;
-const R = (id = 'sword_intent') => `lingxiao.resource.${id}`;
+const sect = structuredClone(LINGXIAO_V6_DEFINITION);
+for (const path of sect.paths) path.requiresConnectedNodes = false; // Test individual effects independently of their prerequisite branches.
+const S = (id: string) => 'lingxiao.skill.' + id;
+const T = (id: string) => 'lingxiao.status.' + id;
+const rage = 'combat.resource.rage';
 const ruleset = { ...createDaoyouRuleset({ formulas: {
-  physicalHitChance: () => 1, fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
-  baseDamage: ({ source, target, coeff, power }) => Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
-} }), deferredPlayerCommands: true };
-function projection(path: 'guiyi' | 'zhanchen', nodes: string[] = [], depth = 6) {
-  const progress = createEmptySectCombatProgressV6('lingxiao', `lingxiao.path.${path}`, Object.fromEntries(definition.methods.map(m => [m.id, 180])));
-  progress.meridianDepth = depth as 6;
-  progress.meridianLoadouts.find(l => l.pathId === progress.activePathId)!.nodeIds = nodes.map(n => `lingxiao.node.${path}.${n}`);
-  const result = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  return result.projection;
-}
-function setup(path: 'guiyi' | 'zhanchen' = 'guiyi', nodes: string[] = [], extras: SkillDef[] = [], enemyKind: 'player' | 'npc' = 'player') {
-  const p = projection(path, nodes, nodes.some(n => n.startsWith('7.')) ? 7 : 6);
-  const source: LineupUnit = { id: 's', name: '剑修', kind: 'player', side: 0, level: 180,
-    attrs: { hp: 10000, mp: 10000, speed: 100, physicalAtk: 1000, physicalDef: 0 },
-    skills: [...p.activeSkillIds, ...extras.map(s => s.id)], passives: p.passiveSkillIds, skillLevels: p.skillLevels,
-    skillOverrides: p.skillOverrides, tags: p.unitTags, resources: [...p.resources, { id: 'combat.resource.rage', name: '战意', current: 0, max: 150 }] };
-  const input = { seed: 12, versions, ruleset, skills: [...p.skills, ...extras], statusDefs: p.statusDefs,
-    units: [source, { id: 'ally', name: '队友', kind: 'player' as const, side: 0 as const, attrs: { hp: 10000, speed: 1, physicalAtk: 1000, physicalDef: 0 } },
-      ...Array.from({ length: 6 }, (_, i): LineupUnit => ({ id: `t${i}`, name: '敌人', kind: enemyKind, side: 1, attrs: { hp: 100000, speed: 1, physicalAtk: 0, physicalDef: 100 } })),
-      { id: 'pet', name: '召唤灵', kind: 'pet' as const, ownerId: 't0', side: 1 as const, attrs: { hp: 100000, speed: 1, physicalAtk: 0, physicalDef: 0 } }] };
+  physicalHitChance: () => 1, spellHitChance: () => 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
+  fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
+  baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
+    : Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
+} }), deferredPlayerCommands: true, protectionTargetRatio: .5 };
+const magic: SkillDef = { id: 'spell', name: '破盾法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', power: 2700 }] };
+const revive: SkillDef = { id: 'revive', name: '复活', tags: ['support'], targeting: { side: 'ally', includeDowned: true }, effects: [{ type: 'revive', hpRatio: .5 }] };
+
+function setup({ path = 'guiyi', nodes = [], level = 120, seed = 12, statusDefs = [], extras = [] }: {
+  path?: 'guiyi' | 'zhanchen'; nodes?: string[]; level?: number; seed?: number; statusDefs?: StatusDef[]; extras?: SkillDef[];
+} = {}) {
+  const progress = createEmptySectCombatProgressV6(sect.id, 'lingxiao.path.' + path,
+    Object.fromEntries(sect.methods.map(method => [method.id, level])));
+  progress.meridianDepth = 7;
+  progress.meridianLoadouts.find(loadout => loadout.pathId === progress.activePathId)!.nodeIds =
+    nodes.map(node => 'lingxiao.node.' + path + '.' + node);
+  const compiled = compileSectDefinitionV6({ definition: sect, progress, characterLevel: 180 });
+  if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
+  const p = compiled.projection;
+  const source: LineupUnit = { id: 's', name: '剑修', kind: 'player', side: 0, slot: 0, level: 180,
+    attrs: { hp: 10000, maxHp: 10000, mp: 10000, speed: 100, physicalAtk: 1000, physicalDef: 0, physicalFuryRate: 0, critRate: 0 },
+    skills: p.activeSkillIds, passives: p.passiveSkillIds, skillLevels: p.skillLevels, skillOverrides: p.skillOverrides,
+    resources: [{ id: rage, name: '战意', current: 150, max: 150 }] };
+  const input = { seed, versions, ruleset, skills: [...p.skills, magic, revive, ...extras], statusDefs: [...p.statusDefs, ...statusDefs],
+    units: [source, ...Array.from({ length: 4 }, (_, i): LineupUnit => ({
+      id: 't' + i, name: '敌方 ' + i, kind: 'player', side: 1, slot: i, level: 180,
+      attrs: { hp: 10000, maxHp: 10000, speed: 15 - i, physicalAtk: 200, physicalDef: 100, physicalFuryRate: 0, critRate: 0 },
+      skills: [magic.id, revive.id],
+    }))] };
   return { b: createBattle(input), input };
 }
 type Battle = ReturnType<typeof setup>['b'];
-function round(b: Battle, command: Command = { type: 'defend' }, other: Record<string, Command> = {}) {
-  for (const u of b.state.units) if (!u.flags.dead && !u.flags.downed) b.submit(u.id, u.id === 's' ? command : other[u.id] ?? { type: 'defend' });
-  b.lockAndResolve();
-}
+const defend: Command = { type: 'defend' };
+const attack = (target = 's'): Command => ({ type: 'attack', target });
 const cast = (name: string, target = 't0'): Command => ({ type: 'skill', skillId: S(name), targets: [target] });
-const attack: Command = { type: 'attack', target: 't0' };
-const damage = (b: Battle, id = 't0') => b.log().filter(e => e.type === 'damage' && e.sourceId === 's' && e.targetId === id).map(e => e.type === 'damage' ? e.amount : 0);
-const resource = (b: Battle, id = 'sword_intent') => b.unit('s').resources.find(r => r.id === R(id))!;
-
-describe('无双流派基础能力和剑意门槛', () => {
-  it('剑意倒地保留、复活继承，快照恢复仍无上限', () => {
-    const kill: SkillDef = { id: 'kill', name: '击倒', tags: [], targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 100000 }] };
-    const revive: SkillDef = { id: 'revive', name: '复活', tags: [], targeting: { side: 'ally', includeDowned: true }, effects: [{ type: 'revive', hpRatio: 1 }] };
-    const { b, input } = setup('guiyi', [], [kill, revive]); resource(b).current = 26;
-    b.unit('t0').skills = ['kill']; round(b, { type: 'defend' }, { t0: { type: 'skill', skillId: 'kill', targets: ['s'] } });
-    expect(b.unit('s').flags.downed).toBe(true); expect(resource(b).current).toBe(26);
-    const restored = restoreBattle(input, JSON.parse(JSON.stringify(b.snapshot())), [...b.log()]);
-    for (const session of [b, restored]) { session.unit('ally').skills = ['revive']; round(session, { type: 'defend' }, { ally: { type: 'skill', skillId: 'revive', targets: ['s'] } }); round(session, cast('triple')); }
-    expect(resource(b).current).toBe(27); expect(restored.snapshot()).toEqual(b.snapshot()); expect(restored.log()).toEqual(b.log());
-  });
-  it('破军按剑意阈值改变溅射与保护规则', () => {
-    for (const [layers, count] of [
-      [10, 0],
-      [11, 3],
-      [17, 4],
-    ] as const) {
-      const { b } = setup('guiyi', ['7.2']);
-      resource(b).current = layers;
-      round(b, cast('triple'), { t1: { type: 'protect', target: 't0' } });
-      const protection = b.log().filter((e) => e.type === 'protectTrigger');
-      expect(protection.length > 0).toBe(layers < 11);
-      if (count) {
-        const dealt = b
-          .log()
-          .filter((e) => e.type === 'damage' && e.sourceId === 's');
-        expect(dealt).toHaveLength(3 * (1 + count));
-        expect(
-          new Set(dealt.map((e) => (e.type === 'damage' ? e.targetId : ''))),
-        ).toHaveLength(1 + count);
-        const first = damage(b)[0];
-        expect(dealt.slice(1, 1 + count)).toEqual(
-          Array.from({ length: count }, () =>
-            expect.objectContaining({ amount: Math.floor(first * 0.45) }),
-          ),
-        );
-      }
-    }
-  });
-});
-
-describe('经典技能强化与代价', () => {
-  it('气血技能在零法力时仍能施放', () => {
-    for (const path of ['guiyi', 'zhanchen'] as const) {
-      for (const [name, hpAfter] of [
-        ['triple', 9000],
-        ['waiting', 9500],
-        ['formation', 9000],
-      ] as const) {
-        for (const mp of [0, 10000]) {
-          const { b } = setup(path);
-          b.unit('s').attrs.mp = mp;
-          const option = b
-            .queryCommands('s')
-            .skills.find((skill) => skill.skillId === S(name))!;
-          expect(option.costs.mp).toBe(0);
-          expect(option.canExecuteNow).toBe(true);
-          round(b, cast(name));
-          expect(b.unit('s').attrs.hp).toBe(hpAfter);
-          expect(b.unit('s').attrs.mp).toBe(mp);
-          if (name === 'waiting') round(b);
-          expect(damage(b).length).toBeGreaterThan(0);
-          expect(b.unit('s').attrs.mp).toBe(mp);
-        }
-      }
-    }
-  });
-
-  it('两名施法者的破绽独立保留；同类降疗不叠加，额外受疗增益仍生效', () => {
-    const { input } = setup('zhanchen');
-    const b = createBattle({ ...input, statusDefs: [...input.statusDefs, { id: 'healing', name: '受疗增益', kind: 'healing', healTaken: 1.2 }] });
-    b.applyStatus('t0', T('wound'), 2, 's'); b.applyStatus('t0', T('wound'), 3, 'ally');
-    b.applyStatus('t0', T('wound'), 2, 's');
-    expect(b.unit('t0').statuses).toHaveLength(2);
-    b.applyStatus('t0', 'healing', 5, 't0'); expect(healTakenFactor(b.unit('t0'))).toBeCloseTo(.84);
-    round(b, attack, { ally: attack }); expect(damage(b)).toEqual([990]);
-    expect(b.log().filter(e => e.type === 'damage' && e.sourceId === 'ally').at(-1)).toMatchObject({ amount: 990 });
-    round(b); round(b); expect(b.unit('t0').statuses.filter(s => s.id === T('wound')).map(s => s.sourceId)).toEqual(['ally']);
-  });
-});
-
-describe('装备、队伍与保护联动', () => {
-  it('杀伐可由队友击倒触发，每回合最多成功一次，倒地及装备不符合三行条件均不能获取', () => {
-    const kill: SkillDef = { id: 'kill_all', name: '击倒', tags: [], targeting: { side: 'enemy', mode: 'all' }, effects: [{ type: 'fixedHit', power: 200000 }] };
-    let triggered = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      for (const [fire, downed] of [[true, false], [true, true], [false, false]]) {
-        const { input } = setup('guiyi', ['4.2'], [kill]);
-        const b = createBattle({ ...input, seed });
-        if (fire) b.unit('s').tags.push('equipment.weapon_armor.metal_fire_wind');
-        if (downed) { b.unit('s').flags.downed = true; b.unit('s').attrs.hp = 0; }
-        b.unit('ally').skills = [kill.id];
-        round(b, { type: 'defend' }, { ally: { type: 'skill', skillId: kill.id, targets: ['t0'] } });
-        expect(resource(b).current).toBeLessThanOrEqual(1);
-        if (!fire || downed) expect(resource(b).current).toBe(0);
-        else triggered += resource(b).current;
-      }
-    }
-    expect(triggered).toBeGreaterThan(0);
-  });
-  it('第七层旧左右选择映射中央，独立奖励不互斥', () => {
-    for (const path of ['guiyi', 'zhanchen'] as const) {
-      const left = projection(path, ['7.1'], 7), middle = projection(path, ['7.2'], 7), right = projection(path, ['7.3'], 7);
-      expect(left).toEqual(middle); expect(right).toEqual(middle);
-      expect(middle.panel.slice(-2)).toEqual(Array.from({ length: 2 }, () => ({ attr: path === 'guiyi' ? 'maxHp' : 'physicalAtk', mode: 'add', value: path === 'guiyi' ? 280 : 40 })));
-    }
-  });
-});
-
-describe('经脉附加效果不要求穿透护盾', () => {
-  function shield(b: Battle) {
-    b.unit('t0').barriers.push({ id: 'shield', kind: 'shield', name: '护盾', current: 1000000, remainingRounds: 10, sourceId: 't0', appliedRound: 1 });
+const option = (b: Battle, name: string) => b.queryCommands('s').skills.find(skill => skill.skillId === S(name))!;
+const status = (b: Battle, id: string, name: string) => b.unit(id).statuses.find(status => status.id === T(name));
+const damage = (b: Battle, source: string, target: string) =>
+  b.log().flatMap(event => event.type === 'damage' && event.sourceId === source && event.targetId === target ? [event.amount] : []);
+const round = (b: Battle, command = defend, others: Record<string, Command> = {}) => {
+  for (const u of b.state.units) {
+    if (!u.flags.dead && !u.flags.downed) b.submit(u.id, u.id === 's' ? command : others[u.id] ?? defend);
   }
-  it('翩鸿命中护盾仍驱散，被拦截时保留增益', () => {
-    const guard = { id: 'hostile-guard', kind: 'hostile-guard', name: '拦截', interceptHostileAction: true };
-    for (const intercepted of [false, true]) {
-      const { input } = setup('zhanchen', ['2.1']);
-      const b = createBattle({ ...input, statusDefs: [...input.statusDefs, guard] });
-      if (intercepted) b.applyStatus('t0', guard.id, 5, 't0');
-      shield(b); b.applyStatus('t0', T('clarity'), 5, 't0'); round(b, cast('shadow_strike'));
-      expect(b.unit('t0').attrs.hp).toBe(100000);
-      expect(b.unit('t0').statuses.some(s => s.id === T('clarity'))).toBe(intercepted);
+  b.lockAndResolve();
+};
+
+describe('红尘剑宗手游机制', () => {
+  it('断尘半血可用，费用只抽一次，逐段先乘物攻再扣防，下一回合剑息', () => {
+    const { b } = setup();
+    b.unit('s').attrs.hp = 4999;
+    expect(option(b, 'triple').executionReasons).toContain('hp-requirement');
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't0')).toEqual([]);
+    expect(b.unit('s').attrs.hp).toBe(4999);
+    b.unit('s').attrs.hp = 5000;
+    expect(option(b, 'triple').costs).toMatchObject({ hp: 1300, hpRange: [700, 1300], mp: 0 });
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't0')).toEqual([1020, 1120, 1220]);
+    expect(b.log().filter(event => event.type === 'hpCost')).toHaveLength(1);
+    expect((5000 - b.unit('s').attrs.hp) % 100).toBe(0);
+    expect(b.unit('s').flags.skipNextAction).toBe(true);
+    round(b, cast('triple'));
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+  });
+
+  it('无敌替换整组倍率，山河每次施放仅判一次且保持三段', () => {
+    const four = setup({ path: 'zhanchen', nodes: ['invincible'] }).b;
+    round(four, cast('triple'));
+    expect(damage(four, 's', 't0')).toEqual([870, 970, 1070, 1170]);
+    expect(four.unit('s').flags.skipNextAction).toBe(true);
+    const outcomes = new Set<boolean>();
+    for (let seed = 1; seed <= 24; seed += 1) {
+      const { b } = setup({ nodes: ['mountains'], seed });
+      round(b, cast('triple'));
+      const rolls = b.log().filter(event => event.type === 'chanceResolved' && event.branchId === S('triple') + '.recovery');
+      expect(rolls).toHaveLength(1);
+      expect(rolls[0]).toMatchObject({ chance: .15, success: !b.unit('s').flags.skipNextAction });
+      outcomes.add(b.unit('s').flags.skipNextAction);
+      expect(damage(b, 's', 't0')).toHaveLength(3);
+    }
+    expect(outcomes.size).toBe(2);
+  });
+
+  it('临渊按合法目标数收费，80 级开始选中第四个目标', () => {
+    const early = setup({ level: 79 }).b;
+    expect(option(early, 'formation')).toMatchObject({ targetCount: 3, costs: { mp: 120 } });
+    const { b } = setup({ level: 80, path: 'zhanchen', nodes: ['breach'] });
+    expect(option(b, 'formation')).toMatchObject({ targetCount: 4, costs: { mp: 160 } });
+    b.unit('s').attrs.mp = 159;
+    round(b, cast('formation', 't3'));
+    expect(b.unit('s').attrs.mp).toBe(159);
+    expect(damage(b, 's', 't3')).toHaveLength(0);
+    b.unit('t2').flags.downed = true;
+    b.unit('s').attrs.mp = 120;
+    round(b, cast('formation', 't3'));
+    expect(b.unit('s').attrs.mp).toBe(0);
+    expect(damage(b, 's', 't3')).toEqual([980]);
+    const others = [...damage(b, 's', 't0'), ...damage(b, 's', 't1')].sort((a, b) => b - a);
+    expect(others).toEqual([901, 656]);
+  });
+
+  it('惊雷每回合挡一段，敌方法术击破后使用施放等级和持守时长', () => {
+    const { b, input } = setup({ nodes: ['hold_guard', 'sheathe', 'return_blade'] });
+    round(b, cast('waiting', 's'), { t0: attack(), t1: attack() });
+    expect(b.unit('s').barriers[0]).toMatchObject({ current: 2740, remainingRounds: 3 });
+    expect(damage(b, 't0', 's')).toEqual([]);
+    expect(damage(b, 's', 't0')).toHaveLength(1);
+    const restored = restoreBattle(input, structuredClone(b.snapshot()), [...b.log()]);
+    const replies: Record<string, Command> = {
+      t0: attack(), t1: { type: 'skill', skillId: magic.id, targets: ['s'] }, t2: attack(),
+    };
+    for (const session of [b, restored]) {
+      round(session, defend, replies);
+      expect(session.unit('s').barriers).toEqual([]);
+      expect(effectiveAttrs(session.unit('s')).physicalAtk).toBe(1240);
+      expect(status(session, 's', 'waiting_break')?.remainingRounds).toBe(2);
+      expect(status(session, 's', 'waiting')).toBeUndefined();
+      round(session);
+      round(session);
+      expect(effectiveAttrs(session.unit('s')).physicalAtk).toBe(1000);
+    }
+    expect(restored.snapshot()).toEqual(b.snapshot());
+  });
+
+  it('惊鸿按出手前速度取快照，惊雷优先格挡且当次慢速敌手用基础概率', () => {
+    const double: SkillDef = { id: 'double', name: '连斩', tags: ['physical'],
+      targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', hits: 2 }] };
+    const { b } = setup({ path: 'zhanchen', nodes: ['long_shadow', 'guide_blade'], extras: [double] });
+    const t0 = b.unit('t0');
+    t0.skills.push(double.id);
+    round(b, cast('shadow_strike'));
+    expect(effectiveAttrs(b.unit('s')).speed).toBe(110);
+    expect(status(b, 's', 'shadow')?.remainingRounds).toBe(4);
+    round(b, cast('shadow_strike'));
+    expect(effectiveAttrs(b.unit('s')).speed).toBe(111);
+    round(b, cast('waiting', 's'), { t0: { type: 'skill', skillId: double.id, targets: ['s'] } });
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'mechanicTriggered', mechanicId: T('waiting') }));
+    const rolls = () => b.log().flatMap(e => e.type === 'chanceResolved' && e.branchId === T('shadow') ? [e.chance] : []);
+    expect(rolls()).toEqual([expect.closeTo(.15)]);
+    t0.attrs.speed = 150;
+    round(b, defend, { t0: { type: 'skill', skillId: double.id, targets: ['s'] } });
+    expect(rolls()).toEqual([expect.closeTo(.15), .25]);
+  });
+
+  it('惊雷到期及攻击封印的边界不产生破盾增伤', () => {
+    const seal: StatusDef = { id: 'seal', name: '封攻', kind: 'seal', category: 'control', sealScope: 'attack' };
+    const { b } = setup({ statusDefs: [seal] });
+    round(b, cast('waiting', 's'));
+    b.applyStatus('s', seal.id, 4, 't1');
+    round(b, defend, { t0: attack() });
+    expect(damage(b, 's', 't0')).toHaveLength(0);
+    expect(damage(b, 't0', 's')).toHaveLength(0);
+    round(b);
+    round(b);
+    expect(b.unit('s').barriers).toEqual([]);
+    expect(status(b, 's', 'waiting_break')).toBeUndefined();
+  });
+
+  it('朔风整次断尘共享蓄力，保护者替死不给长驱资格', () => {
+    const { b } = setup({ path: 'zhanchen', nodes: ['north_wind'] });
+    round(b);
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't0')).toEqual([1101, 1209, 1317]);
+    const protectedBattle = setup().b;
+    protectedBattle.unit('t1').attrs.hp = 10;
+    round(protectedBattle, attack('t0'), { t1: { type: 'protect', target: 't0' } });
+    expect(protectedBattle.unit('t1').flags.downed).toBe(true);
+    expect(option(protectedBattle, 'long_drive').canExecuteNow).toBe(false);
+  });
+
+  it('蓄势只于低于半血消耗自己的惊雷盾且不触发破盾物攻', () => {
+    const { b } = setup({ nodes: ['build_momentum'] });
+    round(b, cast('waiting', 's'));
+    b.unit('s').attrs.hp = 100;
+    expect(option(b, 'triple').costs.hpRange).toEqual([99, 99]);
+    expect(option(b, 'triple').canExecuteNow).toBe(true);
+    round(b, cast('triple'));
+    expect(b.unit('s').attrs.hp).toBe(1);
+    expect(b.unit('s').barriers).toEqual([]);
+    expect(status(b, 's', 'waiting_break')).toBeUndefined();
+  });
+
+  it('破极只为主动直接击倒主目标重放原招攻击段，衍生击倒不延后长驱', () => {
+    const { b } = setup();
+    round(b, cast('sword_aura', 's'));
+    b.unit('t0').attrs.hp = 500;
+    b.unit('t1').attrs.hp = 700;
+    b.unit('t2').attrs.hp = 700;
+    round(b, cast('triple'));
+    expect(damage(b, 's', 't0')).toEqual([1140]);
+    expect(damage(b, 's', 't1')).toEqual([570, 626]);
+    expect(damage(b, 's', 't2')).toEqual([]);
+    expect(b.unit('t1').flags.downed).toBe(true);
+    expect(b.unit('s').combatFacts?.lastDirectPhysicalKillRound).toBe(2);
+    for (let i = 0; i < 5; i++) round(b);
+    expect(b.state.round).toBe(8);
+    expect(option(b, 'long_drive').executionReasons).toContain('skill-condition');
+  });
+
+  it('长驱击倒窗口涵盖第 5 回合，命中时当轮流血，同类保留最强并延长', () => {
+    const { b } = setup({ path: 'zhanchen', nodes: ['heavy_wound'] });
+    b.unit('t0').attrs.hp = 800;
+    round(b, attack('t0'));
+    expect(option(b, 'long_drive').canExecuteNow).toBe(true);
+    for (let i = 0; i < 4; i++) round(b);
+    expect(b.state.round).toBe(6);
+    round(b, cast('long_drive', 't1'));
+    expect(damage(b, 's', 't1')).toEqual([1220, 420]);
+    expect(healTakenFactor(b.unit('t1'))).toBe(.7);
+    b.applyStatus('t1', T('wound_short'), 3, 't2');
+    expect(status(b, 't1', 'wound_heavy')?.remainingRounds).toBe(3);
+    expect(healTakenFactor(b.unit('t1'))).toBe(.7);
+    expect(option(b, 'long_drive').canExecuteNow).toBe(false);
+  });
+
+  it('绝技血线分档、战意门槛和无视保护', () => {
+    for (const [hp, hits] of [[8001, 5], [8000, 6], [6000, 7], [4000, 8], [2000, 9]]) {
+      const { b } = setup();
+      b.unit('s').attrs.hp = hp;
+      const resource = b.unit('s').resources[0];
+      resource.current = 129;
+      expect(option(b, 'rage_finisher').canExecuteNow).toBe(false);
+      resource.current = 130;
+      expect(option(b, 'rage_finisher').costs.resources).toEqual([{ resourceId: rage, amount: 130 }]);
+      round(b, cast('rage_finisher'), { t1: { type: 'protect', target: 't0' } });
+      expect(damage(b, 's', 't0')).toEqual(Array.from({ length: hits }, () => 540));
+      expect(damage(b, 's', 't1')).toEqual([]);
+      expect(b.log().filter(e => e.type === 'protectTrigger')).toEqual([]);
+      expect(resource.current).toBeLessThan(130);
+    }
+  });
+
+  it('绝技三档击倒，与复活重创、回血和两项返战意分别结算', () => {
+    for (const level of [60, 90, 120]) {
+      const { b } = setup({ nodes: ['rage_refund', 'final_refund'], level });
+      b.unit('s').attrs.hp = 5000;
+      b.unit('s').resources[0].current = 130;
+      b.unit('t0').attrs.hp = 300;
+      round(b, cast('rage_finisher'), { t1: { type: 'skill', skillId: revive.id, targets: ['t0'] } });
+      expect(b.unit('t0').flags.downed).toBe(false);
+      expect(healTakenFactor(b.unit('t0'))).toBe(level >= 90 ? .7 : 1);
+      expect(b.unit('s').attrs.hp).toBe(level >= 120 ? 7000 : 5000);
+      const refunds = b.log().filter(event => event.type === 'resourceChanged' && event.unitId === 's' && event.after > event.before);
+      expect(refunds).toEqual([expect.objectContaining({ before: 0, after: 25 })]);
     }
   });
 });

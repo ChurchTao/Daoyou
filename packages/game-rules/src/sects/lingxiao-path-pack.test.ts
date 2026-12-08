@@ -2,45 +2,51 @@ import { describe, expect, it } from 'vitest';
 import {
   SECTS_LINGXIAO_PATHS_DATA as raw,
   loadLingxiaoPathsPack,
-  compileLingxiaoPaths,
 } from '@daoyou/game-content/authoring/sects';
 import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
 import { compileSectDefinitionV6 } from './compiler.js';
-import type { SectCombatProgressV6, SectDefinitionV6 } from '@daoyou/game-domain/combat';
+import { canSelectMeridianNode, connectedMeridianSelection } from './meridian-selection.js';
+import { createEmptySectCombatProgressV6 } from './build-state.js';
 
-function compile(definition: SectDefinitionV6, pathIndex: number, nodeId: string) {
-  definition = structuredClone(definition);
-  for (const path of definition.paths) path.requiresConnectedNodes = false; // 隔离节点补丁；路径约束另测。
-  const progress: SectCombatProgressV6 = {
-    version: 1, sectId: 'lingxiao', activePathId: definition.paths[pathIndex].id, meridianDepth: 7,
-    methods: Object.fromEntries(definition.methods.map(m => [m.id, 180])),
-    meridianLoadouts: definition.paths.map((p, i) => ({ pathId: p.id, nodeIds: i === pathIndex ? [nodeId] : [], revision: 0 })) as SectCombatProgressV6['meridianLoadouts'],
-  };
-  return compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
-}
-describe('红尘剑宗完整流派配置', () => {
-  it('追加第四段保留原意，配置修改进入技能补丁', () => {
-    const data = JSON.parse(JSON.stringify(raw));
-    const node = data.paths[0].nodes.find((n: { patches?: { operation: string; hitIndex?: number }[] }) => n.patches?.some(p => p.operation === 'addPhysicalCoefficient' && p.hitIndex === 3));
-    node.patches[0].value = 1.2;
-    const definition = { ...LINGXIAO_V6_DEFINITION, paths: compileLingxiaoPaths(loadLingxiaoPathsPack(data)) };
-    const result = compile(definition, 0, node.id);
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      const skill = result.projection.skillOverrides.find(s => s.id === 'lingxiao.skill.triple');
-      expect(skill?.effects[0]).toMatchObject({ hits: 4, coeff: [0.75, 0.85, 0.95, 1.2] });
+describe('红尘剑宗经脉', () => {
+  it('三列均汇入本流派中央终点，两侧只发自动奖励', () => {
+    const definition = LINGXIAO_V6_DEFINITION;
+    for (const [index, path] of definition.paths.entries()) {
+      const final = path.nodes.find(node => node.layer === 7 && node.slot === 2)!;
+      const rewards = path.nodes.filter(node => node.layer === 7 && node.automatic);
+      expect(rewards).toHaveLength(2);
+      for (const slot of [1, 2, 3]) {
+        const progress = createEmptySectCombatProgressV6(definition.id, path.id,
+          Object.fromEntries(definition.methods.map(method => [method.id, 180])));
+        progress.meridianDepth = 7;
+        const loadout = progress.meridianLoadouts[index];
+        loadout.nodeIds = [...path.nodes.filter(node => node.layer < 7 && node.slot === slot).map(node => node.id), final.id];
+        const compile = () => compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+        const result = compile();
+        expect(result.ok).toBe(true);
+        if (!result.ok) continue;
+        const modifiers = result.projection.skills.find(skill => skill.id === final.passives?.[0].definition.id)?.modifiers;
+        expect(modifiers).toEqual(index === 0 ? [expect.objectContaining({ physicalAttackFactors: [.85, .95, 1.05, 1.15] })]
+          : [expect.objectContaining({ recoverySkipChance: .15 })]);
+        expect(canSelectMeridianNode(path, loadout.nodeIds, rewards[0])).toBe(false);
+        loadout.nodeIds[6] = rewards[0].id;
+        expect(connectedMeridianSelection(path, loadout.nodeIds)).toHaveLength(6);
+        const withoutTerminal = compile();
+        expect(withoutTerminal.ok && withoutTerminal.projection.passiveSkillIds).not.toContain(final.passives?.[0].definition.id);
+      }
     }
   });
-  it('拒绝重复槽位、缺失资源与非法伤害段间隙', () => {
+
+  it('拒绝重复槽位、无效状态引用与错误的终点配置', () => {
     const duplicate = structuredClone(raw);
     duplicate.paths[0].nodes[1].slot = 1;
     expect(() => loadLingxiaoPathsPack(duplicate)).toThrow('层级槽位重复');
-    const missing = JSON.parse(JSON.stringify(raw));
-    missing.paths[1].resources = ['lingxiao.resource.missing'];
-    expect(() => loadLingxiaoPathsPack(missing)).toThrow('引用不存在');
-    const gap = JSON.parse(JSON.stringify(raw));
-    const node = gap.paths[0].nodes.find((n: { patches?: { operation: string }[] }) => n.patches?.some(p => p.operation === 'addPhysicalCoefficient'));
-    node.patches[0].hitIndex = 99;
-    expect(() => loadLingxiaoPathsPack(gap)).toThrow('紧接着追加');
+    const wrongStatus = structuredClone(raw);
+    const patch = wrongStatus.paths[0].nodes.flatMap(node => node.patches ?? [])[0]!;
+    patch.from = 'lingxiao.status.missing';
+    expect(() => loadLingxiaoPathsPack(wrongStatus)).toThrow('技能没有待替换状态');
+    const wrongEnd = structuredClone(raw);
+    wrongEnd.paths[0].nodes[18].automatic = undefined;
+    expect(() => loadLingxiaoPathsPack(wrongEnd)).toThrow('第七层中央可选');
   });
 });

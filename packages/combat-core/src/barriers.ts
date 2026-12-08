@@ -1,7 +1,9 @@
 import type { BattleContext } from './context.js';
-import { EventType } from './enums.js';
+import { EventType, StatusRemoveReason } from './enums.js';
 import { atLeast, floorAtLeast } from './math.js';
-import type { Unit } from './types.js';
+import { removeStatus } from './status-removal.js';
+import { applyStatus } from './status.js';
+import type { BarrierState, Unit } from './types.js';
 import { isStanding } from './units.js';
 
 export function applyBarrier(
@@ -18,6 +20,8 @@ export function applyBarrier(
     stack?: boolean;
     maxAmount?: number;
     decayPerRound?: number;
+    breakStatus?: BarrierState['breakStatus'];
+    expireSameRound?: boolean;
   },
 ): void {
   if (!isStanding(target)) return;
@@ -34,6 +38,8 @@ export function applyBarrier(
     existing.remainingRounds = duration;
     existing.untilBattleEnd = spec.untilBattleEnd;
     existing.decayPerRound = spec.decayPerRound;
+    existing.breakStatus = spec.breakStatus;
+    existing.expireSameRound = spec.expireSameRound;
     existing.sourceId = source.id;
     existing.appliedRound = ctx.state.round;
     ctx.emit({
@@ -57,6 +63,8 @@ export function applyBarrier(
     ...(spec.decayPerRound !== undefined ? { decayPerRound: spec.decayPerRound } : {}),
     sourceId: source.id,
     appliedRound: ctx.state.round,
+    ...(spec.breakStatus ? { breakStatus: spec.breakStatus } : {}),
+    ...(spec.expireSameRound ? { expireSameRound: true } : {}),
   });
   ctx.emit({
     type: EventType.BarrierChanged,
@@ -75,6 +83,7 @@ export function absorbBarriers(
   amount: number,
   destructionFactor = 1,
   extraDrainBonus = 0,
+  attacker?: Unit,
 ): number {
   let remaining = atLeast(0, Math.floor(amount));
   let absorbedPoints = 0;
@@ -115,6 +124,16 @@ export function absorbBarriers(
       unitId: target.id, barrierId: barrier.id, before, after: barrier.current, reason: 'absorbed' });
   }
   target.barriers = target.barriers.filter((barrier) => barrier.current > 0);
+  for (const barrier of ordered) {
+    if (barrier.current > 0) continue;
+    removeBarrierGuard(ctx, target, barrier.id);
+    const trigger = barrier.breakStatus;
+    if (trigger && attacker && attacker.side !== target.side) {
+      applyStatus(ctx, target, trigger.id, trigger.duration, barrier.sourceId, {
+        env: { source: target, target, skillLevel: trigger.skillLevel, targets: 1 },
+      });
+    }
+  }
   return Math.max(0, Math.floor(remaining));
 }
 
@@ -128,7 +147,7 @@ export function tickBarriers(ctx: BattleContext): void {
         ctx.emit({ type: EventType.BarrierChanged, sourceId: barrier.sourceId, unitId: unit.id, barrierId: barrier.id, before, after: barrier.current, reason: 'decayed' });
         if (barrier.current <= 0) unit.barriers = unit.barriers.filter(candidate => candidate !== barrier);
       }
-      if (barrier.untilBattleEnd || barrier.appliedRound === ctx.state.round) continue;
+      if (barrier.untilBattleEnd || (!barrier.expireSameRound && barrier.appliedRound === ctx.state.round)) continue;
       barrier.remainingRounds -= 1;
       if (barrier.remainingRounds > 0) continue;
       unit.barriers = unit.barriers.filter(
@@ -160,4 +179,20 @@ export function clearBarriers(ctx: BattleContext, unit: Unit): void {
     });
   }
   unit.barriers = [];
+}
+
+export function consumeBarrier(ctx: BattleContext, unit: Unit, id: string): void {
+  const barrier = unit.barriers.find(b => b.id === id && b.sourceId === unit.id);
+  if (!barrier) return;
+  unit.barriers = unit.barriers.filter(b => b !== barrier);
+  removeBarrierGuard(ctx, unit, id);
+  ctx.emit({ type: EventType.BarrierChanged, sourceId: unit.id, unitId: unit.id,
+    barrierId: id, before: barrier.current, after: 0, reason: 'consumed' });
+}
+
+function removeBarrierGuard(ctx: BattleContext, unit: Unit, barrierId: string): void {
+  for (const status of unit.statuses) {
+    if (ctx.statusDefs.get(status.id)?.physicalGuard?.barrierId === barrierId)
+      removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
 }

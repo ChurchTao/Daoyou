@@ -75,6 +75,8 @@ export type CombatResourceState = {
 };
 
 export type BarrierState = {
+  breakStatus?: { id: string; duration: number; skillLevel: number };
+  expireSameRound?: boolean;
   untilBattleEnd?: boolean;
   decayPerRound?: number;
   id: string;
@@ -305,6 +307,7 @@ export type CombatV6SkillCommandOption = {
   costs: {
     mp: number;
     hp: number;
+    hpRange?: readonly [number, number];
     resources: Array<{ resourceId: string; amount: number }>;
   };
   canPreselect: boolean;
@@ -449,6 +452,11 @@ export type EffectWhen = {
   actionSucceeded?: boolean;
   actionHealedTarget?: boolean;
   actionKilledTarget?: boolean;
+  actionDirectPhysicalKill?: boolean;
+  actionPhysicalHit?: boolean;
+  afterIdleRound?: boolean;
+  singleTargetPhysicalSkill?: boolean;
+  sourceBarrierId?: string;
   /** 包括被致命恢复救回的目标。 */
   actionReducedTargetToZero?: boolean;
   sourceInitialHpRatioMin?: number;
@@ -527,6 +535,7 @@ type EffectCore =
   | { type: typeof EffectType.ModifyFact; key: string; value: Expr }
   | {
       type: typeof EffectType.ModifyStatusDuration;
+      maxRemaining?: number;
       kinds?: string[];
       categories?: StatusCategory[];
       maxCount?: number;
@@ -547,6 +556,10 @@ type EffectCore =
       coeff?: number | number[];
       /** Multiplies the resolved damage, rather than the attack formula. */
       resultFactors?: number[];
+      attackFactors?: number[];
+      targetResultFactors?: number[];
+      resultFactor?: number;
+      checkHit?: boolean;
       critMultiplier?: number;
       /** 按物理打击的基础数值恢复目标气血，不产生伤害响应。 */
       healInstead?: boolean;
@@ -592,6 +605,7 @@ type EffectCore =
       type: typeof EffectType.Heal;
       power: Expr;
       healMaxHp?: boolean;
+      self?: boolean;
       fixedBase?: boolean;
       includeHealPower?: boolean;
     }
@@ -622,6 +636,7 @@ type EffectCore =
       duration: Expr;
       self?: boolean;
       storeTarget?: boolean;
+      allowDowned?: boolean;
       /** 封印类走 sealHitChance，否则必中 */
       hit?: StatusHit;
       /** Multiplies the ordinary resolved seal chance; immunity still applies. */
@@ -670,6 +685,8 @@ type EffectCore =
   | {
       type: typeof EffectType.ApplyBarrier;
       untilBattleEnd?: boolean;
+      expireSameRound?: boolean;
+      breakStatus?: { id: string; duration: number };
       stack?: boolean;
       maxPower?: Expr;
       decayPerRound?: number;
@@ -697,6 +714,7 @@ type EffectCore =
   | { type: typeof EffectType.ModifyChance; add?: Expr; factor?: Expr }
   | { type: typeof EffectType.ModifyCooldown; skillId: string; amount: Expr }
   | { type: typeof EffectType.LoseHp; power: Expr }
+  | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
 
 export type SkillEffect = EffectCore & {
@@ -716,6 +734,7 @@ export type SkillHook = {
   /** Keep trigger budgets on the owner, but apply effects as the triggering actor. */
   effectSource?: 'eventSource';
   on: HookName;
+  divineRevival?: boolean;
   sourceIsEnemy?: boolean;
   /** Damage returned to an attacker; may be suppressed by its innate capability. */
   retaliation?: boolean;
@@ -805,6 +824,14 @@ export type CombatModifier = {
   hpRequirement?: { min: number };
   targetCountAdd?: Expr;
   physicalHitsAdd?: number;
+  lowHpBarrierId?: string;
+  physicalAttackFactors?: number[];
+  secondaryResultFactorAdd?: number;
+  physicalGuardChanceAdd?: number;
+  physicalGuardCounterAdd?: number;
+  barrierPowerAdd?: Expr;
+  resourceGain?: { resourceId: string; amount: Expr };
+  divineRevivalChanceTakenAdd?: Expr;
   resetCooldownOnKill?: boolean;
   ignoreReviveBlock?: boolean;
 };
@@ -830,6 +857,10 @@ export type SkillDef = {
   school?: string;
   costMp?: Expr;
   costHp?: Expr;
+  randomHpCost?: { minPercent: number; maxPercent: number; basis: 'current' | 'max' };
+  ignoreProtection?: boolean;
+  failWithoutFallback?: boolean;
+  excludeKillFollowUp?: boolean;
   costHpFrom?: CostHpFrom;
   requireHpRatio?: number;
   requireHpAboveRatio?: number;
@@ -899,6 +930,9 @@ export type SkillDef = {
 
 /** 状态模板。字段是能力开关，不要为某个门派加专用字段。 */
 export type StatusDef = {
+  physicalGuard?: { barrierId?: string; chance: number; slowerChance?: number };
+  physicalKillFollowUp?: number;
+  keepLongestDuration?: boolean;
   /** Ignore the first hostile root action against this unit each round. */
   interceptHostileAction?: boolean;
   /** Command domain restricted by this status, independent of dispel and hit classification. */
@@ -1162,7 +1196,7 @@ export type BattleEvent =
       before: number;
       after: number;
       reason:
-        'applied' | 'refreshed' | 'absorbed' | 'expired' | 'downed' | 'decayed';
+        'applied' | 'refreshed' | 'absorbed' | 'expired' | 'downed' | 'decayed' | 'consumed';
     }
   | {
       type: typeof EventType.StatusApplied;
@@ -1238,6 +1272,7 @@ export type CreateBattleInput = {
 };
 
 export type ExprEnv = {
+  actionInitialSpeed?: number;
   removedStatusRounds?: number;
   removedStatusSkillLevel?: number;
   statusDuration?: number;

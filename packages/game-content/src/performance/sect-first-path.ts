@@ -7,9 +7,9 @@ import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
 const lessons: Record<string, string> = {
   'lingxiao.path.zhanchen':
-    '斩尘证道讲究一剑破防。对面守得严，你就等他露出空当。若这一剑打倒了人，收得住手，还能再递一剑。',
+    '斩尘证道讲究先出剑。借「惊鸿掠影」抢一步，再用「断尘」逼他接招。练到「无敌」，一口气能出四剑，下一回合仍要调息。',
   'lingxiao.path.guiyi':
-    '万剑归一适合久战。先练「断尘」，每出一剑都能蓄些剑意，越往后，剑上的劲越足。',
+    '万剑归一讲究接住来剑。用「惊雷」护住周身，他先动手，你便有机会回剑。练到「山河」，使过「断尘」偶尔可以省去调息。',
   'wuxiang.path.compassion':
     '佛心济世教你护人。给一位同伴留道印，你去给别人治伤的时候，这道印也能照应到他。',
   'wuxiang.path.wrath': '魔心修罗得上前打。先用拳撬开守势，瞧准破绽再补一拳。',

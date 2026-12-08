@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CommandType, DamageKind, EffectType, EventType, SkillTag, StatusCategory, TargetSide } from '@daoyou/combat-core/enums';
+import { CommandPolicy, CommandType, DamageKind, EffectType, EventType, SkillTag, StatusCategory, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { BattleSession } from '@daoyou/combat-core/session';
 import type { CreateBattleInput, SkillDef, StatusDef } from '@daoyou/combat-core/types';
@@ -56,7 +56,7 @@ function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.Phy
   const skill = realSkill(strikeId);
   return {
     ...skill, tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy, count: 1 },
-    effects, successEffects: undefined, costHp: undefined, costMp: undefined,
+    effects, successEffects: undefined, costHp: undefined, randomHpCost: undefined, costMp: undefined,
     successCostHp: undefined, successCostMp: undefined,
     requireHpRatio: undefined, requireHpAboveRatio: undefined, recoveryStatusId: undefined,
   };
@@ -328,8 +328,10 @@ describe('later realm manual battle contracts', () => {
     rest.lockAndResolve();
     expect(rest.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
     // Confusion is a removable control via commandPolicy alone.
-    const confused = setup({ names: ['炼神术'] }).battle;
-    confused.applyStatus('a', 'lingxiao.status.confuse', 1, 'b');
+    const confusion = { id: 'test.confusion', kind: 'test.confusion', name: '混乱',
+      category: StatusCategory.Control, commandPolicy: CommandPolicy.Random };
+    const confused = setup({ names: ['炼神术'], statusDefs: [confusion] }).battle;
+    confused.applyStatus('a', confusion.id, 1, 'b');
     confused.lockAndResolve();
     confused.lockAndResolve();
     expect(confused.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);

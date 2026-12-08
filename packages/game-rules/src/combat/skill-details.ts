@@ -168,6 +168,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   setCrit: '必定暴击',
   modifyResource: '调整战斗资源',
   modifyChance: '调整触发概率',
+  surviveFatal: '抵挡致死伤害并保留 1 点气血',
   clearSkipNextAction: '取消休息',
   randomBranch: '随机触发效果',
 };

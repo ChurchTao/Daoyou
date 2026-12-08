@@ -5,34 +5,241 @@
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 20 }],
-          "action": { "type": "skill", "skillId": "lingxiao.skill.triple" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "combat.resource.rage",
+              "amount": 130
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 40
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.rage_finisher"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "enemyCountAtLeast", "count": 2 },
-            { "type": "enemyHpBelow", "percent": 35 }
+            {
+              "type": "enemyHpBelow",
+              "percent": 60
+            }
           ],
-          "action": { "type": "skill", "skillId": "lingxiao.skill.triple" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.long_drive"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyHpBelow",
+              "percent": 55
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.triple"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.formation"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 45
+            },
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.waiting",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.waiting"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            },
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.sword_aura",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.sword_aura"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.shadow",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.shadow_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "utility"
     },
     "lingxiao.path.guiyi": {
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 2 }],
-          "action": { "type": "skill", "skillId": "lingxiao.skill.triple" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "combat.resource.rage",
+              "amount": 130
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 60
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.rage_finisher"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 40 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 65
+            },
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.waiting",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.waiting"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyHpBelow",
+              "percent": 43
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.triple"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyHpBelow",
+              "percent": 60
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.long_drive"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.formation"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            },
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.sword_aura",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.sword_aura"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "lingxiao.shadow",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "lingxiao.skill.shadow_strike"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "utility"
     },
     "youdu.path.soul_judge": {
       "version": 1,

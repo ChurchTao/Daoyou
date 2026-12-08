@@ -131,9 +131,13 @@ export function rankAutoActions(
       return { state: candidateContext.state, skills: skillDefinitions, statusDefs: definitions,
         source, target, skillLevel: skillLevelOf(source, skill.id), targets, actionTargetIds: action.targetIds };
     }
-    // Value the current spell's declared modifiers; passive hook chains remain outside this estimate.
+    const ownPassives = source.passives.flatMap(id =>
+      (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
+    // Approximate local segment and shield changes without simulating hook chains.
+    const segmentModifiers = ownPassives.filter(modifier => modifier.physicalAttackFactors ||
+      modifier.secondaryResultFactorAdd || modifier.barrierPowerAdd || modifier.recoverySkipChance);
     function modifiers(target: Unit, kind: 'physical' | 'spell' | 'fixed') {
-      return (skill.modifiers ?? []).filter(m => {
+      return [...(skill.modifiers ?? []), ...segmentModifiers].filter(m => {
         if (target.side !== source.side && typeof m.when?.expression === 'string' && expressionReadsHiddenTarget(m.when.expression)) return false;
         return matchesWhen(candidateContext, m.when, { source, target, skill, skillId: skill.id, kind, origin: 'action-direct', isPrimary: target.id === action.primaryTargetId });
       });
@@ -345,8 +349,16 @@ export function rankAutoActions(
                 : effect.type === 'spellHit'
                   ? 'spell'
                   : 'fixed';
-            const hits = Math.max(1, Math.min(20, value(effect.hits ?? 1)));
             const declared = modifiers(target, kind);
+            const physical = effect.type === 'physicalHit' ? effect : undefined;
+            const attackFactors = physical && (declared.find(m => m.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors);
+            const hits = attackFactors?.length ?? Math.max(1, Math.floor(Math.min(20, value(effect.hits ?? 1))));
+            const index = selected.indexOf(target);
+            const targetFactor = Math.min(1, (physical?.targetResultFactors?.[index] ?? 1) +
+              (index > 0 ? declared.reduce((sum, m) => sum + (m.secondaryResultFactorAdd ?? 0), 0) : 0));
+            const hitChance = physical?.checkHit ? (friendly
+              ? formulas.physicalHitChance(source, target)
+              : visiblePhysicalHitChance(source, target.level)) : 1;
             const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus') => declared.reduce((sum, m) => sum + value(m[key]), 0);
             const family =
               effect.formula ??
@@ -372,12 +384,15 @@ export function rankAutoActions(
               const coeff = Array.isArray(effect.coeff)
                 ? (effect.coeff[Math.min(hit, effect.coeff.length - 1)] ?? 1)
                 : (effect.coeff ?? 1);
-              const resultFactor = effect.resultFactors?.[Math.min(hit, effect.resultFactors.length - 1)] ?? 1;
+              const resultFactor = (effect.resultFactors?.[hit] ?? 1) * (physical?.resultFactor ?? 1) * targetFactor;
+              const attacker = attackFactors ? {
+                ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors[hit] ?? 1) },
+              } : source;
               const amount = (friendly
                 ? formulas.baseDamage({
                     percentageDamage: effect.type === 'fixedHit' ? effect.percentageDamage : undefined,
                     origin: effect.type === 'fixedHit' ? effect.origin : undefined,
-                    source,
+                    source: attacker,
                     target: defender,
                     kind,
                     family,
@@ -392,7 +407,7 @@ export function rankAutoActions(
                 : visibleOutgoingDamage({
                     percentageDamage: effect.type === 'fixedHit' ? effect.percentageDamage : undefined,
                     origin: effect.type === 'fixedHit' ? effect.origin : undefined,
-                    source,
+                    source: attacker,
                     family,
                     coeff,
                     power,
@@ -400,7 +415,7 @@ export function rankAutoActions(
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
                     targetCount: selected.length,
-                  })) * resultFactor;
+                  })) * resultFactor * hitChance;
               damage += amount;
               strikeDamage.push(amount);
             }
@@ -604,11 +619,12 @@ export function rankAutoActions(
               target.barriers.find((barrier) => barrier.id === effect.id)
                 ?.current ?? 0;
             const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
+            const bonus = modifiers(target, 'physical').reduce((sum, mod) => sum + value(mod.barrierPowerAdd), 0);
             survival =
               (friendly ? 1 : -1) *
               Math.min(
                 0.4,
-                Math.max(0, value(effect.power) - existing) /
+                Math.max(0, value(effect.power) + bonus - existing) /
                   Math.max(1, pool),
               ) *
               60;

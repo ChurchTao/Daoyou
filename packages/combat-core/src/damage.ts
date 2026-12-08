@@ -6,15 +6,16 @@ import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js'
 import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
 import { skillOf, passiveSkills } from "./skills.js"
-import { MIN_DAMAGE, MIN_HP } from "./constants.js"
+import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
 import { absorbBarriers } from "./barriers.js"
 import type { BattleContext } from "./context.js"
-import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag } from "./enums.js"
+import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag, TargetMode, TargetSide } from "./enums.js"
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
 import { breakStatusesOnDamage, clearCombatStatuses } from "./status-removal.js"
-import { isUntargetableBy } from "./targeting.js"
+import { commandRestrictions } from './status.js'
+import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
 import type { SchoolTerm, SkillDef, SplashSpec, Unit } from './types.js';
 import { damageTakenFactor, effectiveAttrs, healDealtFactor, healTakenFactor, isStanding, recoverableHp } from "./units.js"
@@ -26,6 +27,7 @@ export type StrikeInput = {
   kind: DamageKindType
   coeff: number
   resultFactor?: number
+  attackFactor?: number
   critMultiplier?: number
   healInstead?: boolean
   mpDamageRatio?: number
@@ -70,10 +72,13 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
   dst.magicDef += modifierValue(defenseModifiers, 'magicDefenseAdd', target, source, skill, ctx)
-  const protector = input.kind === DamageKind.Physical && !input.healInstead && !modifiers.some(m => m.ignoreProtection) ? findProtector(ctx, target) : undefined
+  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection) ? findProtector(ctx, target) : undefined
   if (protector) ctx.emit({ type: EventType.ProtectTrigger, protectorId: protector.id, originalTargetId: target.id })
 
   if (input.checkHit && !rollAttackHit(ctx, source, target, src, dst, skillId)) return
+  if (input.kind === DamageKind.Physical && !input.healInstead && !input.percentageDamage && !silent &&
+      !ctx.invokingAttackSkills && !ctx.invokedSkillDepth && source.side !== target.side &&
+      guardPhysicalSegment(ctx, input)) return
   if (spellAttack) (target.combatFacts ??= {})[`spellHitRound:${source.id}`] = ctx.state.round;
 
   const fury = input.kind === DamageKind.Physical && ctx.rng.chance(src.physicalFuryRate + modifierValue(modifiers, 'physicalFuryChanceAdd', source, target, skill, ctx))
@@ -183,7 +188,16 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
   }
   const barrierFactor = 1 + modifierValue(modifiers, 'barrierDamageBonus', source, target, skill, ctx)
   const barrierDrainBonus = modifierValue(modifiers, 'barrierDrainBonus', source, target, skill, ctx)
-  const hpDamage = applyDamage(ctx, source, target, targetAmount, input.kind, silent, origin, input.cannotKill, barrierFactor, input.percentageDamage, barrierDrainBonus)
+  const directPhysical = input.kind === DamageKind.Physical && !silent && !input.percentageDamage &&
+    !ctx.invokedSkillDepth && !ctx.invokingAttackSkills && source.side !== target.side &&
+    ctx.currentAction?.sourceId === source.id;
+  if (directPhysical) {
+    const hitTargets = (ctx.currentAction!.physicalHitTargets ??= []);
+    if (!hitTargets.includes(target.id)) hitTargets.push(target.id);
+  }
+  const hpDamage = applyDamage(ctx, source, target, targetAmount, input.kind, silent, origin,
+    input.cannotKill, barrierFactor, input.percentageDamage, barrierDrainBonus,
+    directPhysical ? { skillId, isPrimary } : undefined);
   if (ctx.currentAction?.sourceId === source.id && origin === DamageOrigin.ActionDirect && !input.percentageDamage) {
     if (isPrimary) ctx.currentAction.primaryHpDamage = (ctx.currentAction.primaryHpDamage ?? 0) + hpDamage;
     if (input.kind !== DamageKind.Fixed && hpDamage > 0) {
@@ -236,6 +250,75 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): void {
     }
     ctx.hooks.emit(HookName.AfterStrike, { ...hit })
     if (hpDamage > 0) ctx.hooks.emit(HookName.AfterHit, hit)
+  }
+}
+
+/** A guard stops one landed segment; an effect returned by it cannot trigger another guard. */
+function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
+  const action = ctx.currentAction;
+  if (!action) return false;
+  const { source: attacker, target: defender } = input;
+  const guards = defender.statuses.flatMap(status => {
+    const def = ctx.statusDefs.get(status.id);
+    return def?.physicalGuard ? [{ def, guard: def.physicalGuard }] : [];
+  }).sort((a, b) => Number(Boolean(b.guard.barrierId)) - Number(Boolean(a.guard.barrierId)));
+  if (!guards.length) return false;
+  const modifiers = combatModifiers(ctx, defender, { target: attacker, kind: DamageKind.Physical });
+  for (const { def, guard } of guards) {
+    const key = 'physicalGuard:' + def.id;
+    if (defender.combatFacts?.[key] === ctx.state.round) continue;
+    if (guard.barrierId) {
+      if (!defender.barriers.some(barrier => barrier.id === guard.barrierId && barrier.current > 0)) continue;
+    } else {
+      const attempt = defender.id + ':' + def.id;
+      const attempts = (action.physicalGuardAttempts ??= []);
+      if (attempts.includes(attempt)) continue;
+      attempts.push(attempt);
+      const slower = effectiveAttrs(defender).speed < effectiveAttrs(attacker).speed;
+      const chance = Math.min(1, (slower ? guard.slowerChance ?? guard.chance : guard.chance) +
+        modifierValue(modifiers, 'physicalGuardChanceAdd', defender, attacker, undefined, ctx));
+      const success = ctx.rng.chance(chance);
+      ctx.emit({ type: EventType.ChanceResolved, branchId: def.id, sourceId: defender.id,
+        targetId: attacker.id, chance, success });
+      if (!success) continue;
+    }
+    (defender.combatFacts ??= {})[key] = ctx.state.round;
+    ctx.emit({ type: EventType.MechanicTriggered, mechanicId: def.id, name: def.name,
+      sourceId: defender.id, targetId: attacker.id });
+    if (!commandRestrictions(ctx, defender, 'attack').current && isStanding(attacker)) {
+      const bonus = guard.barrierId ? modifierValue(modifiers, 'physicalGuardCounterAdd', defender, attacker, undefined, ctx) : 0;
+      resolveStrike(ctx, { source: defender, target: attacker, kind: DamageKind.Physical,
+        skillId: BUILTIN_SKILL_ID.Attack, coeff: NORMAL_ATTACK_COEFF, power: 0,
+        resultFactor: 1 + bonus, checkHit: true, origin: DamageOrigin.HookDerived });
+    }
+    return true;
+  }
+  return false;
+}
+
+export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, skill?: SkillDef): void {
+  const action = ctx.currentAction;
+  if (!action?.primaryTargetId || !action.directPhysicalKills?.includes(action.primaryTargetId) ||
+      !action.physicalSegments?.length || ctx.state.result || !isStanding(source) ||
+      skill?.excludeKillFollowUp || (skill && (skill.targeting.side !== TargetSide.Enemy ||
+        skill.targeting.mode === TargetMode.Fill || skill.targeting.mode === TargetMode.All ||
+        action.targetIds.length !== 1 || targetCount(source, skill, 1, ctx) !== 1))) return;
+  const followUp = source.statuses.flatMap(status => {
+    const def = ctx.statusDefs.get(status.id);
+    return def?.physicalKillFollowUp ? [{ def, factor: def.physicalKillFollowUp }] : [];
+  })[0];
+  if (!followUp) return;
+  const candidates = skill ? poolFor(ctx, source, skill)
+    : ctx.state.units.filter(unit => unit.side !== source.side && !isUntargetableBy(ctx, source, unit));
+  const target = candidates.filter(isStanding)
+    .sort((a, b) => a.attrs.hp - b.attrs.hp || a.slot - b.slot || a.id.localeCompare(b.id))[0];
+  if (!target) return;
+  ctx.emit({ type: EventType.MechanicTriggered, mechanicId: followUp.def.id, name: followUp.def.name,
+    sourceId: source.id, targetId: target.id });
+  for (const segment of action.physicalSegments) {
+    if (!isStanding(source) || !isStanding(target) || ctx.state.result) break;
+    resolveStrike(ctx, { ...segment, target, isPrimary: false, checkHit: true,
+      resultFactor: (segment.resultFactor ?? 1) * followUp.factor, origin: DamageOrigin.HookDerived });
   }
 }
 
@@ -309,7 +392,9 @@ function computeBase(
     origin: input.origin,
     family,
     kind: input.kind,
-    source: withAttrs(source, src),
+    source: withAttrs(source, input.attackFactor === undefined ? src : {
+      ...src, physicalAtk: src.physicalAtk * input.attackFactor,
+    }),
     target: effectiveTarget,
     coeff: input.coeff,
     power: input.power,
@@ -372,6 +457,7 @@ export function applyDamage(
   barrierDestructionFactor = 1,
   percentageDamage = false,
   barrierDrainBonus = 0,
+  directPhysicalStrike?: { skillId?: string; isPrimary: boolean },
 ): number {
   if (!isStanding(target) || target.flags.downed) return 0
 
@@ -379,7 +465,7 @@ export function applyDamage(
   const finalModifiers = combatModifiers(ctx, target, { target: source, skill, skillId: skill?.id, kind, origin, percentageDamage })
   const received = Math.max(0, Math.floor(amount * Math.max(0, 1 + modifierValue(finalModifiers, 'allDamageTakenBonus', target, source, skill, ctx))))
   const kept = redirectOverflow(ctx, source, target, received, kind, origin)
-  const afterBarriers = origin === DamageOrigin.Status ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus)
+  const afterBarriers = origin === DamageOrigin.Status ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source)
   const enteringHp = absorbDamageWithMp(ctx, target, afterBarriers)
   const absorbedBeforeHp = kept - enteringHp
   const deferFatal = !cannotKill && kind === DamageKind.Fixed && origin === DamageOrigin.HookDerived &&
@@ -395,6 +481,9 @@ export function applyDamage(
     kind !== DamageKind.Fixed && (absorbedBeforeHp > 0 || appliedToHp > 0)) {
     ctx.currentAction.hasPhysicalOrSpellImpact = true
   }
+  if (origin === DamageOrigin.ActionDirect && !ctx.invokedSkillDepth && !ctx.invokingAttackSkills &&
+      ctx.currentAction?.sourceId === source.id && source.side !== target.side && (absorbedBeforeHp > 0 || appliedToHp > 0))
+    (source.combatFacts ??= {}).lastDamagingActionRound = ctx.state.round;
   if (origin === DamageOrigin.ActionDirect && ctx.currentAction?.sourceId === source.id && absorbedBeforeHp > 0) {
     ctx.currentAction.impactDamageByTarget[target.id] =
       (ctx.currentAction.impactDamageByTarget[target.id] ?? 0) + absorbedBeforeHp
@@ -443,7 +532,20 @@ export function applyDamage(
     retaliationDamage: (ctx.retaliationDepth ?? 0) > 0,
   })
   breakStatusesOnDamage(ctx, target, hpDamage)
-  if (hp <= 0) ctx.applyHpZero(target, source, ctx.currentAction?.skillId, kind, origin)
+  if (hp <= 0 && !target.flags.downed && !target.flags.dead) {
+    const previous = ctx.directPhysicalTargetId;
+    ctx.directPhysicalTargetId = directPhysicalStrike && target.id;
+    try {
+      ctx.applyHpZero(target, source, ctx.currentAction?.skillId, kind, origin);
+    } finally {
+      ctx.directPhysicalTargetId = previous;
+    }
+    if (directPhysicalStrike && (target.flags.downed || target.flags.dead)) {
+      (ctx.currentAction!.directPhysicalKills ??= []).push(target.id);
+      (source.combatFacts ??= {}).lastDirectPhysicalKillRound = ctx.state.round;
+      ctx.hooks.emit(HookName.OnDirectPhysicalKill, { source, target, kind, origin, ...directPhysicalStrike });
+    }
+  }
   return hpDamage
 }
 
