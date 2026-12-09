@@ -64,6 +64,8 @@ export type BattleContext = {
     skillId: SkillId
     sourceId: UnitId
     primaryTargetId?: UnitId
+    /** Explicit target before fill/retargeting; undefined for commands without one. */
+    requestedPrimaryTargetId?: UnitId
     targetIds: UnitId[]
     /** 同步行动内的资源获取计数；行动结束即销毁。 */
     resourceGains: Record<string, number>

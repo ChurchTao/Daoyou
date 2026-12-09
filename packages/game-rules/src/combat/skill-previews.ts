@@ -54,7 +54,7 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       break;
     case JIUJIE_SKILL_ID.Sweep: {
       const breakthrough = actor.passives.includes('jiujie.passive.mobile.law.6.1') ? '85%' : '75%';
-      effects.push(`按各自物理基准的 100%／75%／50% 结算。若首击击倒主目标，两个副目标均按 ${breakthrough} 结算。每个目标的心法附伤 +${level}。`);
+      effects.push(`按各自物理基准的 100%／75%／50% 结算。若首击击倒原选主目标，两个副目标均按 ${breakthrough} 结算。每个目标的心法附伤 +${level}。`);
       break;
     }
     case JIUJIE_SKILL_ID.Thunderstorm:
@@ -69,10 +69,10 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level)} 点法术护盾。`);
       break;
     case JIUJIE_SKILL_ID.Calm:
-      effects.push('解一项常规封印。无封印时，防护持续到下回合末，拦截一次可解常规封印。');
+      effects.push('解除目标的一项可解除的常规封印。施法者须能正常使用神通。');
       break;
     case JIUJIE_SKILL_ID.Suppress:
-      effects.push('基础封印参数 45。限制目标下一次行动的器诀选项。');
+      effects.push('基础封印参数 45，实际命中率由双方封印属性及修为决定。命中后封印器诀 2 回合，施放回合计入。');
       break;
     case JIUJIE_SKILL_ID.FiveThunder:
       effects.push(`固定伤害取目标当前气血的 10%，最多 ${15 * level}，最低留 1 点气血。`);

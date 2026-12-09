@@ -35,7 +35,6 @@ export const JIUJIE_STATUS_ID = {
   Electric: "jiujie.status.electric",
   Suppress: "jiujie.status.suppress",
   Ward: "jiujie.status.ward",
-  CalmGuard: "jiujie.status.calm_guard",
 } as const
 
 export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {

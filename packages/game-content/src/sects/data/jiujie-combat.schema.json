@@ -30,8 +30,8 @@
       }
     },
     "statuses": {
-      "minItems": 4,
-      "maxItems": 4,
+      "minItems": 3,
+      "maxItems": 3,
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema5"
@@ -222,25 +222,57 @@
       ]
     },
     "__schema4": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string",
-          "const": "rule"
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "rule"
+            },
+            "rule": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "dealsDirectDamage": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "type",
+            "rule"
+          ],
+          "additionalProperties": false
         },
-        "rule": {
-          "$ref": "#/$defs/__schema0"
-        },
-        "dealsDirectDamage": {
-          "type": "boolean",
-          "const": true
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "applyStatus"
+            },
+            "statusId": {
+              "$ref": "#/$defs/__schema0"
+            },
+            "duration": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "hit": {
+              "type": "string",
+              "const": "seal"
+            }
+          },
+          "required": [
+            "type",
+            "statusId",
+            "duration",
+            "hit"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "type",
-        "rule"
-      ],
-      "additionalProperties": false
+      ]
     },
     "__schema5": {
       "type": "object",
@@ -295,14 +327,6 @@
           ]
         },
         "isSeal": {
-          "type": "boolean",
-          "const": true
-        },
-        "consumeToBlockSeal": {
-          "type": "boolean",
-          "const": true
-        },
-        "consumeToBlockOrdinarySealOnly": {
           "type": "boolean",
           "const": true
         }

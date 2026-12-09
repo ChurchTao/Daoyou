@@ -5,7 +5,7 @@ import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies
 import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
-import { jiujieDispellableBuffs, jiujieOrdinarySeals } from './daoyou/jiujie.js';
+import { jiujieDispellableBuffs, jiujieOrdinarySeals, jiujieWardAmount } from './daoyou/jiujie.js';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 
@@ -19,6 +19,106 @@ export function jiujieDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefin
 type DefaultCommand = Extract<Command, { type: 'attack' | 'skill' | 'defend' }>;
 type Candidate = { skillId: string; unit: Unit; score: number };
 const hpRatio = (unit: Unit) => unit.attrs.hp / Math.max(1, unit.attrs.maxHp);
+
+function estimateEnemyHp(source: Unit, target: Unit, publicOnly: boolean) {
+  // 公共血条以自身气血量纲与双方可见等级估算气血上限。
+  return publicOnly
+    ? hpRatio(target) * Math.max(1, source.attrs.maxHp) * Math.max(0.5, Math.min(2, target.level / source.level))
+    : target.attrs.hp;
+}
+
+function barrierPoints(target: Unit, kind: DamageKind) {
+  return target.barriers.reduce((sum, barrier) =>
+    sum + (barrier.id === Status.Ward && kind !== DamageKind.Spell ? 0 : barrier.current), 0);
+}
+
+function damageBudget(source: Unit, target: Unit, level: number, publicOnly: boolean,
+  kind: typeof DamageKind.Physical | typeof DamageKind.Spell, power: number,
+  coeff = 1, postSplashPower = 0, ignore = 0) {
+  const attrs = publicOnly
+    ? { ...target.attrs, physicalDef: source.attrs.physicalDef, magicDef: source.attrs.magicDef }
+    : effectiveAttrs(target);
+  return daoyouFormulasV3.baseDamage({
+    family: kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell,
+    kind, source,
+    target: { ...target, attrs: { ...attrs, physicalDef: Math.floor(attrs.physicalDef * (1 - ignore)) } },
+    skillLevel: level, coeff, power, postSplashPower, fury: false,
+  });
+}
+
+type EstimatedImpact = { target: Unit; hpDamage: number; score: number; defeated: boolean };
+
+function impact(source: Unit, target: Unit, amount: number, kind: DamageKind, publicOnly: boolean): EstimatedImpact {
+  const hp = Math.max(1, estimateEnemyHp(source, target, publicOnly));
+  const barrier = barrierPoints(target, kind);
+  const afterBarrier = Math.max(0, amount - barrier);
+  const hpDamage = Math.min(hp, afterBarrier);
+  const defeated = afterBarrier >= hp;
+  return { target, hpDamage, defeated,
+    score: hpDamage + Math.min(barrier, amount) * 0.25 + (defeated ? hp * 0.35 + 40 : 0),
+  };
+}
+
+/** 两种战术共用伤害、击破及收印估分。公共观察只含对手公开战斗信息。 */
+export function estimateJiujieAttack(source: Unit, skillId: string, targets: readonly Unit[],
+  statuses: ReadonlyMap<string, StatusDef>, publicOnly: boolean): EstimatedImpact[] {
+  const first = targets[0];
+  if (!first) return [];
+  const level = skillLevelOf(source, skillId);
+  const thunder = source.tags.includes('sect.jiujie.thunder');
+  const ultimate = skillId === Skill.Tribulation;
+  const marked = (target: Unit) => target.statuses.some(status =>
+    status.id === Status.Electric && status.sourceId === source.id);
+
+  if (skillId === Skill.ThunderSlash) {
+    const ignore = (level < 30 ? 0.06 : 0.10) + (source.passives.includes('jiujie.passive.mobile.law.6.3') ? 0.04 : 0);
+    return [impact(source, first, damageBudget(source, first, level, publicOnly, DamageKind.Physical, level, 1, 0, ignore),
+      DamageKind.Physical, publicOnly)];
+  }
+  if (skillId === Skill.Sweep || (ultimate && !thunder)) {
+    const terminal = ultimate && source.passives.includes('jiujie.passive.mobile.law.7.2');
+    const ignore = terminal ? 0.15 + (source.passives.includes('jiujie.passive.mobile.law.6.3') ? 0.04 : 0) : 0;
+    const head = impact(source, first, damageBudget(source, first, level, publicOnly, DamageKind.Physical, level, 1, 0, ignore)
+      * (ultimate ? 1.50 : 1), DamageKind.Physical, publicOnly);
+    const enhanced = head.defeated && source.passives.includes('jiujie.passive.mobile.law.6.1');
+    return [head, ...targets.slice(1).map((target, index) => {
+      const factor = ultimate ? index === 0 || (terminal && head.defeated) ? 0.90 : 0.60
+        : enhanced ? 0.85 : index === 0 || head.defeated ? 0.75 : 0.50;
+      return impact(source, target, damageBudget(source, target, level, publicOnly, DamageKind.Physical, level) * factor,
+        DamageKind.Physical, publicOnly);
+    })];
+  }
+  if (skillId === Skill.Thunderstorm || ultimate) {
+    const coeff = (10 - (ultimate ? 3 : targets.length)) / 10;
+    const addsMark = !ultimate || source.passives.includes('jiujie.passive.mobile.thunder.4.1');
+    return targets.map((target, index) => {
+      const base = damageBudget(source, target, level, publicOnly, DamageKind.Spell, 0.70 * level, coeff, 0.40 * level);
+      const hit = impact(source, target, base * (ultimate ? [1.60, 1.20, 1][index] : 1), DamageKind.Spell, publicOnly);
+      if (addsMark && !hit.defeated && !marked(target)) hit.score += Math.min(base * 0.12, estimateEnemyHp(source, target, publicOnly) / 5);
+      return hit;
+    });
+  }
+  if (skillId === Skill.Absorb) {
+    const base = damageBudget(source, first, level, publicOnly, DamageKind.Spell, 1.80 * level);
+    const boost = marked(first) ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1;
+    const hit = impact(source, first, base * boost, DamageKind.Spell, publicOnly);
+    if (marked(first) && jiujieDispellableBuffs(statuses, first).length) hit.score += base * 0.30;
+    return [hit];
+  }
+  if (skillId === Skill.FiveThunder) {
+    const hp = estimateEnemyHp(source, first, publicOnly);
+    const power = Math.min(Math.floor(hp / 10), 15 * level);
+    const hit = impact(source, first, power, DamageKind.Fixed, publicOnly);
+    if (hit.hpDamage > 0 && source.passives.includes('jiujie.passive.mobile.thunder.3.2')) {
+      const mp = publicOnly ? mpRatio(first) * source.attrs.maxMp : first.attrs.mp;
+      hit.score += Math.min(Math.floor(mp / 20), Math.floor(level / 2)) * 0.25;
+    }
+    return [hit];
+  }
+  return [];
+}
+
+const mpRatio = (unit: Unit) => unit.attrs.mp / Math.max(1, unit.attrs.maxMp);
 
 export function chooseJiujieDefault(
   state: BattleState,
@@ -47,32 +147,7 @@ export function chooseJiujieDefault(
   if (seal) return cast(Skill.Calm, seal);
 
   const self = { ...source, attrs: effectiveAttrs(source) };
-  const enemyHp = (target: Unit) => pvp
-    ? hpRatio(target) * Math.max(1, self.attrs.maxHp) * Math.max(0.5, Math.min(2, target.level / self.level))
-    : target.attrs.hp;
-  const ownedMark = (target: Unit) => target.statuses.some(status =>
-    status.id === Status.Electric && status.sourceId === source.id);
   const ward = choices.get(Skill.Tribulation)?.costs.barrier?.id === Status.Ward;
-  const damage = (target: Unit, level: number, physical: boolean, power: number, coeff = 1, postSplashPower = 0, ignore = 0) => {
-    // PvP compares public HP bands against an estimate built from our own stats.
-    const attrs = pvp
-      ? { ...target.attrs, physicalDef: self.attrs.physicalDef, magicDef: self.attrs.magicDef }
-      : effectiveAttrs(target);
-    return daoyouFormulasV3.baseDamage({
-      family: physical ? FormulaFamily.Physical : FormulaFamily.Spell,
-      kind: physical ? DamageKind.Physical : DamageKind.Spell,
-      source: self, target: { ...target, attrs: { ...attrs, physicalDef: Math.floor(attrs.physicalDef * (1 - ignore)) } },
-      skillLevel: level, coeff, power, postSplashPower, fury: false,
-    });
-  };
-  const value = (target: Unit, amount: number, physical: boolean) => {
-    const barrier = target.barriers.filter(entry => entry.id !== Status.Ward || !physical).reduce((total, entry) => total + entry.current, 0);
-    const hp = Math.max(1, enemyHp(target));
-    const expected = Math.max(0, amount - barrier);
-    return Math.min(hp, expected) + Math.min(barrier, amount) * 0.25 + (expected >= hp ? hp * 0.35 + 40 : 0);
-  };
-  const canBreak = (target: Unit, amount: number) =>
-    amount >= enemyHp(target) + target.barriers.filter(entry => entry.id !== Status.Ward).reduce((sum, entry) => sum + entry.current, 0);
   const candidates: Candidate[] = [];
   const add = (skillId: string, score: (target: Unit, pool: Unit[], level: number) => number, min = 1) => {
     const eligible = pool(skillId);
@@ -82,62 +157,38 @@ export function chooseJiujieDefault(
       score: score(unit, eligible, skillLevelOf(source, skillId)),
     });
   };
-  const group = (skillId: string, ultimate: boolean) => add(skillId, (first, legal, level) => {
+  const attacks = (id: string, targets: Unit[]) => estimateJiujieAttack(self, id, targets, statuses, pvp);
+  const group = (id: string, ultimate: boolean) => add(id, (first, legal) => {
     const targets = [first, ...legal.filter(unit => unit !== first).sort((a, b) => a.slot - b.slot)].slice(0, 3);
-    const terminal = source.passives.includes('jiujie.passive.mobile.law.7.2');
-    const ignore = isLaw && ultimate && terminal ? 0.15 : 0;
-    const head = isLaw ? damage(first, level, true, level, 1, 0, ignore) * (ultimate ? 1.50 : 1) : 0;
-    const broke = isLaw && canBreak(first, head);
-    if (ultimate && isLaw && !broke) return 0;
-    return targets.reduce((total, target, index) => {
-      const marked = ownedMark(target);
-      if (isLaw) {
-        const factor = ultimate ? [1.5, 0.9, terminal && broke ? 0.9 : 0.6][index]
-          : index === 0 ? 1 : broke && source.passives.includes('jiujie.passive.mobile.law.6.1') ? 0.85
-            : index === 1 || broke ? 0.75 : 0.50;
-        return total + value(target, damage(target, level, true, level, 1, 0, index === 0 ? ignore : 0) * factor, true);
-      }
-      const coeff = (10 - (ultimate ? 3 : targets.length)) / 10;
-      const attack = damage(target, level, false, 0.70 * level, coeff, 0.40 * level);
-      const markValue = !marked && (!ultimate || source.passives.includes('jiujie.passive.mobile.thunder.4.1'))
-        ? Math.min(attack * 0.12, enemyHp(target) / 5) : 0;
-      return total + value(target, attack * (ultimate ? [1.6, 1.2, 1][index] : 1), false) + markValue;
-    }, 0);
+    const hits = attacks(id, targets);
+    return ultimate && isLaw && !hits[0]?.defeated ? 0 : hits.reduce((total, hit) => total + hit.score, 0);
   }, ultimate || isLaw ? 2 : 1);
+
   if (isLaw) {
     group(Skill.Sweep, false);
-    add(Skill.ThunderSlash, (target, _, level) =>
-      value(target, damage(target, level, true, level, 1, 0, level < 30 ? 0.06 : 0.10), true));
+    add(Skill.ThunderSlash, target => attacks(Skill.ThunderSlash, [target])[0].score);
   } else {
     group(Skill.Thunderstorm, false);
     add(Skill.Absorb, (target, _, level) => {
-      const marked = ownedMark(target);
-      const attack = damage(target, level, false, 1.80 * level);
-      // A single-target cast competes with coverage when it collects an
-      // existing mark, strips a buff or can finish the lone survivor.
-      if (!marked && enemyHp(target) > attack && choices.has(Skill.Thunderstorm)) return 0;
-      const dispelValue = marked && jiujieDispellableBuffs(statuses, target).length
-        ? attack * 0.30 : 0;
-      return value(target, attack * (marked ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1), false) + dispelValue;
+      const marked = target.statuses.some(status => status.id === Status.Electric && status.sourceId === source.id);
+      const base = damageBudget(self, target, level, pvp, DamageKind.Spell, 1.80 * level);
+      if (!marked && estimateEnemyHp(self, target, pvp) > base && choices.has(Skill.Thunderstorm)) return 0;
+      return attacks(Skill.Absorb, [target])[0].score;
     });
   }
   add(Skill.FiveThunder, (target, _, level) => {
-    const fixed = Math.min(enemyHp(target) - 1, Math.floor(enemyHp(target) / 10), 15 * level);
-    const singleId = isLaw ? Skill.ThunderSlash : Skill.Absorb;
-    const singleLevel = skillLevelOf(source, singleId);
-    const standard = damage(target, singleLevel, isLaw, singleLevel * (isLaw ? 1 : 1.8), 1, 0,
-      isLaw ? singleLevel < 30 ? 0.06 : 0.10 : 0);
-    if (fixed <= standard) return 0;
-    const mana = !isLaw && source.passives.includes('jiujie.passive.mobile.thunder.3.2')
-      ? Math.min(Math.floor(target.attrs.mp / 20), Math.floor(level / 2)) : 0;
-    return value(target, fixed, false) + 0.25 * mana;
+    const fixed = Math.min(Math.floor(estimateEnemyHp(self, target, pvp) / 10), 15 * level);
+    const singleLevel = skillLevelOf(source, isLaw ? Skill.ThunderSlash : Skill.Absorb);
+    const standard = damageBudget(self, target, singleLevel, pvp, isLaw ? DamageKind.Physical : DamageKind.Spell,
+      singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? singleLevel < 30 ? 0.06 : 0.10 : 0);
+    return fixed <= standard ? 0 : attacks(Skill.FiveThunder, [target])[0].score;
   });
   if (ward) group(Skill.Tribulation, true);
   const pressured = standing.some(unit => unit.side !== source.side &&
     (source.combatFacts?.[`spellAttackedRound:${unit.id}`] ?? 0) >= state.round - 1 && state.round > 1);
   if (pressured && hpRatio(source) <= 0.55 && !source.barriers.some(entry => entry.id === Status.Ward)) {
     add(Skill.DivineGuardian, (_, __, level) =>
-      Math.min(level * 9, self.attrs.maxHp * 0.30) * (hpRatio(source) <= 0.30 ? 1.25 : 0.70));
+      Math.min(jiujieWardAmount(source, level), self.attrs.maxHp * 0.30) * (hpRatio(source) <= 0.30 ? 1.25 : 0.70));
   }
   const best = candidates.filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score || hpRatio(a.unit) - hpRatio(b.unit) || a.unit.slot - b.unit.slot)[0];

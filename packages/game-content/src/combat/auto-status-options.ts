@@ -138,7 +138,6 @@ const choices: Record<string, StatusChoices> = {
     self: [{ kind: 'jiujie.status.ward', label: '自身天罡护体' }],
     target: [
       { kind: 'jiujie.status.electric', label: '自己施加的电芒', side: 'enemy', ownedBySelf: true },
-      { kind: 'jiujie.status.calm_guard', label: '友方宁心防护', side: 'ally', ownedBySelf: false },
       { kind: 'jiujie.status.suppress', label: '敌方镇妖', side: 'enemy', ownedBySelf: false },
     ],
   },

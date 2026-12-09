@@ -1,6 +1,6 @@
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
-import { EffectType, SealScope, SkillTag, StatusCategory, TargetMode, TargetSide } from '@daoyou/combat-core/enums';
+import { EffectType, SealScope, SkillTag, StatusCategory, StatusHit, TargetMode, TargetSide } from '@daoyou/combat-core/enums';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/jiujie-combat.json' with { type: 'json' };
@@ -36,11 +36,19 @@ export const JiujieCombatShape = z.strictObject({
           count: z.number().int().positive().optional(),
           maxSelected: z.number().int().positive().optional(),
         }),
-        effects: z.array(z.strictObject({
-          type: z.literal(EffectType.Rule),
-          rule: jjId,
-          dealsDirectDamage: z.literal(true).optional(),
-        })).length(1),
+        effects: z.array(z.discriminatedUnion('type', [
+          z.strictObject({
+            type: z.literal(EffectType.Rule),
+            rule: jjId,
+            dealsDirectDamage: z.literal(true).optional(),
+          }),
+          z.strictObject({
+            type: z.literal(EffectType.ApplyStatus),
+            statusId: jjId,
+            duration: z.number().int().positive(),
+            hit: z.literal(StatusHit.Seal),
+          }),
+        ])).length(1),
       }),
     )
     .length(9),
@@ -56,9 +64,7 @@ export const JiujieCombatShape = z.strictObject({
     expireSameRound: z.literal(true).optional(),
     sealScope: z.enum(SealScope).optional(),
     isSeal: z.literal(true).optional(),
-    consumeToBlockSeal: z.literal(true).optional(),
-    consumeToBlockOrdinarySealOnly: z.literal(true).optional(),
-  })).length(4),
+  })).length(3),
 });
 export function loadJiujieCombat(data: unknown) {
   const result = JiujieCombatShape.superRefine((pack, ctx) => {

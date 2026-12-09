@@ -1,11 +1,11 @@
 import {
   applyBarrier, applyEffect, applyStatus, effectiveAttrs, isOrdinarySchoolSeal, isStanding,
-  makeEnv, poolFor, removeStatus, resolveStatusEffect, resolveStrike, skillLevelOf, skillOf,
+  makeEnv, poolFor, removeStatus, resolveStrike, skillLevelOf, skillOf,
   type BattleContext, type SkillDef, type StatusDef, type Unit,
 } from '@daoyou/combat-core';
 import {
   DamageKind, DamageOrigin, EffectType, EventType, FormulaFamily, HookName, SealScope, SkillTag,
-  StatusCategory, StatusHit, StatusRemoveReason, UnitKind,
+  StatusCategory, StatusRemoveReason, UnitKind,
 } from '@daoyou/combat-core/enums';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
@@ -30,7 +30,8 @@ export function jiujieOrdinarySeals(defs: ReadonlyMap<string, StatusDef>, unit: 
   };
   return unit.statuses
     .filter(status => isOrdinarySchoolSeal(defs.get(status.id)))
-    .sort((a, b) => rank(a.id) - rank(b.id) || a.appliedRound - b.appliedRound || a.id.localeCompare(b.id));
+    // A stable sort retains application order for statuses added in the same round.
+    .sort((a, b) => rank(a.id) - rank(b.id) || a.appliedRound - b.appliedRound);
 }
 
 export function jiujieDispellableBuffs(defs: ReadonlyMap<string, StatusDef>, unit: Unit) {
@@ -39,7 +40,7 @@ export function jiujieDispellableBuffs(defs: ReadonlyMap<string, StatusDef>, uni
     return def?.category === StatusCategory.Buff && def.dispellable !== false &&
       !def.blocksRevive && !def.untilBattleEnd && !def.selfRestriction &&
       !def.id.startsWith('dao_equipment.') && !def.kind.startsWith('dao_equipment.');
-  }).sort((a, b) => b.remainingRounds - a.remainingRounds || a.appliedRound - b.appliedRound || a.id.localeCompare(b.id));
+  }).sort((a, b) => b.remainingRounds - a.remainingRounds || a.appliedRound - b.appliedRound);
 }
 
 function mark(ctx: BattleContext, source: Unit, target: Unit, level: number) {
@@ -96,6 +97,7 @@ function physicalGroup(ctx: BattleContext, source: Unit, skill: SkillDef, target
   const state = facts(source);
   const stored = !ultimate && law(source, '2.1') && (state.jiujie_store_until ?? 0) >= ctx.state.round;
   if (stored) state.jiujie_store_until = 0;
+  const requestedPrimary = ctx.currentAction?.requestedPrimaryTargetId ?? targets[0]?.id;
   let broke = false;
   for (const [index, target] of targets.entries()) {
     if (!isStanding(source) || ctx.state.result) break;
@@ -115,7 +117,7 @@ function physicalGroup(ctx: BattleContext, source: Unit, skill: SkillDef, target
       power: level, coeff: 1, resultFactor: factor, checkHit: true, isPrimary: primary,
       defenseIgnore: primary && terminal ? 0.15 + (law(source, '6.3') ? 0.04 : 0) : 0,
     });
-    if (primary && hit?.defeated) {
+    if (primary && target.id === requestedPrimary && hit?.defeated) {
       broke = true;
       if (!ultimate && law(source, '5.1')) refundMp(ctx, source, skill);
     }
@@ -152,7 +154,7 @@ function spellGroup(ctx: BattleContext, source: Unit, skill: SkillDef, targets: 
     });
     if (hit) {
       contacted.push(target);
-      if (!ultimate || (hit.hpDamage > 0 && thunder(source, '4.1'))) mark(ctx, source, target, level);
+      if (!ultimate || thunder(source, '4.1')) mark(ctx, source, target, level);
     }
   }
   if (first && thunder(source, '1.2') && !ctx.state.result) extraMarks(ctx, source, skill, level, contacted, 1);
@@ -226,11 +228,7 @@ export function applyJiujieRule(ctx: BattleContext, key: string, source: Unit, s
     case 'jiujie.absorb': absorb(ctx, source, skill, target, level); break;
     case 'jiujie.divine_guardian': ward(ctx, source, level); break;
     case 'jiujie.calm':
-      if (!cleanse(ctx, source, target)) applyStatus(ctx, target, Status.CalmGuard, 2, source.id);
-      break;
-    case 'jiujie.suppress':
-      resolveStatusEffect(ctx, source, target, skill,
-        { type: EffectType.ApplyStatus, statusId: Status.Suppress, duration: 2, hit: StatusHit.Seal }, makeEnv(source, skill, targets));
+      cleanse(ctx, source, target);
       break;
     case 'jiujie.five_thunder': fiveThunder(ctx, source, skill, target, level); break;
     case 'jiujie.tribulation': {
@@ -248,9 +246,6 @@ export function applyJiujieRule(ctx: BattleContext, key: string, source: Unit, s
 }
 
 export function bindJiujieBattleRules(ctx: BattleContext) {
-  ctx.hooks.on(HookName.AfterActionWindow, ({ source, cancelled }) => {
-    if (source && !cancelled) removeStatus(ctx, source, Status.Suppress, StatusRemoveReason.Consumed);
-  });
   ctx.hooks.on(HookName.AfterAction, ({ source, skillId, origin }) => {
     if (!source || !skillId || origin !== DamageOrigin.ActionDirect || ctx.currentAction?.failed) return;
     if (law(source, '2.1') && skillOf(ctx.skills, source, skillId)?.tags.includes(SkillTag.Art))

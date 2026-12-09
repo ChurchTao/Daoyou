@@ -7,6 +7,9 @@ import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { estimateJiujieAttack } from './auto-jiujie.js';
+import { jiujieOrdinarySeals, jiujieWardAmount } from './daoyou/jiujie.js';
+import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { youduPoisonBudget } from './daoyou/youdu.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { BAILU_SKILL_ID, BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
@@ -247,7 +250,25 @@ export function rankAutoActions(
         if (effect.type === 'rule') {
           const target = targets[0];
           if (!target) continue;
-          if (effect.rule === 'bailu.zhuxie') {
+          if (effect.rule.startsWith('jiujie.')) {
+            const level = skillLevelOf(source, skill.id);
+            if (effect.rule === 'jiujie.calm') {
+              const seal = jiujieOrdinarySeals(definitions, target)[0];
+              const scope = seal && definitions.get(seal.id)?.sealScope;
+              if (seal) benefits.survival += (scope ? sealValues[scope] : 8) * probability;
+            } else if (effect.rule === 'jiujie.divine_guardian') {
+              const current = target.barriers.find(barrier => barrier.id === JIUJIE_STATUS_ID.Ward)?.current ?? 0;
+              benefits.survival += Math.max(0, jiujieWardAmount(source, level) - current) /
+                Math.max(1, target.attrs.maxHp) * 60 * probability;
+            } else {
+              for (const hit of estimateJiujieAttack(source, skill.id, targets, definitions, true)) {
+                benefits.offense += hit.score / Math.max(1, source.attrs.maxHp) * 100 * probability;
+                wakingPenalties.set(hit.target.id, Math.max(wakingPenalties.get(hit.target.id) ?? 0,
+                  wakePenalty(hit.target, hit.hpDamage) * probability));
+                intentions.push({ targetId: hit.target.id, damage: hit.hpDamage * probability, healing: 0, statuses: [], revive: false });
+              }
+            }
+          } else if (effect.rule === 'bailu.zhuxie') {
             for (const recipient of targets) {
               const damage = visibleOutgoingDamage({ source, family: 'spell',
                 coeff: 1, power: 0, targetCount: targets.length, skillLevel: skillLevelOf(source, skill.id),
@@ -852,7 +873,8 @@ export function rankAutoActions(
     const groups =
       limitedFill
         ? pool.map(primary => [primary, ...marked.filter(target => target.id !== primary.id),
-            ...ranked.map(entry => entry.unit).filter(target => target.id !== primary.id && !marked.includes(target))].slice(0, count))
+            ...(skill.school === 'jiujie' ? pool : ranked.map(entry => entry.unit))
+              .filter(target => target.id !== primary.id && !marked.includes(target))].slice(0, count))
         : option.targetMode === 'all'
         ? [pool]
         : option.targetMode === 'random' || option.targetMode === 'lowestDef'

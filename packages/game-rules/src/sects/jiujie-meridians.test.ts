@@ -254,18 +254,87 @@ describe('九劫天宫手游化', () => {
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'damage', kind: 'spell', sourceId: 's' }));
   });
 
-  it('宁心只挡会成功的普通封印，镇妖消耗在下一次行动机会', () => {
+  it('宁心只解一项普通封印，施法者被封神通时仍受限制', () => {
     const { battle } = setup();
     round(battle, { s: cast(Skill.Calm, 'a') });
-    round(battle, { t0: cast(applySealId, 'a'), t1: cast(applySealId, 'a') });
-    expect(battle.unit('a').statuses.map(s => s.id)).toContain(sealId);
-    expect(battle.log().filter(event => event.type === 'statusRemoved' && event.statusId === Status.CalmGuard)).toHaveLength(1);
-    round(battle, { s: cast(Skill.Calm, 'a') });
     expect(battle.unit('a').statuses).toEqual([]);
-    round(battle, { s: cast(Skill.Suppress, 't0') });
-    round(battle);
+
+    battle.applyStatus('a', sealId, 4, 't0');
+    battle.applyStatus('a', specialSealId, 4, 't0');
+    round(battle, { s: cast(Skill.Calm, 'a') });
+    expect(battle.unit('a').statuses.map(status => status.id)).toEqual([specialSealId]);
+
+    battle.applyStatus('s', sealId, 4, 't0');
+    const mana = battle.unit('s').attrs.mp;
+    expect(quote(battle, Skill.Calm).canExecuteNow).toBe(false);
+    round(battle, { s: cast(Skill.Calm, 's') });
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'seal-attackAndSkills' }));
+    expect(battle.unit('s').statuses.map(status => status.id)).toContain(sealId);
+    expect(battle.unit('s').attrs.mp).toBe(mana);
+  });
+
+  it('镇妖按两回合自然到期，先结算的防御不会消费后施加的封印', () => {
+    const { battle } = setup();
+    battle.unit('t0').attrs.speed = 50;
+    round(battle, { t0: { type: 'defend' }, s: cast(Skill.Suppress, 't0') });
+    expect(battle.unit('t0').statuses.find(status => status.id === Status.Suppress)?.remainingRounds).toBe(1);
+    round(battle, { t0: cast(art) });
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'seal-arts', unitId: 't0' }));
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'statusRemoved', reason: 'expired', statusId: Status.Suppress }));
     expect(battle.unit('t0').statuses).toEqual([]);
+  });
+
+  it('镇妖命中后挡住本轮器诀，下一回合普攻不受封印', () => {
+    const { battle } = setup();
+    battle.unit('t0').attrs.speed = 50;
+    round(battle, { t0: cast(art), s: cast(Skill.Suppress, 't0') });
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'seal-arts', unitId: 't0' }));
+    expect(battle.unit('t0').statuses.find(status => status.id === Status.Suppress)?.remainingRounds).toBe(1);
+    round(battle, { t0: { type: 'attack', target: 's' } });
+    expect(damage(battle, 't0').length).toBe(1);
+  });
+
+  it('驱散优先相同且同回合施加时，保留实际施加顺序', () => {
+    const { input } = setup(Path.Thunder);
+    input.statusDefs!.push(
+      { id: 'test.aaa_buff', kind: 'test.aaa_buff', name: '后施增益', category: 'buff' },
+      { id: 'test.aaa_seal', kind: 'test.aaa_seal', name: '后施双封', school: 'bailu', category: 'control', isSeal: true, sealScope: 'attackAndSkills' },
+    );
+    const battle = createBattle(input);
+    battle.applyStatus('a', sealId, 5, 't0');
+    battle.applyStatus('a', 'test.aaa_seal', 5, 't0');
+    battle.applyStatus('t0', ordinaryBuff, 5);
+    battle.applyStatus('t0', 'test.aaa_buff', 5);
+    battle.applyStatus('t0', Status.Electric, 3, 's');
+    round(battle, { s: cast(Skill.Calm, 'a') });
+    expect(battle.unit('a').statuses.map(status => status.id)).toEqual(['test.aaa_seal']);
+    round(battle, { s: cast(Skill.Absorb, 't0') });
+    expect(battle.unit('t0').statuses.map(status => status.id)).toEqual(['test.aaa_buff']);
+  });
+
+  it('雷霆汹涌对护盾全吸收但确认命中的存活目标仍铺电芒', () => {
+    const { battle } = setup(Path.Thunder, 120, { 4: 1 });
+    battle.unit('t0').barriers.push({
+      id: 'test.shield', kind: 'test.shield', sourceId: 't0', name: '测试盾',
+      current: 2500, remainingRounds: 3, appliedRound: 1,
+    });
+    round(battle, { s: cast(Skill.Tribulation, 't0') });
+    expect(battle.unit('t0').attrs.hp).toBe(5000);
+    expect(battle.unit('t0').barriers[0].current).toBe(1827);
+    expect(marked(battle.unit('t0'), 's')).toBe(true);
+  });
+
+  it('飞霆补位击倒临时首目标时使用常态副目标档', () => {
+    const { input } = setup(Path.Law, 120, { 5: 1, 6: 1 });
+    input.units.push({ ...input.units[4], id: 't3', slot: 3 });
+    const battle = createBattle(input);
+    battle.unit('a').skills.push(fixedHit);
+    battle.unit('a').attrs.speed = 200;
+    battle.unit('t0').attrs.hp = 400;
+    battle.unit('t1').attrs.hp = 500;
+    round(battle, { a: cast(fixedHit, 't0'), s: cast(Skill.Sweep, 't0') });
+    expect(damage(battle)).toEqual([770, 577, 385]);
+    expect(battle.unit('s').attrs.mp).toBe(1890);
   });
 
   it('苏醒只用敌方实际掉血判断，优先解普通双封并保留禁复活', () => {
@@ -278,6 +347,20 @@ describe('九劫天宫手游化', () => {
     battle.applyStatus('s', sealId, 4, 't0');
     round(battle, { t0: cast(fixedHit, 's') });
     expect(battle.unit('s').statuses.map(s => s.id)).toContain(sealId);
+  });
+
+  it('自定义战术的收益最高识别飞霆击破，且不读取对手隐私面板', () => {
+    const { battle, input } = setup();
+    battle.unit('t2').attrs.hp = 500;
+    const choose = () => automaticCommands(
+      battle.state, 's', input.skills ?? [], id => battle.queryCommands(id),
+      { statusDefs: input.statusDefs, strategies: { s: { version: 1, fallback: 'utility',
+        rules: [{ conditions: [], target: 'best', action: { type: 'skill', skillId: Skill.Sweep } }],
+      } } },
+    )[0].command;
+    expect(choose()).toMatchObject(cast(Skill.Sweep, 't2'));
+    Object.assign(battle.unit('t2').attrs, { hp: 2000, maxHp: 20000, physicalDef: 9999, dodge: 9999 });
+    expect(choose()).toMatchObject(cast(Skill.Sweep, 't2'));
   });
 
   it('默认策略选择击破主目标，主动支付只用护盾', () => {
