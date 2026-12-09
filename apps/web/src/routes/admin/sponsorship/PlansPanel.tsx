@@ -112,7 +112,6 @@ export function PlansPanel({
                     <td className="py-3 pr-3">{SPONSORSHIP_TIER_META[tier].name}</td>
                     <td className="pr-3">
                       <Input
-                        className="w-full border p-2 font-mono text-sm"
                         value={config.tiers[tier].planId}
                         placeholder="留空表示尚未接入"
                         disabled={busy}
@@ -123,7 +122,6 @@ export function PlansPanel({
                     </td>
                     <td>
                       <Input
-                        className="w-full border p-2 font-mono text-sm font-semibold"
                         type="number"
                         min={1}
                         value={config.tiers[tier].minimumAmountFen}
@@ -137,7 +135,6 @@ export function PlansPanel({
                     </td>
                     <td className="pl-3">
                       <Input
-                        className="w-full border p-2 font-mono text-sm font-semibold"
                         type="number"
                         min={0}
                         value={config.tiers[tier].reputationPerMonth}

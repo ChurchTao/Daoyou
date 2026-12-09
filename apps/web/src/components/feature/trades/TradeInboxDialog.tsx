@@ -284,7 +284,6 @@ export function TradeInboxDialog({
                 labelClassName="sr-only"
                 placeholder="搜索道号"
                 containerClassName="flex-1"
-                variant="outlined"
                 size="sm"
                 value={query}
                 disabled={busy}

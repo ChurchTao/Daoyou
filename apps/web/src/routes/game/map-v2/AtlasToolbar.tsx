@@ -188,19 +188,17 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
             >
               {regionName}
             </span>
-            <div
-              className={`border-ink/20 focus-within:border-ink/60 dark:bg-paper-2 dark:focus-within:border-crimson/70 dark:focus-within:bg-sheet flex min-w-0 items-center rounded-sm border bg-white/45 transition-colors focus-within:bg-white/75 ${searchOpen ? 'border-ink/50' : ''}`}
-            >
+            <div className="w-32 min-w-0 sm:w-44">
               <label htmlFor="atlas-location-search" className="sr-only">
                 搜索地点
               </label>
               <Combobox.Input
+                size="sm"
                 id="atlas-location-search"
                 type="search"
                 placeholder="搜索地点"
                 autoComplete="off"
                 onFocus={onSearchOpen}
-                className="text-ink placeholder:text-ink-secondary min-h-10 w-32 min-w-0 bg-transparent px-2 text-base outline-none sm:w-44"
               />
             </div>
             {canFilter ? (

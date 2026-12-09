@@ -102,7 +102,9 @@ function AttributeValue({
         <span
           className={cn(
             'ml-1 font-semibold',
-            modifier > 0 ? 'text-emerald-700 dark:text-teal' : 'text-violet-700 dark:text-realm-huashen',
+            modifier > 0
+              ? 'dark:text-teal text-emerald-700'
+              : 'dark:text-realm-huashen text-violet-700',
           )}
         >
           {formatModifier(type, modifier)}
@@ -379,6 +381,7 @@ export default function CreatePage() {
           <label className="flex flex-col gap-3">
             <span className="text-ink text-xl leading-9">你想成为什么样的修士？</span>
             <Textarea
+              resizable={false}
               value={userPrompt}
               rows={4}
               onChange={(event) => setUserPrompt(event.target.value)}
@@ -389,7 +392,6 @@ export default function CreatePage() {
                 }
               }}
               placeholder="例：做一个靠炼丹翻身的落魄少主……"
-              className="border-ink/25 text-ink placeholder:text-ink/30 focus:border-ink/60 w-full resize-none border-0 border-b bg-transparent py-2 text-xl leading-9 outline-none"
             />
           </label>
           <p className="text-ink-secondary text-sm leading-7">

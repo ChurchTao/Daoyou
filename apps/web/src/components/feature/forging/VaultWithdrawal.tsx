@@ -147,18 +147,19 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
           <SelectOption value="material">材料与灵种</SelectOption>
           <SelectOption value="consumable">丹药与消耗品</SelectOption>
         </SelectField>
-        <Input
-          aria-label="搜索宝库物品"
-          placeholder="搜索宝库物品"
-          value={search}
-          disabled={pending}
-          className="border-ink/20 min-w-0 flex-1 border-b bg-transparent p-2 text-base"
-          onValueChange={(nextValue) => {
-            setSearch(nextValue);
-            setPage(0);
-            setView(undefined);
-          }}
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            aria-label="搜索宝库物品"
+            placeholder="搜索宝库物品"
+            value={search}
+            disabled={pending}
+            onValueChange={(nextValue) => {
+              setSearch(nextValue);
+              setPage(0);
+              setView(undefined);
+            }}
+          />
+        </div>
       </div>
       {error ? (
         <p role="alert" className="text-crimson">

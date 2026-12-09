@@ -286,17 +286,18 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <label htmlFor="seed-migration-quantity">转化数量</label>
-                <Input
-                  id="seed-migration-quantity"
-                  type="number"
-                  min={1}
-                  max={maxQuantity}
-                  step={1}
-                  value={quantity}
-                  disabled={locked}
-                  onValueChange={(nextValue) => setQuantity(nextValue)}
-                  className="border-ink/20 w-24 border-b bg-transparent p-2 font-mono text-base"
-                />
+                <div className="w-24">
+                  <Input
+                    id="seed-migration-quantity"
+                    type="number"
+                    min={1}
+                    max={maxQuantity}
+                    step={1}
+                    value={quantity}
+                    disabled={locked}
+                    onValueChange={(nextValue) => setQuantity(nextValue)}
+                  />
+                </div>
                 <Button
                   variant="secondary"
                   disabled={locked}

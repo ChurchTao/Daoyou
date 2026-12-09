@@ -164,7 +164,6 @@ export function TransferSettings({
               maxLength={4096}
 
               rows={4}
-              className="font-mono text-sm"
               value={publicKey}
               onChange={(event) => setPublicKey(event.currentTarget.value)}
               disabled={pending}

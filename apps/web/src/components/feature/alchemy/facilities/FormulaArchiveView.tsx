@@ -1,7 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
-import { fieldStyle } from '@app/components/design-system/field-style';
 import { Input } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -45,7 +44,6 @@ export function FormulaArchiveView({
         <div className="space-y-5">
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto]">
             <Input
-              className={fieldStyle()}
               value={library.search}
               placeholder="以丹方名检索玉简"
               onValueChange={(nextValue) => library.setSearch(nextValue)}

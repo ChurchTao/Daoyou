@@ -23,7 +23,7 @@ export function MysteryNotebook({
       disablePointerDismissal
     >
       <Dialog.Portal>
-        <Dialog.Popup className="bg-paper border-ink/20 fixed inset-x-0 bottom-0 z-[60] flex h-[45dvh] flex-col gap-3 border p-4 shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-80 lg:w-96">
+        <Dialog.Popup className="bg-paper border-ink/20 fixed inset-x-0 bottom-0 z-[60] grid h-[45dvh] grid-rows-[auto_minmax(0,1fr)] gap-3 border p-4 shadow-lg lg:inset-x-auto lg:right-6 lg:bottom-6 lg:h-80 lg:w-96">
           <div className="flex items-center justify-between gap-2">
             <Dialog.Title className="font-heading">笔记</Dialog.Title>
             <Dialog.Close render={<Button variant="secondary" />}>
@@ -31,11 +31,11 @@ export function MysteryNotebook({
             </Dialog.Close>
           </div>
           <Textarea
+            resizable={false}
             aria-label="笔记内容"
             value={text}
             maxLength={MAX_LENGTH}
             placeholder="随手记下疑点、推断和想再查的地方……"
-            className="min-h-0 flex-1 resize-none"
             onChange={(event) => onChange(event.currentTarget.value)}
           />
         </Dialog.Popup>

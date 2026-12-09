@@ -110,9 +110,6 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
   );
 }
 
-const filterControlClass =
-  'bg-paper border-ink/20 w-full min-w-0 rounded-sm border px-2 py-2';
-
 function FilterSelect({
   name,
   label,
@@ -291,7 +288,6 @@ export default function AdminCaptchaPage() {
               name="from"
               type="date"
               defaultValue={filters.get('from') ?? ''}
-              className={filterControlClass}
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-sm">
@@ -300,7 +296,6 @@ export default function AdminCaptchaPage() {
               name="to"
               type="date"
               defaultValue={filters.get('to') ?? ''}
-              className={filterControlClass}
             />
           </label>
           <FilterSelect

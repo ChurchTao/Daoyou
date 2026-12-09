@@ -2,7 +2,6 @@ import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Combobox } from '@app/components/design-system/combobox';
 import { Drawer } from '@app/components/design-system/drawer';
-import { fieldStyle } from '@app/components/design-system/field-style';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
@@ -83,7 +82,6 @@ export function FormulaPickerModal({
               <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem]">
                 <Combobox.Input
                   aria-label="搜索丹方名称"
-                  className={fieldStyle()}
                   placeholder="搜索丹方名称"
                 />
                 <SelectField

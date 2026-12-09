@@ -87,7 +87,6 @@ export function MentorDirectory({
           placeholder="道号、宗门或擅长方向"
           value={search}
           onValueChange={onSearch}
-          className="min-h-11"
         />
       </div>
 

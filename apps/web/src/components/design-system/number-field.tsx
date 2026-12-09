@@ -1,32 +1,20 @@
-import { cn } from '@app/lib/cn';
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
+import { fieldSurface } from './field-style';
 
-function Group({
-  className,
-  ...props
-}: Omit<BaseNumberField.Group.Props, 'className'> & { className?: string }) {
+function Group(props: Omit<BaseNumberField.Group.Props, 'className'>) {
   return (
     <BaseNumberField.Group
       {...props}
-      className={cn(
-        'border-ink/20 focus-within:border-crimson inline-flex min-h-11 max-w-full items-stretch border data-disabled:opacity-60',
-        className,
-      )}
+      className={`${fieldSurface} inline-flex min-h-11 max-w-full items-stretch data-disabled:opacity-60`}
     />
   );
 }
 
-function Input({
-  className,
-  ...props
-}: Omit<BaseNumberField.Input.Props, 'className'> & { className?: string }) {
+function Input(props: Omit<BaseNumberField.Input.Props, 'className'>) {
   return (
     <BaseNumberField.Input
       {...props}
-      className={cn(
-        'border-ink/20 w-[5ch] min-w-0 border-x bg-transparent px-1 text-center font-mono focus:outline-none',
-        className,
-      )}
+      className="text-ink placeholder:text-ink/55 w-[5ch] min-w-0 bg-transparent px-1 text-center font-mono text-base focus:outline-none"
     />
   );
 }
@@ -56,4 +44,20 @@ export const NumberField = {
   Input,
   Decrement,
   Increment,
+};
+
+export const AttributeNumberField = {
+  ...NumberField,
+  Group: (props: Omit<BaseNumberField.Group.Props, 'className'>) => (
+    <BaseNumberField.Group
+      {...props}
+      className="border-ink/20 focus-within:border-crimson inline-flex min-h-11 max-w-full items-stretch border data-disabled:opacity-60"
+    />
+  ),
+  Input: (props: Omit<BaseNumberField.Input.Props, 'className'>) => (
+    <BaseNumberField.Input
+      {...props}
+      className="border-ink/20 w-[5ch] min-w-0 border-x bg-transparent px-1 text-center font-mono focus:outline-none"
+    />
+  ),
 };

@@ -1,5 +1,18 @@
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import type { ComponentPropsWithRef } from 'react';
+import { fieldStyle, type FieldSize } from './field-style';
+
+function Input({
+  size,
+  ...props
+}: Omit<
+  ComponentPropsWithRef<typeof BaseCombobox.Input>,
+  'className' | 'size' | 'style' | 'render'
+> & {
+  size?: FieldSize;
+}) {
+  return <BaseCombobox.Input {...props} className={fieldStyle(size)} />;
+}
 
 function Item({
   onPointerDownCapture,
@@ -19,7 +32,7 @@ function Item({
 
 export const Combobox = {
   Root: BaseCombobox.Root,
-  Input: BaseCombobox.Input,
+  Input,
   List: BaseCombobox.List,
   Item,
 };

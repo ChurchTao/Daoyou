@@ -271,7 +271,6 @@ export function AiPricingSettingsPanel() {
                             list={providerListId}
                             maxLength={120}
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
@@ -285,7 +284,6 @@ export function AiPricingSettingsPanel() {
                             placeholder="qwen3.7-flash"
                             maxLength={240}
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
@@ -301,7 +299,6 @@ export function AiPricingSettingsPanel() {
                             maxLength={3}
                             placeholder="CNY"
                             disabled={Boolean(pending)}
-                            className="font-mono"
                             required
                           />
                         </td>
@@ -321,7 +318,6 @@ export function AiPricingSettingsPanel() {
                                     : undefined
                                 }
                                 disabled={Boolean(pending)}
-                                className="font-mono"
                                 required={field !== 'cachedInput'}
                               />
                             </td>

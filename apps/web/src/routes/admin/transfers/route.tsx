@@ -241,7 +241,6 @@ export default function AdminTransfersPage() {
                   <InputField
                     type="search"
                     size="sm"
-                    variant="outlined"
                     label="搜索待审核申请"
                     labelClassName="sr-only"
                     placeholder="搜索角色、来源服或 ID"

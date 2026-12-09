@@ -169,7 +169,6 @@ export function AtlasMobileToolbar({
               type="search"
               placeholder="输入地点名称"
               autoComplete="off"
-              className="border-ink/25 focus:border-ink/60 dark:bg-paper-2 dark:focus:border-crimson/70 placeholder:text-ink-secondary min-h-11 w-full rounded-sm border bg-white/50 px-3 text-base outline-none"
             />
             {canFilter ? (
               <div

@@ -1,4 +1,4 @@
-import { NumberField } from '@app/components/design-system/number-field';
+import { AttributeNumberField as NumberField } from '@app/components/design-system/number-field';
 
 export function AttributePointInput({
   label,

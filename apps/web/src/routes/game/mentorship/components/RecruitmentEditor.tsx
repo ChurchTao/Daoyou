@@ -164,7 +164,6 @@ export function RecruitmentEditor({
           placeholder="例如宗门配装、功法修行、育兽"
           hint="选填，最多5项，每项20字，以顿号或逗号分隔。"
           error={errors.directions}
-          className="min-h-11"
         />
         <InputField
           label="常用时段"
@@ -181,7 +180,6 @@ export function RecruitmentEditor({
           placeholder="例如工作日晚间，通常次日回复"
           hint="选填，让后辈知道何时方便与你交流。"
           error={errors.availableTimes}
-          className="min-h-11"
         />
         <TextareaField
           label="收徒自述"

@@ -101,31 +101,32 @@ export function SubscriptionPlansSection({
                 <div className="grid gap-3 md:grid-cols-4">
                   <label className="text-sm">
                     名称
-                    <Input
-                      className="mt-1 w-full border p-2 text-base"
-                      value={plan.name}
-                      disabled={disabled}
-                      onValueChange={(nextValue) =>
-                        update(index, { name: nextValue })
-                      }
-                    />
+                    <div className="mt-1">
+                      <Input
+                        value={plan.name}
+                        disabled={disabled}
+                        onValueChange={(nextValue) =>
+                          update(index, { name: nextValue })
+                        }
+                      />
+                    </div>
                   </label>
                   <label className="text-sm">
                     等级
-                    <Input
-                      className="mt-1 w-full border p-2 font-mono text-base font-semibold"
-                      inputMode="numeric"
-                      value={plan.level}
-                      disabled={disabled}
-                      onValueChange={(nextValue) =>
-                        update(index, { level: nextValue })
-                      }
-                    />
+                    <div className="mt-1">
+                      <Input
+                        inputMode="numeric"
+                        value={plan.level}
+                        disabled={disabled}
+                        onValueChange={(nextValue) =>
+                          update(index, { level: nextValue })
+                        }
+                      />
+                    </div>
                   </label>
                   <label className="text-sm md:col-span-2">
                     爱发电 plan_id
                     <Input
-                      className="mt-1 w-full border p-2 font-mono text-base"
                       value={plan.afdianPlanId}
                       disabled={disabled}
                       onValueChange={(nextValue) =>

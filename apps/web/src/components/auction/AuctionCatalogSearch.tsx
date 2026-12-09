@@ -47,10 +47,8 @@ export function AuctionCatalogSearch({
       <InputField
         type="search"
         enterKeyHint="search"
-        variant="underlined"
         size="sm"
         containerClassName="w-[4.25rem] sm:w-40"
-        className="px-0"
         aria-label="按完整商品名搜索"
         placeholder="商品名"
         autoComplete="off"

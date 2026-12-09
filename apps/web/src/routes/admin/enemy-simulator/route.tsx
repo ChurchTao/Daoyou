@@ -364,7 +364,6 @@ export default function EnemySimulatorRoute() {
               <TextareaField
                 label="模板 JSON"
                 hint="可直接修改示例。技能包 ID 可在下方目录中查阅。"
-                className="font-mono text-sm"
                 value={templateJson}
                 onChange={(event) => setTemplateJson(event.currentTarget.value)}
 
@@ -413,7 +412,6 @@ export default function EnemySimulatorRoute() {
                     }
 
                     rows={2}
-                    className="font-mono text-sm"
                     maxLength={4096}
                     spellCheck={false}
                     placeholder={'{"scale":{"maxHp":1.2},"set":{"speed":100}}'}

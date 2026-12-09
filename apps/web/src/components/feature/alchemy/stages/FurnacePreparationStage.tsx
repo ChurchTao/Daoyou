@@ -191,13 +191,13 @@ function AlchemyIntentField() {
       </div>
       {manual ? (
         <Input
+          size="sm"
           aria-labelledby="alchemy-intent-label"
           autoFocus
           value={session.intent}
           maxLength={300}
           placeholder="如：炼一炉能补充气血、并护住经脉的丹"
           onValueChange={(nextValue) => session.setIntent(nextValue)}
-          className="border-ink/20 h-8 w-full border-b bg-transparent text-base leading-8 outline-none"
         />
       ) : (
         <div

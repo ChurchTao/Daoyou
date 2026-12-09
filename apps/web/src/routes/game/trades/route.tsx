@@ -428,17 +428,18 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                   >
                     <label className="flex items-center gap-3">
                       {editor.kind === 'stones' ? '给出灵石' : '放入数量'}
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={editor.kind === 'stones' ? 0 : 1}
-                        max={limit}
-                        step="1"
-                        autoFocus
-                        value={amount}
-                        onValueChange={(nextValue) => setAmount(nextValue)}
-                        className="border-ink/30 w-28 border px-2 py-1 font-mono"
-                      />
+                      <div className="w-28">
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={editor.kind === 'stones' ? 0 : 1}
+                          max={limit}
+                          step="1"
+                          autoFocus
+                          value={amount}
+                          onValueChange={(nextValue) => setAmount(nextValue)}
+                        />
+                      </div>
                     </label>
                     <p className="text-ink-secondary text-sm">
                       {editor.kind === 'stones' ? (

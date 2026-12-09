@@ -13,7 +13,6 @@ export interface QuantityInputProps {
   showLabel?: boolean;
   hint?: ReactNode;
   error?: string;
-  className?: string;
   containerClassName?: string;
   labelClassName?: string;
   id?: string;
@@ -29,7 +28,6 @@ export function QuantityInput({
   showLabel = false,
   hint,
   error,
-  className,
   containerClassName,
   labelClassName,
   id,
@@ -52,7 +50,7 @@ export function QuantityInput({
       <NumberField.Group
         role="group"
         aria-label={`${label}，最多${max}`}
-        className={className}
+        aria-invalid={error ? true : undefined}
       >
         <NumberField.Decrement aria-label={`减少${label}`} />
         <NumberField.Input
@@ -67,7 +65,7 @@ export function QuantityInput({
           aria-label={`设为最多${max}`}
           disabled={unavailable || numeric === max}
           onClick={() => onValueChange(String(max))}
-          className="border-ink/20 h-full shrink-0 border-l px-1.5"
+          className="h-full shrink-0 px-1.5"
         >
           最多
         </Button>

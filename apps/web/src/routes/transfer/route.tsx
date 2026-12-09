@@ -227,7 +227,7 @@ export default function TransferPage() {
   return (
     <PaperSurface
       as="main"
-      className={`min-h-dvh text-ink ${mode ? '' : 'app-safe-area-page'}`}
+      className={`text-ink min-h-dvh ${mode ? '' : 'app-safe-area-page'}`}
     >
       {mode && <TransferVista mode={mode} onBack={openEntry} />}
       <div
@@ -426,16 +426,17 @@ export default function TransferPage() {
                       <DisclosureSummary className="cursor-pointer">
                         没有文件？粘贴存档文本
                       </DisclosureSummary>
-                      <Textarea
-                        className="border-ink/20 bg-paper mt-3 w-full border p-3 font-mono text-xs"
-                        rows={4}
-                        value={packageText}
-                        onChange={(event) => {
-                          setPackageText(event.target.value);
-                          setFileName('');
-                        }}
-                        placeholder="粘贴原服导出的加密存档"
-                      />
+                      <div className="mt-3">
+                        <Textarea
+                          rows={4}
+                          value={packageText}
+                          onChange={(event) => {
+                            setPackageText(event.target.value);
+                            setFileName('');
+                          }}
+                          placeholder="粘贴原服导出的加密存档"
+                        />
+                      </div>
                     </Disclosure>
                     <div className="flex flex-wrap gap-3">
                       <Button
@@ -604,13 +605,16 @@ export default function TransferPage() {
                         </Button>
                         <label className="block">
                           目标服审核回执
-                          <Textarea
-                            className="border-ink/20 bg-paper mt-2 w-full border p-3 font-mono text-xs"
-                            rows={4}
-                            value={receipt}
-                            onChange={(event) => setReceipt(event.target.value)}
-                            placeholder="粘贴目标服审核回执"
-                          />
+                          <div className="mt-2">
+                            <Textarea
+                              rows={4}
+                              value={receipt}
+                              onChange={(event) =>
+                                setReceipt(event.target.value)
+                              }
+                              placeholder="粘贴目标服审核回执"
+                            />
+                          </div>
                         </label>
                         <Button
                           disabled={busy || !receipt.trim()}
@@ -701,12 +705,15 @@ export default function TransferPage() {
                             {CONFIRM_TEXT}
                           </strong>{' '}
                           以继续
-                          <Input
-                            className="border-ink/20 bg-paper mt-2 block w-full border p-3"
-                            value={confirm}
-                            onValueChange={(nextValue) => setConfirm(nextValue)}
-                            autoComplete="off"
-                          />
+                          <div className="mt-2">
+                            <Input
+                              value={confirm}
+                              onValueChange={(nextValue) =>
+                                setConfirm(nextValue)
+                              }
+                              autoComplete="off"
+                            />
+                          </div>
                         </label>
                         <Button
                           disabled={busy || confirm !== CONFIRM_TEXT}
@@ -749,15 +756,16 @@ export default function TransferPage() {
                         </p>
                         <label className="block">
                           目标服一次性凭证
-                          <Textarea
-                            className="border-ink/20 bg-paper mt-2 w-full border p-3 font-mono text-xs"
-                            rows={4}
-                            value={challenge}
-                            onChange={(event) =>
-                              setChallenge(event.target.value)
-                            }
-                            placeholder="粘贴目标服一次性凭证"
-                          />
+                          <div className="mt-2">
+                            <Textarea
+                              rows={4}
+                              value={challenge}
+                              onChange={(event) =>
+                                setChallenge(event.target.value)
+                              }
+                              placeholder="粘贴目标服一次性凭证"
+                            />
+                          </div>
                         </label>
                         <div className="flex flex-wrap gap-3">
                           <Button

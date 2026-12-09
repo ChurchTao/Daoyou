@@ -44,7 +44,8 @@ export function ChatTextComposer({
     const input = textareaRef.current;
     if (!input) return;
     input.style.height = 'auto';
-    input.style.height = `${Math.min(128, Math.max(44, input.scrollHeight))}px`;
+    const borderHeight = input.offsetHeight - input.clientHeight;
+    input.style.height = `${Math.min(128, input.scrollHeight + borderHeight)}px`;
   }, [draft, textareaRef]);
 
   return (
@@ -54,14 +55,13 @@ export function ChatTextComposer({
         {label}
       </label>
       <Textarea
+        resizable={false}
         id={inputId}
         ref={textareaRef}
         rows={1}
         value={draft}
         placeholder={placeholder}
-        variant="underlined"
         size="sm"
-        className="max-h-32 resize-none"
         onChange={(event) =>
           onDraftChange(
             Array.from(event.target.value).slice(0, maxChars).join(''),

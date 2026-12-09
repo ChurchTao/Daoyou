@@ -227,77 +227,63 @@ export function BlackMarketConversation({
     </div>
   );
 
-  const composer = session.canInteract && !dealReady ? (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        submitTurn();
-      }}
-      className="border-ink/15 space-y-3 border-t border-dashed pt-4"
-    >
-      <div>
-        <p className="text-ink-secondary mb-2 text-xs tracking-[0.12em]">
-          快捷问法
-        </p>
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm leading-7">
-          {quickMessages.map((quick) => (
-            <button
-              key={quick}
-              type="button"
-              disabled={busy}
-              onClick={() => fillMessage(quick)}
-              className="text-ink-secondary enabled:hover:text-crimson focus-visible:outline-crimson cursor-pointer text-left transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              ［{quick}］
-            </button>
-          ))}
+  const composer =
+    session.canInteract && !dealReady ? (
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitTurn();
+        }}
+        className="border-ink/15 space-y-3 border-t border-dashed pt-4"
+      >
+        <div>
+          <p className="text-ink-secondary mb-2 text-xs tracking-[0.12em]">
+            快捷问法
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm leading-7">
+            {quickMessages.map((quick) => (
+              <button
+                key={quick}
+                type="button"
+                disabled={busy}
+                onClick={() => fillMessage(quick)}
+                className="text-ink-secondary enabled:hover:text-crimson focus-visible:outline-crimson cursor-pointer text-left transition-colors focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                ［{quick}］
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="border-ink/20 bg-paper focus-within:border-crimson/45 border">
         <Textarea
+          resizable={false}
           ref={messageInput}
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           maxLength={240}
           disabled={busy}
           rows={3}
-          className="w-full resize-none bg-transparent px-3 py-3 leading-7 outline-none"
           placeholder="说出你的观察、疑问或试探……"
           aria-label="跟摊主说点什么"
         />
-      </div>
-
-        <div className="border-ink/20 bg-paper focus-within:border-crimson/45 border">
-          <Textarea
-            ref={messageInput}
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            maxLength={240}
-            disabled={busy}
-            rows={3}
-            className="w-full resize-none bg-transparent px-3 py-3 leading-7 outline-none"
-            placeholder="说出你的观察、疑问或试探……"
-            aria-label="跟摊主说点什么"
-          />
-        </div>
 
         {showOffer ? (
-          <div className="border-ink/15 flex items-center gap-2 border-b border-dashed pb-2">
+          <div className="flex items-center gap-2">
             <span className="text-ink-secondary shrink-0 text-sm">
               我的出价
             </span>
-            <Input
-              type="number"
-              min={1}
-              max={2_000_000_000}
-              value={offeredPrice}
-              onValueChange={(nextValue) => setOfferedPrice(nextValue)}
-              disabled={busy || !session.canHaggle}
-              className="text-ink min-w-20 flex-1 bg-transparent px-2 py-1 text-right outline-none"
-              placeholder="输入报价"
-              aria-label="我的灵石出价"
-            />
+            <div className="min-w-20 flex-1">
+              <Input
+                type="number"
+                min={1}
+                max={2_000_000_000}
+                value={offeredPrice}
+                onValueChange={(nextValue) => setOfferedPrice(nextValue)}
+                disabled={busy || !session.canHaggle}
+                placeholder="输入报价"
+                aria-label="我的灵石出价"
+              />
+            </div>
             <span className="text-ink-secondary shrink-0 text-sm">灵石</span>
             <Button
               type="button"

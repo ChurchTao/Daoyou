@@ -206,7 +206,6 @@ export default function AdminAiUsagePage() {
               setFilters((previous) => ({ ...previous, from }))
             }
             max={filters.to}
-            className="font-mono"
             required
           />
           <InputField
@@ -218,7 +217,6 @@ export default function AdminAiUsagePage() {
               setFilters((previous) => ({ ...previous, to }))
             }
             min={filters.from}
-            className="font-mono"
             required
           />
         </div>

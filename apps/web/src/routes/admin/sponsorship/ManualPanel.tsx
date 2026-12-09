@@ -177,12 +177,13 @@ export function ManualPanel({
           </label>
           <label className="text-sm">
             目标角色 ID
-            <Input
-              className="mt-1 w-full border p-2 font-mono text-sm"
-              value={cultivatorId}
-              disabled={busy}
-              onValueChange={(nextValue) => setCultivatorId(nextValue)}
-            />
+            <div className="mt-1">
+              <Input
+                value={cultivatorId}
+                disabled={busy}
+                onValueChange={(nextValue) => setCultivatorId(nextValue)}
+              />
+            </div>
           </label>
           <Button
             variant="primary"
@@ -201,12 +202,13 @@ export function ManualPanel({
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-sm">
             角色 ID
-            <Input
-              className="mt-1 w-72 border p-2 font-mono text-sm"
-              value={grantCultivatorId}
-              disabled={busy}
-              onValueChange={(nextValue) => setGrantCultivatorId(nextValue)}
-            />
+            <div className="mt-1 w-72 max-w-full">
+              <Input
+                value={grantCultivatorId}
+                disabled={busy}
+                onValueChange={(nextValue) => setGrantCultivatorId(nextValue)}
+              />
+            </div>
           </label>
           <label className="text-sm">
             档位
@@ -227,13 +229,14 @@ export function ManualPanel({
           </label>
           <label className="text-sm">
             支持时间
-            <Input
-              className="mt-1 border p-2 text-sm"
-              type="datetime-local"
-              value={supportedAt}
-              disabled={busy}
-              onValueChange={(nextValue) => setSupportedAt(nextValue)}
-            />
+            <div className="mt-1">
+              <Input
+                type="datetime-local"
+                value={supportedAt}
+                disabled={busy}
+                onValueChange={(nextValue) => setSupportedAt(nextValue)}
+              />
+            </div>
           </label>
           <label className="flex items-center gap-2 pb-2 text-sm">
             <Checkbox

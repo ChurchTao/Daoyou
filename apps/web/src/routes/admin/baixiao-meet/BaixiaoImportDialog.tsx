@@ -169,7 +169,6 @@ export function BaixiaoImportDialog({
             label="题库 JSON"
 
             rows={7}
-            className="font-mono"
             placeholder="粘贴题目 JSON"
             value={draft}
             disabled={!!busy}

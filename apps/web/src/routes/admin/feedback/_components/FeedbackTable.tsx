@@ -1,5 +1,4 @@
 import { Button } from '@app/components/design-system/button';
-import { fieldStyle } from '@app/components/design-system/field-style';
 import { Input, Textarea } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
@@ -9,7 +8,6 @@ import {
 import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 
-import { cn } from '@app/lib/cn';
 import { useEffect, useState } from 'react';
 
 type FeedbackType = 'bug' | 'feature' | 'balance' | 'other';
@@ -218,14 +216,16 @@ export function FeedbackTable() {
           <SelectOption value="balance">游戏平衡</SelectOption>
           <SelectOption value="other">其他意见</SelectOption>
         </SelectField>
-        <Input
-          type="text"
-          placeholder="搜索内容..."
-          className={cn(fieldStyle({ size: 'sm' }), 'min-w-[200px]')}
-          value={search}
-          onValueChange={(nextValue) => setSearch(nextValue)}
-          onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-        />
+        <div className="min-w-[200px]">
+          <Input
+            size="sm"
+            type="text"
+            placeholder="搜索内容..."
+            value={search}
+            onValueChange={(nextValue) => setSearch(nextValue)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+          />
+        </div>
         <Button onClick={handleSearch} variant="secondary">
           搜索
         </Button>
@@ -310,22 +310,22 @@ export function FeedbackTable() {
                             >
                               管理员留言（会附在站内信中）
                             </label>
-                            <Textarea
-                              id={`feedback-admin-message-${item.id}`}
-                              className={cn(
-                                fieldStyle({ size: 'sm' }),
-                                'mt-1 min-h-20',
-                              )}
-                              placeholder="可选：填写给用户的说明、处理结果或补偿原因"
-                              value={adminMessages[item.id] ?? ''}
-                              onChange={(e) =>
-                                setAdminMessages((prev) => ({
-                                  ...prev,
-                                  [item.id]: e.target.value,
-                                }))
-                              }
-                              maxLength={1000}
-                            />
+                            <div className="mt-1">
+                              <Textarea
+                                size="sm"
+                                rows={3}
+                                id={`feedback-admin-message-${item.id}`}
+                                placeholder="可选：填写给用户的说明、处理结果或补偿原因"
+                                value={adminMessages[item.id] ?? ''}
+                                onChange={(e) =>
+                                  setAdminMessages((prev) => ({
+                                    ...prev,
+                                    [item.id]: e.target.value,
+                                  }))
+                                }
+                                maxLength={1000}
+                              />
+                            </div>
                           </div>
                           <div className="flex gap-2">
                             <span className="text-ink-secondary text-sm">

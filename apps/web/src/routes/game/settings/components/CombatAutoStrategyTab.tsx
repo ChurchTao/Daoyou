@@ -104,9 +104,6 @@ const targetScopeChoices: {
   { value: 'ownPet', label: '自己的灵兽' },
   { value: 'teammatePlayer', label: '其他队友人物' },
 ];
-const fieldClass =
-  'border-ink/20 bg-paper text-ink focus:border-crimson min-h-10 min-w-0 border px-2 py-2 text-base outline-none';
-
 function newCondition(
   type: Condition['type'],
   resourceId = '',
@@ -240,24 +237,26 @@ function StatusThresholdFields({
                     </SelectOption>
                   ))}
                 </SelectField>
-                <Input
-                  aria-label={label}
-                  className={`${fieldClass} w-20 text-center font-mono`}
-                  type="number"
-                  min={0}
-                  max={10000}
-                  step={1}
-                  value={threshold.amount}
-                  onValueChange={(nextValue) =>
-                    onChange({
-                      ...condition,
-                      [key]: {
-                        ...threshold,
-                        amount: Number(nextValue),
-                      },
-                    })
-                  }
-                />
+                <div className="w-20">
+                  <Input
+                    size="sm"
+                    aria-label={label}
+                    type="number"
+                    min={0}
+                    max={10000}
+                    step={1}
+                    value={threshold.amount}
+                    onValueChange={(nextValue) =>
+                      onChange({
+                        ...condition,
+                        [key]: {
+                          ...threshold,
+                          amount: Number(nextValue),
+                        },
+                      })
+                    }
+                  />
+                </div>
                 <span className="text-ink-secondary text-sm">
                   {key === 'stacks' ? '层' : '回合'}
                 </span>
@@ -760,32 +759,34 @@ export function CombatAutoStrategyTab() {
                             ) : null}
                             {'percent' in condition ? (
                               <>
-                                <Input
-                                  aria-label={
-                                    condition.type === 'ownPetMp'
-                                      ? '灵兽法力百分比'
-                                      : '气血百分比'
-                                  }
-                                  className={`${fieldClass} w-16 text-center font-mono`}
-                                  type="number"
-                                  min={condition.type === 'ownPetMp' ? 0 : 1}
-                                  max={100}
-                                  value={condition.percent}
-                                  onValueChange={(nextValue) =>
-                                    replaceRule(index, {
-                                      ...rule,
-                                      conditions: rule.conditions.map(
-                                        (item, i) =>
-                                          i === at
-                                            ? {
-                                                ...condition,
-                                                percent: Number(nextValue),
-                                              }
-                                            : item,
-                                      ),
-                                    })
-                                  }
-                                />
+                                <div className="w-16">
+                                  <Input
+                                    size="sm"
+                                    aria-label={
+                                      condition.type === 'ownPetMp'
+                                        ? '灵兽法力百分比'
+                                        : '气血百分比'
+                                    }
+                                    type="number"
+                                    min={condition.type === 'ownPetMp' ? 0 : 1}
+                                    max={100}
+                                    value={condition.percent}
+                                    onValueChange={(nextValue) =>
+                                      replaceRule(index, {
+                                        ...rule,
+                                        conditions: rule.conditions.map(
+                                          (item, i) =>
+                                            i === at
+                                              ? {
+                                                  ...condition,
+                                                  percent: Number(nextValue),
+                                                }
+                                              : item,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                </div>
                                 <span className="text-ink-secondary text-sm">
                                   %
                                 </span>
@@ -819,29 +820,31 @@ export function CombatAutoStrategyTab() {
                               </SelectField>
                             ) : null}
                             {condition.type === 'roundNumber' ? (
-                              <Input
-                                aria-label="回合数"
-                                className={`${fieldClass} w-20 text-center font-mono`}
-                                type="number"
-                                min={1}
-                                max={10000}
-                                step={1}
-                                value={condition.round}
-                                onValueChange={(nextValue) =>
-                                  replaceRule(index, {
-                                    ...rule,
-                                    conditions: rule.conditions.map(
-                                      (item, i) =>
-                                        i === at
-                                          ? {
-                                              ...condition,
-                                              round: Number(nextValue),
-                                            }
-                                          : item,
-                                    ),
-                                  })
-                                }
-                              />
+                              <div className="w-20">
+                                <Input
+                                  size="sm"
+                                  aria-label="回合数"
+                                  type="number"
+                                  min={1}
+                                  max={10000}
+                                  step={1}
+                                  value={condition.round}
+                                  onValueChange={(nextValue) =>
+                                    replaceRule(index, {
+                                      ...rule,
+                                      conditions: rule.conditions.map(
+                                        (item, i) =>
+                                          i === at
+                                            ? {
+                                                ...condition,
+                                                round: Number(nextValue),
+                                              }
+                                            : item,
+                                      ),
+                                    })
+                                  }
+                                />
+                              </div>
                             ) : null}
                             {condition.type === 'ownPetHp' ||
                             condition.type === 'ownPetMp' ? (
@@ -870,28 +873,30 @@ export function CombatAutoStrategyTab() {
                             ) : null}
                             {'count' in condition ? (
                               <>
-                                <Input
-                                  aria-label="敌人数量"
-                                  className={`${fieldClass} w-16 text-center font-mono`}
-                                  type="number"
-                                  min={1}
-                                  max={6}
-                                  value={condition.count}
-                                  onValueChange={(nextValue) =>
-                                    replaceRule(index, {
-                                      ...rule,
-                                      conditions: rule.conditions.map(
-                                        (item, i) =>
-                                          i === at
-                                            ? {
-                                                ...condition,
-                                                count: Number(nextValue),
-                                              }
-                                            : item,
-                                      ),
-                                    })
-                                  }
-                                />
+                                <div className="w-16">
+                                  <Input
+                                    size="sm"
+                                    aria-label="敌人数量"
+                                    type="number"
+                                    min={1}
+                                    max={6}
+                                    value={condition.count}
+                                    onValueChange={(nextValue) =>
+                                      replaceRule(index, {
+                                        ...rule,
+                                        conditions: rule.conditions.map(
+                                          (item, i) =>
+                                            i === at
+                                              ? {
+                                                  ...condition,
+                                                  count: Number(nextValue),
+                                                }
+                                              : item,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                </div>
                                 <span className="text-ink-secondary text-sm">
                                   名
                                 </span>
@@ -926,27 +931,29 @@ export function CombatAutoStrategyTab() {
                                     </SelectOption>
                                   ))}
                                 </SelectField>
-                                <Input
-                                  aria-label="资源数量"
-                                  className={`${fieldClass} w-20 text-center font-mono`}
-                                  type="number"
-                                  min={0}
-                                  value={condition.amount}
-                                  onValueChange={(nextValue) =>
-                                    replaceRule(index, {
-                                      ...rule,
-                                      conditions: rule.conditions.map(
-                                        (item, i) =>
-                                          i === at
-                                            ? {
-                                                ...condition,
-                                                amount: Number(nextValue),
-                                              }
-                                            : item,
-                                      ),
-                                    })
-                                  }
-                                />
+                                <div className="w-20">
+                                  <Input
+                                    size="sm"
+                                    aria-label="资源数量"
+                                    type="number"
+                                    min={0}
+                                    value={condition.amount}
+                                    onValueChange={(nextValue) =>
+                                      replaceRule(index, {
+                                        ...rule,
+                                        conditions: rule.conditions.map(
+                                          (item, i) =>
+                                            i === at
+                                              ? {
+                                                  ...condition,
+                                                  amount: Number(nextValue),
+                                                }
+                                              : item,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                </div>
                               </>
                             ) : null}
                             {condition.type === 'selfStatus' ? (

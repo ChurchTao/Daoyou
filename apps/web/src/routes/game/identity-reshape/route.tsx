@@ -480,13 +480,15 @@ export default function IdentityReshapePage() {
         <p className="leading-8 text-[#d9cfba]">
           写下你希望新身份拥有的性别、意象、经历或气质。司命会连同方才三答一并推演。
         </p>
-        <Textarea
-          value={description}
-          maxLength={IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}
-          onChange={(event) => setDescription(event.target.value)}
-          className="mt-6 min-h-44 w-full resize-y border border-white/20 bg-black/15 p-4 leading-8 text-[#f4eedf] outline-none focus:border-[#d9bd7b]/60"
-          placeholder="例如：生于北地商旅之家，寡言而重诺，愿以一剑护送故人归乡……"
-        />
+        <div className="mt-6" data-theme-preview="dark">
+          <Textarea
+            rows={6}
+            value={description}
+            maxLength={IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="例如：生于北地商旅之家，寡言而重诺，愿以一剑护送故人归乡……"
+          />
+        </div>
         <p className="mt-2 text-right text-xs text-[#b9ad96]">
           {Array.from(description).length} /{' '}
           {IDENTITY_RESHAPE_DESCRIPTION_MAX_LENGTH}
