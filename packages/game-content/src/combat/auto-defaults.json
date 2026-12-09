@@ -1011,33 +1011,90 @@
         {
           "conditions": [
             {
-              "type": "selfHpBelow",
-              "percent": 35
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 40,
+              "comparison": "lte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.rest"
+            "skillId": "wanqiao.skill.rage_finisher"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
             {
               "type": "selfResourceAtLeast",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 3
-            },
-            {
-              "type": "enemyCountAtLeast",
-              "count": 2
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
             }
           ],
           "action": {
             "type": "skill",
             "skillId": "wanqiao.skill.resonate"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.rage_finisher"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 3,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "wanqiao.status.gathering_song",
+              "statusId": "wanqiao.status.gathering_song",
+              "present": false
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.harmony"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
@@ -1060,7 +1117,8 @@
           },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "wanqiao.path.subtlety": {
       "version": 1,
@@ -1068,79 +1126,116 @@
         {
           "conditions": [
             {
-              "type": "selfHpBelow",
-              "percent": 35
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.rest"
+            "skillId": "wanqiao.skill.rage_finisher"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
             {
               "type": "selfResourceAtLeast",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 3
-            },
-            {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": false,
-              "ownedBySelf": true
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.coda"
+            "skillId": "wanqiao.skill.resonate"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
             {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": true,
-              "ownedBySelf": true
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 7,
+              "comparison": "gte"
+            },
+            {
+              "type": "targetHpBelow",
+              "percent": 35,
+              "comparison": "lte"
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.catalyze"
+            "skillId": "wanqiao.skill.rage_finisher"
           },
-          "target": "best"
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfResourceAtLeast",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 3,
+              "comparison": "lte"
+            },
+            {
+              "type": "selfStatus",
+              "kind": "wanqiao.status.gathering_song",
+              "statusId": "wanqiao.status.gathering_song",
+              "present": false
+            },
+            {
+              "type": "selfHpBelow",
+              "percent": 55,
+              "comparison": "gte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.harmony"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 45,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "wanqiao.skill.pierce"
+          },
+          "target": "lowestHpEnemy"
         },
         {
           "conditions": [
             {
               "type": "enemyCountAtLeast",
-              "count": 2
+              "count": 4
             }
           ],
           "action": {
             "type": "skill",
-            "skillId": "wanqiao.skill.undertone"
-          },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            {
-              "type": "targetStatus",
-              "kind": "wanqiao.mist",
-              "statusId": "wanqiao.status.echo",
-              "present": false,
-              "ownedBySelf": true
-            }
-          ],
-          "action": {
-            "type": "skill",
-            "skillId": "wanqiao.skill.echo"
+            "skillId": "wanqiao.skill.chorus"
           },
           "target": "best"
         },
@@ -1152,7 +1247,8 @@
           },
           "target": "lowestHpEnemy"
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "xiaoyue.path.blood": {
       "version": 1,

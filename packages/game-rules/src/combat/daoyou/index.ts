@@ -3,6 +3,7 @@ import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
 import { reselectXiaoyueCommand } from '../auto.js';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
+import { applyWanqiaoRule, bindWanqiaoBattleRules } from './wanqiao.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
 import { applyXiaoyueRule, bindXiaoyueBattleRules, xiaoyuePassiveHooks, xiaoyueProtector } from './xiaoyue.js';
@@ -82,10 +83,12 @@ export const daoyouRulesetV6: Ruleset = {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
     bindXiaoyueBattleRules(ctx);
+    bindWanqiaoBattleRules(ctx);
   },
   applyRuleEffect(ctx, key, source, skill, targets) {
     if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
     if (key.startsWith('wuxiang.')) applyWuxiangRule(ctx, key, source, skill, targets);
+    if (key.startsWith('wanqiao.')) applyWanqiaoRule(ctx, key, source, skill, targets);
     if (key.startsWith('xiaoyue.')) applyXiaoyueRule(ctx, key, source, skill, targets);
   },
 }

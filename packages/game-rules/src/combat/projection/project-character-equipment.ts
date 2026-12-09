@@ -209,7 +209,6 @@ export function projectCharacterEquipment(
           bailu_still_level: input.sect.methods['bailu.method.step'] ?? 0,
           bailu_confusion_level: input.sect.methods['bailu.method.edict'] ?? 0,
         } : {}),
-        wanqiao_undertone_level: input.sect?.methods['wanqiao.method.undertone'] ?? 0,
         ...(input.sect?.sectId === "jiujie" ? {
         spiritPoints: effectiveAttributes.spirit,
         thunderMethodLevel: input.sect?.methods['jiujie.method.thunder'] ?? 0,

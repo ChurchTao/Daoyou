@@ -1,3 +1,5 @@
+import { WANQIAO_STATUS_ID as WANQIAO } from '../sects/wanqiao.js';
+
 type StatusChoice = { kind: string; statusId?: string; label: string };
 type TargetStatusChoice = StatusChoice & {
   side: 'ally' | 'enemy';
@@ -22,13 +24,14 @@ const choices: Record<string, StatusChoices> = {
   },
   wanqiao: {
     self: [
-      { kind: 'wanqiao.hollow', statusId: 'wanqiao.status.hollow', label: '含虚' },
-      { kind: 'wanqiao.harmony', statusId: 'wanqiao.status.harmony', label: '和鸣' },
-      { kind: 'wanqiao.distill', statusId: 'wanqiao.status.distill', label: '叠韵' },
+      { kind: WANQIAO.Harmony, statusId: WANQIAO.Harmony, label: '共潮生' },
+      { kind: WANQIAO.Gathered, statusId: WANQIAO.Gathered, label: '聚声' },
+      { kind: WANQIAO.FlowSelf, statusId: WANQIAO.FlowSelf, label: '飞流吟 · 自身' },
+      { kind: WANQIAO.WindSelf, statusId: WANQIAO.WindSelf, label: '朔风斩 · 自身' },
     ],
     target: [
-      { kind: 'wanqiao.mist', statusId: 'wanqiao.status.echo', label: '自己留下的留音', side: 'enemy', ownedBySelf: true },
-      { kind: 'wanqiao.vulnerable', statusId: 'wanqiao.status.vulnerable', label: '无声之章', side: 'enemy', ownedBySelf: true },
+      { kind: WANQIAO.FlowAlly, statusId: WANQIAO.FlowAlly, label: '自己施加的飞流吟', side: 'ally', ownedBySelf: true },
+      { kind: WANQIAO.WindAlly, statusId: WANQIAO.WindAlly, label: '自己施加的朔风斩', side: 'ally', ownedBySelf: true },
     ],
   },
   bailu: {
@@ -159,12 +162,6 @@ export function autoStatusChoices(pathId: string): StatusChoices {
     self: [],
     target: [],
   };
-  if (pathId === 'wanqiao.path.resonance')
-    return {
-      ...sectChoices,
-      self: sectChoices.self.filter((choice) => choice.kind !== 'wanqiao.distill'),
-      target: sectChoices.target.filter((choice) => choice.kind !== 'wanqiao.vulnerable'),
-    };
   if (pathId === 'jiujie.path.law')
     return {
       ...sectChoices,

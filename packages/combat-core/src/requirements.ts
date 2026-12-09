@@ -59,13 +59,14 @@ export function skillCostsAndConditions(
   const hpCost = hpRange?.[1] ?? (waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env))));
   const resourceCosts = resolveResourceCosts(skill, env);
   const reasons: string[] = [];
-  if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push('skill-condition');
+  if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push(skill.requirementReason ?? 'skill-condition');
   if (invokesAttackSkills(skill) && !unit.skills.some(id => {
     const known = skillOf(ctx.skills, unit, id);
     return known && isInvokableAttackSkill(known);
   })) reasons.push('skill-condition');
 
   if (targets.length === 0) reasons.push(FailReason.NoTarget);
+  if (skill.requireFullHpCost && hpCost >= unit.attrs.hp) reasons.push(FailReason.HpRequirement);
   if (!waivedHp && !hpRequirement && skill.requireHpAboveRatio !== undefined && unit.attrs.hp / unit.attrs.maxHp <= skill.requireHpAboveRatio)
     reasons.push(FailReason.HpRequirement);
   if (

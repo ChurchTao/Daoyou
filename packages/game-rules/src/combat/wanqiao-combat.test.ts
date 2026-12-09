@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle } from '@daoyou/combat-core/session';
 import { SeededRng } from '@daoyou/combat-core/rng';
 import { effectiveAttrs } from '@daoyou/combat-core/units';
+import { createDaoRageGainPassive, DAO_RAGE_RESOURCE } from '@daoyou/game-content/equipment/special';
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import {
   WANQIAO_V6_DEFINITION as definition, WANQIAO_SKILL_ID as skillId,
@@ -10,7 +11,7 @@ import {
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import type { MeridianNodeDefV6, SectCombatProgressV6 } from '@daoyou/game-domain/combat';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
-import { createDaoyouRuleset, daoyouFormulasV3 } from './daoyou/index.js';
+import { daoyouRulesetV6 } from './daoyou/index.js';
 
 type Path = 'resonance' | 'subtlety';
 
@@ -58,23 +59,20 @@ function musician(id: string, projection: ReturnType<typeof project>, slot = 0):
     attrs: { ...attrs, speed: 1000 - slot }, tags: projection.unitTags,
     skills: projection.activeSkillIds, passives: projection.passiveSkillIds,
     skillLevels: projection.skillLevels, skillOverrides: projection.skillOverrides,
-    combatFacts: { wanqiao_undertone_level: 180 },
-    resources: projection.resources };
+    resources: [...projection.resources, { id: 'combat.resource.rage', name: '战意', current: 130, max: 150 }] };
 }
 
 function setup(path: Path = 'resonance', positions: string[] = [], options: { breathLevel?: number; seed?: number; secondMusician?: boolean } = {}) {
   const projection = project(path, positions, options.breathLevel);
   const input: CreateBattleInput = {
     seed: options.seed ?? 19, versions,
-    ruleset: { ...createDaoyouRuleset({ maxRounds: 30, formulas: { ...daoyouFormulasV3,
-      physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1,
-      fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1, defendPhysicalFactor: 1 } }),
-      deferredPlayerCommands: true },
+    ruleset: { ...daoyouRulesetV6, maxRounds: 30,
+      formulas: { ...daoyouRulesetV6.formulas, fluctuationMin: 1, fluctuationMax: 1 } },
     skills: [...projection.skills], statusDefs: [...projection.statusDefs],
     units: [musician('s', projection), options.secondMusician ? musician('a', projection, 1) :
       { id: 'a', name: '同伴', side: 0, kind: 'player', level: 180, attrs: { ...attrs, speed: 500 } },
       ...Array.from({ length: 6 }, (_, slot) => ({ id: `t${slot}`, name: '敌手', side: 1 as const,
-        kind: 'player' as const, level: 180, slot, attrs: { ...attrs, hp: 100000, maxHp: 100000, speed: 100 - slot } }))],
+        kind: 'player' as const, level: 180, slot, attrs: { ...attrs, hp: 100000, maxHp: 100000, speed: 100 + slot, magicDef: 750 } }))],
   };
   return { input, projection };
 }
@@ -86,241 +84,164 @@ function round(battle: Battle, commands: Record<string, Command> = {}) {
   battle.lockAndResolve();
 }
 const cast = (id: string, targets = ['t0']): Command => ({ type: 'skill', skillId: id, targets });
-const breath = (battle: Battle, id = 's') => battle.unit(id).resources.find(r => r.id === resourceId.Breath)!;
-const echo = (battle: Battle, target = 't0', source = 's') => battle.unit(target).statuses.find(s => s.id === statusId.Echo && s.sourceId === source);
-const noProc = () => vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(p => p >= 1);
-const everyProc = () => vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(p => p > 0);
-const directHits = (battle: Battle, cursor = 0) => battle.log().slice(cursor).filter(e => e.type === 'damage' && e.sourceId === 's' && e.kind === 'spell');
+const chime = (battle: Battle, id = 's') => battle.unit(id).resources.find(r => r.id === resourceId.Chime)!;
+const active = (battle: Battle, actor: string, status: string) => battle.unit(actor).statuses.find(s => s.id === status);
+const spellDamage = (battle: Battle, cursor = 0) => battle.log().slice(cursor)
+  .filter(e => e.type === 'damage' && e.sourceId === 's' && e.kind === 'spell');
+const roll = (...successes: number[]) => vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(p => p >= 1 || successes.includes(p));
+const option = (battle: Battle, skill: string) => battle.queryCommands('s').skills.find(o => o.skillId === skill)!;
+
 afterEach(() => vi.restoreAllMocks());
 
-describe('万窍山真实技能与经脉战斗组合', () => {
-  it('群法复响固定原目标并只结算一次法力', () => {
-    for (const downed of [false, true]) {
-      everyProc();
-      const { input } = setup('resonance', ['1.2', '2.1']);
-      if (downed) input.units.find((unit) => unit.id === 't5')!.attrs.hp = 1;
-      const battle = createBattle(input);
-      const attacks: number[] = [];
-      battle.hooks.on('onHitCalc', (h) => {
-        if (h.source?.id === 's')
-          attacks.push(effectiveAttrs(h.source).magicAtk);
+describe('万窍山手游神通与经脉', () => {
+  it('正常积息和增益产息共用聚声门槛，并保留本场回响成长', () => {
+    roll();
+    for (const level of [69, 70]) {
+      const battle = createBattle(setup('resonance', ['1.1'], { breathLevel: level }).input);
+      expect(chime(battle).current).toBe(3);
+      round(battle, { s: cast(skillId.Harmony, []) });
+      expect(chime(battle).current).toBe(level === 69 ? 3 : 4);
+      expect(effectiveAttrs(battle.unit('s')).magicAtk).toBe(1000 + Math.floor(level * 1.2));
+      round(battle, { s: cast(skillId.Chorus) });
+      round(battle, { s: cast(skillId.Pierce) });
+      expect(chime(battle).current).toBe(7);
+      expect(active(battle, 's', statusId.Echo)?.stacks).toBe(1);
+      expect(option(battle, skillId.Chorus).preselectionReasons).toContain('wanqiao-gathered');
+      expect(option(battle, skillId.Resonate).canExecuteNow).toBe(true);
+      const rage = battle.unit('s').resources.find(r => r.id === DAO_RAGE_RESOURCE.id)!;
+      rage.current = 129;
+      expect(option(battle, skillId.Ultimate)).toMatchObject({
+        canPreselect: false, canExecuteNow: false,
+        preselectionReasons: ['resource-requirement:combat.resource.rage'],
       });
-      round(battle, { s: cast(skillId.Chorus, ['t5']) });
-      const hits = directHits(battle);
-      expect(hits).toHaveLength(downed ? 9 : 10);
-      const targets = hits.map((e) => (e.type === 'damage' ? e.targetId : ''));
-      expect(
-        targets.slice(0, 5).filter((id) => !downed || id !== 't5'),
-      ).toEqual(targets.slice(5));
-      expect(new Set(targets).size).toBe(5);
-      expect(targets[0]).toBe('t5');
-      expect(attacks).toEqual([
-        ...Array(5).fill(1030),
-        ...Array(downed ? 4 : 5).fill(1020),
-      ]);
-      expect(breath(battle).current).toBe(2);
-      expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 30 * 5);
-      expect(
-        battle.unit('s').barriers.reduce((sum, b) => sum + b.current, 0),
-      ).toBe(360);
+      rage.current = 130;
+      expect(option(battle, skillId.Ultimate).canPreselect).toBe(true);
+      round(battle, { s: cast(skillId.Resonate) });
+      expect(active(battle, 's', statusId.Gathered)).toBeUndefined();
+      expect(chime(battle).current).toBe(0);
+      expect(battle.unit('s').flags.skipNextAction).toBe(true);
+      round(battle);
+      expect(battle.unit('s').flags.skipNextAction).toBe(false);
+      expect(active(battle, 's', statusId.Recovery)).toBeUndefined();
+      expect(active(battle, 's', statusId.Echo)?.stacks).toBe(1);
     }
   });
 
-  it('法力不足不会先消耗窍息、生成回护或执行技能附属效果', () => {
-    noProc();
-    const battle = createBattle(setup('resonance', ['1.2']).input);
-    breath(battle).current = 6;
-    battle.unit('s').attrs.mp = 99;
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Pierce)?.costs.mp).toBe(100);
-    round(battle, { s: cast(skillId.Pierce) });
-    expect(breath(battle).current).toBe(6);
-    expect(battle.unit('s').attrs.mp).toBe(99);
-    expect(battle.unit('s').barriers).toEqual([]);
-    expect(battle.unit('s').skillUses?.[skillId.Pierce] ?? 0).toBe(0);
-  });
-
-  it('两位音修的留音、引响和驱散各自独立，强化只影响本人咒印', () => {
-    noProc();
-    const { input } = setup('subtlety', [], { secondMusician: true });
-    const dispel: SkillDef = { id: 'test.dispel', name: '驱散', tags: ['support'], targeting: { side: 'enemy' },
-      effects: [{ type: 'dispel', statusIds: [statusId.Echo], maxCount: 1 }] };
-    input.skills!.push(dispel); input.units[1]!.skills = [...input.units[1]!.skills!, dispel.id];
-    const battle = createBattle(input);
-    round(battle, { s: cast(skillId.Echo), a: cast(skillId.Echo) });
-    expect([echo(battle)!.stacks, echo(battle, 't0', 'a')!.stacks]).toEqual([1, 1]);
-    const cursor = battle.log().length;
-    round(battle, { s: cast(skillId.Catalyze) });
-    const damage = battle.log().slice(cursor).filter(e => e.type === 'damage' && e.targetId === 't0');
-    expect(damage.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.type === 'damage' ? e.amount : 0)).toEqual([180, 381]);
-    expect(damage.filter(e => e.type === 'damage' && e.sourceId === 'a').map(e => e.type === 'damage' ? e.amount : 0)).toEqual([180]);
-    round(battle, { a: cast(dispel.id) });
-    expect(echo(battle)).toBeUndefined();
-    expect(echo(battle, 't0', 'a')).toBeDefined();
-    expect(battle.unit('t0').statuses.some(s => s.id === statusId.Amplified && s.sourceId === 's')).toBe(false);
-  });
-
-  it('内和驱散恢复使用剩余轮数与原施放心法级，后改技能级不追溯', () => {
-    noProc();
-    const { input } = setup('resonance', ['6.2'], { breathLevel: 130 });
-    const dispel: SkillDef = { id: 'test.dispel', name: '驱散', tags: ['support'], targeting: { side: 'enemy' },
-      effects: [{ type: 'dispel', statusIds: [statusId.Harmony], maxCount: 1 }] };
-    input.skills!.push(dispel); input.units[2]!.skills = [dispel.id];
-    const battle = createBattle(input);
-    battle.unit('s').attrs.hp = 5000;
-    round(battle, { s: cast(skillId.Harmony, ['s']) });
-    battle.unit('s').skillLevels[skillId.Harmony] = 180;
-    round(battle, { t0: cast(dispel.id, ['s']) });
-    expect(battle.unit('s').attrs.hp).toBe(5520);
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
-    expect(battle.unit('s').statuses.some(s => s.id === statusId.Harmony)).toBe(false);
-  });
-
-  it('截声冻结只限制下一完整回合', () => {
-    for (const speed of [1000, 1]) {
-      vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(
-        (p) => p >= 1 || Math.abs(p - 0.2) < 1e-9,
-      );
-      const { input } = setup();
-      const probe: SkillDef = {
-        id: 'test.probe',
-        name: '攻击',
-        tags: ['spell'],
-        targeting: { side: 'enemy' },
-        effects: [{ type: 'fixedHit', power: 17 }],
-      };
-      input.skills!.push(probe);
-      input.units[2]!.skills = [probe.id];
-      input.units[0]!.attrs.speed = speed;
-      input.units[2]!.kind = 'pet';
-      input.units[2]!.ownerId = 't1';
+  it('万壑生潮只在有余量且够额外法力时判第五目标，并以实际人数计费', () => {
+    roll(0.50, 0.75);
+    for (const [mp, targets, proc] of [[159, 0, false], [160, 4, false], [199, 4, false], [200, 5, true]] as const) {
+      const { input } = setup('resonance', ['1.3', '7.2']);
+      input.units[0].attrs.mp = mp;
       const battle = createBattle(input);
-      round(battle, { s: cast(skillId.Silence), t0: cast(probe.id, ['s']) });
-      expect(battle.unit('s').attrs.hp).toBe(attrs.hp - 17);
-      round(battle, { t0: cast(probe.id, ['s']) });
-      expect(battle.unit('s').attrs.hp).toBe(attrs.hp - 17);
-      round(battle, { t0: cast(probe.id, ['s']) });
-      expect(battle.unit('s').attrs.hp).toBe(attrs.hp - 34);
+      expect(option(battle, skillId.Chorus).costs.mpRange).toEqual([160, 200]);
+      expect(option(battle, skillId.Chorus).canExecuteNow).toBe(mp >= 160);
+      expect(option(battle, skillId.Chorus).canPreselect).toBe(mp >= 160);
+      round(battle, { s: cast(skillId.Chorus, ['t4']) });
+      expect(spellDamage(battle)).toHaveLength(targets);
+      expect(battle.unit('s').attrs.mp).toBe(mp - 40 * targets);
+      expect(battle.log().some(e => e.type === 'chanceResolved' && e.branchId === skillId.Chorus + '.extra_targets')).toBe(proc);
+      if (targets) {
+        expect(spellDamage(battle)[0]).toMatchObject({ targetId: 't4', amount: 839 });
+        expect(chime(battle).current).toBe(1);
+      }
     }
   });
 
-  it('万窍齐鸣开场冷却后一次消耗全部窍息，按覆盖人数支付法力且不触发复响', () => {
-    everyProc();
-    const battle = createBattle(setup('resonance', ['7.2']).input);
-    const ready = () => battle.queryCommands('s').skills.find(s => s.skillId === skillId.Resonate)?.canExecuteNow;
-    expect(ready()).toBe(false);
-    for (let i = 0; i < 2; i++) { round(battle); expect(ready()).toBe(false); }
-    round(battle);
-    expect(ready()).toBe(true);
-    breath(battle).current = 5;
-    const cursor = battle.log().length;
-    round(battle, { s: cast(skillId.Resonate, ['t5']) });
-    expect(battle.unit('s').combatFacts?.wanqiao_spent).toBe(5);
-    expect(breath(battle).current).toBe(1); // 第四轮末的基础回息独立结算。
-    expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 50 * 5);
-    expect(directHits(battle, cursor)).toHaveLength(5);
-    expect(battle.unit('s').cooldowns?.[skillId.Resonate]).toBe(10);
-    expect(ready()).toBe(false);
+  it('以血催潮气血须高于全额报价，舍血封顶并按实际消耗增法攻', () => {
+    roll();
+    const { input } = setup('subtlety', ['5.2']);
+    const battle = createBattle(input);
+    const source = battle.unit('s');
+    const quote = option(battle, skillId.Refill).costs.hp;
+    expect(quote).toBe(5000);
+    source.attrs.hp = quote;
+    expect(option(battle, skillId.Refill).preselectionReasons).toContain('hp-requirement');
+    source.attrs.hp = quote + 1;
+    round(battle, { s: cast(skillId.Refill, []) });
+    expect(source.attrs.hp).toBe(1);
+    expect(chime(battle).current).toBe(7);
+    expect(source.combatFacts?.wanqiao_blood_attack).toBe(125);
   });
 
-  it('泣血吟的下一完整回合只禁本宗神通，不误拦其他门派技能', () => {
-    noProc();
+  it('飞流吟和朔风斩采用双方常驻面板快照，状态可共存且排除自身目标', () => {
+    roll();
+    const battle = createBattle(setup('resonance', ['3.3'], { secondMusician: true }).input);
+    expect(option(battle, skillId.Flow).selectableTargetIds).toEqual(['a']);
+    round(battle, { s: cast(skillId.Flow, ['a']), a: cast(skillId.Flow, ['s']) });
+    expect(active(battle, 's', statusId.FlowAlly)?.attrMods.speed).toBe(80);
+    expect(active(battle, 'a', statusId.FlowAlly)?.attrMods.speed).toBe(80);
+    expect(active(battle, 's', statusId.FlowSelf)?.attrMods.magicAtk).toBe(198);
+    expect(chime(battle).current).toBe(1);
+    round(battle, { s: cast(skillId.Wind, ['a']) });
+    expect(active(battle, 'a', statusId.WindAlly)?.attrMods.physicalAtk).toBe(132);
+    expect(active(battle, 's', statusId.WindSelf)?.attrMods.magicAtk).toBe(132);
+    expect(active(battle, 's', statusId.FlowSelf)).toBeDefined();
+  });
+
+  it('满息首击扣盾后才求溢伤，鲲翻沧海第一次只溢向最快四人', () => {
+    roll();
     const { input } = setup();
-    const otherSpell: SkillDef = { id: 'test.other-sect-spell', name: '他宗法术', school: 'tianyan', tags: ['spell'],
-      targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 17 }] };
-    input.skills!.push(otherSpell);
-    input.units[0]!.skills = [...input.units[0]!.skills!, otherSpell.id];
-    input.units[0]!.skillLevels = { ...input.units[0]!.skillLevels, [otherSpell.id]: 1 };
+    input.units.find(u => u.id === 't0')!.attrs.hp = 600;
+    const ragePassive = createDaoRageGainPassive(1);
+    const recipient = input.units.find(u => u.id === 't5')!;
+    recipient.passives = [ragePassive.id];
+    recipient.resources = [{ ...DAO_RAGE_RESOURCE, current: 0 }];
+    recipient.attrs.hp = recipient.attrs.maxHp = 3000;
+    input.skills.push(ragePassive);
     const battle = createBattle(input);
-    round(battle, { s: cast(skillId.Blood) });
-    const options = battle.queryCommands('s');
-    expect(options.skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(false);
-    expect(options.skills.find(s => s.skillId === otherSpell.id)?.canExecuteNow).toBe(true);
-    expect(options.attackTargetIds).toContain('t0');
-    expect(options.canDefend).toBe(true);
-    const before = battle.unit('t0').attrs.hp;
-    round(battle, { s: cast(otherSpell.id) });
-    expect(battle.unit('t0').attrs.hp).toBe(before - 17);
-    expect(battle.queryCommands('s').skills.find(s => s.skillId === skillId.Chorus)?.canExecuteNow).toBe(true);
+    round(battle, { s: cast(skillId.Refill, []) });
+    battle.unit('t0').barriers.push({
+      id: 'test-shield', kind: 'test-shield', name: '护盾', current: 1000,
+      remainingRounds: 3, sourceId: 't0', appliedRound: 1,
+    });
+    const cursor = battle.log().length;
+    round(battle, { s: cast(skillId.Resonate) });
+    expect(spellDamage(battle, cursor)).toMatchObject([
+      { targetId: 't0', amount: 1185, hpAfter: 0 },
+      ...['t5','t4','t3','t2'].map(targetId => ({ targetId, amount: 585 })),
+    ]);
+    expect(battle.unit('t1').attrs.hp).toBe(100000);
+    expect(battle.unit('t5').resources.find(r => r.id === DAO_RAGE_RESOURCE.id)?.current).toBe(19);
   });
 
-  it('无声之章以seed处理半层预算，逐层跳过满层者且不吞其他来源层数', () => {
-    const budgets = new Set<number>();
-    for (let seed = 1; seed <= 20; seed++) {
-      const battle = createBattle(setup('subtlety', ['7.2'], { seed }).input);
-      for (let i = 0; i < 3; i++) battle.applyStatus('t1', statusId.Echo, 4, 's');
-      for (let i = 0; i < 3; i++) battle.applyStatus('t2', statusId.Echo, 4, 'a');
-      round(battle, { s: cast(skillId.Coda) });
-      const half = battle.log().find(e => e.type === 'chanceResolved' && e.chance === 0.5);
-      expect(half).toBeDefined();
-      const expected = 4 + (half?.type === 'chanceResolved' && half.success ? 1 : 0);
-      const own = battle.state.units.flatMap(u => u.statuses.filter(s => s.id === statusId.Echo && s.sourceId === 's'));
-      const allocated = own.reduce((sum, s) => sum + s.stacks, 0) - 3;
-      budgets.add(allocated);
-      expect(allocated).toBe(expected);
-      expect(own.every(s => s.stacks <= 3)).toBe(true);
-      expect(echo(battle, 't2', 'a')!.stacks).toBe(3);
-      expect(breath(battle).current).toBe(0);
-      expect(battle.unit('s').attrs.mp).toBe(attrs.mp - 60);
-      expect(battle.unit('s').cooldowns?.[skillId.Coda]).toBe(9);
-    }
-    expect([...budgets].sort()).toEqual([4, 5]);
-  });
-
-  it('含虚按可用法力吸收至多一半最终伤害', () => {
-    for (const remainingMp of [40, 100]) {
-      noProc();
-      const { input } = setup();
-      const probe: SkillDef = {
-        id: 'test.probe',
-        name: '攻击',
-        tags: ['spell'],
-        targeting: { side: 'enemy' },
-        effects: [{ type: 'fixedHit', power: 101 }],
-      };
-      input.skills!.push(probe);
-      input.units[2]!.skills = [probe.id];
+  it('恰好击败或即时免死均无溢伤，绝技则消耗战意并触发一啸穿云', () => {
+    roll(0.20);
+    for (const mode of ['exact', 'save', 'ultimate']) {
+      const { input } = setup('subtlety', ['5.1', '7.2']);
+      input.units.find(u => u.id === 't0')!.attrs.hp = mode === 'exact' ? 2185 : 600;
       const battle = createBattle(input);
-      battle.unit('s').attrs.mp = 80 + remainingMp;
-      round(battle, {
-        s: cast(skillId.Hollow, ['s']),
-        t0: cast(probe.id, ['s']),
-      });
-      const absorbed = Math.min(remainingMp, 50);
-      expect(battle.unit('s').attrs.hp).toBe(attrs.hp - (101 - absorbed));
-      expect(battle.unit('s').attrs.mp).toBe(remainingMp - absorbed);
-      const costs = battle
-        .log()
-        .filter((e) => e.type === 'mpCost' && e.unitId === 's');
-      expect(
-        costs.map((e) =>
-          e.type === 'mpCost' ? [e.amount, e.absorbedDamage ?? 0] : [],
-        ),
-      ).toEqual([
-        [80, 0],
-        [absorbed, absorbed],
-      ]);
+      if (mode === 'save') battle.hooks.on('onFatal', ({ target }) => { if (target?.id === 't0') target.attrs.hp = 1; });
+      round(battle, { s: cast(skillId.Refill, []) });
+      const cursor = battle.log().length;
+      round(battle, { s: cast(mode === 'ultimate' ? skillId.Ultimate : skillId.Resonate) });
+      const damage = spellDamage(battle, cursor);
+      expect(damage).toHaveLength(mode === 'ultimate' ? 6 : 1);
+      expect(battle.unit('s').flags.skipNextAction).not.toBe(true);
+      if (mode === 'ultimate') {
+        expect(damage.slice(1)).toMatchObject(Array(5).fill({ amount: 3265 }));
+        expect(battle.unit('s').resources.find(r => r.id === 'combat.resource.rage')?.current).toBe(0);
+      }
     }
   });
 
-  it('流韵在本次根行动完成后强化留音DOT，直伤与周期伤害各只计一次', () => {
-    noProc();
-    const improved = createBattle(setup('subtlety', ['5.2']).input);
-    const plain = createBattle(setup('subtlety', ['5.1']).input);
-    for (const battle of [improved, plain]) round(battle, { s: cast(skillId.Echo) });
-    const bases = [0, 0];
-    [improved, plain].forEach((battle, index) => battle.hooks.on('onHitCalc', h => {
-      if (h.source?.id === 's' && h.skillId === skillId.Pierce) bases[index] = h.damage ?? 0;
-    }));
-    const cursors = [improved.log().length, plain.log().length];
-    round(improved, { s: cast(skillId.Pierce) });
-    round(plain, { s: cast(skillId.Pierce) });
-    const damage = [improved, plain].map((battle, index) => battle.log().slice(cursors[index]).filter(e => e.type === 'damage' && e.sourceId === 's' && e.targetId === 't0'));
-    const amount = (events: typeof damage[number], kind: 'spell' | 'fixed') => events.find(e => e.type === 'damage' && e.kind === kind);
-    const improvedDirect = amount(damage[0]!, 'spell'); const plainDirect = amount(damage[1]!, 'spell');
-    expect(bases[0]).toBe(bases[1]);
-    expect(improvedDirect?.type === 'damage' && improvedDirect.amount).toBe(Math.floor(bases[0]! * 1.55));
-    expect(plainDirect?.type === 'damage' && plainDirect.amount).toBe(Math.floor(bases[1]! * 1.45));
-    expect(amount(damage[0]!, 'fixed')).toMatchObject({ amount: 216 });
-    expect(amount(damage[1]!, 'fixed')).toMatchObject({ amount: 180 });
+  it('裂云追击至多两次且只蓄一次，潮止六声不会短暂进入聚声', () => {
+    roll();
+    const { input } = setup('subtlety', ['5.1', '6.1']);
+    for (const [id, hp] of [['t0', 100], ['t1', 200], ['t2', 250]] as const)
+      input.units.find(u => u.id === id)!.attrs.hp = hp;
+    const followUp = createBattle(input);
+    round(followUp, { s: cast(skillId.Pierce) });
+    expect(spellDamage(followUp)).toMatchObject([
+      { targetId: 't0', amount: 1288 }, { targetId: 't1', amount: 515 }, { targetId: 't2', amount: 257 },
+    ]);
+    expect(chime(followUp).current).toBe(1);
+    expect(active(followUp, 's', statusId.Accumulated)?.stacks).toBe(1);
+
+    const hold = createBattle(setup('resonance', ['6.1']).input);
+    chime(hold).current = 6;
+    hold.unit('t0').attrs.hp = 1;
+    round(hold, { s: cast(skillId.Chorus) });
+    expect(chime(hold).current).toBe(6);
+    expect(active(hold, 's', statusId.Echo)).toBeUndefined();
   });
 });

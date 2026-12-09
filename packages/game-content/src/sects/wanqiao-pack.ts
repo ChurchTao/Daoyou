@@ -5,7 +5,7 @@ import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { sectSkillLearning } from './skill-learning.js';
-import { wqEffect, wqHook, wqId, wqModifier, wqStatus, wqTargeting } from './wanqiao-shapes.js';
+import { wqEffect, wqExpr, wqId, wqStatus, wqTargeting } from './wanqiao-shapes.js';
 import raw from './data/wanqiao-combat.json' with { type: 'json' };
 import rawPaths from './data/wanqiao-paths.json' with { type: 'json' };
 
@@ -16,15 +16,12 @@ export const WanqiaoCombatPackShape = z.strictObject({
   resources: z.array(z.strictObject({ id: wqId, name: z.string().min(1), current: z.number().int().nonnegative(), max: z.number().int().positive() })).length(1),
   skills: z.array(z.strictObject({
     id: wqId, name: z.string().min(1), school: z.literal('wanqiao'), description: z.string().min(1),
-    tags: z.array(z.enum(SkillTag)).min(1), targeting: wqTargeting, effects: z.array(wqEffect),
-    successEffects: z.array(wqEffect).optional(), costMp: cost.optional(), costHp: cost.optional(),
-    requireHpRatio: z.number().min(0).max(1).optional(),
-    resourceRequirements: z.array(z.strictObject({ resourceId: wqId, min: z.number().int().nonnegative() })).optional(),
-    cooldownRounds: z.number().int().positive().optional(), initialCooldownRounds: z.number().int().nonnegative().optional(),
+    tags: z.array(z.enum(SkillTag)).min(1), targeting: wqTargeting, effects: z.array(wqEffect).max(1),
+    requirement: wqExpr.optional(), requirementReason: z.enum(['wanqiao-gathered', 'wanqiao-not-gathered']).optional(),
+    costMp: cost.optional(), costHp: cost.optional(), requireFullHpCost: z.literal(true).optional(),
+    resourceCosts: z.array(z.strictObject({ resourceId: z.string().min(1), amount: cost })).optional(),
     formula: z.enum(FormulaFamily).optional(),
-    schoolTerm: z.strictObject({ quad: z.number().finite().optional(), linear: z.number().finite().optional(), intercept: z.number().finite().optional() }).optional(),
-    splash: z.strictObject({ perTarget: z.number().min(0).max(1), floor: z.number().min(0).max(1) }).optional(),
-    modifiers: z.array(wqModifier).optional(), hooks: z.array(wqHook).optional(),
+    failWithoutFallback: z.literal(true).optional(),
   })).min(1),
   statuses: z.array(wqStatus).min(1),
 });
@@ -56,7 +53,7 @@ export function loadWanqiaoCombatPack(data: unknown) {
     for (const resource of pack.resources) if (resource.current > resource.max) issue(['resources', resource.id], '初始资源超过上限');
     for (const skill of pack.skills) {
       try { sectSkillLearning(skill.id); } catch { issue(['skills', skill.id], '缺少技能学习关系'); }
-      if (!skill.effects.length && !skill.modifiers?.length && !skill.hooks?.length) issue(['skills', skill.id], '技能缺少实际效果');
+      if (!skill.effects.length && !skill.tags.includes(SkillTag.Passive)) issue(['skills', skill.id], '技能缺少实际效果');
     }
     validateWanqiaoReferences(pack, new Set([...ids, ...rawPaths.passives.map(passive => passive.id)]), issue);
     validateSectExpressions(pack, issue);
@@ -66,7 +63,17 @@ export function loadWanqiaoCombatPack(data: unknown) {
 }
 
 export function compileWanqiaoCombatPack(pack: ReturnType<typeof loadWanqiaoCombatPack>) {
-  const skills: SectSkillDefV6[] = pack.skills.map(definition => ({ ...sectSkillLearning(definition.id), kind: definition.tags.includes(SkillTag.Passive) ? 'passive' : 'active', definition: definition satisfies SkillDef }));
+  const skills: SectSkillDefV6[] = pack.skills.map(definition => {
+    const kind = definition.tags.includes(SkillTag.Passive) ? 'passive' : 'active';
+    return {
+      ...sectSkillLearning(definition.id),
+      kind,
+      definition: {
+        ...definition,
+        ...(kind === 'active' ? { requireCurrentCosts: true } : {}),
+      } satisfies SkillDef,
+    };
+  });
   const skill = (id: string): SectSkillDefV6 => {
     const found = skills.find(entry => entry.definition.id === id);
     if (!found) throw new Error('wanqiao-combat: 技能引用不存在：' + id);

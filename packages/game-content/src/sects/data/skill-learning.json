@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 16,
+  "contentRevision": 17,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -1097,195 +1097,39 @@
     },
     "wanqiao.skill.chorus": {
       "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 35
+      "unlockMethodLevel": 1
     },
     "wanqiao.skill.pierce": {
       "sourceMethodId": "wanqiao.method.tone",
       "unlockMethodLevel": 1
     },
-    "wanqiao.skill.fissure": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 20
-    },
-    "wanqiao.skill.silence": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 20
-    },
-    "wanqiao.skill.echo": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 40
-    },
-    "wanqiao.skill.blood": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 120
-    },
-    "wanqiao.skill.rest": {
-      "sourceMethodId": "wanqiao.method.rest",
-      "unlockMethodLevel": 35
-    },
-    "wanqiao.skill.hollow": {
-      "sourceMethodId": "wanqiao.method.hollow",
-      "unlockMethodLevel": 50
-    },
     "wanqiao.skill.harmony": {
       "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 120
+      "unlockMethodLevel": 20
     },
-    "wanqiao.skill.undertone": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 35
-    },
-    "wanqiao.skill.catalyze": {
+    "wanqiao.skill.blood_refill": {
       "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 40
+      "unlockMethodLevel": 45
     },
-    "wanqiao.skill.distill": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 40
+    "wanqiao.skill.clear_chime": {
+      "sourceMethodId": "wanqiao.method.hollow",
+      "unlockMethodLevel": 30
+    },
+    "wanqiao.skill.pine_chord": {
+      "sourceMethodId": "wanqiao.method.rest",
+      "unlockMethodLevel": 30
     },
     "wanqiao.skill.resonate": {
       "sourceMethodId": "wanqiao.method.canon",
       "unlockMethodLevel": 1
     },
-    "wanqiao.skill.coda": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.foundation": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.fashen": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.fenghun": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.lingyou": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.zhuiji": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.zhoufa": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.kuangye": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.jingcao": {
+    "wanqiao.skill.rage_finisher": {
       "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 50
     },
-    "wanqiao.passive.resonance.bingzhui": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.cangai": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.shenmu": {
+    "wanqiao.passive.gathering": {
       "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.yueying": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.xinhuo": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.manyan": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.posha": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.xiaofeng": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.ziyang": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.resonance.linggui": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.fenghun": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.mifu": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.fashen": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.fudu": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.zhoufa": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.lingmu": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.jiaoteng": {
-      "sourceMethodId": "wanqiao.method.undertone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.bingzhui": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.jisheng": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.shenmu": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.yueying": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.xinhuo": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.manyan": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.posha": {
-      "sourceMethodId": "wanqiao.method.tone",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.jihuo": {
-      "sourceMethodId": "wanqiao.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "wanqiao.passive.subtlety.ziyang": {
-      "sourceMethodId": "wanqiao.method.breath",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
     "xiaoyue.skill.transform": {
       "sourceMethodId": "xiaoyue.method.canon",
@@ -1457,6 +1301,138 @@
     },
     "xiaoyue.passive.mobile.gather": {
       "sourceMethodId": "xiaoyue.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.entry": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.solo": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.opening": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.answer": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.crossing": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.wind_boost": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.hundred": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.voices": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.eye": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.long_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.tide": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.deep_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.hold": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.encore": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.overflow": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.resonance.far_chime": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.entry": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.listen": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.hunter": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.keen": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.return_line": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.wave_guard": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.seal_resist": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.wave_shock": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.shake": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.long_song": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.follow_up": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.blood_saver": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.overflow": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.returning_tide": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.refill": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.star_voice": {
+      "sourceMethodId": "wanqiao.method.canon",
+      "unlockMethodLevel": 0
+    },
+    "wanqiao.passive.subtlety.cloud_break": {
+      "sourceMethodId": "wanqiao.method.canon",
       "unlockMethodLevel": 0
     }
   }

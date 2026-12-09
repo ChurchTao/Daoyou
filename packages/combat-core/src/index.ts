@@ -14,7 +14,7 @@ export { commandRestrictions, applyStatus, isStatusImmune, isCleansableStatus } 
 export { removeStatus } from "./status-removal.js"
 export { combatModifiers, isReviveBlocked, modifierValue } from "./modifiers.js"
 export { type BattleContext } from "./context.js"
-export { applyHeal, applyHpRestore, applyWound, applyRevive, changeWound, resolveStrike } from "./damage.js"
+export { applyHeal, applyHpRestore, applySplashDamage, applyWound, applyRevive, changeWound, resolveStrike } from "./damage.js"
 export { standingUnits, enemiesOf, alliesOf, unitById } from "./query.js"
 export { injuredAllyTargets, selectableAllyTargets, poolFor } from './targeting.js'
 export { BattleError, ErrorCode } from "./errors.js"

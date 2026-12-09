@@ -1,17 +1,17 @@
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
+import { DamageKind, DamageOrigin, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
+import type { CombatModifier } from '@daoyou/combat-core/types';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
-import { validateSectExpressions } from './authoring-expressions.js';
 import { sectSkillLearning } from './skill-learning.js';
 import { WANQIAO_COMBAT, validateWanqiaoReferences } from './wanqiao-pack.js';
-import { wqHook, wqId, wqModifier } from './wanqiao-shapes.js';
+import { wqId } from './wanqiao-shapes.js';
 import raw from './data/wanqiao-paths.json' with { type: 'json' };
 
 export const WanqiaoPathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id: wqId, name: z.string().min(1), description: z.string().min(1), hooks: z.array(wqHook).optional(), modifiers: z.array(wqModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id: wqId, name: z.string().min(1), description: z.string().min(1) })).min(1),
   paths: z.array(z.strictObject({
     id: wqId, name: z.string().min(1), description: z.string().min(1), requiresConnectedNodes: z.literal(true),
     foundationPassives: z.array(wqId), grantSkills: z.array(wqId), revokeSkillIds: z.array(wqId), resources: z.array(wqId),
@@ -19,9 +19,8 @@ export const WanqiaoPathsPackShape = z.strictObject({
       id: wqId, name: z.string().min(1), description: z.string().min(1),
       layer: z.number().int().min(1).max(7), slot: z.number().int().min(1).max(3), automatic: z.boolean().optional(),
       passives: z.array(wqId).optional(), grantSkills: z.array(wqId).optional(),
-      panel: z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: z.number().finite(), sourceFact: z.literal('changshengMaxHp').optional() })).optional(),
-      patches: z.array(z.strictObject({ skillId: wqId, operation: z.literal('setTargetingSide'), value: z.enum(TargetSide) })).optional(),
-    })).length(21),
+      panel: z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: z.number().finite(), perCharacterLevel: z.literal(true).optional() })).optional(),
+      })).length(21),
   })).length(2),
 });
 
@@ -36,14 +35,12 @@ export function loadWanqiaoPathsPack(data: unknown) {
     for (const passive of pack.passives) {
       if (!used.has(passive.id)) issue(['passives', passive.id], '被动未引用');
       try { sectSkillLearning(passive.id); } catch { issue(['passives', passive.id], '缺少技能学习关系'); }
-      if (!passive.modifiers?.length && !passive.hooks?.length) issue(['passives', passive.id], '被动缺少实际效果');
     }
     for (const path of pack.paths) {
       if (new Set(path.nodes.map(node => `${node.layer}.${node.slot}`)).size !== 21) issue(['paths', path.id], '层级槽位重复');
       if (path.nodes.some(node => Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2))) issue(['paths', path.id], '末端奖励位置不正确');
-      for (const node of path.nodes) if (!node.passives?.length && !node.grantSkills?.length && !node.panel?.length && !node.patches?.length) issue(['paths', path.id, node.id], '经脉节点缺少实际效果');
+      for (const node of path.nodes) if (!node.passives?.length && !node.grantSkills?.length && !node.panel?.length) issue(['paths', path.id, node.id], '经脉节点缺少实际效果');
     }
-    validateSectExpressions(pack, issue);
   }).safeParse(data);
   if (!result.success) throw new Error(formatContentPackErrors('content/data/wanqiao-paths.json', data, result.error.issues));
   return result.data;
@@ -51,7 +48,9 @@ export function loadWanqiaoPathsPack(data: unknown) {
 
 export function compileWanqiaoPathsPack(pack: ReturnType<typeof loadWanqiaoPathsPack>): [SectPathDefV6, SectPathDefV6] {
   const passives = new Map(pack.passives.map(passive => [passive.id, {
-    ...sectSkillLearning(passive.id), kind: 'passive', definition: { ...passive, school: 'wanqiao', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
+    ...sectSkillLearning(passive.id), kind: 'passive',
+    definition: { ...passive, school: 'wanqiao', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self },
+      effects: [], modifiers: incomingBeastDamage.get(passive.id) },
   } satisfies SectSkillDefV6]));
   const paths = pack.paths.map(path => ({
     ...path, resources: path.resources.map(id => WANQIAO_COMBAT.resources.find(resource => resource.id === id)!),
@@ -60,5 +59,13 @@ export function compileWanqiaoPathsPack(pack: ReturnType<typeof loadWanqiaoPaths
   }));
   return [paths[0], paths[1]];
 }
+
+const incomingBeastDamage = new Map<string, CombatModifier[]>([
+  ['wanqiao.passive.resonance.eye', DamageKind.Physical],
+  ['wanqiao.passive.subtlety.wave_guard', DamageKind.Spell],
+].map(([id, kind]) => [id, [{
+  when: { requireKind: kind as DamageKind, damageOrigins: [DamageOrigin.ActionDirect], expression: 'targetIsPet+targetFact.isBeast > 0' },
+  allDamageTakenBonus: -0.04,
+}]]));
 
 export const WANQIAO_PATHS = compileWanqiaoPathsPack(loadWanqiaoPathsPack(raw));

@@ -1,4 +1,4 @@
-import { WANQIAO_V6_DEFINITION as definition, WANQIAO_PATH_ID, WANQIAO_SKILL_ID } from '@daoyou/game-content/sects/wanqiao';
+import { WANQIAO_V6_DEFINITION as definition, WANQIAO_SKILL_ID } from '@daoyou/game-content/sects/wanqiao';
 import type { CharacterCombatInput, SectPathDefV6 } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
 import { projectCharacterToCombatV6 } from '../combat/projection/project-character.js';
@@ -27,7 +27,7 @@ function project(input: CharacterCombatInput) {
 }
 
 describe('万窍山经脉组合与人物投影', () => {
-  it('经脉三列路线可编译，且不泄漏另一道途终极技', () => {
+  it('两派三列路线分别汇聚到各自终点，两个满息技能均由心法解锁', () => {
     const covered = new Set<string>();
     for (const path of definition.paths) {
       for (const column of [1, 2, 3]) {
@@ -44,10 +44,9 @@ describe('万窍山经脉组合与人物投影', () => {
         expect(result.ok, `${path.id}: ${route.map(node => node.id).join(',')} / ${JSON.stringify(result.ok ? [] : result.diagnostics)}`).toBe(true);
         if (!result.ok) continue;
         for (const node of [...route, ...path.nodes.filter(node => node.automatic)]) covered.add(node.id);
-        const ownUltimate = path.id === WANQIAO_PATH_ID.Resonance ? WANQIAO_SKILL_ID.Resonate : WANQIAO_SKILL_ID.Coda;
-        const otherUltimate = path.id === WANQIAO_PATH_ID.Resonance ? WANQIAO_SKILL_ID.Coda : WANQIAO_SKILL_ID.Resonate;
-        expect(result.projection.activeSkillIds).toContain(ownUltimate);
-        expect(result.projection.activeSkillIds).not.toContain(otherUltimate);
+        expect(result.projection.activeSkillIds).toEqual(Object.values(WANQIAO_SKILL_ID));
+        expect(route[6].id).toMatch(path.id.endsWith('resonance') ? /far_chime$/ : /cloud_break$/);
+        expect(path.nodes.filter(node => node.layer === 7 && !node.automatic)).toHaveLength(1);
       }
     }
     expect(covered).toEqual(new Set(definition.paths.flatMap(
@@ -55,32 +54,36 @@ describe('万窍山经脉组合与人物投影', () => {
     )));
   });
 
-  it('澄心只放大长生阵纹贡献', () => {
-    for (const pathIndex of [0, 1] as const) {
-      const build = input();
-      build.resourcePolicy = 'persistent';
-      build.cultivator.condition!.resources = {
-        hp: { current: 123 },
-        mp: { current: 45 },
-      };
-      build.equipment.armor!.formationInscriptions = [
-        { patternId: 'dao_inscription.changsheng', level: 2 },
-        null,
-      ];
-      build.equipment.belt!.formationInscriptions = [
-        { patternId: 'dao_inscription.changsheng', level: 1 },
-        null,
-      ];
-      const path = definition.paths[pathIndex];
-      choose(build, path, 4);
-      const before = project(build);
-      choose(build, path, 5);
-      const after = project(build);
-      expect(after.unit.combatFacts?.changshengMaxHp).toBe(120);
-      expect(after.unit.attrs.maxHp! - before.unit.attrs.maxHp!).toBe(84);
-      expect(after.unit.attrs.hp).toBe(123);
-      expect(after.unit.attrs.mp).toBe(45);
-      expect(build.cultivator.condition!.resources.hp!.current).toBe(123);
-    }
+  it('第七层两侧自动生效，气血上限增加后保持当前气血', () => {
+    const build = input();
+    build.resourcePolicy = 'persistent';
+    build.cultivator.condition!.resources = { hp: { current: 123 }, mp: { current: 45 } };
+    const path = definition.paths[1];
+    choose(build, path, 6);
+    const before = project(build);
+    build.sect!.meridianDepth = 7;
+    const after = project(build);
+    expect(after.unit.attrs.maxHp! - before.unit.attrs.maxHp!).toBe(560);
+    expect(after.unit.attrs.hp).toBe(123);
+    expect(after.unit.attrs.mp).toBe(45);
+  });
+
+  it('六本心法分别给出面板，每项神通读取所属心法', () => {
+    const build = input();
+    const path = definition.paths[0];
+    choose(build, path, 0);
+    const progress = build.sect!;
+    progress.methods['wanqiao.method.tone'] = 49;
+    const result = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+    if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+    expect(result.projection.activeSkillIds).not.toContain(WANQIAO_SKILL_ID.Ultimate);
+    expect(result.projection.skillLevels[WANQIAO_SKILL_ID.Pierce]).toBe(49);
+    expect(result.projection.panel).toMatchObject([
+      { attr: 'magicAtk', value: 90 }, { attr: 'magicAtk', value: 24 },
+      { attr: 'maxHp', value: 360 }, { attr: 'physicalDef', value: 72 },
+      { attr: 'magicDef', value: 72 }, { attr: 'maxMp', value: 360 },
+    ]);
+    progress.methods['wanqiao.method.tone'] = 50;
+    expect(project(build).unit.skills).toContain(WANQIAO_SKILL_ID.Ultimate);
   });
 });

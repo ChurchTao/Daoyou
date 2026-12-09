@@ -1,291 +1,71 @@
 {
   "$schema": "./wanqiao-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
-    "wanqiao.skill.fissure",
-    "wanqiao.skill.silence",
-    "wanqiao.skill.echo",
-    "wanqiao.skill.blood",
-    "wanqiao.skill.rest",
-    "wanqiao.skill.hollow",
     "wanqiao.skill.harmony",
-    "wanqiao.passive.foundation"
+    "wanqiao.skill.blood_refill",
+    "wanqiao.skill.clear_chime",
+    "wanqiao.skill.pine_chord",
+    "wanqiao.skill.resonate",
+    "wanqiao.skill.rage_finisher",
+    "wanqiao.passive.gathering"
   ],
   "resources": [
     {
-      "id": "wanqiao.resource.breath",
+      "id": "wanqiao.resource.chime",
       "name": "窍息",
       "current": 0,
-      "max": 6
+      "max": 7
     }
   ],
   "skills": [
     {
       "id": "wanqiao.skill.chorus",
-      "name": "众窍鸣",
+      "name": "万壑生潮",
       "school": "wanqiao",
-      "description": "空山百窍，同应一声。\n对至多五名敌人造成法术伤害，目标上限随《听万窍》等级提高。可触发复响，追加一次攻击。\n每名实际目标消耗30点法力。",
+      "description": "石窍一应一答，满谷风声涌成大潮。\n法术攻击至多 4 名敌方单位。窍息越多，伤害越高。施放后获得 1 点窍息。",
       "tags": [
         "spell"
       ],
+      "costMp": "40*targets",
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": "min(5,1+floor(skillLevel/35))",
-        "maxSelected": 1
+        "count": 4,
+        "maxSelected": 1,
+        "extraCount": 1,
+        "extraWhenAffordable": true,
+        "extraChance": "if(known.wanqiao.passive.resonance.far_chime,if(resource.wanqiao.resource.chime>3,0.75,0.50),0)"
       },
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.empty_power",
-          "duration": 1,
-          "self": true,
-          "when": {
-            "expression": "known.wanqiao.passive.resonance.kuangye*(resource.wanqiao.resource.breath==0)"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.chorus_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_extra_spent",
-              "value": "min(1,resource.wanqiao.resource.breath)",
-              "when": {
-                "expression": "(known.wanqiao.passive.resonance.zhuiji+0)"
-              }
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": "-fact.wanqiao_extra_spent",
-              "when": {
-                "expression": "(known.wanqiao.passive.resonance.zhuiji+0)"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_total_spent",
-              "value": "fact.wanqiao_total_spent+fact.wanqiao_extra_spent",
-              "when": {
-                "expression": "(known.wanqiao.passive.resonance.zhuiji+0)"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_emptied",
-              "value": "max(fact.wanqiao_emptied,fact.wanqiao_extra_spent*(resource.wanqiao.resource.breath==0))",
-              "when": {
-                "expression": "(known.wanqiao.passive.resonance.zhuiji+0)"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": 0,
-              "resultFactors": [
-                0.4
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
+          "type": "rule",
+          "rule": "wanqiao.strike",
+          "dealsDirectDamage": true,
+          "coeff": 0.78,
+          "power": "(0.70+0.10*resource.wanqiao.resource.chime)*skillLevel"
         }
       ],
-      "formula": "spell",
-      "schoolTerm": {
-        "linear": 1.3333333333333333,
-        "intercept": 35
-      },
-      "splash": {
-        "perTarget": 0.1,
-        "floor": 0.1
-      },
-      "costMp": "30*targets"
+      "formula": "spell"
     },
     {
       "id": "wanqiao.skill.pierce",
-      "name": "裂帛",
+      "name": "裂云",
       "school": "wanqiao",
-      "description": "清声裂帛，劲透石间。\n对一名敌人造成法术伤害。消耗至多三层窍息，每消耗一层，本次伤害提高15%。选择经脉「劲节」后每层提高20%。选择「随隙」后，裂帛不再消耗窍息，改由叩隙消耗。可触发复响，追加一次攻击。\n施放消耗100点法力。",
+      "description": "山风收作一线，从云间划开一道缝。\n对一名敌方单位造成法术伤害。窍息越多，法术暴击率越高。施放后获得 1 点窍息。",
       "tags": [
         "spell"
       ],
+      "costMp": 75,
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
       "targeting": {
         "side": "enemy",
         "mode": "fill",
@@ -294,1825 +74,134 @@
       },
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(3,resource.wanqiao.resource.breath)*(1-known.wanqiao.passive.subtlety.jisheng)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.pierce_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": 0,
-              "resultFactors": [
-                0.4
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
+          "type": "rule",
+          "rule": "wanqiao.strike",
+          "dealsDirectDamage": true,
+          "coeff": 1.25,
+          "power": "0.45*skillLevel"
         }
       ],
-      "costMp": 100,
-      "modifiers": [
-        {
-          "damageBonus": "0.15*fact.wanqiao_spent",
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.pierce"
-            ]
-          }
-        }
-      ],
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
-    },
-    {
-      "id": "wanqiao.skill.fissure",
-      "name": "叩隙",
-      "school": "wanqiao",
-      "description": "循声叩隙，直入气机。\n对一名敌人造成法术伤害，并附加相当于目标实际损失气血10%的伤势。可触发复响，追加一次攻击。\n施放消耗100点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(1,resource.wanqiao.resource.breath)*known.wanqiao.passive.resonance.cangai*targetIsPlayer"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(2,resource.wanqiao.resource.breath)",
-          "when": {
-            "expression": "known.wanqiao.passive.subtlety.jisheng",
-            "targetStatusKinds": [
-              "wanqiao.mist",
-              "youdu.poison",
-              "beast.poison",
-              "builtin.rest",
-              "jiujie.status.rest_minor",
-              "jiujie.status.rest_major",
-              "wanqiao.spell_rest"
-            ]
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(2,resource.wanqiao.resource.breath)",
-          "when": {
-            "expression": "known.wanqiao.passive.subtlety.jisheng",
-            "targetStatusCategories": [
-              "control"
-            ]
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0,
-          "resultFactors": [
-            0.9
-          ]
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.fissure_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))*(1+known.wanqiao.passive.resonance.cangai*(targetIsPlayer)*(fact.wanqiao_spent>0))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": 0,
-              "resultFactors": [
-                0.36000000000000004
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
-        }
-      ],
-      "costMp": 100,
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
-    },
-    {
-      "id": "wanqiao.skill.silence",
-      "name": "截声",
-      "school": "wanqiao",
-      "description": "一声截流，后音难续。\n对一名敌人造成法术伤害。目标是灵兽时，有20%概率施加[[wanqiao.status.freeze_pending]]，使其下回合无法行动。选择经脉「截流」后，可消耗一层窍息提高伤害与限制行动的概率，并驱散目标一个增益。可触发复响，追加一次攻击。\n施放消耗100点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(1,resource.wanqiao.resource.breath)*(known.wanqiao.passive.resonance.bingzhui+known.wanqiao.passive.subtlety.bingzhui)*targetIsPet"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0,
-          "resultFactors": [
-            0.85
-          ]
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.freeze",
-          "chance": "0.2+0.4*(known.wanqiao.passive.resonance.bingzhui+known.wanqiao.passive.subtlety.bingzhui)*(fact.wanqiao_spent>0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.freeze_pending",
-              "duration": 1
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "foeKind": "pet"
-          }
-        },
-        {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "maxCount": 1,
-          "when": {
-            "expression": "(known.wanqiao.passive.resonance.bingzhui+known.wanqiao.passive.subtlety.bingzhui)*(fact.wanqiao_spent>0)",
-            "foeKind": "pet"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.silence_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": 0,
-              "resultFactors": [
-                0.34
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
-        }
-      ],
-      "costMp": 100,
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
-    },
-    {
-      "id": "wanqiao.skill.echo",
-      "name": "留音",
-      "school": "wanqiao",
-      "description": "弦声已止，余音仍在。\n给一名敌人附加一层[[wanqiao.status.echo]]，使其在接下来的四次回合结束时损失气血，包含施放回合。每名施法者最多可在同一目标上叠三层。选择经脉「入窍」后，有机会一次叠满三层。\n施放消耗60点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.direct_echo_layers",
-          "chance": "0.02*resource.wanqiao.resource.breath*known.wanqiao.passive.subtlety.lingmu",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4
-            }
-          ]
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.amplified",
-          "duration": 4,
-          "when": {
-            "expression": "ownedTargetStatus.wanqiao.amplified"
-          }
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "wanqiao.skill.blood",
-      "name": "泣血吟",
-      "school": "wanqiao",
-      "description": "以血为弦，发出长吟。\n当前气血至少为最大气血的一半时可施放。消耗最大气血的20%，对一名敌人造成法术伤害。施放后获得[[wanqiao.status.spell_rest_pending]]，下回合无法使用宗门神通。可触发复响，追加一次攻击。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_blood_cost",
-          "value": "floor(maxHp*0.2)"
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": "2*fact.wanqiao_blood_cost"
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.blood_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": "2*fact.wanqiao_blood_cost",
-              "resultFactors": [
-                0.4
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.spell_rest_pending",
-          "duration": 1,
-          "self": true
-        }
-      ],
-      "costHp": "floor(maxHp*0.2)",
-      "requireHpRatio": 0.5,
-      "formula": "spell",
-      "schoolTerm": {
-        "quad": 0.008333333333333333,
-        "linear": 1.5,
-        "intercept": 30
-      }
-    },
-    {
-      "id": "wanqiao.skill.rest",
-      "name": "息心",
-      "school": "wanqiao",
-      "description": "收声敛息，让气血徐徐回转。\n回复自己相当于《月满空山》等级四倍的气血。身上有伤势时，最多回复到伤势允许的气血上限。\n施放消耗150点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "heal",
-          "power": "floor(skillLevel*4)",
-          "fixedBase": true,
-          "includeHealPower": false
-        }
-      ],
-      "costMp": 150
-    },
-    {
-      "id": "wanqiao.skill.hollow",
-      "name": "含虚",
-      "school": "wanqiao",
-      "description": "虚舟留白，以灵息承受来势。\n消耗80点法力开启[[wanqiao.status.hollow]]，持续4回合。每次受到伤害时，最多用法力抵消最终伤害的50%，每抵消1点伤害消耗1点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.hollow",
-          "duration": 4,
-          "self": true
-        }
-      ],
-      "costMp": 80
+      "formula": "spell"
     },
     {
       "id": "wanqiao.skill.harmony",
-      "name": "和鸣",
+      "name": "共潮生",
       "school": "wanqiao",
-      "description": "清声相和，众人气机同振。\n使至多三名友方获得持续四回合的[[wanqiao.status.harmony]]。法攻增加值为《一息绵长》等级的一半，舍去小数。选择经脉「内和」后，只对自己施放。\n施放消耗60点法力。",
+      "description": "一息吐出，石隙里的潮声接连应起。\n提高自身法攻，持续 7 回合。期间施放其他能积攒窍息的宗门神通，额外获得 1 点窍息。《一息绵长》达到 70 级时，施放共潮生也能获得 1 点窍息。",
       "tags": [
-        "spell"
+        "spell",
+        "support"
       ],
-      "targeting": {
-        "side": "ally",
-        "mode": "fill",
-        "count": "3-2*(known.wanqiao.passive.resonance.ziyang+known.wanqiao.passive.subtlety.ziyang)",
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.harmony",
-          "duration": 4
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "wanqiao.skill.undertone",
-      "name": "潜籁",
-      "school": "wanqiao",
-      "description": "声潜细隙，余韵暗生。\n对至多五名敌人造成法术伤害，命中还没有你的留音的敌人时，有20%概率附加一层[[wanqiao.status.echo]]。本次施法命中已有你的留音的敌人时，最多恢复一层窍息。可触发复响，追加一次攻击。\n每名实际目标消耗40点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": "min(5,1+floor(skillLevel/35))",
-        "maxSelected": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_existing_mist",
-          "value": 0
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0,
-          "resultFactors": [
-            0.8
-          ]
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.undertone_repeat",
-          "chance": "(0.02+0.06*(known.wanqiao.passive.resonance.yueying+known.wanqiao.passive.subtlety.yueying))",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 1
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_extra_spent",
-              "value": "min(1,resource.wanqiao.resource.breath)",
-              "when": {
-                "expression": "(0+known.wanqiao.passive.subtlety.fudu)"
-              }
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": "-fact.wanqiao_extra_spent",
-              "when": {
-                "expression": "(0+known.wanqiao.passive.subtlety.fudu)"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_total_spent",
-              "value": "fact.wanqiao_total_spent+fact.wanqiao_extra_spent",
-              "when": {
-                "expression": "(0+known.wanqiao.passive.subtlety.fudu)"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_emptied",
-              "value": "max(fact.wanqiao_emptied,fact.wanqiao_extra_spent*(resource.wanqiao.resource.breath==0))",
-              "when": {
-                "expression": "(0+known.wanqiao.passive.subtlety.fudu)"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            },
-            {
-              "type": "spellHit",
-              "coeff": 1,
-              "power": 0,
-              "resultFactors": [
-                0.32000000000000006
-              ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            }
-          ],
-          "failureEffects": []
-        }
-      ],
-      "formula": "spell",
-      "schoolTerm": {
-        "linear": 1.3333333333333333,
-        "intercept": 35
-      },
-      "splash": {
-        "perTarget": 0.1,
-        "floor": 0.1
-      },
-      "costMp": "40*targets"
-    },
-    {
-      "id": "wanqiao.skill.catalyze",
-      "name": "引响",
-      "school": "wanqiao",
-      "description": "轻叩余音，使暗伏之声骤然响起。\n让目标身上由你施加的[[wanqiao.status.echo]]立刻造成一次伤害，并施加[[wanqiao.status.amplified]]，提高之后每回合的留音伤害。持有窍息时消耗一层，把强化效果施加给所有带有你的留音的敌人。每次施放还会使本场留音的基础伤害提高6%，最多提高60%。\n每名实际目标消耗45点法力。",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 1,
-        "maxSelected": 1,
-        "includeOwnedStatusKind": "wanqiao.mist"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "min(1,resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "fixedHit",
-          "power": "floor(fact.wanqiao_undertone_level*0.5)*ownedTargetStatusStacks.wanqiao.mist*min(targetStatusAge.wanqiao.mist+1,3)*(1+0.06*fact.wanqiao_catalysis)*if(ownedTargetStatus.wanqiao.amplified,if(targetIsPlayer,2,4),1)",
-          "origin": "status"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.amplified",
-          "duration": "ownedTargetStatusRounds.wanqiao.mist",
-          "when": {
-            "expression": "fact.wanqiao_spent==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.amplified",
-          "duration": "ownedTargetStatusRounds.wanqiao.mist",
-          "targeting": {
-            "side": "enemy",
-            "mode": "all",
-            "includeOwnedStatusKind": "wanqiao.mist"
-          },
-          "when": {
-            "expression": "fact.wanqiao_spent>0"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_catalysis",
-          "value": "min(10,fact.wanqiao_catalysis+1)"
-        }
-      ],
-      "costMp": "45*targets"
-    },
-    {
-      "id": "wanqiao.skill.distill",
-      "name": "叠韵",
-      "school": "wanqiao",
-      "description": "旧韵未散，新声又叠。\n消耗一层窍息，获得[[wanqiao.status.distill]]：潜籁附加留音的概率翻倍，持续五回合，包含当前回合。\n施放消耗60点法力。",
-      "tags": [
-        "spell"
-      ],
+      "costMp": 80,
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
       "targeting": {
         "side": "self"
       },
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.distill",
-          "duration": 5,
-          "self": true
+          "type": "rule",
+          "rule": "wanqiao.harmony"
         }
+      ]
+    },
+    {
+      "id": "wanqiao.skill.blood_refill",
+      "name": "以血催潮",
+      "school": "wanqiao",
+      "description": "咽下一口血，空谷顷刻涨潮。\n消耗自身气血，将窍息补满至 7 点。缺少的窍息越多，消耗的气血越多。支付后须至少剩余 1 点气血。",
+      "tags": [
+        "spell",
+        "support"
       ],
-      "costMp": 60,
-      "resourceRequirements": [
+      "costHp": "max(1,floor(maxHp*min(7-resource.wanqiao.resource.chime,if(known.wanqiao.passive.subtlety.blood_saver,5,7))/10))",
+      "requireFullHpCost": true,
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [
         {
-          "resourceId": "wanqiao.resource.breath",
-          "min": 1
+          "type": "rule",
+          "rule": "wanqiao.refill"
+        }
+      ]
+    },
+    {
+      "id": "wanqiao.skill.clear_chime",
+      "name": "飞流吟",
+      "school": "wanqiao",
+      "description": "吟声掠过飞瀑，水雾托起同伴的脚步。\n提高另一名友方的速度，并提高自身法攻，持续 5 回合。对方的速度增量取决于你的法攻，你的法攻增量取决于对方的速度。《虚舟》达到 70 级时，施放后获得 1 点窍息。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "costMp": 75,
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 1,
+        "maxSelected": 1,
+        "excludeSelf": true
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "wanqiao.support"
+        }
+      ]
+    },
+    {
+      "id": "wanqiao.skill.pine_chord",
+      "name": "朔风斩",
+      "school": "wanqiao",
+      "description": "朔风穿过松林，在同伴的兵刃上留下一声清鸣。\n提高另一名友方的物攻，并提高自身法攻，持续 5 回合。对方的物攻增量取决于你的法攻，你的法攻增量取决于对方的物攻。《月满空山》达到 70 级时，施放后获得 1 点窍息。",
+      "tags": [
+        "spell",
+        "support"
+      ],
+      "costMp": 75,
+      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirementReason": "wanqiao-gathered",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "mode": "explicit",
+        "count": 1,
+        "maxSelected": 1,
+        "excludeSelf": true
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "wanqiao.support"
         }
       ]
     },
     {
       "id": "wanqiao.skill.resonate",
-      "name": "万窍齐鸣",
+      "name": "鲲翻沧海",
       "school": "wanqiao",
-      "description": "山中万窍齐应，声浪一时尽起。\n至少持有一层窍息才能施放。消耗全部窍息发动一次众窍鸣，每消耗一层，本次伤害提高16%。选择经脉「复音」后，伤害再提高12%。开场冷却三回合，施放后冷却六回合。这次攻击不会触发复响。\n每名实际目标消耗50点法力。",
+      "description": "山中忽然静了一息。潮头抬起时，已是巨鲲翻身。\n消耗全部 7 点窍息，对一名敌方单位造成高额法术伤害。若直接击败该目标，将超出其剩余气血的伤害溢向至多 4 名速度最高的其他敌方单位。施放后调息，跳过下一次主行动。",
       "tags": [
         "spell"
       ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": "min(5,1+floor(skillLevel/35))",
-        "maxSelected": 1
-      },
-      "effects": [
+      "costMp": 100,
+      "resourceCosts": [
         {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": 0
+          "resourceId": "wanqiao.resource.chime",
+          "amount": 7
         }
       ],
-      "formula": "spell",
-      "schoolTerm": {
-        "linear": 1.3333333333333333,
-        "intercept": 35
-      },
-      "splash": {
-        "perTarget": 0.1,
-        "floor": 0.1
-      },
-      "costMp": "50*targets",
-      "cooldownRounds": 6,
-      "initialCooldownRounds": 3,
-      "resourceRequirements": [
-        {
-          "resourceId": "wanqiao.resource.breath",
-          "min": 1
-        }
-      ],
-      "modifiers": [
-        {
-          "damageBonus": "0.16*fact.wanqiao_spent+0.12*known.wanqiao.passive.resonance.yueying",
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.resonate"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "wanqiao.skill.coda",
-      "name": "无声之章",
-      "school": "wanqiao",
-      "description": "众声尽息，余音却在敌阵间游走。\n至少持有一层窍息才能施放。消耗全部窍息，让一名敌人获得持续两回合的[[wanqiao.status.vulnerable]]，受到的法术伤害提高16%，每消耗一层窍息，增伤幅度再+2%。同时向随机敌人分配三层[[wanqiao.status.echo]]。每消耗两层窍息就多分配一层，若消耗的是奇数层，则有50%概率再分配一层。施放后冷却八回合，不触发复响。\n施放消耗60点法力。",
-      "tags": [
-        "spell"
-      ],
+      "requirement": "resource.wanqiao.resource.chime == 7",
+      "requirementReason": "wanqiao-not-gathered",
+      "failWithoutFallback": true,
       "targeting": {
         "side": "enemy",
         "mode": "fill",
@@ -2121,1463 +210,206 @@
       },
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "wanqiao_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_initial_breath",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_spent",
-          "value": "resource.wanqiao.resource.breath"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_total_spent",
-          "value": "fact.wanqiao_spent"
-        },
-        {
-          "type": "modifyFact",
-          "key": "wanqiao_emptied",
-          "value": "fact.wanqiao_spent*(fact.wanqiao_spent==resource.wanqiao.resource.breath)"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "wanqiao.resource.breath",
-          "amount": "-fact.wanqiao_spent"
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_0",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==0"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_1",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==1"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_2",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==2"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_3",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==3"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_4",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==4"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_5",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==5"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.breath_6",
-          "duration": 99,
-          "self": true,
-          "when": {
-            "expression": "resource.wanqiao.resource.breath==6"
-          }
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "wanqiao.status.vulnerable",
-          "duration": 2
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_1",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wanqiao.coda_half_1",
-              "chance": 0.5,
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wanqiao.status.echo",
-                  "duration": 4,
-                  "targeting": {
-                    "side": "enemy",
-                    "mode": "random",
-                    "count": 1,
-                    "ownedStatusStackLimit": {
-                      "kind": "wanqiao.mist",
-                      "max": 3
-                    }
-                  }
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==1"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_2",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==2"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_3",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wanqiao.coda_half_3",
-              "chance": 0.5,
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wanqiao.status.echo",
-                  "duration": 4,
-                  "targeting": {
-                    "side": "enemy",
-                    "mode": "random",
-                    "count": 1,
-                    "ownedStatusStackLimit": {
-                      "kind": "wanqiao.mist",
-                      "max": 3
-                    }
-                  }
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==3"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_4",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==4"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_5",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wanqiao.coda_half_5",
-              "chance": 0.5,
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wanqiao.status.echo",
-                  "duration": 4,
-                  "targeting": {
-                    "side": "enemy",
-                    "mode": "random",
-                    "count": 1,
-                    "ownedStatusStackLimit": {
-                      "kind": "wanqiao.mist",
-                      "max": 3
-                    }
-                  }
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "wanqiao.coda_budget_6",
-          "chance": 1,
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.echo",
-              "duration": 4,
-              "targeting": {
-                "side": "enemy",
-                "mode": "random",
-                "count": 1,
-                "ownedStatusStackLimit": {
-                  "kind": "wanqiao.mist",
-                  "max": 3
-                }
-              }
-            }
-          ],
-          "failureEffects": [],
-          "when": {
-            "expression": "fact.wanqiao_spent==6"
-          }
+          "type": "rule",
+          "rule": "wanqiao.strike",
+          "dealsDirectDamage": true,
+          "coeff": 1.8,
+          "power": "1.30*skillLevel"
         }
       ],
-      "costMp": 60,
-      "cooldownRounds": 8,
-      "resourceRequirements": [
-        {
-          "resourceId": "wanqiao.resource.breath",
-          "min": 1
-        }
-      ]
+      "formula": "spell"
     },
     {
-      "id": "wanqiao.passive.foundation",
-      "name": "空谷应声",
+      "id": "wanqiao.skill.rage_finisher",
+      "name": "鹏啸九霄",
       "school": "wanqiao",
-      "description": "空谷有应，气息往复而不绝。\n窍息是万窍山用来强化神通的战斗资源，最多六层，每层提高10点法攻。《一息绵长》每满60级，开场多获得一层窍息。第2、4、6等偶数回合结束时恢复一层。众窍鸣、裂帛、叩隙、截声、泣血吟和潜籁有2%的基础概率触发复响，追加一次威力为原攻击40%的攻击。",
+      "description": "鲲影破潮，入云化鹏。长啸未歇，群峰已在回响。\n消耗全部 7 点窍息和战意，对一名敌方单位造成高额法术伤害。若直接击败该目标，将超出其剩余气血的伤害放大至 125%，溢向其余所有可选敌方单位。施放后调息，跳过下一次主行动。",
+      "tags": [
+        "spell"
+      ],
+      "resourceCosts": [
+        {
+          "resourceId": "wanqiao.resource.chime",
+          "amount": 7
+        },
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "requirement": "resource.wanqiao.resource.chime == 7",
+      "requirementReason": "wanqiao-not-gathered",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 1,
+        "maxSelected": 1
+      },
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "wanqiao.strike",
+          "dealsDirectDamage": true,
+          "coeff": 2.2,
+          "power": "1.60*skillLevel"
+        }
+      ],
+      "formula": "spell"
+    },
+    {
+      "id": "wanqiao.passive.gathering",
+      "name": "聚声",
+      "school": "wanqiao",
+      "description": "本场战斗积攒窍息。窍息满 7 点进入聚声，每次进入叠加一层山谷回响，最多三层。",
       "tags": [
         "passive"
       ],
       "targeting": {
         "side": "self"
       },
-      "effects": [],
-      "hooks": [
-        {
-          "on": "onRoundStart",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": "min(6,floor(skillLevel/60))"
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            }
-          ],
-          "when": {
-            "oncePerBattle": true,
-            "sourceStanding": true
-          },
-          "aim": "self"
-        },
-        {
-          "on": "beforeAction",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_spent",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_total_spent",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_echo",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_extra_spent",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_emptied",
-              "value": 0
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            }
-          ],
-          "sourceIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "onRoundEnd",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 1,
-              "when": {
-                "expression": "(resource.wanqiao.resource.breath==0)*(known.wanqiao.passive.resonance.linggui+0)"
-              }
-            },
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 1,
-              "when": {
-                "expression": "(round-floor(round/2)*2==0)*(1-(known.wanqiao.passive.resonance.fashen+known.wanqiao.passive.subtlety.fashen))"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            }
-          ],
-          "when": {
-            "sourceStanding": true
-          },
-          "aim": "self"
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "wanqiao.status.empty_power"
-              ],
-              "targeting": {
-                "side": "self"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.chorus",
-              "wanqiao.skill.pierce",
-              "wanqiao.skill.fissure",
-              "wanqiao.skill.silence",
-              "wanqiao.skill.echo",
-              "wanqiao.skill.blood",
-              "wanqiao.skill.rest",
-              "wanqiao.skill.hollow",
-              "wanqiao.skill.harmony",
-              "wanqiao.skill.undertone",
-              "wanqiao.skill.catalyze",
-              "wanqiao.skill.distill",
-              "wanqiao.skill.resonate",
-              "wanqiao.skill.coda"
-            ]
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onDeath",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 0,
-              "mode": "set"
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_catalysis",
-              "value": 0
-            },
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_empty_count",
-              "value": 0
-            }
-          ],
-          "targetIsSelf": true,
-          "aim": "self"
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "wound",
-              "power": "hpDamage*0.1"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.fissure"
-            ],
-            "expression": "fact.wanqiao_echo==0"
-          },
-          "aim": "hookTarget"
-        },
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "wanqiao_existing_mist",
-              "value": 1,
-              "when": {
-                "expression": "ownedTargetStatus.wanqiao.mist*(fact.wanqiao_echo==0)"
-              }
-            },
-            {
-              "type": "randomBranch",
-              "branchId": "wanqiao.undertone_hit_mist",
-              "chance": "min(1,(0.2*(1+hasStatus.wanqiao.status.distill))+0.05*known.wanqiao.passive.subtlety.fudu*fact.wanqiao_echo*fact.wanqiao_extra_spent)",
-              "successEffects": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "wanqiao.status.echo",
-                  "duration": 4,
-                  "when": {
-                    "expression": "ownedTargetStatus.wanqiao.mist==0"
-                  }
-                }
-              ],
-              "failureEffects": []
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.undertone"
-            ]
-          },
-          "aim": "hookTarget"
-        },
-        {
-          "on": "afterAction",
-          "effects": [
-            {
-              "type": "modifyResource",
-              "resourceId": "wanqiao.resource.breath",
-              "amount": 1,
-              "when": {
-                "expression": "fact.wanqiao_existing_mist"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_0",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==0"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_1",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==1"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_2",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_3",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==3"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_4",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==4"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_5",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==5"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "wanqiao.status.breath_6",
-              "duration": 99,
-              "self": true,
-              "when": {
-                "expression": "resource.wanqiao.resource.breath==6"
-              }
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "skillIds": [
-              "wanqiao.skill.undertone"
-            ],
-            "sourceStanding": true
-          },
-          "aim": "self"
-        },
-        {
-          "on": "onDotCalc",
-          "effects": [
-            {
-              "type": "modifyStrike",
-              "factor": "1+0.2*hasStatus.wanqiao.status.flow"
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "dotStatusIds": [
-              "wanqiao.status.echo"
-            ]
-          },
-          "aim": "hookTarget"
-        },
-        {
-          "on": "onStatusRemoved",
-          "effects": [
-            {
-              "type": "removeStatus",
-              "statusIds": [
-                "wanqiao.status.amplified"
-              ],
-              "ownedOnly": true
-            }
-          ],
-          "sourceIsSelf": true,
-          "when": {
-            "removedStatusKind": "wanqiao.mist"
-          },
-          "aim": "hookTarget"
-        }
-      ]
+      "effects": []
     }
   ],
   "statuses": [
     {
-      "id": "wanqiao.status.breath_0",
-      "name": "窍息·0",
-      "description": "当前没有窍息，不获得窍息提供的法攻加成。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
+      "id": "wanqiao.status.gathering_song",
+      "kind": "wanqiao.status.gathering_song",
+      "name": "共潮生",
+      "description": "提高法攻，施放其他能积攒窍息的宗门神通时额外获得窍息。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "magicAtk": "skillLevel"
+      }
+    },
+    {
+      "id": "wanqiao.status.flow_self",
+      "kind": "wanqiao.status.flow_self",
+      "name": "飞流吟",
+      "description": "获得法攻，增量取决于受益友方的速度。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "magicAtk": "skillLevel"
+      }
+    },
+    {
+      "id": "wanqiao.status.flow_ally",
+      "kind": "wanqiao.status.flow_ally",
+      "name": "飞流吟",
+      "description": "获得速度，增量取决于施法者的法攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "speed": "skillLevel"
+      }
+    },
+    {
+      "id": "wanqiao.status.wind_self",
+      "kind": "wanqiao.status.wind_self",
+      "name": "朔风斩",
+      "description": "获得法攻，增量取决于受益友方的物攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "magicAtk": "skillLevel"
+      }
+    },
+    {
+      "id": "wanqiao.status.wind_ally",
+      "kind": "wanqiao.status.wind_ally",
+      "name": "朔风斩",
+      "description": "获得物攻，增量取决于施法者的法攻。",
+      "category": "buff",
+      "expireSameRound": true,
+      "extendable": false,
+      "attrMods": {
+        "physicalAtk": "skillLevel"
+      }
+    },
+    {
+      "id": "wanqiao.status.gathered",
+      "kind": "wanqiao.status.gathered",
+      "name": "聚声",
+      "description": "窍息已满，可施放鲲翻沧海和鹏啸九霄。",
       "category": "buff",
       "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true
+    },
+    {
+      "id": "wanqiao.status.echo_power",
+      "kind": "wanqiao.status.echo_power",
+      "name": "山谷回响",
+      "description": "每层提高主动宗门法术的伤害结果，最多叠加三层。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
       "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 0
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_1",
-      "name": "窍息·1",
-      "description": "当前持有一层窍息，法攻提高10。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 10
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_2",
-      "name": "窍息·2",
-      "description": "当前持有两层窍息，法攻提高20。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 20
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_3",
-      "name": "窍息·3",
-      "description": "当前持有三层窍息，法攻提高30。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 30
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_4",
-      "name": "窍息·4",
-      "description": "当前持有四层窍息，法攻提高40。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 40
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_5",
-      "name": "窍息·5",
-      "description": "当前持有五层窍息，法攻提高50。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 50
-      }
-    },
-    {
-      "id": "wanqiao.status.breath_6",
-      "name": "窍息·6",
-      "description": "当前持有六层窍息，法攻提高60。此状态随窍息层数变化。",
-      "kind": "wanqiao.breath_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 60
-      }
-    },
-    {
-      "id": "wanqiao.status.empty_power",
-      "name": "空鸣",
-      "description": "选择经脉「空鸣」后，没有窍息时施放众窍鸣会触发。只在这次施法及其追加的复响攻击中，临时提高100点法攻。",
-      "kind": "wanqiao.empty_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "attrMods": {
-        "magicAtk": 100
-      }
-    },
-    {
-      "id": "wanqiao.status.incantation",
-      "name": "通微",
-      "description": "《弦外音》等级不低于人物战斗等级时，本场战斗法攻提高60。",
-      "kind": "wanqiao.incantation",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": 60
-      }
-    },
-    {
-      "id": "wanqiao.status.fire_power",
-      "name": "续声",
-      "description": "武器或衣甲带有火元素时，每件火元素装备每轮使法攻再提高3，累积至本场战斗结束。",
-      "kind": "wanqiao.fire_power",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "attrMods": {
-        "magicAtk": "3*fact.fireEquipmentCount*fact.wanqiao_fire_rounds"
-      }
-    },
-    {
-      "id": "wanqiao.status.echo",
-      "name": "留音",
-      "description": "留音、潜籁等神通可在敌人身上留下留音。每名施法者在同一敌人身上最多叠三层。回合结束时造成固定气血伤害，层数越多伤害越高，前三次结算的伤害会逐次提高。基础伤害受施法者《弦外音》等级影响，也可用引响加强。",
-      "kind": "wanqiao.mist",
-      "school": "wanqiao",
-      "category": "dot",
-      "sourceBound": true,
       "maxStacks": 3,
-      "ticks": "roundEnd",
-      "expireSameRound": true,
-      "onTick": {
-        "type": "dot",
-        "hpPower": "floor(fact.wanqiao_undertone_level*0.5)*ownedTargetStatusStacks.wanqiao.mist*min(targetStatusAge.wanqiao.mist+1,3)*(1+0.06*fact.wanqiao_catalysis)*if(ownedTargetStatus.wanqiao.amplified,if(targetIsPlayer,2,4),1)"
-      }
+      "persistWhenDowned": true
     },
     {
-      "id": "wanqiao.status.amplified",
-      "name": "引响",
-      "description": "施放引响后，施法者留在该目标身上的留音会增强。之后每回合结束时，留音对玩家角色造成两倍伤害，对其他目标造成四倍伤害。",
-      "kind": "wanqiao.amplified",
-      "school": "wanqiao",
-      "category": "debuff",
-      "sourceBound": true
-    },
-    {
-      "id": "wanqiao.status.hollow",
-      "name": "含虚",
-      "description": "施放含虚后，护盾吸收完剩下的伤害，最多一半可用法力抵消。每抵消一点伤害消耗一点法力。未抵消的伤害仍会扣除气血。",
-      "kind": "wanqiao.hollow",
-      "school": "wanqiao",
+      "id": "wanqiao.status.hundred_echoes",
+      "kind": "wanqiao.status.hundred_echoes",
+      "name": "百响",
+      "description": "每层提高法攻，最多五层，倒地清空。",
       "category": "buff",
-      "mpShieldRatio": 0.5
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5
     },
     {
-      "id": "wanqiao.status.harmony",
-      "name": "和鸣",
-      "description": "由和鸣神通施加。法攻提高，增加值为施放时《一息绵长》等级的一半，舍去小数。选择经脉「内和」后，另提高15%法术伤害。",
-      "kind": "wanqiao.harmony",
-      "school": "wanqiao",
+      "id": "wanqiao.status.many_voices",
+      "kind": "wanqiao.status.many_voices",
+      "name": "众声",
+      "description": "每层提高法术伤害结果，最多五层，倒地清空。",
       "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "wanqiao.status.stacking_echo",
+      "kind": "wanqiao.status.stacking_echo",
+      "name": "积响",
+      "description": "每层提高主动宗门法术的暴击概率，最多五层，倒地清空。",
+      "category": "buff",
+      "dispellable": false,
+      "extendable": false,
+      "untilBattleEnd": true,
+      "maxStacks": 5
+    },
+    {
+      "id": "wanqiao.status.recovery",
+      "kind": "wanqiao.status.recovery",
+      "name": "调息",
+      "description": "跳过下一次主行动。",
+      "category": "control",
+      "dispellable": false,
+      "extendable": false,
+      "selfRestriction": "rest",
+      "consumeOnSkippedAction": true
+    },
+    {
+      "id": "wanqiao.status.clear_tone",
+      "kind": "wanqiao.status.clear_tone",
+      "name": "正音",
+      "description": "己方只有一名在场且存活的万窍山修士时，提高封抗。",
+      "category": "buff",
+      "dispellable": false,
+      "untilBattleEnd": true,
+      "extendable": false,
       "attrMods": {
-        "magicAtk": "floor(skillLevel*0.5)"
-      },
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageBonus": "0.15*(known.wanqiao.passive.resonance.ziyang+known.wanqiao.passive.subtlety.ziyang)"
-        }
-      ]
-    },
-    {
-      "id": "wanqiao.status.distill",
-      "name": "叠韵",
-      "description": "施放叠韵后获得。潜籁附加留音的概率翻倍，最高100%。持续五回合，包含施放的回合。",
-      "kind": "wanqiao.distill",
-      "school": "wanqiao",
-      "category": "buff",
-      "expireSameRound": true
-    },
-    {
-      "id": "wanqiao.status.flow",
-      "name": "流韵",
-      "description": "选择经脉「流韵」后，成功施放裂帛、叩隙或截声即可获得流韵。造成的所有伤害提高20%，持续两回合。再次触发时刷新持续时间。",
-      "kind": "wanqiao.flow",
-      "school": "wanqiao",
-      "category": "buff",
-      "modifiers": [
-        {
-          "damageBonus": 0.2
-        }
-      ]
-    },
-    {
-      "id": "wanqiao.status.vulnerable",
-      "name": "无声之章",
-      "description": "被无声之章选中的敌人受到的法术伤害提高16%，施法者每消耗一层窍息，增伤幅度再+2%。持续两回合。",
-      "kind": "wanqiao.vulnerable",
-      "school": "wanqiao",
-      "category": "debuff",
-      "snapshotModifiers": true,
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "spell"
-          },
-          "damageTakenBonus": "0.16+0.02*fact.wanqiao_spent"
-        }
-      ]
-    },
-    {
-      "id": "wanqiao.status.freeze_pending",
-      "name": "截声将至",
-      "description": "万窍山的截声神通可让敌方灵兽获得此状态。灵兽本回合仍能行动，下回合无法行动。",
-      "kind": "wanqiao.freeze_pending",
-      "school": "wanqiao",
-      "category": "control",
-      "sourceBound": true,
-      "expireSameRound": true,
-      "onExpire": {
-        "statusId": "wanqiao.status.freeze",
-        "duration": 1
+        "sealResist": "skillLevel"
       }
-    },
-    {
-      "id": "wanqiao.status.freeze",
-      "name": "截声",
-      "description": "由截声将至转成。灵兽本回合无法行动，回合结束时解除。",
-      "kind": "wanqiao.freeze",
-      "school": "wanqiao",
-      "category": "control",
-      "isSeal": true,
-      "sourceBound": true,
-      "expireSameRound": true,
-      "sealScope": "all"
-    },
-    {
-      "id": "wanqiao.status.spell_rest_pending",
-      "name": "泣血余息",
-      "description": "施放泣血吟后获得。下回合进入禁法调息，无法使用宗门神通。",
-      "kind": "wanqiao.spell_rest_pending",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "expireSameRound": true,
-      "onExpire": {
-        "statusId": "wanqiao.status.spell_rest",
-        "duration": 1
-      }
-    },
-    {
-      "id": "wanqiao.status.spell_rest",
-      "name": "禁法调息",
-      "description": "施放泣血吟后的下回合生效。本回合无法使用宗门神通。",
-      "kind": "wanqiao.spell_rest",
-      "school": "wanqiao",
-      "category": "buff",
-      "dispellable": false,
-      "expireSameRound": true,
-      "selfRestriction": "schoolSkills"
     }
   ]
 }

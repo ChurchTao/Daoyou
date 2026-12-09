@@ -90,7 +90,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         break;
       case moves.rift:
         effects.add('rift');
-        if (count > 1) effects.add('rift-echo');
         break;
       case moves.pounce:
         effects.add('pounce');

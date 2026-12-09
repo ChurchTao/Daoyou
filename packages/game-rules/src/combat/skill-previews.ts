@@ -39,6 +39,8 @@ import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sect
 import { wuxiangExtraThoughtChance, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
 import { bailuBellSealFactor, bailuGroupSealChance } from './daoyou/bailu.js';
+import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
+import { wanqiaoSupportValues } from './daoyou/wanqiao.js';
 
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
@@ -170,6 +172,35 @@ function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommand
       return { effects: [`首目标必中，副目标按对应封印命中率的 ${percent(bailuBellSealFactor(level))}% 判定。施放后休息一回合。`] };
     case BAILU_SKILL_ID.Qingxin:
       return { effects: [`清除自身可解除异常，被封概率降低 35 个百分点并持续 4 回合。基础护盾 ${15 * actor.level} 点，持续 5 回合。`] };
+    default:
+      return;
+  }
+}
+
+function previewWanqiao(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption, units: readonly Unit[]): CombatV6SkillPreview | undefined {
+  const q = actor.resources.find(resource => resource.id === WANQIAO_RESOURCE_ID.Chime)?.current ?? 0;
+  switch (skill.id) {
+    case WANQIAO_SKILL_ID.Flow:
+    case WANQIAO_SKILL_ID.Wind: {
+      const attr = skill.id === WANQIAO_SKILL_ID.Flow ? '速度' : '物攻';
+      return { effects: units.filter(unit => unit.side === actor.side && option.selectableTargetIds.includes(unit.id)).map(ally => {
+        const values = wanqiaoSupportValues(actor, skill.id, ally);
+        return `${ally.name}${attr} +${values.ally}，自身法攻 +${values.self}，持续 5 回合。`;
+      }) };
+    }
+    case WANQIAO_SKILL_ID.Refill:
+      return option.costs.hp < actor.attrs.hp
+        ? { effects: [`当前报价下施放后剩余 ${actor.attrs.hp - option.costs.hp} 点气血。`] }
+        : { effects: ['支付后须至少剩余 1 点气血。'] };
+    case WANQIAO_SKILL_ID.Chorus:
+      return option.costs.mpRange && q < 7 ? { effects: [
+        `清音远度有 ${q > 3 ? 75 : 50}% 概率多打一名敌人。法力达到 ${option.costs.mpRange[1]} 才判定额外目标。`,
+      ] } : undefined;
+    case WANQIAO_SKILL_ID.Resonate:
+    case WANQIAO_SKILL_ID.Ultimate:
+      return actor.passives.includes('wanqiao.passive.subtlety.cloud_break')
+        ? { effects: ['一啸穿云使溢伤提高 20%，施放后有 20% 概率免于调息。'] }
+        : undefined;
     default:
       return;
   }
@@ -420,7 +451,7 @@ export function withCombatV6SkillPreviews(
     !actor ||
     !options.skills.some((option) =>
       option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.') ||
-      option.skillId.startsWith('bailu.skill.'),
+      option.skillId.startsWith('bailu.skill.') || option.skillId.startsWith('wanqiao.skill.'),
     )
   )
     return options;
@@ -442,6 +473,10 @@ export function withCombatV6SkillPreviews(
       if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option)]];
       if (skill?.school === BAILU_V6_ID) {
         const preview = previewBailu(actor, skill, option);
+        return preview ? [[skill.id, preview]] : [];
+      }
+      if (skill?.school === WANQIAO_V6_ID) {
+        const preview = previewWanqiao(actor, skill, option, previewState.units);
         return preview ? [[skill.id, preview]] : [];
       }
       if (skill?.school !== TIANYAN_V6_ID) return [];

@@ -64,7 +64,6 @@ export type MineSparringEffect =
   // Keep already earned story facts independent of the skill definition.
   | 'poxie'
   | 'poxie-both'
-  | 'rift-echo'
   | 'beast-followup';
 
 export function mineSparringFlag(effect: MineSparringEffect) {

@@ -518,15 +518,8 @@ describe('当前场次托管', () => {
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
           'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
-          'wanqiao.path.resonance': [
-            'wanqiao.skill.rest', 'wanqiao.skill.resonate',
-            'wanqiao.skill.chorus',
-          ],
-          'wanqiao.path.subtlety': [
-            'wanqiao.skill.rest', 'wanqiao.skill.coda',
-            'wanqiao.skill.catalyze', 'wanqiao.skill.undertone',
-            'wanqiao.skill.echo',
-          ],
+          'wanqiao.path.resonance': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
+          'wanqiao.path.subtlety': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],
           'xiaoyue.path.blood': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
           'xiaoyue.path.bond': ['xiaoyue.skill.rage_eagle', 'xiaoyue.skill.chain_strike'],
         };

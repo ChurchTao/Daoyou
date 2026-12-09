@@ -316,6 +316,7 @@ export type CombatV6SkillCommandOption = {
     mp: number;
     hp: number;
     hpRange?: readonly [number, number];
+    mpRange?: readonly [number, number];
     resources: Array<{ resourceId: string; amount: number }>;
   };
   canPreselect: boolean;
@@ -381,6 +382,7 @@ export type SkillTargeting = {
   fillPriority?: 'speed' | 'delayedRevivalThenSpeed';
   fillPriorityPassives?: string[][];
   reserveExtraCost?: boolean;
+  extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
   excludeSelf?: boolean;
@@ -557,6 +559,8 @@ type EffectCore =
       type: typeof EffectType.Rule;
       rule: string;
       dealsDirectDamage?: true;
+      coeff?: number;
+      power?: Expr;
     }
   | {
       type: typeof EffectType.RandomBranch;
@@ -860,6 +864,7 @@ export type CombatModifier = {
 
 export type SkillDef = {
   requirement?: Expr;
+  requirementReason?: string;
   modifiers?: CombatModifier[];
   cooldownRounds?: number;
   initialCooldownRounds?: number;
@@ -881,6 +886,9 @@ export type SkillDef = {
   school?: string;
   costMp?: Expr;
   costHp?: Expr;
+  requireFullHpCost?: boolean;
+  /** 当前法力和战斗资源必须足以支付，才能预选。 */
+  requireCurrentCosts?: boolean;
   randomHpCost?: { minPercent: number; maxPercent: number; basis: 'current' | 'max' };
   ignoreProtection?: boolean;
   failWithoutFallback?: boolean;

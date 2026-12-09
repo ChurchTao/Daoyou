@@ -755,8 +755,9 @@ function resolveSkillAction(
     ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: 'cooldown' });
     return;
   }
-  if (reasons.includes('skill-condition')) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: 'skill-condition' });
+  const conditionReason = skill.requirementReason ?? 'skill-condition';
+  if (reasons.includes(conditionReason) || reasons.includes('skill-condition')) {
+    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: reasons.includes(conditionReason) ? conditionReason : 'skill-condition' });
     return;
   }
   if (reasons.includes(FailReason.HpRequirement)) {
@@ -880,6 +881,7 @@ function resolveSkillAction(
     : Math.min(atLeast(0, unit.attrs.hp - MIN_HP), hpCost);
   if (spend > 0) {
     unit.attrs.hp -= spend;
+    ctx.currentAction.paidHpCost = spend;
     recordHpLoss(ctx, unit, spend);
     ctx.emit({
       type: EventType.HpCost,

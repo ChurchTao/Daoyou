@@ -2,7 +2,7 @@
  * 战场查询。standing = 可出手/可被单体选中；板凳宠不算存活，挡不住灭队。
  */
 import type { BattleContext } from './context.js';
-import { BattlePhase, TargetMode, TargetSide } from './enums.js';
+import { BattlePhase, FailReason, TargetMode, TargetSide } from './enums.js';
 import { skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
@@ -64,6 +64,10 @@ export function commandOptions(
     const quote = quoteFutureTargets
       ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, targets))
       : check;
+    const maxMp = skill.targeting.extraWhenAffordable
+      ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill,
+        quoteFutureTargets ? targets : currentTargets, true)).mpCost
+      : quote.mpCost;
     const restriction = commandRestrictions(ctx, unit, 'skill', skill);
     const executionReasons = [...reasons, ...check.reasons];
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
@@ -80,6 +84,13 @@ export function commandOptions(
     if (deferred) {
       if (!targets.length) preselectionReasons.push('no-target');
       if (check.reasons.includes('cooldown')) preselectionReasons.push('cooldown');
+      if (skill.requirementReason && check.reasons.includes(skill.requirementReason))
+        preselectionReasons.push(skill.requirementReason);
+      if (skill.requireFullHpCost && check.reasons.includes('hp-requirement'))
+        preselectionReasons.push('hp-requirement');
+      if (skill.requireCurrentCosts)
+        preselectionReasons.push(...check.reasons.filter(reason =>
+          reason === FailReason.InsufficientMp || reason.startsWith(FailReason.ResourceRequirement + ':')));
       if (restriction.preselect === 'command-restricted') preselectionReasons.push(restriction.preselect);
     } else {
       preselectionReasons.push(...check.reasons);
@@ -97,6 +108,7 @@ export function commandOptions(
         name: original && original.id !== skill.id ? original.name + "（" + skill.name + "）" : skill.name,
         costs: {
           mp: quote.mpCost,
+          ...(maxMp > quote.mpCost ? { mpRange: [quote.mpCost, maxMp] as const } : {}),
           hp: quote.hpCost,
           ...(quote.hpRange ? { hpRange: quote.hpRange } : {}),
           resources: quote.resourceCosts,

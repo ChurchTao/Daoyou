@@ -3,6 +3,7 @@ import { Button } from '@app/components/design-system/button';
 
 import type { ArenaSessionView } from '@daoyou/contracts/combat/arena';
 import type { CombatV6TrainingCommandV1 } from '@daoyou/game-domain/combat';
+import { WANQIAO_RESOURCE_ID } from '@daoyou/game-content/sects/wanqiao';
 import {
   BEAST_BAG_FULL_CAPTURE_MESSAGE,
   CAPTURE_SKILL_ID,
@@ -71,9 +72,10 @@ export function CombatV6Commands({
 }) {
   const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
   const options = session.commandOptions;
-  const actorKind = session.units.find(
-    (unit) => unit.id === options?.unitId,
-  )?.kind;
+  const actor = session.units.find((unit) => unit.id === options?.unitId);
+  const actorKind = actor?.kind;
+  const chime = actor?.resources.find(resource => resource.id === WANQIAO_RESOURCE_ID.Chime);
+  const gathered = chime?.current === 7;
   const capture = options?.skills.find(
     (skill) => skill.skillId === CAPTURE_SKILL_ID,
   );
@@ -83,6 +85,11 @@ export function CombatV6Commands({
   const [petsOpen, setPetsOpen] = useState(false);
   const skills =
     options?.skills.filter((skill) => skill.domain === category) ?? [];
+  if (gathered && category === 'skill') {
+    skills.sort((a, b) =>
+      Number(a.preselectionReasons.includes('wanqiao-gathered')) -
+      Number(b.preselectionReasons.includes('wanqiao-gathered')));
+  }
   const disabled = pending || playing || !!blockedReason;
   const ended = !playing && session.outcome;
   const timing = online ? (
@@ -120,6 +127,12 @@ export function CombatV6Commands({
           <>
             <div className="cv6-command-heading">
               {steps ?? <strong>{playing ? '战斗进行中' : unitName}</strong>}
+              {chime ? (
+                <span className="cv6-muted">
+                  {gathered ? '聚声 · ' : ''}窍息{' '}
+                  <span className="font-mono">{chime.current}/{chime.max}</span>
+                </span>
+              ) : null}
               {!online && allowAbandon ? (
                 <button
                   className="cv6-text-button"

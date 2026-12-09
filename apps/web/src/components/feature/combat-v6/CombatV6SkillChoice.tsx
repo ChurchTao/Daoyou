@@ -49,7 +49,7 @@ export function CombatV6SkillChoice({
     : '施放';
   const costItems = (skill: CombatV6SkillCommandOption) => [
     ...(skill.costs.mp
-      ? [{ name: '法力', amount: skill.costs.mp, current: actor?.mp }]
+      ? [{ name: '法力', amount: skill.costs.mpRange?.join('～') ?? skill.costs.mp, current: actor?.mp }]
       : []),
     ...(skill.costs.hp
       ? [{

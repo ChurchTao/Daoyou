@@ -1,10 +1,11 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext } from './context.js';
-import { TargetMode, TargetSide } from './enums.js';
+import { EventType, TargetMode, TargetSide } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
+import { checkSkillRequirements } from './requirements.js';
 import type { SkillDef, Unit } from './types.js';
 import { effectiveSpeed, isStanding, resourceOf } from './units.js';
 
@@ -133,10 +134,11 @@ export function costTargets(
   source: Unit,
   skill: SkillDef,
   pool = poolFor(ctx, source, skill),
+  includeOptionalExtras = false,
 ): Unit[] {
   const base = targetCount(source, skill, 1, ctx);
   const env = { state: ctx.state, skillLevel: skillLevelOf(source, skill.id), source, targets: Math.min(base, pool.length) };
-  const extra = skill.targeting.reserveExtraCost &&
+  const extra = (skill.targeting.reserveExtraCost || includeOptionalExtras) &&
     (skill.targeting.extraChance === undefined || evalExpr(skill.targeting.extraChance, env) > 0)
     ? Math.max(0, Math.floor(evalExpr(skill.targeting.extraCount, env)))
     : 0;
@@ -290,6 +292,17 @@ function addExtra(
     targets: picked.length,
     source,
   };
+  if (skill.targeting.extraWhenAffordable) {
+    const limit = Math.max(0, Math.floor(evalExpr(extraCount, env)));
+    const candidates = pool.filter(unit => !picked.includes(unit)).slice(0, limit);
+    if (!picked.length || !candidates.length || checkSkillRequirements(ctx, source, skill, [...picked, ...candidates]).reasons.length)
+      return picked;
+    const chance = Math.max(0, Math.min(1, evalExpr(extraChance ?? 1, env)));
+    if (chance <= 0) return picked;
+    const success = ctx.rng.chance(chance);
+    ctx.emit({ type: EventType.ChanceResolved, branchId: `${skill.id}.extra_targets`, sourceId: source.id, chance, success });
+    return success ? [...picked, ...candidates] : picked;
+  }
   if (extraChance !== undefined && !ctx.rng.chance(evalExpr(extraChance, env)))
     return picked;
   const n =

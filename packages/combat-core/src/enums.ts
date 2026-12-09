@@ -108,6 +108,7 @@ export const HookName = {
   /** 物理伤害公式前计算忽防比例。 */
   OnDefenseIgnoreCalc: 'onDefenseIgnoreCalc',
   OnBeHit: 'onBeHit',
+  OnDamageReceived: 'onDamageReceived',
   /** 所有来源的掉血结算后；用于承伤护盾等非攻击响应。 */
   AfterDamage: 'afterDamage',
   AfterHit: 'afterHit',

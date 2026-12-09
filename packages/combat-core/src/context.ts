@@ -47,6 +47,7 @@ export type BattleContext = {
     splashTargetIds?: Record<string, UnitId[]>
     initialSourceStatusIds?: string[]
     initialHpRatio?: number
+    paidHpCost?: number
     previousRoundIdle?: boolean
     killedTargetIds?: UnitId[]
     directPhysicalKills?: UnitId[]

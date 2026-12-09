@@ -680,7 +680,7 @@ export function compileRageGainPassive(
     effects: [],
     hooks: [
       {
-        on: HookName.OnBeHit,
+        on: HookName.OnDamageReceived,
         targetIsSelf: true,
         aim: HookAim.Self,
         effects: [

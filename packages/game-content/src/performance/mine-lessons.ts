@@ -122,7 +122,7 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
   },
   wanqiao: {
     method: '《听万窍》',
-    moves: '裂帛',
+    moves: '裂云',
     demo: [
       describe('你刚到溪边，竹屋里就响了一声磬。一个少年正在纸上记木人的步子，听见三处铜片齐响，提笔就画了三道。'),
       say('teacher', '再看一眼，中间那只动过。其余两片是磬震响的。'),
@@ -133,7 +133,7 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
       describe('教习叫你背过身，在篱笆后敲了两下竹管。第一下你指错了，第二下才听出声从溪面折回来，竹管其实在右手。'),
       describe('轮到你送一声，教习用《风入松》压住蒙在练习板上的布。头一回布只颤了颤。你认准绷得最紧的地方再送一声，布裂开一截，短得你几乎没听见尾音。'),
     ],
-    note: '想用裂帛打矮的那只，先听脚步。它绕到盾后，脚下照样有声。',
+    note: '想用裂云打矮的那只，先听脚步。它绕到盾后，脚下照样有声。',
     request: '里头回声一大，我分不清打中了没有。待会儿你在外头替我听一耳朵。',
   },
   xiaoyue: {

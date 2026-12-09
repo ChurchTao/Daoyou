@@ -11,7 +11,7 @@ describe('万窍山内容契约', () => {
     missing.baseSkillIds.push('wanqiao.skill.missing');
     expect(() => loadWanqiaoCombatPack(missing)).toThrow('技能引用不存在');
     const reference = structuredClone(combat);
-    reference.statuses.find(status => status.id === 'wanqiao.status.freeze_pending')!.onExpire!.statusId = 'wanqiao.status.missing';
+    reference.skills.find(skill => skill.id === 'wanqiao.skill.resonate')!.resourceCosts![0].resourceId = 'wanqiao.resource.missing';
     expect(() => loadWanqiaoCombatPack(reference)).toThrow('引用不存在');
     const formula = structuredClone(combat);
     formula.skills[0].costMp = 'unverifiedCoefficient*targets';
@@ -19,19 +19,16 @@ describe('万窍山内容契约', () => {
     const known = structuredClone(combat);
     known.skills[0].costMp = '30+known.wanqiao.passive.missing';
     expect(() => loadWanqiaoCombatPack(known)).toThrow('引用不存在');
-    const tickFormula = structuredClone(combat);
-    tickFormula.statuses.find(status => status.id === 'wanqiao.status.echo')!.onTick!.hpPower = 'unverifiedCoefficient*skillLevel';
-    expect(() => loadWanqiaoCombatPack(tickFormula)).toThrow('未知表达式');
   });
 
   it('拒绝非法数值边界及越权覆盖技能心法归属', () => {
     const resource = structuredClone(combat);
     resource.resources[0].current = resource.resources[0].max + 1;
     expect(() => loadWanqiaoCombatPack(resource)).toThrow('初始资源超过上限');
-    const probability = structuredClone(combat);
-    const branch = probability.skills[0].effects.find(effect => effect.type === 'randomBranch')!;
-    branch.chance = 2;
-    expect(() => loadWanqiaoCombatPack(probability)).toThrow('chance');
+    expect(() => loadWanqiaoCombatPack({ ...combat, skills: [
+      { ...combat.skills[0], effects: [{ type: 'rule', rule: 'wanqiao.unknown' }] },
+      ...combat.skills.slice(1),
+    ] })).toThrow('rule');
     const cost = structuredClone(combat);
     cost.skills[0].costMp = -30;
     expect(() => loadWanqiaoCombatPack(cost)).toThrow('costMp');

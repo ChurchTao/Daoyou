@@ -30,9 +30,6 @@ const battleDetails: Partial<Record<CombatV6SectId, PerformanceCue[]>> = {
   bailu: [
     afterMove('poxie-both', '你只朝着其中一只开口，旁边那只身上也响了一声。'),
   ],
-  wanqiao: [
-    afterMove('rift-echo', '裂帛打中的地方又闷响了一声，隔着好几步也能听出来。'),
-  ],
   xiaoyue: [
     afterMove('beast-followup', '你的狮搏刚打中木人，灵兽就从你身边跟了上去，也击中同一具木人。'),
   ],
@@ -68,7 +65,7 @@ const reactions: Record<
     lose: ['poxie', say('peer', '我听见你把两个字都说全了。换我站里头，木拳一伸过来，怕是话都顾不上说。')],
   },
   wanqiao: {
-    win: ['rift', describe('打中那一下又脆又短，跟早上撕开布时一个声儿。')],
+    win: ['rift', describe('裂云打中那一下又脆又短，跟早上撕开布时一个声儿。')],
     lose: ['rift', say('player', '我听见打中了。下回就听它的脚，别等回声。')],
   },
   xiaoyue: {

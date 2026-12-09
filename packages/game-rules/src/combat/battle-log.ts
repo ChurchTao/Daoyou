@@ -40,6 +40,8 @@ const preselectionMessages: Record<string, string> = {
   'no-target': '没有合法目标',
   'revived-this-round': '复活当回合无法施展',
   'skill-condition': '当前状态不满足施放条件',
+  'wanqiao-gathered': '聚声期间可施放鲲翻沧海或鹏啸九霄',
+  'wanqiao-not-gathered': '需要积攒 7 点窍息',
   'hp-requirement': '气血未达到施展要求',
   'insufficient-mp': '法力不足',
   'resource-requirement': '战斗资源不足',
@@ -157,7 +159,10 @@ export function appendBattleEntries(
       continue;
     }
     if (e.type === 'actionSkip' || e.type === 'actionFailed') {
-      const title = `${name(e.unitId)}行动失败`;
+      const reason = preselectionMessages[e.reason.split(':')[0]];
+      const title = e.type === 'actionSkip' && e.reason === 'rest'
+        ? `${name(e.unitId)}调息，跳过行动`
+        : `${name(e.unitId)}行动失败${reason ? ` · ${reason}` : ''}`;
       if (e.type === 'actionFailed' && entry?.actorId === e.unitId) {
         add(seq, { text: title });
         continue;
@@ -274,6 +279,12 @@ export function appendBattleEntries(
           return { text: `${name(e.sourceId)}趁破冰对${name(e.targetId ?? '')}追击迷心障` };
         if (e.mechanicId === 'wuxiang.fire_tick')
           return { text: `火纹灼伤${name(e.targetId ?? '')}` };
+        if (e.mechanicId === 'wanqiao.overflow_damage')
+          return { text: `余潮波及了${name(e.targetId ?? '')}` };
+        if (e.mechanicId === 'wanqiao.no_recovery')
+          return { text: `${name(e.sourceId)}无需调息` };
+        if (e.mechanicId === 'wanqiao.follow_up')
+          return { text: `${name(e.sourceId)}以裂云余响追击${name(e.targetId ?? '')}` };
         return { text: `${name(e.sourceId)}触发「${e.name}」` };
       case 'mpCost':
         return e.absorbedDamage !== undefined
