@@ -1,4 +1,8 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { StatusLabel } from '@app/components/design-system/badge';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { GameImage } from '@app/components/ui/GameImage';
 import {
   SPIRIT_GARDEN_BEAST_RECOVERY_MS,
@@ -81,13 +85,11 @@ export function GardenIncidentHistory({
               />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <span
-                    className={
-                      incident.kind === 'mutation' ? 'text-teal' : 'text-ink'
-                    }
+                  <StatusLabel
+                    tone={incident.kind === 'mutation' ? 'good' : 'neutral'}
                   >
                     {presentation.label}
-                  </span>
+                  </StatusLabel>
                   <time
                     dateTime={new Date(incident.occurredAt).toISOString()}
                     className="text-ink-secondary font-mono"

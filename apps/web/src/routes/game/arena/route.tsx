@@ -1,7 +1,8 @@
-import { Collapsible } from '@app/components/design-system/disclosure';
-import { Checkbox } from '@app/components/design-system/choices';
-import { Input } from '@app/components/design-system/input';
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { Collapsible } from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
 import {
   NpcConversation,
   RoomView,
@@ -623,12 +624,12 @@ function ArenaTeamPanel({
                 <span className="block truncate">
                   {seat.displayName}
                   {seat.userId === hostUserId ? (
-                    <span className="text-ink-secondary ml-2 text-xs">
-                      房主
-                    </span>
+                    <Badge className="ml-1">房主</Badge>
                   ) : null}
                   {seat.cultivatorId === currentCultivatorId ? (
-                    <span className="text-crimson ml-2 text-xs">你</span>
+                    <Badge tone="accent" className="ml-1">
+                      你
+                    </Badge>
                   ) : null}
                 </span>
                 <span className="text-ink-secondary mt-0.5 block text-xs">

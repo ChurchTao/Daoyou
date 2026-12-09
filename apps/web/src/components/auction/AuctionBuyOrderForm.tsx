@@ -290,7 +290,7 @@ export function AuctionBuyOrderForm({
           selected: !!item && item.id === selected?.id,
           badge:
             item && !auctionBuyOrderTargetBlockReason(item)
-              ? '可选'
+              ? { text: '可选' }
               : undefined,
           onQuickAction:
             item && !auctionBuyOrderTargetBlockReason(item)

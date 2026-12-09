@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -106,8 +110,12 @@ export function TradeQuote({
       <header className="flex flex-wrap items-center justify-between gap-x-2">
         <h2 className="font-heading text-lg font-semibold">{title}</h2>
         {!final && (
-          <div className="text-ink-secondary flex items-center text-sm">
-            {side.confirmed ? '已确认' : side.locked ? '已锁定' : '编辑中'}
+          <div className="flex items-center">
+            <StatusLabel
+              tone={side.confirmed ? 'good' : side.locked ? 'info' : 'neutral'}
+            >
+              {side.confirmed ? '已确认' : side.locked ? '已锁定' : '编辑中'}
+            </StatusLabel>
             {unlock}
           </div>
         )}

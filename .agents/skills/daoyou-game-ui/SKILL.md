@@ -38,7 +38,7 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 边缘抽屉 | `drawer` 的 `Drawer`，保留场景所需的关闭、返回和滚动行为 |
 | 工具栏与分页 | `toolbar` 的 `Toolbar.Root`、`Toolbar.Button` 用于同一任务的操作组；`pagination` 提供页码与前后翻页按钮，取数与 URL 由调用方管理 |
 | 进度与资源存量 | `progress` 的 `Progress` 表达可量化的任务进度，`Meter` 表达气血、法力等存量。两者用 `size` 控制轨道厚度，默认 `regular`（4px），列表细线用 `thin`（2px），HUD 用 `compact`（3px），需突出的总览或主进度用 `thick`（6px）。加载等待使用 `InkLoadingBar` 或场景加载状态 |
-| 头像与标签 | 用 `avatar` 的 `Avatar.Root/Image/Fallback` 共享加载状态；品阶与状态用 `badge` 的 `TierBadge` 或 `Badge` |
+| 头像与标签 | 用 `avatar` 的 `Avatar.Root/Image/Fallback` 共享加载状态。`badge` 提供三种外观：名称旁用 `Badge` 或 `TierBadge` 的括号，卡片或列表边缘用 `StatusLabel` 的纯文字，未读和待处理数量用 `CountBadge` 的淡朱数字角标。同一内容的外形由使用位置决定，颜色随语义。物品数量、玩法印章和可操作的筛选控件沿用各自入口 |
 | 表单分组 | `form` 的 `Form` 和 `Fieldset` 配合 `Field`；纯数字编辑用 `number-field` 分件 |
 | 短时操作反馈 | `toast` 的 `Toast.useToastManager()`，使用 `add`、`update`、`close`。宣纸通知在窄屏顶部居中、宽屏右上角堆叠，悬停或键盘聚焦时向下展开，可向上或向右滑动关闭。持续阻断当前任务的错误在任务区提供恢复入口 |
 

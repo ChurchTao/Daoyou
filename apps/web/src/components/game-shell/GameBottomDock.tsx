@@ -1,3 +1,4 @@
+import { CountBadge } from '@app/components/design-system/badge';
 import { Drawer } from '@app/components/design-system/drawer';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import Link from '@app/components/router/AppLink';
@@ -7,7 +8,6 @@ import { useStory } from '@app/lib/story/useStory';
 import type { SocialSummary } from '@daoyou/contracts/social';
 import {
   getCoreDockItemBadge,
-  shouldShowGameDockBadge,
   type GameDockBadge,
 } from './gameBottomDockBadge';
 import {
@@ -40,8 +40,13 @@ function DockLink({
     >
       <span className="relative inline-flex items-center">
         [{label}]
-        {shouldShowGameDockBadge(badge) ? (
-          <span className="absolute -top-0.5 -right-2 flex h-3 w-3">
+        {typeof badge === 'number' ? (
+          <CountBadge count={badge} className="ml-1" aria-hidden />
+        ) : badge === true ? (
+          <span
+            className="absolute -top-0.5 -right-2 flex h-3 w-3"
+            aria-hidden="true"
+          >
             <span className="bg-crimson absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" />
             <span className="bg-crimson relative inline-flex h-3 w-3 rounded-full" />
           </span>
@@ -158,40 +163,48 @@ export function GameBottomDock({
                       {group.title}
                     </h3>
                     <div className="grid gap-1 leading-7">
-                      {group.actions.map((action) => (
-                        <Link
-                          key={action.id}
-                          href={action.href}
-                          onClick={
-                            dockMode === 'expanded'
-                              ? undefined
-                              : onToggleExpanded
-                          }
-                          className={cn(
-                            'hover:text-crimson min-w-0 leading-6 transition',
-                            sceneId === action.id ||
-                              activeCoreScene === action.id
-                              ? 'text-crimson'
-                              : '',
-                          )}
-                        >
-                          [
-                          {action.icon ? (
-                            <GameIcon value={action.icon} className="mr-1" />
-                          ) : null}
-                          {action.label}]
-                          {shouldShowGameDockBadge(
-                            action.id === 'mentorship'
-                              ? mentorAttention
-                              : getCoreDockItemBadge(action.id, badgeInput),
-                          ) ? (
-                            <span
-                              className="bg-crimson ml-1 inline-block h-2 w-2 rounded-full"
-                              aria-label="有待处理事项"
-                            />
-                          ) : null}
-                        </Link>
-                      ))}
+                      {group.actions.map((action) => {
+                        const badge =
+                          action.id === 'mentorship'
+                            ? mentorAttention
+                            : getCoreDockItemBadge(action.id, badgeInput);
+                        return (
+                          <Link
+                            key={action.id}
+                            href={action.href}
+                            onClick={
+                              dockMode === 'expanded'
+                                ? undefined
+                                : onToggleExpanded
+                            }
+                            className={cn(
+                              'hover:text-crimson min-w-0 leading-6 transition',
+                              sceneId === action.id ||
+                                activeCoreScene === action.id
+                                ? 'text-crimson'
+                                : '',
+                            )}
+                          >
+                            [
+                            {action.icon ? (
+                              <GameIcon value={action.icon} className="mr-1" />
+                            ) : null}
+                            {action.label}]
+                            {typeof badge === 'number' ? (
+                              <CountBadge
+                                count={badge}
+                                className="ml-1"
+                                aria-label={`${badge}项待查看`}
+                              />
+                            ) : badge === true ? (
+                              <span
+                                className="bg-crimson ml-1 inline-block h-2 w-2 rounded-full"
+                                aria-label="有待处理事项"
+                              />
+                            ) : null}
+                          </Link>
+                        );
+                      })}
                     </div>
                   </section>
                 ))}

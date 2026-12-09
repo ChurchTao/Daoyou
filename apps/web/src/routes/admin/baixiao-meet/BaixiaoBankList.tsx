@@ -1,3 +1,4 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import {
@@ -40,14 +41,14 @@ function QuestionDetails({ item }: { item: BankQuestion }) {
             {item.prompt}
           </span>
           <span className="text-ink-secondary mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-sm">
-            <span>{categoryLabels[item.category]}</span>
-            <span>{difficultyLabels[item.difficulty]}</span>
-            <span>{item.kind === 'choice' ? '单选' : '是非'}</span>
-            <span
-              className={item.status === 'published' ? 'text-teal' : undefined}
+            <Badge>{categoryLabels[item.category]}</Badge>
+            <Badge>{difficultyLabels[item.difficulty]}</Badge>
+            <Badge>{item.kind === 'choice' ? '单选' : '是非'}</Badge>
+            <StatusLabel
+              tone={item.status === 'published' ? 'good' : 'neutral'}
             >
               {statusLabels[item.status]}
-            </span>
+            </StatusLabel>
           </span>
         </span>
       </DisclosureSummary>

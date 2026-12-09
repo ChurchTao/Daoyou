@@ -1,3 +1,4 @@
+import { Badge } from '@app/components/design-system/badge';
 import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { Tabs } from '@app/components/design-system/tabs';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
@@ -50,13 +51,11 @@ export function CharacterCardView({
           </div>
           {card.title && <p className="character-card-title">{card.title}</p>}
           <p className="character-card-affiliation">
-            <span className={tierColorMap[card.realm]}>
+            <Badge className={tierColorMap[card.realm]}>
               {card.realm}
               {card.realmStage}
-            </span>
-            <span className="text-ink-secondary">
-              {card.sectName ?? '散修'}
-            </span>
+            </Badge>
+            <Badge>{card.sectName ?? '散修'}</Badge>
           </p>
         </div>
         {card.avatarId && card.avatarLikes && (

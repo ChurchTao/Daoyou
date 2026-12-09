@@ -1,5 +1,13 @@
+import {
+  Badge,
+  StatusLabel,
+  TierBadge,
+} from '@app/components/design-system/badge';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { OptionStrip } from '@app/components/design-system/tabs';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { QUALITY_VALUES, type Quality } from '@daoyou/constants/qualities';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
 import type { SpiritGardenSpeciesId } from '@daoyou/game-domain/spirit-field';
@@ -124,15 +132,16 @@ export function GardenCodex({
               <span className="block min-h-10 text-sm leading-5 text-balance">
                 {species.name}
               </span>
-              <span
-                className={`mt-1 block text-xs ${entry?.matured ? 'text-teal' : 'text-ink-secondary'}`}
+              <StatusLabel
+                className="mt-1"
+                tone={entry?.matured ? 'good' : 'neutral'}
               >
                 {entry?.evolved
                   ? '已完成蜕变'
                   : entry?.matured
                     ? '已养成'
                     : '待养成'}
-              </span>
+              </StatusLabel>
             </button>
           );
         })}
@@ -143,9 +152,8 @@ export function GardenCodex({
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 className="text-xl font-semibold">{selected.name}</h3>
-                <span className="text-ink-secondary text-xs">
-                  {selected.quality} · {selected.element}行灵植
-                </span>
+                <TierBadge tier={selected.quality} />
+                <Badge>{selected.element}行灵植</Badge>
               </div>
               <p className="text-ink-secondary text-sm leading-6">
                 {selected.description}

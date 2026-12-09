@@ -98,9 +98,9 @@ export function AlchemyBag({
             disabled: locked || (!!material && full),
             quickOnTouch: true,
             badge: dose
-              ? `已投${dose}`
+              ? { text: `已投${dose}`, tone: 'accent' as const }
               : material && !full
-                ? '可选'
+                ? { text: '可选' }
                 : undefined,
             onQuickAction: material
               ? () =>

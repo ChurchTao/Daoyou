@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
@@ -176,9 +177,30 @@ export function OrdersPanel({
                       : '未定档'}
                   </td>
                   <td>
-                    {verificationLabel(item.verificationStatus)}
-                    {' · '}
-                    {fulfillmentLabel(item.fulfillmentStatus)}
+                    <div className="flex flex-wrap gap-x-2">
+                      <StatusLabel
+                        tone={
+                          item.verificationStatus === 'verified'
+                            ? 'good'
+                            : item.verificationStatus === 'rejected'
+                              ? 'bad'
+                              : 'neutral'
+                        }
+                      >
+                        {verificationLabel(item.verificationStatus)}
+                      </StatusLabel>
+                      <StatusLabel
+                        tone={
+                          item.fulfillmentStatus === 'fulfilled'
+                            ? 'good'
+                            : item.fulfillmentStatus === 'needs_attention'
+                              ? 'accent'
+                              : 'neutral'
+                        }
+                      >
+                        {fulfillmentLabel(item.fulfillmentStatus)}
+                      </StatusLabel>
+                    </div>
                   </td>
                   <td className="max-w-64 truncate">
                     {item.lastErrorMessage ?? '—'}

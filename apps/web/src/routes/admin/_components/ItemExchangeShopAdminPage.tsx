@@ -1,5 +1,6 @@
 import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
 import {
@@ -238,11 +239,11 @@ export function ItemExchangeShopAdminPage({
                   <p className="font-semibold break-words">
                     {item.item?.name ?? '待重新配置的旧商品'}
                   </p>
-                  <span
-                    className={`text-xs ${item.status === 'active' ? 'text-crimson' : 'text-ink-secondary'}`}
+                  <StatusLabel
+                    tone={item.status === 'active' ? 'good' : 'neutral'}
                   >
                     {item.status === 'active' ? '上架中' : '已下架'}
-                  </span>
+                  </StatusLabel>
                 </div>
                 <p className="text-sm">
                   <span className="font-mono">{item.price}</span>{' '}

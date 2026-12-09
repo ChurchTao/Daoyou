@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Meter } from '@app/components/design-system/progress';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -62,8 +63,8 @@ export function PartyMemberCard({
         </span>
       </span>
       <span className="flex shrink-0 flex-wrap justify-end gap-x-1.5 text-xs">
-        {captain && <span className="text-crimson">队长</span>}
-        {self && <span className="text-ink-secondary">你</span>}
+        {captain && <StatusLabel tone="info">队长</StatusLabel>}
+        {self && <StatusLabel>你</StatusLabel>}
       </span>
     </>
   );

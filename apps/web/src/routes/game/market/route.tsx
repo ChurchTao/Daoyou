@@ -1,3 +1,5 @@
+import { StatusLabel } from '@app/components/design-system/badge';
+import { Button, ButtonLink } from '@app/components/design-system/button';
 import {
   AlertDialog,
   DialogActions,
@@ -5,7 +7,6 @@ import {
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import type { ReactNode } from 'react';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
@@ -390,9 +391,9 @@ function MarketWorkspace({
                   quickOnTouch
                   badge={
                     item.quantity <= 0
-                      ? '已购'
+                      ? { text: '已购', tone: 'good' as const }
                       : selected.includes(item.id)
-                        ? '已选'
+                        ? { text: '已选', tone: 'accent' as const }
                         : undefined
                   }
                   onQuickAction={() => toggle(item)}
@@ -522,7 +523,7 @@ function MarketWorkspace({
                         <span className="flex items-center justify-between gap-2 text-sm">
                           <span>{node.name}</span>
                           {node.id === nodeId ? (
-                            <span className="text-crimson text-xs">当前</span>
+                            <StatusLabel tone="accent">当前</StatusLabel>
                           ) : null}
                         </span>
                         <span className="text-ink-secondary mt-1 block text-xs leading-5">

@@ -1,3 +1,4 @@
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import {
   Disclosure,
@@ -163,20 +164,18 @@ function EventRow({
         </time>
       </th>
       <td className="px-3 py-2.5">
-        <span
-          className={
+        <StatusLabel
+          tone={
             event.outcome === 'passed'
-              ? 'text-teal font-semibold'
+              ? 'good'
               : event.outcome === 'issued'
-                ? 'text-ink-secondary'
-                : 'text-crimson font-semibold'
+                ? 'neutral'
+                : 'bad'
           }
         >
           {outcomeLabels[event.outcome]}
-        </span>
-        <span className="text-ink-secondary ml-2 text-xs">
-          {stageLabels[event.stage]}
-        </span>
+        </StatusLabel>
+        <Badge className="ml-1">{stageLabels[event.stage]}</Badge>
         {event.reason && (
           <span className="text-ink-secondary block">
             {rejectionLabels[event.reason]}

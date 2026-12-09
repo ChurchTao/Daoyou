@@ -1,4 +1,5 @@
 import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
@@ -551,11 +552,11 @@ export function CombatAutoStrategyTab() {
             每回合从第一条开始判断，执行首条符合条件且可用的行动。本流派可存三套，保存只覆盖选中的一套。
           </p>
         </div>
-        <span className="border-crimson/30 bg-crimson/6 text-crimson border px-2 py-1 text-xs">
+        <StatusLabel tone="accent" className="shrink-0">
           {view.activeSlot === null
             ? '流派战术'
             : `${AUTO_STRATEGY_SLOT_LABELS[view.activeSlot]}出战`}
-        </span>
+        </StatusLabel>
       </div>
 
       <Tabs.List className="grid grid-cols-3 gap-2" aria-label="已存战术">

@@ -37,7 +37,9 @@ export function MailAttachmentSlot({
           icon: species?.icon ?? '🐾',
           color: 'text-ink',
         }}
-        badge={beast.isMutant ? '变异' : undefined}
+        badge={
+          beast.isMutant ? { text: '变异', tone: 'rare' as const } : undefined
+        }
         renderPreview={() => <BeastTradeDetails beast={beast} />}
       />
     );

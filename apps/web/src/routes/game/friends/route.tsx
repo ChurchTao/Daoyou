@@ -1,6 +1,7 @@
+import { CountBadge } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
 import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
 import { AvatarPresence } from '@app/components/feature/cultivator/AvatarPresence';
@@ -321,13 +322,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
             <span className="text-ink-secondary truncate text-xs">
               {opening === contact.key ? '正在接续……' : preview}
             </span>
-            {conversation?.unreadCount ? (
-              <span className="bg-crimson/10 text-crimson shrink-0 rounded-full px-1.5 font-mono text-xs">
-                {conversation.unreadCount > 99
-                  ? '99+'
-                  : conversation.unreadCount}
-              </span>
-            ) : null}
+            <CountBadge count={conversation?.unreadCount ?? 0} aria-hidden />
           </span>
         </span>
       </button>
@@ -401,11 +396,7 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold">系统传音</span>
-                  {unreadMailCount > 0 ? (
-                    <span className="bg-crimson/10 text-crimson shrink-0 rounded-full px-1.5 font-mono text-xs">
-                      {unreadMailCount > 99 ? '99+' : unreadMailCount}
-                    </span>
-                  ) : null}
+                  <CountBadge count={unreadMailCount} aria-hidden />
                 </span>
                 <span className="text-ink-secondary mt-1 block text-xs">
                   系统通知与奖励

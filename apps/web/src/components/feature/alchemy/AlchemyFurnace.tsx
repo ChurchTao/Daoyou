@@ -185,7 +185,7 @@ export function AlchemyFurnace({
             <div className="w-full animate-[forge-reveal_1100ms_ease-out_both] motion-reduce:[animation-duration:1ms]">
               <ItemSlot
                 className="w-full shadow-[0_0_24px_rgba(178,80,30,0.3)]"
-                badge="主丹"
+                badge={{ text: '主丹', tone: 'info' as const }}
                 item={{
                   definitionId: 'consumable.v1',
                   name: primary.name,

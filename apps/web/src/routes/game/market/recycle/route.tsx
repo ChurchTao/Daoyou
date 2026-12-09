@@ -701,9 +701,9 @@ export default function MarketRecyclePage() {
                 disabled: frozen || !item,
                 selected: Boolean(chosen),
                 badge: chosen
-                  ? `售 ${chosen.quantity}`
+                  ? { text: `售 ${chosen.quantity}`, tone: 'accent' as const }
                   : item && !recycleBlockingReason(item)
-                    ? '可选'
+                    ? { text: '可选' }
                     : undefined,
                 onQuickAction:
                   item && !recycleBlockingReason(item)

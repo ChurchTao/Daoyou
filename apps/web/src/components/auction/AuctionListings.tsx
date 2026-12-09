@@ -52,7 +52,9 @@ function BeastListing({
             />
           }
           price={listing.price}
-          badge={beast.isMutant ? '变异' : undefined}
+          badge={
+            beast.isMutant ? { text: '变异', tone: 'rare' as const } : undefined
+          }
         />
       </button>
       {open && (
@@ -106,9 +108,9 @@ export function AuctionListings({
                   price={listing.price}
                   badge={
                     listing.visibility === 'private'
-                      ? '专属'
+                      ? { text: '专属', tone: 'info' as const }
                       : listing.sellerId === ownerId
-                        ? '我'
+                        ? { text: '我', tone: 'info' as const }
                         : undefined
                   }
                 />

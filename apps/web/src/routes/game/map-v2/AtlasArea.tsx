@@ -1,3 +1,4 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Drawer } from '@app/components/design-system/drawer';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
@@ -226,9 +227,13 @@ export function AtlasArea({
             <span className="min-w-0 flex-1">
               <strong className="text-sm">{entry.label}</strong>
               {entry.id === source?.id ? (
-                <span className="text-crimson ml-2 text-xs">当前位置</span>
+                <Badge tone="accent" className="ml-1">
+                  当前位置
+                </Badge>
               ) : entry.id === storyPlaceId ? (
-                <span className="text-crimson ml-2 text-xs">主线地点</span>
+                <Badge tone="accent" className="ml-1">
+                  主线地点
+                </Badge>
               ) : null}
               <span className="text-ink-secondary mt-0.5 block text-xs leading-5">
                 {entry.note}

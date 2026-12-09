@@ -8,9 +8,13 @@ const tones = {
   good: 'text-teal',
   bad: 'text-crimson',
   info: 'text-wood',
+  rare: 'text-tier-xian',
 };
 
-type BadgeProps = ComponentPropsWithRef<'span'> & { tone?: keyof typeof tones };
+export type BadgeTone = keyof typeof tones;
+export type BadgeText = { text: string; tone?: BadgeTone };
+
+type BadgeProps = ComponentPropsWithRef<'span'> & { tone?: BadgeTone };
 
 export function Badge({
   className,
@@ -30,6 +34,49 @@ export function Badge({
       <span aria-hidden="true">「</span>
       {children}
       <span aria-hidden="true">」</span>
+    </span>
+  );
+}
+
+export function StatusLabel({
+  className,
+  tone = 'neutral',
+  size = 'md',
+  ...props
+}: BadgeProps & { size?: 'sm' | 'md' }) {
+  return (
+    <span
+      {...props}
+      className={cn(
+        'inline-block',
+        size === 'sm' ? 'text-[10px] leading-4' : 'text-xs leading-5',
+        tones[tone],
+        className,
+      )}
+    />
+  );
+}
+
+export function CountBadge({
+  className,
+  count,
+  max = 99,
+  ...props
+}: Omit<ComponentPropsWithRef<'span'>, 'children'> & {
+  count: number;
+  max?: number;
+}) {
+  if (count <= 0) return null;
+
+  return (
+    <span
+      {...props}
+      className={cn(
+        'bg-crimson/10 text-crimson inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs leading-5 font-semibold whitespace-nowrap',
+        className,
+      )}
+    >
+      {count > max ? `${max}+` : count}
     </span>
   );
 }

@@ -176,10 +176,6 @@
   text-align: start;
 }
 
-.contest-round-state {
-  font-size: 0.8rem;
-}
-
 .contest-round[aria-current] {
   border-style: solid;
   border-color: var(--color-crimson);
@@ -200,14 +196,6 @@ button.contest-round:hover:not(:disabled) {
 
 button.contest-round:disabled {
   cursor: default;
-}
-
-.contest-round[data-kind='passed'] .contest-round-state {
-  color: var(--color-teal);
-}
-
-.contest-round[data-kind='failed'] .contest-round-state {
-  color: var(--color-crimson);
 }
 
 .contest-scroll {

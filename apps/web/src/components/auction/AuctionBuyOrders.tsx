@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { ItemPreviewView } from '@app/components/feature/items/ItemPreviewView';
 import {
@@ -99,14 +100,14 @@ function OrderCard({
         price={order.price}
         badge={
           filled
-            ? '已成交'
+            ? { text: '已成交', tone: 'good' as const }
             : expired
-              ? '已过期'
+              ? { text: '已过期' }
               : order.owned
-                ? '我'
+                ? { text: '我', tone: 'info' as const }
                 : order.targetMode === 'condition'
-                  ? '条件'
-                  : '同款'
+                  ? { text: '条件' }
+                  : { text: '同款' }
         }
       />
     ),
@@ -123,13 +124,13 @@ function OrderCard({
             收购单价 <SpiritStones amount={order.price} />
             ／件
           </p>
-          <p className={expired ? 'text-crimson' : 'text-ink-secondary'}>
+          <StatusLabel tone={filled ? 'good' : 'neutral'}>
             {filled
               ? '已成交'
               : expired
                 ? '已过期'
                 : `距结束 ${Math.floor(minutes / 60)}时${minutes % 60}分`}
-          </p>
+          </StatusLabel>
         </div>
         {order.owned && (
           <p>

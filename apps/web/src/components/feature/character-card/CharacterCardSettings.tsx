@@ -450,7 +450,7 @@ function CharacterCardSettingsEditor({
       selected,
       disabled,
       quickOnTouch: true,
-      badge: selected ? '已选择' : undefined,
+      badge: selected ? { text: '已选择', tone: 'accent' as const } : undefined,
       onQuickAction: item ? () => toggleEquipment(item) : undefined,
       children: item
         ? (close: () => void) => (

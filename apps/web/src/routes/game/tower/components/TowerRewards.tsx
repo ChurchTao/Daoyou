@@ -49,7 +49,9 @@ function RewardSlots({
                   item={drop.random ? undefined : first}
                   emptyLabel={drop.label}
                   emptyIcon={itemPresentation(first).icon}
-                  badge={drop.random ? `随机 ×${drop.quantity}` : undefined}
+                  badge={
+                    drop.random ? { text: `随机 ×${drop.quantity}` } : undefined
+                  }
                   selected={poolId === drop.id}
                   quantityLabel="奖励"
                   onQuickAction={

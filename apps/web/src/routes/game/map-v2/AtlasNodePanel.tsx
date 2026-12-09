@@ -1,3 +1,4 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import type { MapNodeAction } from '@app/components/feature/map/mapActions';
 import { WildNodePreview } from '@app/components/feature/map/WildNodePreview';
@@ -60,7 +61,7 @@ export function AtlasNodePanel({
         {category === 'wild' ? <WildNodePreview nodeId={location.id} /> : null}
         <div className="text-ink-secondary mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
           {location.tags.map((tag) => (
-            <span key={tag}>{tag}</span>
+            <Badge key={tag}>{tag}</Badge>
           ))}
         </div>
       </div>

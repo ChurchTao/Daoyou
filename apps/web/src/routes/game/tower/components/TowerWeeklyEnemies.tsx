@@ -1,4 +1,4 @@
-import { Badge } from '@app/components/design-system/badge';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import {
   Disclosure,
   DisclosureSummary,
@@ -61,15 +61,13 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
                 {String(foe.floor).padStart(2, '0')}
                 <span className="ml-1 font-sans text-xs">层</span>
               </span>
-              <span className="mt-1 block text-sm">
-                {foe.kind === 'boss' ? '首领' : '精英'}
-              </span>
-              <span className="text-ink-secondary mt-1 block min-h-4 text-xs">
-                {foe.floor <= highest
-                  ? '✓ 已通过'
-                  : foe.floor === next?.floor
-                    ? '下一关'
-                    : '\u00a0'}
+              <Badge>{foe.kind === 'boss' ? '首领' : '精英'}</Badge>
+              <span className="mt-1 block min-h-5">
+                {foe.floor <= highest ? (
+                  <StatusLabel tone="good">已通过</StatusLabel>
+                ) : foe.floor === next?.floor ? (
+                  <StatusLabel tone="accent">下一关</StatusLabel>
+                ) : null}
               </span>
             </button>
           );
@@ -113,7 +111,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
         <ul aria-label="阵容特性" className="flex flex-wrap gap-2">
           {enemy.labels.map((label) => (
             <li key={label}>
-              <Badge className="bg-ink/5 rounded-sm px-2 py-1">{label}</Badge>
+              <Badge>{label}</Badge>
             </li>
           ))}
         </ul>

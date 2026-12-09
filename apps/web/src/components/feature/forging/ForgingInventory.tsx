@@ -79,7 +79,11 @@ export function ForgingInventory({
             selected: !!item && selected === item.id,
             disabled: session.locked || !!problem,
             quickOnTouch: true,
-            badge: used ? `已投${used}` : item && !problem ? '可选' : undefined,
+            badge: used
+              ? { text: `已投${used}`, tone: 'accent' as const }
+              : item && !problem
+                ? { text: '可选' }
+                : undefined,
             onQuickAction: item ? () => onChoose(item) : undefined,
             children: item
               ? (close) => (

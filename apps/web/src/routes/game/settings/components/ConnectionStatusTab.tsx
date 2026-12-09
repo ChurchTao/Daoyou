@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import {
   REALTIME_CHANNEL_META,
   REALTIME_STATE_DOT_CLASS,
@@ -52,9 +53,17 @@ function ConnectionStatusRow({
       </div>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="text-crimson text-sm font-semibold">
+          <StatusLabel
+            tone={
+              status.state === 'online'
+                ? 'good'
+                : status.state === 'blocked' || status.state === 'reconnecting'
+                  ? 'accent'
+                  : 'neutral'
+            }
+          >
             {REALTIME_STATE_LABEL[status.state]}
-          </span>
+          </StatusLabel>
           {shouldShowDetail ? (
             <span className="text-ink-secondary text-sm">{detail}</span>
           ) : null}

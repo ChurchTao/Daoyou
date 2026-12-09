@@ -1,8 +1,4 @@
 import { Badge } from '@app/components/design-system/badge';
-import {
-  getAffixToneStyle,
-  getAffixUnderlineStyle,
-} from '@app/components/feature/products/affixPresentation';
 import { cn } from '@app/lib/cn';
 import { getPillAppearanceColorClass } from '@daoyou/game-rules/alchemy';
 import type { PillDetailGroup, PillDisplayModel } from './pillDisplayModel';
@@ -38,30 +34,13 @@ export function PillKeywordLine({ labels }: { labels: string[] }) {
   return (
     <div className="text-ink-secondary flex flex-wrap gap-x-2 gap-y-1 text-xs">
       {labels.map((label, index) => (
-        <span
+        <Badge
           key={`${label}-${index}`}
-          className="relative inline-flex border-b border-dashed pb-px"
           data-pill-keyword={label}
-          style={
-            label.includes('丹毒')
-              ? {
-                  ...getAffixUnderlineStyle(false),
-                  color: 'rgba(193, 18, 31, 0.76)',
-                }
-              : {
-                  ...getAffixUnderlineStyle(false),
-                  ...getAffixToneStyle(
-                    label.startsWith('剩余') ||
-                      label.startsWith('寿元丹剩余') ||
-                      label.startsWith('服用上限')
-                      ? 'info'
-                      : 'muted',
-                  ),
-                }
-          }
+          tone={label.includes('丹毒') ? 'bad' : 'neutral'}
         >
           {label}
-        </span>
+        </Badge>
       ))}
     </div>
   );

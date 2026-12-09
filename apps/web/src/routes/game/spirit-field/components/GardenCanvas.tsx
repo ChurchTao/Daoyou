@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -291,21 +295,24 @@ export function GardenCanvas({
                         className="garden-plot-art"
                       />
                       {action ? (
-                        <span className="garden-opportunity-mark">
+                        <StatusLabel
+                          tone="accent"
+                          className="garden-opportunity-mark"
+                        >
                           {action}
-                        </span>
+                        </StatusLabel>
                       ) : null}
                       <span className="garden-plot-caption">
                         <span className="garden-plant-name">
                           {plant.speciesName}
                         </span>
-                        <span
-                          className={cn(
-                            'garden-plant-status',
-                            quantity > 0 &&
-                              plant.recoveryRemainingMs === 0 &&
-                              'garden-plant-status--yield',
-                          )}
+                        <StatusLabel
+                          size="sm"
+                          tone={
+                            quantity > 0 && plant.recoveryRemainingMs === 0
+                              ? 'good'
+                              : 'neutral'
+                          }
                         >
                           {plant.recoveryRemainingMs > 0 ? (
                             <>
@@ -337,7 +344,7 @@ export function GardenCanvas({
                           ) : (
                             stageLabel(plant)
                           )}
-                        </span>
+                        </StatusLabel>
                         <span
                           className={cn(
                             'garden-plant-condition',
@@ -452,17 +459,17 @@ export function GardenCanvas({
                 ) : null}
               </div>
               <div className="garden-notebook-opportunity">
-                <span
-                  className={cn(
-                    'garden-note-status',
-                    (opportunity.kind === 'mature' ||
-                      opportunity.kind === 'branch' ||
-                      opportunity.kind === 'evolve') &&
-                      'garden-note-status--ready',
-                  )}
+                <StatusLabel
+                  tone={
+                    opportunity.kind === 'mature' ||
+                    opportunity.kind === 'branch' ||
+                    opportunity.kind === 'evolve'
+                      ? 'accent'
+                      : 'neutral'
+                  }
                 >
                   {opportunity.label}
-                </span>
+                </StatusLabel>
                 <p>{opportunity.description}</p>
               </div>
               <Button

@@ -106,7 +106,11 @@ function MaterialPicker({ session }: { session: EnlightenmentSession }) {
           return {
             disabled: session.pickerLocked || unavailable,
             quickOnTouch: true,
-            badge: used ? `已选${used}` : item && !reason ? '可选' : undefined,
+            badge: used
+              ? { text: `已选${used}`, tone: 'accent' as const }
+              : item && !reason
+                ? { text: '可选' }
+                : undefined,
             onQuickAction: item ? () => session.choose(item) : undefined,
             children: item
               ? (close) => (

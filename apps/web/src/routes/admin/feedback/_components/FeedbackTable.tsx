@@ -1,5 +1,10 @@
-import { DisclosureButton } from '@app/components/design-system/disclosure';
+import {
+  Badge,
+  StatusLabel,
+  type BadgeTone,
+} from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Input, Textarea } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
@@ -33,11 +38,11 @@ const STATUS_LABELS: Record<FeedbackStatus, string> = {
   closed: '已关闭',
 };
 
-const STATUS_COLORS: Record<FeedbackStatus, string> = {
-  pending: 'text-crimson',
-  processing: 'text-wood',
-  resolved: 'text-teal',
-  closed: 'text-ink-secondary',
+const STATUS_TONES: Record<FeedbackStatus, BadgeTone> = {
+  pending: 'accent',
+  processing: 'info',
+  resolved: 'good',
+  closed: 'neutral',
 };
 
 const TYPE_LABELS: Record<FeedbackType, string> = {
@@ -267,12 +272,14 @@ export function FeedbackTable() {
                       setExpandedId(expandedId === item.id ? null : item.id)
                     }
                   >
-                    <td
-                      className={`px-3 py-2 font-medium ${STATUS_COLORS[item.status]}`}
-                    >
-                      {STATUS_LABELS[item.status]}
+                    <td className="px-3 py-2">
+                      <StatusLabel tone={STATUS_TONES[item.status]}>
+                        {STATUS_LABELS[item.status]}
+                      </StatusLabel>
                     </td>
-                    <td className="px-3 py-2">{TYPE_LABELS[item.type]}</td>
+                    <td className="px-3 py-2">
+                      <Badge>{TYPE_LABELS[item.type]}</Badge>
+                    </td>
                     <td className="max-w-[300px] truncate px-3 py-2">
                       <DisclosureButton expanded={expandedId === item.id}>
                         <span className="block truncate">{truncateContent(item.content)}</span>

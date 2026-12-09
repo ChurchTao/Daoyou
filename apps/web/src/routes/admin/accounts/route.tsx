@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import {
   AlertDialog,
@@ -613,17 +614,13 @@ export default function AdminAccountsPage() {
                         <td className="px-3 py-3">
                           {account.banned ? (
                             <>
-                              <p
-                                className={
-                                  isBanExpired(account)
-                                    ? 'text-ink-secondary font-semibold'
-                                    : 'text-crimson font-semibold'
-                                }
+                              <StatusLabel
+                                tone={isBanExpired(account) ? 'neutral' : 'bad'}
                               >
                                 {isBanExpired(account)
                                   ? '封禁已过期'
                                   : '已封禁'}
-                              </p>
+                              </StatusLabel>
                               <p className="text-ink-secondary mt-1 max-w-52 text-xs break-words">
                                 原因：{account.banReason || '未填写'}
                               </p>
@@ -634,7 +631,7 @@ export default function AdminAccountsPage() {
                               </p>
                             </>
                           ) : (
-                            <span className="text-teal">正常</span>
+                            <StatusLabel tone="good">正常</StatusLabel>
                           )}
                         </td>
                         <td className="px-3 py-3">

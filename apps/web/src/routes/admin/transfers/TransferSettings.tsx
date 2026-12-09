@@ -1,6 +1,7 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Dialog } from '@app/components/design-system/dialog';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Toast } from '@app/components/design-system/toast';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { InputField, TextareaField } from '@app/components/design-system/input';
 
@@ -203,15 +204,9 @@ export function TransferSettings({
                     <p className="font-mono text-sm font-semibold wrap-anywhere">
                       {server.serverId}
                     </p>
-                    <p
-                      className={
-                        server.enabled
-                          ? 'text-wood text-sm'
-                          : 'text-crimson text-sm'
-                      }
-                    >
+                    <StatusLabel tone={server.enabled ? 'good' : 'neutral'}>
                       {server.enabled ? '已启用' : '已停用'}
-                    </p>
+                    </StatusLabel>
                   </div>
                   <div className="flex flex-wrap gap-1">
                     <Button

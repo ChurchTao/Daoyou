@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -199,7 +200,7 @@ export function RedeemCodesTable() {
                       : '长期有效'}
                   </p>
                 </div>
-                <span className="text-sm">{statusLabel(item)}</span>
+                <StatusLabel>{statusLabel(item)}</StatusLabel>
                 <span className="text-right font-mono text-sm md:text-left">
                   {item.claimedCount} / {item.totalLimit ?? '不限'}
                 </span>

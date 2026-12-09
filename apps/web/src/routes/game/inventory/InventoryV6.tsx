@@ -555,11 +555,11 @@ export default function InventoryV6() {
                   selected: !!entry && selectedIds.has(entry.id),
                   badge:
                     entry && selectedIds.has(entry.id)
-                      ? '已选'
+                      ? { text: '已选', tone: 'accent' as const }
                       : entry && entry.id === focusedItemId
-                        ? '已定位'
+                        ? { text: '已定位', tone: 'accent' as const }
                         : entry?.equipped
-                          ? '穿'
+                          ? { text: '穿', tone: 'good' as const }
                           : undefined,
                   onQuickAction:
                     selecting && entry

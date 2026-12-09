@@ -1,5 +1,6 @@
-import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Progress } from '@app/components/design-system/progress';
 import { achievementIcon } from '@app/components/feature/achievements/achievementIcons';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -77,15 +78,15 @@ export function AchievementEntry({
               <span className="text-ink text-base leading-6 font-semibold break-words">
                 {achievement.name}
               </span>
-              <span
-                className={cn(
-                  'shrink-0 text-xs leading-6',
-                  achievement.unlocked
-                    ? 'text-teal'
-                    : awaiting
-                      ? 'text-crimson'
-                      : 'text-ink-secondary',
-                )}
+              <StatusLabel
+                className="shrink-0"
+                tone={
+                  achievement.rewardClaimedAt
+                    ? 'good'
+                    : achievement.unlocked || awaiting
+                      ? 'accent'
+                      : 'neutral'
+                }
               >
                 {achievement.unlocked ? (
                   achievement.rewardClaimedAt ? (
@@ -108,7 +109,7 @@ export function AchievementEntry({
                 ) : (
                   '未获得'
                 )}
-              </span>
+              </StatusLabel>
             </span>
             <span className="text-ink-secondary mt-0.5 block text-sm leading-6 break-words">
               {achievement.condition}

@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import {
   Accordion,
   Collapsible,
@@ -132,15 +133,16 @@ function PreviewHeaderEntry({ entry }: { entry: HeaderEntry }) {
         {entry.value}
       </p>
     );
+  if (entry.kind === 'status')
+    return (
+      <p>
+        <StatusLabel tone="good">{entry.value}</StatusLabel>
+      </p>
+    );
+
   return (
     <p className="text-ink-secondary">
-      {entry.kind === 'quantity' ? (
-        <>
-          {entry.label} <span className="font-mono">{entry.value}</span>
-        </>
-      ) : (
-        entry.value
-      )}
+      {entry.label} <span className="font-mono">{entry.value}</span>
     </p>
   );
 }

@@ -127,7 +127,9 @@ export function EquipmentRack({
                       <GameIcon value={icons[slot]} className="opacity-30" />
                     }
                     disabled={pending}
-                    badge={item ? '穿' : undefined}
+                    badge={
+                      item ? { text: '穿', tone: 'good' as const } : undefined
+                    }
                     className="block w-full"
                     onQuickAction={!item ? () => onSlot(slot) : undefined}
                   >

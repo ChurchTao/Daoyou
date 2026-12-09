@@ -1,6 +1,6 @@
-import { DisclosureButton } from '@app/components/design-system/disclosure';
-import { Badge } from '@app/components/design-system/badge';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import {
   OptionStrip,
   Tabs,
@@ -73,7 +73,7 @@ function ClueCard({
     <div className="border-ink/15 space-y-1 border px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{clue.name}</span>
-        {isNew ? <Badge tone="bad">新</Badge> : null}
+        {isNew ? <StatusLabel tone="accent">新</StatusLabel> : null}
       </div>
       <p className="text-ink-secondary text-sm leading-7">{clue.text}</p>
       {pinned.length > 0 ? (

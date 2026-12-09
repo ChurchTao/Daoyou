@@ -8,7 +8,7 @@ import { beastOriginName } from '@daoyou/game-rules/beasts/growth';
 
 export function FusionIdentityTag({ beast }: { beast: SummonedBeast }) {
   return (
-    <Badge className={`text-xs ${beast.isMutant ? 'text-violet-600' : ''}`}>
+    <Badge tone={beast.isMutant ? 'rare' : 'neutral'}>
       {beastOriginName(beast)}
     </Badge>
   );

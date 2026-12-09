@@ -18,7 +18,7 @@ export function FurnaceHarvestStage() {
           <ItemSlot
             key={`${item.id}-${index}`}
             className="w-20"
-            badge="副丹"
+            badge={{ text: '副丹', tone: 'info' as const }}
             item={{
               definitionId: 'consumable.v1',
               name: item.name,

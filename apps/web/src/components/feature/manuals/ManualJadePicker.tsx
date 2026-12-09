@@ -123,7 +123,7 @@ export function ManualJadePicker({
           const choice = choices.find((entry) => entry.item.id === item?.id);
           return {
             disabled: disabled || loading || !!error,
-            badge: choice ? '可选' : undefined,
+            badge: choice ? { text: '可选' } : undefined,
             quickOnTouch: true,
             onQuickAction: choice
               ? () => onChoose(choice.action, choice.item)

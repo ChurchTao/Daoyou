@@ -197,7 +197,7 @@ function OpenSubmission({
         slotProps={(item) => ({
           disabled:
             !item || busy || loading || inventoryLoading || !!inventoryError,
-          badge: item && !reasonFor(item) ? '可选' : undefined,
+          badge: item && !reasonFor(item) ? { text: '可选' } : undefined,
           selected: !!item && selections.some((s) => s.item.id === item.id),
           onQuickAction:
             item && !reasonFor(item) ? () => choose(item) : undefined,

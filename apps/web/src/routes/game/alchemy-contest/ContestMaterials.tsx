@@ -105,7 +105,11 @@ export function ContestMaterialRack({
               key={id}
               item={materialItem(material, quantity)}
               selected={dose > 0}
-              badge={dose ? `已投${dose}` : undefined}
+              badge={
+                dose
+                  ? { text: `已投${dose}`, tone: 'accent' as const }
+                  : undefined
+              }
               quantityLabel="库存"
               onQuickAction={canAdd ? () => setDose(id, dose + 1) : undefined}
               quickOnTouch={canAdd}

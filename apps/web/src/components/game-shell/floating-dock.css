@@ -86,20 +86,6 @@
   box-shadow: 0 0 0 1px var(--color-paper);
 }
 
-.game-floating-dock-dot:not(:empty) {
-  display: grid;
-  place-items: center;
-  width: max-content;
-  min-width: 0.8125rem;
-  height: 0.8125rem;
-  padding-inline: 2px;
-  border-radius: 1rem;
-  color: var(--color-paper);
-  font-size: 0.625rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
 .game-floating-dock[data-edge='right'] .game-floating-dock-icon {
   left: calc(var(--dock-radius) - 1px);
   translate: -50% -50%;

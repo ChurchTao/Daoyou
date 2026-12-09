@@ -1,9 +1,10 @@
-import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import type { BadgeText } from '@app/components/design-system/badge';
+import { Button } from '@app/components/design-system/button';
+import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
-import { Button } from '@app/components/design-system/button';
 import {
   inventoryFilterActive,
   matchesInventoryFilters,
@@ -777,9 +778,9 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             quickOnTouch: true,
             slotMark: inscriptionSlotMark(item),
             badge: placed
-              ? `已投${placed}`
+              ? { text: `已投${placed}`, tone: 'accent' as const }
               : item && !reason
-                ? '可选'
+                ? { text: '可选' }
                 : undefined,
             onQuickAction: item ? () => choose(item) : undefined,
             children: item
@@ -846,7 +847,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
     item?: DisplayItem;
     selected?: boolean;
     disabled?: boolean;
-    badge?: string;
+    badge?: BadgeText;
     actionLabel?: string;
     choose: () => void;
     merge?: () => void;
@@ -943,13 +944,13 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                   draft.action !== 'remove',
                 badge:
                   draft.action === 'remove'
-                    ? '待取下'
+                    ? { text: '待取下', tone: 'accent' as const }
                     : incoming
                       ? draft.action === 'strengthen_socket'
-                        ? '待合成'
+                        ? { text: '待合成', tone: 'accent' as const }
                         : old
-                          ? '待替换'
-                          : '待烙印'
+                          ? { text: '待替换', tone: 'accent' as const }
+                          : { text: '待烙印', tone: 'accent' as const }
                       : undefined,
                 actionLabel:
                   draft.action === 'remove'

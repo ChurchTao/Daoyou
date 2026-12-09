@@ -58,7 +58,9 @@ export function TradeBeastTile({
               />
             }
             slotMark={beast.level + '级'}
-            badge={selected ? '已选' : undefined}
+            badge={
+              selected ? { text: '已选', tone: 'accent' as const } : undefined
+            }
           />
         ),
       }}
@@ -157,7 +159,12 @@ export function TradeAssets({
                       : undefined;
                   return {
                     selected: !!selected,
-                    badge: selected ? '已选 ' + selected.quantity : undefined,
+                    badge: selected
+                      ? {
+                          text: '已选 ' + selected.quantity,
+                          tone: 'accent' as const,
+                        }
+                      : undefined,
                     quickOnTouch: !!choose,
                     onQuickAction: choose,
                     children: (close) =>

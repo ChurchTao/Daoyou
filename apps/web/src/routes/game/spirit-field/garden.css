@@ -175,14 +175,6 @@
   font-size: 16px;
   letter-spacing: 0.08em;
 }
-.garden-plant-status {
-  color: var(--color-ink-secondary);
-  font-size: 12px;
-  line-height: 1.7;
-}
-.garden-plant-status--yield {
-  color: var(--color-teal);
-}
 .garden-recovery-status {
   display: inline-flex;
   align-items: center;
@@ -207,13 +199,6 @@
   position: absolute;
   top: 29px;
   right: 8px;
-  color: var(--color-crimson);
-  border-left: 1px solid
-    color-mix(in srgb, var(--color-crimson) 40%, transparent);
-  padding-left: 5px;
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: 0.15em;
   writing-mode: vertical-rl;
 }
 .garden-empty-content {
@@ -312,13 +297,6 @@
 }
 .garden-notebook-opportunity {
   margin-top: 23px;
-}
-.garden-note-status {
-  color: var(--color-ink);
-  font-size: 13px;
-}
-.garden-note-status--ready {
-  color: var(--color-crimson);
 }
 .garden-notebook-opportunity p,
 .garden-notebook-empty p {
@@ -503,13 +481,9 @@
   .garden-plant-name {
     font-size: 14px;
   }
-  .garden-plant-status {
-    font-size: 12px;
-  }
   .garden-opportunity-mark {
     top: 25px;
     right: 3px;
-    font-size: 12px;
   }
   .garden-empty-content {
     inset: 22px 0 4px;
@@ -566,9 +540,6 @@
   .garden-notebook-opportunity {
     margin-top: 6px;
     grid-column: 1;
-  }
-  .garden-note-status {
-    font-size: 12px;
   }
   .garden-notebook-opportunity p {
     display: none;

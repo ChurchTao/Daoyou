@@ -637,7 +637,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                 disabled:
                   !item || locked || inventoryLoading || !!inventoryError,
                 quickOnTouch: true,
-                badge: available ? '可选' : undefined,
+                badge: available ? { text: '可选' } : undefined,
                 onQuickAction:
                   available && item ? () => choose(item) : undefined,
                 children: item

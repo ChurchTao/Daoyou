@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import {
   Disclosure,
@@ -63,15 +64,12 @@ export function MentorshipRequests({
               {peer.realmStage}
             </p>
           </div>
-          <span
-            className={
-              request.incoming
-                ? 'text-crimson shrink-0 pt-1 text-sm'
-                : 'text-ink-secondary shrink-0 pt-1 text-sm'
-            }
+          <StatusLabel
+            className="shrink-0 pt-1"
+            tone={request.incoming ? 'accent' : 'neutral'}
           >
             {request.incoming ? '待你回应' : '等待对方'}
-          </span>
+          </StatusLabel>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <p className="text-ink-secondary text-xs leading-6">

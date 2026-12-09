@@ -112,11 +112,11 @@ export function ItemExchangeShelf({
                 selected={Boolean(count)}
                 badge={
                   soldOut
-                    ? '已罄'
+                    ? { text: '已罄' }
                     : count && count > 1
-                      ? `${count}次`
+                      ? { text: `${count}次`, tone: 'accent' as const }
                       : count
-                        ? '已选'
+                        ? { text: '已选', tone: 'accent' as const }
                         : undefined
                 }
                 onQuickAction={

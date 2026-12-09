@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 
 import { useInventoryBag } from '@app/lib/resources/bag';
 import type { InventoryView } from '@daoyou/contracts/inventory';
@@ -129,9 +133,9 @@ export function ManualDetail({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{manual.name}</h3>
-            <span className="text-ink-secondary text-xs">
+            <Badge tone={active ? 'good' : 'neutral'}>
               {active ? '正在运转' : progress ? '未生效' : '未习得'}
-            </span>
+            </Badge>
           </div>
           <p className="text-ink-secondary mt-1 text-xs">
             {isAdvancedManual(manual)
@@ -167,9 +171,12 @@ export function ManualDetail({
               圆满
             </span>
           ) : (
-            <span className="text-ink-secondary ml-auto text-xs">
+            <StatusLabel
+              className="ml-auto"
+              tone={bottleneck ? 'accent' : 'neutral'}
+            >
               {bottleneck ? '已至瓶颈' : `共 ${rule.maxLevel} 层`}
-            </span>
+            </StatusLabel>
           )}
         </div>
         <ManualProgress

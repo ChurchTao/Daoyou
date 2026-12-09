@@ -1,29 +1,9 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { ButtonLink } from '@app/components/design-system/button';
 
 import { cn } from '@app/lib/cn';
 import type { TaskInstance } from '@daoyou/game-domain/tasks';
 import { TaskObjectiveRow } from './TaskObjectiveRow';
-
-function StatusPill({
-  text,
-  tone,
-}: {
-  text: string;
-  tone: 'ready' | 'pending';
-}) {
-  return (
-    <span
-      className={cn(
-        'rounded-full border px-2 py-0.5 text-[11px] tracking-[0.08em]',
-        tone === 'ready'
-          ? 'border-emerald-700/25 bg-emerald-50 text-emerald-800 dark:border-teal/25 dark:bg-teal/8 dark:text-teal'
-          : 'border-amber-700/25 bg-amber-50 text-amber-900 dark:border-wood/25 dark:bg-wood/8 dark:text-wood',
-      )}
-    >
-      {text}
-    </span>
-  );
-}
 
 export function BreakthroughTaskCard({
   task,
@@ -55,7 +35,9 @@ export function BreakthroughTaskCard({
           <p className="text-ink-secondary min-w-0 truncate text-xs">
             {contextText}
           </p>
-          <StatusPill text="任务已完成" tone="ready" />
+          <StatusLabel tone="good" className="shrink-0">
+            任务已完成
+          </StatusLabel>
         </div>
 
         <div className="space-y-2">
@@ -97,10 +79,13 @@ export function BreakthroughTaskCard({
         <p className="text-ink-secondary min-w-0 truncate text-xs">
           {contextText}
         </p>
-        <StatusPill
-          text={`第 ${stageNumber}/${totalStages} 阶段`}
-          tone="pending"
-        />
+        <StatusLabel tone="info" className="shrink-0">
+          第{' '}
+          <span className="font-mono">
+            {stageNumber}/{totalStages}
+          </span>{' '}
+          阶段
+        </StatusLabel>
       </div>
 
       <div className="space-y-2">

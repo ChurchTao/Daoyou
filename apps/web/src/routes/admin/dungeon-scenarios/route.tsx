@@ -1,4 +1,4 @@
-import { Badge } from '@app/components/design-system/badge';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -493,9 +493,7 @@ function LibraryTab({
                 <td className="py-2 pr-3">
                   {row.title}
                   {row.status === 'retired' ? (
-                    <Badge className="ml-2" tone="neutral">
-                      停用
-                    </Badge>
+                    <StatusLabel className="ml-2">停用</StatusLabel>
                   ) : null}
                   {row.source === 'seed' ? (
                     <Badge className="ml-2" tone="neutral">

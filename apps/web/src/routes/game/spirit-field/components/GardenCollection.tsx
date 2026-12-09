@@ -1,5 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { StatusLabel, TierBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 
 import { REALM_ORDER } from '@daoyou/constants/realms';
 import type { SpiritFieldSnapshot } from '@daoyou/contracts/spirit-field';
@@ -193,8 +197,9 @@ export function GardenCollection({
                       <h3 className="text-base font-semibold">
                         {plant.speciesName}
                       </h3>
-                      <span className="text-ink-secondary text-xs">
-                        {plant.outputQuality} · {stageLabel(plant)}
+                      <span className="inline-flex flex-wrap items-baseline gap-x-2">
+                        <TierBadge tier={plant.outputQuality} />
+                        <StatusLabel>{stageLabel(plant)}</StatusLabel>
                       </span>
                     </div>
                     {plant.recoveryRemainingMs > 0 ? (

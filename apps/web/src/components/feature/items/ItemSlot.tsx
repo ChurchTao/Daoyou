@@ -1,3 +1,7 @@
+import {
+  StatusLabel,
+  type BadgeText,
+} from '@app/components/design-system/badge';
 import { Popover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -39,7 +43,7 @@ type SlotProps = {
   customTrigger?: { label: string; render: (item: SlotItem) => ReactNode };
   selected?: boolean;
   disabled?: boolean;
-  badge?: string;
+  badge?: BadgeText;
   /** 左上角标记，例如阵纹室的等级。不改图标、名称和预览。 */
   slotMark?: string;
   emptyLabel?: string;
@@ -147,9 +151,13 @@ export function ItemSlotFace({
         </span>
       ) : null}
       {badge || item?.equipped ? (
-        <span className="text-crimson bg-paper absolute top-0 right-1 text-[10px]">
-          {badge ?? '已装备'}
-        </span>
+        <StatusLabel
+          size="sm"
+          tone={badge?.tone ?? (item?.equipped && !badge ? 'good' : undefined)}
+          className="bg-paper absolute top-0 right-1"
+        >
+          {badge?.text ?? '已装备'}
+        </StatusLabel>
       ) : null}
     </>
   );
@@ -289,9 +297,14 @@ export function PreviewSlot({
         type="button"
         aria-label={
           customTrigger?.label ??
-          (item
-            ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
-            : emptyLabel || '空格')
+          [
+            item
+              ? `${item.name}${item.subtype ? `，${item.subtype}` : ''}${slotMark ? `，${slotMark}` : ''}，${item.quantity}件`
+              : emptyLabel || '空格',
+            badge?.text ?? (item?.equipped ? '已装备' : undefined),
+          ]
+            .filter(Boolean)
+            .join('，')
         }
         aria-expanded={item ? open : undefined}
         aria-controls={open ? popupId : undefined}

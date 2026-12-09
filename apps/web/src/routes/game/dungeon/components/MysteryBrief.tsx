@@ -1,4 +1,4 @@
-import { Badge } from '@app/components/design-system/badge';
+import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
@@ -41,7 +41,10 @@ export function MysteryBriefCompact({
                 <span className="min-w-0 truncate underline decoration-dotted underline-offset-4">
                   {question.prompt}
                 </span>
-                <span className="text-ink-secondary shrink-0 text-xs">
+                <StatusLabel
+                  className="shrink-0"
+                  tone={label || question.supported ? 'good' : 'neutral'}
+                >
                   {label
                     ? '已作答'
                     : question.judgement
@@ -49,7 +52,7 @@ export function MysteryBriefCompact({
                       : question.supported
                         ? '有依据'
                         : '无依据'}
-                </span>
+                </StatusLabel>
               </button>
             </li>
           );

@@ -1,3 +1,4 @@
+import { StatusLabel } from '@app/components/design-system/badge';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 
 import { cn } from '@app/lib/cn';
@@ -252,17 +253,13 @@ export function CurrentMentorship({
         <div className="border-ink/15 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-3">
           <div className="min-w-0 py-1">
             <p className="text-sm">
-              <span
-                className={
-                  data.profile?.open ? 'text-teal' : 'text-ink-secondary'
-                }
-              >
+              <StatusLabel tone={data.profile?.open ? 'good' : 'neutral'}>
                 {data.profile?.open
                   ? '公开收徒中'
                   : data.profile
                     ? '招募已关闭'
                     : '尚未开放招募'}
-              </span>
+              </StatusLabel>
               <span className="text-ink-secondary ml-3">
                 {remainingSeats ? (
                   <>

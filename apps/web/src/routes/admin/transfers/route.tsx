@@ -1,3 +1,4 @@
+import { CountBadge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Dialog } from '@app/components/design-system/dialog';
 import {
@@ -181,11 +182,10 @@ export default function AdminTransfersPage() {
               label: (
                 <>
                   待审核申请
-                  {queue.data && (
-                    <span className="bg-ink/6 ml-2 rounded-full px-2 py-0.5 font-mono text-xs">
-                      {queue.data.length}
-                    </span>
-                  )}
+                  <CountBadge
+                    className="ml-2"
+                    count={queue.data?.length ?? 0}
+                  />
                 </>
               ),
             },
@@ -326,9 +326,9 @@ export default function AdminTransfersPage() {
                           {review.preview.name}
                         </h3>
                       </div>
-                      <span className="bg-crimson/8 text-crimson shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold">
+                      <StatusLabel tone="accent" className="shrink-0">
                         待审核
-                      </span>
+                      </StatusLabel>
                     </div>
                     <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
                       <div className="min-w-0">

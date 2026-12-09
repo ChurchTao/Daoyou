@@ -1,3 +1,4 @@
+import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -59,14 +60,6 @@ function RankSeal({ label, className }: { label: string; className: string }) {
   );
 }
 
-function MetaChip({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="border-ink/10 text-ink-secondary inline-flex min-h-6 items-center border border-dashed px-2 text-xs leading-5">
-      {children}
-    </span>
-  );
-}
-
 function BattleRankingCardComponent({
   item,
   isSelf,
@@ -110,13 +103,11 @@ function BattleRankingCardComponent({
             ) : null}
           </div>
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            {realmLabel ? (
-              <MetaChip>
-                <span className="text-crimson font-semibold">{realmLabel}</span>
-              </MetaChip>
-            ) : null}
-            <MetaChip>{item.age} 岁</MetaChip>
-            <MetaChip>{sectAffiliation}</MetaChip>
+            {realmLabel ? <Badge tone="accent">{realmLabel}</Badge> : null}
+            <span className="text-ink-secondary text-xs">
+              <span className="font-mono">{item.age}</span> 岁
+            </span>
+            <Badge>{sectAffiliation}</Badge>
           </div>
         </div>
 
@@ -191,13 +182,11 @@ function WealthRankingCardComponent({
             ) : null}
           </div>
           <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
-            {realmLabel ? (
-              <MetaChip>
-                <span className="text-crimson font-semibold">{realmLabel}</span>
-              </MetaChip>
-            ) : null}
-            <MetaChip>{item.age} 岁</MetaChip>
-            <MetaChip>{origin}</MetaChip>
+            {realmLabel ? <Badge tone="accent">{realmLabel}</Badge> : null}
+            <span className="text-ink-secondary text-xs">
+              <span className="font-mono">{item.age}</span> 岁
+            </span>
+            <Badge>{origin}</Badge>
           </div>
         </div>
 
