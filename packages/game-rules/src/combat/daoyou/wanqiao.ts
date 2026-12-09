@@ -80,9 +80,10 @@ function addChime(ctx: BattleContext, unit: Unit, amount: number) {
   applyHpRestore(ctx, unit, unit, excess * Math.floor(2.5 * unit.level));
 }
 
-function harmony(ctx: BattleContext, source: Unit) {
+function harmony(ctx: BattleContext, source: Unit, rounds = 7) {
   const level = skillLevelOf(source, SKILL.Harmony);
-  applyBuff(ctx, source, source, STATUS.Harmony, 7, Math.floor((resonance(source, 'deep_song') ? 1.38 : 1.20) * level));
+  const percent = resonance(source, 'deep_song') ? 138 : 120;
+  applyBuff(ctx, source, source, STATUS.Harmony, rounds, Math.floor(level * percent / 100));
 }
 
 export function wanqiaoSupportValues(source: Unit, skillId: string, target: Unit) {
@@ -127,8 +128,7 @@ function afterStrike(ctx: BattleContext, source: Unit, skill: SkillDef, q: numbe
   const data = facts(source);
   const group = skill.id === SKILL.Chorus;
   const gathered = q === capacity;
-  if (group && subtlety(source, 'return_line')) data.wanqiao_return_round = ctx.state.round + 1;
-  if (skill.id === SKILL.Pierce && resonance(source, 'answer')) data.wanqiao_answer = 1;
+  if (gathered && resonance(source, 'answer')) data.wanqiao_answer = 1;
   let gain = gathered ? Number(subtlety(source, 'refill')) : 1 + Number(harmonized);
   if (killed) {
     if (group && resonance(source, 'hundred') && once(ctx, source, 'hundred')) {
@@ -136,6 +136,9 @@ function afterStrike(ctx: BattleContext, source: Unit, skill: SkillDef, q: numbe
       const buff = active(source, STATUS.Hundred);
       if (buff) buff.attrMods.magicAtk = Math.floor(0.20 * source.level) * buff.stacks;
     }
+    if (group && subtlety(source, 'return_line') && source.skills.includes(SKILL.Harmony) &&
+        chance(ctx, source, 'return_line', 0.10) && (active(source, STATUS.Harmony)?.remainingRounds ?? 0) <= 3)
+      harmony(ctx, source, 3);
     const startedWithAid = harmonized || ctx.currentAction?.initialSourceStatusIds?.some(id => id === STATUS.FlowSelf || id === STATUS.WindSelf);
     if (resonance(source, 'voices') && startedWithAid &&
         once(ctx, source, 'voices')) grow(ctx, source, STATUS.Voices);
@@ -201,16 +204,14 @@ function strike(ctx: BattleContext, source: Unit, skill: SkillDef, targets: Unit
     Math.floor((subtlety(source, 'star_voice') ? 0.45 : 0.30) * source.level) +
     (active(source, STATUS.Voices)?.stacks ?? 0) * Math.floor(0.30 * source.level);
   const accumulatedCrit = (active(source, STATUS.Accumulated)?.stacks ?? 0) * 0.03;
-  const returnCrit = pierce && data.wanqiao_return_round === ctx.state.round ? 0.03 : 0;
-  if (returnCrit) delete data.wanqiao_return_round;
-  const answer = group && data.wanqiao_answer ? 1.05 : 1;
+  const answered = group && Boolean(data.wanqiao_answer);
   if (group) delete data.wanqiao_answer;
   if (gathered) {
     delete data.wanqiao_blood_attack;
     removeStatus(ctx, source, STATUS.Gathered, StatusRemoveReason.Consumed);
   }
 
-  const groupResult = group ? (1 + 0.035 * q) * answer *
+  const groupResult = group ? (1 + 0.035 * q) *
     (resonance(source, 'tide') ? 1 + 0.02 * q : 1) *
     (resonance(source, 'solo') && solo(ctx, source) ? 1.03 : 1) : 1;
   const baseResult = groupResult * (!gathered && resonance(source, 'hold') ? 1.04 : 1) *
@@ -225,14 +226,14 @@ function strike(ctx: BattleContext, source: Unit, skill: SkillDef, targets: Unit
   const hit = (target: Unit, primary: boolean, scale = 1) => {
     const nonPlayer = target.kind !== UnitKind.Player;
     const resultFactor = baseResult * scale *
-      (group && primary && resonance(source, 'opening') ? 1.06 : 1) *
-      (pierce && nonPlayer && subtlety(source, 'hunter') ? 1.05 : 1);
+      (group && primary && resonance(source, 'opening') ? 1.06 : 1);
+    const resultPercent = answered ? 115 : pierce && nonPlayer && subtlety(source, 'hunter') ? 108 : undefined;
     const critChanceAdd = accumulatedCrit + gatheredCrit + (pierce
-      ? ordinaryCrit[q] + returnCrit + (nonPlayer && subtlety(source, 'keen') ? 0.07 : 0) : 0);
+      ? ordinaryCrit[q] + (nonPlayer && subtlety(source, 'keen') ? 0.07 : 0) : 0);
     return resolveStrike(ctx, { source, target, kind: DamageKind.Spell, formula: skill.formula,
       origin: scale === 1 ? DamageOrigin.ActionDirect : DamageOrigin.HookDerived,
       skillId: skill.id, skillLevel: s, coeff, power, targetCount: targets.length,
-      resultAddBeforeMitigation: scale === 1 ? finalDamageAdd : 0, isPrimary: primary, resultFactor, critChanceAdd,
+      resultAddBeforeMitigation: scale === 1 ? finalDamageAdd : 0, isPrimary: primary, resultFactor, resultPercent, critChanceAdd,
       magicAttackAdd: magicAttack - effectiveAttrs(source).magicAtk });
   };
 
@@ -265,7 +266,7 @@ export function bindWanqiaoBattleRules(ctx: BattleContext): void {
       if (!subtlety(unit, 'seal_resist')) continue;
       const current = active(unit, STATUS.ClearTone);
       if (isStanding(unit) && solo(ctx, unit)) {
-        if (!current) applyBuff(ctx, unit, unit, STATUS.ClearTone, 1, Math.floor(0.35 * unit.level));
+        if (!current) applyBuff(ctx, unit, unit, STATUS.ClearTone, 1, Math.floor(unit.level * 35 / 100));
       } else if (current) removeStatus(ctx, unit, STATUS.ClearTone, StatusRemoveReason.Consumed);
     }
   };
@@ -283,7 +284,6 @@ export function bindWanqiaoBattleRules(ctx: BattleContext): void {
     setResource(ctx, target, chime, 0);
     delete facts(target).wanqiao_held_chime;
     delete facts(target).wanqiao_blood_attack;
-    delete facts(target).wanqiao_return_round;
     delete facts(target).wanqiao_answer;
   });
   ctx.hooks.on(HookName.OnRoundEnd, () => {

@@ -27,6 +27,8 @@ export type StrikeInput = {
   kind: DamageKindType
   coeff: number
   resultFactor?: number
+  /** Whole-number percent applied before the result is rounded. */
+  resultPercent?: number
   resultAddBeforeMitigation?: number
   attackFactor?: number
   attackAdd?: number
@@ -175,11 +177,12 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
       dealtFactor *= (input.kind === DamageKind.Physical ? def?.damageDealtPhysical : def?.damageDealtSpell) ?? 1
     }
   }
-  const sourceBoundFactor = target.statuses.reduce((factor, status) => factor * (status.sourceId === source.id ? ctx.statusDefs.get(status.id)?.damageTakenFromSource ?? 1 : 1), 1)
+  const sourceBoundFactor = sourceBoundDamageTakenFactor(ctx, target, source)
   const incomingFactor = Math.max(0, 1 + modifierValue(defenseModifiers, 'damageTakenBonus', target, source, skill, ctx))
   const incomingAdd = modifierValue(defenseModifiers, 'damageTakenAdd', target, source, skill, ctx)
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
-  const result = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor;
+  const scaledResult = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor;
+  const result = input.resultPercent === undefined ? scaledResult : scaledResult * input.resultPercent / 100;
   const takenFactor = damageTakenFactor(target, input.kind);
   const flatResult = input.resultAddBeforeMitigation ?? 0;
   // Physical result additions share the strike’s mitigation without triggering a second hit.
@@ -472,9 +475,23 @@ export function applyDotDamage(ctx: BattleContext, source: Unit, target: Unit, a
     false, 1, false, 0, undefined, 1, false, affectsBarriers)
 }
 
-/** Apply an already rolled damage result, with the recipient's absorption and final mitigation. */
+function sourceBoundDamageTakenFactor(ctx: BattleContext, target: Unit, source: Unit): number {
+  return target.statuses.reduce((factor, status) => factor *
+    (status.sourceId === source.id ? ctx.statusDefs.get(status.id)?.damageTakenFromSource ?? 1 : 1), 1)
+}
+
+/** Apply an already rolled result with the recipient's own damage reductions and absorption. */
 export function applySplashDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number, kind: DamageKindType): number {
-  return settleDamage(ctx, source, target, amount, kind, true, DamageOrigin.HookDerived,
+  const origin = DamageOrigin.HookDerived
+  const skillId = ctx.currentAction?.skillId
+  const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined
+  const modifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind, origin })
+  const typedDamage = Math.floor(amount * damageTakenFactor(target, kind))
+  const incomingFactor = Math.max(0, 1 + modifierValue(modifiers, 'damageTakenBonus', target, source, skill, ctx))
+  const incomingAdd = modifierValue(modifiers, 'damageTakenAdd', target, source, skill, ctx)
+  const reduced = Math.floor(typedDamage * sourceBoundDamageTakenFactor(ctx, target, source) * incomingFactor + incomingAdd)
+  if (reduced <= 0) return 0
+  return settleDamage(ctx, source, target, reduced, kind, true, origin,
     false, 1, false, 0, undefined, 1, true)?.hpDamage ?? 0;
 }
 

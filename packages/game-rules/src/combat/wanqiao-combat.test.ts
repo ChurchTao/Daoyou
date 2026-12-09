@@ -178,6 +178,85 @@ describe('万窍山手游神通与经脉', () => {
     expect(active(battle, 's', statusId.FlowSelf)).toBeDefined();
   });
 
+  it('相答由两项满息神通触发，调息后只强化下一次万壑生潮', () => {
+    roll();
+    const positions = ['1.3', '2.2'];
+    const ordinary = createBattle(setup('resonance', positions).input);
+    round(ordinary, { s: cast(skillId.Pierce) });
+    const ordinaryCursor = ordinary.log().length;
+    round(ordinary, { s: cast(skillId.Chorus) });
+    expect(spellDamage(ordinary, ordinaryCursor)[0]).toMatchObject({ amount: 882 });
+
+    for (const skill of [skillId.Resonate, skillId.Ultimate]) {
+      const battle = createBattle(setup('resonance', positions).input);
+      battle.unit('t0').attrs.magicDef = 800;
+      chime(battle).current = 7;
+      round(battle, { s: cast(skill) });
+      round(battle);
+      const first = battle.log().length;
+      round(battle, { s: cast(skillId.Chorus) });
+      expect(spellDamage(battle, first)).toMatchObject([
+        { amount: 920 }, { amount: 964 }, { amount: 964 }, { amount: 964 },
+      ]);
+      const second = battle.log().length;
+      round(battle, { s: cast(skillId.Chorus) });
+      expect(spellDamage(battle, second)[1]).toMatchObject({ amount: 882 });
+    }
+  });
+
+  it('涧回对一次万壑生潮的多次击败只判一次，且保留更长的共潮生', () => {
+    const scenarios = [
+      { learned: true, kills: true, succeeds: true, alreadyBuffed: false },
+      { learned: true, kills: true, succeeds: false, alreadyBuffed: false },
+      { learned: true, kills: false, succeeds: true, alreadyBuffed: false },
+      { learned: false, kills: true, succeeds: true, alreadyBuffed: false },
+      { learned: true, kills: true, succeeds: true, alreadyBuffed: true },
+    ];
+    for (const { learned, kills, succeeds, alreadyBuffed } of scenarios) {
+      roll(...(succeeds ? [0.10] : []));
+      const { input } = setup('subtlety', ['1.2', '2.3'], { breathLevel: learned ? 70 : 19 });
+      if (kills) for (const enemy of input.units.slice(2, 4)) enemy.attrs.hp = 1;
+      const battle = createBattle(input);
+      if (alreadyBuffed) round(battle, { s: cast(skillId.Harmony, []) });
+      const cursor = battle.log().length;
+      round(battle, { s: cast(skillId.Chorus) });
+      const triggers = battle.log().slice(cursor).filter(e => e.type === 'chanceResolved' && e.branchId === 'wanqiao.return_line');
+      expect(triggers).toHaveLength(learned && kills ? 1 : 0);
+      const buff = active(battle, 's', statusId.Harmony);
+      expect(buff?.remainingRounds).toBe(alreadyBuffed ? 5 : learned && kills && succeeds ? 2 : undefined);
+      expect(chime(battle).current).toBe(alreadyBuffed ? 3 : 1);
+      if (learned && kills && succeeds && !alreadyBuffed) {
+        expect(buff?.attrMods.magicAtk).toBe(84);
+        round(battle, { s: cast(skillId.Pierce, ['t2']) });
+        expect(chime(battle).current).toBe(3);
+      }
+    }
+  });
+
+  it('断弦只对非人物提高 8% 伤害，直接击败仍可额外回息', () => {
+    roll(0.12);
+    for (const [kind, amount] of [['npc', 1391], ['pet', 1391], ['player', 1288]] as const) {
+      const { input } = setup('subtlety', ['1.2', '2.1']);
+      const target = input.units.find(unit => unit.id === 't0')!;
+      target.kind = kind;
+      target.attrs.hp = 1;
+      const battle = createBattle(input);
+      round(battle, { s: cast(skillId.Pierce) });
+      expect(spellDamage(battle)[0]).toMatchObject({ amount });
+      expect(chime(battle).current).toBe(2);
+    }
+  });
+
+  it('空谷蓄力和正音以整数比例取整', () => {
+    roll();
+    const harmony = createBattle(setup('resonance', ['5.3'], { breathLevel: 150 }).input);
+    round(harmony, { s: cast(skillId.Harmony, []) });
+    expect(active(harmony, 's', statusId.Harmony)?.attrMods.magicAtk).toBe(207);
+
+    const clearTone = createBattle(setup('subtlety', ['3.3']).input);
+    expect(active(clearTone, 's', statusId.ClearTone)?.attrMods.sealResist).toBe(63);
+  });
+
   it('满息首击扣盾后才求溢伤，鲲翻沧海第一次只溢向最快四人', () => {
     roll();
     const { input } = setup();
@@ -202,6 +281,42 @@ describe('万窍山手游神通与经脉', () => {
     ]);
     expect(battle.unit('t1').attrs.hp).toBe(100000);
     expect(battle.unit('t5').resources.find(r => r.id === DAO_RAGE_RESOURCE.id)?.current).toBe(19);
+  });
+
+  it('两项满息神通先给副目标独立结算法术减伤，再扣副目标护盾', () => {
+    roll();
+    const spellWard = { id: 'test.ward', kind: 'test.ward', name: '法术减伤', damageTakenSpell: 0.8 };
+    const passive: SkillDef = {
+      id: 'test.derivedWard', name: '派生减伤', tags: ['passive'], targeting: { side: 'self' }, effects: [],
+      modifiers: [{ when: { requireKind: 'spell', damageOrigins: ['hook-derived'] },
+        damageTakenBonus: -0.25, allDamageTakenBonus: -0.20 }],
+    };
+    for (const [skill, primaryHp, base, spellReduced, shielded] of [
+      [skillId.Resonate, 1131, 1000, 800, 280], [skillId.Ultimate, 1723, 1250, 1000, 400],
+    ] as const) {
+      const { input } = setup();
+      input.units.find(u => u.id === 't0')!.attrs.hp = primaryHp;
+      input.units.find(u => u.id === 't5')!.passives = [passive.id];
+      input.skills.push(passive);
+      input.statusDefs.push(spellWard);
+      const battle = createBattle(input);
+      chime(battle).current = 7;
+      battle.applyStatus('t5', spellWard.id, 3);
+      battle.applyStatus('t4', spellWard.id, 3);
+      for (const [id, current] of [['t5', 200], ['t2', 5000]] as const) {
+        battle.unit(id).barriers.push({ id: 'test-shield', kind: 'test-shield', name: '护盾',
+          current, remainingRounds: 3, sourceId: id, appliedRound: 1 });
+      }
+      round(battle, { s: cast(skill) });
+      expect(spellDamage(battle)).toMatchObject([
+        { targetId: 't0', amount: primaryHp + 1000, hpAfter: 0 },
+        { targetId: 't5', amount: shielded },
+        { targetId: 't4', amount: spellReduced },
+        { targetId: 't3', amount: base },
+        ...(skill === skillId.Ultimate ? [{ targetId: 't1', amount: base }] : []),
+      ]);
+      expect(battle.unit('t2').barriers[0].current).toBe(5000 - base);
+    }
   });
 
   it('恰好击败或即时免死均无溢伤，绝技则消耗战意并触发一啸穿云', () => {

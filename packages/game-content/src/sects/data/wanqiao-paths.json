@@ -1,7 +1,7 @@
 {
   "$schema": "./wanqiao-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 4,
+  "contentRevision": 5,
   "passives": [
     {
       "id": "wanqiao.passive.resonance.entry",
@@ -21,7 +21,7 @@
     {
       "id": "wanqiao.passive.resonance.answer",
       "name": "相答",
-      "description": "成功施放裂云后，下次万壑生潮伤害结果 +5%。同类只记一层，万壑生潮开始时消费，倒地清空"
+      "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高 15%。最多保留一次，倒地清除"
     },
     {
       "id": "wanqiao.passive.resonance.crossing",
@@ -96,7 +96,7 @@
     {
       "id": "wanqiao.passive.subtlety.hunter",
       "name": "断弦",
-      "description": "裂云对非玩家型敌人伤害结果 +5%。本体直接击败有 12% 概率额外 +1 窍息，每回合判 1 次"
+      "description": "裂云对非玩家型敌人伤害结果 +8%。本体直接击败有 12% 概率额外 +1 窍息，每回合判 1 次"
     },
     {
       "id": "wanqiao.passive.subtlety.keen",
@@ -106,7 +106,7 @@
     {
       "id": "wanqiao.passive.subtlety.return_line",
       "name": "涧回",
-      "description": "万壑生潮成功施放，下一回合首个裂云法暴 +3pp。仅下一回合可用，本人倒地清除"
+      "description": "万壑生潮直接击败敌方时，有 10% 概率获得 3 回合共潮生。每次施放判定一次，需习得共潮生"
     },
     {
       "id": "wanqiao.passive.subtlety.wave_guard",
@@ -230,7 +230,7 @@
         {
           "id": "wanqiao.meridian.resonance.answer",
           "name": "相答",
-          "description": "成功施放裂云后，下次万壑生潮伤害结果 +5%。同类只记一层，万壑生潮开始时消费，倒地清空",
+          "description": "施放鲲翻沧海或鹏啸九霄后，下次万壑生潮伤害结果提高 15%。最多保留一次，倒地清除",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -469,7 +469,7 @@
         {
           "id": "wanqiao.meridian.subtlety.hunter",
           "name": "断弦",
-          "description": "裂云对非玩家型敌人伤害结果 +5%。本体直接击败有 12% 概率额外 +1 窍息，每回合判 1 次",
+          "description": "裂云对非玩家型敌人伤害结果 +8%。本体直接击败有 12% 概率额外 +1 窍息，每回合判 1 次",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -489,7 +489,7 @@
         {
           "id": "wanqiao.meridian.subtlety.return_line",
           "name": "涧回",
-          "description": "万壑生潮成功施放，下一回合首个裂云法暴 +3pp。仅下一回合可用，本人倒地清除",
+          "description": "万壑生潮直接击败敌方时，有 10% 概率获得 3 回合共潮生。每次施放判定一次，需习得共潮生",
           "layer": 2,
           "slot": 3,
           "passives": [
