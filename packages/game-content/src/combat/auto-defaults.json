@@ -1480,6 +1480,220 @@
         }
       ],
       "fallback": "attack"
+    },
+    "daleiyin.path.mercy": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 40,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.last_lamp"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.relight"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.wake"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 50,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.dharma_rain"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 70,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.rain_heal"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 80,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.bell_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        }
+      ]
+    },
+    "daleiyin.path.vigil": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 40,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.last_lamp"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyDowned"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.relight"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 45,
+              "comparison": "gt"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.take_burdens"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.wake"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetHpBelow",
+              "percent": 70,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.golden_guard"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "allyHpBelow",
+              "percent": 65,
+              "comparison": "lte"
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.rain_heal"
+          },
+          "target": "lowestHpAlly",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "daleiyin.status.speed",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.cloud_step"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "daleiyin.skill.bell_strike"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        }
+      ]
     }
   }
 }

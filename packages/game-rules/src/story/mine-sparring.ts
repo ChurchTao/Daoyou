@@ -90,6 +90,9 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
       case moves.rift:
         effects.add('rift');
         break;
+      case moves.bell:
+        effects.add('bell');
+        break;
       case moves.pounce:
         effects.add('pounce');
         pouncedTarget = event.targetId;

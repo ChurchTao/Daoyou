@@ -179,6 +179,13 @@ export function CombatV6SkillChoice({
             >
               <h3>{selected.name}</h3>
               <p className="cv6-choice-scope">{scope(selected)}</p>
+              {selected.targetNotes ? (
+                <ul aria-label="各目标当前可处理的状态">
+                  {session.units.filter(unit => selected.targetNotes?.[unit.id]).map(unit => (
+                    <li key={unit.id}><strong>{unit.name}</strong> · {selected.targetNotes?.[unit.id]}</li>
+                  ))}
+                </ul>
+              ) : null}
               {pool.length ? (
                 <p className="cv6-choice-current-mark">
                   <strong>心念</strong> · {pool.join('／')}

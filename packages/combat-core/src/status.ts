@@ -40,6 +40,11 @@ export function isCleansableStatus(def: StatusDef | undefined): boolean {
     (def?.category === StatusCategory.Control || def?.category === StatusCategory.Debuff || def?.category === StatusCategory.Dot);
 }
 
+export function isOrdinarySchoolSeal(def: StatusDef | undefined): boolean {
+  return Boolean(def?.isSeal && def.school && def.dispellable !== false &&
+    !def.blocksRevive && !def.selfRestriction);
+}
+
 export function actionSkipReason(ctx: BattleContext, unit: Unit, skill?: SkillDef): string | undefined {
   let reason: string | undefined
   for (const instance of unit.statuses) {
@@ -160,7 +165,11 @@ export function applyStatus(
     if (def.keepLongestDuration && existing) duration = Math.max(duration, existing.remainingRounds)
   }
   if (def.isSeal && source && source.side !== unit.side) {
-    const ward = unit.statuses.find(status => statusDef(ctx, status.id)?.consumeToBlockSeal)
+    const ward = unit.statuses.find(status => {
+      const guard = statusDef(ctx, status.id);
+      return guard?.consumeToBlockSeal &&
+        (!guard.consumeToBlockOrdinarySealOnly || isOrdinarySchoolSeal(def));
+    })
     if (ward) {
       removeStatus(ctx, unit, ward.id, StatusRemoveReason.Consumed, ward.sourceId)
       return reportStatusResult(ctx, unit, statusId, sourceId, 'intercepted', { ...options.resolution, duration, reason: ward.id })
@@ -396,4 +405,28 @@ export function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, s
     const innate = s.innate
     return innate?.immuneStatusKinds?.includes(def.kind) || Boolean(def.category && innate?.immuneStatusCategories?.includes(def.category))
   })
+}
+
+/** Move ordinary status instances without reapplying them or running removal hooks. */
+export function canTransferStatus(ctx: BattleContext, to: Unit, inst: StatusInstance): boolean {
+  const def = statusDef(ctx, inst.id);
+  return Boolean(def && isStanding(to) && (isCleansableStatus(def) || def.transferable) &&
+    !def.blocksRevive && !def.selfRestriction && !def.untilBattleEnd && !def.sourceBound && !def.upkeepMp &&
+    !def.physicalGuard?.barrierId && !inst.attrMods.maxHp && !inst.storedTargetId &&
+    !to.statuses.some(status => status.id === inst.id || status.kind === inst.kind) &&
+    !isStatusImmune(ctx, to, def) &&
+    !(def.isSeal && to.statuses.some(status => statusDef(ctx, status.id)?.immuneToSeal)));
+}
+
+export function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, instances: readonly StatusInstance[]): void {
+  if (from === to || !instances.length ||
+    !instances.every(inst => from.statuses.includes(inst) && canTransferStatus(ctx, to, inst)) ||
+    new Set(instances.map(inst => inst.kind)).size !== instances.length) return;
+  const moved = new Set(instances);
+  from.statuses = from.statuses.filter(inst => !moved.has(inst));
+  to.statuses.push(...instances);
+  for (const inst of instances) {
+    ctx.emit({ type: EventType.StatusRemoved, unitId: from.id, statusId: inst.id, reason: 'transferred' });
+    ctx.emit({ type: EventType.StatusApplied, unitId: to.id, statusId: inst.id, duration: inst.remainingRounds });
+  }
 }

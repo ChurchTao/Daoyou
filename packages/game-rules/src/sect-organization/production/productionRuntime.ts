@@ -15,6 +15,8 @@ import { JIUJIE_MODULE, JIUJIE_SECT_PRESENTATION } from './jiujie/index.js';
 import { BAILU_MODULE, BAILU_SECT_PRESENTATION } from './bailu/index.js';
 import { WANQIAO_MODULE, WANQIAO_SECT_PRESENTATION } from './wanqiao/index.js';
 import { XIAOYUE_MODULE, XIAOYUE_SECT_PRESENTATION } from './xiaoyue/index.js';
+import { DALEIYIN_DEFINITION, DALEIYIN_SECT_PRESENTATION } from '@daoyou/game-content/sect-organization/daleiyin';
+import { StandardSectModule } from '../core/index.js';
 
 export interface ProductionSectEntry {
   module: SectModule;
@@ -68,6 +70,7 @@ export const PRODUCTION_SECTS = createProductionSectCatalog([
     module: XIAOYUE_MODULE,
     presentation: XIAOYUE_SECT_PRESENTATION,
   },
+  { module: new StandardSectModule(DALEIYIN_DEFINITION), presentation: DALEIYIN_SECT_PRESENTATION },
 ]);
 
 export const PRODUCTION_SECT_IDS = PRODUCTION_SECTS.map(

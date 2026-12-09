@@ -246,7 +246,8 @@ export function compileTowerStrategy(
         statusDefs,
         passives: [...passives.get(e.id)!],
         facts: {
-          tags: [e.role === 'support' ? 'tower-support' : 'tower-leader'],
+          tags: [e.role === 'support' ? 'tower-support' : 'tower-leader',
+            ...(f.kind === 'boss' && e.role !== 'support' ? ['enemy.boss'] : [])],
         },
       });
     }),

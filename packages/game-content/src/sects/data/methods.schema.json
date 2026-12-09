@@ -40,6 +40,9 @@
         },
         "xiaoyue": {
           "$ref": "#/$defs/__schema0"
+        },
+        "daleiyin": {
+          "$ref": "#/$defs/__schema0"
         }
       },
       "required": [
@@ -50,7 +53,8 @@
         "jiujie",
         "bailu",
         "wanqiao",
-        "xiaoyue"
+        "xiaoyue",
+        "daleiyin"
       ],
       "additionalProperties": false
     }

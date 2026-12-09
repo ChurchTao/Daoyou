@@ -33,6 +33,7 @@ export type BattleContext = {
   invokingAttackSkills?: boolean
   invokedSkillDepth?: number
   firstStandingPlayerId?: UnitId
+  pendingActionIds?: Set<UnitId>
   directPhysicalTargetId?: UnitId
   /** One root command, including invoked child skills and native spell repeats. */
   hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }

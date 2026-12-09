@@ -68,6 +68,10 @@ const reactions: Record<
     win: ['rift', describe('裂云打中那一下又脆又短，跟早上撕开布时一个声儿。')],
     lose: ['rift', say('player', '我听见打中了。下回就听它的脚，别等回声。')],
   },
+  daleiyin: {
+    win: ['bell', say('player', '木人举拳时我听清了钟声。这一式得赶在它出手以前。')],
+    lose: ['bell', say('player', '钟声已经到了，木人的拳还是先落下来。下回得盯准它抬手那一下。')],
+  },
   xiaoyue: {
     win: ['pounce', describe('这一扑打中了。早上脚下那一下没白练。')],
     lose: ['pounce', say('player', '下次先看哪儿能落脚。我光顾着扑了。')],
@@ -122,6 +126,10 @@ const watched: Record<CombatV6SectId, PerformanceCue[]> = {
   wanqiao: [
     describe('同门朝两只木人之间送出一声。声响从石壁折回来，木脚照旧往前走。他收住气，瞄着举盾那只的左肩又出了一招。这回木肩里短短地响了一声。'),
     say('player', '头一声是从墙上回来的。第二声闷，当时我还听见木脚在往前走，隔了几步都分得开。'),
+  ],
+  daleiyin: [
+    describe('你盯着木人的脚。它踏上桥板，右肩跟着一沉。同门这才抬手，木拳离盾面已只剩半尺。'),
+    say('player', '它右脚踩实就要打了。下回看那一步，别等拳头举起来。'),
   ],
   xiaoyue: [
     describe('同门还没伏低，两手已经伸出去。后脚擦着砖往外滑，人先往前栽了。他只好抢出一步，才赶在木人跟前把身子稳住。'),

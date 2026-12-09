@@ -326,6 +326,7 @@ export type CombatV6SkillCommandOption = {
   canExecuteNow: boolean;
   executionReasons: string[];
   selectableTargetIds: UnitId[];
+  targetNotes?: Record<UnitId, string>;
   targetMode: TargetMode;
   targetCount: number;
 };
@@ -381,14 +382,17 @@ export type SkillTargeting = {
   /** 排除来自本次施法者、已达到指定层数的目标。 */
   ownedStatusStackLimit?: { kind: string; max: number };
   secondaryOwnedStatusKind?: string;
-  fillPriority?: 'speed' | 'delayedRevivalThenSpeed';
+  fillPriority?: 'speed' | 'delayedRevivalThenSpeed' | 'recoverableHp' | 'playerThenRecoverableHp';
   /** Fill available slots on targets that lack this status before refreshing it. */
   fillWithoutStatusKind?: string;
+  excludeFillStatusKinds?: string[];
   fillPriorityPassives?: string[][];
   reserveExtraCost?: boolean;
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
+  /** A submitted primary must still be legal at execution. */
+  requireSelectedPrimary?: boolean;
   excludeSelf?: boolean;
   excludeStatusKinds?: string[];
   includeOwnedStatusKind?: string;
@@ -997,6 +1001,8 @@ export type StatusDef = {
   immuneToSeal?: boolean;
   /** Consume this status when a hostile seal would otherwise be applied. */
   consumeToBlockSeal?: boolean;
+  /** The one-use ward only intercepts dispellable school seals. */
+  consumeToBlockOrdinarySealOnly?: boolean;
   physicalDefenseIgnore?: number;
   /** 仅自然到期触发；驱散、替换、倒地不触发。 */
   onExpire?: { statusId: StatusId; duration: number };
@@ -1043,7 +1049,7 @@ export type StatusDef = {
   /** 施加当回合结束也扣持续（复活当回合护体） */
   expireSameRound?: boolean;
   /** 承伤分流：目标留下 keep，其余 toCaster 打到状态来源 */
-  redirectTaken?: { keep: number; toCaster: number };
+  redirectTaken?: { keep: number; toCaster: number; activeHostileOnly?: boolean };
   /** 受到治疗系数，1=不修正。销武/降疗走这里。 */
   healTaken?: number;
   /** 打出治疗系数，1=不修正。圣手整体削弱走这里。 */
@@ -1052,6 +1058,8 @@ export type StatusDef = {
   maxStacks?: number;
   /** false 时普通 Dispel 不可移除；倒地和自然到期不受影响。 */
   dispellable?: boolean;
+  /** Explicit exception for transferring an otherwise undispellable control. */
+  transferable?: boolean;
   dispelClass?: string;
   extendable?: boolean;
   /** Same-kind statuses retain the strongest priority; equal strength retains the longer duration. */
@@ -1126,6 +1134,8 @@ export type DecideCommandInput = {
 
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
+  filterSkillTarget?(ctx: import("./context.js").BattleContext, source: Unit, target: Unit, skill: SkillDef): boolean;
+  skillTargetNote?(ctx: import("./context.js").BattleContext, source: Unit, target: Unit, skill: SkillDef): string | undefined;
   reservePassiveHooks?(unit: Unit): readonly SkillId[];
   /** Re-evaluate a server-selected automatic policy in the actor’s action window. */
   reselectCommand?(ctx: import("./context.js").BattleContext, unit: Unit, policy: string): Command | undefined;

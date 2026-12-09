@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 18,
+  "contentRevision": 19,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -1394,6 +1394,41 @@
     "wanqiao.passive.subtlety.cloud_break": {
       "sourceMethodId": "wanqiao.method.canon",
       "unlockMethodLevel": 0
-    }
+    },
+    "daleiyin.skill.rain_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.skill.bell_strike": {"sourceMethodId": "daleiyin.method.bell", "unlockMethodLevel": 1},
+    "daleiyin.skill.golden_guard": {"sourceMethodId": "daleiyin.method.guard", "unlockMethodLevel": 1},
+    "daleiyin.skill.relight": {"sourceMethodId": "daleiyin.method.revival", "unlockMethodLevel": 1},
+    "daleiyin.skill.cloud_step": {"sourceMethodId": "daleiyin.method.cloud", "unlockMethodLevel": 1},
+    "daleiyin.skill.wake": {"sourceMethodId": "daleiyin.method.insight", "unlockMethodLevel": 1},
+    "daleiyin.skill.last_lamp": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 60},
+    "daleiyin.skill.dharma_rain": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.skill.take_burdens": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 1},
+    "daleiyin.passive.triage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.group_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.revive_health": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pet_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.group_mana": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.followup_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.ultimate_dispel": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.gentle_cleanse": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_strength": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_cooldown": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.small_group": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.relight_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.rain_mana": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pvp_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.more_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.long_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.guard_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.seal_ward": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.deeper_share": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.pet_cleanse": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.bell_suppression": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_heal": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_cooldown": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.self_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.transfer_rage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "daleiyin.passive.long_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0}
   }
 }

@@ -6,6 +6,7 @@ import { pvpRecoveryMultiplier } from '../pvp.js';
 import { applyWanqiaoRule, bindWanqiaoBattleRules } from './wanqiao.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
+import { applyDaleiyinRule, bindDaleiyinBattleRules, daleiyinTargetEligible, daleiyinTargetNote } from './daleiyin.js';
 import { applyYouduRule, bindYouduBattleRules } from './youdu.js';
 import { applyXiaoyueRule, bindXiaoyueBattleRules, xiaoyuePassiveHooks, xiaoyueProtector } from './xiaoyue.js';
 import {
@@ -80,18 +81,22 @@ export const daoyouRulesetV6: Ruleset = {
   reservePassiveHooks: xiaoyuePassiveHooks,
   selectProtector: xiaoyueProtector,
   reselectCommand: reselectSectDefaultCommand,
+  filterSkillTarget: daleiyinTargetEligible,
+  skillTargetNote: daleiyinTargetNote,
   bindBattleRules(ctx) {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
     bindXiaoyueBattleRules(ctx);
     bindWanqiaoBattleRules(ctx);
     bindYouduBattleRules(ctx);
+    bindDaleiyinBattleRules(ctx);
   },
   applyRuleEffect(ctx, key, source, skill, targets) {
     if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
     if (key.startsWith('wuxiang.')) applyWuxiangRule(ctx, key, source, skill, targets);
     if (key.startsWith('wanqiao.')) applyWanqiaoRule(ctx, key, source, skill, targets);
     if (key.startsWith('xiaoyue.')) applyXiaoyueRule(ctx, key, source, skill, targets);
+    if (key.startsWith('daleiyin.')) applyDaleiyinRule(ctx, key, source, skill, targets);
     if (key.startsWith('youdu.')) applyYouduRule(ctx, key, source, skill, targets);
   },
 }

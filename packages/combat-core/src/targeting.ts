@@ -1,13 +1,13 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext } from './context.js';
-import { EventType, TargetMode, TargetSide } from './enums.js';
+import { EventType, TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
 import { checkSkillRequirements } from './requirements.js';
 import type { SkillDef, Unit } from './types.js';
-import { effectiveSpeed, isStanding, resourceOf } from './units.js';
+import { effectiveSpeed, isStanding, recoverableHp, resourceOf } from './units.js';
 
 export { injuredAllyTargets, selectableAllyTargets, isUntargetableBy, sourceRevealsStealth } from './unit-query.js';
 
@@ -68,7 +68,7 @@ export function canSelect(
     )
   )
     return false;
-  return true;
+  return ctx.rules.filterSkillTarget?.(ctx, source, target, skill) ?? true;
 }
 
 export function poolFor(
@@ -171,7 +171,11 @@ export function resolveSkillTargets(
   const count = targetCount(source, skill, targetIds.length || 1, ctx);
   const pool = poolFor(ctx, source, skill);
   const fillPriority = skill.targeting.fillPriority;
-  if (fillPriority) {
+  if (fillPriority === 'recoverableHp' || fillPriority === 'playerThenRecoverableHp') {
+    pool.sort((a, b) =>
+      (fillPriority === 'playerThenRecoverableHp' ? Number(b.kind === UnitKind.Player) - Number(a.kind === UnitKind.Player) : 0) ||
+      a.attrs.hp / recoverableHp(a) - b.attrs.hp / recoverableHp(b) || a.slot - b.slot);
+  } else if (fillPriority) {
     const priority = (unit: Unit) => {
       if (fillPriority === 'speed') return 0;
       const groups = skill.targeting.fillPriorityPassives;
@@ -227,6 +231,8 @@ export function resolveSkillTargets(
 
   const picked: Unit[] = [];
   const seen = new Set<string>();
+  if (skill.targeting.requireSelectedPrimary && targetIds[0] && !forcedPrimaryId &&
+      !pool.some(unit => unit.id === targetIds[0])) return [];
   if (forcedPrimaryId) {
     const forced = ctx.state.units.find((unit) => unit.id === forcedPrimaryId);
     if (forced && forced.id !== source.id && isStanding(forced) &&
@@ -250,7 +256,8 @@ export function resolveSkillTargets(
   if (mode === TargetMode.Explicit)
     return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
 
-  const remaining = pool.filter(unit => !seen.has(unit.id));
+  const remaining = pool.filter(unit => !seen.has(unit.id) &&
+    !unit.statuses.some(status => skill.targeting.excludeFillStatusKinds?.includes(status.kind)));
   const preferredMissingKind = skill.targeting.fillWithoutStatusKind;
   if (preferredMissingKind) {
     const covered = (unit: Unit) => Number(unit.statuses.some(status => status.kind === preferredMissingKind));

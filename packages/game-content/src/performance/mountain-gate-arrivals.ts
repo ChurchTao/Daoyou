@@ -8,7 +8,7 @@ import highWater from './data/mountain-high-water.json' with { type: 'json' };
 
 type GateLine = [speaker: 'player' | 'clerk', text: string];
 
-const introductions: Record<string, { backdrop: string; lines: GateLine[] }> = {
+const introductions: Record<string, { backdrop?: string; lines: GateLine[] }> = {
   lingxiao: {
     backdrop: 'lingxiao.webp',
     lines: [
@@ -123,6 +123,14 @@ const introductions: Record<string, { backdrop: string; lines: GateLine[] }> = {
       ],
     ],
   },
+  daleiyin: {
+    lines: [
+      ['player', '石阶上那位行脚人，方才还扶着栏杆。这里也教人治伤？'],
+      ['clerk', '教。南疆山路难走，赶上几个人一起受伤，就要先稳住大家的气息。要过落石的地方，得先护住领路的人。'],
+      ['player', '两种法子都能学么？'],
+      ['clerk', '都从《侞莱大乘经》学起。入门后到悟道处，教习会带你挑一路先练。'],
+    ],
+  },
   xiaoyue: {
     backdrop: 'xiaoyue.webp',
     lines: [
@@ -190,6 +198,11 @@ const arrivals: Record<
       '你进了太岳深谷，问桥头补瓦的人从哪儿进山。话刚落，倒是隔溪竹屋里有人应你。你认得这个声音。清早在泉边，她对着竹管说了好几回话。',
     reply:
       '我给你领路。踩中间那两块石头，鞋就湿不了。要是抱着猫过不来，我拿板子给你搭一搭。',
+  },
+  daleiyin: {
+    title: '钟院阶前',
+    arrival: '你过了溪桥，听钟院的门敞着。一个行脚人扶栏站在石阶上。门人拿来一卷布，等他在长凳上坐稳，才解开他脚上的旧绑带。',
+    reply: '找掌籍的话，顺着回廊走到头。阶上有些湿，慢一点。',
   },
   xiaoyue: {
     title: '等鹿过去',

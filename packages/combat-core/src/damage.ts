@@ -650,6 +650,9 @@ function redirectOverflow(
   const spec = inst ? ctx.statusDefs.get(inst.id)?.redirectTaken : undefined
   if (!inst || !spec) return amount
   const caster = tryUnit(ctx.state, inst.sourceId)
+  if (spec.activeHostileOnly &&
+    (origin !== DamageOrigin.ActionDirect || source.side === target.side ||
+      !caster || !isStanding(caster) || caster.id === target.id)) return amount
   const kept = atLeast(0, Math.floor(amount * spec.keep))
   const bounced = atLeast(0, Math.floor(amount * spec.toCaster))
   if (caster && isStanding(caster) && caster.id !== target.id && bounced > 0) {
@@ -668,7 +671,8 @@ function redirectOverflow(
       hpAfter: hp,
       kind,
     })
-    ctx.hooks.emit(HookName.AfterDamage, { source, target: caster, damage: enteringHp, hpDamage, kind, origin, skillId: ctx.currentAction?.skillId })
+    if (!spec.activeHostileOnly)
+      ctx.hooks.emit(HookName.AfterDamage, { source, target: caster, damage: enteringHp, hpDamage, kind, origin, skillId: ctx.currentAction?.skillId })
     if (hp <= 0) ctx.applyHpZero(caster, source, ctx.currentAction?.skillId)
   }
   return kept
@@ -786,6 +790,15 @@ export function applyHpRestore(
   ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter: target.attrs.hp })
   ctx.hooks.emit(HookName.AfterHeal, { source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin: ctx.suppressHooks > 0 ? DamageOrigin.HookDerived : DamageOrigin.ActionDirect })
   return restored
+}
+
+/** Cost paid directly by the affected unit without triggering hit reactions. */
+export function spendNonlethalHp(ctx: BattleContext, unit: Unit, amount: number): void {
+  const spend = Math.min(Math.max(0, unit.attrs.hp - 1), Math.max(0, Math.floor(amount)));
+  if (spend <= 0) return;
+  unit.attrs.hp -= spend;
+  recordHpLoss(ctx, unit, spend);
+  ctx.emit({ type: EventType.HpCost, unitId: unit.id, amount: spend, hpAfter: unit.attrs.hp });
 }
 
 export function applyMpDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number): void {

@@ -8,6 +8,7 @@ import { WUXIANG_V6_DEFINITION } from './wuxiang.js';
 import { WANQIAO_V6_DEFINITION } from './wanqiao.js';
 import { XIAOYUE_V6_DEFINITION } from './xiaoyue.js';
 import { YOUDU_V6_DEFINITION } from './youdu.js';
+import { DALEIYIN_V6_DEFINITION } from './daleiyin.js';
 
 /** 技能说明里 [[状态ID]] 对应的名称与详细说明。 */
 export function sectStatusDetails() {
@@ -37,6 +38,7 @@ export const COMBAT_V6_SECT_DEFINITIONS: Record<
   bailu: BAILU_V6_DEFINITION,
   wanqiao: WANQIAO_V6_DEFINITION,
   xiaoyue: XIAOYUE_V6_DEFINITION,
+  daleiyin: DALEIYIN_V6_DEFINITION,
 });
 
 function definitionIds(definition: SectDefinitionV6): string[] {

@@ -120,7 +120,8 @@ export type DefensivePreparation = 'opened' | 'ready' | 'completed';
 /** Commit defensive effects before attacks; ordinary action-window tails keep their speed slots. */
 export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afterAction?: () => void): Map<string, DefensivePreparation> {
   const prepared = new Map<string, DefensivePreparation>();
-  const defenders = order.filter(unit => isActionable(unit) && isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
+  const defenders = order.filter(unit => isActionable(unit) && !unit.command?.reselectPolicy &&
+    isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
   // Set preliminary flags as a batch so cancelled protectors cannot intercept earlier effects.
   for (const unit of defenders) {
     if (ctx.state.result) break;

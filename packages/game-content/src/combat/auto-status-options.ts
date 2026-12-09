@@ -13,6 +13,20 @@ type StatusChoices = {
 
 /** Only combat states with a useful player-facing tactical meaning are editable. */
 const choices: Record<string, StatusChoices> = {
+  daleiyin: {
+    self: [
+      { kind: 'daleiyin.status.guard', label: '金身' },
+      { kind: 'daleiyin.status.speed', label: '渡云' },
+      { kind: 'daleiyin.status.relight', label: '续灯' },
+      { kind: 'daleiyin.status.ward', label: '顿心护念' },
+    ],
+    target: [
+      { kind: 'daleiyin.status.guard', label: '金身', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.speed', label: '渡云', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.relight', label: '续灯', side: 'ally', ownedBySelf: false },
+      { kind: 'daleiyin.status.bell', label: '梵音', side: 'enemy', ownedBySelf: false },
+    ],
+  },
   xiaoyue: {
     self: [
       { kind: 'xiaoyue.status.transform', statusId: 'xiaoyue.status.transform', label: '兽形' },

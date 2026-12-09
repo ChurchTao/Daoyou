@@ -84,6 +84,8 @@ export const TrainingPackShape = z.strictObject({
       description: text.optional(),
       kind: id,
       category: z.enum(StatusCategory),
+      school: text.optional(),
+      isSeal: z.boolean().optional(),
       sealScope: z.enum(SealScope).optional(),
       attrMods: z
         .partialRecord(

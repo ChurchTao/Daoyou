@@ -1,7 +1,7 @@
 {
   "$schema": "./training.schema.json",
   "formatVersion": 1,
-  "contentRevision": 2,
+  "contentRevision": 3,
   "tiers": [
     {
       "level": 60,
@@ -298,6 +298,8 @@
       "description": "无法施展神通。",
       "kind": "combat.training.status.control",
       "category": "control",
+      "school": "training",
+      "isSeal": true,
       "sealScope": "skills"
     },
     {

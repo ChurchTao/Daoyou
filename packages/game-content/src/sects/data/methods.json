@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 11,
+  "contentRevision": 12,
   "sects": {
     "lingxiao": [
       {
@@ -548,6 +548,14 @@
         },
         "description": "观山兽伏身护体之势，守住气息，于承击后寻机反扑。"
       }
+    ],
+    "daleiyin": [
+      {"id": "daleiyin.method.canon", "slot": 1, "name": "《侞莱大乘经》", "isPrimary": true, "panel": {"attr": "maxHp", "mode": "add", "value": 2.5}},
+      {"id": "daleiyin.method.bell", "slot": 2, "name": "《闻钟经》", "isPrimary": false, "panel": {"attr": "magicAtk", "mode": "add", "value": 0.5}},
+      {"id": "daleiyin.method.guard", "slot": 3, "name": "《金刚护世经》", "isPrimary": false, "panel": {"attr": "physicalDef", "mode": "add", "value": 0.8}},
+      {"id": "daleiyin.method.revival", "slot": 4, "name": "《慈悲度厄篇》", "isPrimary": false, "panel": {"attr": "sealResist", "mode": "add", "value": 0.35}},
+      {"id": "daleiyin.method.cloud", "slot": 5, "name": "《渡云行法》", "isPrimary": false, "panel": {"attr": "speed", "mode": "add", "value": 0.5}},
+      {"id": "daleiyin.method.insight", "slot": 6, "name": "《破执偈》", "isPrimary": false, "panel": {"attr": "healPower", "mode": "add", "value": 0.6}}
     ]
   }
 }

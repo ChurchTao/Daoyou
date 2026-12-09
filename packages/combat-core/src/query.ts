@@ -97,6 +97,13 @@ export function commandOptions(
       if (restriction.preselect) preselectionReasons.push(restriction.preselect);
       if (captureFull) preselectionReasons.push('capture-capacity');
     }
+    const displayedTargets = mode === 'preselect' ? targets : currentTargets;
+    const targetNotes = ctx.rules.skillTargetNote
+      ? Object.fromEntries(displayedTargets.flatMap(target => {
+        const note = ctx.rules.skillTargetNote?.(ctx, unit, target, skill);
+        return note ? [[target.id, note]] : [];
+      }))
+      : undefined;
     return [
       {
         skillId,
@@ -117,7 +124,8 @@ export function commandOptions(
         preselectionReasons,
         canExecuteNow: !executionReasons.length,
         executionReasons,
-        selectableTargetIds: (mode === 'preselect' ? targets : currentTargets).map(target => target.id),
+        selectableTargetIds: displayedTargets.map(target => target.id),
+        ...(targetNotes && Object.keys(targetNotes).length ? { targetNotes } : {}),
         targetMode: skill.targeting.mode ?? TargetMode.Explicit,
         targetCount: targetCount(unit, skill, 1, ctx),
       },

@@ -346,11 +346,12 @@
       "name": "镇形",
       "school": "xiaoyue",
       "category": "control",
-      "description": "封住所有行动，不能被常规净化。",
+      "description": "封住所有行动，不能被常规净化，可由代受众厄承接。",
       "extendable": false,
       "isSeal": true,
       "sealScope": "all",
       "dispellable": false,
+      "transferable": true,
       "expireSameRound": true
     },
     {

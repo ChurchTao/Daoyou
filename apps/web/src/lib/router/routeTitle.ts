@@ -9,6 +9,7 @@ const SECT_VISIT_TITLES: Readonly<Record<string, string>> = {
   youdu: '幽都舆图',
   wanqiao: '万窍山舆图',
   xiaoyue: '百兽崖舆图',
+  daleiyin: '大雷音宗舆图',
 };
 
 export type GameSceneGroup =

@@ -73,7 +73,7 @@ export const xyHook = z.strictObject({
 });
 export const xyStatus = z.strictObject({
   id: xyId, kind: xyId, name: ref, school: z.literal('xiaoyue'), category: z.enum(StatusCategory),
-  description: ref, extendable: z.boolean().optional(), dispellable: z.boolean().optional(), sourceBound: z.boolean().optional(),
+  description: ref, extendable: z.boolean().optional(), dispellable: z.boolean().optional(), transferable: z.boolean().optional(), sourceBound: z.boolean().optional(),
   maxStacks: z.number().int().positive().optional(), isSeal: z.boolean().optional(), sealScope: z.enum(SealScope).optional(),
   selfRestriction: z.literal('schoolSkills').optional(), expireSameRound: z.boolean().optional(),
   onExpire: z.strictObject({ statusId: xyId, duration: z.number().int().positive() }).optional(),

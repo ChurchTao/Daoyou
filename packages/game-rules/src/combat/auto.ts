@@ -26,6 +26,9 @@ import {
 
 import { controlledUnits } from './controlled-commands.js';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
+import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
+import { daleiyinTransferCandidates } from './daoyou/daleiyin.js';
+import { DALEIYIN_PATH_ID } from '@daoyou/game-content/sects/daleiyin';
 import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
 
 
@@ -63,6 +66,10 @@ function attackableEnemyCount(
 }
 
 export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
+  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
+    return chooseDaleiyinDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs,
+      ctx.pendingActionIds, target => daleiyinTransferCandidates(ctx, source, target).length,
+      ctx.events.findLast(event => event.type === 'turnOrder')?.unitIds);
   if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
     return chooseYouduDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
@@ -108,6 +115,12 @@ export function automaticCommands(
       };
     const commandOptions = query(unit.id);
     const strategy = strategies?.[unit.id];
+    const daleiyinPolicy = daleiyinDefaultPolicy(unit, strategy);
+    if (daleiyinPolicy) {
+      const command = chooseDaleiyinDefault(state, unit, daleiyinPolicy, commandOptions,
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: daleiyinPolicy } };
+    }
     const youduPolicy = youduDefaultPolicy(unit, strategy);
     if (youduPolicy) {
       const command = chooseYouduDefault(state, unit, youduPolicy, commandOptions,
