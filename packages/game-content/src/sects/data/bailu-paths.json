@@ -302,7 +302,7 @@
     {
       "id": "bailu.passive.song.terminal",
       "name": "运转乾坤",
-      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率提高30个百分点。",
+      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。",
       "ruleDriven": true
     }
   ],
@@ -786,7 +786,7 @@
           "name": "运转乾坤",
           "layer": 7,
           "slot": 2,
-          "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率提高30个百分点。",
+          "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。",
           "passives": [
             "bailu.passive.song.terminal"
           ]

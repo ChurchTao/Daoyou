@@ -253,7 +253,7 @@ describe('白鹿手游经脉联动', () => {
       const battle = createBattle(input);
       const preview = withCombatV6SkillPreviews(battle.snapshot(), input.skills!, input.statusDefs!,
         battle.queryCommands('s'));
-      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('失魂概率为 40%');
+      expect(preview.skillPreviews?.[skill.Zhuxie]?.effects[1]).toContain('失魂概率为 13%');
       round(battle, { s: cast(skill.Zhuxie, 't0') });
       const [primary, secondary] = battle.log().filter(event => event.type === 'damage' && event.sourceId === 's');
       const proc = battle.log().find(event => event.type === 'chanceResolved' && event.branchId === 'bailu.group_seal');
@@ -261,10 +261,31 @@ describe('白鹿手游经脉联动', () => {
       return { primary: primary?.type === 'damage' ? primary.amount : 0,
         secondary: secondary?.type === 'damage' ? secondary.amount : 0, rate: proc?.type === 'chanceResolved' ? proc.chance : 0 };
     });
-    expect(results.map(result => result.rate)).toEqual([0.1, 0.1, 0.4]);
+    expect(results.map(result => result.rate)).toEqual([0.1, 0.1, 0.13]);
     expect(results[0]!.primary).toBe(Math.floor(1.3 * results[1]!.primary));
     expect(results[1]!.primary).toBe(results[2]!.primary);
     expect(new Set(results.map(result => result.secondary)).size).toBe(1);
+  });
+
+  it('运转乾坤将引电和震雷加算后的失魂触发率乘以 1.3', () => {
+    vi.spyOn(SeededRng.prototype, 'chance').mockReturnValue(false);
+    const input = fixture(1, [2, 2, 2, 2, 2, 2, 2]);
+    input.units[0]!.attrs.magicAtk = 2200;
+    input.units[2]!.attrs.hp = 4999;
+    const battle = createBattle(input);
+    const preview = withCombatV6SkillPreviews(battle.snapshot(), input.skills!, input.statusDefs!,
+      battle.queryCommands('s'));
+    expect(preview.skillPreviews?.[skill.Zhuxie]?.effects).toEqual([
+      expect.stringContaining('15%'),
+      expect.stringContaining('19.5%'),
+      expect.stringContaining('32.5%'),
+    ]);
+
+    round(battle, { s: cast(skill.Zhuxie, 't0') });
+    expect(4999 - battle.unit('t0').attrs.hp).toBeGreaterThan(2000);
+    expect(battle.log()).toContainEqual(expect.objectContaining({
+      type: 'chanceResolved', branchId: 'bailu.group_seal', targetId: 't0', chance: expect.closeTo(0.325),
+    }));
   });
 
   it('雷厉只追施一次，换新首目标且法力只扣一次', () => {

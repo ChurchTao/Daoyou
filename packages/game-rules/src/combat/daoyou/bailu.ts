@@ -154,7 +154,8 @@ export function bailuGroupFactor(source: Unit, target: Unit, primary: boolean, d
 export function bailuGroupSealChance(source: Unit, low: boolean, shocked = false, derived = false): number {
   const spark = passive(source, 'spark') ? 0.05 : 0;
   const shock = shocked && passive(source, 'shock') ? 0.1 : 0;
-  return Math.min(1, 0.1 + spark + shock + (low && passive(source, 'terminal') && !derived ? 0.3 : 0)) * (derived ? 0.5 : 1);
+  const terminal = low && !derived && passive(source, 'terminal') ? 1.3 : 1;
+  return Math.min(1, (0.1 + spark + shock) * terminal) * (derived ? 0.5 : 1);
 }
 
 export function bailuBellSealFactor(level: number): number {

@@ -160,8 +160,12 @@ function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommand
       const base = bailuGroupSealChance(actor, false);
       const low = bailuGroupSealChance(actor, true);
       const effects = [`法术攻击至多 ${option.targetCount} 名敌人。首目标附加失魂的基础概率为 ${percent(base)}%。`];
-      if (low > base) effects.push(`首目标伤前高于半血时伤害结果提高 30%，低于半血时失魂概率为 ${percent(low)}%。`);
-      if (actor.passives.includes('bailu.passive.song.shock')) effects.push('首目标实际扣血超过气血上限的 20% 时，失魂概率额外提高 10 个百分点。');
+      if (low > base) effects.push(`首目标伤前高于半血时伤害结果提高 30%，低于半血时触发率乘 1.3，失魂概率为 ${percent(low)}%。`);
+      if (actor.passives.includes('bailu.passive.song.shock')) {
+        effects.push(low > base
+          ? `首目标实际扣血超过气血上限的 20% 时，失魂概率为 ${percent(bailuGroupSealChance(actor, false, true))}%，伤前低于半血时为 ${percent(bailuGroupSealChance(actor, true, true))}%。`
+          : '首目标实际扣血超过气血上限的 20% 时，失魂概率额外提高 10 个百分点。');
+      }
       return { effects };
     }
     case BAILU_SKILL_ID.Shihun:
