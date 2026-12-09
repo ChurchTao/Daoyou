@@ -97,11 +97,15 @@ function addWithOverflow(ctx: BattleContext, source: Unit, skill: SkillDef, targ
   resolveStrike(ctx, { source, target: selected, kind: DamageKind.Spell,
     origin: DamageOrigin.HookDerived, coeff: still ? 0.8 : 0.44,
     power: level * (still ? 0.7 : 0.6), skillId: skill.id,
-    defenseIgnore: baseIgnore(source), isPrimary: !still, skillLevel: level });
+    defenseIgnore: brandIgnore(source), isPrimary: !still, skillLevel: level });
+}
+
+function brandIgnore(source: Unit): number {
+  return 0.02 * (status(source, STATUS.Brand)?.stacks ?? 0);
 }
 
 function baseIgnore(source: Unit): number {
-  return (status(source, STATUS.Open) ? 0.12 : 0) + 0.02 * (status(source, STATUS.Brand)?.stacks ?? 0);
+  return (status(source, STATUS.Open) ? 0.12 : 0) + brandIgnore(source);
 }
 
 function once(ctx: BattleContext, source: Unit, key: string): boolean {

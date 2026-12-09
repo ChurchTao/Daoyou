@@ -14,7 +14,8 @@ const S = (id: string) => 'lingxiao.skill.' + id;
 const T = (id: string) => 'lingxiao.status.' + id;
 const rage = 'combat.resource.rage';
 const ruleset = { ...createDaoyouRuleset({ formulas: {
-  physicalHitChance: () => 1, spellHitChance: () => 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
+  physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
+  physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
     : Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
@@ -77,6 +78,28 @@ describe('红尘剑宗手游机制', () => {
     expect(b.unit('s').flags.skipNextAction).toBe(true);
     round(b, cast('triple'));
     expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+  });
+
+  it.each([50, 150])('剑息在休息行动前后均免疫封印（敌方速度 %i）', (speed) => {
+    const seal: SkillDef = { id: 'test.seal', name: '封印', tags: ['seal'], targeting: { side: 'enemy' },
+      effects: [{ type: 'applyStatus', statusId: 'test.sealed', hit: 'seal', duration: 2 }] };
+    const sealed: StatusDef = { id: 'test.sealed', name: '封印', kind: 'test.sealed', category: 'control', isSeal: true, sealScope: 'all' };
+    const { input } = setup({ extras: [seal], statusDefs: [sealed] });
+    input.units[1].skills!.push(seal.id);
+    input.units[1].attrs.speed = speed;
+    const b = createBattle(input);
+    const sealCommand: Command = { type: 'skill', skillId: seal.id, targets: ['s'] };
+
+    round(b, cast('triple'));
+    const cursor = b.log().length;
+    round(b, attack('t0'), { t0: sealCommand });
+    const recoveryTurn = b.log().slice(cursor);
+    expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
+    expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'miss', sourceId: 't0', targetId: 's', kind: 'seal' }));
+    expect(b.unit('s').statuses.some(effect => effect.id === sealed.id)).toBe(false);
+
+    round(b, defend, { t0: sealCommand });
+    expect(b.unit('s').statuses.some(effect => effect.id === sealed.id)).toBe(true);
   });
 
   it('无敌替换整组倍率，山河每次施放仅判一次且保持三段', () => {

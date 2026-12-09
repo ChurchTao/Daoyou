@@ -695,6 +695,9 @@
         "extendable": {
           "type": "boolean"
         },
+        "immuneToSeal": {
+          "type": "boolean"
+        },
         "dispellable": {
           "type": "boolean"
         },

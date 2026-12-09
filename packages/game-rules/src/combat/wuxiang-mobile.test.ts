@@ -100,6 +100,30 @@ describe('无相禅宗手游规则', () => {
     expect(count(restored, RESOURCE.Fierce).current).toBe(2);
   });
 
+  it('开藏期间只有斩业火本体享受开藏的法防忽视', () => {
+    const battle = createBattle(setup());
+    round(battle, cast(SKILL.Open, 's'));
+    for (let i = 0; i < 3; i++) round(battle, cast(SKILL.Pierce, 'e'));
+    expect(count(battle, RESOURCE.Still).current).toBe(3);
+
+    const events = round(battle, cast(SKILL.Pierce, 'e'));
+    const damage = events.flatMap(event => event.type === 'damage' && event.sourceId === 's'
+      ? [[event.targetId, event.amount]] : []);
+    expect(damage).toEqual([['e', 465], ['f', 465], ['g', 427]]);
+  });
+
+  it('已有冰封与休息重合时，同一次主行动消耗冰封', () => {
+    const battle = createBattle(setup());
+    round(battle, cast(SKILL.Strike, 'e'));
+    expect(battle.unit('e').statuses.some(effect => effect.id === STATUS.Ice)).toBe(true);
+    battle.unit('e').flags.skipNextAction = true;
+
+    const events = round(battle, { type: 'defend' });
+    expect(events).toContainEqual({ type: 'statusRemoved', unitId: 'e', statusId: STATUS.Ice, reason: 'consumed' });
+    expect(events).toContainEqual({ type: 'actionSkip', unitId: 'e', reason: 'rest' });
+    expect(round(battle, { type: 'defend' })).toContainEqual(expect.objectContaining({ type: 'actionStart', unitId: 'e' }));
+  });
+
   it('按两枚寂念扣五个目标的法力，并保留另一色', () => {
     const battle = createBattle(setup());
     round(battle, cast(SKILL.Pierce, 'e'));
@@ -191,12 +215,13 @@ describe('无相禅宗手游规则', () => {
     expect(events.some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.overflow')).toBe(false);
   });
 
-  it('根出手的破冰追击不扣费或产念，治疗化冰不会追击', () => {
+  it('破冰追击享受开藏的法防忽视，不扣费或产念，治疗化冰不会追击', () => {
     let followed = false;
     let observedMelt = false;
     for (let seed = 1; seed <= 24 && (!followed || !observedMelt); seed++) {
       const input = setup(seed, PATH.Wrath, [1, 1, 1, 1, 1, 1, 2]);
       const battle = createBattle(input);
+      round(battle, cast(SKILL.Open, 's'));
       round(battle, cast(SKILL.Strike, 'e'));
       expect(battle.unit('e').statuses.some(s => s.id === STATUS.Ice)).toBe(true);
       if (!observedMelt) {
@@ -212,7 +237,8 @@ describe('无相禅宗手游规则', () => {
       const log = round(battle, { type: 'defend' }, { a: { type: 'attack', target: 'e' } });
       if (!log.some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.ice_followup')) continue;
       followed = true;
-      expect(log.filter(event => event.type === 'damage' && event.sourceId === 's')).toHaveLength(2);
+      const damage = log.flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.amount] : []);
+      expect(damage).toEqual([250, 250]);
       expect(count(battle, RESOURCE.Fierce).current).toBe(before);
       expect(log.some(event => event.type === 'mpCost' && event.unitId === 's')).toBe(false);
     }

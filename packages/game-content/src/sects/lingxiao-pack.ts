@@ -36,7 +36,7 @@ export const LingxiaoCombatPackShape = z.strictObject({
     speedMod: lxExpr.optional(), healTaken: ratio.optional(), priority: lxExpr.optional(),
     persistWhenDowned: z.boolean().optional(), keepLongestDuration: z.boolean().optional(),
     selfRestriction: z.literal('rest').optional(), extendable: z.boolean().optional(),
-    dispellable: z.boolean().optional(), expireSameRound: z.boolean().optional(),
+    immuneToSeal: z.boolean().optional(), dispellable: z.boolean().optional(), expireSameRound: z.boolean().optional(),
     physicalGuard: z.strictObject({ barrierId: lxId.optional(), chance: ratio, slowerChance: ratio.optional() }).optional(),
     physicalKillFollowUp: ratio.optional(),
     ticks: z.enum(StatusTick).optional(),

@@ -1,7 +1,7 @@
 {
   "$schema": "./lingxiao-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 14,
+  "contentRevision": 15,
   "baseSkillIds": [
     "lingxiao.skill.triple",
     "lingxiao.skill.waiting",
@@ -273,11 +273,12 @@
     {
       "id": "lingxiao.status.recovery",
       "name": "剑息",
-      "description": "下次行动时休息。",
+      "description": "下次行动时休息，剑息期间免疫封印。",
       "kind": "lingxiao.rest",
       "category": "buff",
       "expireSameRound": true,
       "selfRestriction": "rest",
+      "immuneToSeal": true,
       "dispellable": false
     },
     {
