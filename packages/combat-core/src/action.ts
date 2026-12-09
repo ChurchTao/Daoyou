@@ -833,7 +833,6 @@ function resolveSkillAction(
     skillId: skill.id,
     sourceId: unit.id,
     primaryTargetId: targets[0]?.id,
-    requestedPrimaryTargetId: targetIds[0],
     targetIds: targets.map((t) => t.id),
     resourceGains: {},
     hpRestoreGains: {},

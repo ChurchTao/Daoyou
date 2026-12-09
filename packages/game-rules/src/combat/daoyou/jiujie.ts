@@ -4,7 +4,7 @@ import {
   type BattleContext, type SkillDef, type StatusDef, type Unit,
 } from '@daoyou/combat-core';
 import {
-  DamageKind, DamageOrigin, EffectType, EventType, FormulaFamily, HookName, SealScope, SkillTag,
+  CommandType, DamageKind, DamageOrigin, EffectType, EventType, FormulaFamily, HookName, SealScope, SkillTag,
   StatusCategory, StatusRemoveReason, UnitKind,
 } from '@daoyou/combat-core/enums';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
@@ -97,7 +97,12 @@ function physicalGroup(ctx: BattleContext, source: Unit, skill: SkillDef, target
   const state = facts(source);
   const stored = !ultimate && law(source, '2.1') && (state.jiujie_store_until ?? 0) >= ctx.state.round;
   if (stored) state.jiujie_store_until = 0;
-  const requestedPrimary = ctx.currentAction?.requestedPrimaryTargetId ?? targets[0]?.id;
+  const command = source.command;
+  // Triggered casts resolve their own targets independently of the queued command.
+  const selectedPrimary = !ctx.invokedSkillDepth && !ctx.invokingAttackSkills &&
+    command?.type === CommandType.Skill && command.skillId === skill.id
+    ? command.targets[0]
+    : undefined;
   let broke = false;
   for (const [index, target] of targets.entries()) {
     if (!isStanding(source) || ctx.state.result) break;
@@ -117,7 +122,7 @@ function physicalGroup(ctx: BattleContext, source: Unit, skill: SkillDef, target
       power: level, coeff: 1, resultFactor: factor, checkHit: true, isPrimary: primary,
       defenseIgnore: primary && terminal ? 0.15 + (law(source, '6.3') ? 0.04 : 0) : 0,
     });
-    if (primary && target.id === requestedPrimary && hit?.defeated) {
+    if (primary && hit?.defeated && (selectedPrimary === undefined || target.id === selectedPrimary)) {
       broke = true;
       if (!ultimate && law(source, '5.1')) refundMp(ctx, source, skill);
     }
