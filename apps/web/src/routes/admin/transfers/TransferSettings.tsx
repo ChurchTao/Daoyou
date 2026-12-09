@@ -139,7 +139,7 @@ export function TransferSettings({
           </p>
         )}
         <Disclosure ref={editor} className="border-ink/15 my-4 rounded-md border">
-          <DisclosureSummary className="text-ink cursor-pointer px-3 py-3 text-sm font-semibold">
+          <DisclosureSummary>
             添加或更新来源服
           </DisclosureSummary>
           <form
@@ -234,7 +234,7 @@ export function TransferSettings({
                   </div>
                 </div>
                 <Disclosure className="mt-1 text-sm">
-                  <DisclosureSummary className="text-ink-secondary min-h-9 cursor-pointer py-2">
+                  <DisclosureSummary>
                     查看签名公钥
                   </DisclosureSummary>
                   <pre className="bg-ink/4 rounded-md p-3 font-mono text-xs wrap-anywhere whitespace-pre-wrap">

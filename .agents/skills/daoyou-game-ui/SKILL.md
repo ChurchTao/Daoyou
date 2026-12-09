@@ -30,7 +30,7 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 即时开关、勾选、组内单选 | `choices` 的 `Switch`、`Checkbox`、`CheckboxGroup`、`RadioGroup`、`Radio`，分别绑定 `onCheckedChange` 或 `onValueChange` |
 | 同页内容与筛选条 | `tabs` 的 `Tabs.Root`、`Tabs.List`、`Tabs.Tab`、`Tabs.Panel` 组织同页内容，常规横排使用 `TabStrip`。更新同一列表或频道使用 `OptionStrip`，纵排和多选可用 `Options.Group` / `Options.Item`。统一用墨色字，选中时用小朱印和淡朱纸底。场景组合排列和业务标记，控件外观由主题组件管理 |
 | 简短说明与补充标签 | `popover` 的 `InfoPopover` 支持悬停、触屏和展开内容；已有可访问名称的图标可用 `Tooltip` 补充视觉标签 |
-| 折叠详情 | `disclosure` 的 `Disclosure` 与 `DisclosureSummary` 用于普通说明；受控或成组内容用 `Collapsible`、`Accordion` |
+| 折叠详情 | `disclosure` 的 `Disclosure` 与 `DisclosureSummary` 用于普通说明。受控或成组内容用 `Collapsible`、`Accordion`，表格行和其他已有内容区可以用 `DisclosureButton`。入口默认使用文字和左侧同色小三角，收起朝右，展开朝下。已有图标的入口可用 `icon={false}` 隐藏三角，也可传入自定义装饰图标。入口继承正文颜色，触屏点击高度至少 44px，场景负责展开内容的排版 |
 | 步进数量与滑动范围 | `quantity-input` 的 `QuantityInput` 支持直接输入与「最多」，整组共用输入底线和聚焦底色。属性加点保留玩法专用步进外观。`slider` 的 `ValueSlider`、`NodeSlider`、`RangeSlider` |
 | 宣纸、卡片、常驻提示与滚动区 | `paper-surface` 的 `PaperSurface`、`card` 的 `Card`、`notice` 的 `Notice`、`scroll-area` 的 `HorizontalScroll` 与 `VerticalScroll` |
 | 操作菜单 | `menu` 的 `Menu.Root`、`Menu.Trigger`、`Menu.Surface`、`Menu.Item` |

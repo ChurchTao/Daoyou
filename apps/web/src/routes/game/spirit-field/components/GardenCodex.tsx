@@ -164,7 +164,7 @@ export function GardenCodex({
             </div>
           </div>
           <Disclosure className="border-ink/15 border-t">
-            <DisclosureSummary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer content-center text-sm focus-visible:outline-2 focus-visible:outline-offset-2">
+            <DisclosureSummary>
               培养路线
               {record?.branches.length ? (
                 <span className="text-teal ml-2 text-xs">

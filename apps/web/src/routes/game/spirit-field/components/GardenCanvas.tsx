@@ -511,7 +511,7 @@ export function GardenCanvas({
             </>
           ) : null}
           <Disclosure className="mt-4 text-xs max-md:col-span-full">
-            <DisclosureSummary className="text-ink-secondary min-h-11 cursor-pointer py-3">
+            <DisclosureSummary>
               灵田说明
             </DisclosureSummary>
             <p className="text-ink-secondary leading-6">

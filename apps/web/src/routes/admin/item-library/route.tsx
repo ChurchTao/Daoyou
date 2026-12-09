@@ -473,7 +473,7 @@ export default function ItemLibraryAdminPage() {
           </InventoryGrid>
           {unavailable.length > 0 && (
             <Disclosure className="text-ink-secondary border-ink/10 border-t pt-4 text-sm">
-              <DisclosureSummary className="cursor-pointer">
+              <DisclosureSummary>
                 本页另有 {unavailable.length} 项弃用材料
               </DisclosureSummary>
               <p className="mt-2">这些旧材料不能用于新版发放。</p>

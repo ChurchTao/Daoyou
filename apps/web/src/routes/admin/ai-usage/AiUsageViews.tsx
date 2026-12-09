@@ -1,5 +1,6 @@
 import {
   Disclosure,
+  DisclosureButton,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -199,9 +200,8 @@ export function SceneUsageTable({
                       <p className="max-w-64 font-semibold break-words">
                         {scene.sceneId}
                       </p>
-                      <button
-                        type="button"
-                        aria-expanded={open}
+                      <DisclosureButton
+                        expanded={open}
                         onClick={() =>
                           setExpanded((previous) =>
                             open
@@ -209,13 +209,12 @@ export function SceneUsageTable({
                               : [...previous, scene.sceneId],
                           )
                         }
-                        className="text-crimson mt-1 cursor-pointer text-xs underline-offset-4 hover:underline"
                       >
-                        {open ? '收起模型' : '展开模型'}{' '}
+                        模型明细{' '}
                         <span className="font-mono">
                           ({scene.models.length})
                         </span>
-                      </button>
+                      </DisclosureButton>
                     </td>
                     <td className={numberCell}>
                       {numbers.format(scene.steps)}
@@ -462,7 +461,7 @@ export function DailyUsageTrend({
         </p>
       )}
       <Disclosure className="border-ink/10 border-t pt-3">
-        <DisclosureSummary className="text-ink-secondary cursor-pointer text-sm">
+        <DisclosureSummary>
           查看每日数值
         </DisclosureSummary>
         <div className="mt-3 overflow-x-auto">
@@ -634,18 +633,16 @@ export function UsageEventTable({
                       )}
                     </td>
                     <td className={cell}>
-                      <button
-                        type="button"
-                        aria-expanded={expandedId === event.id}
+                      <DisclosureButton
+                        expanded={expandedId === event.id}
                         onClick={() =>
                           setExpandedId((previous) =>
                             previous === event.id ? null : event.id,
                           )
                         }
-                        className="text-crimson cursor-pointer whitespace-nowrap underline-offset-4 hover:underline"
                       >
-                        {expandedId === event.id ? '收起' : '详情'}
-                      </button>
+                        详情
+                      </DisclosureButton>
                     </td>
                   </tr>
                   {expandedId === event.id ? (

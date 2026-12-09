@@ -243,7 +243,7 @@ export function ManualDetail({
       </div>
       {!active && equipped && equippedProgress ? (
         <Disclosure className="border-ink/10 border-t pt-3 text-xs">
-          <DisclosureSummary className="text-ink-secondary cursor-pointer py-1">
+          <DisclosureSummary>
             与当前所修《{equipped.name}》比较
           </DisclosureSummary>
           <div className="mt-3 space-y-3">
@@ -330,7 +330,7 @@ export function ManualDetail({
                 })}
               </div>
               <Disclosure className="text-ink-secondary mt-3 text-xs">
-                <DisclosureSummary className="cursor-pointer py-1">
+                <DisclosureSummary>
                   修为与境界进度
                 </DisclosureSummary>
                 <p className="mt-2">
@@ -442,7 +442,7 @@ export function ManualDetail({
         </div>
       ) : null}
       <Disclosure className="border-ink/10 text-ink-secondary border-t pt-3 text-xs">
-        <DisclosureSummary className="cursor-pointer py-1">
+        <DisclosureSummary>
           {complete ? '功法释义' : '功法释义与圆满效果'}
         </DisclosureSummary>
         <div className="mt-3 space-y-3 leading-relaxed">

@@ -141,7 +141,7 @@ export function MentorshipRequests({
       ) : null}
       {history.length ? (
         <Disclosure className="border-ink/15 mt-6 border-t pt-4">
-          <DisclosureSummary className="text-ink-secondary focus-visible:outline-crimson min-h-11 cursor-pointer py-2 text-sm">
+          <DisclosureSummary>
             已结束与往世申请 ·{' '}
             <span className="font-mono">{history.length}</span>
           </DisclosureSummary>

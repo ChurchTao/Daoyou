@@ -299,7 +299,7 @@ export function BodyCultivationDetailPanel() {
           />
         </div>
         <Disclosure className="text-ink-secondary mt-4 text-xs">
-          <DisclosureSummary className="min-h-9 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <DisclosureSummary>
             效果说明
           </DisclosureSummary>
           <div className="mt-1 space-y-2 leading-6">

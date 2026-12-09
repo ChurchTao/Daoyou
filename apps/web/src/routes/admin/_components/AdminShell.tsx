@@ -69,7 +69,7 @@ export function AdminShell({
 
           <div className="hidden lg:block">{navigation}</div>
           <Disclosure key={pathname} className="lg:hidden">
-            <DisclosureSummary className="cursor-pointer py-2 text-sm">
+            <DisclosureSummary>
               后台导航 ·{' '}
               {adminNavItems.find((item) => isNavItemActive(item.href))
                 ?.title ?? '总览'}

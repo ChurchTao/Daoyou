@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
@@ -573,7 +574,7 @@ export function CombatAutoStrategyTab() {
       </Tabs.List>
 
       <Tabs.Panel value={selectedSlot} className="space-y-4">
-        <ol className="border-ink/15 border-b">
+        <ol>
           {draft.rules.map((rule, index) => {
             const editing = editingIndex === index;
             const selfTarget = selfTargeting(rule.action);
@@ -593,62 +594,57 @@ export function CombatAutoStrategyTab() {
             const unavailable =
               rule.action.type === 'skill' && !learned.has(rule.action.skillId);
             return (
-              <li
-                key={index}
-                className="border-ink/10 border-b last:border-b-0"
-              >
-                <button
-                  type="button"
-                  className={`hover:bg-ink/5 focus-visible:outline-crimson flex w-full items-start gap-3 px-2 py-3 text-left transition-colors focus-visible:outline-2 sm:px-3 ${editing ? 'bg-ink/5' : ''}`}
-                  aria-expanded={editing}
+              <li key={index}>
+                <DisclosureButton
+                  expanded={editing}
                   onClick={() => setEditingIndex(editing ? null : index)}
                 >
-                  <span className="text-crimson min-w-7 pt-0.5 font-mono text-sm">
-                    {String(index + 1).padStart(2, '0')}
-                  </span>
-                  <span className="min-w-0 flex-1 space-y-1">
-                    <span className="text-ink-secondary block text-xs leading-5">
-                      {rule.conditions.length
-                        ? rule.conditions
-                            .map((condition) => conditionName(view, condition))
-                            .join(' · ')
-                        : '随时出招'}
+                  <span className="flex items-start gap-3 py-1.5">
+                    <span className="text-crimson min-w-7 pt-0.5 font-mono text-sm">
+                      {String(index + 1).padStart(2, '0')}
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                      <strong className="font-semibold">
-                        {actionName(view, rule.action)}
-                      </strong>
-                      {unavailable ? (
-                        <span className="text-ink-secondary text-xs">
-                          未习得
-                        </span>
-                      ) : null}
-                      {rule.action.type === 'skill' ||
-                      rule.action.type === 'attack' ? (
-                        <span className="text-ink-secondary text-xs">
-                          {selfTarget
-                            ? '自身'
-                            : (targetChoices.find(
-                                (target) => target.value === rule.target,
-                              )?.label ?? '收益最高')}
-                          {!selfTarget &&
-                          rule.targetScope &&
-                          rule.targetScope !== 'any'
-                            ? ` · ${targetScopeChoices.find((scope) => scope.value === rule.targetScope)?.label}`
-                            : ''}
-                        </span>
-                      ) : null}
-                      {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
-                        <span className="text-ink-secondary text-xs">
-                          仅命中规则时使用
-                        </span>
-                      ) : null}
+                    <span className="min-w-0 flex-1 space-y-1">
+                      <span className="text-ink-secondary block text-xs leading-5">
+                        {rule.conditions.length
+                          ? rule.conditions
+                              .map((condition) => conditionName(view, condition))
+                              .join(' · ')
+                          : '随时出招'}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                        <strong className="font-semibold">
+                          {actionName(view, rule.action)}
+                        </strong>
+                        {unavailable ? (
+                          <span className="text-ink-secondary text-xs">
+                            未习得
+                          </span>
+                        ) : null}
+                        {rule.action.type === 'skill' ||
+                        rule.action.type === 'attack' ? (
+                          <span className="text-ink-secondary text-xs">
+                            {selfTarget
+                              ? '自身'
+                              : (targetChoices.find(
+                                  (target) => target.value === rule.target,
+                                )?.label ?? '收益最高')}
+                            {!selfTarget &&
+                            rule.targetScope &&
+                            rule.targetScope !== 'any'
+                              ? ` · ${targetScopeChoices.find((scope) => scope.value === rule.targetScope)?.label}`
+                              : ''}
+                          </span>
+                        ) : null}
+                        {rule.action.type === 'skill' && rule.onlyWhenMatched ? (
+                          <span className="text-ink-secondary text-xs">
+                            仅命中规则时使用
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
+                    <span className="text-ink-secondary shrink-0 text-xs">调整</span>
                   </span>
-                  <span className="text-ink-secondary shrink-0 text-xs">
-                    {editing ? '收起 ↑' : '调整 ↓'}
-                  </span>
-                </button>
+                </DisclosureButton>
 
                 {editing ? (
                   <div className="border-crimson/35 bg-ink/[0.025] ml-2 space-y-4 border-l-2 px-3 py-3 sm:ml-3 sm:px-4">

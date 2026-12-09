@@ -1,3 +1,4 @@
+import { Collapsible } from '@app/components/design-system/disclosure';
 import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
@@ -340,43 +341,34 @@ function ArenaFacility({
             创建一间切磋房
           </button>
 
-          <div>
-            <button
-              type="button"
-              disabled={busy || loading}
-              onClick={() => setJoining((current) => !current)}
-              aria-expanded={joining}
-              className="border-ink/20 text-ink-secondary hover:border-crimson/40 hover:text-crimson w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-            >
+          <Collapsible.Root open={joining} onOpenChange={setJoining}>
+            <Collapsible.Trigger disabled={busy || loading}>
               已有邀请码？加入房间
-            </button>
-
-            {joining ? (
-              <div className="bg-ink/[0.018] mt-3 space-y-3 px-4 py-4 sm:px-5">
-                <ArenaInviteCodeInput
-                  value={inviteCode}
-                  onChange={setInviteCode}
-                  disabled={busy}
-                />
-                <button
-                  type="button"
-                  disabled={busy || inviteCode.length !== 6}
-                  onClick={() => void perform('join')}
-                  className="border-crimson/45 text-crimson hover:bg-crimson/6 w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-                >
-                  加入参战席
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || inviteCode.length !== 6}
-                  onClick={() => void perform('watch')}
-                  className="border-ink/20 text-ink-secondary w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
-                >
-                  加入观战席
-                </button>
-              </div>
-            ) : null}
-          </div>
+            </Collapsible.Trigger>
+            <Collapsible.Panel className="bg-ink/[0.018] mt-3 space-y-3 px-4 py-4 sm:px-5">
+              <ArenaInviteCodeInput
+                value={inviteCode}
+                onChange={setInviteCode}
+                disabled={busy}
+              />
+              <button
+                type="button"
+                disabled={busy || inviteCode.length !== 6}
+                onClick={() => void perform('join')}
+                className="border-crimson/45 text-crimson hover:bg-crimson/6 w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
+              >
+                加入参战席
+              </button>
+              <button
+                type="button"
+                disabled={busy || inviteCode.length !== 6}
+                onClick={() => void perform('watch')}
+                className="border-ink/20 text-ink-secondary w-full border-l-2 px-5 py-3 text-left disabled:opacity-50"
+              >
+                加入观战席
+              </button>
+            </Collapsible.Panel>
+          </Collapsible.Root>
         </div>
       )}
     </NpcConversation>

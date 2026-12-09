@@ -33,8 +33,8 @@ const initialFilters = { query: '', category: '', difficulty: '', status: '' };
 
 function QuestionDetails({ item }: { item: BankQuestion }) {
   return (
-    <Disclosure className="group min-w-0 flex-1">
-      <DisclosureSummary className="flex min-h-11 cursor-pointer list-none items-start justify-between gap-2 py-1.5 [&::-webkit-details-marker]:hidden">
+    <Disclosure className="min-w-0 flex-1">
+      <DisclosureSummary>
         <span className="min-w-0">
           <span className="block font-medium [overflow-wrap:anywhere]">
             {item.prompt}
@@ -50,15 +50,8 @@ function QuestionDetails({ item }: { item: BankQuestion }) {
             </span>
           </span>
         </span>
-        <span
-          className="text-ink-secondary shrink-0 text-sm"
-          aria-hidden="true"
-        >
-          <span className="group-open:hidden">展开</span>
-          <span className="hidden group-open:inline">收起</span>
-        </span>
       </DisclosureSummary>
-      <div className="border-ink/10 space-y-3 border-t pt-3 pb-2 text-sm">
+      <div className="space-y-3 pt-3 pb-2 text-sm">
         <ol className="list-decimal space-y-1 pl-5">
           {item.options.map((option, index) => (
             <li

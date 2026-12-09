@@ -181,7 +181,7 @@ export function PartyFormation({
         </div>
         {formation && (
           <Disclosure className="text-ink-secondary text-sm">
-            <DisclosureSummary className="cursor-pointer">阵法来历</DisclosureSummary>
+            <DisclosureSummary>阵法来历</DisclosureSummary>
             <p className="mt-2 leading-6">{formation.description}</p>
           </Disclosure>
         )}

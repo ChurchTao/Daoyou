@@ -1,7 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import {
   Collapsible,
-  DisclosureTrigger,
 } from '@app/components/design-system/disclosure';
 import { InfoPopover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -56,9 +55,9 @@ export function BeastSkillTile({ skillId }: { skillId: string }) {
       <p className="text-ink-secondary whitespace-pre-line">{skill.summary}</p>
       {skill.details && (
         <Collapsible.Root className="border-ink/15 mt-2 border-t border-dashed pt-1">
-          <DisclosureTrigger className="text-teal min-h-11">
+          <Collapsible.Trigger>
             查看具体效果
-          </DisclosureTrigger>
+          </Collapsible.Trigger>
           <Collapsible.Panel>
             (
             <>

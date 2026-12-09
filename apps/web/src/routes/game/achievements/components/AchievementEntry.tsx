@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { Progress } from '@app/components/design-system/progress';
 import { achievementIcon } from '@app/components/feature/achievements/achievementIcons';
@@ -49,101 +50,96 @@ export function AchievementEntry({
         }
       }}
     >
-      <button
+      <DisclosureButton
         ref={trigger}
-        type="button"
-        aria-expanded={expanded}
+        icon={false}
+        expanded={expanded}
         aria-controls={expanded ? detailsId : undefined}
         onClick={onToggle}
-        className={cn(
-          'focus-visible:outline-crimson hover:bg-ink/3 grid w-full cursor-pointer grid-cols-[2.25rem_minmax(0,1fr)_0.75rem] items-start gap-3 px-1 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_0.75rem] sm:gap-4 sm:px-2',
-          expanded && 'bg-ink/3',
-        )}
       >
-        <span
-          className={cn(
-            'mt-0.5 flex size-9 items-center justify-center rounded-full sm:size-10',
-            achievement.unlocked ? 'bg-teal/8' : 'bg-ink/4',
-          )}
-        >
-          <GameIcon
-            value={achievementIcon(achievement)}
+        <span className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-3 py-1.5 sm:grid-cols-[2.5rem_minmax(0,1fr)] sm:gap-4">
+          <span
             className={cn(
-              'text-2xl',
-              !achievement.unlocked && 'opacity-65 saturate-50',
+              'mt-0.5 flex size-9 items-center justify-center rounded-full sm:size-10',
+              achievement.unlocked ? 'bg-teal/8' : 'bg-ink/4',
             )}
-          />
-        </span>
-        <span className="min-w-0">
-          <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="text-ink text-base leading-6 font-semibold break-words">
-              {achievement.name}
-            </span>
-            <span
+          >
+            <GameIcon
+              value={achievementIcon(achievement)}
               className={cn(
-                'shrink-0 text-xs leading-6',
-                achievement.unlocked
-                  ? 'text-teal'
-                  : awaiting
-                    ? 'text-crimson'
-                    : 'text-ink-secondary',
+                'text-2xl',
+                !achievement.unlocked && 'opacity-65 saturate-50',
               )}
-            >
-              {achievement.unlocked ? (
-                achievement.rewardClaimedAt ? (
-                  '✓ 已领奖'
-                ) : (
-                  '待领奖'
-                )
-              ) : achievement.blockedReason ? (
-                '无法达成'
-              ) : awaiting ? (
-                '等待记入'
-              ) : showProgress ? (
-                <>
-                  <span className="sr-only">未获得，进度</span>
-                  <span className="font-mono">
-                    {achievement.progress.current}/{achievement.progress.target}
-                  </span>{' '}
-                  {achievement.unit}
-                </>
-              ) : (
-                '未获得'
-              )}
-            </span>
-          </span>
-          <span className="text-ink-secondary mt-0.5 block text-sm leading-6 break-words">
-            {achievement.condition}
-          </span>
-          <span className="text-teal block text-xs leading-6">
-            声望{' '}
-            <span className="font-mono">
-              +{achievement.claimedReputation ?? achievement.reputationReward}
-            </span>
-          </span>
-          {next && showProgress ? (
-            <Progress
-              aria-label={achievement.name + '进度'}
-              size="thin"
-              aria-valuetext={
-                achievement.progress.current +
-                ' / ' +
-                achievement.progress.target +
-                achievement.unit
-              }
-              max={achievement.progress.target}
-              value={Math.min(
-                achievement.progress.current,
-                achievement.progress.target,
-              )}
-              className="mt-2 w-24"
             />
-          ) : null}
+          </span>
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+              <span className="text-ink text-base leading-6 font-semibold break-words">
+                {achievement.name}
+              </span>
+              <span
+                className={cn(
+                  'shrink-0 text-xs leading-6',
+                  achievement.unlocked
+                    ? 'text-teal'
+                    : awaiting
+                      ? 'text-crimson'
+                      : 'text-ink-secondary',
+                )}
+              >
+                {achievement.unlocked ? (
+                  achievement.rewardClaimedAt ? (
+                    '✓ 已领奖'
+                  ) : (
+                    '待领奖'
+                  )
+                ) : achievement.blockedReason ? (
+                  '无法达成'
+                ) : awaiting ? (
+                  '等待记入'
+                ) : showProgress ? (
+                  <>
+                    <span className="sr-only">未获得，进度</span>
+                    <span className="font-mono">
+                      {achievement.progress.current}/{achievement.progress.target}
+                    </span>{' '}
+                    {achievement.unit}
+                  </>
+                ) : (
+                  '未获得'
+                )}
+              </span>
+            </span>
+            <span className="text-ink-secondary mt-0.5 block text-sm leading-6 break-words">
+              {achievement.condition}
+            </span>
+            <span className="text-teal block text-xs leading-6">
+              声望{' '}
+              <span className="font-mono">
+                +{achievement.claimedReputation ?? achievement.reputationReward}
+              </span>
+            </span>
+            {next && showProgress ? (
+              <Progress
+                aria-label={achievement.name + '进度'}
+                size="thin"
+                aria-valuetext={
+                  achievement.progress.current +
+                  ' / ' +
+                  achievement.progress.target +
+                  achievement.unit
+                }
+                max={achievement.progress.target}
+                value={Math.min(
+                  achievement.progress.current,
+                  achievement.progress.target,
+                )}
+                className="mt-2 w-24"
+              />
+            ) : null}
+          </span>
         </span>
-        <span aria-hidden className="text-ink-secondary/65 pt-1 text-xs">
-          {expanded ? '−' : '+'}
-        </span>
-      </button>
+      </DisclosureButton>
       {achievement.unlocked && !achievement.rewardClaimedAt ? (
         <div className="ml-12 pb-3 sm:ml-16">
           <Button

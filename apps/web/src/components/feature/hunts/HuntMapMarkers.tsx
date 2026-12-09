@@ -18,7 +18,7 @@ export function HuntMapMarkers({
     <>
       {showList ? (
         <Disclosure className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-h-[50dvh] max-w-[calc(100%-1.5rem)] overflow-auto p-3 shadow-sm">
-          <DisclosureSummary className="text-crimson cursor-pointer text-sm">
+          <DisclosureSummary>
             异闻讨伐 · {events.length}
           </DisclosureSummary>
           <ul className="mt-2 space-y-1">

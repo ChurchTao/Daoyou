@@ -99,7 +99,7 @@ function HistoryDetail({
           {mystery ? (
             <>
               <Disclosure className="border-ink/15 border-t border-dashed pt-4">
-                <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+                <DisclosureSummary>
                   已获线索 ·{' '}
                   <span className="font-mono">{mystery.clues.length}</span> 条
                 </DisclosureSummary>
@@ -129,7 +129,7 @@ function HistoryDetail({
                 className="border-ink/15 border-t border-dashed pt-4"
                 open
               >
-                <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+                <DisclosureSummary>
                   调查经过 · <span className="font-mono">{mystery.turn}</span>{' '}
                   次行动
                 </DisclosureSummary>

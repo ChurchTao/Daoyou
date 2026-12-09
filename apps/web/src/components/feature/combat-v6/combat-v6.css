@@ -826,20 +826,6 @@
   font-size: 0.7rem;
 }
 
-.cv6-history-round {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  width: 100%;
-  min-height: 2rem;
-  color: var(--color-battle-muted);
-  font-size: 0.75rem;
-  text-align: left;
-}
-.cv6-history-round small {
-  margin-left: auto;
-}
-
 /* Decision drawers: browse independently from the single commit action. */
 .cv6-choice-drawer {
   color: var(--color-ink);

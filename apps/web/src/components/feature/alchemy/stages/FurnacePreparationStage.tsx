@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
 
@@ -63,13 +64,11 @@ function IntentChip({
   children,
   label,
   pressed,
-  expanded,
   onClick,
 }: {
   children: string;
   label?: string;
   pressed?: boolean;
-  expanded?: boolean;
   onClick(): void;
 }) {
   return (
@@ -77,7 +76,6 @@ function IntentChip({
       type="button"
       aria-label={label}
       aria-pressed={pressed}
-      aria-expanded={expanded}
       onClick={onClick}
       className={intentChipClass}
     >
@@ -146,7 +144,7 @@ function AlchemyIntentField() {
 
   return (
     <div data-guide="alchemy.intent" className="relative space-y-1">
-      <div aria-hidden className="absolute h-0 w-0 overflow-hidden">
+      <div aria-hidden inert className="absolute h-0 w-0 overflow-hidden">
         <div ref={measureRef} className="pointer-events-none flex w-max gap-1">
           {ALCHEMY_INTENT_PRESETS.map((preset) => (
             <span
@@ -157,8 +155,8 @@ function AlchemyIntentField() {
               {preset.label}
             </span>
           ))}
-          <span data-more className={cn(intentChipClass, 'font-semibold')}>
-            更多
+          <span data-more className="shrink-0 whitespace-nowrap">
+            <DisclosureButton expanded={false}>更多</DisclosureButton>
           </span>
           <span data-hand className={cn(intentChipClass, 'font-semibold')}>
             手写
@@ -222,12 +220,15 @@ function AlchemyIntentField() {
             </IntentChip>
           ))}
           {hasMore ? (
-            <IntentChip
-              expanded={expanded}
-              onClick={() => setExpanded((current) => !current)}
-            >
-              {expanded ? '收起' : '更多'}
-            </IntentChip>
+            <span className="shrink-0 whitespace-nowrap">
+              <DisclosureButton
+                expanded={expanded}
+                aria-label="更多炼制目标"
+                onClick={() => setExpanded((current) => !current)}
+              >
+                更多
+              </DisclosureButton>
+            </span>
           ) : null}
           <IntentChip pressed={custom} onClick={() => setManual(true)}>
             手写

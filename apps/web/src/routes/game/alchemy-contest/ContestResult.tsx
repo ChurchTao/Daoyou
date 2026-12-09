@@ -127,7 +127,7 @@ export function ContestResult({
 
         {attempts.length > 0 && (
           <Disclosure className="border-ink/15 space-y-2 border-t pt-2">
-            <DisclosureSummary className="text-ink-secondary w-fit cursor-pointer py-2 text-sm">
+            <DisclosureSummary>
               验丹记录
             </DisclosureSummary>
             <ContestRounds attempts={attempts} showReceipt={showReceipt} />

@@ -137,7 +137,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
           </ul>
         ) : null}
         <Disclosure className="border-ink/15 border-t pt-3 text-sm">
-          <DisclosureSummary className="text-ink-secondary hover:text-ink focus-visible:outline-ink cursor-pointer py-2 focus-visible:outline-2 focus-visible:outline-offset-2">
+          <DisclosureSummary>
             查看战斗机制
           </DisclosureSummary>
           <div className="mt-3 space-y-5">

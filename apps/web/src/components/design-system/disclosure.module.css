@@ -1,0 +1,59 @@
+.trigger {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 0.35em;
+  inline-size: 100%;
+  min-block-size: 1.5rem;
+  text-align: start;
+  list-style: none;
+  cursor: pointer;
+}
+
+.trigger::-webkit-details-marker {
+  display: none;
+}
+
+.label {
+  overflow-wrap: anywhere;
+}
+
+.label:only-child {
+  grid-column: 1 / -1;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  min-block-size: 1lh;
+  pointer-events: none;
+}
+
+.triangle {
+  inline-size: 0.65em;
+  block-size: 0.65em;
+  background-color: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+details[open] > .trigger > .icon > .triangle,
+.trigger[aria-expanded='true'] > .icon > .triangle {
+  rotate: 90deg;
+}
+
+.trigger:focus-visible {
+  outline: 1px solid var(--color-crimson);
+  outline-offset: 2px;
+}
+
+.trigger:is(:disabled, [data-disabled]) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (pointer: coarse) {
+  .trigger {
+    min-block-size: 2.75rem;
+  }
+}

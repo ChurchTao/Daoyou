@@ -393,7 +393,7 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
           </aside>
         </div>
         <Disclosure className="border-ink/10 border-t pt-3 text-xs leading-6">
-          <DisclosureSummary className="text-ink-secondary cursor-pointer">
+          <DisclosureSummary>
             参悟之理
           </DisclosureSummary>
           <div className="text-ink-secondary mt-3 space-y-2">

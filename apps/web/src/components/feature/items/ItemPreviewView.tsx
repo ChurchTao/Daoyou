@@ -72,10 +72,7 @@ function PreviewEntries({
         entry.kind === 'disclosure' ? (
           <Collapsible.Root key={index}>
             <Collapsible.Trigger
-              className={cn(
-                'cursor-pointer',
-                tones[entry.tone ?? tone ?? 'normal'],
-              )}
+              className={tones[entry.tone ?? tone ?? 'normal']}
             >
               {entry.title}
             </Collapsible.Trigger>
@@ -105,7 +102,7 @@ function ItemPreviewSections({ sections }: { sections: PreviewSection[] }) {
             className="space-y-1"
           >
             <Accordion.Header>
-              <Accordion.Trigger className="focus-visible:outline-crimson dark:text-wood cursor-pointer font-medium text-amber-800 focus-visible:outline-2">
+              <Accordion.Trigger>
                 {section.title}
               </Accordion.Trigger>
             </Accordion.Header>

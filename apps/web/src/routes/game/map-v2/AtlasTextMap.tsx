@@ -100,7 +100,7 @@ export function AtlasTextMap({
                 open
                 className="border-ink/10 border-b last:border-0"
               >
-                <DisclosureSummary className="hover:bg-ink/5 min-h-12 cursor-pointer rounded-sm px-3 py-2 text-sm focus-visible:outline-2">
+                <DisclosureSummary>
                   <span
                     className="dark:text-ink ml-1 inline-flex items-center gap-2 align-middle text-(--atlas-category-color)"
                     style={

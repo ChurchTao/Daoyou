@@ -180,7 +180,7 @@ export function BaixiaoImportDialog({
             }}
           />
           <Disclosure className="text-ink-secondary text-sm">
-            <DisclosureSummary className="cursor-pointer">查看导入格式</DisclosureSummary>
+            <DisclosureSummary>查看导入格式</DisclosureSummary>
             <pre className="border-ink/15 bg-paper mt-2 overflow-auto border p-3 font-mono">
               {example}
             </pre>

@@ -114,7 +114,7 @@ export function GardenIncidentHistory({
       </ol>
       {hasPests || hasBeast ? (
         <Disclosure className="text-ink-secondary mt-3 text-xs leading-6">
-          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <DisclosureSummary>
             恢复规则
           </DisclosureSummary>
           <div className="space-y-2 pb-2">
@@ -147,7 +147,7 @@ export function GardenIncidentHistory({
       ) : null}
       {hasBeast ? (
         <Disclosure className="text-ink-secondary text-xs leading-6">
-          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <DisclosureSummary>
             灵兽遗种规则
           </DisclosureSummary>
           <p className="pb-2">

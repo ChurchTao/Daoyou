@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Checkbox } from '@app/components/design-system/choices';
 import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
@@ -77,13 +78,13 @@ export function SubscriptionPlansSection({
                 </p>
               </div>
               <div className="flex gap-3">
-                <Button
-                  variant={open ? 'primary' : 'secondary'}
+                <DisclosureButton
+                  expanded={open}
                   disabled={disabled}
                   onClick={() => setOpenId(open ? null : plan.id)}
                 >
-                  {open ? '收起' : '编辑'}
-                </Button>
+                  编辑
+                </DisclosureButton>
                 <Button
                   variant="ghost"
                   disabled={disabled}

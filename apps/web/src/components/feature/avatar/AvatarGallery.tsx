@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import {
   AlertDialog,
@@ -247,12 +248,12 @@ export function AvatarGallery({
                         </p>
                       ) : null}
                       {candidate ? (
-                        <Button
-                          className="min-h-11"
-                          onClick={() => setLarge(!large)}
+                        <DisclosureButton
+                          expanded={large}
+                          onClick={() => setLarge((value) => !value)}
                         >
-                          {large ? '收起大图' : '查看大图'}
-                        </Button>
+                          墨像大图
+                        </DisclosureButton>
                       ) : null}
                     </div>
                   </section>

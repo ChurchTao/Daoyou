@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import {
@@ -298,14 +299,14 @@ export function MysteryCaseBoard({
                       <p className="text-sm leading-7">“{npc.lastLine}”</p>
                     ) : null}
                     {npc.lastLine ? (
-                      <Button
-                        variant="secondary"
+                      <DisclosureButton
+                        expanded={openNpc === npc.id}
                         onClick={() =>
                           setOpenNpc(openNpc === npc.id ? null : npc.id)
                         }
                       >
-                        {openNpc === npc.id ? '收起对话' : '查看说过的话'}
-                      </Button>
+                        对话记录
+                      </DisclosureButton>
                     ) : null}
                     {openNpc === npc.id ? (
                       <div className="bg-ink/5 space-y-2 p-3 text-sm">

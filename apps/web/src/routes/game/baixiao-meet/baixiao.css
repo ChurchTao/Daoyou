@@ -410,11 +410,6 @@
   grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
   gap: 0.5rem;
 }
-.baixiao-result-details summary {
-  min-height: 44px;
-  cursor: pointer;
-  padding-block: 0.55rem;
-}
 @keyframes baixiao-urgent {
   0%,
   100% {

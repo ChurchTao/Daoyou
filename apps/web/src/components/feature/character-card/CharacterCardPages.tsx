@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { tierColorMap } from '@app/components/design-system/badge-colors';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import type { ElementType } from '@daoyou/constants/elements';
@@ -339,16 +340,13 @@ function BackgroundStory({ text }: { text: string }) {
         {text}
       </p>
       {long && (
-        <button
-          type="button"
-          aria-expanded={expanded}
+        <DisclosureButton
+          expanded={expanded}
           aria-controls={id}
-          className="text-teal min-h-11 cursor-pointer text-sm"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? '收起故事' : '展开全文'}{' '}
-          <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-        </button>
+          {expanded ? '收起故事' : '展开全文'}
+        </DisclosureButton>
       )}
     </div>
   );

@@ -110,7 +110,7 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
 function EnemyDetails({ enemy }: { enemy: TowerEnemyPreview }) {
   return (
     <Disclosure className="text-ink-secondary mx-auto max-w-md text-sm">
-      <DisclosureSummary className="hover:text-crimson cursor-pointer leading-7">
+      <DisclosureSummary>
         {enemy.labels.join(' · ')}
       </DisclosureSummary>
       <ul className="mt-3 space-y-2 text-left leading-6">

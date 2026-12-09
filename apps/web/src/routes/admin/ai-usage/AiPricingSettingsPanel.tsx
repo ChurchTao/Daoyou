@@ -1,7 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import {
   Collapsible,
-  DisclosureTrigger,
 } from '@app/components/design-system/disclosure';
 import { Form } from '@app/components/design-system/form';
 import { InputField } from '@app/components/design-system/input';
@@ -175,9 +174,9 @@ export function AiPricingSettingsPanel() {
         if (open && !saved && !pending) void send();
       }}
     >
-      <DisclosureTrigger className="text-ink-secondary text-sm">
+      <Collapsible.Trigger>
         模型价格规则 · 保存后重启 API 生效
-      </DisclosureTrigger>
+      </Collapsible.Trigger>
       <Collapsible.Panel keepMounted className="hidden:mt-0 mt-4 space-y-4">
         <p className="text-ink-secondary text-sm leading-6">
           按供应商实际名称与精确模型 ID 匹配，价格单位为每百万 tokens。

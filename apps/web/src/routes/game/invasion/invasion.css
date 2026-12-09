@@ -132,13 +132,8 @@
   gap: 0.2rem 0.65rem;
 }
 .invasion-action-row button,
-.invasion-secondary :is(a, summary) {
+.invasion-secondary a {
   min-height: 44px;
-}
-.invasion-secondary summary {
-  cursor: pointer;
-  align-content: center;
-  color: var(--color-teal);
 }
 .invasion-secondary details[open] {
   width: 100%;

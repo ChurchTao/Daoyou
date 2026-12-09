@@ -2,7 +2,6 @@ import { Button } from '@app/components/design-system/button';
 import {
   Accordion,
   Collapsible,
-  DisclosureTrigger,
 } from '@app/components/design-system/disclosure';
 import { Progress } from '@app/components/design-system/progress';
 
@@ -334,7 +333,7 @@ export function GardenPlantDetail({
         ) : null}
         {pendingQuantity > 0 ? (
           <Collapsible.Root className="text-sm">
-            <DisclosureTrigger className="text-teal min-h-11 cursor-pointer py-3 text-xs">
+            <Collapsible.Trigger>
               待领收成
               {pendingProducts > 0 ? (
                 <>
@@ -343,7 +342,7 @@ export function GardenPlantDetail({
                 </>
               ) : null}
               {plant.pendingSeedSpeciesId ? ' · 1 枚灵种' : null}
-            </DisclosureTrigger>
+            </Collapsible.Trigger>
             <Collapsible.Panel>
               <ul className="space-y-1 text-xs leading-6">
                 {plant.pending.map((product, index) => (
@@ -380,13 +379,7 @@ export function GardenPlantDetail({
       <Accordion.Root multiple className="border-ink/10 border-t">
         <Accordion.Item value="plant" className="text-sm">
           <Accordion.Header>
-            <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
-              <span
-                aria-hidden="true"
-                className="group-aria-expanded:rotate-90"
-              >
-                ▸
-              </span>
+            <Accordion.Trigger>
               <span>植株资料</span>
             </Accordion.Trigger>
           </Accordion.Header>
@@ -455,13 +448,7 @@ export function GardenPlantDetail({
         {plant.incidents.length > 0 ? (
           <Accordion.Item value="incidents" className="text-sm">
             <Accordion.Header>
-              <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
-                <span
-                  aria-hidden="true"
-                  className="group-aria-expanded:rotate-90"
-                >
-                  ▸
-                </span>
+              <Accordion.Trigger>
                 <span>
                   灵植异事 ·{' '}
                   <span className="font-mono">{plant.incidents.length}</span> 次
@@ -476,13 +463,7 @@ export function GardenPlantDetail({
         {!plant.exhausted ? (
           <Accordion.Item value="manage" className="text-sm">
             <Accordion.Header>
-              <Accordion.Trigger className="group text-ink-secondary focus-visible:outline-crimson flex min-h-11 cursor-pointer items-center gap-2 py-3 focus-visible:outline-2">
-                <span
-                  aria-hidden="true"
-                  className="group-aria-expanded:rotate-90"
-                >
-                  ▸
-                </span>
+              <Accordion.Trigger>
                 <span>管理此株</span>
               </Accordion.Trigger>
             </Accordion.Header>

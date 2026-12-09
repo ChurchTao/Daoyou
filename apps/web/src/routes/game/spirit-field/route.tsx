@@ -1326,7 +1326,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                   <Notice>{validPanelPlant.evolveReason}</Notice>
                 ) : null}
                 <Disclosure className="text-ink-secondary text-xs leading-6">
-                  <DisclosureSummary className="min-h-11 cursor-pointer py-3">
+                  <DisclosureSummary>
                     蜕变与冷却规则
                   </DisclosureSummary>
                   <p>

@@ -101,7 +101,7 @@ function CaptchaSummary({ overview }: { overview: AdminCaptchaOverview }) {
         <Notice tone="warning">验证统计暂不可用，请刷新重试。</Notice>
       )}
       <Disclosure className="border-ink/15 border-b pb-2">
-        <DisclosureSummary className="text-ink-secondary hover:text-ink min-h-11 cursor-pointer py-3 text-sm">
+        <DisclosureSummary>
           各场景统计与生效参数
         </DisclosureSummary>
         <CaptchaSceneTable scenes={overview.scenes} />

@@ -42,7 +42,7 @@ function ApplicationProof({ review }: { review: TransferReview }) {
   ];
   return (
     <Disclosure className="border-ink/10 rounded-md border text-sm">
-      <DisclosureSummary className="text-ink-secondary cursor-pointer px-3 py-2.5">
+      <DisclosureSummary>
         申请标识与存档指纹
       </DisclosureSummary>
       <dl className="border-ink/10 grid gap-3 border-t p-3 sm:grid-cols-2">

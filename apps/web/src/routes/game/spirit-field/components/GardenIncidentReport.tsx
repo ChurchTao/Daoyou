@@ -98,7 +98,7 @@ function IncidentStatus({ entry }: { entry: ReportEntry }) {
           。无需照料。
         </p>
         <Disclosure className="text-xs">
-          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+          <DisclosureSummary>
             恢复说明
           </DisclosureSummary>
           <p>

@@ -205,7 +205,7 @@ function SamplingOverview({
         </p>
         <StatTable ids={mainStats} columns={columns} />
         <Disclosure className="border-ink/15 mt-3 border-t pt-3">
-          <DisclosureSummary className="cursor-pointer text-sm">
+          <DisclosureSummary>
             命中、抗封与修炼属性
           </DisclosureSummary>
           <StatTable ids={extraStats} columns={columns} />
@@ -232,7 +232,7 @@ function SamplingOverview({
           />
         ) : null}
         <Disclosure className="border-ink/15 border-t pt-3 text-sm">
-          <DisclosureSummary className="cursor-pointer">
+          <DisclosureSummary>
             模板技能池与权重
           </DisclosureSummary>
           <dl className="mt-3 space-y-2">
@@ -372,7 +372,7 @@ function InvasionOverview({
         </table>
       </div>
       <Disclosure className="border-ink/15 border-t pt-2">
-        <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+        <DisclosureSummary>
           敌阵抽样分布
         </DisclosureSummary>
         <p className="text-ink-secondary mt-2 text-sm">
@@ -481,7 +481,7 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
   ];
   return (
     <Disclosure className="border-ink/15 border px-3 py-2">
-      <DisclosureSummary className="cursor-pointer break-words">
+      <DisclosureSummary>
         {skill.name}
         <span className="text-ink-secondary ml-2 text-xs">
           {passive ? '被动' : '主动'}
@@ -624,7 +624,7 @@ function ExampleDetails({
         </section>
       ) : null}
       <Disclosure className="border-ink/15 border-t py-2">
-        <DisclosureSummary className="cursor-pointer text-sm">
+        <DisclosureSummary>
           完整面板与计算明细
         </DisclosureSummary>
         <StatTable
@@ -797,7 +797,7 @@ export function EnemySimulationResults({
       </section>
       {result.kind === 'sampling' && result.skills.length ? (
         <Disclosure className="border-ink/15 border-t pt-3">
-          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+          <DisclosureSummary>
             模板可用的技能定义（{result.skills.length}）
           </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -813,7 +813,7 @@ export function EnemySimulationResults({
       ) : null}
       {result.statuses.length ? (
         <Disclosure className="border-ink/15 border-t pt-3">
-          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+          <DisclosureSummary>
             状态与效果定义（{result.statuses.length}）
           </DisclosureSummary>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -822,7 +822,7 @@ export function EnemySimulationResults({
                 key={status.id}
                 className="border-ink/15 min-w-0 border px-3 py-2 text-sm"
               >
-                <DisclosureSummary className="cursor-pointer break-words">
+                <DisclosureSummary>
                   {status.name}
                 </DisclosureSummary>
                 {status.description ? (

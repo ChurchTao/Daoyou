@@ -423,7 +423,7 @@ export default function TransferPage() {
                       </p>
                     )}
                     <Disclosure className="text-ink-secondary">
-                      <DisclosureSummary className="cursor-pointer">
+                      <DisclosureSummary>
                         没有文件？粘贴存档文本
                       </DisclosureSummary>
                       <div className="mt-3">
@@ -545,7 +545,7 @@ export default function TransferPage() {
                 )}
                 {requests.length > 1 && (
                   <Disclosure className="border-ink/10 border-t pt-4 text-sm">
-                    <DisclosureSummary className="cursor-pointer">
+                    <DisclosureSummary>
                       查看全部转入申请（{requests.length}）
                     </DisclosureSummary>
                     <ul className="mt-3 space-y-2">
@@ -637,7 +637,7 @@ export default function TransferPage() {
                     )}
                     {exports.length > 1 && (
                       <Disclosure>
-                        <DisclosureSummary className="cursor-pointer">
+                        <DisclosureSummary>
                           查看历史转出（{exports.length}）
                         </DisclosureSummary>
                         <ul className="mt-3 space-y-2">

@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
 import { Input, Textarea } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -273,7 +274,9 @@ export function FeedbackTable() {
                     </td>
                     <td className="px-3 py-2">{TYPE_LABELS[item.type]}</td>
                     <td className="max-w-[300px] truncate px-3 py-2">
-                      {truncateContent(item.content)}
+                      <DisclosureButton expanded={expandedId === item.id}>
+                        <span className="block truncate">{truncateContent(item.content)}</span>
+                      </DisclosureButton>
                     </td>
                     <td className="px-3 py-2">{item.cultivatorName || '-'}</td>
                     <td className="text-ink-secondary px-3 py-2">

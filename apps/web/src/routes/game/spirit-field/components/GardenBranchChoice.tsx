@@ -125,7 +125,7 @@ export function GardenBranchChoice({
 
       <div className="space-y-2 text-xs leading-6">
         <Disclosure className="text-ink-secondary">
-          <DisclosureSummary className="min-h-11 cursor-pointer py-3">
+          <DisclosureSummary>
             已有收成与生产进度
           </DisclosureSummary>
           <p className="mt-1">

@@ -532,7 +532,7 @@ export default function MarketRecyclePage() {
                     }
                     className="text-sm"
                   >
-                    <DisclosureSummary className="cursor-pointer">
+                    <DisclosureSummary>
                       报价明细 ·{' '}
                       <span className="font-mono">
                         {currentQuote.items.length}
@@ -556,7 +556,7 @@ export default function MarketRecyclePage() {
                           </div>
                           {item.comment ? (
                             <Disclosure className="text-ink-secondary mt-1 text-xs">
-                              <DisclosureSummary className="cursor-pointer">
+                              <DisclosureSummary>
                                 掌柜评语
                               </DisclosureSummary>
                               <p className="pt-1 leading-relaxed">
@@ -615,7 +615,7 @@ export default function MarketRecyclePage() {
           ) : null}
           {receipts.length ? (
             <Disclosure className="text-ink-secondary text-xs">
-              <DisclosureSummary className="cursor-pointer">
+              <DisclosureSummary>
                 本次成交记录
               </DisclosureSummary>
               <div className="mt-2 max-h-28 space-y-2 overflow-y-auto">

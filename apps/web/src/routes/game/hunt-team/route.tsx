@@ -139,7 +139,7 @@ export default function HuntTeamPage() {
         </Button>
         {team?.leaderId === actorId && team.status === 'assembling' && (
           <Disclosure className="min-w-0 flex-1">
-            <DisclosureSummary className="text-ink-secondary flex min-h-11 cursor-pointer items-center">
+            <DisclosureSummary>
               出战境界 · {team.minRealm}至{team.maxRealm}
             </DisclosureSummary>
             <HuntRealmRange

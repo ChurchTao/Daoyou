@@ -51,7 +51,7 @@ export function FurnaceObservationStage() {
         ) : null}
       </section>
       <Disclosure className="text-ink-secondary text-xs">
-        <DisclosureSummary className="cursor-pointer py-2">查看药性与品相</DisclosureSummary>
+        <DisclosureSummary>查看药性与品相</DisclosureSummary>
         <p className="py-2">
           {describeAppearanceTendency(batch?.appearanceHints)}
         </p>

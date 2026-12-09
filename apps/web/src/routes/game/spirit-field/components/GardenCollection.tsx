@@ -82,7 +82,7 @@ export function GardenCollection({
         <div className="text-ink-secondary space-y-1 text-xs">
           <p>生长已暂停，移回灵田后继续。</p>
           <Disclosure>
-            <DisclosureSummary className="focus-visible:outline-crimson min-h-11 w-fit cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+            <DisclosureSummary>
               暂存说明
             </DisclosureSummary>
             <p className="max-w-sm pb-2 leading-6">
@@ -246,7 +246,7 @@ export function GardenCollection({
                       </Button>
                       {!plant.exhausted ? (
                         <Disclosure className="text-ink-secondary text-sm">
-                          <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                          <DisclosureSummary>
                             管理此株
                           </DisclosureSummary>
                           <div className="mt-2 space-y-2 text-right">
@@ -278,7 +278,7 @@ export function GardenCollection({
                       </p>
                     ) : null}
                     <Disclosure className="text-ink-secondary text-xs">
-                      <DisclosureSummary className="focus-visible:outline-crimson min-h-11 cursor-pointer content-center focus-visible:outline-2 focus-visible:outline-offset-2">
+                      <DisclosureSummary>
                         生长记录
                       </DisclosureSummary>
                       <div className="space-y-2 pb-2 leading-6">

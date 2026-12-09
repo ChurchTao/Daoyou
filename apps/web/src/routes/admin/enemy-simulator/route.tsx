@@ -375,7 +375,7 @@ export default function EnemySimulatorRoute() {
             ) : null}
             {mode !== 'invasion' ? (
               <Disclosure className="border-ink/15 border-t pt-3">
-                <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+                <DisclosureSummary>
                   锁定变体与属性覆盖
                 </DisclosureSummary>
                 <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -467,7 +467,7 @@ export default function EnemySimulatorRoute() {
       ) : null}
       {catalog && Object.keys(catalog.statTraits).length ? (
         <Disclosure className="border-ink/15 border-t py-3">
-          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+          <DisclosureSummary>
             已登记面板特色
           </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -491,7 +491,7 @@ export default function EnemySimulatorRoute() {
       ) : null}
       {catalog ? (
         <Disclosure className="border-ink/15 border-t py-3">
-          <DisclosureSummary className="cursor-pointer text-sm font-semibold">
+          <DisclosureSummary>
             已登记技能包（{catalog.kits.length}）
           </DisclosureSummary>
           <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">

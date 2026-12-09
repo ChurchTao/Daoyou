@@ -239,7 +239,7 @@ export function AuctionConsignmentDrawer({
                 }
               }}
             >
-              <DisclosureSummary className="cursor-pointer text-sm">
+              <DisclosureSummary>
                 灵兽详情
               </DisclosureSummary>
               {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}

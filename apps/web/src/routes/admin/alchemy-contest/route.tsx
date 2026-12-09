@@ -57,7 +57,7 @@ function PaperData({ label, paper }: { label: string; paper: Paper | null }) {
     percentage ? `${Number((value * 100).toFixed(2))}%` : value;
   return (
     <Disclosure className="border-ink/15 rounded-sm border px-4 py-2">
-      <DisclosureSummary className="cursor-pointer py-2 font-semibold">
+      <DisclosureSummary>
         {label} · {question.title}
       </DisclosureSummary>
       <div className="space-y-3 pb-3 text-sm">

@@ -308,7 +308,7 @@ export function NpcConversation({
           {transcriptIntro ? <div>{transcriptIntro}</div> : null}
           {historyCount > 0 ? (
             <Disclosure className="text-ink-secondary text-sm" aria-live="off">
-              <DisclosureSummary className="hover:text-ink focus-visible:outline-crimson w-fit cursor-pointer py-1 focus-visible:outline-2 focus-visible:outline-offset-2">
+              <DisclosureSummary>
                 先前对白 <span className="font-mono">{historyCount}</span> 条
               </DisclosureSummary>
               <div className="mt-3 space-y-3">

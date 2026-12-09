@@ -145,8 +145,8 @@ export function BaixiaoResult({
           )}
         </section>
 
-        <Disclosure className="baixiao-result-details border-ink/15 border-t">
-          <DisclosureSummary className="text-ink-secondary w-fit text-sm">
+        <Disclosure className="border-ink/15 border-t">
+          <DisclosureSummary>
             计时与失误明细
           </DisclosureSummary>
           <BaixiaoScorecard

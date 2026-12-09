@@ -121,7 +121,7 @@ export function HuntLobbyDrawer({
 
             <HuntRewardPreview realm={data.event.realm} />
             <Disclosure className="text-ink-secondary">
-              <DisclosureSummary className="cursor-pointer">出战须知</DisclosureSummary>
+              <DisclosureSummary>出战须知</DisclosureSummary>
               <div className="mt-2 space-y-2 leading-7">
                 <p>{boss.hint}</p>
                 <p>
