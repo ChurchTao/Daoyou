@@ -1,4 +1,6 @@
 import {
+  createMountainGateArrival,
+  getMineGateStudy,
   getPerformanceScript,
   MINE_ROAD_SCRIPT,
   mineRoadFlag,
@@ -61,7 +63,7 @@ function playToChoice(filled: PerformanceScript) {
   return state;
 }
 
-describe('主线的八宗问路和到访', () => {
+describe('主线的宗门问路和到访', () => {
   const sects = Object.values(SECT_ORGANIZATION_DEFINITIONS);
 
   it('问过一家能折回问另一家，只有收下路帖才记录去处', () => {
@@ -98,6 +100,34 @@ describe('主线的八宗问路和到访', () => {
       });
       expect(chosen.outcome).toBe('done');
       expect(chosen.flags).toEqual([mineRoadFlag(sect.id)]);
+    }
+  });
+
+  it('keeps the Daleiyin main-story visit and admission decision connected', () => {
+    const study = getMineGateStudy('daleiyin');
+    expect(study.id).toBe('mine-gate-study-daleiyin');
+    const context = { receptionist: '掌籍僧' };
+    for (const admission of ['join', 'visit'] as const) {
+      const arrival = fillPerformanceScript(
+        createMountainGateArrival('daleiyin', admission, '回山门舆图', {
+          study,
+        }),
+        context,
+      );
+      let state = createPerformanceState(arrival, context);
+      for (
+        let step = 0;
+        step < 2 * arrival.cues.length &&
+        currentPerformanceCue(arrival, state)?.type !== 'choice';
+        step++
+      ) {
+        state = reducePerformance(arrival, context, state, { type: 'advance' });
+      }
+      const choice = currentPerformanceCue(arrival, state);
+      expect(
+        choice?.type === 'choice' &&
+          choice.options.map(({ outcome }) => outcome),
+      ).toEqual(admission === 'join' ? ['enter', 'back'] : ['back']);
     }
   });
 });

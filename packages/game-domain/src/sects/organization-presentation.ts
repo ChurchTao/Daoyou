@@ -30,6 +30,7 @@ export interface SectMapHotspot {
   locked?: boolean;
   visitor?: {
     description: string;
+    admission?: true;
   };
 }
 

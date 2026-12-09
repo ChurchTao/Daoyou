@@ -361,6 +361,56 @@
     ]
   },
   {
+    "id": "mine-gate-study-daleiyin",
+    "title": "白水边等钟",
+    "requires": [],
+    "cast": {
+      "guide": {
+        "name": "听钟弟子"
+      },
+      "player": {
+        "name": "你"
+      }
+    },
+    "cues": [
+      {
+        "type": "scene",
+        "alt": "雷音岭 · 听钟院"
+      },
+      {
+        "type": "title",
+        "kicker": "先看看",
+        "text": "白水边等钟"
+      },
+      {
+        "type": "narration",
+        "text": "石桥上水还没退。头一声钟响，你把正往桥栏上攀的咪咪抱回来。对岸的弟子向你摆手，肩上还搭着给一个跛脚行人备的药布。"
+      },
+      {
+        "type": "narration",
+        "text": "弟子先扶行人过桥，送到廊下的长凳上，才回来又敲了一声钟。咪咪听见动静，把头缩进了你怀里。"
+      },
+      {
+        "type": "line",
+        "speaker": "player",
+        "text": "我抱着它跟来，是想问问这儿怎么学治伤。"
+      },
+      {
+        "type": "line",
+        "speaker": "guide",
+        "text": "方才那人的脚，得等坐稳了再拆布。想学怎么扶人、治伤，到名册那边问师父。真留下了，就到诸天阁从《侞莱大乘经》读起。"
+      },
+      {
+        "type": "narration",
+        "text": "你沿回廊走到尽头。案后的人把名册翻到新的一页，等你开口。"
+      },
+      {
+        "type": "end",
+        "outcome": "done"
+      }
+    ]
+  },
+  {
     "id": "mine-gate-study-xiaoyue",
     "title": "给鹿留一步",
     "requires": [],

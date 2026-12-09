@@ -313,10 +313,10 @@
       "id": "SECT_DALEIYIN",
       "kind": "sect",
       "sect_id": "daleiyin",
-      "parent_id": "DJ_SOUTH_01",
+      "parent_id": "TN_YUE_01",
       "name": "大雷音宗",
-      "description": "南疆山道转过溪桥，便见听钟院。院门旁放着一排长凳，脚上磨破的人可以坐下来，请值院弟子换药。",
-      "tags": ["听钟院", "群体治疗", "物理护持"]
+      "description": "越国太岳山脉南麓的雷音岭。白水上游的石桥连着听钟院，山道上的伤者可以在院中歇脚换药。",
+      "tags": ["雷音岭", "听钟院", "群体治疗", "物理护持"]
     }
   ],
   "satellite_nodes": [

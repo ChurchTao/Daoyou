@@ -120,6 +120,21 @@ const gossip: Record<string, { question: string; cues: TavernCue[] }> = {
       { type: 'narration', text: '你低头贴近桌沿，只听见楼下有人在剁姜。' },
     ],
   },
+  daleiyin: {
+    question: '这张路帖上写着听钟院，是哪家的山门？',
+    cues: [
+      {
+        type: 'line',
+        speaker: 'waiter',
+        text: '大雷音宗，在太岳山南麓。上回送米的人在白水边扭了脚，院里收留了他一宿。他回来还背着半袋米，说师父只收了够煮粥的那点。',
+      },
+      {
+        type: 'line',
+        speaker: 'waiter',
+        text: '你去问师，就照帖走到白水石桥。逢着雨，桥头有钟，等人招手再过去。',
+      },
+    ],
+  },
   xiaoyue: {
     question: '百兽崖的人，平日怎么跟灵兽相处？',
     cues: [

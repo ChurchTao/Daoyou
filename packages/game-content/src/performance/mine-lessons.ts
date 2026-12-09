@@ -138,12 +138,12 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
   },
   daleiyin: {
     method: '《侞莱大乘经》',
-    moves: '慈雨回元、金身护阵',
+    moves: '地涌金泉、如来印',
     demo: [
       describe('木人的横杆刚扫过去，三个举盾的弟子退到线外。有一人捂着肋下，另两人的手臂也在抖。'),
-      say('teacher', '先用慈雨回元，把这三人的气息一并稳住。'),
+      say('teacher', '三个人的气息都乱了，你看他们脚下。金泉一出，三人便能借这一口气坐稳。'),
       describe('领头的木人掉了个头，举起木拳，朝独自站在桥板上的弟子走去。'),
-      say('teacher', '看它的脚，下一击只冲桥上那人。给他加金身，赶在拳落下来以前。'),
+      say('teacher', '看它的脚，下一击只冲桥上那人。趁拳还没落下，先给他结一道如来印。'),
     ],
     practice: [
       describe('你把手按上盾沿。等自己的气息平下来，你才抬手，送出一缕气息。'),

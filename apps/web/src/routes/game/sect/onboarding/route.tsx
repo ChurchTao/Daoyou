@@ -168,6 +168,10 @@ function MountainGate({
           ?.id ?? activeSectId)
       : undefined);
   const selected = sects.find(({ id }) => id === selectedId);
+  const publicVisitHref =
+    selected && params.get('from') === 'visit'
+      ? `/game/sect/${encodeURIComponent(selected.id)}/visit`
+      : undefined;
   const visitQuery =
     mineVisit && checkpoint.playHref
       ? new URLSearchParams(checkpoint.playHref.split('?')[1])
@@ -180,7 +184,10 @@ function MountainGate({
     if (play) query.set('view', 'arrival');
     return entrance + '?' + query;
   };
-  if (selected && (mineVisit || available.has(selected.id))) {
+  if (
+    selected &&
+    (mineVisit || publicVisitHref || available.has(selected.id))
+  ) {
     if (mineVisit && params.get('view') !== 'arrival') {
       return (
         <MountainGateMap
@@ -213,11 +220,13 @@ function MountainGate({
         sectId={selected.id}
         sectName={selected.name}
         activeSectId={activeSectId}
-        admissionBlock={mineVisit ? admissionBlock : undefined}
+        admissionBlock={
+          mineVisit || publicVisitHref ? admissionBlock : undefined
+        }
         portrait={portrait}
         context={storyPerformanceContext(cultivator, selected.id)}
         origin={mineVisit ? choicesHref : origin}
-        exitHref={mineVisit ? visitHref(selected.id) : undefined}
+        exitHref={mineVisit ? visitHref(selected.id) : publicVisitHref}
         storyEntry={storyEntry}
         checkpoint={checkpoint}
         chapterVisit={Boolean(chapterVisit)}

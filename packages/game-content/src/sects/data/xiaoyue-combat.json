@@ -1,7 +1,7 @@
 {
   "$schema": "./xiaoyue-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "baseSkillIds": [
     "xiaoyue.skill.transform",
     "xiaoyue.skill.lion_strike",
@@ -346,7 +346,7 @@
       "name": "镇形",
       "school": "xiaoyue",
       "category": "control",
-      "description": "封住所有行动，不能被常规净化，可由代受众厄承接。",
+      "description": "封住所有行动，不能被常规净化，可由我入地狱承接。",
       "extendable": false,
       "isSeal": true,
       "sealScope": "all",
