@@ -264,6 +264,21 @@ describe('大雷音宗', () => {
     expect(option(battle, Skill.Ultimate).canExecuteNow).toBe(false);
   });
 
+  it.each([
+    { maxHp: 6000, expectedHp: 1255 },
+    { maxHp: 1800, expectedHp: 0 },
+  ])(
+    '延灯只为受击后仍存活的队友回血（气血上限 $maxHp）',
+    ({ maxHp, expectedHp }) => {
+      const { battle } = fixture(Path.Mercy, [2, 2, 2, 2, 2, 2]);
+      battle.unit('a').attrs.maxHp = maxHp;
+      down(battle, 'a');
+      round(battle, { s: cast(Skill.Revive, 'a'), e: cast(strike.id, 'a') });
+      expect(battle.unit('a').attrs.hp).toBe(expectedHp);
+      expect(Boolean(battle.unit('a').flags.downed)).toBe(expectedHp === 0);
+    },
+  );
+
   it('解封有目标气血保底，承接保留来源与时长，镇形只允许承接', () => {
     const { battle } = fixture(Path.Vigil, [2, 2, 2, 2, 2, 2, 2]);
     battle.unit('a').attrs.hp = 100;

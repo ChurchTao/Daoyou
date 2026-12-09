@@ -644,6 +644,7 @@ export function bindDaleiyinBattleRules(ctx: BattleContext) {
       source.side === target.side ||
       hit.origin !== DamageOrigin.ActionDirect ||
       !hit.hpDamage ||
+      target.attrs.hp <= 0 ||
       !isStanding(target) ||
       target.combatFacts?.daleiyinRelightHealedRound === ctx.state.round
     )
