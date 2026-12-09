@@ -61,27 +61,21 @@ const choices: Record<string, StatusChoices> = {
     ],
   },
   youdu: {
-    self: [{ kind: 'youdu.insight', label: '洞幽法眼' }],
+    self: [
+      { kind: 'youdu.insight', label: '洞幽法眼' },
+      { kind: 'youdu.stealth', label: '幽影遁' },
+      { kind: 'youdu.emptiness', label: '皆空' },
+      { kind: 'youdu.sacrifice_lock', label: '舍命·死亡禁锢' },
+    ],
     target: [
-      {
-        kind: 'youdu.poison',
-        label: '魂毒',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      {
-        kind: 'youdu.siphon',
-        label: '摄魂',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      { kind: 'youdu.slow', label: '滞魂', side: 'enemy', ownedBySelf: false },
-      {
-        kind: 'youdu.soul_seal',
-        label: '拘灵',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
+      { kind: 'youdu.poison', label: '魂毒', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.poison', label: '自己施加的魂毒', side: 'enemy', ownedBySelf: true },
+      { kind: 'youdu.siphon', label: '摄魂', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.soul_seal', label: '死亡禁锢', side: 'enemy', ownedBySelf: false },
+      { kind: 'youdu.insight', label: '洞幽法眼', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.stealth', label: '幽影遁', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.soul_chase', label: '魂契共鸣', side: 'ally', ownedBySelf: false },
+      { kind: 'youdu.sacrifice', label: '舍命渡魂', side: 'ally', ownedBySelf: false },
     ],
   },
   wuxiang: {

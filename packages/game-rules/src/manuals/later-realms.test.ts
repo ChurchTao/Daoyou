@@ -260,20 +260,20 @@ describe('later realm manual battle contracts', () => {
 
   it('不灭天功 cleans enemy ordinary numeric debuffs and HP DOT at round start while leaving seals and self-applied negatives intact', () => {
     const { battle } = setup({ names: ['不灭天功'], guaranteedChance: true });
-    battle.applyStatus('a', 'youdu.status.slow', 5, 'b');
+    battle.applyStatus('a', 'youdu.status.siphon', 5, 'b');
     battle.applyStatus('a', 'youdu.status.poison', 5, 'b');
     battle.applyStatus('a', 'tianyan.status.seal', 5, 'b');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.slow')).toBe(false);
+    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.siphon')).toBe(false);
     expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(true);
     expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
     battle.lockAndResolve();
     expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(false);
     expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
-    battle.applyStatus('a', 'youdu.status.slow', 5, 'a');
+    battle.applyStatus('a', 'youdu.status.siphon', 5, 'a');
     battle.applyStatus('a', 'youdu.status.poison', 5, 'a');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.filter(status => ['youdu.status.slow', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
+    expect(battle.unit('a').statuses.filter(status => ['youdu.status.siphon', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
   });
 
   it('不灭经 recovers missing HP on unhurt rounds at most three times, including rounds fully protected by shields', () => {

@@ -6,14 +6,14 @@ import {
 } from '@daoyou/game-content/authoring/sects';
 import { CommandType } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
+import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 
 function cast(data: unknown, index = 0) {
   const pack = compileYouduCombatPack(loadYouduCombatPack(data));
   const skill = pack.baseSkills[index].definition;
   const battle = createBattle({
-    seed: 7, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: createDaoyouRuleset(),
+    seed: 7, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
     skills: [skill], statusDefs: pack.statuses,
     units: [
       { id: 'caster', name: '施法者', side: 0, kind: 'player', skills: [skill.id], skillLevels: { [skill.id]: 10 }, attrs: { hp: 10000, mp: 1000, maxMp: 1000, speed: 100, physicalAtk: 10, physicalDef: 10 } },

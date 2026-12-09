@@ -516,6 +516,7 @@ describe('当前场次托管', () => {
           'bailu.path.song': ['bailu.skill.hushen'],
           'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
+          'youdu.path.soul_judge': ['youdu.skill.soul_seal', 'youdu.skill.dispel'],
           'wuxiang.path.compassion': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.stars', 'wuxiang.skill.burn'],
           'wuxiang.path.wrath': ['wuxiang.skill.ward', 'wuxiang.skill.open_vessel', 'wuxiang.skill.overload', 'wuxiang.skill.burn', 'wuxiang.skill.burn', 'wuxiang.skill.burn'],
           'wanqiao.path.resonance': ['wanqiao.skill.rage_finisher', 'wanqiao.skill.rage_finisher', 'wanqiao.skill.harmony'],

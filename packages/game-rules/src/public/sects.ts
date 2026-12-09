@@ -20,6 +20,7 @@ export type {
 export { SECT_PROGRESSION, methodLevelCap } from '../sects/progression-pack.js';
 export type { SectProgressionPack } from '../sects/progression-pack.js';
 export {
+  automaticMeridianNodes,
   canSelectMeridianNode,
   connectedMeridianSelection,
   meridianNodesConnect,

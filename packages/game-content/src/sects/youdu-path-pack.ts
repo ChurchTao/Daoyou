@@ -1,4 +1,4 @@
-import { ydHook as hook, ydModifier } from './youdu-shapes.js';
+import { ydPatch } from './youdu-shapes.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -12,24 +12,19 @@ import raw from './data/youdu-paths.json' with { type: 'json' };
 const id = z.string().regex(/^youdu\.[a-z][a-z0-9_.]*$/);
 const ids = z.array(id);
 const number = z.number().min(0).max(10000);
-const expression = z.union([number, z.string().min(1).max(200)]);
-const text = z.string().min(1).max(200);
-const panel = z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: number }));
-const patch = z.discriminatedUnion('operation', [
-  z.strictObject({ skillId: id, operation: z.literal('includeDownedTargets'), value: z.boolean() }),
-  z.strictObject({ skillId: id, operation: z.literal('setStatusDuration'), statusId: id, value: expression }),
-  z.strictObject({ skillId: id, operation: z.literal('replaceStatusId'), from: id, to: id }),
-]);
+const text = z.string().min(1).max(500);
+const panel = z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.literal('add'), value: number }));
 export const YouduPathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1),
   contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id, name: text, description: text.optional(), hooks: z.array(hook).optional(), modifiers: z.array(ydModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id, name: text, description: text.optional() })).min(1),
   paths: z.array(z.strictObject({
-    id, name: text, description: text, requiresConnectedNodes: z.boolean(), revokeSkillIds: ids.optional(), foundationPassives: ids, grantSkills: ids.optional(),
+    id, name: text, description: text, requiresConnectedNodes: z.boolean(),
+    terminalRewardsOnSelection: z.literal(true), foundationPassives: ids, grantSkills: ids.optional(),
     nodes: z.array(z.strictObject({
       id, name: text, layer: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7)]),
       slot: z.union([z.literal(1), z.literal(2), z.literal(3)]), description: text,
-      automatic: z.boolean().optional(), revokeSkillIds: ids.optional(), panel: panel.optional(), patches: z.array(patch).optional(),
+      automatic: z.boolean().optional(), panel: panel.optional(), patches: z.array(ydPatch).optional(),
       passives: ids.optional(), grantSkills: ids.optional(),
     })).length(21),
   })).length(2),
@@ -79,6 +74,8 @@ export function loadYouduPathsPack(data: unknown) {
         const key = node.layer + '.' + node.slot;
         if (slots.has(key)) issue(['paths', i, 'nodes', j], '层级槽位重复：' + node.id);
         slots.add(key);
+        if (Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2))
+          issue(['paths', i, 'nodes', j, 'automatic'], '第七层只有中央可选，两侧均为自动奖励');
 
       });
     });
@@ -93,7 +90,7 @@ export function loadYouduPathsPack(data: unknown) {
 export function compileYouduPaths(pack: ReturnType<typeof loadYouduPathsPack>): [SectPathDefV6, SectPathDefV6] {
   const passives = new Map(pack.passives.map(p => [p.id, {
     ...sectSkillLearning(p.id), kind: 'passive',
-    definition: { id: p.id, name: p.name, description: p.description, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: p.hooks, modifiers: p.modifiers },
+    definition: { id: p.id, name: p.name, description: p.description, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
   } satisfies SectSkillDefV6]));
   const passive = (id: string) => passives.get(id)!;
   const paths = pack.paths.map(path => ({

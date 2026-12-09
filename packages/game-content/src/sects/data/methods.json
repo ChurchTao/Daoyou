@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "sects": {
     "lingxiao": [
       {
@@ -84,9 +84,9 @@
         "name": "《生死簿》",
         "isPrimary": false,
         "panel": {
-          "attr": "sealHit",
+          "attr": "magicAtk",
           "mode": "add",
-          "value": 0.4
+          "value": 0.5
         }
       },
       {
@@ -95,7 +95,7 @@
         "name": "《销骨》",
         "isPrimary": false,
         "panel": {
-          "attr": "magicDef",
+          "attr": "sealResist",
           "mode": "add",
           "value": 0.4
         }
@@ -106,9 +106,9 @@
         "name": "《夜归人》",
         "isPrimary": false,
         "panel": {
-          "attr": "speed",
+          "attr": "physicalDef",
           "mode": "add",
-          "value": 0.15
+          "value": 0.4
         }
       },
       {
@@ -117,9 +117,9 @@
         "name": "《修罗道》",
         "isPrimary": false,
         "panel": {
-          "attr": "physicalAtk",
+          "attr": "maxHp",
           "mode": "add",
-          "value": 0.5
+          "value": 2
         }
       },
       {
@@ -128,9 +128,9 @@
         "name": "《灯下见魂》",
         "isPrimary": false,
         "panel": {
-          "attr": "hit",
+          "attr": "speed",
           "mode": "add",
-          "value": 0.5
+          "value": 0.15
         }
       }
     ],

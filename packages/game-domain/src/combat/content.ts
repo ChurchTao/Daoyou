@@ -29,6 +29,9 @@ export type SkillPatchV6 =
   | { skillId: string; operation: "setRequireHpRatio"; value: number }
   | { skillId: string; operation: "capRequireHpRatio"; value: number }
   | { skillId: string; operation: "setCostHp"; value: number | string }
+  | { skillId: string; operation: "setCostMp"; value: number | string }
+  | { skillId: string; operation: "setTags"; value: SkillDef["tags"] }
+  | { skillId: string; operation: "setDescription"; value: string }
   | { skillId: string; operation: "setTargetCount"; value: number | string }
   | { skillId: string; operation: "addResourceTargetCount"; resourceId: string; min: number; value: number | string }
   | { skillId: string; operation: "multiplyPhysicalCoefficients"; value: number }
@@ -88,6 +91,8 @@ export type SectPathDefV6 = {
   name: string
   description: string
   requiresConnectedNodes?: boolean
+  /** Automatic rewards depend on the selected terminal, not just depth. */
+  terminalRewardsOnSelection?: boolean
   panel?: CombatV6PanelContribution[]
   foundationPassives?: SectSkillDefV6[]
   grantSkills?: SectSkillDefV6[]

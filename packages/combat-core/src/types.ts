@@ -202,6 +202,8 @@ export type StatusInstance = {
   /** Applied strength and periodic MP loss remain stable after snapshot restoration. */
   priority?: number;
   tickMpPower?: number;
+  /** A periodic tick was advanced to an earlier point in this round. */
+  advancedTickRound?: number;
   id: StatusId;
   kind: string;
   remainingRounds: number;
@@ -380,12 +382,15 @@ export type SkillTargeting = {
   ownedStatusStackLimit?: { kind: string; max: number };
   secondaryOwnedStatusKind?: string;
   fillPriority?: 'speed' | 'delayedRevivalThenSpeed';
+  /** Fill available slots on targets that lack this status before refreshing it. */
+  fillWithoutStatusKind?: string;
   fillPriorityPassives?: string[][];
   reserveExtraCost?: boolean;
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
   excludeSelf?: boolean;
+  excludeStatusKinds?: string[];
   includeOwnedStatusKind?: string;
   side: TargetSide;
   requireKind?: UnitKind;
@@ -1033,6 +1038,7 @@ export type StatusDef = {
     hpPower?: Expr;
     mpPower?: Expr;
     snapshot?: boolean;
+    affectsBarriers?: boolean;
   };
   /** 施加当回合结束也扣持续（复活当回合护体） */
   expireSameRound?: boolean;

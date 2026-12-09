@@ -185,8 +185,8 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   // Physical result additions share the strike’s mitigation without triggering a second hit.
   const physicalMitigation = input.kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
   const flatBeforeMitigation = flatResult * takenFactor * physicalMitigation;
-  const amount = floorAtLeast(MIN_DAMAGE, (result + flatBeforeMitigation) * incomingFactor + incomingAdd +
-    (hooked.finalDamageAdd ?? 0));
+  const amount = floorAtLeast(MIN_DAMAGE, ((result + flatBeforeMitigation) * incomingFactor + incomingAdd +
+    (hooked.finalDamageAdd ?? 0)) * (hooked.damageResultFactor ?? 1));
 
   ctx.emit({
     type: EventType.Hit,
@@ -466,6 +466,12 @@ export function applyDamage(...args: Parameters<typeof settleDamage>): number {
   return settleDamage(...args)?.hpDamage ?? 0;
 }
 
+/** Settle periodic fixed damage with optional ordinary barrier absorption. */
+export function applyDotDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number, affectsBarriers: boolean): void {
+  settleDamage(ctx, source, target, amount, DamageKind.Fixed, true, DamageOrigin.Status,
+    false, 1, false, 0, undefined, 1, false, affectsBarriers)
+}
+
 /** Apply an already rolled damage result, with the recipient's absorption and final mitigation. */
 export function applySplashDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number, kind: DamageKindType): number {
   return settleDamage(ctx, source, target, amount, kind, true, DamageOrigin.HookDerived,
@@ -487,6 +493,7 @@ function settleDamage(
   directPhysicalStrike?: { skillId?: string; isPrimary: boolean },
   hitResourceFactor = 1,
   notifyDamageReceived = false,
+  dotAffectsBarriers = false,
 ): { hpDamage: number; overkill: number; defeated: boolean } | undefined {
   if (!isStanding(target) || target.flags.downed) return
 
@@ -495,7 +502,7 @@ function settleDamage(
   const received = Math.max(0, Math.floor(amount * Math.max(0, 1 + modifierValue(finalModifiers, 'allDamageTakenBonus', target, source, skill, ctx))))
   const kept = redirectOverflow(ctx, source, target, received, kind, origin)
   const direct = origin === DamageOrigin.ActionDirect
-  const afterBarriers = origin === DamageOrigin.Status ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct)
+  const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct)
   const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
   const enteringHp = absorbControlBarrier(ctx, target, afterMp, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage)
   if (kind === DamageKind.Spell && direct && ctx.currentAction?.sourceId === source.id && !ctx.currentAction.spellRepeatFactor &&

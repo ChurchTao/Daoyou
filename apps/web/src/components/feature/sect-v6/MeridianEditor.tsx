@@ -6,6 +6,7 @@ import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { type MeridianNodeDefV6 } from '@daoyou/game-domain/combat';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import {
+  automaticMeridianNodes,
   canSelectMeridianNode,
   connectedMeridianSelection,
   MERIDIAN_LEVELS,
@@ -62,6 +63,7 @@ export function MeridianEditor({
     progress.meridianLoadouts.find((entry) => entry.pathId === pathId)!.nodeIds,
   );
   const nodes = draft ?? original;
+  const learnedRewards = new Set(automaticMeridianNodes(path, progress.meridianDepth, nodes).map(node => node.id));
   const dirty =
     nodes.length !== original.length ||
     nodes.some((id) => !original.includes(id));
@@ -139,7 +141,8 @@ export function MeridianEditor({
   const details = (
     <NodeDetails
       node={focused}
-      selected={nodes.includes(focused.id)}
+      selected={nodes.includes(focused.id) || learnedRewards.has(focused.id)}
+      terminalRewardsOnSelection={path.terminalRewardsOnSelection === true}
       depth={progress.meridianDepth}
       pathName={path.name}
       skillNames={skillNames}
@@ -230,7 +233,7 @@ export function MeridianEditor({
                     .sort((a, b) => a.slot - b.slot)
                     .map((node) => {
                       const selected = node.automatic
-                        ? node.layer <= progress.meridianDepth
+                        ? learnedRewards.has(node.id)
                         : nodes.includes(node.id);
                       const changed =
                         !node.automatic &&
@@ -449,6 +452,7 @@ function NodeDetails({
   selected,
   depth,
   pathName,
+  terminalRewardsOnSelection,
   skillNames,
   skillDetails,
   locked,
@@ -460,6 +464,7 @@ function NodeDetails({
   selected: boolean;
   depth: number;
   pathName: string;
+  terminalRewardsOnSelection: boolean;
   skillNames: Map<string, string>;
   skillDetails: Map<string, { id: string; name: string; description: string }>;
   locked: boolean;
@@ -524,7 +529,9 @@ function NodeDetails({
             ))}
             <p className="text-ink-secondary text-xs leading-relaxed">
               {node.automatic
-                ? '贯通本层后自动获得，不占经脉选择。'
+                ? terminalRewardsOnSelection
+                  ? '选中中央终点后自动获得。'
+                  : '本层解锁后自动获得。'
                 : selected
                   ? '当前方案已选择此节点。'
                   : '选择后替换本层原节点。'}
@@ -542,7 +549,7 @@ function NodeDetails({
         {unavailable
           ? '尚未解锁'
           : node.automatic
-            ? '已自动获得'
+            ? selected ? '已自动获得' : '等待选中终点'
             : selected
               ? '取消选择'
               : '选择此节点'}

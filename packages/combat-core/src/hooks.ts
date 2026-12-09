@@ -36,6 +36,8 @@ export type HookContext = {
   cancelled?: boolean
   /** 钩子可改最终伤害 */
   damage?: number
+  /** Multiplier applied to the final strike result before protection and absorption. */
+  damageResultFactor?: number
   /** Flat addition after all result multipliers. */
   finalDamageAdd?: number
   /** 本次伤害实际扣除的气血，不包含过量部分。 */

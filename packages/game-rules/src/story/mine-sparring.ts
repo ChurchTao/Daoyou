@@ -46,8 +46,7 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
           effects.add('wood');
         if (
           skill === moves.siphon &&
-          (event.statusId === 'youdu.status.siphon' ||
-            event.statusId === 'youdu.status.siphon_strong')
+          event.statusId === 'youdu.status.siphon'
         )
           effects.add('siphon');
       }

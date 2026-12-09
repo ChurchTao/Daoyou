@@ -18,6 +18,7 @@ export function canSelect(
   skill: SkillDef,
 ): boolean {
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
+  if (target.statuses.some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
   const stackLimit = skill.targeting.ownedStatusStackLimit;
   if (stackLimit && target.statuses
     .filter(status => status.kind === stackLimit.kind && status.sourceId === source.id)
@@ -250,6 +251,11 @@ export function resolveSkillTargets(
     return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
 
   const remaining = pool.filter(unit => !seen.has(unit.id));
+  const preferredMissingKind = skill.targeting.fillWithoutStatusKind;
+  if (preferredMissingKind) {
+    const covered = (unit: Unit) => Number(unit.statuses.some(status => status.kind === preferredMissingKind));
+    remaining.sort((a, b) => covered(a) - covered(b));
+  }
   if (skill.targeting.secondaryOwnedStatusKind && picked.length === 1 && count > 1) {
     const index = remaining.findIndex(unit => unit.statuses.some(status =>
       status.kind === skill.targeting.secondaryOwnedStatusKind && status.sourceId === source.id,

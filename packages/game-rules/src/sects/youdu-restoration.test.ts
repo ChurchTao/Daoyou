@@ -1,103 +1,101 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { effectiveAttrs } from '@daoyou/combat-core/units';
-import { type Command } from '@daoyou/combat-core/types';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
+import { createBattle, effectiveAttrs, restoreBattle } from '@daoyou/combat-core';
+import type { Command, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
-import { createEmptySectCombatProgressV6 } from './build-state.js';
-import { compileSectDefinitionV6 } from './compiler.js';
-import { YOUDU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/youdu';
+import { YOUDU_SKILL_ID as Skill, YOUDU_STATUS_ID as Status, YOUDU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/youdu';
+import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 
-const S = (id: string) => `youdu.skill.${id}`;
-const T = (id: string) => `youdu.status.${id}`;
-function project(path = 'soul_judge', level = 180, nodes: string[] = []) {
-  const progress = createEmptySectCombatProgressV6('youdu', `youdu.path.${path}`, Object.fromEntries(definition.methods.map(m => [m.id, level])));
-  progress.meridianDepth = 7;
-  progress.meridianLoadouts.find(l => l.pathId === progress.activePathId)!.nodeIds = nodes;
-  const result = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
-  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
-  return result.projection;
-}
-function setup(path = 'soul_judge', nodes: string[] = []) {
-  const p = project(path, 180, nodes);
-  const input = { seed: 12, versions,
-    ruleset: createDaoyouRuleset({ formulas: { sealHitChance: () => 1, fluctuationMin: 1, fluctuationMax: 1 } }),
-    skills: p.skills, statusDefs: p.statusDefs,
+const base = definition.skills.map(({ definition }) => definition);
+const counter: SkillDef = { id: 'test.counter', name: '反击', tags: ['spell'],
+  targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 20_000 }] };
+const support: SkillDef = { id: 'test.art', name: '器诀', tags: ['art'],
+  targeting: { side: 'self' }, costMp: 30, effects: [{ type: 'restoreMp', power: 1 }] };
+const skills = [...base, counter, support];
+const waiting = { type: 'defend' } as const;
+const cast = (skillId: string, target: string): Command => ({ type: 'skill', skillId, targets: [target] });
+type Battle = ReturnType<typeof createBattle>;
+function fixture(level = 60, extras: LineupUnit[] = []) {
+  const input = {
+    versions, seed: 19, ruleset: daoyouRulesetV6, skills, statusDefs: definition.statuses,
     units: [
-      { id: 's', name: '幽修', kind: 'player' as const, side: 0 as const, level: 180,
-        attrs: { hp: 10000, mp: 10000, speed: 1000, physicalAtk: 1000, physicalDef: 1000 },
-        skills: p.activeSkillIds, passives: p.passiveSkillIds, skillLevels: p.skillLevels, skillOverrides: p.skillOverrides },
-      { id: 'a', name: '队友', kind: 'player' as const, side: 0 as const, attrs: { hp: 10000, mp: 1000, physicalAtk: 1000, physicalDef: 1000, speed: 2 } },
-      { id: 'pet', name: '灵兽', kind: 'pet' as const, ownerId: 's', side: 0 as const, attrs: { hp: 10000, speed: 1 } },
-      { id: 't', name: '对手', kind: 'player' as const, side: 1 as const, attrs: { hp: 100000, mp: 10000, speed: 3 } },
-      { id: 'npc', name: '怪物', kind: 'npc' as const, side: 1 as const, attrs: { hp: 100000, mp: 10000, speed: 4 } },
-    ] };
-  return { b: createBattle(input), input };
+      { id: 's', name: '幽都', kind: 'player', side: 0, level: 180, tags: ['sect.youdu'], skills: base.map(skill => skill.id),
+        skillLevels: Object.fromEntries(base.map(skill => [skill.id, level])),
+        attrs: { hp: 10_000, maxHp: 10_000, mp: 1000, maxMp: 1000, speed: 1000, magicAtk: 600, healPower: 200 },
+        resources: [{ id: 'combat.resource.rage', name: '战意', current: 130, max: 150 }] },
+      { id: 'a', name: '队友', kind: 'player', side: 0, level: 90, skills: [support.id],
+        attrs: { hp: 10_000, maxHp: 10_000, mp: 100, maxMp: 100, speed: 500, physicalAtk: 1000, physicalDef: 760 } },
+      { id: 'pet', name: '灵兽', kind: 'pet', side: 0, ownerId: 's', attrs: { hp: 10_000, maxHp: 10_000 } },
+      { id: 't', name: '敌人', kind: 'player', side: 1, skills: [counter.id, Skill.Insight],
+        attrs: { hp: 4000, maxHp: 4000, mp: 1000, maxMp: 1000, speed: 10, physicalDef: 1000 } },
+      ...extras,
+    ] satisfies LineupUnit[],
+  };
+  return { battle: createBattle(input), input };
 }
-type Battle = ReturnType<typeof setup>['b'];
-function round(b: Battle, command: Command = { type: 'defend' }) {
-  for (const u of b.state.units) if (!u.flags.dead && !u.flags.downed) b.submit(u.id, u.id === 's' ? command : { type: 'defend' });
-  b.lockAndResolve();
+function round(battle: Battle, commands: Record<string, Command> = {}) {
+  for (const unit of battle.state.units) {
+    if (!unit.flags.dead && !unit.flags.downed) battle.submit(unit.id, commands[unit.id] ?? waiting);
+  }
+  battle.lockAndResolve();
 }
-const cast = (id: string, target = 't'): Command => ({ type: 'skill', skillId: S(id), targets: [target] });
-const dealt = (b: Battle, id: string) => b.log().filter(e => e.type === 'damage' && e.targetId === id).map(e => e.type === 'damage' ? e.amount : 0);
 
-describe('幽都基础模组还原', () => {
-  it('两流派的幽影遁都只允许作用于自身', () => {
-    for (const path of ['soul_judge', 'poison_master']) {
-      for (const target of ['s', 'a', 'pet']) {
-        const { b } = setup(path);
-        expect(
-          b
-            .queryCommands('s')
-            .skills.find((skill) => skill.skillId === S('stealth'))
-            ?.selectableTargetIds,
-        ).toEqual(['s']);
-        round(b, cast('stealth', target));
-        expect(b.unit('s').statuses).toContainEqual(
-          expect.objectContaining({ id: T('stealth'), remainingRounds: 4 }),
-        );
-        for (const id of ['a', 'pet'])
-          expect(
-            b.unit(id).statuses.some((status) => status.id === T('stealth')),
-          ).toBe(false);
-        expect(b.unit('s').attrs.mp).toBe(9700);
-      }
+describe('幽都手游神通', () => {
+  it('裂魂咒按心法解锁目标个数，只向首目标施加摄魂，少目标依实付费', () => {
+    const others: LineupUnit[] = Array.from({ length: 5 }, (_, i) => ({
+      id: 'e' + i, name: '敌援', side: 1, kind: 'npc', attrs: { hp: 40_000, maxHp: 40_000 },
+    }));
+    for (const [level, count] of [[59, 3], [60, 4], [69, 4], [70, 5], [89, 5], [90, 6]]) {
+      const { battle } = fixture(level, others);
+      round(battle, { s: cast(Skill.Edict, 't') });
+      expect(battle.unit('s').attrs.mp).toBe(1000 - 35 * count);
+      expect(battle.unit('t').statuses.find(status => status.id === Status.Siphon)?.remainingRounds).toBe(3);
+      expect(battle.unit('e0').statuses.some(status => status.id === Status.Siphon)).toBe(false);
     }
+    const { battle } = fixture(90);
+    round(battle, { s: cast(Skill.Edict, 't') });
+    expect(battle.unit('s').attrs.mp).toBe(965);
   });
-  it('隐身阻止单体选取和施法；鬼眼恢复可选目标，不增加普通命中', () => {
-    const { b } = setup(); round(b, cast('stealth', 's'));
-    expect(b.queryCommands('t').attackTargetIds).not.toContain('s');
-    expect(b.queryCommands('s').skills.find(skill => skill.skillId === S('insight'))?.canExecuteNow).toBe(false);
-    b.unit('t').skills = [S('insight')]; b.unit('t').attrs.mp = 100;
-    b.applyStatus('t', T('insight'), 5, 's');
-    expect(b.queryCommands('t').attackTargetIds).toContain('s');
-    expect(effectiveAttrs(b.unit('t')).hit).toBe(b.unit('t').attrs.hit);
+
+  it('群疗使用敌方当前气血快照，灵兽无治疗，魂毒精确扣五次，恢复快照不重置期限', () => {
+    const { battle, input } = fixture();
+    for (const id of ['s', 'a', 'pet']) battle.unit(id).attrs.hp = 5000;
+    round(battle, { s: cast(Skill.Wither, 't') });
+    expect(battle.unit('s').attrs.mp).toBe(920);
+    expect(battle.unit('s').attrs.hp).toBe(5429);
+    expect(battle.unit('a').attrs.hp).toBe(5429);
+    expect(battle.unit('pet').attrs.hp).toBe(5000);
+    expect(battle.unit('t').attrs.hp).toBe(4000 - 542 - 180);
+    const restored = restoreBattle(input, battle.snapshot(), battle.log());
+    for (let i = 0; i < 5; i++) round(restored);
+    expect(restored.unit('t').attrs.mp).toBe(850);
+    expect(restored.unit('t').attrs.hp).toBe(4000 - 542 - 5 * 180);
+    expect(restored.unit('t').statuses).toHaveLength(0);
   });
-  it('复活只选倒地可复活目标，并附带增攻降防；禁复活目标不可选', () => {
-    const { b } = setup(); b.unit('a').flags.downed = true; b.unit('a').attrs.hp = 0;
-    const option = () => b.queryCommands('s').skills.find(s => s.skillId === S('revival'))!;
-    expect(option().selectableTargetIds).toEqual(['a']);
-    b.applyStatus('a', T('soul_seal'), 5, 't'); expect(option().selectableTargetIds).toEqual([]);
-    b.unit('a').statuses = []; round(b, cast('revival', 'a'));
-    expect(b.unit('a').flags.downed).toBe(false);
-    expect(b.unit('a').attrs.hp).toBe(3000);
-    expect(effectiveAttrs(b.unit('a')).physicalAtk).toBe(1200);
-    expect(effectiveAttrs(b.unit('a')).physicalDef).toBe(800);
-    expect(b.unit('s').attrs.mp).toBe(9750);
+
+  it('幽影遁可给队友，器诀结算前显形，四回合间隔照常持续', () => {
+    const { battle } = fixture(90);
+    round(battle, { s: cast(Skill.Stealth, 'a') });
+    expect(effectiveAttrs(battle.unit('a')).physicalDef).toBe(684);
+    expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(1072);
+    expect(battle.queryCommands('t').attackTargetIds).not.toContain('a');
+    round(battle, { a: cast(support.id, 'a') });
+    expect(battle.queryCommands('t').attackTargetIds).toContain('a');
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === Skill.Stealth)?.selectableTargetIds).not.toContain('a');
+    round(battle);
+    round(battle);
+    expect(battle.queryCommands('s').skills.find(skill => skill.skillId === Skill.Stealth)?.selectableTargetIds).toContain('a');
   });
-  it('毒有等级上限并持续扣蓝，群疗按施术者成长而非队友血量成长；快照可恢复', () => {
-    const { b, input } = setup(); b.unit('s').attrs.hp = 5000; b.unit('a').attrs.hp = 5000; b.unit('pet').attrs.hp = 5000;
-    b.unit('a').attrs.maxHp = 20000;
-    round(b, cast('wither'));
-    expect(dealt(b, 't').every(value => value <= 180 * 8 * 1.05)).toBe(true);
-    expect(b.unit('t').attrs.mp).toBeLessThan(10000);
-    expect(b.unit('a').attrs.hp).toBeGreaterThan(5000);
-    expect(b.unit('a').attrs.hp).toBe(b.unit('s').attrs.hp);
-    expect(b.unit('pet').attrs.hp).toBe(5000);
-    expect(b.unit('s').attrs.mp).toBe(9940);
-    const restored = restoreBattle(input, JSON.parse(JSON.stringify(b.snapshot())), [...b.log()]);
-    round(b); round(restored);
-    expect(restored.snapshot()).toEqual(b.snapshot()); expect(restored.log()).toEqual(b.log());
+
+  it('拘灵术先附禁锢再伤害，二级中毒延时，休息时不能攻击', () => {
+    const { battle } = fixture(90);
+    round(battle, { s: cast(Skill.Wither, 't') });
+    battle.unit('t').attrs.hp = 20;
+    round(battle, { s: cast(Skill.SoulSeal, 't') });
+    expect(battle.unit('s').resources[0].current).toBe(0);
+    expect(battle.unit('s').flags.skipNextAction).toBe(true);
+    expect(battle.unit('t').flags.downed).toBe(true);
+    const log = battle.log();
+    expect(log.findIndex(event => event.type === 'statusApplied' && event.statusId === Status.SoulSeal && event.duration === 6))
+      .toBeLessThan(log.findIndex(event => event.type === 'unitDowned' && event.unitId === 't'));
   });
 });

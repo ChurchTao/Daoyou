@@ -1,4 +1,4 @@
-import { connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
+import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
 import { floorPanelValue } from '../combat/panel-contribution.js';
 import { EffectType } from '@daoyou/combat-core/enums';
 import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
@@ -255,7 +255,7 @@ function validateProgress(
   }
   const connected = new Set(connectedMeridianSelection(path, nodes.map(node => node.id)));
   if (connected.size !== nodes.length) diagnostics.push(diagnostic("warning", "MERIDIAN_CONNECTION_INCOMPLETE", "未连通的后续经脉不生效", `progress.meridianLoadouts.${path.id}`));
-  return [...nodes.filter(node => connected.has(node.id)), ...path.nodes.filter(node => node.automatic && node.layer <= progress.meridianDepth)]
+  return [...nodes.filter(node => connected.has(node.id)), ...automaticMeridianNodes(path, progress.meridianDepth, [...connected])]
     .sort((a, b) => a.layer - b.layer || a.slot - b.slot)
 }
 
@@ -263,6 +263,9 @@ function patchConflictKey(patch: SkillPatchV6): string | undefined {
   if (patch.operation === "setRequireHpRatio") return `${patch.skillId}:requireHpRatio`
   if (patch.operation === "capRequireHpRatio") return undefined
   if (patch.operation === "setCostHp") return `${patch.skillId}:costHp`
+  if (patch.operation === "setCostMp") return `${patch.skillId}:costMp`
+  if (patch.operation === "setTags") return `${patch.skillId}:tags`
+  if (patch.operation === "setDescription") return `${patch.skillId}:description`
   if (patch.operation === "setTargetCount") return `${patch.skillId}:targeting.count`
   if (patch.operation === "setTargetingSide") return `${patch.skillId}:targeting.side`
   if (patch.operation === "setPhysicalDefenseIgnore") return `${patch.skillId}:physical.defenseIgnore`
@@ -287,6 +290,9 @@ function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
     else next.requireHpRatio = Math.min(next.requireHpRatio ?? 1, patch.value)
   }
   if (patch.operation === "setCostHp") next.costHp = patch.value
+  if (patch.operation === "setCostMp") next.costMp = patch.value
+  if (patch.operation === "setTags") next.tags = [...patch.value]
+  if (patch.operation === "setDescription") next.description = patch.value
   if (patch.operation === "setTargetCount") next.targeting.count = patch.value
   if (patch.operation === "addResourceTargetCount") {
     next.targeting.countByResource = [

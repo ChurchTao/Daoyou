@@ -11,7 +11,7 @@ import { schoolTermValue } from '../combat/daoyou/formulas.js';
 import { formatRatioPercent } from '../presentation/numbers.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileCurrentSectCombatV6 } from './index.js';
-import { canSelectMeridianNode, connectedMeridianSelection, toggleMeridianNode } from './meridian-selection.js';
+import { automaticMeridianNodes, canSelectMeridianNode, connectedMeridianSelection, toggleMeridianNode } from './meridian-selection.js';
 import { MERIDIAN_LEVELS } from './progression.js';
 import { methodLevelCap, SECT_PROGRESSION } from './progression-pack.js';
 
@@ -358,7 +358,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
   const selectedNodeIds = connectedMeridianSelection(path, [...byLayer.values()]);
   if (JSON.stringify([...(input.nodeIds ?? [])].sort()) !== JSON.stringify([...selectedNodeIds].sort())) diagnostics.push({ severity: 'warning', code: 'ATLAS_NODE_SELECTION_NORMALIZED', message: '已移除未知、重复、未解锁或未连通的经脉选择' });
   progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds = selectedNodeIds;
-  const automaticNodeIds = path.nodes.filter(node => node.automatic && node.layer <= progress.meridianDepth).map(node => node.id);
+  const automaticNodeIds = automaticMeridianNodes(path, progress.meridianDepth, selectedNodeIds).map(node => node.id);
   const effectiveNodes = new Set([...selectedNodeIds, ...automaticNodeIds]);
   const compiled = compileCurrentSectCombatV6({ progress, characterLevel });
   const projection = compiled.ok ? compiled.projection : undefined;
@@ -371,7 +371,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
     ok: compiled.ok, characterLevel, progress, selectedNodeIds, automaticNodeIds, diagnostics,
     nodeOptions: path.nodes.map(node => ({ id: node.id, selected: node.automatic ? effectiveNodes.has(node.id) : selectedNodeIds.includes(node.id), automatic: !!node.automatic,
       selectable: !node.automatic && node.layer <= progress.meridianDepth && canSelectMeridianNode(path, selectedNodeIds, node),
-      requirement: node.layer > progress.meridianDepth ? `人物${MERIDIAN_LEVELS[node.layer - 1]}级解锁` : node.automatic ? '本层解锁后自动获得' : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与前一层已选节点连通' })),
+      requirement: node.layer > progress.meridianDepth ? `人物${MERIDIAN_LEVELS[node.layer - 1]}级解锁` : node.automatic ? (path.terminalRewardsOnSelection ? '选中中央终点后自动获得' : '本层解锁后自动获得') : canSelectMeridianNode(path, selectedNodeIds, node) ? '' : '需与前一层已选节点连通' })),
     skills: atlasEntry(definition).skills.map(skill => {
       const actual = effective.get(skill.id) ?? skill.definition;
       const available = effective.has(skill.id);

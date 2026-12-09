@@ -10,7 +10,7 @@ const numericFields = new Set([
 ]);
 const numericMetadata = new Set([
   'id', 'name', 'description', 'kind', 'category', 'school', 'sourceBound', 'snapshotModifiers',
-  'expireSameRound', 'maxStacks', 'extendable', 'priority', 'untilBattleEnd', 'consumeAfterDamagingAction',
+  'expireSameRound', 'maxStacks', 'extendable', 'priority', 'keepLongestDuration', 'untilBattleEnd', 'consumeAfterDamagingAction',
 ]);
 const numericModifierFields = new Set([
   'damageBonus', 'damageTakenBonus', 'allDamageTakenBonus', 'damageTakenAdd',
@@ -21,7 +21,9 @@ export function classifyManualStatuses(statuses: StatusDef[]): StatusDef[] {
   return statuses.map((status) => {
     if (status.dispellable === false || status.dispelClass) return status;
     let dispelClass: string | undefined;
-    if (status.category === StatusCategory.Dot && status.onTick?.type === TickKind.Dot && (status.onTick.ratioOfMaxHp ?? 0) > 0)
+    if (status.category === StatusCategory.Dot && status.onTick?.type === TickKind.Dot &&
+        ((status.onTick.ratioOfMaxHp ?? 0) > 0 ||
+          (typeof status.onTick.hpPower === 'string' || (status.onTick.hpPower ?? 0) > 0)))
       dispelClass = 'hp-dot';
     else if (status.category === StatusCategory.Control && !status.blocksRevive)
       dispelClass = 'seal';

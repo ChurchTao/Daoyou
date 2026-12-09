@@ -25,6 +25,8 @@ import {
 } from './auto-utility.js';
 
 import { controlledUnits } from './controlled-commands.js';
+import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
+import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
 
 
 export { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -60,7 +62,9 @@ function attackableEnemyCount(
     !isUntargetableBy(visibility, source, unit)).length;
 }
 
-export function reselectXiaoyueCommand(ctx: BattleContext, source: Unit, policy: string) {
+export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
+  if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
+    return chooseYouduDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
   const strategy = defaultAutoStrategy(policy, source.passives.includes(XIAOYUE_GATHER_PASSIVE_ID));
   const skills = [...ctx.skills.values()];
@@ -103,6 +107,14 @@ export function automaticCommands(
         command: unit.command as CombatV6CommandGroup[number]['command'],
       };
     const commandOptions = query(unit.id);
+    const strategy = strategies?.[unit.id];
+    const youduPolicy = youduDefaultPolicy(unit, strategy);
+    if (youduPolicy) {
+      const command = chooseYouduDefault(state, unit, youduPolicy, commandOptions,
+        new Map(skills.map(skill => [skill.id, skill])),
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: youduPolicy } };
+    }
     const candidates = rankAutoActions(
       observation,
       unit.id,
@@ -150,7 +162,6 @@ export function automaticCommands(
         ),
       );
     });
-    const strategy = strategies?.[unit.id];
     const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.

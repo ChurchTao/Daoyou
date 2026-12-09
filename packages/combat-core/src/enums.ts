@@ -102,6 +102,7 @@ export const HookName = {
   AfterActionWindow: 'afterActionWindow',
   AfterDefend: 'afterDefend',
   BeforeAction: 'beforeAction',
+  BeforeSkillEffects: 'beforeSkillEffects',
   /** 自然气血DOT完成比例与封顶后、扣血前；不处理扣蓝。 */
   OnDotCalc: 'onDotCalc',
   OnHitCalc: 'onHitCalc',
@@ -121,6 +122,7 @@ export const HookName = {
   OnHostileActionIntercepted: 'onHostileActionIntercepted',
   OnBeforeDown: 'onBeforeDown',
   OnDeath: 'onDeath',
+  AfterDown: 'afterDown',
   OnRoundStart: 'onRoundStart',
   OnRoundEnd: 'onRoundEnd',
   OnTargetLost: 'onTargetLost',

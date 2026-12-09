@@ -244,45 +244,34 @@
     "youdu.path.soul_judge": {
       "version": 1,
       "rules": [
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 20 },
-            {
-              "type": "targetStatus",
-              "kind": "youdu.siphon",
-              "present": false,
-              "ownedBySelf": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "youdu.skill.siphon" },
-          "target": "best"
-        },
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 20 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
-        }
-      ]
+        { "conditions": [{ "type": "allyHpBelow", "percent": 45 }], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [
+          { "type": "targetHpBelow", "percent": 40 },
+          { "type": "targetStatus", "kind": "youdu.poison", "present": true, "ownedBySelf": false },
+          { "type": "targetStatus", "kind": "youdu.soul_seal", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.soul_seal" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.dispel" }, "target": "best" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.edict" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "attack" }, "target": "lowestHpEnemy" }
+      ],
+      "fallback": "defend"
     },
     "youdu.path.poison_master": {
       "version": 1,
       "rules": [
-        {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
-          "action": { "type": "skill", "skillId": "youdu.skill.ghost_swarm" },
-          "target": "best"
-        },
-        {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 10 }],
-          "action": { "type": "skill", "skillId": "youdu.skill.blood_shadow" },
-          "target": "lowestHpEnemy"
-        },
-        {
-          "conditions": [{ "type": "selfHpBelow", "percent": 35 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
-        }
-      ]
+        { "conditions": [{ "type": "allyHpBelow", "percent": 45 }], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [
+          { "type": "enemyCountAtLeast", "count": 2 },
+          { "type": "targetStatus", "kind": "youdu.siphon", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.siphon" }, "target": "best" },
+        { "conditions": [
+          { "type": "allyHpBelow", "percent": 70 },
+          { "type": "targetStatus", "kind": "youdu.poison", "present": false, "ownedBySelf": false }
+        ], "action": { "type": "skill", "skillId": "youdu.skill.wither" }, "target": "best" },
+        { "conditions": [], "action": { "type": "skill", "skillId": "youdu.skill.edict" }, "target": "lowestHpEnemy" },
+        { "conditions": [], "action": { "type": "attack" }, "target": "lowestHpEnemy" }
+      ],
+      "fallback": "defend"
     },
     "wuxiang.path.compassion": {
       "version": 1,

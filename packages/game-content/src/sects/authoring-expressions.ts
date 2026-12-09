@@ -19,7 +19,8 @@ function walk(value: unknown, path: (string | number)[], formula = false) {
     } catch (error) { issue(path, String(error)); }
   } else if (Array.isArray(value)) value.forEach((child, i) => walk(child, [...path, i]));
   else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value))
-    walk(child, [...path, key], key === 'value' && 'operation' in value && value.operation === 'setTargetingSide'
+    walk(child, [...path, key], key === 'value' && 'operation' in value &&
+      (value.operation === 'setTargetingSide' || value.operation === 'setDescription')
       ? false
       : formulaFields.has(key) || path[path.length - 1] === 'attrMods');
 }

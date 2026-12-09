@@ -264,6 +264,7 @@ export class BattleSession {
     this.ctx.hooks.emit(HookName.OnDeath, { source, target: unit, skillId, kind, origin })
     clearCombatStatuses(this.ctx, unit)
     clearBarriers(this.ctx, unit)
+    if (unit.flags.downed) this.ctx.hooks.emit(HookName.AfterDown, { source, target: unit, skillId, kind, origin })
     this.finishIfNeeded(ResultReason.Wipe)
   }
 

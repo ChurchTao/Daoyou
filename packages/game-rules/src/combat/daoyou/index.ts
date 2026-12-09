@@ -1,11 +1,12 @@
 import { CommandType, HpZeroOutcome, UnitKind } from '@daoyou/combat-core/enums';
 import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
-import { reselectXiaoyueCommand } from '../auto.js';
+import { reselectSectDefaultCommand } from '../auto.js';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
 import { applyWanqiaoRule, bindWanqiaoBattleRules } from './wanqiao.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
+import { applyYouduRule, bindYouduBattleRules } from './youdu.js';
 import { applyXiaoyueRule, bindXiaoyueBattleRules, xiaoyuePassiveHooks, xiaoyueProtector } from './xiaoyue.js';
 import {
   applyCultivate,
@@ -78,17 +79,19 @@ export const daoyouRulesetV6: Ruleset = {
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
   reservePassiveHooks: xiaoyuePassiveHooks,
   selectProtector: xiaoyueProtector,
-  reselectCommand: reselectXiaoyueCommand,
+  reselectCommand: reselectSectDefaultCommand,
   bindBattleRules(ctx) {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
     bindXiaoyueBattleRules(ctx);
     bindWanqiaoBattleRules(ctx);
+    bindYouduBattleRules(ctx);
   },
   applyRuleEffect(ctx, key, source, skill, targets) {
     if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
     if (key.startsWith('wuxiang.')) applyWuxiangRule(ctx, key, source, skill, targets);
     if (key.startsWith('wanqiao.')) applyWanqiaoRule(ctx, key, source, skill, targets);
     if (key.startsWith('xiaoyue.')) applyXiaoyueRule(ctx, key, source, skill, targets);
+    if (key.startsWith('youdu.')) applyYouduRule(ctx, key, source, skill, targets);
   },
 }

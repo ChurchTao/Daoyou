@@ -48,6 +48,7 @@ export type BattleContext = {
     initialSourceStatusIds?: string[]
     initialHpRatio?: number
     paidHpCost?: number
+    paidMpCost?: number
     previousRoundIdle?: boolean
     killedTargetIds?: UnitId[]
     directPhysicalKills?: UnitId[]

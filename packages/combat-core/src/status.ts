@@ -29,7 +29,7 @@ import type { Attrs, Command, CommandQueryMode, ExprEnv, SkillDef, StatusApplyRe
 import type { CommandPolicy as CommandPolicyType } from './enums.js';
 import { effectiveAttrs, isStanding } from "./units.js"
 import { combatModifiers } from "./modifiers.js"
-import { applyDamage, applyMpDamage, applyHeal } from "./damage.js"
+import { applyDotDamage, applyMpDamage, applyHeal } from "./damage.js"
 
 export function statusDef(ctx: BattleContext, id: StatusId): StatusDef | undefined {
   return ctx.statusDefs.get(id)
@@ -273,7 +273,8 @@ export function tickStatuses(ctx: BattleContext): void {
         }
         applyMpDamage(ctx, caster, caster, cost)
       }
-      if (def?.ticks === StatusTick.RoundEnd) applyStatusTick(ctx, unit, inst, def)
+      if (def?.ticks === StatusTick.RoundEnd && inst.advancedTickRound !== ctx.state.round)
+        applyStatusTick(ctx, unit, inst, def)
 
       if (def?.ticks === StatusTick.RoundEnd && def.healingPerRound !== undefined && isStanding(unit)) {
         const source = ctx.state.units.find(candidate => candidate.id === inst.sourceId) ?? unit
@@ -309,17 +310,27 @@ function applyStatusTick(ctx: BattleContext, unit: Unit, inst: StatusInstance, d
     const amount = Math.max(1, Math.floor(Math.min(unit.attrs.maxHp * def.onTick.ratioOfMaxHp,
       def.onTick.hpCap === undefined ? Infinity : evalExpr(def.onTick.hpCap, env))))
     const hooked = ctx.hooks.emit(HookName.OnDotCalc, { source, target: unit, damage: amount, kind: DamageKind.Fixed, origin: DamageOrigin.Status, dotStatusId: def.id })
-    applyDamage(ctx, source, unit, Math.max(0, Math.floor(hooked.damage ?? amount)), DamageKind.Fixed, true, DamageOrigin.Status)
+    applyDotDamage(ctx, source, unit, Math.max(0, Math.floor(hooked.damage ?? amount)), def.onTick.affectsBarriers ?? false)
   }
   if (def.onTick.hpPower !== undefined) {
     const amount = Math.max(0, Math.floor(evalExpr(def.onTick.hpPower, env)))
     const hooked = ctx.hooks.emit(HookName.OnDotCalc, { source, target: unit, damage: amount, kind: DamageKind.Fixed, origin: DamageOrigin.Status, dotStatusId: def.id })
-    applyDamage(ctx, source, unit, Math.max(0, Math.floor(hooked.damage ?? amount)), DamageKind.Fixed, true, DamageOrigin.Status)
+    applyDotDamage(ctx, source, unit, Math.max(0, Math.floor(hooked.damage ?? amount)), def.onTick.affectsBarriers ?? false)
   }
   if (def.onTick.ratioOfMaxMp) applyMpDamage(ctx, source, unit, Math.floor(Math.min(unit.attrs.maxMp * def.onTick.ratioOfMaxMp,
     def.onTick.mpCap === undefined ? Infinity : evalExpr(def.onTick.mpCap, env))))
   if (def.onTick.mpPower !== undefined)
     applyMpDamage(ctx, source, unit, inst.tickMpPower ?? evalExpr(def.onTick.mpPower, env))
+}
+
+/** Advance this round's pending DOT settlement while leaving its expiry on the normal clock. */
+export function advanceRoundEndDot(ctx: BattleContext, unit: Unit, inst: StatusInstance): boolean {
+  const def = statusDef(ctx, inst.id)
+  if (!isStanding(unit) || def?.ticks !== StatusTick.RoundEnd || def.onTick?.type !== TickKind.Dot ||
+      inst.remainingRounds <= 0 || inst.advancedTickRound === ctx.state.round) return false
+  inst.advancedTickRound = ctx.state.round
+  applyStatusTick(ctx, unit, inst, def)
+  return true
 }
 
 export function expireRoundEndStatuses(ctx: BattleContext): void {

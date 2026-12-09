@@ -19,30 +19,28 @@ export const YOUDU_METHOD_ID = {
 export const YOUDU_SKILL_ID = {
   Edict: "youdu.skill.edict",
   Wither: "youdu.skill.wither",
-  Pursuit: "youdu.skill.pursuit",
   SoulSeal: "youdu.skill.soul_seal",
   Insight: "youdu.skill.insight",
-  Judge: "youdu.skill.judge",
-  Revival: "youdu.skill.revival",
   Dispel: "youdu.skill.dispel",
   Stealth: "youdu.skill.stealth",
   Siphon: "youdu.skill.siphon",
-  BloodShadow: "youdu.skill.blood_shadow",
-  GhostSwarm: "youdu.skill.ghost_swarm",
-  PoisonShroud: "youdu.skill.poison_shroud",
-  Pardonless: "youdu.skill.pardonless",
   SoulChase: "youdu.skill.soul_chase",
-  LifeAndDeath: "youdu.skill.life_and_death",
-
+  Sacrifice: "youdu.skill.sacrifice",
 } as const
 export const YOUDU_STATUS_ID = {
   Poison: "youdu.status.poison",
-  StrongPoison: "youdu.status.strong_poison",
-  Slow: "youdu.status.slow",
   SoulSeal: "youdu.status.soul_seal",
   Insight: "youdu.status.insight",
-  Revival: "youdu.status.revival",
   Stealth: "youdu.status.stealth",
+  StealthLock: "youdu.status.stealth_lock",
+  Siphon: "youdu.status.siphon",
+  PoisonMana: "youdu.status.poison_mana",
+  SacrificeLock: "youdu.status.sacrifice_lock",
+  Sacrifice: "youdu.status.sacrifice",
+  Rest: "youdu.status.rest",
+  Emptiness: "youdu.status.emptiness",
+  SoulChase: "youdu.status.soul_chase",
+  ReturnForce: "youdu.status.return_force",
 } as const
 
 export const YOUDU_V6_DEFINITION: SectDefinitionV6 = {

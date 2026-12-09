@@ -7,6 +7,7 @@ import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { youduPoisonBudget } from './daoyou/youdu.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { BAILU_SKILL_ID, BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { pvpRecoveryMultiplier } from './pvp.js';
@@ -288,6 +289,17 @@ export function rankAutoActions(
               const amount = visibleOutgoingDamage({ source, family: 'spell', coeff: attack.coeff, targetCount: 1,
                 power: 0.60 * level, skillLevel: level }) * attack.count * attack.resultFactor;
               benefits.offense += damageValue(attack.target, amount) * probability;
+            }
+          } else if (effect.rule === 'youdu.wither') {
+            // The opponent's absolute HP is private in this observation. Use the guaranteed base.
+            const { healing, damage } = youduPoisonBudget(source, 0, source.attrs);
+            benefits.offense += damageValue(target, damage) * probability;
+            const injured = injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
+              .filter(ally => ally.kind === 'player');
+            for (const ally of injured) {
+              const amount = Math.min(ally.attrs.maxHp - ally.attrs.hp, healing * recoveryFactor);
+              benefits.survival += amount / Math.max(1, ally.attrs.maxHp) * 100 * probability;
+              intentions.push({ targetId: ally.id, damage: 0, healing: amount * probability, statuses: [], revive: false });
             }
           } else if (effect.rule === 'wuxiang.finish' && (skill.id === WUXIANG_SKILL_ID.Strike || skill.id === WUXIANG_SKILL_ID.Burn) &&
                      !target.statuses.some(active => active.kind === 'wuxiang.ice')) {

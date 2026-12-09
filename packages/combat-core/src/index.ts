@@ -10,7 +10,7 @@ export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, isStanding, 
 export { absorbBarriers, applyBarrier, clearBarriers, tickBarriers } from "./barriers.js"
 export { passiveSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from "./skills.js"
 export { applyEffect, makeEnv, resolveStatusEffect } from "./effects.js"
-export { commandRestrictions, applyStatus, isStatusImmune, isCleansableStatus } from "./status.js"
+export { advanceRoundEndDot, commandRestrictions, applyStatus, isStatusImmune, isCleansableStatus } from "./status.js"
 export { removeStatus } from "./status-removal.js"
 export { combatModifiers, isReviveBlocked, modifierValue } from "./modifiers.js"
 export { type BattleContext } from "./context.js"
@@ -94,3 +94,4 @@ export type {
 
 export { actionCommandOptions } from "./query.js";
 export { isUntargetableBy } from "./unit-query.js";
+export { interceptHostileAction } from "./action-guard.js";

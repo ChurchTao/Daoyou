@@ -863,6 +863,7 @@ function resolveSkillAction(
   const waiveMp = settledMpCost > 0 && waiverChance > 0 && ctx.rng.chance(waiverChance);
   if (settledMpCost > 0 && !waiveMp) {
     unit.attrs.mp -= settledMpCost;
+    ctx.currentAction.paidMpCost = settledMpCost;
     ctx.emit({
       type: EventType.MpCost,
       unitId: unit.id,
@@ -904,6 +905,8 @@ function resolveSkillAction(
       after: resource.current,
     });
   }
+
+  ctx.hooks.emit(HookName.BeforeSkillEffects, { source: unit, target: targets[0], skillId: skill.id });
 
   // Lock before the effects: one group spell/repeat shares the same decision,
   // while invoked child skills each enter their own paid action scope.
