@@ -21,9 +21,7 @@ function ToastList() {
           <Toast.Description className={styles.description} />
           {toast.actionProps && <Toast.Action className={styles.action} />}
         </div>
-        <Toast.Close aria-label="关闭通知" className={styles.close}>
-          <span aria-hidden="true">×</span>
-        </Toast.Close>
+        <Toast.Close aria-label="关闭通知" className={styles.close} />
       </Toast.Content>
     </Toast.Root>
   ));

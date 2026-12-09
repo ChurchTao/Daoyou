@@ -436,7 +436,7 @@ export function SystemMailPanel({
           (ids.size
             ? `已领取 ${ids.size} 封传音附件${data.locations?.length ? ` · ${mailLocationText(data.locations)}` : ''}`
             : '暂无可领取附件') + waiting,
-        type: skipped.length ? 'warning' : 'success',
+        type: skipped.length ? 'warning' : ids.size ? 'success' : 'default',
       });
     } catch (error) {
       addToast({

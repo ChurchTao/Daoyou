@@ -282,9 +282,10 @@ export default function ItemLibraryAdminPage() {
       if (!response.ok) {
         throw new Error(data.error ?? '批量生成材料失败');
       }
+      const generated = data.generated ?? data.items?.length ?? 0;
       addToast({
-        title: `已生成 ${data.generated ?? data.items?.length ?? 0} 个材料`,
-        type: 'success',
+        title: generated > 0 ? `已生成 ${generated} 个材料` : '本次未生成材料',
+        type: generated > 0 ? 'success' : 'default',
       });
       await loadItems();
       openPanel(null);
@@ -323,9 +324,13 @@ export default function ItemLibraryAdminPage() {
       if (!response.ok) {
         throw new Error(data.error ?? '批量生成灵种失败');
       }
+      const generated = data.generated ?? data.items?.length ?? 0;
       addToast({
-        title: `已生成 ${data.generated ?? data.items?.length ?? 0} 枚灵种并写入道具库`,
-        type: 'success',
+        title:
+          generated > 0
+            ? `已生成 ${generated} 枚灵种并写入道具库`
+            : '本次未生成灵种',
+        type: generated > 0 ? 'success' : 'default',
       });
       setQuery('');
       setPage(1);

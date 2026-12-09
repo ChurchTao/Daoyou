@@ -54,7 +54,10 @@ export function FriendTargetModal({
         await onAdded?.(result.friend ?? target.data.target);
       addToast({
         title: result.message || (incoming ? '已成为好友' : '好友申请已送达'),
-        type: 'success',
+        type:
+          result.relationship === (incoming ? 'friend' : 'outgoing')
+            ? 'success'
+            : 'default',
       });
       await target.reload();
     } catch (error) {

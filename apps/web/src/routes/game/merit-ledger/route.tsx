@@ -180,7 +180,6 @@ export default function MeritLedgerPage() {
       window.open(intent.checkoutUrl, '_blank', 'noopener,noreferrer');
       addToast({
         title: '已发起爱发电支付；若窗口未打开，请点击页面中的备用链接',
-        type: 'success',
       });
       for (let attempt = 0; attempt < 60; attempt += 1) {
         await new Promise((resolve) => window.setTimeout(resolve, 3_000));

@@ -171,9 +171,22 @@
   flex: none;
   width: 2.75rem;
   color: var(--color-ink-secondary);
-  font:
-    1.375rem/1 system-ui,
-    sans-serif;
+}
+
+.close::before,
+.close::after {
+  grid-area: 1 / 1;
+  width: 0.875rem;
+  border-block-start: 2px solid currentColor;
+  content: '';
+}
+
+.close::before {
+  transform: rotate(45deg);
+}
+
+.close::after {
+  transform: rotate(-45deg);
 }
 
 .action:hover,
