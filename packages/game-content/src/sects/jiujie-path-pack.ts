@@ -6,8 +6,7 @@ import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/jiujie-paths.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
-import { JIUJIE_COMBAT, validateJiujieReferences } from './jiujie-pack.js';
-import { jjHook, jjId, jjModifier } from './jiujie-shapes.js';
+import { JIUJIE_COMBAT, jjId, validateJiujieReferences } from './jiujie-pack.js';
 
 export const JiujiePathsShape = z.strictObject({
   $schema: z.string().optional(),
@@ -18,9 +17,6 @@ export const JiujiePathsShape = z.strictObject({
       id: jjId,
       name: z.string().min(1),
       description: z.string().optional(),
-      hooks: z.array(jjHook).optional(),
-      modifiers: z.array(jjModifier).optional(),
-      innate: z.strictObject({ negativeSpellResistance: z.number().min(0).max(1) }).optional(),
     }),
   ),
   paths: z
@@ -33,7 +29,11 @@ export const JiujiePathsShape = z.strictObject({
         unitTags: z.array(z.string()).optional(),
         foundationPassives: z.array(jjId),
         grantSkills: z.array(jjId),
-        resources: z.array(jjId),
+        patches: z.array(z.strictObject({
+          skillId: jjId,
+          operation: z.literal('setTags'),
+          value: z.array(z.enum(SkillTag)),
+        })).optional(),
         nodes: z
           .array(
             z.strictObject({
@@ -42,25 +42,16 @@ export const JiujiePathsShape = z.strictObject({
               layer: z.number().int().min(1).max(7),
               slot: z.number().int().min(1).max(3),
               description: z.string().min(1),
-              patches: z
-                .array(
-                  z.strictObject({
-                    skillId: jjId,
-                    operation: z.literal('setCooldownRounds'),
-                    value: z.number().int().positive(),
-                  }),
-                )
-                .optional(),
               automatic: z.boolean().optional(),
               passives: z.array(jjId).optional(),
-              grantSkills: z.array(jjId).optional(),
-              revokeSkillIds: z.array(jjId).optional(),
               panel: z
                 .array(
                   z.strictObject({
                     attr: z.enum(ATTR_NAMES),
                     mode: z.enum(['add', 'multiply']),
                     value: z.number().finite(),
+                    perCharacterLevel: z.literal(true).optional(),
+                    sourceFact: z.literal('lingyaoMagicAtk').optional(),
                   }),
                 )
                 .optional(),
@@ -85,7 +76,6 @@ export function loadJiujiePaths(data: unknown) {
       ...own,
       ...JIUJIE_COMBAT.skills.map((s) => s.definition.id),
       ...JIUJIE_COMBAT.statuses.map((s) => s.id),
-      ...JIUJIE_COMBAT.resources.map((r) => r.id),
     ]);
     validateJiujieReferences(pack, all, issue);
     const used = new Set(
@@ -133,7 +123,7 @@ export function compileJiujiePaths(
       p.id,
       {
         ...sectSkillLearning(p.id),
-        kind: 'passive',
+        kind: p.id === 'jiujie.passive.mobile.innate' ? 'passive' : 'internal',
         definition: {
           ...p,
           tags: [SkillTag.Passive],
@@ -147,16 +137,13 @@ export function compileJiujiePaths(
     ...p,
     foundationPassives: p.foundationPassives.map((id) => passives.get(id)!),
     grantSkills: p.grantSkills.map(JIUJIE_COMBAT.skill),
-    resources: p.resources.map((id) =>
-      JIUJIE_COMBAT.resources.find((r) => r.id === id)!,
-    ),
+    panel: [{ attr: 'sealResist' as const, mode: 'add' as const, value: 0.10, perCharacterLevel: true as const }],
     nodes: p.nodes.map((n) => ({
       ...n,
       layer: n.layer as 1 | 2 | 3 | 4 | 5 | 6 | 7,
       slot: n.slot as 1 | 2 | 3,
       pathId: p.id,
       passives: n.passives?.map((id) => passives.get(id)!),
-      grantSkills: n.grantSkills?.map(JIUJIE_COMBAT.skill),
     })),
   }));
   return [paths[0], paths[1]];

@@ -114,63 +114,23 @@
           "minLength": 1,
           "maxLength": 60
         },
-        "isPrimary": {
-          "type": "boolean"
-        },
-        "panel": {
-          "type": "object",
-          "properties": {
-            "attr": {
-              "type": "string",
-              "enum": [
-                "hp",
-                "maxHp",
-                "mp",
-                "maxMp",
-                "physicalAtk",
-                "physicalDef",
-                "magicAtk",
-                "magicDef",
-                "healPower",
-                "speed",
-                "hit",
-                "dodge",
-                "critRate",
-                "spellCritRate",
-                "physicalFuryRate",
-                "sealHit",
-                "sealResist",
-                "attackCultivate",
-                "defenseCultivate",
-                "spellCultivate",
-                "resistSpellCultivate"
-              ]
-            },
-            "mode": {
-              "type": "string",
-              "enum": [
-                "add",
-                "multiply"
-              ]
-            },
-            "value": {
-              "type": "number",
-              "minimum": 0,
-              "maximum": 10000,
-              "multipleOf": 1e-06
-            }
-          },
-          "required": [
-            "attr",
-            "mode",
-            "value"
-          ],
-          "additionalProperties": false
-        },
         "description": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
+        },
+        "isPrimary": {
+          "type": "boolean"
+        },
+        "panel": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "additionalPanels": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema2"
+          }
         }
       },
       "required": [
@@ -178,6 +138,56 @@
         "slot",
         "name",
         "isPrimary"
+      ],
+      "additionalProperties": false
+    },
+    "__schema2": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "enum": [
+            "hp",
+            "maxHp",
+            "mp",
+            "maxMp",
+            "physicalAtk",
+            "physicalDef",
+            "magicAtk",
+            "magicDef",
+            "healPower",
+            "speed",
+            "hit",
+            "dodge",
+            "critRate",
+            "spellCritRate",
+            "physicalFuryRate",
+            "sealHit",
+            "sealResist",
+            "attackCultivate",
+            "defenseCultivate",
+            "spellCultivate",
+            "resistSpellCultivate"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "add",
+            "multiply"
+          ]
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000,
+          "multipleOf": 0.000001
+        }
+      },
+      "required": [
+        "attr",
+        "mode",
+        "value"
       ],
       "additionalProperties": false
     }

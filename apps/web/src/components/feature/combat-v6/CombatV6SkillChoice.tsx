@@ -59,6 +59,9 @@ export function CombatV6SkillChoice({
           current: actor?.hp,
         }]
       : []),
+    ...(skill.costs.barrier
+      ? [{ name: skill.costs.barrier.name, amount: '整层护盾', current: undefined }]
+      : []),
     ...skill.costs.resources.map((cost) => ({
       name:
         actor?.resources.find((r) => r.id === cost.resourceId)?.name ?? '资源',

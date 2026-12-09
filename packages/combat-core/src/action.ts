@@ -79,6 +79,7 @@ function forcesAttack(ctx: BattleContext, unit: Unit): boolean {
 export function clearRoundFlags(unit: Unit): void {
   clearDefensiveFlags(unit);
   unit.command = undefined;
+  unit.lockedSkillPayment = undefined;
 }
 
 /** 当回合速度（含状态加减）排序；后发制人一类 actFirst 插到队列最前。合击未实现。 */
@@ -105,7 +106,7 @@ export function lockCommands(ctx: BattleContext): void {
     let command = unit.command;
     if (!command) {
       command = fillMissingCommand(ctx, unit);
-      rememberCommand(unit, command);
+      rememberCommand(ctx, unit, command);
       ctx.emit({ type: EventType.CommandDefaulted, unitId: unit.id, command });
     }
     if (!command.reselectPolicy && isActionable(unit) && !unit.flags.skipNextAction &&
@@ -245,8 +246,10 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   if (!beforeActionCompleted && !runBeforeAction(ctx, unit)) return false;
 
   if (reselectPolicy && unit.command?.reselectPolicy === reselectPolicy) {
-    const command = ctx.rules.reselectCommand?.(ctx, unit, reselectPolicy);
-    if (command) rememberCommand(unit, command);
+    // A paid alternative was fixed when this command was accepted. Rechecking
+    // it must not replace a destroyed barrier with an HP payment or another action.
+    const command = unit.lockedSkillPayment ? undefined : ctx.rules.reselectCommand?.(ctx, unit, reselectPolicy);
+    if (command) rememberCommand(ctx, unit, command);
     applyCommandPolicy(ctx, unit);
   }
   const command = unit.command;
@@ -732,11 +735,13 @@ function resolveSkillAction(
     normalTargetIds,
   );
   const env = { ...makeEnv(unit, skill, targets), actionInitialSpeed: effectiveSpeed(unit) };
-  const { mpCost, hpCost, hpRange, resourceCosts, reasons } = checkSkillRequirements(
+  const locked = !ctx.invokedSkillDepth && !ctx.invokingAttackSkills && unit.lockedSkillPayment;
+  const { mpCost, hpCost, hpRange, barrierCost, resourceCosts, reasons } = checkSkillRequirements(
     ctx,
     unit,
     skill,
     targets,
+    locked && locked.skillId === skill.id ? locked.payment : undefined,
   );
 
   if (targets.length === 0) {
@@ -749,6 +754,11 @@ function resolveSkillAction(
       return;
     }
     fallbackToAttack(ctx, unit, targetIds, FailReason.NoTarget);
+    return;
+  }
+
+  if (reasons.includes(FailReason.BarrierCostLost)) {
+    ctx.emit({ type: EventType.ActionFailed, unitId: unit.id, reason: FailReason.BarrierCostLost });
     return;
   }
 
@@ -843,7 +853,7 @@ function resolveSkillAction(
   };
   // 本次行动同步结算；准备阶段完成后，再把日志里的目标列表收束为实际出手名单。
   const actionCommand: Command = { type: CommandType.Skill, skillId: skill.id, targets: targets.map(t => t.id) };
-  ctx.emit({ type: EventType.ActionStart, unitId: unit.id, command: actionCommand });
+  ctx.emit({ type: EventType.ActionStart, unitId: unit.id, command: actionCommand, ...(skill.showActionName ? { skillName: skill.name } : {}) });
 
   let settledMpCost = mpCost;
   if (skill.preparation) {
@@ -875,6 +885,10 @@ function resolveSkillAction(
   if (skill.requireHpRatio !== undefined && (ctx.currentAction.initialHpRatio ?? 0) < skill.requireHpRatio) {
     const barrier = lowHpBarrier(ctx, unit, skill);
     if (barrier) consumeBarrier(ctx, unit, barrier);
+  }
+  if (barrierCost) {
+    consumeBarrier(ctx, unit, barrierCost.id);
+    ctx.currentAction.paidBarrierId = barrierCost.id;
   }
   const randomCost = skill.randomHpCost;
   const spend = randomCost && hpRange

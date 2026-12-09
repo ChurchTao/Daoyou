@@ -1,3 +1,4 @@
+export { levelPanelValue } from '../combat/panel-contribution.js';
 import { combatV6SkillDetails } from '../combat/skill-details.js';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { compileCurrentSectCombatV6 } from './index.js';

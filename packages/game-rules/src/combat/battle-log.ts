@@ -42,6 +42,7 @@ const preselectionMessages: Record<string, string> = {
   'skill-condition': '当前状态不满足施放条件',
   'wanqiao-gathered': '聚声期间可施放鲲翻沧海或鹏啸九霄',
   'wanqiao-not-gathered': '需要积攒 7 点窍息',
+  'barrier-cost-lost': '下令时锁定的护体盾已失效，渡劫取消',
   'hp-requirement': '气血未达到施展要求',
   'insufficient-mp': '法力不足',
   'resource-requirement': '战斗资源不足',
@@ -133,7 +134,7 @@ export function appendBattleEntries(
       const c = e.command;
       const verb =
         c.type === 'skill'
-          ? `施展「${session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
+          ? `施展「${e.skillName ?? session.display?.skills[c.skillId] ?? combatSkillLabel(unitKinds.get(e.unitId))}」`
           : c.type === 'attack'
             ? `攻击${name(c.target)}`
             : c.type === 'protect'
@@ -231,7 +232,7 @@ export function appendBattleEntries(
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':
         return {
-          text: `${name(e.unitId)}获得「${status(e.statusId)}」· ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
+          text: `${name(e.unitId)}获得「${status(e.statusId)}」${e.statusId === 'jiujie.status.electric' && e.sourceId ? `（${name(e.sourceId)}）` : ''} · ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
           ...(e.untilBattleEnd ? { detail: true } : {}),
         };
       case 'statusRemoved':
@@ -321,7 +322,8 @@ export function appendBattleEntries(
 const damageKinds = { physical: '物理', spell: '法术', fixed: '固定' };
 const barrierReasons = {
   decayed: '护盾衰减',
-  consumed: '移除护盾',
+  consumed: '消耗护盾',
+  dispelled: '护盾被驱散',
   applied: '获得护盾',
   refreshed: '刷新护盾',
   absorbed: '护盾吸收伤害',

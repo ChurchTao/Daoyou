@@ -32,7 +32,7 @@ export function removeStatus(
     }
     unit.statuses = unit.statuses.filter((s) => s !== inst);
     const def = ctx.statusDefs.get(inst.id);
-    detachStatusBarrier(ctx, unit, statusId, inst.sourceId);
+    detachStatusBarrier(ctx, unit, statusId, inst.sourceId, reason);
     if (def?.physicalGuard?.barrierId && reason === StatusRemoveReason.Dispel)
       consumeBarrier(ctx, unit, def.physicalGuard.barrierId);
     ctx.emit({

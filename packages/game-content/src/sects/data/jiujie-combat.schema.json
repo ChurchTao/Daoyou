@@ -22,24 +22,19 @@
       }
     },
     "skills": {
-      "minItems": 1,
+      "minItems": 9,
+      "maxItems": 9,
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema1"
       }
     },
     "statuses": {
-      "minItems": 1,
+      "minItems": 4,
+      "maxItems": 4,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema11"
-      }
-    },
-    "resources": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema12"
+        "$ref": "#/$defs/__schema5"
       }
     }
   },
@@ -48,8 +43,7 @@
     "contentRevision",
     "baseSkillIds",
     "skills",
-    "statuses",
-    "resources"
+    "statuses"
   ],
   "additionalProperties": false,
   "$defs": {
@@ -75,17 +69,48 @@
           "type": "string",
           "minLength": 1
         },
+        "advancedName": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "level",
+            "name"
+          ],
+          "additionalProperties": false
+        },
         "costMp": {
           "$ref": "#/$defs/__schema2"
         },
         "costHp": {
           "$ref": "#/$defs/__schema2"
         },
+        "barrierAlternativeCost": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "failWithoutFallback": {
+          "type": "boolean",
+          "const": true
+        },
+        "requireFullHpCost": {
+          "type": "boolean",
+          "const": true
+        },
+        "requireCurrentCosts": {
+          "type": "boolean",
+          "const": true
+        },
         "sealBase": {
           "type": "number"
-        },
-        "requirement": {
-          "$ref": "#/$defs/__schema2"
         },
         "resourceCosts": {
           "type": "array",
@@ -107,16 +132,6 @@
             "additionalProperties": false
           }
         },
-        "cooldownRounds": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "initialCooldownRounds": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
         "tags": {
           "minItems": 1,
           "type": "array",
@@ -124,151 +139,51 @@
             "$ref": "#/$defs/__schema3"
           }
         },
-        "formula": {
-          "type": "string",
-          "enum": [
-            "guardBreak",
-            "physical",
-            "spell",
-            "dragon",
-            "attackDifference",
-            "judge",
-            "fixed"
-          ]
-        },
         "targeting": {
-          "$ref": "#/$defs/__schema4"
-        },
-        "preparation": {
           "type": "object",
           "properties": {
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema6"
-              }
+            "side": {
+              "type": "string",
+              "enum": [
+                "enemy",
+                "ally",
+                "self",
+                "any"
+              ]
             },
-            "targetCount": {
-              "$ref": "#/$defs/__schema2"
+            "mode": {
+              "type": "string",
+              "enum": [
+                "explicit",
+                "fill",
+                "all",
+                "random",
+                "lowestHp",
+                "lowestDef"
+              ]
+            },
+            "count": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "maxSelected": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
-            "effects",
-            "targetCount"
+            "side"
           ],
           "additionalProperties": false
         },
         "effects": {
+          "minItems": 1,
+          "maxItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema6"
-          }
-        },
-        "successEffects": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema6"
-          }
-        },
-        "hooks": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "on": {
-                "type": "string",
-                "enum": [
-                  "beforeActionWindow",
-                  "afterActionWindow",
-                  "afterDefend",
-                  "beforeAction",
-                  "onDotCalc",
-                  "onHitCalc",
-                  "onDefenseIgnoreCalc",
-                  "onBeHit",
-                  "afterDamage",
-                  "afterHit",
-                  "afterStrike",
-                  "onFatal",
-                  "onStatusRemoved",
-                  "onStatusResolved",
-                  "onHostileActionIntercepted",
-                  "onDeath",
-                  "onRoundStart",
-                  "onRoundEnd",
-                  "onTargetLost",
-                  "afterAction",
-                  "onCritRoll",
-                  "onHitRoll",
-                  "onHealCalc",
-                  "afterHeal",
-                  "onPetSummoned",
-                  "onBarrierCalc",
-                  "onWoundCalc"
-                ]
-              },
-              "sourceIsSelf": {
-                "type": "boolean"
-              },
-              "sourceIsOwnedPet": {
-                "type": "boolean"
-              },
-              "targetIsSelf": {
-                "type": "boolean"
-              },
-              "requireKind": {
-                "type": "string",
-                "enum": [
-                  "physical",
-                  "spell",
-                  "fixed"
-                ]
-              },
-              "aim": {
-                "type": "string",
-                "enum": [
-                  "self",
-                  "ownedPet",
-                  "hookTarget",
-                  "hookSource",
-                  "others"
-                ]
-              },
-              "targeting": {
-                "$ref": "#/$defs/__schema4"
-              },
-              "chance": {
-                "$ref": "#/$defs/__schema2"
-              },
-              "when": {
-                "$ref": "#/$defs/__schema8"
-              },
-              "limitConsumption": {
-                "type": "string",
-                "enum": [
-                  "onSuccess",
-                  "onAttempt"
-                ]
-              },
-              "effects": {
-                "minItems": 1,
-                "type": "array",
-                "items": {
-                  "$ref": "#/$defs/__schema6"
-                }
-              }
-            },
-            "required": [
-              "on",
-              "effects"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "modifiers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema10"
+            "$ref": "#/$defs/__schema4"
           }
         }
       },
@@ -277,6 +192,7 @@
         "name",
         "school",
         "description",
+        "costMp",
         "tags",
         "targeting",
         "effects"
@@ -290,8 +206,7 @@
         },
         {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
+          "minLength": 1
         }
       ]
     },
@@ -309,1013 +224,31 @@
     "__schema4": {
       "type": "object",
       "properties": {
-        "side": {
+        "type": {
           "type": "string",
-          "enum": [
-            "enemy",
-            "ally",
-            "self",
-            "any"
-          ]
+          "const": "rule"
         },
-        "excludeSelf": {
-          "type": "boolean"
+        "rule": {
+          "$ref": "#/$defs/__schema0"
         },
-        "maxSelected": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "mode": {
-          "type": "string",
-          "enum": [
-            "explicit",
-            "fill",
-            "all",
-            "random",
-            "lowestHp",
-            "lowestDef"
-          ]
-        },
-        "count": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "extraCount": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "extraChance": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "includeOwnedStatusKind": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "requireKind": {
-          "type": "string",
-          "enum": [
-            "player",
-            "pet",
-            "npc"
-          ]
-        },
-        "includeDowned": {
-          "type": "boolean"
-        },
-        "includeDead": {
-          "type": "boolean"
-        },
-        "onlyDowned": {
-          "type": "boolean"
-        },
-        "requireStatusKinds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
+        "dealsDirectDamage": {
+          "type": "boolean",
+          "const": true
         }
       },
       "required": [
-        "side"
+        "type",
+        "rule"
       ],
       "additionalProperties": false
     },
     "__schema5": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema6": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "repeat"
-            },
-            "min": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9
-            },
-            "max": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9
-            },
-            "effects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema6"
-              }
-            }
-          },
-          "required": [
-            "type",
-            "min",
-            "max",
-            "effects"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "spellHit"
-            },
-            "coeff": {
-              "type": "number"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "defenseIgnore": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "coeff"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "damageMp"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "loseHp"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "randomBranch"
-            },
-            "branchId": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "chance": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "successEffects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema6"
-              }
-            },
-            "failureEffects": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema6"
-              }
-            }
-          },
-          "required": [
-            "type",
-            "branchId",
-            "chance",
-            "successEffects",
-            "failureEffects"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "fixedHit"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "percentageDamage": {
-              "type": "boolean"
-            },
-            "cannotKill": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "physicalHit"
-            },
-            "coeff": {
-              "type": "number",
-              "minimum": 0
-            },
-            "defenseIgnore": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "coeff"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "applyStatus"
-            },
-            "statusId": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "duration": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "self": {
-              "type": "boolean"
-            },
-            "hit": {
-              "type": "string",
-              "enum": [
-                "always",
-                "seal"
-              ]
-            }
-          },
-          "required": [
-            "type",
-            "statusId",
-            "duration"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "removeStatus"
-            },
-            "statusIds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema5"
-              }
-            },
-            "kinds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema5"
-              }
-            },
-            "ownedOnly": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyStatusDuration"
-            },
-            "kinds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema5"
-              }
-            },
-            "categories": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "buff",
-                  "debuff",
-                  "control",
-                  "dot"
-                ]
-              }
-            },
-            "maxCount": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "random": {
-              "type": "boolean"
-            },
-            "amount": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "ownedOnly": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "type",
-            "amount"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "dispel"
-            },
-            "categories": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "buff",
-                  "debuff",
-                  "control",
-                  "dot"
-                ]
-              }
-            },
-            "statusIds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema5"
-              }
-            },
-            "kinds": {
-              "type": "array",
-              "items": {
-                "$ref": "#/$defs/__schema5"
-              }
-            },
-            "immunityRounds": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "maxCount": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "random": {
-              "type": "boolean"
-            },
-            "preventReapplyThisRound": {
-              "type": "boolean"
-            },
-            "excludeStatusFlags": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "sealScope",
-                  "selfRestriction",
-                  "blocksRevive",
-                  "actFirst",
-                  "untargetable",
-                  "revealStealth",
-                  "persistWhenDowned"
-                ]
-              }
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "revive"
-            },
-            "hpRatio": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "hpRatio"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "heal"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "fixedBase": {
-              "type": "boolean"
-            },
-            "includeHealPower": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "removeWound"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "restoreHp"
-            },
-            "power": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "allowFatal": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "type",
-            "power"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyCooldown"
-            },
-            "skillId": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "amount": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "skillId",
-            "amount"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyFact"
-            },
-            "key": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "value": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type",
-            "key",
-            "value"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyResource"
-            },
-            "resourceId": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "amount": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "mode": {
-              "type": "string",
-              "enum": [
-                "add",
-                "set"
-              ]
-            }
-          },
-          "required": [
-            "type",
-            "resourceId",
-            "amount"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyHeal"
-            },
-            "factor": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "add": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyWound"
-            },
-            "factor": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "add": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyStrike"
-            },
-            "factor": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "add": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "#/$defs/__schema7"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema9"
-            },
-            "type": {
-              "type": "string",
-              "const": "modifyChance"
-            },
-            "factor": {
-              "$ref": "#/$defs/__schema2"
-            },
-            "add": {
-              "$ref": "#/$defs/__schema2"
-            }
-          },
-          "required": [
-            "type"
-          ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "__schema7": {
-      "$ref": "#/$defs/__schema8"
-    },
-    "__schema8": {
       "type": "object",
       "properties": {
-        "expression": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "skillIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "skillTags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "physical",
-              "spell",
-              "seal",
-              "support",
-              "passive",
-              "art"
-            ]
-          }
-        },
-        "requireKind": {
-          "type": "string",
-          "enum": [
-            "physical",
-            "spell",
-            "fixed"
-          ]
-        },
-        "damageOrigins": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "action-direct",
-              "hook-derived",
-              "status"
-            ]
-          }
-        },
-        "pvp": {
-          "type": "boolean"
-        },
-        "teamUniqueTag": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "targetEnemy": {
-          "type": "boolean"
-        },
-        "targetHasStandingPet": {
-          "type": "boolean"
-        },
-        "actionKilledTarget": {
-          "type": "boolean"
-        },
-        "sourceStanding": {
-          "type": "boolean"
-        },
-        "actionSucceeded": {
-          "type": "boolean"
-        },
-        "sourceTags": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "targetDowned": {
-          "type": "boolean"
-        },
-        "foeKind": {
-          "type": "string",
-          "enum": [
-            "player",
-            "pet",
-            "npc"
-          ]
-        },
-        "foeTags": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "excludeFoeKinds": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": [
-              "player",
-              "pet",
-              "npc"
-            ]
-          }
-        },
-        "targetStatusKinds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "targetAbsentStatusKinds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "targetOwnedStatus": {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "$ref": "#/$defs/__schema5"
-            },
-            "appliedThisRound": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "additionalProperties": false
-        },
-        "requireStatusIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "requireAbsentStatusIds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "removedStatusKind": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "statusRemoveReason": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "oncePerActionTarget": {
-          "type": "boolean"
-        },
-        "oncePerRound": {
-          "type": "boolean"
-        },
-        "oncePerBattle": {
-          "type": "boolean"
-        },
-        "initialTargetStatusKinds": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema5"
-          }
-        },
-        "targetSlot": {
-          "type": "string",
-          "enum": [
-            "primary",
-            "secondary",
-            "normal"
-          ]
-        },
-        "initialTargetOwnedStatus": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "sourceHpRatioBelow": {
-          "type": "number"
-        }
-      },
-      "additionalProperties": false
-    },
-    "__schema9": {
-      "$ref": "#/$defs/__schema4"
-    },
-    "__schema10": {
-      "type": "object",
-      "properties": {
-        "when": {
-          "$ref": "#/$defs/__schema8"
-        },
-        "hitAdd": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "sealChanceFactor": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "defenseIgnoreAdd": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "teamAura": {
-          "$ref": "#/$defs/__schema5"
-        },
-        "allDamageTakenBonus": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "damageBonus": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "damageAdd": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "damageTakenBonus": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "physicalAttackAdd": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "sealResistanceAdd": {
-          "$ref": "#/$defs/__schema2"
-        },
-        "targetCountAdd": {
-          "$ref": "#/$defs/__schema2"
-        }
-      },
-      "additionalProperties": false
-    },
-    "__schema11": {
-      "type": "object",
-      "properties": {
-        "school": {
-          "type": "string",
-          "const": "jiujie"
-        },
         "id": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "kind": {
           "$ref": "#/$defs/__schema0"
         },
         "name": {
@@ -1324,11 +257,7 @@
         },
         "description": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 1000
-        },
-        "kind": {
-          "$ref": "#/$defs/__schema0"
+          "minLength": 1
         },
         "category": {
           "type": "string",
@@ -1339,36 +268,21 @@
             "dot"
           ]
         },
-        "isSeal": {
-          "type": "boolean"
+        "sourceBound": {
+          "type": "boolean",
+          "const": true
         },
         "dispellable": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": true
         },
         "extendable": {
-          "type": "boolean"
+          "type": "boolean",
+          "const": false
         },
         "expireSameRound": {
-          "type": "boolean"
-        },
-        "untilBattleEnd": {
-          "type": "boolean"
-        },
-        "sourceBound": {
-          "type": "boolean"
-        },
-        "persistWhenDowned": {
-          "type": "boolean"
-        },
-        "snapshotModifiers": {
-          "type": "boolean"
-        },
-        "selfRestriction": {
-          "type": "string",
-          "enum": [
-            "skills",
-            "defendOnly"
-          ]
+          "type": "boolean",
+          "const": true
         },
         "sealScope": {
           "type": "string",
@@ -1380,119 +294,26 @@
             "all"
           ]
         },
-        "commandPolicy": {
-          "type": "string",
-          "enum": [
-            "none",
-            "random",
-            "randomAttackTarget",
-            "randomNormalAttackTarget",
-            "storedAttack"
-          ]
+        "isSeal": {
+          "type": "boolean",
+          "const": true
         },
-        "protectsTarget": {
-          "type": "boolean"
+        "consumeToBlockSeal": {
+          "type": "boolean",
+          "const": true
         },
-        "upkeepMp": {
-          "type": "object",
-          "properties": {
-            "self": {
-              "type": "number"
-            },
-            "other": {
-              "type": "number"
-            }
-          },
-          "required": [
-            "self",
-            "other"
-          ],
-          "additionalProperties": false
-        },
-        "modifiers": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema10"
-          }
-        },
-        "attrMods": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string",
-            "enum": [
-              "hp",
-              "maxHp",
-              "mp",
-              "maxMp",
-              "physicalAtk",
-              "physicalDef",
-              "magicAtk",
-              "magicDef",
-              "healPower",
-              "speed",
-              "hit",
-              "dodge",
-              "critRate",
-              "spellCritRate",
-              "physicalFuryRate",
-              "sealHit",
-              "sealResist",
-              "attackCultivate",
-              "defenseCultivate",
-              "spellCultivate",
-              "resistSpellCultivate"
-            ]
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/__schema2"
-          }
-        },
-        "speedMod": {
-          "$ref": "#/$defs/__schema2"
+        "consumeToBlockOrdinarySealOnly": {
+          "type": "boolean",
+          "const": true
         }
       },
       "required": [
-        "school",
         "id",
-        "name",
         "kind",
-        "category"
-      ],
-      "additionalProperties": false
-    },
-    "__schema12": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "$ref": "#/$defs/__schema0"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "current": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
-        },
-        "max": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "id",
         "name",
-        "current",
-        "max"
+        "description",
+        "category",
+        "dispellable"
       ],
       "additionalProperties": false
     }

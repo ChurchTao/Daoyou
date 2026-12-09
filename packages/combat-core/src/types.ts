@@ -77,6 +77,8 @@ export type CombatResourceState = {
 };
 
 export type BarrierState = {
+  instance?: number;
+  damageKinds?: DamageKind[];
   linkedStatusId?: StatusId;
   absorbsHealing?: boolean;
   breakStatus?: { id: string; duration: number; skillLevel: number };
@@ -109,6 +111,10 @@ export type Command = (
   | { type: typeof CommandType.Flee }
   | { type: typeof CommandType.Auto }
 ) & { reselectPolicy?: string };
+
+export type SkillPayment =
+  | { type: 'hp'; amount: number }
+  | { type: 'barrier'; id: string; instance?: number };
 
 export type BattleResult = {
   winner: Side | typeof MatchWinner.Draw;
@@ -292,6 +298,8 @@ export type Unit = {
   /** A reflected fatal hit completes only after this unit's current action. */
   pendingRetaliationFatal?: { sourceId: UnitId; skillId?: SkillId };
   command?: Command;
+  barrierSequence?: number;
+  lockedSkillPayment?: { skillId: SkillId; payment: SkillPayment };
   lastCommand?: Command;
   lastTargetId?: UnitId;
 };
@@ -318,6 +326,7 @@ export type CombatV6SkillCommandOption = {
     mp: number;
     hp: number;
     hpRange?: readonly [number, number];
+    barrier?: { id: string; name: string };
     mpRange?: readonly [number, number];
     resources: Array<{ resourceId: string; amount: number }>;
   };
@@ -896,6 +905,8 @@ export type SkillDef = {
   costMp?: Expr;
   costHp?: Expr;
   requireFullHpCost?: boolean;
+  /** At command acceptance, freeze this own barrier instance or the quoted HP amount. */
+  barrierAlternativeCost?: string;
   /** 当前法力和战斗资源必须足以支付，才能预选。 */
   requireCurrentCosts?: boolean;
   randomHpCost?: { minPercent: number; maxPercent: number; basis: 'current' | 'max' };
@@ -910,6 +921,7 @@ export type SkillDef = {
   requireHpBelowRatio?: number;
   forbidRevivedRound?: boolean;
   description?: string;
+  showActionName?: boolean;
   successCostHp?: Expr;
   successCostMp?: Expr;
   resourceRequirements?: Array<{ resourceId: string; min: number }>;
@@ -1085,6 +1097,8 @@ export type StrikeFormulaInput = {
   target: Unit;
   coeff: number;
   power: number;
+  /** Flat power after target-count scaling, before cultivation. */
+  postSplashPower?: number;
   fury: boolean;
   furyMultiplier?: number;
   skillLevel?: number;
@@ -1170,7 +1184,7 @@ export type BattleEvent =
     }
   | { type: typeof EventType.TurnOrder; unitIds: UnitId[] }
   | { type: typeof EventType.ActionSkip; unitId: UnitId; reason: string }
-  | { type: typeof EventType.ActionStart; unitId: UnitId; command: Command }
+  | { type: typeof EventType.ActionStart; unitId: UnitId; command: Command; skillName?: string }
   | {
       type: typeof EventType.Retarget;
       unitId: UnitId;
@@ -1256,7 +1270,7 @@ export type BattleEvent =
       before: number;
       after: number;
       reason:
-        'applied' | 'refreshed' | 'absorbed' | 'expired' | 'downed' | 'decayed' | 'consumed';
+        'applied' | 'refreshed' | 'absorbed' | 'expired' | 'downed' | 'decayed' | 'consumed' | 'dispelled';
     }
   | {
       type: typeof EventType.StatusApplied;

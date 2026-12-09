@@ -1,224 +1,298 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { SeededRng } from '@daoyou/combat-core/rng';
-import { type Command, type CreateBattleInput, type SkillDef } from '@daoyou/combat-core/types';
-import { createEmptySectCombatProgressV6 } from './build-state.js';
-import { createDaoyouRuleset } from '../combat/daoyou/index.js';
+import { applyBarrier, applyStatus } from '@daoyou/combat-core';
+import type { Command, CreateBattleInput, SkillDef, Unit } from '@daoyou/combat-core/types';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
-import { DAO_EQUIPMENT_ARTS_V1 } from '@daoyou/game-content/equipment/special';
-import {
-  YOUDU_COMBAT,
-  JIUJIE_COMBAT,
-} from '@daoyou/game-content/authoring/sects';
-import { JIUJIE_V6_DEFINITION as definition } from '@daoyou/game-content/sects/jiujie';
+import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
+import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { JIUJIE_V6_DEFINITION as definition, JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
+import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
+import { automaticCommands } from '../combat/auto.js';
+import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
+import { canSelectMeridianNode } from './meridian-selection.js';
 
-const S = (x: string) => `jiujie.skill.${x}`;
-const T = (x: string) => `jiujie.status.${x}`;
-const R = 'jiujie.resource.charge';
-const cmd = (x: string, targets = ['t']): Command => ({type:'skill', skillId:S(x), targets});
-function setup(pathName = 'law', nodes: string[] = []) {
-  const path = definition.paths.find(p=>p.id.endsWith('.'+pathName))!;
-  const chosen = nodes.map(id=>path.nodes.find(n=>n.id.endsWith('.'+id))!);
-  const depth = Math.max(0,...chosen.map(n=>n.layer));
-  const chain = Array.from({length:depth},(_,i)=> chosen.find(n=>n.layer===i+1) ?? path.nodes.find(n=>n.layer===i+1 && n.slot===2)!);
-  const progress = createEmptySectCombatProgressV6('jiujie', path.id, Object.fromEntries(definition.methods.map(m=>[m.id,180])));
-  progress.meridianDepth = 7;
-  progress.meridianLoadouts.find(l=>l.pathId===path.id)!.nodeIds=chain.map(n=>n.id);
-  const result = compileSectDefinitionV6({definition,progress,characterLevel:180});
-  if(!result.ok) throw new Error(JSON.stringify(result));
-  const p=result.projection;
-  const attrs = {hp:100000,maxHp:100000,mp:100000,maxMp:100000,speed:1000,physicalAtk:1000,physicalDef:300,magicAtk:1000,magicDef:300,critRate:0,spellCritRate:0};
-  const input:CreateBattleInput = {seed:19,versions,ruleset:createDaoyouRuleset({formulas:{physicalHitChance:()=>1,spellHitChance:()=>1,sealHitChance:()=>1,fluctuationMin:1,fluctuationMax:1,physicalFluctuationMin:1,physicalFluctuationMax:1}}),skills:[...p.skills,...DAO_EQUIPMENT_ARTS_V1.map(a=>a.skill)],statusDefs:[...p.statusDefs,...YOUDU_COMBAT.statuses],units:[
-    {id:'s',name:'九劫',side:0,kind:'player',level:180,attrs,tags:p.unitTags,skills:p.activeSkillIds,passives:p.passiveSkillIds,skillLevels:p.skillLevels,skillOverrides:p.skillOverrides,resources:[...p.resources,{id:'combat.resource.rage',name:'战意',current:150,max:150}],combatFacts:{thunderMethodLevel:180,spiritPoints:100,lingyaoMagicAtk:80}},
-    {id:'a',name:'队友',side:0,kind:'player',level:180,attrs:{...attrs,speed:500}},
-    ...Array.from({length:6},(_,i)=>({id:i?'t'+i:'t',name:'敌人',side:1 as const,kind:'player' as const,level:180,attrs:{...attrs,speed:100-i}})),
-  ]};
-  return {b:createBattle(input),input,p};
-}
-type B=ReturnType<typeof setup>['b'];
-function round(b:B, commands:Record<string,Command>={}) {
-  for (const u of b.state.units) if(!u.flags.downed&&!u.flags.dead&&!u.flags.benched) b.submit(u.id,commands[u.id]??{type:'defend'});
-  b.lockAndResolve();
-}
-const st=(b:B,id:string,name:string)=>b.unit(id).statuses.find(s=>s.id===T(name));
-const res=(b:B)=>b.unit('s').resources.find(r=>r.id===R)!;
-const noProc=()=>vi.spyOn(SeededRng.prototype,'chance').mockImplementation(p=>p>=1);
-const restProc=()=>vi.spyOn(SeededRng.prototype,'chance').mockImplementation(p=>p>=0.5);
-function grant(b:B,id:string) { b.unit('s').skills.push(id); }
-const hits=(b:B,id='t')=>b.log().filter(e=>e.type==='damage' && e.sourceId==='s' && e.targetId===id).map(e=>e.type==='damage'?e.amount:0);
-afterEach(()=>vi.restoreAllMocks());
+const rage = 'combat.resource.rage';
+const cast = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
+const physicalHit = 'test.physical';
+const spellHit = 'test.spell';
+const fixedHit = 'test.fixed';
+const sealId = 'test.seal';
+const specialSealId = 'test.revive_ban';
+const applySealId = 'test.apply_seal';
+const art = 'test.art';
+const ordinaryBuff = 'test.buff';
+const setShield = 'test.set_shield';
 
-describe('九劫还原修正回归', () => {
-  it('九劫归一依实际掠霆重数选人并扣费', () => {
-    for (const single of [true, false]) {
-      vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0);
-      vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(
-        (p) => p >= 1 || (p === 0.5 && single),
-      );
-      const { b } = setup('law', ['7.2']);
-      b.unit('s').cooldowns![S('tribulation')] = 0;
-      round(b, { s: cmd('tribulation', ['t3']) });
-      const count = single ? 3 : 5;
-      expect(b.unit('s').combatFacts!.jiujie_sweep_rank).toBe(single ? 1 : 3);
-      expect(
-        b
-          .log()
-          .filter(
-            (e) =>
-              e.type === 'damage' && e.sourceId === 's' && e.targetId !== 's',
-          ),
-      ).toHaveLength(count);
-      expect(hits(b, 't3')).toHaveLength(1);
-      expect(b.unit('s').attrs.mp).toBe(100000 - 80 * count);
-    }
-  });
+const skills: SkillDef[] = [
+  { id: physicalHit, name: '物理', tags: ['physical'], targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', coeff: 1, power: 100 }] },
+  { id: spellHit, name: '法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', coeff: 1, power: 500, targeting: { side: 'enemy' } }] },
+  { id: fixedHit, name: '固定', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 2000 }] },
+  { id: applySealId, name: '双封', tags: ['seal'], targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: sealId, duration: 3, hit: 'seal' }] },
+  { id: art, name: '器诀', tags: ['art'], targeting: { side: 'self' }, effects: [] },
+  { id: setShield, name: '护体', tags: ['support'], targeting: { side: 'self' }, effects: [] },
+];
+const attrs = {
+  hp: 5000, maxHp: 5000, mp: 2000, maxMp: 2000, speed: 100,
+  physicalAtk: 1000, physicalDef: 500, magicAtk: 500, magicDef: 400,
+  critRate: 0, spellCritRate: 0, physicalFuryRate: 0,
+};
 
-  it('雷醒包含反震掉血，护盾吸收与主动气血成本不计入', () => {
-    noProc();
-    const { input } = setup('law', ['4.2']);
-    const reflect: SkillDef = { id: 'test.reflect', name: '反震', tags: ['passive'], targeting: { side: 'self' }, effects: [], hooks: [{ on: 'onBeHit', targetIsSelf: true, aim: 'hookSource', effects: [{ type: 'fixedHit', power: 30000 }] }] };
-    input.skills!.push(reflect); input.units[2].passives = [reflect.id];
-    const b = createBattle(input);
-    b.applyStatus('s', T('suppress'), 5);
-    round(b, { s: { type: 'attack', target: 't' } });
-    expect(st(b, 's', 'suppress')).toBeUndefined();
-    expect(b.unit('s').hpDamageThisRound).toEqual({ round: 1, amount: 30000 });
-    b.applyStatus('s', T('suppress'), 5);
-    b.unit('s').barriers.push({ id: 'test', kind: 'test', name: '护盾', sourceId: 's', current: 30000, remainingRounds: 3, appliedRound: b.state.round });
-    round(b, { s: { type: 'attack', target: 't' } });
-    expect(st(b, 's', 'suppress')).toBeDefined();
-    round(b, { s: cmd('charge', ['s']) });
-    expect(st(b, 's', 'suppress')).toBeDefined();
-    expect(b.unit('s').hpDamageThisRound).toEqual({ round: 1, amount: 30000 });
-  });
-
-  it('九劫归一蓝不足不执行准备；最高掠霆可覆盖七人且只消费一层灌注', () => {
-    noProc();
-    const { input } = setup('law', ['7.2']);
-    input.units.push({ ...input.units[2], id: 't6' });
-    const b = createBattle(input);
-    b.unit('s').cooldowns![S('tribulation')] = 0;
-    res(b).current = 2;
-    b.unit('s').attrs.mp = 559;
-    const rngBefore = b.snapshot().rngState;
-    expect(b.queryCommands('s').skills.find(s => s.skillId === S('tribulation'))?.canExecuteNow).toBe(false);
-    expect(b.snapshot().rngState).toBe(rngBefore);
-    round(b, { s: cmd('tribulation') });
-    expect(b.unit('s').attrs.hp).toBe(100000);
-    expect(res(b).current).toBe(2);
-    expect(b.unit('s').combatFacts?.jiujie_single_rank).toBeUndefined();
-    b.unit('s').attrs.mp = 560;
-    vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.999);
-    round(b, { s: cmd('tribulation', ['t6']) });
-    expect(b.unit('s').combatFacts!.jiujie_sweep_rank).toBe(5);
-    expect(b.unit('s').attrs.mp).toBe(0);
-    expect(res(b).current).toBe(1);
-    const action = b.log().find(e => e.type === 'actionStart' && e.command.type === 'skill' && e.command.skillId === S('tribulation'));
-    if (action?.type !== 'actionStart' || action.command.type !== 'skill') throw new Error('缺少大招行动');
-    expect(action.command.targets).toHaveLength(7);
-    expect(action.command.targets[0]).toBe('t6');
-  });
-});
-
-describe('九劫基础循环与指令',()=>{
-  it('一重稳定出手；二重休息禁门派技能，允许普攻和器诀',()=>{
-    restProc(); const {b}=setup(); grant(b,'dao_equipment.skill.diefeng');
-    round(b,{s:cmd('strike_1')}); expect(st(b,'s','rest_minor')).toBeUndefined();
-    round(b,{s:cmd('strike_2')}); expect(st(b,'s','rest_minor')).toBeDefined();
-    const o=b.queryCommands('s');
-    expect(o.attackTargetIds.length).toBeGreaterThan(0);
-    expect(o.skills.find(s=>s.skillId===S('strike_1'))?.canExecuteNow).toBe(false);
-    expect(o.skills.find(s=>s.skillId==='dao_equipment.skill.diefeng')?.canExecuteNow).toBe(true);
-    const mp=b.unit('s').attrs.mp;round(b,{s:cmd('strike_1')});expect(b.unit('s').attrs.mp).toBe(mp);
-    expect(b.log().some(e=>e.type==='actionFailed'&&e.reason==='command-restricted')).toBe(true);
-  });
-  it('三重休息只有防御；净化不能解除休息',()=>{
-    restProc();const {b}=setup();round(b,{s:cmd('strike_3')});
-    expect(st(b,'s','rest_major')).toBeDefined();
-    const o=b.queryCommands('s');expect(o.canDefend).toBe(true);expect(o.attackTargetIds).toEqual([]);expect(o.canFlee).toBe(false);expect(o.skills.every(s=>!s.canExecuteNow)).toBe(true);
-    const calm=JIUJIE_COMBAT.skill(S('calm')).definition; b.unit('a').skills.push(calm.id);b.unit('a').skillOverrides[calm.id]=calm;
-    b.unit('a').attrs.speed=2000;
-    round(b,{a:{type:'skill',skillId:calm.id,targets:['s']},s:cmd('strike_1')});
-    expect(b.log().filter(e=>e.type==='actionFailed'&&e.unitId==='s')).toHaveLength(1);
-  });
-});
-
-describe('九劫灌注与霹雳经脉',()=>{
-  it('劫后逢生有护体条件且每场仅一次',()=>{
-    noProc();const {b}=setup('law',['6.1']);round(b,{s:cmd('divine_guardian',['s'])});
-    b.unit('s').attrs.hp=10;b.unit('t').attrs.physicalAtk=100000;
-    round(b,{s:cmd('five_thunder'),t:{type:'attack',target:'s'}});expect(b.unit('s').attrs.hp).toBe(10000);expect(b.unit('s').flags.downed).toBe(false);
-    round(b,{t:{type:'attack',target:'s'}});expect(b.unit('s').flags.downed).toBe(true);
-  });
-  it('九劫归一自损可致死、中断输出，且入场4回合冷却',()=>{
-    noProc();const {b}=setup('law',['7.2']);expect(b.queryCommands('s').skills.find(s=>s.skillId===S('tribulation'))?.canExecuteNow).toBe(false);
-    b.unit('s').cooldowns![S('tribulation')]=0;b.unit('s').attrs.hp=1;
-    round(b,{s:cmd('tribulation')});expect(b.unit('s').flags.downed).toBe(true);expect(hits(b)).toHaveLength(0);
-  });
-});
-
-describe('踏雷雷印与经脉',()=>{
-  it('普通雷印不会覆盖同一施印者的赤雷印', () => {
-    for (const { nodes, action } of [
-      { name: '感电', nodes: ['1.2'], action: { type: 'defend' } },
-      { name: '乱流', nodes: ['1.3'], action: cmd('thunderstorm') },
-      {
-        name: '雷波',
-        nodes: ['1.1', '6.3'],
-        action: { type: 'attack', target: 't' },
+function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, number> = {}) {
+  const path = definition.paths.find(path => path.id === pathId)!;
+  const progress = createEmptySectCombatProgressV6('jiujie', path.id,
+    Object.fromEntries(definition.methods.map(method => [method.id, level])));
+  const depth = Math.max(0, ...Object.keys(nodes).map(Number));
+  progress.meridianDepth = depth;
+  progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds =
+    Array.from({ length: depth }, (_, index) => path.nodes.find(node =>
+      node.layer === index + 1 && node.slot === (nodes[index + 1] ?? 2))!.id);
+  const compiled = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+  if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
+  const p = compiled.projection;
+  const input: CreateBattleInput = {
+    seed: 19, versions: { ...versions, autoPolicyVersion: AUTO_POLICY_VERSION },
+    ruleset: {
+      ...daoyouRulesetV6,
+      formulas: {
+        ...daoyouRulesetV6.formulas, physicalHitChance: () => 1, sealHitChance: () => 1,
+        fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
       },
-    ] satisfies readonly { name: string; nodes: string[]; action: Command }[]) {
-      vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(
-        (p) => p >= 1 || (action.type === 'skill' && p === 0.1),
-      );
-      const random = vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0);
-      const { b } = setup('thunder', nodes);
-      random.mockReturnValue(0.2);
-      if (action.type !== 'defend') b.applyStatus('t', T('electric'), 5, 's');
-      b.applyStatus('t4', T('red'), 5, 's');
-      if (action.type === 'attack') b.unit('t').attrs.hp = 1;
+      decideCommand: () => cast(art),
+      bindBattleRules(ctx) {
+        daoyouRulesetV6.bindBattleRules?.(ctx);
+        ctx.hooks.on('beforeSkillEffects', ({ source, skillId }) => {
+          if (source?.id !== 't1' || skillId !== setShield) return;
+          const target = ctx.state.units.find(unit => unit.id === 's')!;
+          applyStatus(ctx, target, Status.Ward, 3, target.id);
+          applyBarrier(ctx, target, target, {
+            id: Status.Ward, kind: Status.Ward, name: '天罡护体', amount: 1080,
+            duration: 3, linkedStatusId: Status.Ward, damageKinds: ['spell'],
+          });
+        });
+      },
+    },
+    skills: [...p.skills, ...skills],
+    statusDefs: [
+      ...p.statusDefs,
+      { id: sealId, kind: sealId, name: '双封', school: 'bailu', category: 'control', isSeal: true, sealScope: 'attackAndSkills' },
+      { id: specialSealId, kind: specialSealId, name: '禁复活', school: 'youdu', category: 'control', isSeal: true, blocksRevive: true, dispellable: false },
+      { id: ordinaryBuff, kind: ordinaryBuff, name: '法防', category: 'buff', attrMods: { magicDef: 200 } },
+    ],
+    units: [
+      { id: 's', name: '九劫', side: 0, kind: 'player', level: 180, attrs, tags: p.unitTags,
+        skills: [...p.activeSkillIds, art], passives: p.passiveSkillIds, skillLevels: p.skillLevels,
+        skillOverrides: p.skillOverrides, resources: [{ id: rage, name: '战意', current: 150, max: 150 }] },
+      { id: 'a', name: '队友', side: 0, kind: 'player', attrs: { ...attrs, speed: 80 }, skills: [art] },
+      ...Array.from({ length: 3 }, (_, index) => ({
+        id: 't' + index, name: '木人' + index, side: 1 as const, kind: 'npc' as const, level: 180,
+        attrs: { ...attrs, speed: 140 - index }, skills: skills.map(skill => skill.id),
+      })),
+    ],
+  };
+  return { input, battle: createBattle(input), p, progress };
+}
 
-      round(b, { s: action });
+type Battle = ReturnType<typeof createBattle>;
+const quote = (battle: Battle, id: string) => battle.queryCommands('s').skills.find(skill => skill.skillId === id)!;
+const marked = (unit: Unit, owner: string) => unit.statuses.some(status => status.id === Status.Electric && status.sourceId === owner);
+function damage(battle: Battle, source = 's') {
+  return battle.log().flatMap(event => event.type === 'damage' && event.sourceId === source ? [event.amount] : []);
+}
+function round(battle: Battle, commands: Record<string, Command> = {}) {
+  for (const [id, command] of Object.entries(commands)) battle.submit(id, command);
+  battle.lockAndResolve();
+}
 
-      expect(b.log()).toContainEqual(
-        expect.objectContaining({
-          type: 'chanceResolved',
-          branchId: 'jiujie.branch.red_mark',
-          targetId: 't4',
-          success: false,
-        }),
-      );
-      expect(st(b, 't4', 'red')).toBeDefined();
-      expect(st(b, 't4', 'electric')).toBeUndefined();
+describe('九劫天宫手游化', () => {
+  it('六卷整数面板、解锁、单槽进阶和流派权限', () => {
+    const at1 = setup(Path.Law, 1).p;
+    expect(at1.activeSkillIds).toEqual([Skill.DivineGuardian, Skill.ThunderSlash, Skill.Sweep]);
+    expect(setup(Path.Law, 29).p.skills.find(s => s.id === Skill.ThunderSlash)?.name).toBe('天雷斩');
+    expect(setup(Path.Law, 30).p.skills.find(s => s.id === Skill.ThunderSlash)?.name).toBe('霹雳');
+    const { p } = setup(Path.Thunder, 180);
+    expect(p.activeSkillIds).toContain(Skill.Tribulation);
+    expect(p.activeSkillIds).not.toContain(Skill.ThunderSlash);
+    expect(p.resources).toEqual([]);
+    expect(Object.fromEntries(p.panel.map(row => [row.attr, row.value]))).toMatchObject({
+      physicalAtk: 270, sealHit: 36, magicAtk: 207, magicDef: 108, maxHp: 270, speed: 63,
+    });
+    expect(p.panel.filter(row => row.attr === 'sealResist').map(row => row.value)).toEqual([54, 18]);
+    expect(setup(Path.Thunder, 20).p.activeSkillIds).toContain(Skill.Absorb);
+    expect(setup(Path.Thunder, 34).p.activeSkillIds).not.toContain(Skill.FiveThunder);
+  });
+
+  it('每派第六层三条来路均可接唯一终点，侧翼自动生效', () => {
+    for (const path of definition.paths) {
+      const terminal = path.nodes.filter(node => node.layer === 7 && !node.automatic);
+      expect(terminal.map(node => node.slot)).toEqual([2]);
+      for (let slot = 1; slot <= 3; slot++) {
+        const next = setup(path.id, 180, { 6: slot, 7: 2 });
+        expect(canSelectMeridianNode(path, next.progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds, terminal[0])).toBe(true);
+        expect(next.p.panel).toContainEqual({ attr: 'maxHp', value: 360, mode: 'add' });
+      }
     }
   });
-  it('赤印增伤70%后退化，护盾全吸收仍触发，吸收采用替代倍率',()=>{
-    noProc();const {b}=setup('thunder',['1.3','7.2']);
-    const red:SkillDef={id:'test.red',name:'挂印',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'applyStatus',statusId:T('red'),duration:3}]};grant(b,red.id);b.unit('s').skillOverrides[red.id]=red;
-    round(b,{s:{type:'skill',skillId:red.id,targets:['t']}});
-    round(b,{s:cmd('absorb')});expect(st(b,'t','red')).toBeUndefined();expect(st(b,'t','electric')).toBeUndefined();
-    const enhanced=hits(b)[0];round(b,{s:cmd('absorb')});expect(enhanced/hits(b)[1]).toBeCloseTo(3,2);
-    round(b,{s:{type:'skill',skillId:red.id,targets:['t']}});
-    b.unit('t').barriers.push({id:'test',kind:'test',name:'护盾',current:100000,remainingRounds:3,sourceId:'t',appliedRound:b.state.round});
-    const normal:SkillDef={id:'test.spell',name:'法术',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'spellHit',coeff:1}]};grant(b,normal.id);b.unit('s').skillOverrides[normal.id]=normal;
-    round(b,{s:{type:'skill',skillId:normal.id,targets:['t']}});expect(st(b,'t','red')).toBeUndefined();expect(st(b,'t','electric')).toBeDefined();
-  });
-  it('存档恢复保留灌注、实际重数记录和冷却',()=>{
-    noProc();const {b,input}=setup('law');res(b).current=3;round(b,{s:cmd('strike_2')});
-    const restored=restoreBattle(input,b.snapshot(),[...b.log()]);
-    expect(restored.unit('s').resources).toEqual(b.unit('s').resources);expect(restored.unit('s').combatFacts).toEqual(b.unit('s').combatFacts);
-  });
-});
 
-describe('九劫触发边界回归',()=>{
-  it('雷醒累计伤害达标才解除封印和拘灵，保留休息；倒地不触发',()=>{
-    noProc();const {b,input}=setup('law',['4.2']);
-    const hit:SkillDef={id:'test.damage',name:'重创',tags:['spell'],targeting:{side:'enemy'},effects:[{type:'applyStatus',statusId:T('suppress'),duration:3},{type:'applyStatus',statusId:'youdu.status.soul_seal',duration:3},{type:'fixedHit',power:30000}]};
-    input.skills!.push(hit);input.units[2].skills=[hit.id];const battle=createBattle(input);
-    battle.applyStatus('s',T('rest_minor'),3,'s');
-    round(battle,{t:{type:'skill',skillId:hit.id,targets:['s']}});expect(st(battle,'s','suppress')).toBeUndefined();expect(st(battle,'s','rest_minor')).toBeDefined();expect(battle.unit('s').statuses.some(s=>s.id==='youdu.status.soul_seal')).toBe(false);
-    expect(b.unit('s').statuses).toEqual([]);
-    battle.unit('s').attrs.hp=1;round(battle,{t:{type:'skill',skillId:hit.id,targets:['s']}});expect(battle.unit('s').flags.downed).toBe(true);expect(battle.unit('s').statuses.some(s=>s.id==='youdu.status.soul_seal')).toBe(true);
+  it.each([[5000, [770, 577, 385]], [500, [770, 577, 577]]])('飞霆首击气血 %s 对应副目标序位', (hp, amounts) => {
+    const { battle } = setup();
+    battle.unit('t0').attrs.hp = hp;
+    expect(quote(battle, Skill.Sweep).costs.mp).toBe(110);
+    round(battle, { s: cast(Skill.Sweep, 't0') });
+    expect(damage(battle)).toEqual(amounts);
+    expect(battle.unit('s').flags.skipNextAction).toBe(false);
+  });
+
+  it('万钧按锁定人数统一分灵，风雷只收自己的电芒并先拆法防', () => {
+    const { battle } = setup(Path.Thunder);
+    const hp = battle.unit('t0').attrs.hp;
+    for (const [id, rounds] of [[ordinaryBuff, 4], [Status.Electric, 3]] as const) battle.applyStatus('t0', id, rounds, 't1');
+    round(battle, { s: cast(Skill.Thunderstorm, 't0') });
+    expect(damage(battle)).toEqual([281, 421, 421]);
+    expect(battle.unit('t0').attrs.hp).toBe(hp - 281);
+    expect(marked(battle.unit('t0'), 's')).toBe(true);
+    expect(marked(battle.unit('t0'), 't1')).toBe(true);
+    round(battle, { s: cast(Skill.Absorb, 't0') });
+    expect(damage(battle).at(-1)).toBe(745);
+    expect(marked(battle.unit('t0'), 's')).toBe(false);
+    expect(marked(battle.unit('t0'), 't1')).toBe(true);
+    expect(battle.unit('t0').statuses.some(status => status.id === ordinaryBuff)).toBe(false);
+    for (const target of ['t1', 't2']) expect(marked(battle.unit(target), 's')).toBe(true);
+  });
+
+  it.each([[1, 528], [2, 475], [3, 421]])('万钧锁定 %s 名敌人时按相应基准分灵', (count, amount) => {
+    const { battle } = setup(Path.Thunder);
+    for (let index = count; index < 3; index++) battle.unit('t' + index).flags.benched = true;
+    round(battle, { s: cast(Skill.Thunderstorm, 't0') });
+    expect(damage(battle)).toEqual(Array.from({ length: count }, () => amount));
+  });
+
+  it('踏雷终点收印亲自击倒时只向未印的两名存活敌人铺印', () => {
+    const { battle } = setup(Path.Thunder, 120, { 7: 2 });
+    battle.unit('t0').attrs.hp = 300;
+    battle.applyStatus('t0', Status.Electric, 3, 's');
+    battle.applyStatus('t1', Status.Electric, 3, 'a');
+    round(battle, { s: cast(Skill.Absorb, 't0') });
+    expect(battle.unit('t0').flags.dead).toBe(true);
+    expect([marked(battle.unit('t1'), 's'), marked(battle.unit('t1'), 'a'), marked(battle.unit('t2'), 's')])
+      .toEqual([true, true, true]);
+  });
+
+  it('霹雳终点强化首击，只有击破才让最后一目标使用较高倍率', () => {
+    const { battle } = setup(Path.Law, 120, { 7: 2 });
+    battle.unit('t0').attrs.hp = 500;
+    round(battle, { s: cast(Skill.Tribulation, 't0') });
+    expect(damage(battle)).toEqual([1300, 693, 693]);
+    expect(battle.unit('s').attrs.hp).toBe(4650);
+    expect(quote(battle, Skill.Tribulation).costs.hp).toBe(500);
+  });
+
+  it('乱流只给每串连续成功施放的第二回合', () => {
+    const { battle } = setup(Path.Thunder, 120, { 1: 3 });
+    const discounts = [105, 90, 105];
+    for (const expected of discounts) {
+      expect(quote(battle, Skill.Thunderstorm).costs.mp).toBe(expected);
+      round(battle, { s: cast(Skill.Thunderstorm, 't0') });
+    }
+    round(battle);
+    expect(quote(battle, Skill.Thunderstorm).costs.mp).toBe(105);
+  });
+
+  it('五雷固定伤害削当前血量并封顶，物理与固伤绕过法术盾', () => {
+    const { battle } = setup(Path.Thunder);
+    battle.unit('t0').attrs.hp = battle.unit('t0').attrs.maxHp = 20000;
+    round(battle, { s: cast(Skill.FiveThunder, 't0') });
+    expect(damage(battle)).toEqual([1800]);
+    round(battle, { s: cast(Skill.DivineGuardian) });
+    expect(battle.unit('s').barriers[0].current).toBe(1080);
+    round(battle, { t0: cast(physicalHit, 's'), t1: cast(fixedHit, 's'), t2: cast(spellHit, 's') });
+    expect(battle.unit('s').barriers[0].current).toBe(480);
+    expect(battle.unit('s').attrs.hp).toBe(2250);
+    round(battle);
+    expect(battle.unit('s').barriers).toEqual([]);
+  });
+
+  it('渡劫锁定后，破盾即取消且保留原有战意与血费，快照恢复保持锁定', () => {
+    const { battle, input } = setup();
+    round(battle, { s: cast(Skill.DivineGuardian) });
+    expect(quote(battle, Skill.Tribulation).costs).toMatchObject({ hp: 0, barrier: { id: Status.Ward } });
+    battle.submit('s', cast(Skill.Tribulation, 't0'));
+    const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
+    restored.unit('s').barriers[0].current = 20;
+    const resolve = (b: Battle) => {
+      round(b, { t0: cast(spellHit, 's') });
+      expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'barrier-cost-lost' }));
+      expect(b.log()).not.toContainEqual(expect.objectContaining({ type: 'hpCost', unitId: 's' }));
+      expect(b.unit('s').resources.find(resource => resource.id === rage)?.current).toBe(150);
+      expect(damage(b)).toEqual([]);
+    };
+    resolve(restored);
+  });
+
+  it('气势的血费严格要求剩余气血为正，失败保留本场首次优惠', () => {
+    const { battle } = setup(Path.Law, 120, { 6: 2 });
+    battle.unit('s').attrs.hp = 350;
+    expect(quote(battle, Skill.Tribulation)).toMatchObject({ canExecuteNow: false, costs: { hp: 350 } });
+    round(battle, { s: cast(Skill.Tribulation, 't0') });
+    expect(battle.unit('s').attrs.hp).toBe(350);
+    expect(quote(battle, Skill.Tribulation).costs.hp).toBe(350);
+    battle.unit('s').attrs.hp = 351;
+    round(battle, { s: cast(Skill.Tribulation, 't0') });
+    expect(battle.unit('s').attrs.hp).toBe(1);
+    expect(quote(battle, Skill.Tribulation).costs.hp).toBe(500);
+  });
+
+  it('渡劫依下令时气血报价，晚到护体保留，踏雷伤害为法术', () => {
+    const { battle } = setup(Path.Thunder);
+    expect(quote(battle, Skill.Tribulation).costs.hp).toBe(500);
+    battle.submit('s', cast(Skill.Tribulation, 't0'));
+    round(battle, { t1: cast(setShield) });
+    expect(battle.unit('s').attrs.hp).toBe(4500);
+    expect(battle.unit('s').barriers[0].current).toBe(1080);
+    expect(battle.unit('s').resources.find(resource => resource.id === rage)?.current).toBe(20);
+    expect(damage(battle)).toEqual([673, 505, 421]);
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'damage', kind: 'spell', sourceId: 's' }));
+  });
+
+  it('宁心只挡会成功的普通封印，镇妖消耗在下一次行动机会', () => {
+    const { battle } = setup();
+    round(battle, { s: cast(Skill.Calm, 'a') });
+    round(battle, { t0: cast(applySealId, 'a'), t1: cast(applySealId, 'a') });
+    expect(battle.unit('a').statuses.map(s => s.id)).toContain(sealId);
+    expect(battle.log().filter(event => event.type === 'statusRemoved' && event.statusId === Status.CalmGuard)).toHaveLength(1);
+    round(battle, { s: cast(Skill.Calm, 'a') });
+    expect(battle.unit('a').statuses).toEqual([]);
+    round(battle, { s: cast(Skill.Suppress, 't0') });
+    round(battle);
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'seal-arts', unitId: 't0' }));
+    expect(battle.unit('t0').statuses).toEqual([]);
+  });
+
+  it('苏醒只用敌方实际掉血判断，优先解普通双封并保留禁复活', () => {
+    const { battle } = setup(Path.Law, 120, { 4: 2 });
+    battle.applyStatus('s', sealId, 4, 't0');
+    battle.applyStatus('s', specialSealId, 4, 't0');
+    round(battle, { t0: cast(fixedHit, 's') });
+    expect(battle.unit('s').statuses.map(s => s.id)).toEqual([specialSealId]);
+    expect(battle.log()).toContainEqual(expect.objectContaining({ mechanicId: 'jiujie.suxing' }));
+    battle.applyStatus('s', sealId, 4, 't0');
+    round(battle, { t0: cast(fixedHit, 's') });
+    expect(battle.unit('s').statuses.map(s => s.id)).toContain(sealId);
+  });
+
+  it('默认策略选择击破主目标，主动支付只用护盾', () => {
+    const { battle, input } = setup(Path.Law, 120, { 7: 2 });
+    battle.unit('t2').attrs.hp = 500;
+    const choose = () => automaticCommands(
+      battle.state, 's', input.skills ?? [], id => battle.queryCommands(id),
+      { statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy(Path.Law) } },
+    )[0].command;
+    expect(choose()).toMatchObject(cast(Skill.Sweep, 't2'));
+    round(battle, { s: cast(Skill.DivineGuardian) });
+    const command = choose();
+    expect(command).toMatchObject(cast(Skill.Tribulation, 't2'));
+    round(battle, { s: command });
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'barrierChanged', unitId: 's', reason: 'consumed' }));
+    expect(battle.unit('s').attrs.hp).toBe(5000);
   });
 });

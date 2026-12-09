@@ -117,6 +117,7 @@ export function commandOptions(
           mp: quote.mpCost,
           ...(maxMp > quote.mpCost ? { mpRange: [quote.mpCost, maxMp] as const } : {}),
           hp: quote.hpCost,
+          ...(quote.barrierCost ? { barrier: quote.barrierCost } : {}),
           ...(quote.hpRange ? { hpRange: quote.hpRange } : {}),
           resources: quote.resourceCosts,
         },

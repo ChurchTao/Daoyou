@@ -25,7 +25,9 @@ const battleDetails: Partial<Record<CombatV6SectId, PerformanceCue[]>> = {
     afterMove('wood-fire', '火才放出去，腕上的青印就换了颜色，跟早课上看到的一样。'),
   ],
   jiujie: [
-    afterMove('thunder-both', '引雷斩一出，两只木人身上都炸响了。'),
+    afterMove('thunder-both', '雷声接连两响，两具木人身上都腾起了烟。'),
+    afterMove('sweep-break', '第一具木人应声倒下，刀尖的电光接着扫向旁边。'),
+    afterMove('electric-mark', '雷声停了，木纹里还有一簇细光在跳。'),
   ],
   bailu: [
     afterMove('poxie-both', '你只朝着其中一只开口，旁边那只身上也响了一声。'),
@@ -58,7 +60,7 @@ const reactions: Record<
   },
   jiujie: {
     win: ['thunder', say('peer', '方才雷响，我先看了眼自己的鞋。早上那下真把我吓着了。')],
-    lose: ['thunder', say('player', '我只顾看雷落在哪儿了。下回出了刀就往边上让。')],
+    lose: ['thunder', say('player', '我只顾看雷落在哪儿了。下回出手就往边上让。')],
   },
   bailu: {
     win: ['poxie', describe('早上一个「邪」字能掀掉纸符。刚才你把这个字说全，连木架都给震得响了一声。')],

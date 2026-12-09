@@ -112,6 +112,7 @@ export function cloneUnit(unit: Unit): Unit {
     marks: [...unit.marks],
     statuses: unit.statuses.map((s) => ({ ...s, attrMods: { ...s.attrMods }, ...(s.snapshotModifiers ? { snapshotModifiers: structuredClone(s.snapshotModifiers) } : {}) })),
     flags: { ...unit.flags, ...(unit.flags.statusImmunityThroughRound ? { statusImmunityThroughRound: { ...unit.flags.statusImmunityThroughRound } } : {}) },
+    lockedSkillPayment: unit.lockedSkillPayment ? structuredClone(unit.lockedSkillPayment) : undefined,
     command: unit.command ? { ...unit.command } : undefined,
     lastCommand: unit.lastCommand ? { ...unit.lastCommand } : undefined,
   }

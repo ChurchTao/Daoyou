@@ -380,7 +380,7 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
         ...(path.patches?.some(patch => patch.skillId === skill.id) ? [{ type: 'path-patch' as const, pathId: path.id, label: `${path.name}·流派调整` }] : []),
         ...path.nodes.filter(node => effectiveNodes.has(node.id) && node.patches?.some(patch => patch.skillId === skill.id)).map(node => ({ type: 'node-patch' as const, pathId: path.id, nodeId: node.id, label: `${path.name}·第${node.layer}层 ${node.name}` })),
       ];
-      return { ...skill, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
+      return { ...skill, name: actual.name, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
         requirement: available ? '' : level < skill.unlockMethodLevel ? `所属心法${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
         numericFields: numericFields(actual, level, '', '', numericSource), changedFields: changedFields(skill.definition, actual), changeSources: [...skill.sources.filter(sourceApplies), ...changes] };
     }),

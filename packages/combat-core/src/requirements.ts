@@ -4,13 +4,14 @@ import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
 import { invokesAttackSkills, isInvokableAttackSkill, skillOf } from './skills.js';
 import { commandRestrictions } from './status.js';
-import type { SkillDef, Unit } from './types.js';
+import type { SkillDef, SkillPayment, Unit } from './types.js';
 import { combatModifiers } from './modifiers.js';
 import { resourceOf } from './units.js';
 
 export type SkillRequirementCheck = {
   mpCost: number;
   hpCost: number;
+  barrierCost?: { id: string; name: string };
   hpRange?: readonly [number, number];
   resourceCosts: Array<{ resourceId: string; amount: number }>;
   reasons: string[];
@@ -22,8 +23,9 @@ export function checkSkillRequirements(
   unit: Unit,
   skill: SkillDef,
   targets: Unit[],
+  payment?: SkillPayment,
 ): SkillRequirementCheck {
-  const check = skillCostsAndConditions(ctx, unit, skill, targets);
+  const check = skillCostsAndConditions(ctx, unit, skill, targets, payment);
   const restriction = commandRestrictions(ctx, unit, 'skill', skill).current;
   if (restriction) check.reasons.unshift(restriction);
   return check;
@@ -34,6 +36,7 @@ export function skillCostsAndConditions(
   unit: Unit,
   skill: SkillDef,
   targets: Unit[],
+  lockedPayment?: SkillPayment,
 ): SkillRequirementCheck {
   const env = {
     state: ctx.state,
@@ -56,7 +59,13 @@ export function skillCostsAndConditions(
     randomHpSpend(unit, randomCost.basis, randomCost.minPercent),
     randomHpSpend(unit, randomCost.basis, randomCost.maxPercent),
   ] as const : undefined;
-  const hpCost = hpRange?.[1] ?? (waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env))));
+  const payment = skill.barrierAlternativeCost ? lockedPayment ?? quoteSkillPayment(ctx, unit, skill) : undefined;
+  const barrier = payment?.type === 'barrier' ? unit.barriers.find(candidate =>
+    candidate.id === payment.id && candidate.sourceId === unit.id &&
+    candidate.instance === payment.instance && candidate.current > 0) : undefined;
+  const hpCost = payment
+    ? payment.type === 'hp' ? payment.amount : 0
+    : hpRange?.[1] ?? (waivedHp ? 0 : atLeast(0, Math.floor(evalExpr(skill.costHp ?? 0, env))));
   const resourceCosts = resolveResourceCosts(skill, env);
   const reasons: string[] = [];
   if (skill.requirement !== undefined && !evalExpr(skill.requirement, env)) reasons.push(skill.requirementReason ?? 'skill-condition');
@@ -65,6 +74,7 @@ export function skillCostsAndConditions(
     return known && isInvokableAttackSkill(known);
   })) reasons.push('skill-condition');
 
+  if (payment?.type === 'barrier' && !barrier) reasons.push(FailReason.BarrierCostLost);
   if (targets.length === 0) reasons.push(FailReason.NoTarget);
   if (skill.requireFullHpCost && hpCost >= unit.attrs.hp) reasons.push(FailReason.HpRequirement);
   if (!waivedHp && !hpRequirement && skill.requireHpAboveRatio !== undefined && unit.attrs.hp / unit.attrs.maxHp <= skill.requireHpAboveRatio)
@@ -100,7 +110,20 @@ export function skillCostsAndConditions(
     );
   if (unit.attrs.mp < mpCost) reasons.push(FailReason.InsufficientMp);
 
-  return { mpCost, hpCost, ...(hpRange ? { hpRange } : {}), resourceCosts, reasons: [...new Set(reasons)] };
+  return { mpCost, hpCost, ...(hpRange ? { hpRange } : {}),
+    ...(barrier ? { barrierCost: { id: barrier.id, name: barrier.name } } : {}),
+    resourceCosts, reasons: [...new Set(reasons)] };
+}
+
+export function quoteSkillPayment(ctx: BattleContext, unit: Unit, skill: SkillDef): SkillPayment | undefined {
+  if (!skill.barrierAlternativeCost) return;
+  const barrier = unit.barriers.find(candidate =>
+    candidate.id === skill.barrierAlternativeCost && candidate.sourceId === unit.id && candidate.current > 0);
+  if (barrier) return { type: 'barrier', id: barrier.id, instance: barrier.instance };
+  const amount = evalExpr(skill.costHp ?? 0, {
+    state: ctx.state, source: unit, skillLevel: unit.skillLevels[skill.id] ?? unit.level, targets: 0,
+  });
+  return { type: 'hp', amount: Math.max(0, Math.floor(amount)) };
 }
 
 function resolveResourceCosts(

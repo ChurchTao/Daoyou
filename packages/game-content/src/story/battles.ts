@@ -51,6 +51,8 @@ export const MINE_SPARRING_MOVES = {
   siphon: 'youdu.skill.siphon',
   thunder: 'jiujie.skill.thunder_slash',
   guard: 'jiujie.skill.divine_guardian',
+  sweep: 'jiujie.skill.sweep_1',
+  storm: 'jiujie.skill.thunderstorm',
   zhuxie: 'bailu.skill.zhuxie',
   rift: 'wanqiao.skill.pierce',
   pounce: 'xiaoyue.skill.lion_strike',
@@ -62,6 +64,8 @@ export type MineSparringEffect =
   | 'wood-fire'
   | 'fire-both'
   | 'thunder-both'
+  | 'sweep-break'
+  | 'electric-mark'
   // Keep already earned story facts independent of the skill definition.
   | 'poxie'
   | 'poxie-both'

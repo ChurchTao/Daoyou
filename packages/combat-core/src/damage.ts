@@ -38,6 +38,7 @@ export type StrikeInput = {
   healInstead?: boolean
   mpDamageRatio?: number
   power: number
+  postSplashPower?: number
   trueDamage?: boolean
   formula?: string
   skillLevel?: number
@@ -55,14 +56,14 @@ export type StrikeInput = {
   origin?: DamageOriginType
   /** 同一次多段里的序号。贤影只拦截第 0 段。 */
   segmentIndex?: number
+  /** Runs on confirmed contact before impact attributes, damage and mitigation are evaluated. */
+  beforeSpellImpact?: () => void
 }
 
 export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamage: number; overkill: number; defeated: boolean } | undefined {
   // 物理才会触发保护；法术不拦。危机保护未实现。
   const source = input.source
   const target = input.target
-  const src = effectiveAttrs(source)
-  const dst = effectiveAttrs(target)
   const origin = input.origin ?? (ctx.suppressHooks > 0 ? DamageOrigin.HookDerived : DamageOrigin.ActionDirect)
   const silent = origin !== DamageOrigin.ActionDirect || ctx.suppressHooks > 0
 
@@ -75,6 +76,9 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
   if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, input.kind)) return
+  if (!input.checkHit && input.kind === DamageKind.Spell) input.beforeSpellImpact?.()
+  const src = effectiveAttrs(source)
+  const dst = effectiveAttrs(target)
   const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
   if (input.checkHit) src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx)
@@ -423,6 +427,7 @@ function computeBase(
     target: effectiveTarget,
     coeff: input.coeff,
     power: input.power,
+    postSplashPower: input.postSplashPower,
     fury,
     furyMultiplier: ctx.rules.formulas.furyAtkMultiplier,
     skillLevel: input.skillLevel ?? 0,
@@ -519,7 +524,7 @@ function settleDamage(
   const received = Math.max(0, Math.floor(amount * Math.max(0, 1 + modifierValue(finalModifiers, 'allDamageTakenBonus', target, source, skill, ctx))))
   const kept = redirectOverflow(ctx, source, target, received, kind, origin)
   const direct = origin === DamageOrigin.ActionDirect
-  const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct)
+  const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct, kind)
   const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
   const enteringHp = absorbControlBarrier(ctx, target, afterMp, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage)
   if (kind === DamageKind.Spell && direct && ctx.currentAction?.sourceId === source.id && !ctx.currentAction.spellRepeatFactor &&
@@ -557,7 +562,7 @@ function settleDamage(
       (ctx.currentAction.impactDamageByTarget[target.id] ?? 0) + hpDamage
   }
   target.attrs.hp = hp
-  recordHpDamage(ctx, target, hpDamage)
+  recordHpDamage(ctx, target, hpDamage, source)
   ctx.emit({
     type: EventType.Damage,
     sourceId: source.id,
@@ -623,18 +628,19 @@ export function settleDeferredRetaliationFatal(ctx: BattleContext, target: Unit)
   const source = ctx.state.units.find(unit => unit.id === pending.sourceId)
   const lost = target.attrs.hp
   target.attrs.hp = 0
-  recordHpDamage(ctx, target, lost)
+  recordHpDamage(ctx, target, lost, source)
   if (source) ctx.emit({ type: EventType.Damage, sourceId: source.id, targetId: target.id, amount: lost, hpAfter: 0, kind: DamageKind.Fixed })
   ctx.applyHpZero(target, source, pending.skillId, DamageKind.Fixed, DamageOrigin.HookDerived)
 }
 
-function recordHpDamage(ctx: BattleContext, target: Unit, amount: number): void {
+function recordHpDamage(ctx: BattleContext, target: Unit, amount: number, source?: Unit): void {
   recordHpLoss(ctx, target, amount)
   const previous = target.hpDamageThisRound
   target.hpDamageThisRound = {
     round: ctx.state.round,
     amount: (previous?.round === ctx.state.round ? previous.amount : 0) + amount,
   }
+  if (amount > 0) ctx.hooks.emit(HookName.OnHpDamage, { source, target, hpDamage: amount })
 }
 
 /** 我佛慈悲一类：目标留下 keep，其余打到状态来源。 */
@@ -656,13 +662,13 @@ function redirectOverflow(
   const kept = atLeast(0, Math.floor(amount * spec.keep))
   const bounced = atLeast(0, Math.floor(amount * spec.toCaster))
   if (caster && isStanding(caster) && caster.id !== target.id && bounced > 0) {
-    const afterBarriers = origin === DamageOrigin.Status ? bounced : absorbBarriers(ctx, caster, bounced)
+    const afterBarriers = origin === DamageOrigin.Status ? bounced : absorbBarriers(ctx, caster, bounced, 1, 0, source, false, kind)
     const enteringHp = absorbDamageWithMp(ctx, caster, afterBarriers)
     if (enteringHp <= 0) return kept
     const hp = atLeast(0, caster.attrs.hp - enteringHp)
     const hpDamage = caster.attrs.hp - hp
-    recordHpDamage(ctx, caster, hpDamage)
     caster.attrs.hp = hp
+    recordHpDamage(ctx, caster, hpDamage, source)
     ctx.emit({
       type: EventType.Damage,
       sourceId: source.id,

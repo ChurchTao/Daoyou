@@ -167,7 +167,7 @@ export class BattleSession {
       throw new BattleError(ErrorCode.UnitCannotAct, `单位 ${unitId} 无法行动`)
     }
     const resolved = materializeCommand(this.ctx, unit, command)
-    rememberCommand(unit, resolved)
+    rememberCommand(this.ctx, unit, resolved)
     this.ctx.emit({ type: EventType.CommandAccepted, unitId, command: resolved })
     this.syncRng()
   }

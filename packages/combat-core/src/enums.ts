@@ -112,6 +112,7 @@ export const HookName = {
   OnDamageReceived: 'onDamageReceived',
   /** 所有来源的掉血结算后；用于承伤护盾等非攻击响应。 */
   AfterDamage: 'afterDamage',
+  OnHpDamage: 'onHpDamage',
   AfterHit: 'afterHit',
   /** 成功命中后，包括被护盾完全吸收的攻击；不含派生伤害。 */
   AfterStrike: 'afterStrike',
@@ -175,6 +176,7 @@ export const FailReason = {
   NoTarget: 'no-target',
   InsufficientMp: 'insufficient-mp',
   HpRequirement: 'hp-requirement',
+  BarrierCostLost: 'barrier-cost-lost',
   RevivedThisRound: 'revived-this-round',
   ResourceRequirement: 'resource-requirement',
   SkillNotKnown: 'skill-not-known',

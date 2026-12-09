@@ -11,6 +11,7 @@ export type SectMethodDefV6 = {
   description?: string
   isPrimary: boolean
   panel?: CombatV6PanelContribution
+  additionalPanels?: CombatV6PanelContribution[]
 }
 
 export type CombatV6SectId = "lingxiao" | "youdu" | "wuxiang" | "tianyan" | "jiujie" | "bailu" | "wanqiao" | "xiaoyue" | "daleiyin"
@@ -20,6 +21,7 @@ export type SectSkillDefV6 = {
   unlockMethodLevel: number
   kind: "active" | "passive" | "internal"
   definition: SkillDef
+  advancedName?: { level: number; name: string }
 }
 
 export type SkillPatchV6 =
@@ -93,7 +95,7 @@ export type SectPathDefV6 = {
   requiresConnectedNodes?: boolean
   /** Automatic rewards depend on the selected terminal, not just depth. */
   terminalRewardsOnSelection?: boolean
-  panel?: CombatV6PanelContribution[]
+  panel?: (CombatV6PanelContribution & { perCharacterLevel?: true })[]
   foundationPassives?: SectSkillDefV6[]
   grantSkills?: SectSkillDefV6[]
   revokeSkillIds?: string[]

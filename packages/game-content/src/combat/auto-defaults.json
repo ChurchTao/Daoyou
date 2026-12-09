@@ -748,7 +748,39 @@
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "jiujie.status.ward",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.tribulation"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.sweep_1"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [],
           "action": {
             "type": "skill",
             "skillId": "jiujie.skill.thunder_slash"
@@ -756,11 +788,26 @@
           "target": "best"
         },
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 5 }],
-          "action": { "type": "attack" },
-          "target": "lowestHpEnemy"
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 30
+            },
+            {
+              "type": "selfStatus",
+              "kind": "jiujie.status.ward",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.divine_guardian"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "bailu.path.edict": {
       "version": 1,
@@ -977,22 +1024,82 @@
       "version": 1,
       "rules": [
         {
-          "conditions": [{ "type": "enemyHpBelow", "percent": 10 }],
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "jiujie.status.ward",
+              "present": true
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
           "action": {
             "type": "skill",
-            "skillId": "jiujie.skill.thunder_slash"
+            "skillId": "jiujie.skill.tribulation"
           },
-          "target": "lowestHpEnemy"
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
-          "conditions": [{ "type": "enemyCountAtLeast", "count": 3 }],
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
           "action": {
             "type": "skill",
-            "skillId": "jiujie.skill.thunder_slash"
+            "skillId": "jiujie.skill.thunderstorm"
           },
           "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "jiujie.status.electric",
+              "present": true,
+              "ownedBySelf": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.absorb"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.thunderstorm"
+          },
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 30
+            },
+            {
+              "type": "selfStatus",
+              "kind": "jiujie.status.ward",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "jiujie.skill.divine_guardian"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         }
-      ]
+      ],
+      "fallback": "attack"
     },
     "wanqiao.path.resonance": {
       "version": 1,

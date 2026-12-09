@@ -89,7 +89,7 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
   },
   jiujie: {
     method: '《九劫天书》',
-    moves: '引雷斩、天罡护体',
+    moves: '天雷斩、飞霆、万钧雷狱、天罡护体',
     demo: [
       describe('你还在台阶下，便听院里炸了一声。一个少年跑出来，把刀往门边一靠。刀尖焦了一块，他先低头瞧了瞧自己的鞋。'),
       say('peer', '我一提刀，雷就往脚边跑。鞋倒还在。'),
@@ -100,7 +100,7 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
       describe('你刚抬起练刀，手腕就麻了，险些把刀扔掉。教习叫你把刃放低，朝前摆正再引。'),
       describe('电光这才走到刀尖，在面前的练功板上留了一道焦印。教习把《混天雷法》递过来，叫你认一认那道雷的走向。'),
     ],
-    note: '引雷斩能扫到近旁的木人。两只一齐逼过来，来不及出刀就先护身，用天罡护体。',
+    note: '练飞霆先挑站不稳的木人，第一具倒了，后两刀的劲才走得足。练万钧雷狱，看看哪具木人的木纹里留了电芒。天罡护体能挡落在身上的法雷。',
     request: '我盯着刀尖就顾不上脚。你替我瞧瞧，雷是落刀时跑偏的，还是我提刀时人就站歪了？',
   },
   bailu: {

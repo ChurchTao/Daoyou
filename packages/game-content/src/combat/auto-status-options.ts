@@ -135,32 +135,11 @@ const choices: Record<string, StatusChoices> = {
     target: [],
   },
   jiujie: {
-    self: [{ kind: 'jiujie.status.guardian', label: '天罡护体' }],
+    self: [{ kind: 'jiujie.status.ward', label: '自身天罡护体' }],
     target: [
-      {
-        kind: 'jiujie.status.electric',
-        label: '自己留下的雷印',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'jiujie.status.red',
-        label: '自己留下的赤雷印',
-        side: 'enemy',
-        ownedBySelf: true,
-      },
-      {
-        kind: 'jiujie.status.confuse',
-        label: '乱神雷咒',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
-      {
-        kind: 'jiujie.status.suppress',
-        label: '禁诀敕令',
-        side: 'enemy',
-        ownedBySelf: false,
-      },
+      { kind: 'jiujie.status.electric', label: '自己施加的电芒', side: 'enemy', ownedBySelf: true },
+      { kind: 'jiujie.status.calm_guard', label: '友方宁心防护', side: 'ally', ownedBySelf: false },
+      { kind: 'jiujie.status.suppress', label: '敌方镇妖', side: 'enemy', ownedBySelf: false },
     ],
   },
 };
@@ -175,8 +154,7 @@ export function autoStatusChoices(pathId: string): StatusChoices {
       ...sectChoices,
       target: sectChoices.target.filter(
         (choice) =>
-          choice.kind !== 'jiujie.status.electric' &&
-          choice.kind !== 'jiujie.status.red',
+          choice.kind !== 'jiujie.status.electric',
       ),
     };
   return sectChoices;

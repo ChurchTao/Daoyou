@@ -10,6 +10,7 @@ import { daoFormationInscriptionOf, DAO_FORMATION_INSCRIPTION_ID } from '@daoyou
 import { daoFormationPanel } from '../../equipment/inscriptions.js';
 import { type DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
 import { compileDaoEquipmentSpecialLoadoutV1, discountRageCost } from '../../equipment/compiler.js';
+import { JIUJIE_SKILL_ID } from '@daoyou/game-content/sects/jiujie';
 import { BAILU_SKILL_ID } from '@daoyou/game-content/sects/bailu';
 import { floorPanelValue } from '../panel-contribution.js';
 import { compileBodyCultivationV6 } from "./body-cultivation-v6.js"
@@ -143,6 +144,7 @@ export function projectCharacterEquipment(
   const meridianEquipmentFacts = {
     woodEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(item => item?.element === '木').length,
     fireEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(item => item?.element === '火').length,
+    lingyaoMagicAtk: Object.values(input.equipment).reduce((sum, equipment) => sum + (equipment?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Lingyao ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Lingyao)!.valuePerLevel : 0), 0), 0),
     changshengMaxHp: Object.values(input.equipment).reduce((sum, item) => sum + (item?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Changsheng ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Changsheng)!.valuePerLevel : 0), 0), 0),
   }
 
@@ -177,8 +179,10 @@ export function projectCharacterEquipment(
     .map((art) => art.skill.id)
   const artSkillLevels = Object.fromEntries(artSkillIds.map((id) => [id, 0]))
   const sectOverrides = new Map(sect?.projection.skillOverrides.map(skill => [skill.id, skill]));
-  if (input.sect?.sectId === 'bailu' && equipment.projection.rageCostFactor !== 1) {
-    for (const id of [BAILU_SKILL_ID.Jinsheng, BAILU_SKILL_ID.Qingxin]) {
+  if (equipment.projection.rageCostFactor !== 1) {
+    const rageDiscountSkills = input.sect?.sectId === 'bailu' ? [BAILU_SKILL_ID.Jinsheng, BAILU_SKILL_ID.Qingxin]
+      : input.sect?.sectId === 'jiujie' ? [JIUJIE_SKILL_ID.Tribulation] : [];
+    for (const id of rageDiscountSkills) {
       const skill = sectOverrides.get(id) ?? sect?.projection.skills.find(definition => definition.id === id);
       if (skill) sectOverrides.set(id, discountRageCost(skill, equipment.projection.rageCostFactor));
     }
@@ -208,12 +212,6 @@ export function projectCharacterEquipment(
         ...(input.sect?.sectId === 'bailu' ? {
           bailu_still_level: input.sect.methods['bailu.method.step'] ?? 0,
           bailu_confusion_level: input.sect.methods['bailu.method.edict'] ?? 0,
-        } : {}),
-        ...(input.sect?.sectId === "jiujie" ? {
-        spiritPoints: effectiveAttributes.spirit,
-        thunderMethodLevel: input.sect?.methods['jiujie.method.thunder'] ?? 0,
-        metalWindThunderEquipmentCount: [input.equipment.weapon, input.equipment.armor].filter(e => e?.element && ['金', '风', '雷'].includes(e.element)).length,
-        lingyaoMagicAtk: Object.values(input.equipment).reduce((sum, equipment) => sum + (equipment?.formationInscriptions ?? []).reduce((subtotal, formation) => subtotal + (formation?.patternId === DAO_FORMATION_INSCRIPTION_ID.Lingyao ? formation.level * daoFormationInscriptionOf(DAO_FORMATION_INSCRIPTION_ID.Lingyao)!.valuePerLevel : 0), 0), 0),
         } : {}),
         beltMaxHp: equipmentContribution(input.equipment.belt, 'maxHp'),
         beltPhysicalDef: equipmentContribution(input.equipment.belt, 'physicalDef'),

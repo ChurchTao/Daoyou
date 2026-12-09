@@ -4,17 +4,20 @@ import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import raw from './data/methods.json' with { type: 'json' };
 import type { SectMethodDefV6, CombatV6SectId } from '@daoyou/game-domain/combat';
 
+const panel = z.strictObject({
+  attr: z.enum(ATTR_NAMES),
+  mode: z.enum(['add', 'multiply']),
+  value: z.number().min(0).max(10000).multipleOf(0.000001),
+});
+
 const methods = z.array(z.strictObject({
   id: z.string().regex(/^[a-z]+\.method\.[a-z_]+$/),
   slot: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)]),
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().min(1).max(500).optional(),
   isPrimary: z.boolean(),
-  panel: z.strictObject({
-    attr: z.enum(ATTR_NAMES),
-    mode: z.enum(['add', 'multiply']),
-    value: z.number().min(0).max(10000).multipleOf(0.000001),
-  }).optional(),
+  panel: panel.optional(),
+  additionalPanels: z.array(panel).min(1).optional(),
 })).length(6);
 export const SectMethodsPackShape = z.strictObject({
   $schema: z.string().optional(),
@@ -28,6 +31,8 @@ export function loadSectMethodsPack(data: unknown) {
       const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path: ['sects', sectId, ...path], message });
       if (entries.filter(m => m.isPrimary).length !== 1) issue([], '必须恰有一个主心法');
       entries.forEach((method, index) => {
+        const stats = [...(method.panel ? [method.panel] : []), ...(method.additionalPanels ?? [])];
+        if (new Set(stats.map(entry => entry.attr)).size !== stats.length) issue([index, 'additionalPanels'], '心法面板属性重复');
         if (!method.id.startsWith(sectId + '.method.')) issue([index, 'id'], '心法 ID 不属于当前宗门：' + method.id);
         if (entries.findIndex(m => m.id === method.id) !== index) issue([index, 'id'], '心法 ID 重复：' + method.id);
         if (entries.findIndex(m => m.slot === method.slot) !== index) issue([index, 'slot'], '心法槽位重复：' + method.id);

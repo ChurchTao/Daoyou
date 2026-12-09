@@ -1,2235 +1,261 @@
 {
   "$schema": "./jiujie-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "baseSkillIds": [
-    "jiujie.skill.thunder_slash",
-    "jiujie.skill.five_thunder",
     "jiujie.skill.divine_guardian",
-    "jiujie.skill.protection",
     "jiujie.skill.calm",
     "jiujie.skill.suppress",
-    "jiujie.skill.confuse",
-    "jiujie.skill.million_weapons",
-    "jiujie.skill.charge"
+    "jiujie.skill.five_thunder",
+    "jiujie.skill.tribulation"
   ],
   "skills": [
     {
       "id": "jiujie.skill.thunder_slash",
-      "name": "引雷斩",
-      "description": "引雷入兵，雷随刃走。\n造成物理伤害。敌方有修士时攻击一人，否则最多攻击三人。命中后使目标陷入[[jiujie.status.magic_break]]，持续3回合。施放后自身陷入[[jiujie.status.physical_break]]，也持续3回合。\n每名实际目标消耗40点法力。",
+      "name": "天雷斩",
       "school": "jiujie",
+      "description": "单次物理重击，忽视目标部分物防。初学时同一技能位显示「天雷斩」，进阶后替换为霹雳。",
       "tags": [
-        "physical",
-        "spell"
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 80,
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "jiujie.thunder_slash",
+          "dealsDirectDamage": true
+        }
+      ],
+      "advancedName": {
+        "level": 30,
+        "name": "霹雳"
+      }
+    },
+    {
+      "id": "jiujie.skill.sweep_1",
+      "name": "飞霆",
+      "school": "jiujie",
+      "description": "最多打三人，主目标由玩家选择。副目标伤害依次按各自基准的 75%、50% 结算。若主目标被本次首击击倒，两名副目标都按 75% 结算。副目标按常规群攻规则补位，出手后下一回合照常行动。",
+      "tags": [
+        "physical"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": "if(enemyPlayers > 0, 1, 3)",
+        "count": 3,
         "maxSelected": 1
       },
+      "costMp": "min(110, 80 + 6 * floor(skillLevel / 10))",
       "effects": [
         {
-          "type": "physicalHit",
-          "coeff": 1.1
-        },
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.physical_break",
-          "duration": 3,
-          "self": true
-        }
-      ],
-      "costMp": "40*targets",
-      "hooks": [
-        {
-          "on": "afterStrike",
-          "effects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.magic_break",
-              "duration": 3
-            }
-          ],
-          "when": {
-            "targetEnemy": true,
-            "skillIds": [
-              "jiujie.skill.thunder_slash"
-            ]
-          },
-          "sourceIsSelf": true
+          "type": "rule",
+          "rule": "jiujie.sweep_1",
+          "dealsDirectDamage": true
         }
       ]
-    },
-    {
-      "id": "jiujie.skill.five_thunder",
-      "name": "五雷天罚",
-      "description": "五雷裁落，直断气血。\n有50%概率削去目标25%当前气血和25%当前法力，此时气血损失最多为你的人物等级的50倍。否则只削去目标5%当前气血。两种结果均造成固定伤害，无法直接击倒目标。\n施放消耗100点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.five_thunder",
-          "chance": 0.5,
-          "successEffects": [
-            {
-              "type": "fixedHit",
-              "power": "min(target.hp * 0.25, level * 50)",
-              "percentageDamage": true,
-              "cannotKill": true
-            },
-            {
-              "type": "damageMp",
-              "power": "target.mp * 0.25"
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "fixedHit",
-              "power": "target.hp * 0.05",
-              "percentageDamage": true,
-              "cannotKill": true
-            }
-          ]
-        }
-      ],
-      "costMp": 100
-    },
-    {
-      "id": "jiujie.skill.divine_guardian",
-      "name": "天罡护体",
-      "description": "罡雷护身，气机随路而变。\n自身获得[[jiujie.status.guardian]]，基础持续3回合。《九劫天书》每提高40级，多持续1回合，最多持续7回合。\n施放消耗60点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.guardian",
-          "duration": "min(7, 3 + floor(skillLevel / 40))",
-          "self": true
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "jiujie.skill.protection",
-      "name": "天罡护法",
-      "description": "以身代守，雷罡外护。\n为一名队友施加[[jiujie.status.protection]]，持续5回合。\n施放消耗60点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "explicit",
-        "count": 1,
-        "excludeSelf": true
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.protection",
-          "duration": 5
-        }
-      ],
-      "costMp": 60
-    },
-    {
-      "id": "jiujie.skill.calm",
-      "name": "定神雷音",
-      "description": "雷音定神，封禁散去。\n解除自己或一名队友的一个可解除封印，并使其在此后第2回合结束前免疫同一种封印。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "dispel",
-          "categories": [
-            "control"
-          ],
-          "maxCount": 1,
-          "excludeStatusFlags": [
-            "blocksRevive"
-          ],
-          "immunityRounds": 2
-        }
-      ],
-      "costMp": 80
-    },
-    {
-      "id": "jiujie.skill.suppress",
-      "name": "禁诀敕令",
-      "description": "敕令落下，器诀哑然。\n使目标陷入[[jiujie.status.suppress]]，无法使用装备器诀，持续3回合。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.suppress",
-          "duration": 3,
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 55
-    },
-    {
-      "id": "jiujie.skill.confuse",
-      "name": "乱神雷咒",
-      "description": "雷咒乱神，攻向无定。\n使目标陷入[[jiujie.status.confuse]]，无法施展神通，普通攻击会随机指向其他在场单位，持续3回合。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.confuse",
-          "duration": 3,
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 55
-    },
-    {
-      "id": "jiujie.skill.million_weapons",
-      "name": "封兵敕令",
-      "description": "敕令封兵，空手难出。\n使目标陷入[[jiujie.status.million_weapons]]，无法普通攻击，持续3回合。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell",
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.million_weapons",
-          "duration": 3,
-          "hit": "seal"
-        }
-      ],
-      "costMp": 80,
-      "sealBase": 55
-    },
-    {
-      "id": "jiujie.skill.charge",
-      "name": "引劫入体",
-      "description": "引劫入体，雷意留存。\n消耗25%当前气血，获得1层劫雷灌注，保留到战斗结束。霹雳真君的震岳、掠霆和九劫归一消耗1层提高一重。踏雷天尊的万钧雷狱和敕雷有灌注时多攻击3人，未选六霄雷劫节点时消耗1层。\n施放消耗200点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "self"
-      },
-      "effects": [
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": "1 + known.jiujie.passive.leitun * fact.metalWindThunderEquipmentCount"
-        }
-      ],
-      "costMp": 200,
-      "costHp": "hp * 0.25"
     },
     {
       "id": "jiujie.skill.thunderstorm",
       "name": "万钧雷狱",
-      "description": "万钧雷狱，印随雷落。\n最多攻击3名敌人，造成法术伤害，并为命中的敌人留下[[jiujie.status.electric]]。有劫雷灌注时最多攻击6人。未选择六霄雷劫节点时，施放会消耗1层灌注。\n每名实际目标消耗40点法力。",
       "school": "jiujie",
+      "description": "最多攻击三人，命中后各附一枚自身电芒。电芒持续至施放后的第二回合末，同来源刷新，独立于其他天宫的电芒。重复群攻保持覆盖。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "maxSelected": 1,
-        "count": "3 + if(resource.jiujie.resource.charge > 0, 3, 0)"
+        "count": 3,
+        "maxSelected": 1
       },
+      "costMp": "min(105, 75 + 6 * floor(skillLevel / 10)) - 15 * known.jiujie.passive.mobile.thunder.1.3 * (fact.jiujie_storm_round == round - 1) * (fact.jiujie_storm_streak == 1)",
       "effects": [
         {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": "skillLevel * 1.5"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1,
-          "when": {
-            "expression": "if(known.jiujie.passive.six, 0, resource.jiujie.resource.charge > 0)"
-          }
+          "type": "rule",
+          "rule": "jiujie.thunderstorm",
+          "dealsDirectDamage": true
         }
-      ],
-      "costMp": "40*targets"
+      ]
     },
     {
-      "id": "jiujie.skill.edict",
-      "name": "敕雷",
-      "description": "敕令指处，雷自随行。\n可自行选择最多3名敌人，造成法术伤害，并为命中的敌人留下[[jiujie.status.electric]]。有劫雷灌注时可选择最多6人。未选择六霄雷劫节点时，施放会消耗1层灌注。冷却5回合。\n每名实际目标消耗40点法力。",
+      "id": "jiujie.skill.absorb",
+      "name": "风雷韵动",
       "school": "jiujie",
+      "description": "常规单体法术。确认命中时，若目标带有自己的电芒，消耗该印并先驱散一项普通可驱散增益，再结算本次强化伤害。多项合法增益时优先移除剩余时间最长的一项，同期限取最早施加。无印时正常造成基础伤害。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": "3 + if(resource.jiujie.resource.charge > 0, 3, 0)"
+        "side": "enemy"
       },
+      "costMp": 100,
       "effects": [
         {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": "skillLevel * 1.5"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1,
-          "when": {
-            "expression": "if(known.jiujie.passive.six, 0, resource.jiujie.resource.charge > 0)"
-          }
+          "type": "rule",
+          "rule": "jiujie.absorb",
+          "dealsDirectDamage": true
         }
-      ],
-      "costMp": "40*targets",
-      "cooldownRounds": 5
+      ]
     },
     {
-      "id": "jiujie.skill.six_thunder",
-      "name": "六霄雷劫",
-      "description": "六霄齐落，劫雷更盛。\n消耗1层劫雷灌注，对最多6名敌人造成法术伤害，并为命中的敌人留下[[jiujie.status.electric]]。劫雷灌注可通过引劫入体获得。\n每名实际目标消耗50点法力。",
+      "id": "jiujie.skill.divine_guardian",
+      "name": "天罡护体",
       "school": "jiujie",
+      "description": "给自身施加持续三回合的法术护盾。盾可抵挡法术伤害，也可在施放绝技时整层消耗以抵去渡劫自损。施放前显示本次绝技会耗护体还是耗血。",
       "tags": [
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "maxSelected": 1,
-        "count": 6
-      },
-      "effects": [
-        {
-          "type": "spellHit",
-          "coeff": 1.15,
-          "power": "skillLevel * 1.5"
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1,
-          "when": {
-            "expression": 1
-          }
-        }
-      ],
-      "costMp": "50*targets",
-      "requirement": "resource.jiujie.resource.charge >= 1"
-    },
-    {
-      "id": "jiujie.skill.strike_1",
-      "name": "震岳·一重",
-      "description": "劫雷重击，势贯一人。\n以一重起手，对一名敌人造成物理伤害。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。若仍为一重，下回合无需休息。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 1 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.35,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.7,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 2.2,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": 80
-    },
-    {
-      "id": "jiujie.skill.strike_2",
-      "name": "震岳·二重",
-      "description": "劫雷重击，势贯一人。\n以二重起手，对一名敌人造成物理伤害。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 2 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.35,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.7,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 2.2,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": 80
-    },
-    {
-      "id": "jiujie.skill.strike_3",
-      "name": "震岳·三重",
-      "description": "劫雷重击，势贯一人。\n以三重起手，对一名敌人造成物理伤害。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n施放消耗80点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 3 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.35,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.7,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 2.2,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": 80
-    },
-    {
-      "id": "jiujie.skill.sweep_1",
-      "name": "掠霆·一重",
-      "description": "雷光掠阵，横扫敌群。\n以一重起手，造成物理伤害。攻击人数为强化后的重数加1，《混天雷法》达到75级后再多攻击1人。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。若仍为一重，下回合无需休息。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n每名实际目标消耗40点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "maxSelected": 1,
-        "count": "min(5, 1 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo) + 1 + if(skillLevel >= 75, 1, 0)"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 1 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 2
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.85,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.15,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.25,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": "40*targets"
-    },
-    {
-      "id": "jiujie.skill.sweep_2",
-      "name": "掠霆·二重",
-      "description": "雷光掠阵，横扫敌群。\n以二重起手，造成物理伤害。攻击人数为强化后的重数加1，《混天雷法》达到75级后再多攻击1人。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n每名实际目标消耗40点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "maxSelected": 1,
-        "count": "min(5, 2 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo) + 1 + if(skillLevel >= 75, 1, 0)"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 2 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 2
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.85,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.15,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.25,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": "40*targets"
-    },
-    {
-      "id": "jiujie.skill.sweep_3",
-      "name": "掠霆·三重",
-      "description": "雷光掠阵，横扫敌群。\n以三重起手，造成物理伤害。攻击人数为强化后的重数加1，《混天雷法》达到75级后再多攻击1人。有劫雷灌注时消耗1层并提高一重。选择余韵后，先施放器诀双剑合璧或摧灵斩，也能使下一次攻击提高一重。两种效果可同时生效。强化后达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。\n每名实际目标消耗40点法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "maxSelected": 1,
-        "count": "min(5, 3 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo) + 1 + if(skillLevel >= 75, 1, 0)"
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "min(5, 3 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 2
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_kill_sweep",
-          "value": 0
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_echo",
-          "value": 0
-        },
-        {
-          "type": "modifyResource",
-          "resourceId": "jiujie.resource.charge",
-          "amount": -1
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.electric_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0) * if(fact.jiujie_type == 1, 1, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.85,
-          "when": {
-            "expression": "fact.jiujie_rank == 1"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 2"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 3"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.15,
-          "when": {
-            "expression": "fact.jiujie_rank == 4"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.25,
-          "when": {
-            "expression": "fact.jiujie_rank == 5"
-          }
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 1) * (fact.jiujie_rank == 5)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 1)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 2)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 3)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 4)"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "(fact.jiujie_type == 2) * (fact.jiujie_rank == 5)"
-          }
-        }
-      ],
-      "costMp": "40*targets"
-    },
-    {
-      "id": "jiujie.skill.tribulation",
-      "name": "九劫归一",
-      "description": "以身引劫，再将雷意倾泻出去。\n先承受2至9次劫雷，每次损失最大气血的8%，随机提高震岳或掠霆一重，最高五重，并随机缩短自身一个可解除的负面状态1回合。若仍存活，以震岳攻击主目标，以掠霆攻击其余目标。攻击总人数为掠霆重数加1，《混天雷法》达到75级后再加1，最多7人。按两种攻击中较高的重数判断是否休息。达到二重及以上时，有50%基础概率在下回合休息。二重触发[[jiujie.status.rest_minor]]，三重及以上触发[[jiujie.status.rest_major]]。每名实际攻击目标消耗80点法力。施放前须备足场上可能攻击的最多人数所需的法力。",
-      "school": "jiujie",
-      "tags": [
-        "physical",
-        "spell"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "maxSelected": 1,
-        "count": 7
-      },
-      "effects": [
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 1
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "fact.jiujie_single_rank"
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.ultimate_light",
-          "chance": "known.jiujie.passive.dianguang * if(fact.jiujie_rank <= 2, 0.18, 0)",
-          "successEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_rank",
-              "value": "fact.jiujie_rank + 1"
-            }
-          ],
-          "failureEffects": []
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_single_rank",
-          "value": "fact.jiujie_rank"
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 1",
-            "targetSlot": "primary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.35,
-          "when": {
-            "expression": "fact.jiujie_rank == 2",
-            "targetSlot": "primary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.7,
-          "when": {
-            "expression": "fact.jiujie_rank == 3",
-            "targetSlot": "primary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 4",
-            "targetSlot": "primary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 2.2,
-          "when": {
-            "expression": "fact.jiujie_rank == 5",
-            "targetSlot": "primary"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": 2
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "fact.jiujie_sweep_rank"
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.85,
-          "when": {
-            "expression": "fact.jiujie_rank == 1",
-            "targetSlot": "secondary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 0.95,
-          "when": {
-            "expression": "fact.jiujie_rank == 2",
-            "targetSlot": "secondary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.05,
-          "when": {
-            "expression": "fact.jiujie_rank == 3",
-            "targetSlot": "secondary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.15,
-          "when": {
-            "expression": "fact.jiujie_rank == 4",
-            "targetSlot": "secondary"
-          }
-        },
-        {
-          "type": "physicalHit",
-          "coeff": 1.25,
-          "when": {
-            "expression": "fact.jiujie_rank == 5",
-            "targetSlot": "secondary"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_rank",
-          "value": "max(fact.jiujie_single_rank, fact.jiujie_sweep_rank)"
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_type",
-          "value": "if(fact.jiujie_single_rank > fact.jiujie_sweep_rank, 1, 2)"
-        },
-        {
-          "type": "randomBranch",
-          "branchId": "jiujie.branch.rest",
-          "chance": "if(fact.jiujie_rank >= 2, (0.5 - known.jiujie.passive.jilei * if((fact.jiujie_type == 2) * (fact.jiujie_streak >= 2), 0.1, 0)) * (1 - known.jiujie.passive.shencai * fact.jiujie_kill_sweep * 0.25) * (1 - known.jiujie.passive.qishi * (if((fact.jiujie_type == 1) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_1_1, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_1_2, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_1_3, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_1_4, 0)+if((fact.jiujie_type == 1) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_1_5, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 1), 1 - fact.jiujie_used_2_1, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 2), 1 - fact.jiujie_used_2_2, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 3), 1 - fact.jiujie_used_2_3, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 4), 1 - fact.jiujie_used_2_4, 0)+if((fact.jiujie_type == 2) * (fact.jiujie_rank == 5), 1 - fact.jiujie_used_2_5, 0)) * 0.15), 0)",
-          "successEffects": [
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_minor",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank == 2"
-              }
-            },
-            {
-              "type": "applyStatus",
-              "statusId": "jiujie.status.rest_major",
-              "duration": 1,
-              "self": true,
-              "when": {
-                "expression": "fact.jiujie_rank >= 3"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": 0
-            }
-          ],
-          "failureEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_streak",
-              "value": "if(fact.jiujie_rank >= 2, fact.jiujie_streak + 1, fact.jiujie_streak)"
-            }
-          ]
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_1",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_single_rank == 1"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_2",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_single_rank == 2"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_3",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_single_rank == 3"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_4",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_single_rank == 4"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_1_5",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_single_rank == 5"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_1",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_sweep_rank == 1"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_2",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_sweep_rank == 2"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_3",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_sweep_rank == 3"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_4",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_sweep_rank == 4"
-          }
-        },
-        {
-          "type": "modifyFact",
-          "key": "jiujie_used_2_5",
-          "value": 1,
-          "when": {
-            "expression": "fact.jiujie_sweep_rank == 5"
-          }
-        }
-      ],
-      "costMp": "80*targets",
-      "cooldownRounds": 8,
-      "initialCooldownRounds": 4,
-      "preparation": {
-        "effects": [
-          {
-            "type": "modifyFact",
-            "key": "jiujie_single_rank",
-            "value": "min(5, 1 + if(resource.jiujie.resource.charge > 0, 1, 0) + fact.jiujie_echo)"
-          },
-          {
-            "type": "modifyFact",
-            "key": "jiujie_sweep_rank",
-            "value": "fact.jiujie_single_rank"
-          },
-          {
-            "type": "modifyFact",
-            "key": "jiujie_echo",
-            "value": 0
-          },
-          {
-            "type": "modifyFact",
-            "key": "jiujie_kill_sweep",
-            "value": 0
-          },
-          {
-            "type": "modifyResource",
-            "resourceId": "jiujie.resource.charge",
-            "amount": -1
-          },
-          {
-            "type": "repeat",
-            "min": 2,
-            "max": 9,
-            "effects": [
-              {
-                "type": "loseHp",
-                "power": "maxHp * 0.08",
-                "targeting": {
-                  "side": "self"
-                }
-              },
-              {
-                "type": "randomBranch",
-                "branchId": "jiujie.branch.tribulation_rank",
-                "chance": 0.5,
-                "successEffects": [
-                  {
-                    "type": "modifyFact",
-                    "key": "jiujie_single_rank",
-                    "value": "min(5, fact.jiujie_single_rank + 1)"
-                  }
-                ],
-                "failureEffects": [
-                  {
-                    "type": "modifyFact",
-                    "key": "jiujie_sweep_rank",
-                    "value": "min(5, fact.jiujie_sweep_rank + 1)"
-                  }
-                ]
-              },
-              {
-                "type": "modifyStatusDuration",
-                "categories": [
-                  "control",
-                  "debuff",
-                  "dot"
-                ],
-                "maxCount": 1,
-                "random": true,
-                "amount": -1,
-                "targeting": {
-                  "side": "self"
-                }
-              }
-            ]
-          }
-        ],
-        "targetCount": "fact.jiujie_sweep_rank + 1 + if(skillLevel >= 75, 1, 0)"
-      }
-    },
-    {
-      "id": "jiujie.skill.insight",
-      "name": "天目洞真",
-      "description": "天目洞开，诸窍皆明。\n自身获得[[jiujie.status.insight]]，持续3回合。再次施放会刷新时间。\n施放消耗60点法力。",
-      "school": "jiujie",
-      "tags": [
-        "spell"
+        "support"
       ],
       "targeting": {
         "side": "self"
       },
+      "costMp": "80 - 16 * known.jiujie.passive.mobile.law.4.3 * (1 - fact.jiujie_ward_cast)",
       "effects": [
         {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.insight",
-          "duration": 3,
-          "self": true
+          "type": "rule",
+          "rule": "jiujie.divine_guardian"
         }
-      ],
-      "costMp": 60
+      ]
     },
     {
-      "id": "jiujie.skill.absorb",
-      "name": "摄雷归一",
-      "description": "摄回雷印，化作一击。\n攻击一名敌人，造成法术伤害。若目标带有你施加的[[jiujie.status.electric]]或[[jiujie.status.red]]，吸收印记并驱散目标1个增益。吸收雷印时，本次伤害提高75%；吸收赤雷印时提高到三倍。吸收的增伤替代印记原本的增伤。\n施放消耗200点法力。",
+      "id": "jiujie.skill.calm",
+      "name": "宁心",
       "school": "jiujie",
+      "description": "指定自己或一名队友。目标带有可解除的常规封印时，立即解除一项。否则给予一次封印防护，持续到下一回合末。一次施法只走其中一项，主动预防与事后救场使用同一按钮。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "costMp": 80,
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "jiujie.calm"
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.suppress",
+      "name": "镇妖",
+      "school": "jiujie",
+      "description": "按封印命中判定，命中只限制目标下一次行动的器诀选项，保留神通、普攻和其他行动选项。持续到目标下次行动结束，最晚到下一回合末。",
+      "tags": [
+        "seal"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 80,
+      "effects": [
+        {
+          "type": "rule",
+          "rule": "jiujie.suppress"
+        }
+      ],
+      "sealBase": 45
+    },
+    {
+      "id": "jiujie.skill.five_thunder",
+      "name": "五雷天罚",
+      "school": "jiujie",
+      "description": "对单体造成固定伤害，取目标当前气血的 10%，上限为技能等级的 15 倍，最低留 1 点气血。同一规则适用于人物和首领。技能等级提高伤害上限。",
       "tags": [
         "spell"
       ],
       "targeting": {
-        "side": "enemy",
-        "mode": "explicit",
-        "count": 1
+        "side": "enemy"
       },
+      "costMp": 100,
       "effects": [
         {
-          "type": "modifyFact",
-          "key": "jiujie_absorb",
-          "value": "if(ownedTargetStatus.jiujie.status.red, 3, if(ownedTargetStatus.jiujie.status.electric, 1.75, 1))"
-        },
+          "type": "rule",
+          "rule": "jiujie.five_thunder",
+          "dealsDirectDamage": true
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.tribulation",
+      "name": "渡劫天雷",
+      "school": "jiujie",
+      "description": "先结算渡劫代价，再攻击指定主目标与最多两名副目标。霹雳真君使用物理伤害，踏雷天尊使用法术伤害，主目标是重击，副目标较轻。有天罡护体时，整层消耗剩余护盾，免去自损。没有护体时，固定支付 10% 最大气血。两种支付方式得到相同的基础绝技效果。",
+      "tags": [
+        "physical"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "count": 3,
+        "maxSelected": 1
+      },
+      "costMp": 0,
+      "effects": [
         {
-          "type": "removeStatus",
-          "kinds": [
-            "jiujie.status.electric",
-            "jiujie.status.red"
-          ],
-          "ownedOnly": true
-        },
-        {
-          "type": "dispel",
-          "categories": [
-            "buff"
-          ],
-          "maxCount": 1,
-          "when": {
-            "expression": "fact.jiujie_absorb > 1"
-          }
-        },
-        {
-          "type": "spellHit",
-          "coeff": 1,
-          "power": "skillLevel * 1.5"
+          "type": "rule",
+          "rule": "jiujie.tribulation",
+          "dealsDirectDamage": true
         }
       ],
-      "costMp": 200,
+      "costHp": "floor(effective.maxHp * (10 - 3 * known.jiujie.passive.mobile.law.6.2 * (1 - fact.jiujie_paid_hp)) / 100)",
+      "requireFullHpCost": true,
+      "requireCurrentCosts": true,
+      "barrierAlternativeCost": "jiujie.status.ward",
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
-          "amount": 10
+          "amount": 130
         }
       ],
-      "modifiers": [
-        {
-          "damageBonus": "fact.jiujie_absorb - 1",
-          "when": {
-            "skillIds": [
-              "jiujie.skill.absorb"
-            ]
-          }
-        }
-      ]
+      "failWithoutFallback": true
     }
   ],
   "statuses": [
     {
-      "id": "jiujie.status.rest_minor",
-      "kind": "jiujie.status.rest_minor",
-      "name": "雷息·二重",
-      "description": "震岳、掠霆或九劫归一达到二重时，有机会进入此状态。下回合无法施展神通。",
+      "id": "jiujie.status.electric",
+      "name": "电芒",
+      "kind": "jiujie.status.electric",
       "category": "debuff",
-      "school": "jiujie",
-      "dispellable": false,
-      "extendable": false,
-      "selfRestriction": "skills"
+      "description": "自身施加的电芒可供风雷韵动收印。同来源刷新，独立于其他施法者。",
+      "dispellable": true,
+      "sourceBound": true,
+      "expireSameRound": true
     },
     {
-      "id": "jiujie.status.rest_major",
-      "kind": "jiujie.status.rest_major",
-      "name": "雷息·三重",
-      "description": "震岳、掠霆或九劫归一达到三重及以上时，有机会进入此状态。下回合只能防御。",
-      "category": "debuff",
-      "school": "jiujie",
-      "dispellable": false,
+      "id": "jiujie.status.ward",
+      "name": "天罡护体",
+      "kind": "jiujie.status.ward",
+      "category": "buff",
+      "description": "吸收法术伤害。施放渡劫天雷时可消耗整层护盾。",
+      "dispellable": true,
       "extendable": false,
-      "selfRestriction": "defendOnly"
+      "expireSameRound": true
+    },
+    {
+      "id": "jiujie.status.calm_guard",
+      "name": "宁心防护",
+      "kind": "jiujie.status.calm_guard",
+      "category": "buff",
+      "description": "抵挡一次原本会生效的可解除常规封印。",
+      "dispellable": true,
+      "extendable": false,
+      "consumeToBlockSeal": true,
+      "consumeToBlockOrdinarySealOnly": true,
+      "expireSameRound": true
     },
     {
       "id": "jiujie.status.suppress",
+      "name": "镇妖",
       "kind": "jiujie.status.suppress",
-      "name": "禁诀敕令",
-      "description": "无法使用装备器诀。",
       "category": "control",
+      "description": "封印下一次行动的器诀选项，最晚于下回合末解除。",
+      "dispellable": true,
+      "sealScope": "arts",
       "isSeal": true,
-      "school": "jiujie",
-      "sealScope": "arts"
-    },
-    {
-      "id": "jiujie.status.confuse",
-      "kind": "jiujie.status.confuse",
-      "name": "乱神雷咒",
-      "description": "无法施展神通。普通攻击会随机指向其他在场单位。倒地后仍然保留。",
-      "category": "control",
-      "school": "jiujie",
-      "commandPolicy": "randomNormalAttackTarget",
-      "persistWhenDowned": true,
-      "sealScope": "skills"
-    },
-    {
-      "id": "jiujie.status.million_weapons",
-      "kind": "jiujie.status.million_weapons",
-      "name": "封兵敕令",
-      "description": "无法普通攻击。",
-      "category": "control",
-      "isSeal": true,
-      "school": "jiujie",
-      "sealScope": "attack"
-    },
-    {
-      "id": "jiujie.status.magic_break",
-      "kind": "jiujie.status.magic_break",
-      "name": "引雷·破法",
-      "description": "法术攻击和法术防御各降低5%。",
-      "category": "debuff",
-      "school": "jiujie",
-      "attrMods": {
-        "magicAtk": "target.magicAtk * -0.05",
-        "magicDef": "target.magicDef * -0.05"
-      }
-    },
-    {
-      "id": "jiujie.status.physical_break",
-      "kind": "jiujie.status.physical_break",
-      "name": "引雷·裂甲",
-      "description": "物理防御降低5%。",
-      "category": "debuff",
-      "school": "jiujie",
-      "attrMods": {
-        "physicalDef": "physicalDef * -0.05"
-      }
-    },
-    {
-      "id": "jiujie.status.guardian",
-      "kind": "jiujie.status.guardian",
-      "name": "天罡护体",
-      "description": "施放天罡护体后获得。霹雳真君提高物理攻击，数值为《九劫天书》等级的0.8倍。踏雷天尊提高法术攻击和法术防御，分别为《九劫天书》等级的0.8倍和0.5倍。罡威可以进一步提高法术攻击的增量。",
-      "category": "buff",
-      "school": "jiujie",
-      "attrMods": {
-        "physicalAtk": "if(known.jiujie.passive.physical, skillLevel * 0.8, 0)",
-        "magicAtk": "if(known.jiujie.passive.magic, skillLevel * 0.8 * (1 + known.jiujie.passive.gangwei * 0.5), 0)",
-        "magicDef": "if(known.jiujie.passive.magic, skillLevel * 0.5, 0)"
-      }
-    },
-    {
-      "id": "jiujie.status.protection",
-      "kind": "jiujie.status.protection",
-      "name": "天罡护法",
-      "description": "由施术者代替被保护的队友承担部分物理伤害。从下回合开始，每回合结束时消耗施术者10点法力。施术者倒地或法力不足时，保护结束。",
-      "category": "buff",
-      "school": "jiujie",
-      "protectsTarget": true,
-      "upkeepMp": {
-        "self": 0,
-        "other": 10
-      }
-    },
-    {
-      "id": "jiujie.status.electric",
-      "kind": "jiujie.status.electric",
-      "name": "雷印",
-      "description": "踏雷天尊的万钧雷狱、敕雷和六霄雷劫命中后可留下此印，持续3回合，再次施加会刷新持续时间。施印者后续对目标造成的法术伤害提高12%。若被施印者的摄雷归一吸收，该次伤害改为提高75%。",
-      "category": "debuff",
-      "school": "jiujie",
-      "sourceBound": true
-    },
-    {
-      "id": "jiujie.status.red",
-      "kind": "jiujie.status.red",
-      "name": "赤雷印",
-      "description": "选择赤殛后，若自己是队内唯一的九劫天宫修士，每次施加雷印有10%概率改为赤雷印。施印者对目标造成的法术伤害提高70%。被施印者命中一次后转为普通雷印，若被摄雷归一直接吸收，该次伤害改为三倍。",
-      "category": "debuff",
-      "school": "jiujie",
-      "sourceBound": true
-    },
-    {
-      "id": "jiujie.status.cunxiong",
-      "description": "选择存雄节点后，成功使用器诀会获得此状态，持续3回合。震岳、掠霆和九劫归一造成的物理伤害提高10%。",
-      "kind": "jiujie.status.cunxiong",
-      "name": "存雄",
-      "category": "buff",
-      "school": "jiujie",
-      "modifiers": [
-        {
-          "when": {
-            "skillIds": [
-              "jiujie.skill.strike_1",
-              "jiujie.skill.strike_2",
-              "jiujie.skill.strike_3",
-              "jiujie.skill.sweep_1",
-              "jiujie.skill.sweep_2",
-              "jiujie.skill.sweep_3",
-              "jiujie.skill.tribulation"
-            ],
-            "requireKind": "physical"
-          },
-          "damageBonus": 0.1
-        }
-      ]
-    },
-    {
-      "id": "jiujie.status.insight",
-      "kind": "jiujie.status.insight",
-      "name": "天目洞真",
-      "description": "物理攻击、物理防御、法术攻击、法术防御各提高人物等级×2。封印命中和封印抵抗各提高人物等级×0.1。",
-      "category": "buff",
-      "school": "jiujie",
-      "attrMods": {
-        "physicalAtk": "level * 2",
-        "physicalDef": "level * 2",
-        "magicAtk": "level * 2",
-        "magicDef": "level * 2",
-        "sealHit": "level * 0.1",
-        "sealResist": "level * 0.1"
-      }
-    },
-    {
-      "id": "jiujie.status.attunement",
-      "description": "踏雷天尊所选经脉在战斗中提供的属性变化。轰鸣在《混天雷法》等级不低于人物等级时增加60点法术攻击。驭意每10点灵力增加0.5点速度和1点法术攻击，降低2.4点法术防御。灵光将装备上灵曜阵纹提供的法术攻击额外提高25%。",
-      "kind": "jiujie.status.attunement",
-      "name": "驭雷根基",
-      "category": "buff",
-      "school": "jiujie",
-      "dispellable": false,
-      "untilBattleEnd": true,
-      "persistWhenDowned": true,
-      "attrMods": {
-        "magicAtk": "known.jiujie.passive.hongming * if(fact.thunderMethodLevel >= level, 60, 0) + known.jiujie.passive.yuyi * fact.spiritPoints * 0.1 + known.jiujie.passive.lingguang * fact.lingyaoMagicAtk * 0.25",
-        "magicDef": "known.jiujie.passive.yuyi * fact.spiritPoints * -0.24",
-        "speed": "known.jiujie.passive.yuyi * fact.spiritPoints * 0.05"
-      }
-    }
-  ],
-  "resources": [
-    {
-      "id": "jiujie.resource.charge",
-      "name": "劫雷灌注",
-      "current": 0,
-      "max": null
+      "expireSameRound": true
     }
   ]
 }

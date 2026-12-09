@@ -42,6 +42,53 @@ import { bailuBellSealFactor, bailuGroupSealChance } from './daoyou/bailu.js';
 import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
 import { wanqiaoSupportValues } from './daoyou/wanqiao.js';
 
+import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
+import { jiujieWardAmount } from './daoyou/jiujie.js';
+
+function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
+  const level = skillLevelOf(actor, skill.id);
+  const effects: string[] = [];
+  switch (skill.id) {
+    case JIUJIE_SKILL_ID.ThunderSlash:
+      effects.push(`忽视 ${level < 30 ? 6 : 10}% 物防，心法附伤 +${level}。`);
+      break;
+    case JIUJIE_SKILL_ID.Sweep: {
+      const breakthrough = actor.passives.includes('jiujie.passive.mobile.law.6.1') ? '85%' : '75%';
+      effects.push(`按各自物理基准的 100%／75%／50% 结算。若首击击倒主目标，两个副目标均按 ${breakthrough} 结算。每个目标的心法附伤 +${level}。`);
+      break;
+    }
+    case JIUJIE_SKILL_ID.Thunderstorm:
+      effects.push(`锁定 1／2／3 名目标时，法攻差和心法附伤按 90%／80%／70% 结算，之后额外加 ${level * 4 / 10} 点。命中存活目标附电芒。`);
+      break;
+    case JIUJIE_SKILL_ID.Absorb: {
+      const increase = actor.passives.includes('jiujie.passive.mobile.thunder.5.2') ? '18%' : '12%';
+      effects.push(`心法附伤 +${level * 18 / 10}。收印先驱散一项普通增益，本击伤害提高 ${increase}。`);
+      break;
+    }
+    case JIUJIE_SKILL_ID.DivineGuardian:
+      effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level)} 点法术护盾。`);
+      break;
+    case JIUJIE_SKILL_ID.Calm:
+      effects.push('解一项常规封印。无封印时，防护持续到下回合末，拦截一次可解常规封印。');
+      break;
+    case JIUJIE_SKILL_ID.Suppress:
+      effects.push('基础封印参数 45。限制目标下一次行动的器诀选项。');
+      break;
+    case JIUJIE_SKILL_ID.FiveThunder:
+      effects.push(`固定伤害取目标当前气血的 10%，最多 ${15 * level}，最低留 1 点气血。`);
+      break;
+    case JIUJIE_SKILL_ID.Tribulation:
+      effects.push(option.costs.barrier
+        ? '施放时消耗整层天罡护体。若下令时锁定的护盾失效，渡劫取消。'
+        : `本次施放需支付 ${option.costs.hp} 点气血。后获得的护盾照常保留。`);
+      effects.push(actor.tags.includes('sect.jiujie.thunder')
+        ? '以三目标万钧雷狱为基准，依序造成 160%／120%／100% 法术伤害。'
+        : '以飞霆的单人基准，依序造成 150%／90%／60% 物理伤害。');
+      break;
+  }
+  return { effects };
+}
+
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
 function statusDescription(status: StatusDef, env: ExprEnv): string {
@@ -455,7 +502,7 @@ export function withCombatV6SkillPreviews(
     !actor ||
     !options.skills.some((option) =>
       option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.') ||
-      option.skillId.startsWith('bailu.skill.') || option.skillId.startsWith('wanqiao.skill.'),
+      option.skillId.startsWith('bailu.skill.') || option.skillId.startsWith('wanqiao.skill.') || option.skillId.startsWith('jiujie.skill.'),
     )
   )
     return options;
@@ -474,6 +521,7 @@ export function withCombatV6SkillPreviews(
   const skillPreviews = Object.fromEntries(
     options.skills.flatMap((option): [string, CombatV6SkillPreview][] => {
       const skill = skillOf(skills, actor, option.skillId);
+      if (skill?.school === JIUJIE_V6_ID) return [[skill.id, previewJiujie(actor, skill, option)]];
       if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option)]];
       if (skill?.school === BAILU_V6_ID) {
         const preview = previewBailu(actor, skill, option);

@@ -11,7 +11,7 @@ import type {
   SectMethodDefV6,
   SectSkillDefV6,
 } from '@daoyou/game-domain/combat';
-import { sectSkillCatalog } from '@daoyou/game-rules/sects/presentation';
+import { SECT_PANEL_LABELS, levelPanelValue, sectSkillCatalog } from '@daoyou/game-rules/sects/presentation';
 import { useEffect, useState } from 'react';
 import { combatV6Request } from '../combat-v6/request';
 import { SkillDescription } from '../skills/SkillDescription';
@@ -171,6 +171,13 @@ function Codex({
             {group.level}级
           </span>
         </header>
+        {group.method.additionalPanels?.length && group.method.panel ? (
+          <p className="text-ink-secondary mb-3 text-xs">
+            {[group.method.panel, ...group.method.additionalPanels].map(panel =>
+              `${SECT_PANEL_LABELS[panel.attr] ?? panel.attr} +${levelPanelValue(panel.attr, panel.value, group.level)}`,
+            ).join(' · ')}
+          </p>
+        ) : null}
         {group.skills.length ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {group.skills.map((skill) => {

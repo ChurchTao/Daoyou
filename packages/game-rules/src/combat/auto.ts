@@ -25,6 +25,8 @@ import {
 } from './auto-utility.js';
 
 import { controlledUnits } from './controlled-commands.js';
+import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
+import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
 import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
 import { daleiyinTransferCandidates } from './daoyou/daleiyin.js';
@@ -66,6 +68,8 @@ function attackableEnemyCount(
 }
 
 export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
+  if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
+    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs, ctx.pendingActionIds);
   if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
     return chooseDaleiyinDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs,
       ctx.pendingActionIds, target => daleiyinTransferCandidates(ctx, source, target).length,
@@ -115,6 +119,12 @@ export function automaticCommands(
       };
     const commandOptions = query(unit.id);
     const strategy = strategies?.[unit.id];
+    const jiujiePolicy = jiujieDefaultPolicy(unit, strategy);
+    if (jiujiePolicy) {
+      const command = chooseJiujieDefault(state, unit, jiujiePolicy, commandOptions,
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: jiujiePolicy } };
+    }
     const daleiyinPolicy = daleiyinDefaultPolicy(unit, strategy);
     if (daleiyinPolicy) {
       const command = chooseDaleiyinDefault(state, unit, daleiyinPolicy, commandOptions,

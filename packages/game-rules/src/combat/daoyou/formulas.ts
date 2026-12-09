@@ -64,7 +64,7 @@ function magicStrikeV3(input: StrikeFormulaInput): number {
   const dst = input.target.attrs
   const schoolPower = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
   const raw = (spellMargin(input.source, dst.magicDef) + schoolPower) * input.coeff
-  return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1), src.spellCultivate - dst.resistSpellCultivate))
+  return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1) + (input.postSplashPower ?? 0), src.spellCultivate - dst.resistSpellCultivate))
 }
 
 const families: Record<string, (input: StrikeFormulaInput) => number> = {

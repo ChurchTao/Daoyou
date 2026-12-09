@@ -1,5 +1,5 @@
 import type { BattleContext } from './context.js';
-import { EventType, StatusRemoveReason } from './enums.js';
+import { DamageKind, EventType, StatusRemoveReason } from './enums.js';
 import { atLeast, floorAtLeast } from './math.js';
 import { removeStatus } from './status-removal.js';
 import { applyStatus } from './status.js';
@@ -24,6 +24,7 @@ export function applyBarrier(
     expireSameRound?: boolean;
     linkedStatusId?: string;
     absorbsHealing?: boolean;
+    damageKinds?: BarrierState['damageKinds'];
   },
 ): void {
   if (!isStanding(target)) return;
@@ -42,6 +43,7 @@ export function applyBarrier(
     existing.decayPerRound = spec.decayPerRound;
     existing.breakStatus = spec.breakStatus;
     existing.expireSameRound = spec.expireSameRound;
+    existing.damageKinds = spec.damageKinds;
     existing.sourceId = source.id;
     existing.appliedRound = ctx.state.round;
     ctx.emit({
@@ -55,7 +57,10 @@ export function applyBarrier(
     });
     return;
   }
+  const instance = target.barrierSequence = (target.barrierSequence ?? 0) + 1;
   target.barriers.push({
+    instance,
+    ...(spec.damageKinds ? { damageKinds: spec.damageKinds } : {}),
     id: spec.id,
     kind: spec.kind,
     name: spec.name,
@@ -89,12 +94,14 @@ export function absorbBarriers(
   extraDrainBonus = 0,
   attacker?: Unit,
   direct = false,
+  kind: DamageKind = DamageKind.Fixed,
 ): number {
   let remaining = atLeast(0, Math.floor(amount));
   let absorbedPoints = 0;
   const factor = Math.max(1, destructionFactor);
   const ordered = target.barriers
-    .filter((barrier) => barrier.current > 0 && !barrier.absorbsHealing)
+    .filter((barrier) => barrier.current > 0 && !barrier.absorbsHealing &&
+      (!barrier.damageKinds || barrier.damageKinds.includes(kind)))
     .sort(
       (a, b) => a.appliedRound - b.appliedRound || a.id.localeCompare(b.id),
     );
@@ -164,11 +171,15 @@ export function absorbControlBarrier(
   return remaining;
 }
 
-export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: string, sourceId: string): void {
+export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: string, sourceId: string, statusReason: string): void {
+  const reason = statusReason === StatusRemoveReason.Expired ? 'expired'
+    : statusReason === StatusRemoveReason.Dispel ? 'dispelled'
+      : statusReason === StatusRemoveReason.Downed ? 'downed' : 'consumed';
   for (const barrier of unit.barriers.filter(candidate => candidate.linkedStatusId === statusId && candidate.sourceId === sourceId)) {
     unit.barriers = unit.barriers.filter(candidate => candidate !== barrier);
     ctx.emit({ type: EventType.BarrierChanged, sourceId, unitId: unit.id,
-      barrierId: barrier.id, before: barrier.current, after: 0, reason: 'consumed' });
+      barrierId: barrier.id, before: barrier.current, after: 0,
+      reason });
   }
 }
 
@@ -179,7 +190,7 @@ export function tickBarriers(ctx: BattleContext): void {
       if (barrier.linkedStatusId) {
         const linked = unit.statuses.find(status => status.id === barrier.linkedStatusId && status.sourceId === barrier.sourceId);
         if (linked) {
-          barrier.remainingRounds = linked.remainingRounds;
+          barrier.remainingRounds = Math.max(1, linked.remainingRounds - (ctx.statusDefs.get(linked.id)?.expireSameRound ? 1 : 0));
           continue;
         }
       }
@@ -230,6 +241,7 @@ export function consumeBarrier(ctx: BattleContext, unit: Unit, id: string): void
   removeBarrierGuard(ctx, unit, id);
   ctx.emit({ type: EventType.BarrierChanged, sourceId: unit.id, unitId: unit.id,
     barrierId: id, before: barrier.current, after: 0, reason: 'consumed' });
+  if (barrier.linkedStatusId) removeStatus(ctx, unit, barrier.linkedStatusId, StatusRemoveReason.Consumed, barrier.sourceId);
 }
 
 function removeBarrierGuard(ctx: BattleContext, unit: Unit, barrierId: string): void {

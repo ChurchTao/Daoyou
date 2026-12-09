@@ -101,7 +101,9 @@ export function combatV6Units(
           id: s.id,
           name: names.get(s.id) ?? '未知状态',
           ...(descriptions.get(s.id)
-            ? { description: descriptions.get(s.id) }
+            ? { description: s.id === 'jiujie.status.electric'
+                ? `${state.units.find(source => source.id === s.sourceId)?.name ?? '未知单位'}施加。 ${descriptions.get(s.id)}`
+                : descriptions.get(s.id) }
             : {}),
           importance: importance.get(s.id),
           remainingRounds: s.remainingRounds,

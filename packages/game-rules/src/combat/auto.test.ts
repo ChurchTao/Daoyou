@@ -513,6 +513,8 @@ describe('当前场次托管', () => {
         );
         const expectedUnlearned: Record<string, string[]> = {
           'bailu.path.edict': ['bailu.skill.qingxin', 'bailu.skill.hushen', 'bailu.skill.jinsheng', 'bailu.skill.shiyi'],
+          'jiujie.path.law': ['jiujie.skill.tribulation'],
+          'jiujie.path.thunder': ['jiujie.skill.tribulation', 'jiujie.skill.absorb'],
           'bailu.path.song': ['bailu.skill.hushen'],
           'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],

@@ -1,5 +1,5 @@
 import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
-import { floorPanelValue } from '../combat/panel-contribution.js';
+import { levelPanelValue } from '../combat/panel-contribution.js';
 import { EffectType } from '@daoyou/combat-core/enums';
 import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
 import type {
@@ -515,7 +515,15 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   if (hasErrors(diagnostics)) return { ok: false, diagnostics }
   const selectedSkills = grantedSkills.filter((skill) => !revokedIds.has(skill.definition.id))
   const byId = new Map<string, SkillDef>()
-  for (const skill of selectedSkills) byId.set(skill.definition.id, cloneSkill(skill.definition))
+  for (const skill of selectedSkills) {
+    const definition = cloneSkill(skill.definition)
+    if (skill.advancedName) {
+      definition.showActionName = true
+      if ((methodLevels[skill.sourceMethodId] ?? 0) >= skill.advancedName.level)
+        definition.name = skill.advancedName.name
+    }
+    byId.set(definition.id, definition)
+  }
 
   const conflicts = new Set<string>()
   const seenSetPatches = new Set<string>()
@@ -552,6 +560,8 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   }
 
   const patchedIds = new Set(activePatches.map((patch) => patch.skillId))
+  for (const skill of selectedSkills)
+    if (skill.advancedName) patchedIds.add(skill.definition.id)
   return {
     ok: true,
     projection: {
@@ -564,13 +574,14 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
       panel: [
         ...input.definition.methods.flatMap((method) => {
-          if (!method.panel) return []
           const level = methodLevels[method.id] ?? 0
-          return [{ ...method.panel, value: floorPanelValue(method.panel.attr, method.panel.value * level) }]
+          const entries = [...(method.panel ? [method.panel] : []), ...(method.additionalPanels ?? [])]
+          return entries.map(entry => ({ ...entry, value: levelPanelValue(entry.attr, entry.value, level) }))
         }),
-        ...(activePath?.panel ?? []).map((entry) => ({ ...entry })),
-        ...selectedNodes.flatMap((node) => node.panel ?? []).map(({ perCharacterLevel, ...entry }) =>
-          perCharacterLevel ? { ...entry, value: floorPanelValue(entry.attr, entry.value * input.characterLevel) } : entry),
+        ...[...(activePath?.panel ?? []), ...selectedNodes.flatMap(node => node.panel ?? [])]
+          .map(({ perCharacterLevel, ...entry }) => perCharacterLevel
+            ? { ...entry, value: levelPanelValue(entry.attr, entry.value, input.characterLevel) }
+            : entry),
       ],
       unitTags: [`sect.${input.definition.id}`, ...(activePath?.unitTags ?? [])],
       diagnostics,

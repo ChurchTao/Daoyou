@@ -25,27 +25,17 @@ export const JIUJIE_SKILL_ID = {
   FiveThunder: "jiujie.skill.five_thunder",
   ThunderSlash: "jiujie.skill.thunder_slash",
   Suppress: "jiujie.skill.suppress",
-  Confuse: "jiujie.skill.confuse",
-  MillionWeapons: "jiujie.skill.million_weapons",
+  Sweep: "jiujie.skill.sweep_1",
   DivineGuardian: "jiujie.skill.divine_guardian",
-  Protection: "jiujie.skill.protection",
   Calm: "jiujie.skill.calm",
-  Charge: "jiujie.skill.charge",
-  Edict: "jiujie.skill.edict",
-  SixThunder: "jiujie.skill.six_thunder",
-  Insight: "jiujie.skill.insight",
   Absorb: "jiujie.skill.absorb",
   Tribulation: "jiujie.skill.tribulation",
 } as const
 export const JIUJIE_STATUS_ID = {
   Electric: "jiujie.status.electric",
-  Red: "jiujie.status.red",
   Suppress: "jiujie.status.suppress",
-  Confuse: "jiujie.status.confuse",
-  MillionWeapons: "jiujie.status.million_weapons",
-  Guardian: "jiujie.status.guardian",
-  RestMinor: "jiujie.status.rest_minor",
-  RestMajor: "jiujie.status.rest_major",
+  Ward: "jiujie.status.ward",
+  CalmGuard: "jiujie.status.calm_guard",
 } as const
 
 export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
@@ -60,8 +50,8 @@ export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
 export function validateJiujieContentV1(): CombatV6ProjectionDiagnostic[] {
   const diagnostics: CombatV6ProjectionDiagnostic[] = []
   const electric = JIUJIE_V6_DEFINITION.statuses.find((status) => status.id === JIUJIE_STATUS_ID.Electric)
-  if (!electric || electric.kind !== JIUJIE_STATUS_ID.Electric || (electric.maxStacks ?? 1) !== 1 || electric.category !== StatusCategory.Debuff) {
-    diagnostics.push({ severity: "error", code: "INVALID_ELECTRIC_STATUS_CONTENT", message: "九劫雷印必须是不可叠层的减益状态" })
+  if (!electric || !electric.sourceBound || electric.kind !== JIUJIE_STATUS_ID.Electric || (electric.maxStacks ?? 1) !== 1 || electric.category !== StatusCategory.Debuff) {
+    diagnostics.push({ severity: "error", code: "INVALID_ELECTRIC_STATUS_CONTENT", message: "电芒必须按来源独立、同来源不可叠层" })
   }
   return diagnostics
 }

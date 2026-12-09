@@ -8,6 +8,9 @@ import { commandBlockReason } from "./status.js"
 import { enemiesOf, firstEnemy } from './unit-query.js';
 import type { Command, Unit } from "./types.js"
 
+import { commandSkill } from './skills.js';
+import { quoteSkillPayment } from './requirements.js';
+
 const UNSUPPORTED = new Set<Command["type"]>([CommandType.Item, CommandType.Catch])
 
 export function isUnsupported(command: Command): boolean {
@@ -62,7 +65,10 @@ export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
   return preselectCommand(ctx, unit, chosen)
 }
 
-export function rememberCommand(unit: Unit, command: Command): void {
+export function rememberCommand(ctx: BattleContext, unit: Unit, command: Command): void {
+  const skill = command.type === CommandType.Skill ? commandSkill(ctx.skills, unit, command.skillId) : undefined
+  const payment = skill && quoteSkillPayment(ctx, unit, skill)
+  unit.lockedSkillPayment = payment && skill ? { skillId: skill.id, payment } : undefined
   unit.command = command
   if (command.type !== CommandType.Auto && !command.reselectPolicy) unit.lastCommand = command
   if (command.type === CommandType.Attack) unit.lastTargetId = command.target
