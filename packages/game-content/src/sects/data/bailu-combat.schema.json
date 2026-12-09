@@ -370,7 +370,10 @@
         },
         "fillPriority": {
           "type": "string",
-          "const": "delayedRevivalThenSpeed"
+          "enum": [
+            "speed",
+            "delayedRevivalThenSpeed"
+          ]
         },
         "reserveExtraCost": {
           "type": "boolean"

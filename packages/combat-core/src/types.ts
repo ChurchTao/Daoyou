@@ -377,7 +377,7 @@ export type SkillTargeting = {
   /** 排除来自本次施法者、已达到指定层数的目标。 */
   ownedStatusStackLimit?: { kind: string; max: number };
   secondaryOwnedStatusKind?: string;
-  fillPriority?: 'delayedRevivalThenSpeed';
+  fillPriority?: 'speed' | 'delayedRevivalThenSpeed';
   fillPriorityPassives?: string[][];
   reserveExtraCost?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */

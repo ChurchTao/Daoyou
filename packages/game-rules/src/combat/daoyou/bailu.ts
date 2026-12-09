@@ -2,12 +2,14 @@ import {
   applyBarrier,
   applyRevive,
   applyStatus,
+  combatModifiers,
   effectiveAttrs,
   evalExpr,
   isCleansableStatus,
   isReviveBlocked,
   isStanding,
   makeEnv,
+  modifierValue,
   poolFor,
   removeStatus,
   resolveStatusEffect,
@@ -89,8 +91,13 @@ function applySeal(
   const base = (skill.sealBase ?? 0) + increase + dawn + solitary - nextRoundPenalty - decline;
   const adjustment = id === SKILL.Shihun || id === SKILL.Dingshen
     ? Math.max(-1, Math.min(1, Math.trunc((source.level - target.level) / 20))) : 0;
-  const prior = active(target, STATUS.Soul)?.attrMods.physicalDef ?? 0;
-  const defense = Math.max(0, effectiveAttrs(target).physicalDef - prior);
+  let defense = 0;
+  if (id === SKILL.Shihun) {
+    const prior = active(target, STATUS.Soul)?.attrMods.physicalDef ?? 0;
+    const modifiers = combatModifiers(ctx, target, { target: source, kind: DamageKind.Physical });
+    const bonus = modifierValue(modifiers, 'physicalDefenseAdd', target, source, undefined, ctx);
+    defense = Math.max(0, effectiveAttrs(target).physicalDef - prior + bonus);
+  }
   const result = resolveStatusEffect(ctx, source, target, { ...skill, sealBase: base },
     { type: 'applyStatus', statusId: status, duration: duration + adjustment, hit: StatusHit.Seal, chanceFactor: options.factor },
     { ...makeEnv(source, skill, [target]), skillLevel: level },
@@ -270,7 +277,7 @@ export function bindBailuBattleRules(ctx: BattleContext): void {
         ctx.statusDefs.get(statusId)?.isSeal && passive(target, 'shade') &&
         once(ctx, target, 'bailu_shade')) applyStatus(ctx, target, STATUS.Shade, 1, target.id);
   });
-  ctx.hooks.on(HookName.AfterDamage, ({ source, target, hpDamage, kind, origin, percentageDamage }) => {
+  ctx.hooks.on(HookName.AfterHit, ({ source, target, hpDamage, kind, origin, percentageDamage }) => {
     if (!source || !target || source.side === target.side || !isStanding(target) || target.attrs.hp <= 0 || !passive(target, 'phantom') ||
         active(target, STATUS.Guard) || origin !== DamageOrigin.ActionDirect || percentageDamage ||
         (kind !== DamageKind.Spell && kind !== DamageKind.Physical) ||

@@ -167,8 +167,10 @@ export function resolveSkillTargets(
 
   const count = targetCount(source, skill, targetIds.length || 1, ctx);
   const pool = poolFor(ctx, source, skill);
-  if (skill.targeting.fillPriority === 'delayedRevivalThenSpeed') {
+  const fillPriority = skill.targeting.fillPriority;
+  if (fillPriority) {
     const priority = (unit: Unit) => {
+      if (fillPriority === 'speed') return 0;
       const groups = skill.targeting.fillPriorityPassives;
       if (groups) {
         const index = groups.findIndex(ids => ids.some(id => unit.passives.includes(id)));

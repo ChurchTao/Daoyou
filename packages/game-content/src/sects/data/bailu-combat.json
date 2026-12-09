@@ -124,6 +124,7 @@
         "side": "enemy",
         "mode": "fill",
         "count": "if(known.bailu.passive.song.concentrate > 0, 3, 3+(skillLevel>=60)+(skillLevel>=70)+(skillLevel>=90))",
+        "fillPriority": "speed",
         "maxSelected": 1
       },
       "effects": [
@@ -179,6 +180,7 @@
         "side": "enemy",
         "mode": "fill",
         "count": 5,
+        "fillPriority": "speed",
         "maxSelected": 1
       },
       "effects": [

@@ -31,7 +31,7 @@ export const blTargeting = z.strictObject({
   extraCount: blExpr.optional(),
   extraChance: blExpr.optional(),
   secondaryOwnedStatusKind: ref.optional(),
-  fillPriority: z.literal('delayedRevivalThenSpeed').optional(),
+  fillPriority: z.enum(['speed', 'delayedRevivalThenSpeed']).optional(),
   reserveExtraCost: z.boolean().optional(),
   fillPriorityPassives: z.array(z.array(ref).min(1)).optional(),
   requireKind: z.enum(UnitKind).optional(),

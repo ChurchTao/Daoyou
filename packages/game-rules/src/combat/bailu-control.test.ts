@@ -103,6 +103,20 @@ describe('白鹿手游神通', () => {
     expect(rolls.mock.calls[0]?.[0]).toBeCloseTo(expectedHit('t1', 35));
   });
 
+  it('失魂将顽石临时物防计入快照，刷新时剔除旧失魂减值', () => {
+    succeed();
+    const input = fixture(0, [3]);
+    input.units[2]!.passives = input.units[0]!.passives;
+    const battle = createBattle(input);
+    round(battle, { s: cast(skill.Dingshen, 't0') });
+    expect(active(battle, 't0', status.Still)).toBeDefined();
+    for (let i = 0; i < 2; i++) {
+      round(battle, { s: cast(skill.Shihun, 't0') });
+      expect(active(battle, 't0', status.Soul)?.attrMods).toEqual({ physicalDef: -238 });
+      expect(effectiveAttrs(battle.unit('t0')).magicDef).toBe(380);
+    }
+  });
+
   it('护身忽略固定伤害，只拦第一段物法伤害和被拦对象的随击封印', () => {
     succeed();
     const input = fixture();
@@ -138,6 +152,27 @@ describe('白鹿手游神通', () => {
     round(battle, { s: cast(skill.Shihun, 't1') });
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
     expect(battle.unit('s').attrs.mp).toBe(stats.mp);
+  });
+
+  it('诛邪和噤声按有效速度补足副目标，保持手选首目标', () => {
+    succeed();
+    vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.01);
+    for (const [id, expected] of [
+      [skill.Zhuxie, ['t0', 't6', 't4', 't5', 't3', 't2']],
+      [skill.Jinsheng, ['t0', 't6', 't4', 't5', 't3']],
+    ] as const) {
+      const input = fixture(0, [], 7);
+      for (const [index, speed] of [100, 101, 102, 103, 105, 105, 106].entries())
+        input.units[index + 2]!.attrs.speed = speed;
+      const battle = createBattle(input);
+      round(battle, { s: cast(id, 't0') });
+      const targets = battle.log().flatMap(event => {
+        if (id === skill.Zhuxie && event.type === 'hit' && event.sourceId === 's') return [event.targetId];
+        if (id === skill.Jinsheng && event.type === 'statusApplied' && event.statusId === status.Soul) return [event.unitId];
+        return [];
+      });
+      expect(targets).toEqual(expected);
+    }
   });
 
   it('清心可在乱神下主动和自动执行，按独立时钟结算盾量与冷却', () => {
@@ -180,6 +215,25 @@ describe('白鹿手游神通', () => {
 });
 
 describe('白鹿手游经脉联动', () => {
+  it('虚幻只对直接受击扣血超过三成时判定，不响应保护分摊', () => {
+    succeed();
+    const input = fixture(0, [1, 1, 1, 2]);
+    const heavy: SkillDef = { id: 'test.heavy', name: '重击', tags: ['physical'],
+      targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', power: 10000 }] };
+    input.skills!.push(heavy);
+    input.units[2]!.skills = [heavy.id];
+    const battle = createBattle(input);
+    const phantomRolls = () => battle.log().filter(event => event.type === 'chanceResolved' && event.branchId === 'bailu.phantom');
+    round(battle, { s: { type: 'protect', target: 'a' }, t0: cast(heavy.id, 'a') });
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'protectTrigger', protectorId: 's' }));
+    expect(stats.hp - battle.unit('s').attrs.hp).toBeGreaterThan(stats.maxHp * 0.3);
+    expect(phantomRolls()).toHaveLength(0);
+    expect(active(battle, 's', status.Guard)).toBeUndefined();
+    round(battle, { t0: cast(heavy.id, 's') });
+    expect(phantomRolls()).toHaveLength(1);
+    expect(active(battle, 's', status.Guard)?.remainingRounds).toBe(5);
+  });
+
   it('诛邪按心法分档锁定目标与法力', () => {
     const rates = [3, 4, 4, 5, 5, 6];
     for (const [index, level] of [59, 60, 69, 70, 89, 90].entries()) {

@@ -4,6 +4,7 @@ import {
   type AutoStrategyBook,
 } from '@daoyou/game-domain/combat/auto';
 import type { CultivatorCondition } from '@daoyou/game-domain/condition';
+import { DAO_EQUIPMENT_ESSENCES_V1, DAO_RAGE_RESOURCE } from '@daoyou/game-content/equipment/special';
 import { BAILU_PATH_ID, BAILU_SKILL_ID as SKILL, BAILU_V6_DEFINITION } from '@daoyou/game-content/sects/bailu';
 import { projectCharacterDisplaySnapshot, rebaseCharacterResources } from '@daoyou/game-rules/character/display';
 import { closeDatabase, db, type DbTransaction } from '@server/lib/drizzle/db.js';
@@ -29,7 +30,12 @@ const skills = new Set<string>(Object.values(SKILL));
 const statusIds = new Set(BAILU_V6_DEFINITION.statuses.map(status => status.id));
 const statusKinds = new Set(BAILU_V6_DEFINITION.statuses.map(status => status.kind));
 const oldSingleSpell = 'bailu.skill.poxie';
-const rage = 'combat.resource.rage';
+const rage = DAO_RAGE_RESOURCE.id;
+const oldJinshengCost = 70;
+const newJinshengCost = 130;
+const minJinshengCost = Math.floor(newJinshengCost * Math.min(
+  1, ...DAO_EQUIPMENT_ESSENCES_V1.map(essence => essence.resourceCostFactors?.[rage] ?? 1),
+));
 const isBailu = (id: string | undefined) => id?.startsWith('bailu.') ?? false;
 
 type Rule = AutoStrategy['rules'][number];
@@ -42,11 +48,29 @@ type MigrationCounts = {
 
 function removedRuleReason(rule: Rule, skill: string | undefined): RemovedReason | undefined {
   if (isBailu(skill) && !skills.has(skill!) && skill !== oldSingleSpell) return 'deleted-skill';
+  let minRage = minJinshengCost;
+  let maxRage = DAO_RAGE_RESOURCE.max;
   for (const condition of rule.conditions) {
     if (condition.type === 'allyHpBelow' && isBailu(condition.recoverySkillId)) return 'deleted-recovery';
-    if (condition.type === 'selfResourceAtLeast' && (isBailu(condition.resourceId) ||
-        (skill === SKILL.Jinsheng && condition.resourceId === rage && condition.amount === 70 &&
-          condition.comparison !== undefined && condition.comparison !== 'gte'))) return 'old-resource';
+    if (condition.type === 'selfResourceAtLeast') {
+      if (isBailu(condition.resourceId)) return 'old-resource';
+      if (skill === SKILL.Jinsheng && condition.resourceId === rage) {
+        const comparison = condition.comparison ?? 'gte';
+        const amount = condition.amount;
+        if (amount === oldJinshengCost && comparison !== 'gte') return 'old-resource';
+        switch (comparison) {
+          case 'lt': maxRage = Math.min(maxRage, amount - 1); break;
+          case 'lte': maxRage = Math.min(maxRage, amount); break;
+          case 'gt': minRage = Math.max(minRage, amount + 1); break;
+          case 'gte': minRage = Math.max(minRage, amount === oldJinshengCost ? newJinshengCost : amount); break;
+          case 'eq':
+            minRage = Math.max(minRage, amount);
+            maxRage = Math.min(maxRage, amount);
+            break;
+        }
+        if (minRage > maxRage) return 'old-resource';
+      }
+    }
     if (condition.type === 'selfStatus' || condition.type === 'targetStatus' || condition.type === 'allyStatus') {
       if ((isBailu(condition.kind) && !statusKinds.has(condition.kind)) ||
           (condition.statusId && isBailu(condition.statusId) && !statusIds.has(condition.statusId))) return 'old-state';
@@ -73,8 +97,8 @@ function migrateRule(rule: Rule, counts: MigrationCounts): Rule | undefined {
   }
   if (skill === SKILL.Jinsheng) {
     next.conditions = rule.conditions.map(condition =>
-      condition.type === 'selfResourceAtLeast' && condition.resourceId === rage && condition.amount === 70
-        ? { ...condition, amount: 130 } : condition);
+      condition.type === 'selfResourceAtLeast' && condition.resourceId === rage && condition.amount === oldJinshengCost
+        ? { ...condition, amount: newJinshengCost } : condition);
   }
   if (JSON.stringify(next) !== JSON.stringify(rule)) counts.remapped++;
   return next;
