@@ -4,6 +4,7 @@ import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { XIAOYUE_V6_DEFINITION as definition } from '@daoyou/game-content/sects/xiaoyue';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
+import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 import { createDaoyouRuleset, daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
@@ -32,7 +33,7 @@ export function xiaoyueBattle({ level = 180, branch = 0, slots = [], enemyCount 
   } });
   const input = {
     seed,
-    versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
+    versions: { ...COMBAT_V6_CHARACTER_BUILD_VERSIONS, autoPolicyVersion: AUTO_POLICY_VERSION },
     ruleset: { ...daoyouRulesetV6, formulas: rules.formulas },
     skills: [...content.skills, ...BEAST_SKILLS],
     statusDefs: [...content.statusDefs, ...BEAST_STATUS_DEFS],

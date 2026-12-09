@@ -1,6 +1,8 @@
-import { effectiveAttrs } from '@daoyou/combat-core';
-import { XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
-import { expect, it } from 'vitest';
+import { createBattle, effectiveAttrs, restoreBattle, SeededRng } from '@daoyou/combat-core';
+import { XIAOYUE_PATH_ID as PATH, XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
+import { afterEach, expect, it, vi } from 'vitest';
+import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { automaticCommands } from '../combat/auto.js';
 import { cast, playRound, xiaoyueBattle } from './xiaoyue-fixtures.js';
 
 it('一级免费进兽形，耗尽后同一神通报价和实际动作都改为60法力兽形', () => {
@@ -88,4 +90,85 @@ it('狮搏和镇形的物攻倍率与心法附伤在扣防前进入共享公式'
   playRound(battle, cast(SKILL.LionStrike));
   playRound(battle, cast(SKILL.ElephantSeal));
   expect(seen).toEqual([[1210, 95, 0], [960, 95, 0]]);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+function defaultCommand({ battle, input }: ReturnType<typeof xiaoyueBattle>, pathId: string = PATH.Blood) {
+  return automaticCommands(battle.snapshot(), 's', input.skills, id => battle.queryCommands(id), {
+    statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy(pathId) },
+  }).find(entry => entry.unitId === 's')!.command;
+}
+
+it('两派默认战术按当前可攻击人数计数，隐身对手被看破后才计入', () => {
+  for (const pathId of [PATH.Blood, PATH.Bond]) {
+    const setup = xiaoyueBattle({ enemyCount: 1, extraUnits: [
+      { id: 'stealth1', side: 1, name: '隐身灵兽', kind: 'pet', attrs: { hp: 10000 }, passives: ['beast.stealth'] },
+      { id: 'stealth2', side: 1, name: '隐身灵兽', kind: 'pet', attrs: { hp: 10000 }, passives: ['beast.stealth'] },
+    ] });
+    expect(defaultCommand(setup, pathId)).toMatchObject({ skillId: SKILL.LionStrike });
+    setup.battle.unit('s').passives.push('beast.perception');
+    const expected = pathId === PATH.Blood ? SKILL.RageEagle : SKILL.EagleStrike;
+    expect(defaultCommand(setup, pathId)).toMatchObject({ skillId: expected });
+  }
+});
+
+it('百相默认托管出手前复判人数，队友先击倒敌人时保留战意，续载结果一致', () => {
+  const setup = xiaoyueBattle({ enemyCount: 3, extraUnits: [
+    { id: 'fast', side: 0, name: '快手队友', kind: 'player', attrs: { speed: 9999, physicalAtk: 100000 } },
+  ] });
+  const { battle, input } = setup;
+  battle.unit('t0').attrs.hp = 1;
+  const planned = defaultCommand(setup);
+  expect(planned).toMatchObject({ skillId: SKILL.RageEagle });
+  for (const unit of battle.state.units) {
+    battle.submit(unit.id, unit.id === 's' ? planned : unit.id === 'fast'
+      ? { type: 'attack', target: 't0' } : { type: 'defend' });
+  }
+  const restored = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+  battle.lockAndResolve();
+  restored.lockAndResolve();
+  expect(restored.snapshot()).toEqual(battle.snapshot());
+  expect(restored.log()).toEqual(battle.log());
+  expect(battle.unit('t0').flags.dead).toBe(true);
+  expect(battle.unit('s').resources[0].current).toBe(130);
+  expect(battle.log().find(event => event.type === 'actionStart' && event.unitId === 's')).toMatchObject({
+    command: { skillId: SKILL.LionStrike },
+  });
+
+  const manual = xiaoyueBattle({ enemyCount: 3, extraUnits: input.units.filter(unit => unit.id === 'fast') }).battle;
+  manual.unit('t0').attrs.hp = 1;
+  playRound(manual, cast(SKILL.RageEagle), { fast: { type: 'attack', target: 't0' } });
+  expect(manual.unit('s').resources[0].current).toBe(0);
+});
+
+it('百相默认托管按出手时的血线改用连环击', () => {
+  const { input } = xiaoyueBattle({ extraUnits: [
+    { id: 'fast', side: 0, name: '快手队友', kind: 'player', attrs: { speed: 9999 }, skills: ['chip'] },
+  ] });
+  input.units.find(unit => unit.id === 't0')!.attrs.hp = 40000;
+  input.skills.push({ id: 'chip', name: '快攻', tags: ['support'], targeting: { side: 'enemy' },
+    effects: [{ type: 'fixedHit', power: 20000 }] });
+  const battle = createBattle(input);
+  const planned = defaultCommand({ battle, input });
+  expect(planned).toMatchObject({ skillId: SKILL.LionStrike });
+  playRound(battle, planned, { fast: cast('chip') });
+  expect(battle.log().find(event => event.type === 'actionStart' && event.unitId === 's')).toMatchObject({
+    command: { skillId: SKILL.ChainStrike },
+  });
+});
+
+it('鹏击嗜血附伤与同一击一起享受防御减伤', () => {
+  vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate >= 1);
+  function damage(hasBlood: boolean, defend: boolean) {
+    const { battle } = xiaoyueBattle({ slots: hasBlood ? [2, 2, 2, 2] : [2, 2, 2, 1],
+      extraUnits: [{ id: 'human', side: 1, name: '人物', kind: 'player', attrs: { hp: 10000, maxHp: 10000 } }] });
+    playRound(battle, cast(SKILL.EagleStrike, 'human'), {
+      human: defend ? { type: 'defend' } : { type: 'attack', target: 's' },
+    });
+    return 10000 - battle.unit('human').attrs.hp;
+  }
+  expect(damage(true, false) - damage(false, false)).toBe(300);
+  expect(damage(true, true) - damage(false, true)).toBeLessThan(300);
+  expect(damage(true, true) - damage(false, true)).toBeGreaterThan(0);
 });

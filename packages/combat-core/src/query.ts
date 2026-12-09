@@ -12,15 +12,21 @@ import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } 
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
 import { canCollectCommand, isStanding } from './units.js';
 
+/** The actor has reached its action window after faster units resolved. */
+export function actionCommandOptions(ctx: BattleContext, unitId: UnitId): CombatV6CommandOptions {
+  return commandOptions(ctx, unitId, 'current', true);
+}
+
 /** UI/Host 只读提示。执行期仍由 action 重新裁定并产生正式失败事件。 */
 export function commandOptions(
   ctx: BattleContext,
   unitId: UnitId,
   mode: CommandQueryMode,
+  duringAction = false,
 ): CombatV6CommandOptions {
   const unit = unitById(ctx.state, unitId);
   const reasons: string[] = [];
-  if (ctx.state.phase !== BattlePhase.Command)
+  if (ctx.state.phase !== BattlePhase.Command && !duringAction)
     reasons.push('not-command-phase');
   if (!canCollectCommand(unit, ctx.rules.deferredPlayerCommands))
     reasons.push('unit-cannot-act');

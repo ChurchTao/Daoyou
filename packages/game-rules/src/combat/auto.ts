@@ -3,12 +3,15 @@
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
 import type { BattleState, CombatV6CommandOptions, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { isActiveAttackSkill } from '@daoyou/combat-core';
+import { actionCommandOptions, isActiveAttackSkill, isStanding, isUntargetableBy, type BattleContext } from '@daoyou/combat-core';
+import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
 
 import { observeAutoBattle } from './auto-observation.js';
 
 import {
   AUTO_POLICY_VERSION,
+  AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
 
@@ -40,6 +43,37 @@ export type AutoOptions = {
   }) => void;
 };
 
+
+function xiaoyueDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined): string | undefined {
+  if (unit.kind !== 'player' || !unit.tags.includes('sect.xiaoyue') || !strategy) return;
+  const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
+  return Object.values(XIAOYUE_PATH_ID).find(pathId =>
+    JSON.stringify(defaultAutoStrategy(pathId, unit.passives.includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
+}
+
+function attackableEnemyCount(
+  state: BattleState,
+  source: Unit,
+  visibility: { skills: ReadonlyMap<string, SkillDef>; statusDefs: ReadonlyMap<string, StatusDef> },
+): number {
+  return state.units.filter(unit => unit.side !== source.side && isStanding(unit) &&
+    !isUntargetableBy(visibility, source, unit)).length;
+}
+
+export function reselectXiaoyueCommand(ctx: BattleContext, source: Unit, policy: string) {
+  if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
+  const strategy = defaultAutoStrategy(policy, source.passives.includes(XIAOYUE_GATHER_PASSIVE_ID));
+  const skills = [...ctx.skills.values()];
+  const statuses = [...ctx.statusDefs.values()];
+  const options = actionCommandOptions(ctx, source.id);
+  const observation = observeAutoBattle(ctx.state, source.id, statuses);
+  const candidates = rankAutoActions(observation, source.id, skills, statuses, options, []);
+  return chooseStrategyCandidate(observation, source.id, candidates, strategy, {
+    source, allies: ctx.state.units.filter(unit => unit.side === source.side),
+    skillOptions: options.skills, skills, statusDefs: statuses,
+    attackableEnemyCount: attackableEnemyCount(ctx.state, source, ctx),
+  })?.command ?? { type: 'defend' as const };
+}
 
 /** Explicit AUTO only. The core's timeout/default-command semantics stay separate. */
 export function automaticCommands(
@@ -117,6 +151,7 @@ export function automaticCommands(
       );
     });
     const strategy = strategies?.[unit.id];
+    const reselectPolicy = xiaoyueDefaultPolicy(unit, strategy);
     // Reserve eligibility is private to this owner and only used by explicit
     // summon rules. It must never alter ordinary utility or NPC decisions.
     if (unit.kind === 'player' && strategy?.rules.some(rule => rule.action.type === 'summonNext')) {
@@ -147,14 +182,14 @@ export function automaticCommands(
         skillOptions: commandOptions.skills,
         skills,
         statusDefs: options.statusDefs ?? [],
+        attackableEnemyCount: reselectPolicy ? attackableEnemyCount(state, unit, {
+          skills: new Map(skills.map(skill => [skill.id, skill])),
+          statusDefs: new Map((options.statusDefs ?? []).map(status => [status.id, status])),
+        }) : undefined,
       });
     if (selected) intents.push(...selected.intents);
-    return {
-      unitId: unit.id,
-      command: (selected?.command ?? {
-        type: 'defend',
-      }) as CombatV6CommandGroup[number]['command'],
-    };
+    const command = (selected?.command ?? { type: 'defend' }) as CombatV6CommandGroup[number]['command'];
+    return { unitId: unit.id, command: reselectPolicy ? { ...command, reselectPolicy } : command };
   });
 }
 

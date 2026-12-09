@@ -68,6 +68,7 @@ export function chooseStrategyCandidate(
     skillOptions: readonly CombatV6SkillCommandOption[];
     skills: readonly SkillDef[];
     statusDefs: readonly StatusDef[];
+    attackableEnemyCount?: number;
   },
 ): AutoCandidate | undefined {
   const source = observation.units.find((unit) => unit.id === sourceId);
@@ -172,7 +173,7 @@ export function chooseStrategyCandidate(
           );
         case 'enemyCountAtLeast':
           return compareNumber(
-            enemies.filter(standing).length,
+            recoveryContext?.attackableEnemyCount ?? enemies.filter(standing).length,
             condition.count,
             autoComparison(condition),
           );

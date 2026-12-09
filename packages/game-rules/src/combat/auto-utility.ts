@@ -4,7 +4,7 @@ import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
 import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, selectableAllyTargets } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
-import { daoyouRulesetV6 } from './daoyou/index.js';
+import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
@@ -68,7 +68,7 @@ export function rankAutoActions(
   const skillDefinitions = new Map(skills.map((skill) => [skill.id, skill]));
   const weights = { offense: 1, survival: 1.2, control: 1, economy: 0.5 };
   const candidates: AutoCandidate[] = [];
-  const formulas = daoyouRulesetV6.formulas;
+  const formulas = daoyouFormulasV3;
   const recoveryFactor = pvpRecoveryMultiplier(observation);
   // matchesWhen only reads the round, visible units and definitions; never a live context.
   const context = {

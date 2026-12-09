@@ -97,7 +97,7 @@ export type Expr = number | string;
 
 export type Attrs = { [K in AttrName]: number };
 
-export type Command =
+export type Command = (
   | { type: typeof CommandType.Attack; target: UnitId }
   | { type: typeof CommandType.Skill; skillId: SkillId; targets: UnitId[] }
   | { type: typeof CommandType.Defend }
@@ -107,7 +107,8 @@ export type Command =
   | { type: typeof CommandType.Recall }
   | { type: typeof CommandType.Catch; target: UnitId }
   | { type: typeof CommandType.Flee }
-  | { type: typeof CommandType.Auto };
+  | { type: typeof CommandType.Auto }
+) & { reselectPolicy?: string };
 
 export type BattleResult = {
   winner: Side | typeof MatchWinner.Draw;
@@ -1112,6 +1113,8 @@ export type DecideCommandInput = {
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
   reservePassiveHooks?(unit: Unit): readonly SkillId[];
+  /** Re-evaluate a server-selected automatic policy in the actor’s action window. */
+  reselectCommand?(ctx: import("./context.js").BattleContext, unit: Unit, policy: string): Command | undefined;
   selectProtector?(ctx: import("./context.js").BattleContext, target: Unit): Unit | undefined;
   bindBattleRules?(ctx: import("./context.js").BattleContext): void;
   applyRuleEffect?(ctx: import("./context.js").BattleContext, key: string, source: Unit, skill: SkillDef, targets: Unit[]): void;

@@ -67,7 +67,8 @@ function clearDefensiveFlags(unit: Unit): void {
 }
 
 function isDefensiveCommand(command: Command | undefined): boolean {
-  return command?.type === CommandType.Defend || command?.type === CommandType.Protect;
+  return !command?.reselectPolicy &&
+    (command?.type === CommandType.Defend || command?.type === CommandType.Protect);
 }
 
 function forcesAttack(ctx: BattleContext, unit: Unit): boolean {
@@ -107,7 +108,7 @@ export function lockCommands(ctx: BattleContext): void {
       rememberCommand(unit, command);
       ctx.emit({ type: EventType.CommandDefaulted, unitId: unit.id, command });
     }
-    if (isActionable(unit) && !unit.flags.skipNextAction &&
+    if (!command.reselectPolicy && isActionable(unit) && !unit.flags.skipNextAction &&
       !forcesAttack(ctx, unit) &&
       !commandBlockReason(ctx, unit, command)) applyRoundFlags(unit, command);
     else clearDefensiveFlags(unit);
@@ -237,10 +238,16 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
     return false;
   }
 
-  if (!selfCleanse) applyCommandPolicy(ctx, unit);
+  const reselectPolicy = unit.command?.reselectPolicy;
+  if (!selfCleanse && !reselectPolicy) applyCommandPolicy(ctx, unit);
 
   if (!beforeActionCompleted && !runBeforeAction(ctx, unit)) return false;
 
+  if (reselectPolicy && unit.command?.reselectPolicy === reselectPolicy) {
+    const command = ctx.rules.reselectCommand?.(ctx, unit, reselectPolicy);
+    if (command) rememberCommand(unit, command);
+    applyCommandPolicy(ctx, unit);
+  }
   const command = unit.command;
   if (!command) {
     clearDefensiveFlags(unit);

@@ -91,3 +91,6 @@ export type {
   UnitFlags,
   UnitId,
 } from "./types.js"
+
+export { actionCommandOptions } from "./query.js";
+export { isUntargetableBy } from "./unit-query.js";

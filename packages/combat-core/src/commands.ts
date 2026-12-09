@@ -64,7 +64,7 @@ export function fillMissingCommand(ctx: BattleContext, unit: Unit): Command {
 
 export function rememberCommand(unit: Unit, command: Command): void {
   unit.command = command
-  if (command.type !== CommandType.Auto) unit.lastCommand = command
+  if (command.type !== CommandType.Auto && !command.reselectPolicy) unit.lastCommand = command
   if (command.type === CommandType.Attack) unit.lastTargetId = command.target
   if (command.type === CommandType.Skill && command.targets[0]) unit.lastTargetId = command.targets[0]
   if (command.type === CommandType.Protect) unit.lastTargetId = command.target

@@ -27,7 +27,6 @@ export type StrikeInput = {
   kind: DamageKindType
   coeff: number
   resultFactor?: number
-  finalDamageAdd?: number
   resultAddBeforeMitigation?: number
   attackFactor?: number
   attackAdd?: number
@@ -140,7 +139,9 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
     applyHeal(ctx, source, target, raw * (input.resultFactor ?? 1) * resultCritFactor, false, true, false)
     return
   }
-  raw = applyDefend(ctx, target, input.kind, raw, input.defendFactor)
+  const defendFactor = input.kind === DamageKind.Physical && target.flags.defending
+    ? input.defendFactor ?? ctx.rules.formulas.defendPhysicalFactor : undefined;
+  if (defendFactor !== undefined) raw = floorAtLeast(MIN_DAMAGE, raw * defendFactor);
   raw = floorAtLeast(MIN_DAMAGE, raw * damageTakenFactor(target, input.kind))
   raw *= modifiers.reduce((factor, modifier) => Math.min(factor, modifier.damagePenaltyFactor ?? 1), 1)
 
@@ -178,9 +179,12 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
   const result = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor;
   const takenFactor = damageTakenFactor(target, input.kind);
-  const flatBeforeMitigation = (input.resultAddBeforeMitigation ?? 0) * takenFactor;
+  const flatResult = input.resultAddBeforeMitigation ?? 0;
+  // Physical result additions share the strike’s mitigation without triggering a second hit.
+  const physicalMitigation = input.kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
+  const flatBeforeMitigation = flatResult * takenFactor * physicalMitigation;
   const amount = floorAtLeast(MIN_DAMAGE, (result + flatBeforeMitigation) * incomingFactor + incomingAdd +
-    (input.finalDamageAdd ?? 0) * takenFactor + (hooked.finalDamageAdd ?? 0));
+    (hooked.finalDamageAdd ?? 0));
 
   ctx.emit({
     type: EventType.Hit,
@@ -436,11 +440,6 @@ function applyFluctuation(ctx: BattleContext, raw: number, kind: DamageKindType,
   const max =
     kind === DamageKind.Physical ? formulas.physicalFluctuationMax : formulas.fluctuationMax
   return floorAtLeast(MIN_DAMAGE, raw * ctx.rng.range(min, max))
-}
-
-function applyDefend(ctx: BattleContext, target: Unit, kind: DamageKindType, raw: number, factor?: number): number {
-  if (kind !== DamageKind.Physical || !target.flags.defending) return raw
-  return floorAtLeast(MIN_DAMAGE, raw * (factor ?? ctx.rules.formulas.defendPhysicalFactor))
 }
 
 /** MP absorption funds a portion of post-barrier nominal damage, including overkill. */

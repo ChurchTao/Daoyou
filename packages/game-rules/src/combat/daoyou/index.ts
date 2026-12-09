@@ -1,5 +1,6 @@
 import { CommandType, HpZeroOutcome, UnitKind } from '@daoyou/combat-core/enums';
 import { type FormulaSet, type Ruleset } from '@daoyou/combat-core/types';
+import { reselectXiaoyueCommand } from '../auto.js';
 import { DaoyouRule } from "@daoyou/game-content/combat/tuning"
 import { pvpRecoveryMultiplier } from '../pvp.js';
 import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
@@ -76,6 +77,7 @@ export const daoyouRulesetV6: Ruleset = {
   hpRecoveryMultiplier: pvpRecoveryMultiplier,
   reservePassiveHooks: xiaoyuePassiveHooks,
   selectProtector: xiaoyueProtector,
+  reselectCommand: reselectXiaoyueCommand,
   bindBattleRules(ctx) {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
