@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 14,
+  "contentRevision": 15,
   "sects": {
     "lingxiao": [
       {
@@ -283,9 +283,9 @@
         "name": "《乾坤敕令》",
         "isPrimary": false,
         "panel": {
-          "attr": "sealHit",
+          "attr": "physicalDef",
           "mode": "add",
-          "value": 0.2
+          "value": 0.4
         }
       },
       {

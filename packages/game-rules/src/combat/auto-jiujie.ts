@@ -1,11 +1,11 @@
-import { effectiveAttrs, effectiveSpeed, isStanding, skillLevelOf } from '@daoyou/combat-core';
-import { CommandType, DamageKind, FormulaFamily, SealScope, UnitKind } from '@daoyou/combat-core/enums';
+import { effectiveAttrs, isStanding, skillLevelOf } from '@daoyou/combat-core';
+import { CommandType, DamageKind, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
-import { jiujieDispellableBuffs, jiujieOrdinarySeals, jiujieWardAmount } from './daoyou/jiujie.js';
+import { jiujieDispellableBuffs, jiujieSlashIgnorePercent, jiujieWardAmount } from './daoyou/jiujie.js';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 
@@ -71,7 +71,7 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
     status.id === Status.Electric && status.sourceId === source.id);
 
   if (skillId === Skill.ThunderSlash) {
-    const ignore = (level < 30 ? 0.06 : 0.10) + (source.passives.includes('jiujie.passive.mobile.law.6.3') ? 0.04 : 0);
+    const ignore = jiujieSlashIgnorePercent(source) / 100;
     return [impact(source, first, damageBudget(source, first, level, publicOnly, DamageKind.Physical, level, 1, 0, ignore),
       DamageKind.Physical, publicOnly)];
   }
@@ -126,7 +126,6 @@ export function chooseJiujieDefault(
   path: string,
   options: CombatV6CommandOptions,
   statuses: ReadonlyMap<string, StatusDef>,
-  pending?: ReadonlySet<string>,
 ): DefaultCommand {
   const isLaw = path === Path.Law;
   const pvp = state.versions.rulesetVersion === PVP_FATIGUE_RULESET_VERSION ||
@@ -136,16 +135,6 @@ export function chooseJiujieDefault(
   const choices = new Map(options.skills.filter(skill => skill.canExecuteNow).map(skill => [skill.skillId, skill]));
   const pool = (id: string) => standing.filter(unit => choices.get(id)?.selectableTargetIds.includes(unit.id));
   const cast = (skillId: string, unit: Unit): DefaultCommand => ({ type: CommandType.Skill, skillId, targets: [unit.id] });
-  const seal = pool(Skill.Calm).filter(target =>
-    !target.flags.skipNextAction && (pending?.has(target.id) ?? true) &&
-    jiujieOrdinarySeals(statuses, target).some(status => {
-      const scope = statuses.get(status.id)?.sealScope;
-      return scope === SealScope.All || scope === SealScope.AttackAndSkills;
-    })).sort((a, b) =>
-    Number(b.kind === UnitKind.Player) - Number(a.kind === UnitKind.Player) ||
-    effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot)[0];
-  if (seal) return cast(Skill.Calm, seal);
-
   const self = { ...source, attrs: effectiveAttrs(source) };
   const ward = choices.get(Skill.Tribulation)?.costs.barrier?.id === Status.Ward;
   const candidates: Candidate[] = [];
@@ -180,7 +169,7 @@ export function chooseJiujieDefault(
     const fixed = Math.min(Math.floor(estimateEnemyHp(self, target, pvp) / 10), 15 * level);
     const singleLevel = skillLevelOf(source, isLaw ? Skill.ThunderSlash : Skill.Absorb);
     const standard = damageBudget(self, target, singleLevel, pvp, isLaw ? DamageKind.Physical : DamageKind.Spell,
-      singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? singleLevel < 30 ? 0.06 : 0.10 : 0);
+      singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? jiujieSlashIgnorePercent(self) / 100 : 0);
     return fixed <= standard ? 0 : attacks(Skill.FiveThunder, [target])[0].score;
   });
   if (ward) group(Skill.Tribulation, true);

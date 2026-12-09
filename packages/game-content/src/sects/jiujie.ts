@@ -24,16 +24,13 @@ export const JIUJIE_SKILL_ID = {
   Thunderstorm: "jiujie.skill.thunderstorm",
   FiveThunder: "jiujie.skill.five_thunder",
   ThunderSlash: "jiujie.skill.thunder_slash",
-  Suppress: "jiujie.skill.suppress",
   Sweep: "jiujie.skill.sweep_1",
   DivineGuardian: "jiujie.skill.divine_guardian",
-  Calm: "jiujie.skill.calm",
   Absorb: "jiujie.skill.absorb",
   Tribulation: "jiujie.skill.tribulation",
 } as const
 export const JIUJIE_STATUS_ID = {
   Electric: "jiujie.status.electric",
-  Suppress: "jiujie.status.suppress",
   Ward: "jiujie.status.ward",
 } as const
 
@@ -41,7 +38,7 @@ export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
   id: JIUJIE_V6_ID,
   name: "九劫天宫",
   methods: SECT_METHODS.jiujie,
-  skills: JIUJIE_COMBAT.baseSkills,
+  skills: JIUJIE_COMBAT.skills,
   statuses: JIUJIE_COMBAT.statuses,
   paths: JIUJIE_PATHS,
 }

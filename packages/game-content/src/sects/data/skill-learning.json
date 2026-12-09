@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 20,
+  "contentRevision": 21,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -487,16 +487,8 @@
       "sourceMethodId": "jiujie.method.guardian",
       "unlockMethodLevel": 1
     },
-    "jiujie.skill.calm": {
-      "sourceMethodId": "jiujie.method.pride",
-      "unlockMethodLevel": 20
-    },
-    "jiujie.skill.suppress": {
-      "sourceMethodId": "jiujie.method.seal",
-      "unlockMethodLevel": 30
-    },
     "jiujie.skill.five_thunder": {
-      "sourceMethodId": "jiujie.method.thunder",
+      "sourceMethodId": "jiujie.method.seal",
       "unlockMethodLevel": 35
     },
     "jiujie.skill.tribulation": {

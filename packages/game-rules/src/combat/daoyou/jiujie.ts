@@ -23,7 +23,7 @@ const electric = (target: Unit, source: Unit) =>
 const gain = (ctx: BattleContext, unit: Unit, skill: SkillDef, amount: number, resourceId = DAO_RAGE_RESOURCE_ID) =>
   applyEffect(ctx, unit, skill, { type: EffectType.ModifyResource, resourceId, amount }, [], makeEnv(unit, skill, []));
 
-export function jiujieOrdinarySeals(defs: ReadonlyMap<string, StatusDef>, unit: Unit) {
+function jiujieOrdinarySeals(defs: ReadonlyMap<string, StatusDef>, unit: Unit) {
   const rank = (id: string) => {
     const scope = defs.get(id)?.sealScope;
     return scope === SealScope.All ? 0 : scope === SealScope.AttackAndSkills ? 1 : 2;
@@ -68,6 +68,10 @@ function refundMp(ctx: BattleContext, source: Unit, skill: SkillDef) {
   if (power > 0) applyEffect(ctx, source, skill, { type: EffectType.RestoreMp, power }, [source], makeEnv(source, skill, [source]));
 }
 
+export function jiujieSlashIgnorePercent(source: Unit): number {
+  return 6 + (source.tags.includes('sect.jiujie.law') ? 4 : 0) + (law(source, '6.3') ? 4 : 0);
+}
+
 function thunderSlash(ctx: BattleContext, source: Unit, skill: SkillDef, target: Unit, level: number) {
   const state = facts(source);
   const last = facts(target)[`jiujie_slash_round:${source.id}`];
@@ -75,8 +79,7 @@ function thunderSlash(ctx: BattleContext, source: Unit, skill: SkillDef, target:
   const stored = law(source, '2.1') && (state.jiujie_store_until ?? 0) >= ctx.state.round;
   const echo = law(source, '2.2') && (state.jiujie_echo_until ?? 0) >= ctx.state.round;
   const bonus = (stored ? 0.08 : 0) + (law(source, '1.3') && target.attrs.hp < source.attrs.hp ? 0.05 : 0);
-  const defenseIgnore = Math.min(0.20, (level >= 30 ? 0.10 : 0.06) + (consecutive ? 0.04 : 0) +
-    (echo ? 0.05 : 0) + (law(source, '6.3') ? 0.04 : 0));
+  const defenseIgnore = Math.min(20, jiujieSlashIgnorePercent(source) + (consecutive ? 4 : 0) + (echo ? 5 : 0)) / 100;
   state.jiujie_slash_round = ctx.state.round;
   facts(target)[`jiujie_slash_round:${source.id}`] = ctx.state.round;
   if (stored) state.jiujie_store_until = 0;
@@ -203,13 +206,6 @@ function ward(ctx: BattleContext, source: Unit, level: number) {
   facts(source).jiujie_ward_cast = 1;
 }
 
-function cleanse(ctx: BattleContext, source: Unit, target: Unit) {
-  const seal = jiujieOrdinarySeals(ctx.statusDefs, target)[0];
-  if (!seal) return false;
-  removeStatus(ctx, target, seal.id, StatusRemoveReason.Dispel, seal.sourceId, source);
-  return true;
-}
-
 function fiveThunder(ctx: BattleContext, source: Unit, skill: SkillDef, target: Unit, level: number) {
   const power = Math.min(Math.floor(target.attrs.hp / 10), 15 * level);
   if (power <= 0) return;
@@ -232,9 +228,6 @@ export function applyJiujieRule(ctx: BattleContext, key: string, source: Unit, s
     case 'jiujie.thunderstorm': spellGroup(ctx, source, skill, targets, level, false); break;
     case 'jiujie.absorb': absorb(ctx, source, skill, target, level); break;
     case 'jiujie.divine_guardian': ward(ctx, source, level); break;
-    case 'jiujie.calm':
-      cleanse(ctx, source, target);
-      break;
     case 'jiujie.five_thunder': fiveThunder(ctx, source, skill, target, level); break;
     case 'jiujie.tribulation': {
       const state = facts(source);
@@ -288,10 +281,11 @@ export function bindJiujieBattleRules(ctx: BattleContext) {
       const state = target.combatFacts;
       if (!state || state.jiujie_suxing || !isStanding(target) || state.jiujie_damage_round !== ctx.state.round ||
           (state.jiujie_damage ?? 0) * 10 < effectiveAttrs(target).maxHp * 3) continue;
-      if (cleanse(ctx, target, target)) {
-        state.jiujie_suxing = 1;
-        ctx.emit({ type: EventType.MechanicTriggered, mechanicId: 'jiujie.suxing', name: '苏醒', sourceId: target.id, targetId: target.id });
-      }
+      const seal = jiujieOrdinarySeals(ctx.statusDefs, target)[0];
+      if (!seal) continue;
+      removeStatus(ctx, target, seal.id, StatusRemoveReason.Dispel, seal.sourceId, target);
+      state.jiujie_suxing = 1;
+      ctx.emit({ type: EventType.MechanicTriggered, mechanicId: 'jiujie.suxing', name: '苏醒', sourceId: target.id, targetId: target.id });
     }
   });
 }

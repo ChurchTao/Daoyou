@@ -8,6 +8,7 @@ import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies
 import { JIUJIE_V6_DEFINITION as definition, JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { automaticCommands } from '../combat/auto.js';
+import { withCombatV6SkillPreviews } from '../combat/skill-previews.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 import { canSelectMeridianNode } from './meridian-selection.js';
@@ -105,21 +106,35 @@ function round(battle: Battle, commands: Record<string, Command> = {}) {
 }
 
 describe('九劫天宫手游化', () => {
-  it('六卷整数面板、解锁、单槽进阶和流派权限', () => {
-    const at1 = setup(Path.Law, 1).p;
-    expect(at1.activeSkillIds).toEqual([Skill.DivineGuardian, Skill.ThunderSlash, Skill.Sweep]);
-    expect(setup(Path.Law, 29).p.skills.find(s => s.id === Skill.ThunderSlash)?.name).toBe('天雷斩');
-    expect(setup(Path.Law, 30).p.skills.find(s => s.id === Skill.ThunderSlash)?.name).toBe('霹雳');
-    const { p } = setup(Path.Thunder, 180);
-    expect(p.activeSkillIds).toContain(Skill.Tribulation);
-    expect(p.activeSkillIds).not.toContain(Skill.ThunderSlash);
+  it.each(Object.values(Path))('%s 共用七个主动，六卷分别提供技能与面板成长', (path) => {
+    expect(setup(path, 1).p.activeSkillIds).toHaveLength(4);
+    expect(setup(path, 19).p.activeSkillIds).not.toContain(Skill.Absorb);
+    expect(setup(path, 20).p.activeSkillIds).toContain(Skill.Absorb);
+    expect(setup(path, 34).p.activeSkillIds).not.toContain(Skill.FiveThunder);
+    expect(setup(path, 35).p.activeSkillIds).toContain(Skill.FiveThunder);
+    expect(setup(path, 59).p.activeSkillIds).not.toContain(Skill.Tribulation);
+    const { p } = setup(path, 180);
+    expect(p.activeSkillIds.toSorted()).toEqual(Object.values(Skill).toSorted());
+    expect(p.activeSkillIds).toHaveLength(7);
     expect(p.resources).toEqual([]);
     expect(Object.fromEntries(p.panel.map(row => [row.attr, row.value]))).toMatchObject({
-      physicalAtk: 270, sealHit: 36, magicAtk: 207, magicDef: 108, maxHp: 270, speed: 63,
+      physicalAtk: 270, physicalDef: 72, magicAtk: 207, magicDef: 108, maxHp: 270, speed: 63,
     });
+    expect(p.panel.some(row => row.attr === 'sealHit')).toBe(false);
     expect(p.panel.filter(row => row.attr === 'sealResist').map(row => row.value)).toEqual([54, 18]);
-    expect(setup(Path.Thunder, 20).p.activeSkillIds).toContain(Skill.Absorb);
-    expect(setup(Path.Thunder, 34).p.activeSkillIds).not.toContain(Skill.FiveThunder);
+  });
+
+  it.each([[Path.Law, 835], [Path.Thunder, 809]] as const)('%s 的天雷斩由流派决定穿透，不在 30 级进阶', (path, amount) => {
+    for (const level of [29, 30, 120]) {
+      const { p, battle, input } = setup(path, level);
+      expect(p.skills.find(skill => skill.id === Skill.ThunderSlash)?.name).toBe('天雷斩');
+      const previews = withCombatV6SkillPreviews(battle.state, input.skills ?? [], input.statusDefs ?? [], battle.queryCommands('s'));
+      expect(previews.skillPreviews?.[Skill.ThunderSlash]?.effects).toEqual([
+        `忽视 ${path === Path.Law ? 10 : 6}% 物防，心法附伤 +${level}。`,
+      ]);
+      round(battle, { s: cast(Skill.ThunderSlash, 't0') });
+      expect(damage(battle)).toEqual([amount - (120 - level)]);
+    }
   });
 
   it('每派第六层三条来路均可接唯一终点，侧翼自动生效', () => {
@@ -254,60 +269,15 @@ describe('九劫天宫手游化', () => {
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'damage', kind: 'spell', sourceId: 's' }));
   });
 
-  it('宁心只解一项普通封印，施法者被封神通时仍受限制', () => {
-    const { battle } = setup();
-    round(battle, { s: cast(Skill.Calm, 'a') });
-    expect(battle.unit('a').statuses).toEqual([]);
-
-    battle.applyStatus('a', sealId, 4, 't0');
-    battle.applyStatus('a', specialSealId, 4, 't0');
-    round(battle, { s: cast(Skill.Calm, 'a') });
-    expect(battle.unit('a').statuses.map(status => status.id)).toEqual([specialSealId]);
-
-    battle.applyStatus('s', sealId, 4, 't0');
-    const mana = battle.unit('s').attrs.mp;
-    expect(quote(battle, Skill.Calm).canExecuteNow).toBe(false);
-    round(battle, { s: cast(Skill.Calm, 's') });
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'seal-attackAndSkills' }));
-    expect(battle.unit('s').statuses.map(status => status.id)).toContain(sealId);
-    expect(battle.unit('s').attrs.mp).toBe(mana);
-  });
-
-  it('镇妖按两回合自然到期，先结算的防御不会消费后施加的封印', () => {
-    const { battle } = setup();
-    battle.unit('t0').attrs.speed = 50;
-    round(battle, { t0: { type: 'defend' }, s: cast(Skill.Suppress, 't0') });
-    expect(battle.unit('t0').statuses.find(status => status.id === Status.Suppress)?.remainingRounds).toBe(1);
-    round(battle, { t0: cast(art) });
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'seal-arts', unitId: 't0' }));
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'statusRemoved', reason: 'expired', statusId: Status.Suppress }));
-    expect(battle.unit('t0').statuses).toEqual([]);
-  });
-
-  it('镇妖命中后挡住本轮器诀，下一回合普攻不受封印', () => {
-    const { battle } = setup();
-    battle.unit('t0').attrs.speed = 50;
-    round(battle, { t0: cast(art), s: cast(Skill.Suppress, 't0') });
-    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'seal-arts', unitId: 't0' }));
-    expect(battle.unit('t0').statuses.find(status => status.id === Status.Suppress)?.remainingRounds).toBe(1);
-    round(battle, { t0: { type: 'attack', target: 's' } });
-    expect(damage(battle, 't0').length).toBe(1);
-  });
-
   it('驱散优先相同且同回合施加时，保留实际施加顺序', () => {
     const { input } = setup(Path.Thunder);
     input.statusDefs!.push(
       { id: 'test.aaa_buff', kind: 'test.aaa_buff', name: '后施增益', category: 'buff' },
-      { id: 'test.aaa_seal', kind: 'test.aaa_seal', name: '后施双封', school: 'bailu', category: 'control', isSeal: true, sealScope: 'attackAndSkills' },
     );
     const battle = createBattle(input);
-    battle.applyStatus('a', sealId, 5, 't0');
-    battle.applyStatus('a', 'test.aaa_seal', 5, 't0');
     battle.applyStatus('t0', ordinaryBuff, 5);
     battle.applyStatus('t0', 'test.aaa_buff', 5);
     battle.applyStatus('t0', Status.Electric, 3, 's');
-    round(battle, { s: cast(Skill.Calm, 'a') });
-    expect(battle.unit('a').statuses.map(status => status.id)).toEqual(['test.aaa_seal']);
     round(battle, { s: cast(Skill.Absorb, 't0') });
     expect(battle.unit('t0').statuses.map(status => status.id)).toEqual(['test.aaa_buff']);
   });
@@ -377,5 +347,19 @@ describe('九劫天宫手游化', () => {
     round(battle, { s: command });
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'barrierChanged', unitId: 's', reason: 'consumed' }));
     expect(battle.unit('s').attrs.hp).toBe(5000);
+  });
+
+  it('踏雷可手动用物理技能，自带默认战术时仍优先铺电芒再收印', () => {
+    const { battle, input } = setup(Path.Thunder);
+    battle.unit('t1').flags.benched = true;
+    battle.unit('t2').flags.benched = true;
+    expect(quote(battle, Skill.ThunderSlash).canExecuteNow).toBe(true);
+    const choose = () => automaticCommands(
+      battle.state, 's', input.skills ?? [], id => battle.queryCommands(id),
+      { statusDefs: input.statusDefs, strategies: { s: defaultAutoStrategy(Path.Thunder) } },
+    )[0].command;
+    expect(choose()).toMatchObject(cast(Skill.Thunderstorm, 't0'));
+    round(battle, { s: choose() });
+    expect(choose()).toMatchObject(cast(Skill.Absorb, 't0'));
   });
 });

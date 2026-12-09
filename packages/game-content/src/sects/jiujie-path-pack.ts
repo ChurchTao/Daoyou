@@ -28,7 +28,6 @@ export const JiujiePathsShape = z.strictObject({
         requiresConnectedNodes: z.literal(true),
         unitTags: z.array(z.string()).optional(),
         foundationPassives: z.array(jjId),
-        grantSkills: z.array(jjId),
         patches: z.array(z.strictObject({
           skillId: jjId,
           operation: z.literal('setTags'),
@@ -136,7 +135,6 @@ export function compileJiujiePaths(
   const paths = pack.paths.map((p) => ({
     ...p,
     foundationPassives: p.foundationPassives.map((id) => passives.get(id)!),
-    grantSkills: p.grantSkills.map(JIUJIE_COMBAT.skill),
     panel: [{ attr: 'sealResist' as const, mode: 'add' as const, value: 0.10, perCharacterLevel: true as const }],
     nodes: p.nodes.map((n) => ({
       ...n,

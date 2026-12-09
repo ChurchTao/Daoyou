@@ -43,14 +43,14 @@ import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/ga
 import { wanqiaoSupportValues } from './daoyou/wanqiao.js';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
-import { jiujieWardAmount } from './daoyou/jiujie.js';
+import { jiujieSlashIgnorePercent, jiujieWardAmount } from './daoyou/jiujie.js';
 
 function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
   const effects: string[] = [];
   switch (skill.id) {
     case JIUJIE_SKILL_ID.ThunderSlash:
-      effects.push(`忽视 ${level < 30 ? 6 : 10}% 物防，心法附伤 +${level}。`);
+      effects.push(`忽视 ${jiujieSlashIgnorePercent(actor)}% 物防，心法附伤 +${level}。`);
       break;
     case JIUJIE_SKILL_ID.Sweep: {
       const breakthrough = actor.passives.includes('jiujie.passive.mobile.law.6.1') ? '85%' : '75%';
@@ -67,12 +67,6 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
     }
     case JIUJIE_SKILL_ID.DivineGuardian:
       effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level)} 点法术护盾。`);
-      break;
-    case JIUJIE_SKILL_ID.Calm:
-      effects.push('解除目标的一项可解除的常规封印。施法者须能正常使用神通。');
-      break;
-    case JIUJIE_SKILL_ID.Suppress:
-      effects.push('基础封印参数 45，实际命中率由双方封印属性及修为决定。命中后封印器诀 2 回合，施放回合计入。');
       break;
     case JIUJIE_SKILL_ID.FiveThunder:
       effects.push(`固定伤害取目标当前气血的 10%，最多 ${15 * level}，最低留 1 点气血。`);

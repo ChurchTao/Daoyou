@@ -138,23 +138,13 @@ const choices: Record<string, StatusChoices> = {
     self: [{ kind: 'jiujie.status.ward', label: '自身天罡护体' }],
     target: [
       { kind: 'jiujie.status.electric', label: '自己施加的电芒', side: 'enemy', ownedBySelf: true },
-      { kind: 'jiujie.status.suppress', label: '敌方镇妖', side: 'enemy', ownedBySelf: false },
     ],
   },
 };
 
 export function autoStatusChoices(pathId: string): StatusChoices {
-  const sectChoices = choices[pathId.split('.path.')[0]] ?? {
+  return choices[pathId.split('.path.')[0]] ?? {
     self: [],
     target: [],
   };
-  if (pathId === 'jiujie.path.law')
-    return {
-      ...sectChoices,
-      target: sectChoices.target.filter(
-        (choice) =>
-          choice.kind !== 'jiujie.status.electric',
-      ),
-    };
-  return sectChoices;
 }

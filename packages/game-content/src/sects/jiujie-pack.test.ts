@@ -8,8 +8,8 @@ describe('九劫重做内容契约', () => {
     duplicate.skills[1].id = duplicate.skills[0].id;
     expect(() => loadJiujieCombat(duplicate)).toThrow('重复 ID');
     const missing = structuredClone(raw);
-    missing.baseSkillIds.push('jiujie.skill.missing');
-    expect(() => loadJiujieCombat(missing)).toThrow('技能引用不存在');
+    missing.skills.find(skill => skill.id === 'jiujie.skill.tribulation')!.barrierAlternativeCost = 'jiujie.status.missing';
+    expect(() => loadJiujieCombat(missing)).toThrow('引用不存在');
     const formula = structuredClone(raw);
     formula.skills[0].costMp = 'unverifiedCoefficient * 2';
     expect(() => loadJiujieCombat(formula)).toThrow('未知表达式');

@@ -8,7 +8,7 @@ import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { estimateJiujieAttack } from './auto-jiujie.js';
-import { jiujieOrdinarySeals, jiujieWardAmount } from './daoyou/jiujie.js';
+import { jiujieWardAmount } from './daoyou/jiujie.js';
 import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { youduPoisonBudget } from './daoyou/youdu.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
@@ -252,11 +252,7 @@ export function rankAutoActions(
           if (!target) continue;
           if (effect.rule.startsWith('jiujie.')) {
             const level = skillLevelOf(source, skill.id);
-            if (effect.rule === 'jiujie.calm') {
-              const seal = jiujieOrdinarySeals(definitions, target)[0];
-              const scope = seal && definitions.get(seal.id)?.sealScope;
-              if (seal) benefits.survival += (scope ? sealValues[scope] : 8) * probability;
-            } else if (effect.rule === 'jiujie.divine_guardian') {
+            if (effect.rule === 'jiujie.divine_guardian') {
               const current = target.barriers.find(barrier => barrier.id === JIUJIE_STATUS_ID.Ward)?.current ?? 0;
               benefits.survival += Math.max(0, jiujieWardAmount(source, level) - current) /
                 Math.max(1, target.attrs.maxHp) * 60 * probability;

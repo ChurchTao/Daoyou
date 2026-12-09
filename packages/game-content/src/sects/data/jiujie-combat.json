@@ -1,20 +1,13 @@
 {
   "$schema": "./jiujie-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 10,
-  "baseSkillIds": [
-    "jiujie.skill.divine_guardian",
-    "jiujie.skill.calm",
-    "jiujie.skill.suppress",
-    "jiujie.skill.five_thunder",
-    "jiujie.skill.tribulation"
-  ],
+  "contentRevision": 11,
   "skills": [
     {
       "id": "jiujie.skill.thunder_slash",
       "name": "天雷斩",
       "school": "jiujie",
-      "description": "单次物理重击，忽视目标部分物防。初学时同一技能位显示「天雷斩」，进阶后替换为霹雳。",
+      "description": "单次物理重击，忽视目标 6% 物防。霹雳真君额外忽视 4 个百分点物防。",
       "tags": [
         "physical"
       ],
@@ -28,11 +21,7 @@
           "rule": "jiujie.thunder_slash",
           "dealsDirectDamage": true
         }
-      ],
-      "advancedName": {
-        "level": 30,
-        "name": "霹雳"
-      }
+      ]
     },
     {
       "id": "jiujie.skill.sweep_1",
@@ -120,48 +109,6 @@
       ]
     },
     {
-      "id": "jiujie.skill.calm",
-      "name": "宁心",
-      "school": "jiujie",
-      "description": "解除自己或一名队友身上的一项可解除的常规封印。施法者须能正常使用神通。",
-      "tags": [
-        "spell",
-        "support"
-      ],
-      "targeting": {
-        "side": "ally"
-      },
-      "costMp": 80,
-      "effects": [
-        {
-          "type": "rule",
-          "rule": "jiujie.calm"
-        }
-      ]
-    },
-    {
-      "id": "jiujie.skill.suppress",
-      "name": "镇妖",
-      "school": "jiujie",
-      "description": "尝试封印一名敌人的器诀，持续 2 回合，施放回合计入。封印期间，目标仍可使用神通、普攻及其他行动。",
-      "tags": [
-        "seal"
-      ],
-      "targeting": {
-        "side": "enemy"
-      },
-      "costMp": 80,
-      "effects": [
-        {
-          "type": "applyStatus",
-          "statusId": "jiujie.status.suppress",
-          "duration": 2,
-          "hit": "seal"
-        }
-      ],
-      "sealBase": 45
-    },
-    {
       "id": "jiujie.skill.five_thunder",
       "name": "五雷天罚",
       "school": "jiujie",
@@ -235,17 +182,6 @@
       "description": "吸收法术伤害。施放渡劫天雷时可消耗整层护盾。",
       "dispellable": true,
       "extendable": false,
-      "expireSameRound": true
-    },
-    {
-      "id": "jiujie.status.suppress",
-      "name": "镇妖",
-      "kind": "jiujie.status.suppress",
-      "category": "control",
-      "description": "器诀被封印，持续 2 回合，施放回合计入。",
-      "dispellable": true,
-      "sealScope": "arts",
-      "isSeal": true,
       "expireSameRound": true
     }
   ]

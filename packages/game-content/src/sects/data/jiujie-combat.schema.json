@@ -14,24 +14,17 @@
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991
     },
-    "baseSkillIds": {
-      "minItems": 1,
+    "skills": {
+      "minItems": 7,
+      "maxItems": 7,
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema0"
       }
     },
-    "skills": {
-      "minItems": 9,
-      "maxItems": 9,
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema1"
-      }
-    },
     "statuses": {
-      "minItems": 3,
-      "maxItems": 3,
+      "minItems": 2,
+      "maxItems": 2,
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema5"
@@ -41,21 +34,16 @@
   "required": [
     "formatVersion",
     "contentRevision",
-    "baseSkillIds",
     "skills",
     "statuses"
   ],
   "additionalProperties": false,
   "$defs": {
     "__schema0": {
-      "type": "string",
-      "pattern": "^jiujie\\.[a-z][a-z0-9_.]*$"
-    },
-    "__schema1": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/__schema0"
+          "$ref": "#/$defs/__schema1"
         },
         "name": {
           "type": "string",
@@ -69,25 +57,6 @@
           "type": "string",
           "minLength": 1
         },
-        "advancedName": {
-          "type": "object",
-          "properties": {
-            "level": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "level",
-            "name"
-          ],
-          "additionalProperties": false
-        },
         "costMp": {
           "$ref": "#/$defs/__schema2"
         },
@@ -95,7 +64,7 @@
           "$ref": "#/$defs/__schema2"
         },
         "barrierAlternativeCost": {
-          "$ref": "#/$defs/__schema0"
+          "$ref": "#/$defs/__schema1"
         },
         "failWithoutFallback": {
           "type": "boolean",
@@ -108,9 +77,6 @@
         "requireCurrentCosts": {
           "type": "boolean",
           "const": true
-        },
-        "sealBase": {
-          "type": "number"
         },
         "resourceCosts": {
           "type": "array",
@@ -199,6 +165,10 @@
       ],
       "additionalProperties": false
     },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^jiujie\\.[a-z][a-z0-9_.]*$"
+    },
     "__schema2": {
       "anyOf": [
         {
@@ -215,73 +185,38 @@
       "enum": [
         "physical",
         "spell",
-        "seal",
-        "support",
-        "passive",
-        "art"
+        "support"
       ]
     },
     "__schema4": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "rule"
-            },
-            "rule": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "dealsDirectDamage": {
-              "type": "boolean",
-              "const": true
-            }
-          },
-          "required": [
-            "type",
-            "rule"
-          ],
-          "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "rule"
         },
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "applyStatus"
-            },
-            "statusId": {
-              "$ref": "#/$defs/__schema0"
-            },
-            "duration": {
-              "type": "integer",
-              "exclusiveMinimum": 0,
-              "maximum": 9007199254740991
-            },
-            "hit": {
-              "type": "string",
-              "const": "seal"
-            }
-          },
-          "required": [
-            "type",
-            "statusId",
-            "duration",
-            "hit"
-          ],
-          "additionalProperties": false
+        "rule": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "dealsDirectDamage": {
+          "type": "boolean",
+          "const": true
         }
-      ]
+      },
+      "required": [
+        "type",
+        "rule"
+      ],
+      "additionalProperties": false
     },
     "__schema5": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "#/$defs/__schema0"
+          "$ref": "#/$defs/__schema1"
         },
         "kind": {
-          "$ref": "#/$defs/__schema0"
+          "$ref": "#/$defs/__schema1"
         },
         "name": {
           "type": "string",
@@ -313,20 +248,6 @@
           "const": false
         },
         "expireSameRound": {
-          "type": "boolean",
-          "const": true
-        },
-        "sealScope": {
-          "type": "string",
-          "enum": [
-            "skills",
-            "attack",
-            "attackAndSkills",
-            "arts",
-            "all"
-          ]
-        },
-        "isSeal": {
           "type": "boolean",
           "const": true
         }

@@ -69,7 +69,7 @@ function attackableEnemyCount(
 
 export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
-    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs, ctx.pendingActionIds);
+    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs);
   if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
     return chooseDaleiyinDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs,
       ctx.pendingActionIds, target => daleiyinTransferCandidates(ctx, source, target).length,
