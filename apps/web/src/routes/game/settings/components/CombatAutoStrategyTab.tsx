@@ -223,7 +223,6 @@ function StatusThresholdFields({
               <>
                 <SelectField
                   aria-label={`${label}比较关系`}
-                  className={fieldClass}
                   value={threshold.comparison}
                   onValueChange={(nextValue) =>
                     onChange({
@@ -674,7 +673,7 @@ export function CombatAutoStrategyTab() {
                             </span>
                             <SelectField
                               aria-label={`第 ${index + 1} 条战术的第 ${at + 1} 个条件`}
-                              className={`${fieldClass} max-w-48 flex-[1_0_9rem]`}
+                              containerClassName="max-w-48 flex-[1_0_9rem]"
                               value={condition.type}
                               onValueChange={(nextValue) =>
                                 replaceRule(index, {
@@ -732,7 +731,6 @@ export function CombatAutoStrategyTab() {
                             'round' in condition ? (
                               <SelectField
                                 aria-label="比较关系"
-                                className={fieldClass}
                                 value={autoComparison(condition)}
                                 onValueChange={(nextValue) =>
                                   replaceRule(index, {
@@ -796,7 +794,6 @@ export function CombatAutoStrategyTab() {
                             {condition.type === 'ownPetPresent' ? (
                               <SelectField
                                 aria-label="自己的灵兽是否在场"
-                                className={fieldClass}
                                 value={condition.present ? 'present' : 'absent'}
                                 onValueChange={(nextValue) =>
                                   replaceRule(index, {
@@ -904,7 +901,6 @@ export function CombatAutoStrategyTab() {
                               <>
                                 <SelectField
                                   aria-label="战斗资源"
-                                  className={fieldClass}
                                   value={condition.resourceId}
                                   onValueChange={(nextValue) =>
                                     replaceRule(index, {
@@ -957,7 +953,6 @@ export function CombatAutoStrategyTab() {
                               <>
                                 <SelectField
                                   aria-label="自身状态"
-                                  className={fieldClass}
                                   value={statusKey(
                                     condition.kind,
                                     condition.statusId,
@@ -1001,7 +996,6 @@ export function CombatAutoStrategyTab() {
                                 </SelectField>
                                 <SelectField
                                   aria-label="自身状态关系"
-                                  className={fieldClass}
                                   value={condition.present ? 'has' : 'lacks'}
                                   onValueChange={(nextValue) =>
                                     replaceRule(index, {
@@ -1034,7 +1028,6 @@ export function CombatAutoStrategyTab() {
                                       ? '己方状态'
                                       : '目标状态'
                                   }
-                                  className={fieldClass}
                                   value={statusKey(
                                     condition.kind,
                                     condition.statusId,
@@ -1092,7 +1085,6 @@ export function CombatAutoStrategyTab() {
                                       ? '己方状态关系'
                                       : '目标状态关系'
                                   }
-                                  className={fieldClass}
                                   value={condition.present ? 'has' : 'lacks'}
                                   onValueChange={(nextValue) =>
                                     replaceRule(index, {
@@ -1176,7 +1168,6 @@ export function CombatAutoStrategyTab() {
                       <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                         优先行动
                         <SelectField
-                          className={fieldClass}
                           value={
                             rule.action.type === 'skill'
                               ? rule.action.skillId
@@ -1263,7 +1254,6 @@ export function CombatAutoStrategyTab() {
                         <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                           目标范围
                           <SelectField
-                            className={fieldClass}
                             value={rule.targetScope ?? 'any'}
                             onValueChange={(nextValue) =>
                               replaceRule(index, {
@@ -1291,7 +1281,6 @@ export function CombatAutoStrategyTab() {
                         <label className="text-ink-secondary flex flex-col gap-1 text-xs">
                           目标
                           <SelectField
-                            className={fieldClass}
                             value={rule.target}
                             onValueChange={(nextValue) =>
                               replaceRule(index, {
@@ -1383,7 +1372,6 @@ export function CombatAutoStrategyTab() {
               其余情况
               <SelectField
                 aria-label="没有规则命中时的行动"
-                className={fieldClass}
                 value={draft.fallback ?? 'utility'}
                 disabled={busy}
                 onValueChange={(nextValue) =>

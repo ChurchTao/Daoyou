@@ -637,14 +637,13 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.cv6-replay-controls button,
-.cv6-replay-controls select {
+.cv6-replay-actions > button {
   min-height: 40px;
   padding: 6px 10px;
   border: 1px solid var(--color-battle-rule-strong);
   border-radius: 4px;
 }
-.cv6-replay-controls button:disabled {
+.cv6-replay-actions > button:disabled {
   opacity: 0.4;
 }
 .cv6-replay-link {

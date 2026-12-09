@@ -3,7 +3,10 @@ import {
   HorizontalScroll,
   VerticalScroll,
 } from '@app/components/design-system/scroll-area';
-import { CompactSelect } from '@app/components/design-system/select';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { QUALITY_VALUES } from '@daoyou/constants/qualities';
 import {
   AUCTION_BUY_ORDER_ITEM_TYPES,
@@ -109,8 +112,8 @@ export function AuctionCatalog({
         className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2"
         aria-label={orders ? '收购货架' : '购买货架'}
       >
-        <header className="flex min-w-0 shrink-0 items-center gap-1 @min-[28rem]:gap-3">
-          <div className="mr-auto flex min-w-0 items-baseline gap-1">
+        <header className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 @min-[28rem]:gap-x-3">
+          <div className="mr-auto flex min-w-0 shrink-0 items-baseline gap-1">
             <h2
               className="truncate text-sm font-semibold @min-[28rem]:text-base"
               title={title}
@@ -123,54 +126,53 @@ export function AuctionCatalog({
               </span>
             )}
           </div>
-          {(categories.length > 0 || supportsQuality) && (
-            <div className="contents">
-              {categories.length > 0 && (
-                <CompactSelect
-                  label={type === 'beast' ? '灵兽物种' : '小分类'}
-
-                  align="end"
-                  value={category}
-                  items={[
-                    {
-                      value: 'all',
-                      label: type === 'beast' ? '全部物种' : '全部子类',
-                    },
-                    ...categories,
-                  ]}
-                  onValueChange={(itemCategory) => onQuery({ itemCategory })}
-                />
-              )}
-              {supportsQuality && (
-                <CompactSelect
-                  label="品级"
-
-                  align="end"
-                  value={quality}
-                  items={[
-                    { value: 'all', label: '全部品级' },
-                    ...QUALITY_VALUES.map((q) => ({ value: q, label: q })),
-                  ]}
-                  onValueChange={(itemQuality) => onQuery({ itemQuality })}
-                />
-              )}
-            </div>
+          {categories.length > 0 && (
+            <SelectField
+              size="sm"
+              aria-label={type === 'beast' ? '灵兽物种' : '小分类'}
+              containerClassName="max-w-full"
+              value={category}
+              onValueChange={(itemCategory) => onQuery({ itemCategory })}
+            >
+              <SelectOption value="all">
+                {type === 'beast' ? '全部物种' : '全部子类'}
+              </SelectOption>
+              {categories.map(({ value, label }) => (
+                <SelectOption key={value} value={value}>
+                  {label}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
-          <CompactSelect
-            label="货架排序"
-
-            align="end"
+          {supportsQuality && (
+            <SelectField
+              size="sm"
+              aria-label="品级"
+              value={quality}
+              onValueChange={(itemQuality) => onQuery({ itemQuality })}
+            >
+              <SelectOption value="all">全部品级</SelectOption>
+              {QUALITY_VALUES.map((quality) => (
+                <SelectOption key={quality} value={quality}>
+                  {quality}
+                </SelectOption>
+              ))}
+            </SelectField>
+          )}
+          <SelectField
+            size="sm"
+            aria-label="货架排序"
             value={sort}
-            items={[
-              ...(!orders ? [{ value: 'price_asc', label: '单价 ↑' }] : []),
-              {
-                value: 'price_desc',
-                label: orders ? '收购价 ↓' : '单价 ↓',
-              },
-              { value: 'latest', label: orders ? '最新发布' : '最新上架' },
-            ]}
             onValueChange={(sortBy) => onQuery({ sortBy })}
-          />
+          >
+            {!orders && <SelectOption value="price_asc">单价 ↑</SelectOption>}
+            <SelectOption value="price_desc">
+              {orders ? '收购价 ↓' : '单价 ↓'}
+            </SelectOption>
+            <SelectOption value="latest">
+              {orders ? '最新发布' : '最新上架'}
+            </SelectOption>
+          </SelectField>
         </header>
         <div className="battle-scroll min-h-0 space-y-2 max-md:flex-1 max-md:overflow-y-auto">
           {children}

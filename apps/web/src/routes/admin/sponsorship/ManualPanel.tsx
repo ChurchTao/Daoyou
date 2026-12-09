@@ -161,7 +161,7 @@ export function ManualPanel({
           <label className="text-sm">
             订阅权益（最近更新的 200 条）
             <SelectField
-              className="mt-1 w-full border p-2 text-sm"
+              containerClassName="mt-1"
               value={subscriptionId}
               disabled={busy}
               onValueChange={(nextValue) => setSubscriptionId(nextValue)}
@@ -211,7 +211,7 @@ export function ManualPanel({
           <label className="text-sm">
             档位
             <SelectField
-              className="mt-1 border p-2 text-sm"
+              containerClassName="mt-1"
               value={tier}
               disabled={busy}
               onValueChange={(nextValue) =>

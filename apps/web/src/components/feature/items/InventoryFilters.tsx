@@ -105,7 +105,6 @@ export function InventoryFilters({
               onValueChange={(nextValue) =>
                 setDraft({ kind: nextValue as InventoryKind })
               }
-              className="border-ink/20 w-full border bg-transparent p-2 text-base"
             >
               {inventoryKinds.map(([kind, label]) => (
                 <SelectOption key={kind} value={kind}>
@@ -125,7 +124,6 @@ export function InventoryFilters({
                     (nextValue || undefined) as InventorySort | undefined,
                   )
                 }
-                className="border-ink/20 w-full border bg-transparent p-2 text-base"
               >
                 <SelectOption value="">默认顺序</SelectOption>
                 <SelectOption value="updatedAt">
@@ -171,7 +169,6 @@ export function InventoryFilters({
                         MaterialType | undefined,
                     }))
                   }
-                  className="border-ink/20 w-full border bg-transparent p-2 text-base"
                 >
                   <SelectOption value="">全部材料</SelectOption>
                   {INVENTORY_MATERIAL_TYPES.map((type) => (
@@ -193,7 +190,6 @@ export function InventoryFilters({
                         ElementType | undefined,
                     }))
                   }
-                  className="border-ink/20 w-full border bg-transparent p-2 text-base"
                 >
                   <SelectOption value="">全部属性</SelectOption>
                   {ELEMENT_VALUES.map((element) => (

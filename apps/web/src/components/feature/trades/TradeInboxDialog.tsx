@@ -187,8 +187,6 @@ export function TradeInboxDialog({
                   <SelectField
                     aria-label="跳至申请页"
                     size="sm"
-                    variant="underlined"
-                    className="min-h-11 text-center font-mono text-sm tabular-nums"
                     value={String(currentPage)}
                     disabled={busy}
                     onValueChange={(value) => turn(Number(value))}

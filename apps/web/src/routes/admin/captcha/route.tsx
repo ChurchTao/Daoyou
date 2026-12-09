@@ -127,11 +127,7 @@ function FilterSelect({
   return (
     <label className="flex min-w-0 flex-col gap-1 text-sm">
       {label}
-      <SelectField
-        name={name}
-        defaultValue={value ?? ''}
-        className={filterControlClass}
-      >
+      <SelectField name={name} defaultValue={value ?? ''}>
         <SelectOption value="">全部</SelectOption>
         {options.map(([value, label]) => (
           <SelectOption key={value} value={value}>

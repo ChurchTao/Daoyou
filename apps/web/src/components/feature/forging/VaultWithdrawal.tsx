@@ -138,7 +138,6 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
           aria-label="宝库物品类型"
           value={kind}
           disabled={pending}
-          className="border-ink/20 shrink-0 border-b bg-transparent p-2 text-base"
           onValueChange={(nextValue) => {
             setKind(nextValue as typeof kind);
             setPage(0);

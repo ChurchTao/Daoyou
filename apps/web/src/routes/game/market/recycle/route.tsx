@@ -797,7 +797,6 @@ export default function MarketRecyclePage() {
             <label className="block space-y-1">
               <span>种类</span>
               <SelectField
-                className="border-ink/20 w-full border bg-transparent p-2 text-base"
                 value={draftCategory}
                 onValueChange={(nextValue) => {
                   setDraftCategory(nextValue as RecycleCategory);
@@ -814,7 +813,6 @@ export default function MarketRecyclePage() {
               <label className="block space-y-1">
                 <span>材料类型</span>
                 <SelectField
-                  className="border-ink/20 w-full border bg-transparent p-2 text-base"
                   value={draftMaterialType ?? ''}
                   onValueChange={(nextValue) =>
                     setDraftMaterialType(

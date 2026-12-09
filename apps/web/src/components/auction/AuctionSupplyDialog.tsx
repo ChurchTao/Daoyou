@@ -1,7 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { Dialog } from '@app/components/design-system/dialog';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
-import { CompactSelect } from '@app/components/design-system/select';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { Toast } from '@app/components/design-system/toast';
 import { itemPresentation } from '@app/components/feature/items/itemPresentation';
 import { GameLoadingState } from '@app/components/game-shell';
@@ -299,21 +302,23 @@ export function AuctionSupplyDialog({
           ) : (
             <div className="min-w-0 space-y-3">
               {stacks.length > 1 ? (
-                <CompactSelect
-                  showLabel
+                <SelectField
+                  size="sm"
                   label="供货物品"
                   value={item.id}
-                  items={stacks.map((stack) => ({
-                    value: stack.id,
-                    label: `${stack.name} · 持有 ${stack.quantity} 件`,
-                  }))}
                   onValueChange={(itemId) => {
                     setSelectedId(itemId);
                     setQuantity('');
                     setSubmitMessage('');
                   }}
                   disabled={busy}
-                />
+                >
+                  {stacks.map((stack) => (
+                    <SelectOption key={stack.id} value={stack.id}>
+                      {stack.name} · 持有 {stack.quantity} 件
+                    </SelectOption>
+                  ))}
+                </SelectField>
               ) : (
                 <div className="flex items-center gap-2.5">
                   <div

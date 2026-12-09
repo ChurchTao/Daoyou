@@ -2,29 +2,54 @@ import { cn } from '@app/lib/cn';
 import { Select as BaseSelect } from '@base-ui/react/select';
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
 import { FieldLayout } from './field';
-import { fieldStyle, type FieldAppearance } from './field-style';
+import { PaperSurface } from './paper-surface';
 
 const popupStyle =
-  'bg-bgpaper text-ink border-ink-border max-h-[min(18rem,var(--available-height))] w-max min-w-(--anchor-width) max-w-[min(20rem,calc(100vw-1.5rem))] overflow-auto overscroll-contain rounded-sm border p-1 text-sm shadow-lg';
+  'text-ink border-ink-border shadow-paper-panel max-h-[min(18rem,var(--available-height))] w-max min-w-(--anchor-width) max-w-[min(20rem,calc(100vw-1.5rem))] overflow-auto overscroll-contain border py-0.5 font-sans text-base';
 const optionStyle =
-  'flex min-h-10 cursor-pointer items-center justify-between gap-3 px-2 py-1.5 outline-none data-highlighted:bg-ink/5 data-highlighted:outline-crimson/45 data-highlighted:-outline-offset-1 data-highlighted:outline data-selected:text-crimson data-disabled:cursor-not-allowed data-disabled:opacity-50';
+  'flex min-h-8 cursor-pointer items-center justify-between gap-2 px-2.5 py-1 leading-5 outline-none pointer-coarse:min-h-10 data-highlighted:bg-ink/8 data-selected:font-semibold data-selected:text-crimson data-disabled:cursor-not-allowed data-disabled:opacity-50';
+const triggerSizes = {
+  sm: 'min-h-8 px-1 pointer-coarse:min-h-9',
+  md: 'min-h-9 px-1.5 pointer-coarse:min-h-10',
+};
+type SelectSize = keyof typeof triggerSizes;
 
-function Popup({
+function Trigger({
+  size = 'md',
   children,
-  align = 'start',
-}: {
-  children: ReactNode;
-  align?: 'start' | 'end';
+  ...props
+}: Omit<BaseSelect.Trigger.Props, 'className' | 'render' | 'style'> & {
+  size?: SelectSize;
 }) {
+  return (
+    <BaseSelect.Trigger
+      {...props}
+      className={cn(
+        'group text-ink bg-ink/4 enabled:hover:bg-ink/8 enabled:hover:text-crimson focus-visible:outline-crimson data-placeholder:text-ink-secondary data-popup-open:text-crimson after:bg-ink/35 data-popup-open:after:bg-crimson relative inline-flex w-fit max-w-full min-w-9 cursor-pointer items-center gap-1.5 self-start text-left font-sans text-base leading-5 after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px focus-visible:outline focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60',
+        triggerSizes[size],
+      )}
+    >
+      {children}
+      <BaseSelect.Icon
+        aria-hidden
+        className="grid size-3 shrink-0 place-items-center"
+      >
+        <span className="block h-1 w-2 bg-current [clip-path:polygon(0_0,100%_0,50%_100%)] group-data-popup-open:rotate-180" />
+      </BaseSelect.Icon>
+    </BaseSelect.Trigger>
+  );
+}
+
+function Popup({ children }: { children: ReactNode }) {
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
-        align={align}
+        align="start"
         sideOffset={4}
         alignItemWithTrigger={false}
         className="z-[60]"
       >
-        <BaseSelect.Popup className={popupStyle}>
+        <BaseSelect.Popup render={<PaperSurface />} className={popupStyle}>
           <BaseSelect.List>{children}</BaseSelect.List>
         </BaseSelect.Popup>
       </BaseSelect.Positioner>
@@ -45,7 +70,7 @@ function Item({ children, ...props }: BaseSelect.Item.Props) {
 
 export const Select = {
   Root: BaseSelect.Root,
-  Trigger: BaseSelect.Trigger,
+  Trigger,
   Value: BaseSelect.Value,
   Label: BaseSelect.Label,
   Item,
@@ -83,36 +108,31 @@ export function SelectOption({ value, children, disabled }: OptionProps) {
 
 type SelectFieldProps = Omit<
   BaseSelect.Root.Props<string>,
-  'children' | 'onValueChange' | 'value' | 'defaultValue'
-> &
-  FieldAppearance & {
-    children: ReactNode;
-    value?: string | number | null;
-    defaultValue?: string | number | null;
-    onValueChange?: (value: string) => void;
-    label?: ReactNode;
-    hint?: ReactNode;
-    error?: ReactNode;
-    labelClassName?: string;
-    containerClassName?: string;
-    className?: string;
-    'aria-label'?: string;
-    'aria-describedby'?: string;
-  };
+  'children' | 'items' | 'onValueChange' | 'value' | 'defaultValue'
+> & {
+  children: ReactNode;
+  value?: string | number | null;
+  defaultValue?: string | number | null;
+  onValueChange?: (value: string) => void;
+  label?: ReactNode;
+  hint?: ReactNode;
+  error?: ReactNode;
+  size?: SelectSize;
+  containerClassName?: string;
+  'aria-label'?: string;
+  'aria-describedby'?: string;
+};
 
 export function SelectField({
   children,
   value,
   defaultValue,
   onValueChange,
-  variant,
   size,
   label,
   hint,
   error,
   containerClassName,
-  labelClassName,
-  className,
   id,
   'aria-label': ariaLabel,
   'aria-describedby': ariaDescribedBy,
@@ -120,7 +140,7 @@ export function SelectField({
 }: SelectFieldProps) {
   return (
     <FieldLayout
-      {...{ hint, error, label, labelClassName }}
+      {...{ hint, error, label }}
       disabled={props.disabled}
       className={containerClassName}
     >
@@ -136,81 +156,14 @@ export function SelectField({
           if (value !== null) onValueChange?.(value);
         }}
       >
-        <BaseSelect.Trigger
+        <Trigger
+          size={size}
           aria-label={ariaLabel}
           aria-describedby={ariaDescribedBy}
-          className={cn(
-            fieldStyle({ variant, size }),
-            'flex cursor-pointer items-center justify-between gap-2 text-left',
-            className,
-          )}
         >
           <BaseSelect.Value className="truncate" />
-          <BaseSelect.Icon aria-hidden>⌄</BaseSelect.Icon>
-        </BaseSelect.Trigger>
+        </Trigger>
         <Popup>{children}</Popup>
-      </BaseSelect.Root>
-    </FieldLayout>
-  );
-}
-
-interface CompactSelectProps {
-  label: string;
-  value: string;
-  items: readonly { value: string; label: string; disabled?: boolean }[];
-  onValueChange: (value: string) => void;
-  align?: 'start' | 'end';
-  disabled?: boolean;
-  showLabel?: boolean;
-  hint?: string;
-  error?: string;
-}
-
-export function CompactSelect({
-  label,
-  value,
-  items,
-  onValueChange,
-  align,
-  disabled,
-  showLabel,
-  hint,
-  error,
-}: CompactSelectProps) {
-  const selected = items.find((item) => item.value === value);
-  return (
-    <FieldLayout
-      label={showLabel ? label : undefined}
-      hint={hint}
-      error={error}
-      className="items-start"
-    >
-      <BaseSelect.Root
-        value={value}
-        items={items}
-        disabled={disabled || !items.some((item) => !item.disabled)}
-        onValueChange={(next) => {
-          if (next !== null) onValueChange(next);
-        }}
-      >
-        <BaseSelect.Trigger
-          aria-label={label}
-          className="group text-ink hover:text-crimson focus-visible:outline-crimson inline-flex min-h-11 max-w-full min-w-11 cursor-pointer items-center rounded-sm px-0.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span className="border-ink-border group-data-popup-open:border-crimson group-data-popup-open:text-crimson flex min-w-0 items-center gap-1 border-b pb-1 @min-[28rem]:gap-2">
-            <BaseSelect.Value className="truncate">
-              {selected?.label ?? label}
-            </BaseSelect.Value>
-            <BaseSelect.Icon aria-hidden>⌄</BaseSelect.Icon>
-          </span>
-        </BaseSelect.Trigger>
-        <Popup align={align}>
-          {items.map((item) => (
-            <Item key={item.value} value={item.value} disabled={item.disabled}>
-              {item.label}
-            </Item>
-          ))}
-        </Popup>
       </BaseSelect.Root>
     </FieldLayout>
   );

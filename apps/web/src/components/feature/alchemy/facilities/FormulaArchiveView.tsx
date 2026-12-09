@@ -51,7 +51,6 @@ export function FormulaArchiveView({
               onValueChange={(nextValue) => library.setSearch(nextValue)}
             />
             <SelectField
-              className={fieldStyle()}
               value={library.family}
               onValueChange={(nextValue) =>
                 library.setFamily(nextValue as PillFamily | 'all')

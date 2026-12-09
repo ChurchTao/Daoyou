@@ -87,7 +87,6 @@ export function FormulaPickerModal({
                   placeholder="搜索丹方名称"
                 />
                 <SelectField
-                  className={fieldStyle()}
                   value={library.family}
                   aria-label="按丹药用途筛选"
                   onValueChange={(nextValue) =>

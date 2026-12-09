@@ -8,7 +8,6 @@ import {
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { fieldStyle } from '@app/components/design-system/field-style';
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { GameQuickDocks } from '@app/components/game-shell/GameQuickDocks';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
@@ -39,7 +38,6 @@ function EncounterSelection({
     content.encounters[0]?.id ?? '',
   );
   const [tier, setTier] = useState<60 | 120 | 180>(60);
-  const fieldClass = fieldStyle({ size: 'sm' });
   return (
     <Card variant="elevated" padding="lg">
       <h2 className="font-heading text-xl">选择演武场景</h2>
@@ -50,7 +48,7 @@ function EncounterSelection({
         <label className="space-y-1 text-sm">
           <span>场景</span>
           <SelectField
-            className={fieldClass}
+            size="sm"
             value={encounterId}
             onValueChange={(nextValue) => setEncounterId(nextValue)}
           >
@@ -64,7 +62,7 @@ function EncounterSelection({
         <label className="space-y-1 text-sm">
           <span>训练档位</span>
           <SelectField
-            className={fieldClass}
+            size="sm"
             value={tier}
             onValueChange={(nextValue) =>
               setTier(Number(nextValue) as 60 | 120 | 180)

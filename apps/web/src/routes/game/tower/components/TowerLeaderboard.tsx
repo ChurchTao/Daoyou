@@ -28,7 +28,6 @@ export function TowerLeaderboard({
         <SelectField
           value={activeRealm}
           onValueChange={(value) => onRealmChange(value as RealmType)}
-          className="w-full"
         >
           {TOWER_ELIGIBLE_REALMS.map((realm) => (
             <SelectOption key={realm} value={realm}>

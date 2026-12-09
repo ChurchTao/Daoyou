@@ -1,6 +1,9 @@
-import { Notice } from '@app/components/design-system/notice';
-import { CompactSelect } from '@app/components/design-system/select';
 import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import {
   PARTY_APPLICATION_LIMIT,
@@ -14,14 +17,6 @@ import { useEffect, useState } from 'react';
 import { PartyPortrait } from './PartyPortrait';
 import { requestParty } from './partyWorkspaceApi';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
-
-const recruitmentOptions = [
-  { value: '', label: '全部玩法' },
-  ...PartyRecruitmentIntentSchema.options.map((intent) => ({
-    value: intent,
-    label: PARTY_RECRUITMENT_LABELS[intent],
-  })),
-];
 
 const applicationStatus: Record<PartyApplication['status'], string> = {
   pending: '待队长审核',
@@ -113,12 +108,19 @@ export function PartyRecruitmentBoard({
       {(!invite || outgoing.length > 0 || applications) && (
         <div className="border-ink-border flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b pb-1">
           {!invite && !applications && (
-            <CompactSelect
-              label="招募玩法"
+            <SelectField
+              size="sm"
+              aria-label="招募玩法"
               value={kind}
-              items={recruitmentOptions}
               onValueChange={setKind}
-            />
+            >
+              <SelectOption value="">全部玩法</SelectOption>
+              {PartyRecruitmentIntentSchema.options.map((intent) => (
+                <SelectOption key={intent} value={intent}>
+                  {PARTY_RECRUITMENT_LABELS[intent]}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
           <div className="ms-auto flex flex-wrap items-center gap-x-1">
             {!invite && !applications && (

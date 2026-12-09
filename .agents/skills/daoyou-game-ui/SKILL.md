@@ -26,7 +26,7 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 场景用途 | 设计系统入口 |
 | --- | --- |
 | 输入、标签和错误 | `input` 的 `Input`、`InputField`、`TextareaField`，自定义组合搭配 `field` 的 `Field.Root`、`Field.Label`、`Field.Error` |
-| 下拉选择与带搜索的选择 | `select` 的 `Select`、`SelectField`、`CompactSelect`；带候选列表的搜索用 `combobox` 的 `Combobox` |
+| 下拉选择与带搜索的选择 | `select` 的 `SelectField` 和 `SelectOption`。自定义组合使用同模块的 `Select.Trigger`、`Select.Surface` 等部件。触发器用淡墨底、细下划线和居中的小三角，展开时下划线转朱红。选项浮层共用游戏宣纸。尺寸用 `sm` 或默认 `md`，粗指针设备适当增加高度，外层布局负责定位。带候选列表的搜索用 `combobox` 的 `Combobox` |
 | 即时开关、勾选、组内单选 | `choices` 的 `Switch`、`Checkbox`、`CheckboxGroup`、`RadioGroup`、`Radio`，分别绑定 `onCheckedChange` 或 `onValueChange` |
 | 同页内容与筛选条 | `tabs` 的 `Tabs.Root`、`Tabs.List`、`Tabs.Tab`、`Tabs.Panel`，常规标题行可用 `TabStrip`；只更新筛选或排序的选项用 `OptionStrip` |
 | 简短说明与补充标签 | `popover` 的 `InfoPopover` 支持悬停、触屏和展开内容；已有可访问名称的图标可用 `Tooltip` 补充视觉标签 |

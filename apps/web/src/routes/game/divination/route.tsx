@@ -211,7 +211,6 @@ function DivinationTable() {
                     onValueChange={(nextValue) =>
                       setDirection(nextValue as DivinationDirection)
                     }
-                    className="min-h-11 cursor-pointer bg-transparent pr-1 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-current disabled:cursor-default"
                   >
                     {DIVINATION_DIRECTIONS.map((item) => (
                       <SelectOption key={item.id} value={item.id}>

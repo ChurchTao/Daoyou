@@ -1,6 +1,9 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { CompactSelect } from '@app/components/design-system/select';
 import { Button } from '@app/components/design-system/button';
+import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 
 import type { PartyView } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
@@ -127,21 +130,24 @@ export function PartyFormation({
             </p>
           </div>
           {editable && (
-            <CompactSelect
-              label="切换阵法"
-
+            <SelectField
+              size="sm"
+              aria-label="切换阵法"
               value={formationId ?? ''}
-              items={[
-                { value: '', label: '普通阵' },
-                ...FormationIdSchema.options.map((id) => ({
-                  value: id,
-                  label: FORMATIONS[id].name,
-                  disabled: !available.includes(id),
-                })),
-              ]}
               onValueChange={chooseFormation}
               disabled={busy}
-            />
+            >
+              <SelectOption value="">普通阵</SelectOption>
+              {FormationIdSchema.options.map((id) => (
+                <SelectOption
+                  key={id}
+                  value={id}
+                  disabled={!available.includes(id)}
+                >
+                  {FORMATIONS[id].name}
+                </SelectOption>
+              ))}
+            </SelectField>
           )}
         </div>
         <FormationDiagram

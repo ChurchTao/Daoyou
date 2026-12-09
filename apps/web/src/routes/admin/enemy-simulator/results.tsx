@@ -308,7 +308,7 @@ function InvasionOverview({
         label="对照属性"
         value={view}
         onValueChange={setView}
-        className="max-w-48"
+        containerClassName="max-w-48"
       >
         <SelectOption value="panel">主要面板</SelectOption>
         <SelectOption value="training">四项修炼</SelectOption>

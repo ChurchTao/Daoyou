@@ -4,7 +4,10 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
-import { CompactSelect } from '@app/components/design-system/select';
+import {
+  SelectField,
+  SelectOption,
+} from '@app/components/design-system/select';
 import { Toast } from '@app/components/design-system/toast';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -398,51 +401,52 @@ export function AuctionBuyOrderForm({
   const conditionTarget = (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-4 gap-y-2">
-        <CompactSelect
-          showLabel
+        <SelectField
+          size="sm"
           label="品质"
           value={conditionQuality}
-          items={QUALITY_VALUES.filter(isAuctionListableQuality).map((q) => ({
-            value: q,
-            label: q,
-          }))}
           onValueChange={(q) => setConditionQuality(q as Quality)}
           disabled={busy}
-        />
-        <CompactSelect
-          showLabel
+        >
+          {QUALITY_VALUES.filter(isAuctionListableQuality).map((quality) => (
+            <SelectOption key={quality} value={quality}>
+              {quality}
+            </SelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          size="sm"
           label="类型"
           value={conditionType}
-          items={[
-            { value: 'any', label: '不限类型' },
-            ...INVENTORY_MATERIAL_TYPES.map((type) => ({
-              value: type,
-              label: MATERIAL_TYPE_NAMES[type],
-            })),
-          ]}
           onValueChange={(value) =>
             setConditionType(value as InventoryMaterialType | 'any')
           }
           disabled={busy}
-        />
-        <CompactSelect
-          showLabel
+        >
+          <SelectOption value="any">不限类型</SelectOption>
+          {INVENTORY_MATERIAL_TYPES.map((type) => (
+            <SelectOption key={type} value={type}>
+              {MATERIAL_TYPE_NAMES[type]}
+            </SelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          size="sm"
           label="五行"
           value={conditionElement}
-          align="end"
-          items={[
-            { value: 'any', label: '不限五行' },
-            { value: 'none', label: '无属性' },
-            ...ELEMENT_VALUES.map((value) => ({
-              value,
-              label: value + '属性',
-            })),
-          ]}
           onValueChange={(value) =>
             setConditionElement(value as AuctionMaterialCondition['element'])
           }
           disabled={busy}
-        />
+        >
+          <SelectOption value="any">不限五行</SelectOption>
+          <SelectOption value="none">无属性</SelectOption>
+          {ELEMENT_VALUES.map((element) => (
+            <SelectOption key={element} value={element}>
+              {element}属性
+            </SelectOption>
+          ))}
+        </SelectField>
       </div>
       <div className="space-y-1">
         <p className="text-sm">
