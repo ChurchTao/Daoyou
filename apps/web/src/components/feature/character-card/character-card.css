@@ -73,7 +73,7 @@
 }
 .character-card-pages {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 3.25rem;
+  grid-template-columns: minmax(0, 1fr) 3.5rem;
   grid-template-rows: minmax(0, 1fr);
   height: clamp(14rem, 37dvh, 17rem);
 }
@@ -82,19 +82,6 @@
   grid-row: 1;
   display: grid;
   grid-template-rows: repeat(5, 1fr);
-  border-left: 1px solid var(--color-ink-border);
-}
-.character-card-rail button {
-  min-width: 0;
-  cursor: pointer;
-  border-left: 2px solid transparent;
-  color: var(--color-ink-secondary);
-}
-.character-card-rail button[aria-selected='true'] {
-  color: var(--color-crimson);
-  border-left-color: currentColor;
-  background: color-mix(in srgb, var(--color-crimson) 6%, transparent);
-  font-weight: 600;
 }
 .character-card-panel {
   grid-column: 1;

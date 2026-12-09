@@ -4,7 +4,7 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { Menu } from '@app/components/design-system/menu';
 import { Tooltip } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { ATLAS_CATEGORY_IDS } from '@daoyou/game-rules/world/atlas';
+import { AtlasCategoryFilters } from './AtlasCategoryFilters';
 import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
 import type { AtlasToolbarProps } from './AtlasToolbar';
 
@@ -171,47 +171,14 @@ export function AtlasMobileToolbar({
               autoComplete="off"
             />
             {canFilter ? (
-              <div
-                role="group"
-                aria-label="地点类型，可多选"
+              <AtlasCategoryFilters
+                categories={categories}
+                onChange={(value) => {
+                  onSearchAll(false);
+                  onCategories(value);
+                }}
                 className="mt-3 flex flex-wrap gap-1"
-              >
-                <button
-                  type="button"
-                  aria-pressed={!categories.length}
-                  onClick={() => {
-                    onSearchAll(false);
-                    onCategories([]);
-                  }}
-                  className={`${control} ${!categories.length ? 'bg-ink/10 font-semibold' : ''}`}
-                >
-                  全部
-                </button>
-                {ATLAS_CATEGORY_IDS.map((category) => {
-                  const style = ATLAS_CATEGORY_STYLE[category];
-                  const active = categories.includes(category);
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        onSearchAll(false);
-                        onCategories(
-                          active
-                            ? categories.filter((item) => item !== category)
-                            : [...categories, category],
-                        );
-                      }}
-                      className={`${control} ${active ? 'bg-ink/10 font-semibold' : ''}`}
-                    >
-                      <GameIcon value={style.icon} className="text-2xl" />
-                      {style.name}
-                      {active ? ' ✓' : ''}
-                    </button>
-                  );
-                })}
-              </div>
+              />
             ) : null}
             <label className="text-ink-secondary flex min-h-11 items-center gap-2 text-xs">
               <Checkbox

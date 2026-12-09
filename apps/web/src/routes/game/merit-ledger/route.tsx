@@ -1,6 +1,6 @@
 import { Checkbox } from '@app/components/design-system/choices';
+import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { GameSceneFrame } from '@app/components/game-shell';
@@ -222,30 +222,17 @@ export default function MeritLedgerPage() {
       title="功德簿"
       contentClassName="!mt-4"
     >
-      <nav
-        aria-label="功德簿页签"
-        className="border-ink/20 mb-6 flex flex-wrap gap-x-5 gap-y-2 border-b border-dashed pb-3"
-      >
-        {(
-          [
-            ['mine', '我的功德'],
-            ['world', '天下功德'],
-            ['support', '续添功德'],
-          ] as const
-        ).map(([id, label]) => (
-          <Button
-            key={id}
-            variant={tab === id ? 'primary' : 'ghost'}
-            className="text-base"
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </Button>
-        ))}
-      </nav>
-
-      {tab === 'mine' && (
-        <div className="space-y-6">
+      <Tabs.Root value={tab} onValueChange={setTab}>
+        <TabStrip
+          label="功德簿"
+          options={[
+            { value: 'mine', label: '我的功德' },
+            { value: 'world', label: '天下功德' },
+            { value: 'support', label: '续添功德' },
+          ]}
+          className="mb-6"
+        />
+        <Tabs.Panel value="mine" className="space-y-6">
           {mine?.profile || mine?.pass ? (
             <MeritTierCard
               tier={
@@ -333,25 +320,25 @@ export default function MeritLedgerPage() {
             ))}
           </section>
           ) : null}
-        </div>
-      )}
-
-      {tab === 'world' && <MeritWall rows={world} />}
-
-      {tab === 'support' && (
-        <MeritOffer
-          recipientName={identity.data?.cultivator.name ?? '当前角色'}
-          config={config}
-          busy={busy}
-          publicListing={publicListing}
-          claimCode={claimCode}
-          pendingCheckoutUrl={pendingCheckoutUrl}
-          onPublicListing={setPublicListing}
-          onClaimCode={(value) => setClaimCode(value.toUpperCase())}
-          onClaim={() => void claim()}
-          onCheckout={(tier) => void checkout(tier)}
-        />
-      )}
+        </Tabs.Panel>
+        <Tabs.Panel value="world">
+          <MeritWall rows={world} />
+        </Tabs.Panel>
+        <Tabs.Panel value="support">
+          <MeritOffer
+            recipientName={identity.data?.cultivator.name ?? '当前角色'}
+            config={config}
+            busy={busy}
+            publicListing={publicListing}
+            claimCode={claimCode}
+            pendingCheckoutUrl={pendingCheckoutUrl}
+            onPublicListing={setPublicListing}
+            onClaimCode={(value) => setClaimCode(value.toUpperCase())}
+            onClaim={() => void claim()}
+            onCheckout={(tier) => void checkout(tier)}
+          />
+        </Tabs.Panel>
+      </Tabs.Root>
     </GameSceneFrame>
   );
 }

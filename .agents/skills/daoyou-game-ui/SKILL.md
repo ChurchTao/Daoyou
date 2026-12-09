@@ -28,7 +28,7 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 输入、标签和错误 | `input` 的 `Input`、`InputField`、`Textarea` 与 `TextareaField`。文字和数字输入统一使用透明底和实线下划线，空值可显示占位提示，聚焦时使用朱红下划线和淡墨底。字段标签、提示及错误通过 `field` 组合，宽度由外层布局负责 |
 | 下拉选择与带搜索的选择 | `select` 的 `SelectField` 和 `SelectOption`。自定义组合使用同模块的 `Select.Trigger`、`Select.Surface` 等部件。触发器用淡墨底、细下划线和居中的小三角，展开时下划线转朱红。选项浮层共用游戏宣纸。尺寸用 `sm` 或默认 `md`，粗指针设备适当增加高度，外层布局负责定位。带候选列表的搜索用 `combobox` 的 `Combobox` |
 | 即时开关、勾选、组内单选 | `choices` 的 `Switch`、`Checkbox`、`CheckboxGroup`、`RadioGroup`、`Radio`，分别绑定 `onCheckedChange` 或 `onValueChange` |
-| 同页内容与筛选条 | `tabs` 的 `Tabs.Root`、`Tabs.List`、`Tabs.Tab`、`Tabs.Panel`，常规标题行可用 `TabStrip`；只更新筛选或排序的选项用 `OptionStrip` |
+| 同页内容与筛选条 | `tabs` 的 `Tabs.Root`、`Tabs.List`、`Tabs.Tab`、`Tabs.Panel` 组织同页内容，常规横排使用 `TabStrip`。更新同一列表或频道使用 `OptionStrip`，纵排和多选可用 `Options.Group` / `Options.Item`。统一用墨色字，选中时用小朱印和淡朱纸底。场景组合排列和业务标记，控件外观由主题组件管理 |
 | 简短说明与补充标签 | `popover` 的 `InfoPopover` 支持悬停、触屏和展开内容；已有可访问名称的图标可用 `Tooltip` 补充视觉标签 |
 | 折叠详情 | `disclosure` 的 `Disclosure` 与 `DisclosureSummary` 用于普通说明；受控或成组内容用 `Collapsible`、`Accordion` |
 | 步进数量与滑动范围 | `quantity-input` 的 `QuantityInput` 支持直接输入与「最多」，整组共用输入底线和聚焦底色。属性加点保留玩法专用步进外观。`slider` 的 `ValueSlider`、`NodeSlider`、`RangeSlider` |

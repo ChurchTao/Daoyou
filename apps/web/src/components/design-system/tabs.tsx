@@ -1,25 +1,36 @@
-import { cn } from '@app/lib/cn';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import type { ReactNode } from 'react';
 import { HorizontalScroll } from './scroll-area';
+import styles from './tabs.module.css';
 
-const tabStyle =
-  'focus-visible:outline-crimson min-h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-1 text-base text-ink-secondary transition-colors hover:text-ink focus-visible:outline-2 data-active:border-crimson data-active:font-semibold data-active:text-crimson';
-export type TabItem<Value extends string = string> = {
+export type TabItem<Value extends string | number = string> = {
   value: Value;
   label: ReactNode;
+  disabled?: boolean;
 };
+
+function Tab(props: Omit<BaseTabs.Tab.Props, 'className' | 'style'>) {
+  return <BaseTabs.Tab {...props} className={styles.item} />;
+}
+
+function Option<Value extends string>(
+  props: Omit<Toggle.Props<Value>, 'className' | 'style'>,
+) {
+  return <Toggle {...props} className={styles.item} />;
+}
 
 export const Tabs = {
   Root: BaseTabs.Root,
   List: BaseTabs.List,
-  Tab: BaseTabs.Tab,
+  Tab,
   Panel: BaseTabs.Panel,
 };
 
-export function TabStrip<Value extends string>({
+export const Options = { Group: ToggleGroup, Item: Option };
+
+export function TabStrip<Value extends string | number>({
   options,
   label,
   className,
@@ -30,16 +41,12 @@ export function TabStrip<Value extends string>({
 }) {
   return (
     <HorizontalScroll className={className}>
-      <Tabs.List
-        activateOnFocus
-        aria-label={label}
-        className="flex min-w-max gap-3"
-      >
+      <Tabs.List activateOnFocus aria-label={label} className={styles.strip}>
         {options.map((option) => (
           <Tabs.Tab
             key={option.value}
             value={option.value}
-            className={tabStyle}
+            disabled={option.disabled}
           >
             {option.label}
           </Tabs.Tab>
@@ -66,28 +73,25 @@ export function OptionStrip<Value extends string>({
 }) {
   return (
     <HorizontalScroll className={className}>
-      <ToggleGroup
+      <Options.Group
         disabled={disabled}
         aria-label={label}
         value={[value]}
         onValueChange={([next]) => {
           if (next !== undefined) onValueChange(next);
         }}
-        className="flex min-w-max gap-3"
+        className={styles.strip}
       >
         {options.map((option) => (
-          <Toggle
+          <Options.Item
             key={option.value}
             value={option.value}
-            className={cn(
-              tabStyle,
-              'data-pressed:border-crimson data-pressed:text-crimson data-pressed:font-semibold',
-            )}
+            disabled={option.disabled}
           >
             {option.label}
-          </Toggle>
+          </Options.Item>
         ))}
-      </ToggleGroup>
+      </Options.Group>
     </HorizontalScroll>
   );
 }

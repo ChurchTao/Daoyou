@@ -1,11 +1,13 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Notice } from '@app/components/design-system/notice';
+import { Options } from '@app/components/design-system/tabs';
+import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
-import { cn } from '@app/lib/cn';
+import { ChatShowcaseDialog } from '@app/components/feature/chat/ChatShowcaseDialog';
+import { useDesktopLayout } from '@app/lib/hooks/useDesktopLayout';
 import {
   realtimeClient,
   type RealtimeConnectionState,
@@ -33,7 +35,6 @@ import {
   WorldChatRedPacketDialog,
   WorldChatRefundsDialog,
 } from './WorldChatRedPacketDialog';
-import { ChatShowcaseDialog } from '@app/components/feature/chat/ChatShowcaseDialog';
 import { WorldChatTextComposer } from './WorldChatTextComposer';
 import { useWorldChatFeedModel } from './useWorldChatFeedModel';
 import { useWorldChatViewport } from './useWorldChatViewport';
@@ -95,6 +96,7 @@ function WorldChatChannelBody({
   actorId: string;
   sectId: string | null;
 }) {
+  const isDesktop = useDesktopLayout();
   const feed = useWorldChatFeedModel();
   const {
     markVisible,
@@ -556,37 +558,36 @@ function WorldChatChannelBody({
             : undefined
         }
       >
-        <nav
-          aria-label="聊天频道"
-          className="border-ink/15 flex shrink-0 gap-2 border-b border-dashed pb-2 md:w-36 md:flex-col md:border-r md:border-b-0 md:pr-3 md:pb-0"
-        >
-          {channels.map((channel) => (
-            <button
-              type="button"
-              key={channel.id}
-              aria-pressed={feed.activeChannel === channel.id}
-              disabled={channel.id === 'sect' && !feed.hasSect}
-              onClick={() => switchChannel(channel.id)}
-              className={cn(
-                'flex min-h-11 flex-1 items-center justify-center gap-2 px-2 text-base disabled:opacity-50 md:flex-none md:justify-start',
-                feed.activeChannel === channel.id
-                  ? 'bg-ink/5 text-crimson font-semibold'
-                  : 'text-ink-secondary hover:text-ink',
-              )}
-            >
-              <GameIcon value={channel.icon} />
-              <span>{channel.label}</span>
-              {channel.id === 'sect' && !feed.hasSect ? (
-                <span className="text-xs">未入宗</span>
-              ) : feed.unreadCounts[channel.id] > 0 ? (
-                <span className="text-teal ml-auto font-mono text-xs">
-                  {feed.unreadCounts[channel.id] > 99
-                    ? '99+'
-                    : feed.unreadCounts[channel.id]}
-                </span>
-              ) : null}
-            </button>
-          ))}
+        <div className="border-ink/15 flex shrink-0 flex-col border-b border-dashed pb-2 md:w-36 md:border-r md:border-b-0 md:pr-3 md:pb-0">
+          <Options.Group
+            aria-label="聊天频道"
+            orientation={isDesktop ? 'vertical' : 'horizontal'}
+            value={[feed.activeChannel]}
+            onValueChange={([next]) => {
+              if (next) switchChannel(next);
+            }}
+            className="flex flex-wrap gap-1 md:grid"
+          >
+            {channels.map((channel) => (
+              <Options.Item
+                key={channel.id}
+                value={channel.id}
+                disabled={channel.id === 'sect' && !feed.hasSect}
+              >
+                <GameIcon value={channel.icon} />
+                <span>{channel.label}</span>
+                {channel.id === 'sect' && !feed.hasSect ? (
+                  <span className="text-xs">未入宗</span>
+                ) : feed.unreadCounts[channel.id] > 0 ? (
+                  <span className="text-teal ml-auto font-mono text-xs">
+                    {feed.unreadCounts[channel.id] > 99
+                      ? '99+'
+                      : feed.unreadCounts[channel.id]}
+                  </span>
+                ) : null}
+              </Options.Item>
+            ))}
+          </Options.Group>
           <Button
             className="hidden min-h-11 md:mt-auto md:inline-flex"
             variant="secondary"
@@ -594,7 +595,7 @@ function WorldChatChannelBody({
           >
             红包待退款
           </Button>
-        </nav>
+        </div>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col md:pl-4">
           <div className="text-ink-secondary flex shrink-0 items-center justify-between gap-2 py-2 text-sm">
             <span>

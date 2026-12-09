@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 
 import { AdminDialog } from '@app/routes/admin/_components/AdminDialog';
 import { SPONSORSHIP_TIER_META } from '@daoyou/game-domain/sponsorship';
@@ -135,25 +136,15 @@ export function OrdersPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-4 text-sm">
-        {ORDER_FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={
-              filter === item.id
-                ? 'text-crimson font-semibold'
-                : 'text-ink-secondary hover:text-ink'
-            }
-            onClick={() => {
-              setFilter(item.id);
-              setPage(1);
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <OptionStrip
+        label="订单状态"
+        value={filter}
+        options={ORDER_FILTERS.map(({ id, label }) => ({ value: id, label }))}
+        onValueChange={(value) => {
+          setFilter(value);
+          setPage(1);
+        }}
+      />
       {orders.length === 0 ? (
         <p className="text-ink-secondary border-ink/10 border-y py-8 text-sm">
           这个范围里没有订单。

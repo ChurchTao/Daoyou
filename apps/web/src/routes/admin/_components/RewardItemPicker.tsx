@@ -6,6 +6,7 @@ import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import {
   InventoryGrid,
   ItemSlot,
@@ -285,30 +286,21 @@ export function RewardItemPicker({
         <div className="space-y-4">
           {!creating ? (
             <>
-              <div
-                className="flex flex-wrap gap-x-4 gap-y-2"
-                role="group"
-                aria-label="道具分类"
-              >
-                {Object.entries(kinds).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={kind === value}
-                    disabled={pending}
-                    className={`border-b-2 py-1 text-sm ${kind === value ? 'border-crimson text-crimson font-semibold' : 'text-ink-secondary hover:text-ink border-transparent'}`}
-                    onClick={() => {
-                      setKind(value as keyof typeof kinds);
-                      setPage(1);
-                      setQuery('');
-                      setMaterials([]);
-                      setError('');
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <OptionStrip
+                label="道具分类"
+                value={kind}
+                disabled={pending}
+                options={(Object.keys(kinds) as (keyof typeof kinds)[]).map(
+                  (value) => ({ value, label: kinds[value] }),
+                )}
+                onValueChange={(value) => {
+                  setKind(value);
+                  setPage(1);
+                  setQuery('');
+                  setMaterials([]);
+                  setError('');
+                }}
+              />
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <InputField
                   label="搜索道具"

@@ -1,6 +1,7 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { ValueSlider } from '@app/components/design-system/slider';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { usePwaInstall } from '@app/components/providers/PwaInstallProvider';
 
 import { updateGameSettings, useGameSettings } from '@app/lib/game-setting';
@@ -125,18 +126,15 @@ export function GameSettingsTab() {
           label="地图显示"
           value={null}
           action={
-            <div role="group" aria-label="地图显示方式" className="flex gap-2">
-              {(['atlas', 'text'] as const).map((mode) => (
-                <Button
-                  key={mode}
-                  variant={mapMode === mode ? 'primary' : 'secondary'}
-                  aria-pressed={mapMode === mode}
-                  onClick={() => updateGameSettings({ mapMode: mode })}
-                >
-                  {mode === 'atlas' ? '画卷' : '文字'}
-                </Button>
-              ))}
-            </div>
+            <OptionStrip
+              label="地图显示方式"
+              value={mapMode}
+              onValueChange={(value) => updateGameSettings({ mapMode: value })}
+              options={[
+                { value: 'atlas', label: '画卷' },
+                { value: 'text', label: '文字' },
+              ]}
+            />
           }
         />
       </SettingsSection>

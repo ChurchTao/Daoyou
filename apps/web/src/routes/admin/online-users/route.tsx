@@ -3,6 +3,7 @@ import { Checkbox } from '@app/components/design-system/choices';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
+import { OptionStrip } from '@app/components/design-system/tabs';
 
 import { cn } from '@app/lib/cn';
 import type {
@@ -305,28 +306,12 @@ export default function AdminOnlineUsersPage() {
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-heading text-xl">在线趋势</h3>
-          <div
-            role="group"
-            aria-label="趋势时间范围"
-            className="border-ink/15 inline-flex divide-x divide-current rounded-sm border"
-          >
-            {RANGE_OPTIONS.map(({ value, label }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={range === value}
-                onClick={() => setRange(value)}
-                className={cn(
-                  'px-3 py-2 text-sm',
-                  range === value
-                    ? 'bg-teal/10 text-teal font-semibold'
-                    : 'text-ink-secondary hover:text-ink',
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <OptionStrip
+            label="趋势时间范围"
+            value={range}
+            options={RANGE_OPTIONS}
+            onValueChange={setRange}
+          />
         </div>
         <div className="text-ink-secondary flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

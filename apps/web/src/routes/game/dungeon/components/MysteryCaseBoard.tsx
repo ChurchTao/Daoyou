@@ -1,6 +1,10 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import {
+  OptionStrip,
+  Tabs,
+  TabStrip,
+} from '@app/components/design-system/tabs';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 
 import { cn } from '@app/lib/cn';
@@ -377,24 +381,15 @@ export function MysteryCaseBoard({
 
           {tab === 'log' ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap gap-2 text-sm">
-                {Object.keys(LOG_FILTERS).map((label) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={logFilter === label}
-                    className={cn(
-                      'border px-2 py-0.5',
-                      logFilter === label
-                        ? 'border-crimson text-crimson'
-                        : 'border-ink/20',
-                    )}
-                    onClick={() => setLogFilter(label)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <OptionStrip
+                label="调查记录类型"
+                value={logFilter}
+                onValueChange={setLogFilter}
+                options={Object.keys(LOG_FILTERS).map((label) => ({
+                  value: label,
+                  label,
+                }))}
+              />
               <div className="space-y-2 text-sm">
                 {view.log
                   .filter(

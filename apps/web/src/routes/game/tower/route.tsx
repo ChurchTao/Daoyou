@@ -4,6 +4,7 @@ import {
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
 import { InfoPopover } from '@app/components/design-system/popover';
+import { Options } from '@app/components/design-system/tabs';
 import {
   combatV6Request,
   mutationBody,
@@ -214,9 +215,12 @@ export default function TowerRoute() {
               {state?.realm ?? '每周一蜃境新生'}
             </span>
           )}
-          <div
-            role="group"
+          <Options.Group
             aria-label="幻境资讯"
+            value={panel ? [panel] : []}
+            onValueChange={([next]) => {
+              if (next) setPanel(next);
+            }}
             className="flex flex-wrap gap-1"
           >
             {(
@@ -226,24 +230,12 @@ export default function TowerRoute() {
                 ['week', '⚔️', '本周强敌'],
               ] as const
             ).map(([id, icon, label]) => (
-              <button
-                key={id}
-                type="button"
-                aria-label={label}
-                aria-pressed={panel === id}
-                aria-controls="tower-content"
-                onClick={() => setPanel(id)}
-                className={`hover:bg-ink/6 focus-visible:outline-ink inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-2 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-3 ${
-                  panel === id
-                    ? 'bg-ink/8 text-ink font-semibold'
-                    : 'text-ink-secondary'
-                }`}
-              >
+              <Options.Item key={id} value={id} aria-controls="tower-content">
                 <GameIcon value={icon} className="text-base" />
                 <span>{label}</span>
-              </button>
+              </Options.Item>
             ))}
-          </div>
+          </Options.Group>
         </div>
       }
     >

@@ -121,12 +121,7 @@
   gap: 0.5rem;
 }
 
-:is(
-    .portrait-studio-nav,
-    .portrait-studio-categories,
-    .portrait-studio-words,
-    .portrait-studio-actions
-  )
+:is(.portrait-studio-nav, .portrait-studio-words, .portrait-studio-actions)
   :is(a, button):focus-visible {
   outline: 2px solid var(--color-crimson);
   outline-offset: 2px;
@@ -137,7 +132,6 @@
   gap: 0.25rem;
 }
 
-.portrait-studio-categories,
 .portrait-studio-words,
 .portrait-studio-actions {
   display: flex;
@@ -146,25 +140,10 @@
   gap: 0.25rem 0.75rem;
 }
 
-.portrait-studio-categories button,
 .portrait-studio-words button {
   min-height: 44px;
   cursor: pointer;
   padding-inline: 0.5rem;
-}
-
-.portrait-studio-categories button {
-  color: var(--color-ink-secondary);
-  border-bottom: 1px solid var(--portrait-studio-rule);
-  font-size: 0.9rem;
-}
-
-.portrait-studio-categories button[aria-pressed='true'] {
-  color: var(--color-crimson);
-  border-bottom-color: var(--color-crimson);
-}
-
-.portrait-studio-words button {
   color: var(--color-ink);
   font-size: 0.875rem;
   background: #b39b6924;

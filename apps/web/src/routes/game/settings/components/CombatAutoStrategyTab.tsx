@@ -560,18 +560,13 @@ export function CombatAutoStrategyTab() {
       <Tabs.List className="grid grid-cols-3 gap-2" aria-label="已存战术">
         {AUTO_STRATEGY_SLOT_LABELS.map((label, index) => {
           const slot = index as AutoStrategySlotIndex;
-          const selected = selectedSlot === slot;
           const filled = view.slots[slot] !== null;
           const active = view.activeSlot === slot;
           return (
-            <Tabs.Tab
-              key={label}
-              value={slot}
-              className={`min-h-10 border px-2 py-2 text-sm ${selected ? 'border-crimson bg-crimson/6 text-ink' : 'border-ink/20 text-ink-secondary hover:text-ink'}`}
-            >
+            <Tabs.Tab key={label} value={slot}>
               {label}
-              {active ? <span className="text-crimson"> 出战</span> : null}
-              {filled ? null : <span> 空</span>}
+              {active ? <span className="text-xs">出战</span> : null}
+              {filled ? null : <span className="text-xs">空</span>}
             </Tabs.Tab>
           );
         })}

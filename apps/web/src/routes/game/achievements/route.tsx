@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Progress } from '@app/components/design-system/progress';
+import { Options } from '@app/components/design-system/tabs';
 import { achievementCategoryIcon } from '@app/components/feature/achievements/achievementIcons';
 import {
   socialRequest,
@@ -9,7 +10,7 @@ import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
 import { useAuth } from '@app/lib/auth/useAuth';
-import { cn } from '@app/lib/cn';
+import { useDesktopLayout } from '@app/lib/hooks/useDesktopLayout';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
   AchievementView,
@@ -34,6 +35,7 @@ export default function AchievementsPage() {
 }
 
 function AchievementsWorkspace() {
+  const isDesktop = useDesktopLayout();
   const query = useSocialQuery<{ achievements: AchievementView[] }>(
     '/api/achievements',
   );
@@ -186,44 +188,30 @@ function AchievementsWorkspace() {
           ) : null}
           {categories.length ? (
             <div className="grid min-w-0 gap-6 md:grid-cols-[10rem_minmax(0,1fr)] md:gap-8">
-              <nav
+              <Options.Group
                 aria-label="成就分类"
-                className="min-w-0 md:sticky md:top-4 md:self-start"
+                orientation={isDesktop ? 'vertical' : 'horizontal'}
+                value={[category.id]}
+                onValueChange={([next]) => {
+                  if (next) selectCategory(next);
+                }}
+                className="flex min-w-0 flex-wrap gap-1 md:sticky md:top-4 md:grid md:self-start"
               >
-                <div className="grid grid-cols-4 gap-1 md:grid-cols-1 md:gap-1.5">
-                  {categories.map((item) => {
-                    const active = item.id === category.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={active}
-                        aria-controls="achievement-catalogue"
-                        onClick={() => selectCategory(item.id)}
-                        className={cn(
-                          'focus-visible:outline-crimson flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 border-l-2 px-1 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 md:min-h-14 md:flex-row md:justify-start md:gap-3 md:px-3',
-                          active
-                            ? 'border-crimson bg-crimson/5 text-crimson'
-                            : 'text-ink-secondary hover:bg-ink/4 hover:text-ink border-transparent',
-                        )}
-                      >
-                        <span className="flex items-center gap-1.5 md:gap-2">
-                          <GameIcon value={achievementCategoryIcon(item.id)} />
-                          <span
-                            className={cn('text-sm', active && 'font-semibold')}
-                          >
-                            {item.label}
-                          </span>
-                        </span>
-                        <span className="font-mono text-xs md:ml-auto">
-                          <span className="sr-only">已获</span>
-                          {item.unlocked}/{item.total}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </nav>
+                {categories.map((item) => (
+                  <Options.Item
+                    key={item.id}
+                    value={item.id}
+                    aria-controls="achievement-catalogue"
+                  >
+                    <GameIcon value={achievementCategoryIcon(item.id)} />
+                    <span>{item.label}</span>
+                    <span className="font-mono text-xs md:ml-auto">
+                      <span className="sr-only">已获</span>
+                      {item.unlocked}/{item.total}
+                    </span>
+                  </Options.Item>
+                ))}
+              </Options.Group>
               <div id="achievement-catalogue" className="min-w-0">
                 <div className="mb-5 flex items-baseline gap-3">
                   <h2 className="text-xl font-semibold">{category.label}</h2>

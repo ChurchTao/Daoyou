@@ -1,5 +1,6 @@
 import { Checkbox } from '@app/components/design-system/choices';
 import { Combobox } from '@app/components/design-system/combobox';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { GameSettings } from '@app/lib/game-setting';
@@ -17,6 +18,7 @@ import {
   type RefObject,
 } from 'react';
 import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
+import { AtlasCategoryFilters } from './AtlasCategoryFilters';
 import { AtlasMobileToolbar } from './AtlasMobileToolbar';
 
 const control =
@@ -162,22 +164,15 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
             </>
           ) : null}
           <span className="bg-ink/15 h-5 w-px" aria-hidden="true" />
-          <div role="group" aria-label="地图显示方式" className="flex">
-            {(['atlas', 'text'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={mapMode === mode}
-                onClick={() => onMapMode(mode)}
-                className={cn(
-                  control,
-                  mapMode === mode ? 'bg-ink/10 font-semibold' : '',
-                )}
-              >
-                {mode === 'atlas' ? '画卷' : '文字'}
-              </button>
-            ))}
-          </div>
+          <OptionStrip
+            label="地图显示方式"
+            value={mapMode}
+            onValueChange={onMapMode}
+            options={[
+              { value: 'atlas', label: '画卷' },
+              { value: 'text', label: '文字' },
+            ]}
+          />
         </nav>
 
         <div className="pointer-events-auto relative ml-auto max-w-full">
@@ -226,8 +221,6 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
               {filterOpen ? (
                 <div
                   id="atlas-type-filter"
-                  role="group"
-                  aria-label="地点类型，可多选"
                   className="max-h-[min(26rem,55dvh)] overflow-y-auto p-2"
                 >
                   <div className="text-ink-secondary flex items-center justify-between px-2 pb-1 text-xs">
@@ -240,61 +233,23 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
                       完成
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    aria-pressed={!categories.length}
-                    onClick={() => onCategories([])}
-                    className={cn(
-                      control,
-                      `w-full justify-between ${!categories.length ? 'bg-ink/8 font-semibold' : ''}`,
-                    )}
-                  >
-                    <span>全部地点</span>
-                    <span className="flex items-center gap-3">
-                      <span className="font-mono text-xs">
-                        {regionLocations.length}
-                      </span>
-                      <span className="w-4">
-                        {!categories.length ? '✓' : ''}
-                      </span>
-                    </span>
-                  </button>
-                  {ATLAS_CATEGORY_IDS.map((category) => {
-                    const style = ATLAS_CATEGORY_STYLE[category];
-                    const count = regionLocations.filter(
-                      (location) => getAtlasCategory(location) === category,
-                    ).length;
-                    const active = categories.includes(category);
-                    return (
-                      <button
-                        key={category}
-                        type="button"
-                        aria-pressed={active}
-                        disabled={!count && !active}
-                        onClick={() =>
-                          onCategories(
-                            active
-                              ? categories.filter((type) => type !== category)
-                              : [...categories, category],
-                          )
-                        }
-                        className={cn(
-                          control,
-                          `w-full justify-start disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent ${active ? 'bg-ink/8 font-semibold' : ''}`,
-                        )}
-                      >
-                        <GameIcon value={style.icon} className="text-[2rem]" />
-                        <span className="flex-1 text-left">{style.name}</span>
-                        <span className="font-mono text-xs">{count}</span>
-                        <span
-                          className={`ml-2 flex size-4 items-center justify-center rounded-[2px] border text-xs ${active ? 'bg-ink border-ink text-paper' : 'border-ink/30'}`}
-                          aria-hidden="true"
-                        >
-                          {active ? '✓' : ''}
-                        </span>
-                      </button>
-                    );
-                  })}
+                  <AtlasCategoryFilters
+                    categories={categories}
+                    onChange={onCategories}
+                    orientation="vertical"
+                    className="grid"
+                    counts={
+                      new Map(
+                        ATLAS_CATEGORY_IDS.map((category) => [
+                          category,
+                          regionLocations.filter(
+                            (location) =>
+                              getAtlasCategory(location) === category,
+                          ).length,
+                        ]),
+                      )
+                    }
+                  />
                 </div>
               ) : (
                 <div className="p-2">

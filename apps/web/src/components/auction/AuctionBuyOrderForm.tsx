@@ -1,5 +1,4 @@
 import { Button } from '@app/components/design-system/button';
-import { ChoiceButton } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -8,6 +7,7 @@ import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -467,26 +467,16 @@ export function AuctionBuyOrderForm({
     <section className="min-w-0 space-y-4" aria-label="发布收购">
       <h2 className="font-semibold">发布收购</h2>
       {!isListingSource && (
-        <div
-          className="flex flex-wrap gap-2"
-          role="group"
-          aria-label="收购方式"
-        >
-          <ChoiceButton
-            pressed={!useCondition}
-            disabled={busy}
-            onClick={() => setMode('exact')}
-          >
-            按物品收购
-          </ChoiceButton>
-          <ChoiceButton
-            pressed={useCondition}
-            disabled={busy}
-            onClick={() => setMode('condition')}
-          >
-            按条件收购
-          </ChoiceButton>
-        </div>
+        <OptionStrip
+          label="收购方式"
+          value={mode}
+          disabled={busy}
+          onValueChange={setMode}
+          options={[
+            { value: 'exact', label: '按物品收购' },
+            { value: 'condition', label: '按条件收购' },
+          ]}
+        />
       )}
       {isListingSource && useCondition && (
         <Button disabled={busy} onClick={onClearSource}>

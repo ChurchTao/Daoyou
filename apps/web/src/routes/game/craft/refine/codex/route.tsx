@@ -2,13 +2,14 @@ import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { InfoPopover } from '@app/components/design-system/popover';
 import {
+  Options,
   OptionStrip,
   Tabs,
   TabStrip,
 } from '@app/components/design-system/tabs';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 
-import { cn } from '@app/lib/cn';
+import { useDesktopLayout } from '@app/lib/hooks/useDesktopLayout';
 import { DAO_WEAPONS } from '@daoyou/game-content/equipment/weapons';
 import {
   DAO_EQUIPMENT_SLOTS,
@@ -103,6 +104,7 @@ function StatView({
   onSlot: (slot: DaoEquipmentSlot) => void;
   onWeaponType: (type: DaoWeaponType) => void;
 }) {
+  const isDesktop = useDesktopLayout();
   return (
     <div className="grid min-w-0 gap-5">
       <OptionStrip
@@ -115,28 +117,21 @@ function StatView({
       />
       <div className="grid min-w-0 gap-5 md:grid-cols-[160px_minmax(0,1fr)]">
         <aside className="border-ink/15 min-w-0 border-b pb-4 md:border-r md:border-b-0 md:pr-4 md:pb-0">
-          <div
-            role="group"
+          <Options.Group
             aria-label="道装部位"
+            orientation={isDesktop ? 'vertical' : 'horizontal'}
+            value={[slot.slot]}
+            onValueChange={([next]) => {
+              if (next) onSlot(next);
+            }}
             className="grid grid-cols-3 gap-1 md:grid-cols-1"
           >
             {realm.slots.map((entry) => (
-              <button
-                key={entry.slot}
-                type="button"
-                aria-pressed={slot.slot === entry.slot}
-                onClick={() => onSlot(entry.slot)}
-                className={cn(
-                  'hover:bg-teal/5 border-l-2 px-2 py-3 text-left text-sm transition-colors',
-                  slot.slot === entry.slot
-                    ? 'border-teal bg-teal/8'
-                    : 'border-transparent',
-                )}
-              >
+              <Options.Item key={entry.slot} value={entry.slot}>
                 {entry.name}
-              </button>
+              </Options.Item>
             ))}
-          </div>
+          </Options.Group>
         </aside>
         <article
           className="min-w-0 space-y-5 text-sm"
@@ -216,24 +211,18 @@ function AffixView({
 
   return (
     <div className="grid min-w-0 gap-5">
-      <div
-        role="group"
-        aria-label={`${label}部位`}
-        className="flex flex-wrap gap-1"
-      >
-        <FilterChip pressed={filter === 'all'} onClick={() => setFilter('all')}>
-          全部
-        </FilterChip>
-        {DAO_EQUIPMENT_SLOTS.map((slot) => (
-          <FilterChip
-            key={slot}
-            pressed={filter === slot}
-            onClick={() => setFilter(slot)}
-          >
-            {EQUIPMENT_SLOT_NAMES[slot]}
-          </FilterChip>
-        ))}
-      </div>
+      <OptionStrip
+        label={`${label}部位`}
+        value={filter}
+        onValueChange={setFilter}
+        options={[
+          { value: 'all', label: '全部' },
+          ...DAO_EQUIPMENT_SLOTS.map((value) => ({
+            value,
+            label: EQUIPMENT_SLOT_NAMES[value],
+          })),
+        ]}
+      />
       <div
         role="group"
         aria-label={label}
@@ -284,32 +273,6 @@ function AffixTile({
       ) : null}
       <p className="text-ink mt-1 whitespace-pre-line">{entry.description}</p>
     </InfoPopover>
-  );
-}
-
-function FilterChip({
-  pressed,
-  onClick,
-  children,
-}: {
-  pressed: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className={cn(
-        'h-8 rounded-sm px-2 text-sm',
-        pressed
-          ? 'bg-crimson/5 text-crimson font-semibold'
-          : 'text-ink-secondary',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

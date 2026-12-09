@@ -6,6 +6,7 @@ import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import type { ReactNode } from 'react';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { apiFetch } from '@app/lib/api/fetch';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -41,7 +42,7 @@ const layers = [
   { label: '凡市', value: 'common' },
   { label: '珍宝阁', value: 'treasure' },
   { label: '天宝殿', value: 'heaven' },
-];
+] as const;
 type Snapshot = {
   listings: MarketListing[];
   nextRefresh: number;
@@ -309,33 +310,17 @@ function MarketWorkspace({
       </div>
       <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <section className="min-w-0 space-y-4" aria-label="坊市商品">
-          <div
-            className="flex min-h-9 items-center gap-1"
-            role="group"
-            aria-label="货架层级"
-          >
-            {layers
-              .filter((item) =>
-                currentNode?.allowedLayers.includes(
-                  item.value as MarketBuyInput['layer'],
-                ),
-              )
-              .map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={layer === item.value}
-                  disabled={pending}
-                  onClick={() => {
-                    if (!busy.current && layer !== item.value)
-                      onNavigate(nodeId, item.value);
-                  }}
-                  className={`focus-visible:outline-crimson min-h-9 px-3 text-sm transition-colors disabled:opacity-50 ${layer === item.value ? 'bg-crimson/8 text-crimson' : 'text-ink-secondary hover:bg-ink/5 hover:text-ink'}`}
-                >
-                  {item.label}
-                </button>
-              ))}
-          </div>
+          <OptionStrip
+            label="货架层级"
+            options={layers.filter(({ value }) =>
+              currentNode?.allowedLayers.includes(value),
+            )}
+            value={layer}
+            disabled={pending}
+            onValueChange={(value) => {
+              if (!busy.current && layer !== value) onNavigate(nodeId, value);
+            }}
+          />
           <div className="text-ink-secondary flex items-center justify-between gap-2 text-xs">
             <span>
               {expired ? (

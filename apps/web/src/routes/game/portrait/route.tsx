@@ -1,6 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Textarea } from '@app/components/design-system/input';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Textarea } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import {
   AVATAR_API,
@@ -375,26 +376,16 @@ function PortraitStudio({
                 aria-label="笔下灵感"
               >
                 <h2 className="text-sm font-semibold">笔下灵感</h2>
-                <div
-                  className="portrait-studio-categories"
-                  aria-label="灵感分类"
-                  role="group"
-                >
-                  {(
+                <OptionStrip
+                  label="灵感分类"
+                  value={category}
+                  onValueChange={setCategory}
+                  options={(
                     Object.keys(
                       portraitKeywords,
                     ) as (keyof typeof portraitKeywords)[]
-                  ).map((group) => (
-                    <button
-                      type="button"
-                      key={group}
-                      aria-pressed={group === category}
-                      onClick={() => setCategory(group)}
-                    >
-                      {group}
-                    </button>
-                  ))}
-                </div>
+                  ).map((value) => ({ value, label: value }))}
+                />
                 <div className="portrait-studio-words">
                   {portraitKeywords[category].map((word) => (
                     <button

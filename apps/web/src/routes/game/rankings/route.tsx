@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { Notice } from '@app/components/design-system/notice';
-import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import {
+  OptionStrip,
+  Tabs,
+  TabStrip,
+} from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
@@ -18,7 +22,6 @@ import {
 } from '@app/components/game-shell';
 import { InkList, InkListItem } from '@app/components/ui';
 import { apiFetch } from '@app/lib/api/fetch';
-import { cn } from '@app/lib/cn';
 import {
   useCultivatorCurrency,
   useCultivatorIdentity,
@@ -129,32 +132,20 @@ function RealmTokenBar({
   onChange: (realm: RealmType) => void;
 }) {
   return (
-    <div className="scrollbar-ink -mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
-      {REALM_VALUES.map((realm) => {
-        const isActive = activeRealm === realm;
-        const isOwnRealm = ownRealm === realm;
-
-        return (
-          <button
-            key={realm}
-            type="button"
-            onClick={() => onChange(realm)}
-            aria-pressed={isActive}
-            className={cn(
-              'shrink-0 border px-3 py-2 text-sm leading-5 transition-colors',
-              isActive
-                ? 'border-crimson/45 bg-crimson/8 text-crimson'
-                : 'border-ink/15 bg-paper-2 text-ink-secondary hover:border-crimson/30 hover:text-ink',
-            )}
-          >
-            <span className="font-semibold">{realm}</span>
-            {isOwnRealm ? (
-              <span className="text-battle-muted ml-2 text-xs">本境</span>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
+    <OptionStrip
+      label="榜单境界"
+      value={activeRealm}
+      onValueChange={onChange}
+      options={REALM_VALUES.map((realm) => ({
+        value: realm,
+        label: (
+          <>
+            {realm}
+            {ownRealm === realm && <span className="text-xs">本境</span>}
+          </>
+        ),
+      }))}
+    />
   );
 }
 
