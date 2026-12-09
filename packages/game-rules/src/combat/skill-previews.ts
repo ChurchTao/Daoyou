@@ -36,7 +36,7 @@ import { formatRatioPercent } from '../presentation/numbers.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
-import { wuxiangExtraThoughtChance, wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { wuxiangExtraThoughtChance, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
 import { bailuBellSealFactor, bailuGroupSealChance } from './daoyou/bailu.js';
 
@@ -122,7 +122,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
       const extra = still + fierce + 1 < (open ? 3 : 2) ? wuxiangExtraThoughtChance(actor, skill.id) : 0;
       effects.push(fierceCast ? '对首目标造成 2 段法术伤害。' : `法术攻击至多 ${option.targetCount} 名敌人。`);
       effects.push(`蓄 1 枚${fierceCast ? '烈念' : '寂念'}。${extra ? `还有空位时，额外蓄念概率 ${percent(extra)}%。` : ''}`);
-      if (fierceCast) effects.push(`两段均有效时，冰封基础概率 ${percent(wuxiangIceBase(actor, 2))}%。`);
+      if (fierceCast) effects.push(`两段均有效时，冰封基础概率 ${wuxiangIceBasePercent(actor, 2)}%。`);
       break;
     }
     case WUXIANG_SKILL_ID.Stars:
@@ -131,7 +131,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
       break;
     case WUXIANG_SKILL_ID.Burn:
       effects.push(`消耗 ${fierce} 枚烈念，对首目标造成至多 ${3 + fierce} 段法术伤害。`);
-      effects.push(`全部命中有效时，冰封基础概率 ${percent(wuxiangIceBase(actor, 3 + fierce))}%。`);
+      effects.push(`全部命中有效时，冰封基础概率 ${wuxiangIceBasePercent(actor, 3 + fierce)}%。`);
       break;
     case WUXIANG_SKILL_ID.Ward: {
       const ward = wuxiangWardValues(actor);

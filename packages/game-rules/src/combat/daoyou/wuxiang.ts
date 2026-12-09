@@ -115,7 +115,7 @@ function withIce(ctx: BattleContext, source: Unit, skill: SkillDef, target: Unit
   if (!isStanding(source) || !isStanding(target) || hits <= 0 || target.statuses.some(active => active.kind === iceKind)) return;
   const def = ctx.statusDefs.get(id);
   if (!def || isStatusImmune(ctx, target, def, source)) return;
-  const sealBase = wuxiangIceBase(source, hits);
+  const sealBase = wuxiangIceBasePercent(source, hits);
   applyEffect(ctx, source, { ...skill, sealBase }, { type: 'applyStatus', hit: StatusHit.Seal, statusId: id, duration: 2 },
     [target], makeEnv(source, skill, [target]));
   if (!status(target, id)) return;
@@ -163,9 +163,13 @@ export function wuxiangExtraThoughtChance(source: Unit, id: string): number {
     (open && fierce && node(source, 'wrath', 'extra') ? 0.05 : 0);
 }
 
-export function wuxiangIceBase(source: Unit, hits: number): number {
-  return Math.min(0.35, 0.06 + 0.04 * hits +
-    (node(source, 'wrath', 'chill') ? 0.02 : 0) + 0.02 * (status(source, STATUS.Focus)?.stacks ?? 0));
+export function wuxiangIceBasePercent(source: Unit, hits: number): number {
+  return Math.min(35, 6 + 4 * hits +
+    (node(source, 'wrath', 'chill') ? 2 : 0) + 2 * (status(source, STATUS.Focus)?.stacks ?? 0));
+}
+
+export function wuxiangFireMarkFactor(source: Unit, target: Unit): number {
+  return status(target, STATUS.Fire)?.sourceId === source.id ? 1.1 : 1;
 }
 
 export function wuxiangUltimateAllocation(source: Unit) {
@@ -236,9 +240,8 @@ function overload(ctx: BattleContext, source: Unit, skill: SkillDef, primary: Un
   for (const target of targets) {
     if (!isStanding(source) || ctx.state.result) break;
     if (!isStanding(target)) continue;
-    const marked = status(target, STATUS.Fire)?.sourceId === source.id;
     resolveStrike(ctx, { ...common, target, coeff: 0.50,
-      isPrimary: target === primary, resultFactor: marked ? 1.1 : 1, targetCount: targets.length });
+      isPrimary: target === primary, resultFactor: wuxiangFireMarkFactor(source, target), targetCount: targets.length });
   }
   for (let i = 0; i < total - still && isStanding(source) && isStanding(primary) && !ctx.state.result; i++) {
     resolveStrike(ctx, { ...common, target: primary, coeff: 0.34, isPrimary: true, segmentIndex: i });

@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core';
-import type { BattleSession, Command, LineupUnit, Ruleset } from '@daoyou/combat-core';
+import type { BattleSession, Command, LineupUnit, Ruleset, SkillDef } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { WUXIANG_PATH_ID as PATH, WUXIANG_RESOURCE_ID as RESOURCE, WUXIANG_SKILL_ID as SKILL, WUXIANG_STATUS_ID as STATUS, WUXIANG_V6_DEFINITION as SECT } from '@daoyou/game-content/sects/wuxiang';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
 import { createEmptySectCombatProgressV6 } from '../sects/build-state.js';
 import { connectedMeridianSelection } from '../sects/meridian-selection.js';
+import { observeAutoBattle } from './auto-observation.js';
+import { visibleOutgoingDamage, visibleSealHitChance } from './auto-scoring.js';
+import { rankAutoActions } from './auto-utility.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 
 const ruleset: Ruleset = { ...daoyouRulesetV6,
@@ -106,6 +109,63 @@ describe('无相禅宗手游规则', () => {
     const events = round(battle, cast(SKILL.Stars, 'e'));
     expect(events.filter(e => e.type === 'damage' && e.sourceId === 's').map(e => e.amount)).toEqual([606, 606, 606, 606, 606]);
     expect(count(battle, RESOURCE.Still).current).toBe(0);
+  });
+
+  it.each([[SKILL.Strike, 14], [SKILL.Burn, 18]] as const)(
+    '%s 的有效段数以百分数传入实战与自动估分的封印公式',
+    (skillId, basePercent) => {
+      const input = setup();
+      const sealHitChance = vi.fn(daoyouRulesetV6.formulas.sealHitChance);
+      input.ruleset = { ...ruleset, formulas: { ...daoyouRulesetV6.formulas, sealHitChance } };
+      const battle = createBattle(input);
+      const observed = observeAutoBattle(battle.snapshot(), 's', input.statusDefs);
+      const candidate = rankAutoActions(observed, 's', input.skills, input.statusDefs, battle.queryCommands('s'))
+        .find(({ command }) => command.type === 'skill' && command.skillId === skillId && command.targets[0] === 'e')!;
+      const source = observed.units.find(unit => unit.id === 's')!;
+      expect(candidate.benefits.control).toBeCloseTo(14 * visibleSealHitChance(source, 120, 120, basePercent));
+
+      round(battle, cast(skillId, 'e'));
+      expect(sealHitChance).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ id: 's' }), expect.objectContaining({ id: 'e' }),
+        120, basePercent, 0, daoyouRulesetV6.formulas.sealChanceCeil,
+      );
+    },
+  );
+
+  it('一劫为魔的附伤与当段法伤一起承受结果减免', () => {
+    const input = setup();
+    const mitigation: SkillDef = {
+      id: 'test.spell-mitigation', name: '承伤减免', tags: ['passive'], targeting: { side: 'self' }, effects: [],
+      modifiers: [{ when: { requireKind: 'spell', damageOrigins: ['action-direct'] }, damageTakenBonus: -0.08 }],
+    };
+    input.skills.push(mitigation);
+    input.units[2].passives = [mitigation.id];
+    const events = round(createBattle(input), cast(SKILL.Burn, 'e'));
+    expect(events.filter(event => event.type === 'damage' && event.sourceId === 's').map(event => event.amount))
+      .toEqual([242, 242, 242]);
+  });
+
+  it('自动估分只给魔临无间命中本人火纹的寂念伤害加成', () => {
+    const input = setup();
+    const battle = createBattle(input);
+    const observed = observeAutoBattle(battle.snapshot(), 's', input.statusDefs);
+    const source = observed.units.find(unit => unit.id === 's')!;
+    const target = observed.units.find(unit => unit.id === 'e')!;
+    const options = battle.queryCommands('s');
+    const offense = () => rankAutoActions(observed, 's', input.skills, input.statusDefs, options)
+      .find(({ command }) => command.type === 'skill' && command.skillId === SKILL.Overload && command.targets[0] === 'e')!
+      .benefits.offense;
+    const baseline = offense();
+    const fire = {
+      id: STATUS.Fire, kind: 'wuxiang.fire_mark', sourceId: 'a', remainingRounds: 4, stacks: 1,
+      appliedRound: 1, speedMod: 0, attrMods: {}, damageTakenPhysical: 1, damageTakenSpell: 1, healTaken: 1, healDealt: 1,
+    };
+    target.statuses.push(fire);
+    expect(offense()).toBe(baseline);
+
+    fire.sourceId = source.id;
+    const stillDamage = visibleOutgoingDamage({ source, family: 'spell', coeff: 0.50, targetCount: 1, power: 72, skillLevel: 120 });
+    expect(offense() - baseline).toBeCloseTo(stillDamage * 0.10 / source.attrs.maxHp * 100);
   });
 
   it('开藏扩为三格，终点与开藏只合并判一次，驱散保留最早两念', () => {

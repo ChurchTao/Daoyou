@@ -6,7 +6,7 @@ import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
-import { wuxiangIceBase, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
+import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { BAILU_SKILL_ID, BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { pvpRecoveryMultiplier } from './pvp.js';
@@ -279,18 +279,20 @@ export function rankAutoActions(
           } else if (effect.rule === 'wuxiang.overload') {
             const { total, ratio } = wuxiangUltimateAllocation(source);
             const level = skillLevelOf(source, skill.id);
-            const attacks = [{ target, count: total * (1 - ratio), coeff: 0.34 }, ...[
+            const attacks = [{ target, count: total * (1 - ratio), coeff: 0.34, resultFactor: 1 }, ...[
               target, ...observation.units.filter(unit => unit.id !== target.id && unit.side !== source.side && alive(unit)),
-            ].slice(0, Math.max(1, Math.round(total * ratio))).map(unit => ({ target: unit, count: 1, coeff: 0.50 }))];
+            ].slice(0, Math.max(1, Math.round(total * ratio))).map(unit => ({
+              target: unit, count: 1, coeff: 0.50, resultFactor: wuxiangFireMarkFactor(source, unit),
+            }))];
             for (const attack of attacks) {
               const amount = visibleOutgoingDamage({ source, family: 'spell', coeff: attack.coeff, targetCount: 1,
-                power: 0.60 * level, skillLevel: level }) * attack.count;
+                power: 0.60 * level, skillLevel: level }) * attack.count * attack.resultFactor;
               benefits.offense += damageValue(attack.target, amount) * probability;
             }
           } else if (effect.rule === 'wuxiang.finish' && (skill.id === WUXIANG_SKILL_ID.Strike || skill.id === WUXIANG_SKILL_ID.Burn) &&
                      !target.statuses.some(active => active.kind === 'wuxiang.ice')) {
             const hits = skill.id === WUXIANG_SKILL_ID.Strike ? 2 : 3 + (source.resources.find(r => r.id === 'wuxiang.resource.fierce')?.current ?? 0);
-            benefits.control += 14 * sealChance(target, definitions.get('wuxiang.status.ice'), 1, wuxiangIceBase(source, hits)) * probability;
+            benefits.control += 14 * sealChance(target, definitions.get('wuxiang.status.ice'), 1, wuxiangIceBasePercent(source, hits)) * probability;
           }
           continue;
         }

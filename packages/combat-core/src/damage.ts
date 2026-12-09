@@ -28,6 +28,7 @@ export type StrikeInput = {
   coeff: number
   resultFactor?: number
   finalDamageAdd?: number
+  resultAddBeforeMitigation?: number
   attackFactor?: number
   attackAdd?: number
   critMultiplier?: number
@@ -175,7 +176,11 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   const incomingFactor = Math.max(0, 1 + modifierValue(defenseModifiers, 'damageTakenBonus', target, source, skill, ctx))
   const incomingAdd = modifierValue(defenseModifiers, 'damageTakenAdd', target, source, skill, ctx)
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
-  const amount = floorAtLeast(MIN_DAMAGE, ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor * incomingFactor + incomingAdd + ((input.finalDamageAdd ?? 0) * damageTakenFactor(target, input.kind)) + (hooked.finalDamageAdd ?? 0))
+  const result = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor;
+  const takenFactor = damageTakenFactor(target, input.kind);
+  const flatBeforeMitigation = (input.resultAddBeforeMitigation ?? 0) * takenFactor;
+  const amount = floorAtLeast(MIN_DAMAGE, (result + flatBeforeMitigation) * incomingFactor + incomingAdd +
+    (input.finalDamageAdd ?? 0) * takenFactor + (hooked.finalDamageAdd ?? 0));
 
   ctx.emit({
     type: EventType.Hit,
