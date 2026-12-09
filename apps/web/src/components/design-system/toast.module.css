@@ -1,0 +1,196 @@
+.viewport {
+  position: fixed;
+  z-index: 80;
+  inset-inline: max(1rem, env(safe-area-inset-left))
+    max(1rem, env(safe-area-inset-right));
+  inset-block-start: calc(var(--app-safe-top, 0px) + 1rem);
+  margin-inline: auto;
+  width: min(
+    22.5rem,
+    calc(
+      100% - max(1rem, env(safe-area-inset-left)) -
+        max(1rem, env(safe-area-inset-right))
+    )
+  );
+  pointer-events: none;
+}
+
+@media (min-width: 48rem) {
+  .viewport {
+    inset-inline-start: auto;
+  }
+}
+
+.toast {
+  --toast-gap: 0.625rem;
+  --toast-peek: 0.5rem;
+  --toast-scale: max(0, 1 - var(--toast-index) * 0.1);
+  --toast-stack-height: var(--toast-frontmost-height, var(--toast-height));
+  --toast-stack-y: calc(
+    var(--toast-swipe-movement-y) + var(--toast-index) * var(--toast-peek) +
+      (1 - var(--toast-scale)) * var(--toast-stack-height)
+  );
+  --toast-expanded-y: calc(
+    var(--toast-swipe-movement-y) + var(--toast-offset-y) + var(--toast-index) *
+      var(--toast-gap)
+  );
+  --toast-y: var(--toast-stack-y);
+  --toast-accent: var(--color-ink);
+
+  position: absolute;
+  z-index: calc(10 - var(--toast-index));
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: var(--toast-stack-height);
+  color: var(--color-ink);
+  border-block-end: 1px solid
+    color-mix(in srgb, var(--toast-accent) 38%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-ink) 12%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.13),
+    0 5px 18px rgb(0 0 0 / 0.13);
+  transform-origin: top center;
+  transform: translate(var(--toast-swipe-movement-x), var(--toast-y))
+    scale(var(--toast-scale));
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    height 160ms ease;
+  pointer-events: auto;
+  user-select: none;
+}
+
+:global([data-theme='dark']) .toast {
+  background-color: var(--color-paper);
+}
+
+.toast[data-type='success'] {
+  --toast-accent: var(--color-teal);
+}
+
+.toast[data-type='warning'] {
+  --toast-accent: var(--color-wood);
+}
+
+.toast[data-type='danger'],
+.toast[data-type='error'] {
+  --toast-accent: var(--color-crimson);
+}
+
+.toast[data-expanded] {
+  --toast-y: var(--toast-expanded-y);
+  height: var(--toast-height);
+  transform: translate(var(--toast-swipe-movement-x), var(--toast-y));
+}
+
+/* Keep the stack open while the pointer travels between its sheets. */
+.toast[data-expanded]::after {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 100%;
+  height: calc(var(--toast-gap) + 1px);
+  content: '';
+}
+
+.toast[data-starting-style],
+.toast[data-ending-style]:not([data-limited]) {
+  transform: translateY(-130%);
+}
+
+.toast[data-ending-style][data-swipe-direction='right'] {
+  transform: translate(
+    calc(var(--toast-swipe-movement-x) + 130%),
+    var(--toast-y)
+  );
+}
+
+.toast[data-ending-style][data-swipe-direction='up'] {
+  transform: translateY(calc(var(--toast-swipe-movement-y) - 130%));
+}
+
+.toast[data-starting-style],
+.toast[data-ending-style],
+.toast[data-limited] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.9375rem;
+  transition: opacity 180ms ease;
+}
+
+.content[data-behind]:not([data-expanded]) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  color: var(--toast-accent);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.description {
+  color: var(--color-ink-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.title + .description {
+  margin-block-start: 0.125rem;
+}
+
+.action,
+.close {
+  display: inline-grid;
+  min-height: 2.75rem;
+  place-items: center;
+  cursor: pointer;
+}
+
+.action {
+  color: var(--color-crimson);
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.close {
+  flex: none;
+  width: 2.75rem;
+  color: var(--color-ink-secondary);
+  font:
+    1.375rem/1 system-ui,
+    sans-serif;
+}
+
+.action:hover,
+.close:hover {
+  background-color: color-mix(in srgb, var(--color-ink) 5%, transparent);
+}
+
+.toast:focus-visible,
+.action:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--color-crimson);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .content {
+    transition-duration: 0s;
+  }
+}

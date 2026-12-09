@@ -40,7 +40,7 @@ description: 万界道友常规游戏场景的 UI 规范。用于实现、重构
 | 进度与资源存量 | `progress` 的 `Progress` 表达可量化的任务进度，`Meter` 表达气血、法力等存量。两者用 `size` 控制轨道厚度，默认 `regular`（4px），列表细线用 `thin`（2px），HUD 用 `compact`（3px），需突出的总览或主进度用 `thick`（6px）。加载等待使用 `InkLoadingBar` 或场景加载状态 |
 | 头像与标签 | 用 `avatar` 的 `Avatar.Root/Image/Fallback` 共享加载状态；品阶与状态用 `badge` 的 `TierBadge` 或 `Badge` |
 | 表单分组 | `form` 的 `Form` 和 `Fieldset` 配合 `Field`；纯数字编辑用 `number-field` 分件 |
-| 短时操作反馈 | `toast` 的 `Toast.useToastManager()`，使用 `add`、`update`、`close` |
+| 短时操作反馈 | `toast` 的 `Toast.useToastManager()`，使用 `add`、`update`、`close`。宣纸通知在窄屏顶部居中、宽屏右上角堆叠，悬停或键盘聚焦时向下展开，可向上或向右滑动关闭。持续阻断当前任务的错误在任务区提供恢复入口 |
 
 文字、水墨与宣纸为主题基础。原子组件采用统一的外观、尺寸和状态语义。主体布局、可选操作和业务条件在场景组合，主题变体只用于有一致意义的跨场景差异。新控件从 `@app/components/design-system/*` 导入，玩法专属的地图控件、战斗指令、田块和图鉴保留其语义及布局。字段错误就地显示，异步成功或短时反馈使用 Toast，费用、损失、概率和重要后果在提交前可见。
 

@@ -1,6 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import {
   BaixiaoFeedbackToast,
   BaixiaoHandPanel,
@@ -419,6 +419,25 @@ function SeatVerification({
   );
 }
 
+function BaixiaoConnectionError({
+  meet,
+}: {
+  meet: ReturnType<typeof useBaixiao>;
+}) {
+  if (!meet.error) return null;
+
+  return (
+    <div className="border-ink/15 flex flex-wrap items-center gap-x-3 border-b py-2">
+      <p role="alert" className="text-crimson min-w-0 flex-1 text-sm leading-6">
+        {meet.error}
+      </p>
+      <Button variant="primary" className="min-h-11" onClick={meet.recover}>
+        重连
+      </Button>
+    </div>
+  );
+}
+
 function QuestionSeat({
   meet,
   session,
@@ -456,6 +475,7 @@ function QuestionSeat({
       <Landscape turn={latest?.position ?? -1} />
       <div className="baixiao-seat">
         <Timer session={session} now={meet.now} verifying={verify} />
+        <BaixiaoConnectionError meet={meet} />
         <section
           className="baixiao-paper"
           aria-label="作答区"
@@ -564,6 +584,7 @@ function BaixiaoScreen({ meet }: { meet: ReturnType<typeof useBaixiao> }) {
         rulesLabel="游玩规则"
         disabled={meet.busy}
       />
+      <BaixiaoConnectionError meet={meet} />
       {!meet.status && !meet.error && (
         <GameLoadingState variant="scene" message="正在读取赛况…" />
       )}
@@ -629,20 +650,7 @@ function FocusPenaltyToast({
 
 export default function BaixiaoMeetRoute() {
   const meet = useBaixiao();
-  const { error, recover } = meet;
-  const { add: addToast, close: closeToast } = Toast.useToastManager();
   const session = meet.status?.session;
-  useEffect(() => {
-    if (!error) return;
-    const id = addToast({
-      title: error,
-      type: 'warning',
-      timeout: 0,
-      data: { hideClose: true },
-      actionProps: { children: '重连', onClick: recover },
-    });
-    return () => closeToast(id);
-  }, [closeToast, error, addToast, recover]);
   return (
     <>
       <BaixiaoScreen meet={meet} />
