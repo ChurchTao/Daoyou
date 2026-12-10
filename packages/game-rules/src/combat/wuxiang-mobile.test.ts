@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core';
 import type { BattleSession, Command, LineupUnit, Ruleset, SkillDef } from '@daoyou/combat-core';
@@ -11,6 +12,8 @@ import { observeAutoBattle } from './auto-observation.js';
 import { visibleOutgoingDamage, visibleSealHitChance } from './auto-scoring.js';
 import { rankAutoActions } from './auto-utility.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { combatV6Units } from './presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from './replay-timeline.js';
 
 const ruleset: Ruleset = { ...daoyouRulesetV6,
   formulas: { ...daoyouRulesetV6.formulas, fluctuationMin: 1, fluctuationMax: 1, sealHitChance: () => 1, sealChanceCeil: 1 } };
@@ -65,6 +68,130 @@ function round(battle: BattleSession, skill: Command, commands: Record<string, C
 const count = (battle: BattleSession, color: string) => battle.unit('s').resources.find(value => value.id === color)!;
 
 describe('无相禅宗手游规则', () => {
+  it('固定种子保留扩容、双向挤出、消耗和缩容的全量战报与回放', () => {
+    const input = setup(71, PATH.Compassion, [1, 1, 1, 1, 1, 1, 2]);
+    const timelineStart = createBattle(input);
+    const timeline = startReplayTimeline(timelineStart.state, input.statusDefs, timelineStart.log().length - 1);
+    const casts = [SKILL.Open, SKILL.Pierce, SKILL.Strike, SKILL.Pierce, SKILL.Strike, SKILL.Pierce, SKILL.Stars, SKILL.Ward];
+    for (const id of casts) {
+      const battle = timelineStart;
+      for (const unit of battle.state.units) if (!unit.flags.downed && !unit.flags.dead)
+        battle.submit(unit.id, unit.id === 's' ? cast(id, id === SKILL.Open ? 's' : id === SKILL.Ward ? 'a' : 'e') : { type: 'defend' });
+      const collector = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(collector.capture);
+      collector.finish(battle.snapshot(), battle.log().length - 1);
+    }
+    const battle = timelineStart;
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'chanceResolved', branchId: 'wuxiang.fire_mark' }));
+    expect(battle.log().flatMap(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.overflow' ? [event.name] : []))
+      .toMatchInlineSnapshot(`
+        [
+          "寂念溢出",
+          "烈念溢出",
+          "烈念溢出",
+        ]
+      `);
+    expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
+      [
+        "6b92bebc9d500cbdc869ce432322569d511ffbd67ca5ce000bebf74f0eb690a6",
+        "b96e5e5a92a2ebf6ca30a4840d7a302417477cc79ac8b2e8ac1bdfe70197c632",
+        1199730214,
+      ]
+    `);
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), input.statusDefs));
+  });
+
+  it('固定种子击倒后依序结算戒印、归念和续藏', () => {
+    const summaries = [2, 3].map(slot => {
+      const input = setup(841, PATH.Compassion, [2, 2, 2, slot, 2, 2, 2]);
+      const battle = createBattle(input);
+      round(battle, cast(SKILL.Open, 's'));
+      battle.unit('e').attrs.hp = 1;
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 's' ? cast(SKILL.Pierce, 'e') : { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      return [hash(battle.log()), hash(timeline), battle.snapshot().rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "42e810b937f6e7c4f26ca106d25e7a7f202c628126e59e5e2b89317000fa8149",
+          "1572b0cc78a8d76510db857ff9ba39b1ece242535e5cbf0a6c35893689a585a1",
+          4167085743,
+        ],
+        [
+          "d7b7f85c491e3a50d8c5035e3350ecf04806ae538b315ef11ff2281b0fd34aed",
+          "f1e086e359b8a1b13707c3e36c43f30d018d995c79cae26910f821c59f3f358f",
+          1703684260,
+        ],
+      ]
+    `);
+  });
+
+  it('固定种子保留法连前的有效段数和施法前的冰封状态', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const snapshots = (['repeat', 'alreadyFrozen', 'burn'] as const).map(scenario => {
+      const input = setup(71);
+      const sealHitChance = vi.fn<Ruleset['formulas']['sealHitChance']>(() => 1);
+      input.ruleset = { ...ruleset, formulas: { ...ruleset.formulas, sealHitChance } };
+      if (scenario === 'repeat') {
+        const repeat: SkillDef = {
+          id: 'test.spell-repeat', name: '法连', tags: ['passive'], targeting: { side: 'self' }, effects: [],
+          innate: { spellRepeat: { chance: 1, factor: 0.6 } },
+        };
+        input.skills.push(repeat);
+        input.units[0].passives = [...(input.units[0].passives ?? []), repeat.id];
+      }
+      const battle = createBattle(input);
+      if (scenario === 'alreadyFrozen') {
+        round(battle, cast(SKILL.Strike, 'e'));
+        expect(battle.unit('e').statuses.map(status => status.id)).toContain(STATUS.Ice);
+        battle.unit('s').attrs.magicAtk = 2000;
+        battle.unit('s').attrs.speed = 2000;
+        sealHitChance.mockClear();
+      }
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 's' ? cast(scenario === 'burn' ? SKILL.Burn : SKILL.Strike, 'e') :
+          unit.id === 'e' && scenario === 'alreadyFrozen' ? { type: 'attack', target: 's' } : { type: 'defend' });
+      const firstEvent = battle.log().length;
+      const trace = replayRound(timeline, battle.state, input.statusDefs, firstEvent - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      expect(sealHitChance.mock.calls.map(args => args[3])).toEqual(scenario === 'alreadyFrozen' ? [] : [scenario === 'burn' ? 18 : 14]);
+      if (scenario === 'repeat')
+        expect(battle.log().slice(firstEvent).filter(event => event.type === 'damage' && event.sourceId === 's')).toHaveLength(4);
+      if (scenario === 'alreadyFrozen')
+        expect(battle.log().slice(firstEvent)).toContainEqual(expect.objectContaining({ type: 'statusRemoved', statusId: STATUS.Ice, reason: 'barrier-broken' }));
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [hash(battle.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(snapshots).toMatchInlineSnapshot(`
+      [
+        [
+          "392202718653e5af443ab935aaa796ed0cfc994df48144b9a14e14b68edb3664",
+          "863bf50bd0db7780f451c656ed079620334624279ce8644456daf016830d3e44",
+          71,
+        ],
+        [
+          "b023d9126afe6e94e3494addcf7b43032e2cab5d7514fc9e278154210e1a49bd",
+          "f7b72cc0bac6f682f4f2466abe7dc9e18cbb3b9ecbfda6d90455337b8525cb2d",
+          2335519160,
+        ],
+        [
+          "749a5654fe3b19ddb3b0baac9c107254426f5dfc532ca62cc3f3b97278557cd0",
+          "58cea67d360d092a870dcb41e895b9c8b3d9e293300a2a57b161772581ce5b2f",
+          71,
+        ],
+      ]
+    `);
+  });
+
   it('两派第六层各列都连向唯一中心终点，默认战术只用新技能', () => {
     for (const path of SECT.paths) {
       const choices = path.nodes.filter(node => node.layer === 7 && !node.automatic);
@@ -78,6 +205,47 @@ describe('无相禅宗手游规则', () => {
       expect(defaults?.rules.every(rule => rule.action.type !== 'skill' ||
         SECT.skills.map(skill => skill.definition.id).includes(rule.action.skillId))).toBe(true);
     }
+  });
+
+  it('固定种子保留魔临无间在单色和混色分配下的攻击顺序', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const results = [
+      { seed: 29, level: 69, targets: ['e', 'f', 'g', 'h', 'i', 'j'] },
+      { seed: 71, level: 70, targets: ['e', 'f', 'g', 'h', 'i', 'e', 'e', 'e', 'e'] },
+      { seed: 2046, level: 90, targets: Array<string>(10).fill('e') },
+    ].map(({ seed, level, targets }) => {
+      const input = setup(seed, PATH.Compassion, [], level);
+      const battle = createBattle(input);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 's' ? cast(SKILL.Overload, 'e') : { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      expect(battle.log().flatMap(event => event.type === 'damage' && event.sourceId === 's' ? [event.targetId] : [])).toEqual(targets);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [hash(battle.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "41aafc59f1da6567f0530ab5d6a21cbf25e168442287d4bb23939d690d35af27",
+          "caa4e05287fe5ee0c141d2c596ec51ec440e2b959a8fddcd61b54b88b59738f9",
+          1767624645,
+        ],
+        [
+          "2eb0c3d1bff6c7daff492e9efdb5f98f9febca977fe894313f679faebec5716f",
+          "4827c8f52e036b7d8e24a6e0b414f5c54bfb10b57fda99082241c48dc7352654",
+          3599190500,
+        ],
+        [
+          "5fbcf4d8c05ebee69d9436d9134933257701a34d41fe099abd60c96783983fd4",
+          "18bb14be9f195cc51f0eb6597eb835c582c427350f19ed9ac12deeafda554fb7",
+          1135790992,
+        ],
+      ]
+    `);
   });
 
   it('混色依入队先后溢出，跨回合恢复保留顺序，护盾使用施放时念数', () => {
@@ -243,6 +411,58 @@ describe('无相禅宗手游规则', () => {
       expect(log.some(event => event.type === 'mpCost' && event.unitId === 's')).toBe(false);
     }
     expect([followed, observedMelt]).toEqual([true, true]);
+  });
+
+  it('固定种子保留破冰补念、追击和化冰的战报与回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const results = (['break', 'heal'] as const).map(scenario => {
+      const input = setup(7, PATH.Wrath, [1, 1, 1, 1, 1, 1, 2]);
+      const breaker: SkillDef = { id: 'test.break', name: '碎冰', tags: ['spell'],
+        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 2500 }] };
+      input.skills.push(breaker);
+      input.units[1].skills = [breaker.id];
+      input.units[3].attrs.speed = 170;
+      const battle = createBattle(input);
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 's' ? cast(SKILL.Burn, 'e') : { type: 'defend' });
+      battle.lockAndResolve();
+      expect(battle.unit('e').statuses.some(status => status.id === STATUS.SpenderIce)).toBe(true);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units) {
+        const command = unit.id === 'a' && scenario === 'break' ? cast(breaker.id, 'e') :
+          unit.id === 'f' && scenario === 'heal' ? cast(heal.id, 'e') :
+          unit.id === 'e' ? { type: 'attack' as const, target: 's' } : { type: 'defend' as const };
+        battle.submit(unit.id, command);
+      }
+      const cursor = battle.log().length;
+      const trace = replayRound(timeline, battle.state, input.statusDefs, cursor - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      const events = battle.log().slice(cursor);
+      expect(events.flatMap(event => event.type === 'chanceResolved' && event.sourceId === 's' ? [event.branchId] : []))
+        .toEqual(scenario === 'break' ? ['wuxiang.fracture', 'wuxiang.ice_followup'] : []);
+      expect(count(battle, RESOURCE.Fierce).current).toBe(scenario === 'break' ? 1 : 0);
+      if (scenario === 'break') expect(events).toContainEqual(expect.objectContaining({ type: 'statusApplied', statusId: STATUS.FollowUpIce }));
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [hash(battle.log()), hash(timeline), snapshot.rngState, battle.unit('s').combatFacts?.wuxiang_fracture ?? 0];
+    });
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "e55792a346bade93c8b25f7c1c0caa2c752db4edd63a9ffdb1840d1c51a77ae9",
+          "136814476a0e30abc928d0ba12e5545aead48bbce30274bfab40327a38cfd3ff",
+          3663131633,
+          2,
+        ],
+        [
+          "cbfa20abfe7f4fb1da10e718a0764c0c954f0b403b0237ea38b591ed1babda17",
+          "0d10e51ff98a7a9fccab903d4ba05e2119ddf7c5827676f869ae1a60e2cda288",
+          3663131633,
+          0,
+        ],
+      ]
+    `);
   });
 
   it('火纹只附首目标，额外蓄念和绝技的费用均按各自入口结算', () => {

@@ -21,7 +21,7 @@ describe('白鹿内容契约', () => {
     expression.skills[0].costMp = 'unreviewedDamage * 10';
     expect(() => loadBailuCombatPack(expression)).toThrow('未知表达式');
     const foreign = structuredClone(rawCombat);
-    Reflect.set(foreign.skills[2].effects[0], 'statusId', 'youdu.status.poison');
+    Reflect.set(foreign.skills[2].sealAction!.attempt, 'statusId', 'youdu.status.poison');
     expect(() => loadBailuCombatPack(foreign)).toThrow('statusId');
     const slots = structuredClone(rawPaths);
     slots.paths[0].nodes[1].slot = slots.paths[0].nodes[0].slot;

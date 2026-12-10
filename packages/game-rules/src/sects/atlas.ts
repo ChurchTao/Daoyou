@@ -99,7 +99,7 @@ export type SectAtlasBuildPreview = {
 };
 
 const maxCharacterLevel = getRealmStageLevel(REALM_VALUES.at(-1)!, REALM_STAGE_VALUES.at(-1)!);
-const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd healingPerRound hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower ownedPetHpCostRatio physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus recoverySkipChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod successCostHp successCostMp targetCount targetCountAdd value').split(' '));
+const expressionFields = new Set(('add aimCount allDamageTakenBonus amount barrierDamageBonus barrierDrainBonus chance chanceFactor costHp costMp count critChanceAdd critMultiplierAdd damageAdd damageBonus damageResultFactor damageTakenAdd damageTakenBonus defenseIgnore defenseIgnoreAdd defenseSubtract duration durationAdd expression extraChance extraCount factor finalAdd immediateWhen redirectOnFullWhen hitAdd hits hp hpCap hpPower hpRatio magicDefenseAdd maxCount maxGainPerAction maxGainPerRound maxPower mpCap mpPower ownedPetHpCostRatio physicalAttackAdd physicalDefenseAdd physicalFuryChanceAdd power priority protectedDamageBonus recoverySkipChance requirement sealChanceAdd sealChanceCeilAdd sealChanceCeilTakenAdd sealChanceFactor sealHitAdd sealResistanceAdd speedMod successCostHp successCostMp targetCount targetCountAdd value').split(' '));
 const labels: Record<string, string> = {
   costMp: '法力消耗', costHp: '气血消耗', successCostMp: '成功后法力消耗', successCostHp: '成功后气血消耗',
   cooldownRounds: '冷却回合', initialCooldownRounds: '开场冷却', requireHpRatio: '最低气血比例', requireHpAboveRatio: '气血须高于', requireHpBelowRatio: '气血须低于',
@@ -112,14 +112,14 @@ const labels: Record<string, string> = {
   critChanceAdd: '暴击率加值', physicalFuryChanceAdd: '物理狂暴率加值', critMultiplierAdd: '暴击倍率加值', defenseIgnore: '忽视防御', defenseIgnoreAdd: '忽视防御加值', defenseSubtract: '防御扣除值',
   sealBase: '封印基础概率', sealChanceCeil: '封印概率上限', sealChanceAdd: '封印概率加值', sealChanceCeilAdd: '封印概率上限加值', sealChanceCeilTakenAdd: '所受封印的概率上限加值', sealChanceFactor: '封印概率倍率', sealHitAdd: '封印命中加值', sealResistanceAdd: '封印抵抗加值',
   perTarget: '每目标分灵衰减', floor: '分灵倍率下限', quad: '心法二次项系数', linear: '心法一次项系数', intercept: '心法常数项',
-  healingPerRound: '每回合治疗', hpPower: '每回合气血变化', mpPower: '每回合法力变化', ratioOfMaxHp: '气血上限比例', ratioOfMaxMp: '法力上限比例',
+  immediateWhen: '首跳即时结算条件', redirectOnFullWhen: '满气血转疗条件', hpPower: '每回合气血变化', mpPower: '每回合法力变化', ratioOfMaxHp: '气血上限比例', ratioOfMaxMp: '法力上限比例',
   maxStacks: '最大层数', damageTakenPhysical: '物理承伤倍率', damageTakenSpell: '法术承伤倍率', damageDealtPhysical: '物理伤害倍率', damageDealtSpell: '法术伤害倍率',
   healTaken: '受到治疗倍率', healDealt: '施放治疗倍率', mpShieldRatio: '法力抵伤比例', breakOnDamageAbove: '受伤解除门槛', priority: '同类状态强度',
   current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', recoverySkipChance: '免休息概率',
 };
 const variables: Record<string, string> = {
   skillLevel: '所属心法等级', level: '人物战斗等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
-  actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', injuredAllyCount: '可恢复伤员数',
+  actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', targetGroupIndex: '目标组内序号', injuredAllyCount: '可恢复伤员数',
   impactDamage: '本次攻击伤害', resourceCost: '本次资源消耗', originalResourceCost: '折扣前资源消耗', statusDuration: '状态持续回合', statusChance: '状态命中概率',
   removedStatusRounds: '被移除状态的剩余回合数', removedStatusSkillLevel: '被移除状态的施放心法等级',
   ownStandingPet: '本人灵兽是否在场', ownPetHp: '本人灵兽气血', ownPetMaxHp: '本人灵兽气血上限', enemyCount: '存活敌人数', enemyPlayers: '敌方人物数',

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "./daleiyin-paths.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "contentRevision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "passives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema334"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passive",
+              "internal"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "hooks": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema303"
+            }
+          },
+          "resultModifiers": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          },
+          "ownedPetProtection": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "paths": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "./combat-shared.schema.json#/$defs/schema335"
+        },
+        {
+          "$ref": "./combat-shared.schema.json#/$defs/schema335"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    }
+  },
+  "required": [
+    "formatVersion",
+    "contentRevision",
+    "passives",
+    "paths"
+  ],
+  "additionalProperties": false
+}

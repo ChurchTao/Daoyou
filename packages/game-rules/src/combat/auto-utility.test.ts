@@ -185,8 +185,8 @@ describe('automatic action target context and attached recovery', () => {
     const allies = Array.from({ length: 2 }, (_, index) => createUnit({ id: `ally-${index}`, name: '友方', side: 0, kind: 'player', slot: index + 1,
       attrs: { hp: index < injured ? 1000 : 2000, maxHp: 2000 } }, index + 2));
     base.units.push(...allies);
-    const full: StatusDef = { id: 'regrowth-single', kind: 'regrowth', name: '滋荣', category: 'buff', ticks: 'roundEnd', healingPerRound: 100 };
-    const spread: StatusDef = { ...full, id: 'regrowth-spread', healingPerRound: 70 };
+    const full: StatusDef = { id: 'regrowth-single', kind: 'regrowth', name: '滋荣', category: 'buff', periodicHeal: { power: 100 } };
+    const spread: StatusDef = { ...full, id: 'regrowth-spread', periodicHeal: { power: 70 } };
     const recovery: SkillDef = { id: 'recovery', name: '凝露滋荣', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{
       type: 'randomBranch', branchId: 'rain', chance: 'injuredAllyCount==1',
       targeting: { side: 'ally', mode: 'lowestHp', count: 2, preferInjured: true },

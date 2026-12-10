@@ -57,7 +57,19 @@ export function applyBarrier(
     });
     return;
   }
-  const adjusted = Math.max(0, Math.floor(ctx.rules.newBarrierAmount?.(ctx, target, amount, spec) ?? amount));
+  let adjusted = amount;
+  for (const status of [...target.statuses]) {
+    const reduction = ctx.statusDefs.get(status.id)?.reduceNewBarrier;
+    const damageKinds = reduction?.damageKinds;
+    if (!reduction || !target.statuses.includes(status) ||
+        (reduction.excludeHealingAbsorption && spec.absorbsHealing) ||
+        (damageKinds && spec.damageKinds && !spec.damageKinds.some(kind => damageKinds.includes(kind)))) continue;
+    const loss = Math.min(adjusted, reduction.cap ?? Infinity, Math.floor(adjusted * reduction.percent / 100));
+    if (loss <= 0) continue;
+    adjusted -= loss;
+    if (reduction.consume) removeStatus(ctx, target, status.id, StatusRemoveReason.Consumed, status.sourceId);
+    if (!adjusted) return;
+  }
   if (!adjusted) return;
   const instance = target.barrierSequence = (target.barrierSequence ?? 0) + 1;
   target.barriers.push({

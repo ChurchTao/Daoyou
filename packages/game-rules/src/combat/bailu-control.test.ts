@@ -1,14 +1,20 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBattle, effectiveAttrs, SeededRng } from '@daoyou/combat-core';
+import { createBattle, effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { BAILU_SKILL_ID as skill, BAILU_STATUS_ID as status, BAILU_V6_DEFINITION as definition } from '@daoyou/game-content/sects/bailu';
 import { DAO_RAGE_RESOURCE_ID as RAGE } from '@daoyou/game-content/equipment/special';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
+import { WANQIAO_GATHER_PASSIVE_ID, WANQIAO_RESOURCE_ID, WANQIAO_V6_DEFINITION } from '@daoyou/game-content/sects/wanqiao';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { createEmptySectCombatProgressV6 } from '../sects/build-state.js';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
+import { compileLaterManualSkill, compileManualStatusDefs } from '../manuals/later-mechanisms.js';
 import { automaticCommands } from './auto.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { combatV6Units } from './presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from './replay-timeline.js';
 import { withCombatV6SkillPreviews } from './skill-previews.js';
 
 const stats = {
@@ -62,6 +68,102 @@ const succeed = () => vi.spyOn(SeededRng.prototype, 'chance').mockImplementation
 afterEach(() => vi.restoreAllMocks());
 
 describe('白鹿手游神通', () => {
+  it('固定种子保留单体符咒和噤声的判定、附效、战报及回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const scenes = [
+      { name: '失魂的护甲快照、幻月、推拒与追击', seed: 98, level: 120, moves: [skill.Shihun, skill.Shihun] },
+      { name: '定身下回合惩罚与乱神逐目标累计', seed: 5, level: 120, moves: [skill.Dingshen, skill.Luanshen, skill.Luanshen, skill.Luanshen] },
+      { name: '未命中后的补封与失念快照', seed: 8461, level: 120, moves: [skill.Shihun, skill.Shiyi, skill.Shihun] },
+      { name: '噤声八十九级分档与目标免疫', seed: 400, level: 89, moves: [skill.Jinsheng] },
+      { name: '噤声九十级分档与目标免疫', seed: 401, level: 90, moves: [skill.Jinsheng] },
+      { name: '噤声一百二十级分档与目标免疫', seed: 402, level: 120, moves: [skill.Jinsheng] },
+    ];
+    const result = scenes.map(({ name, seed, level, moves }, index) => {
+      const input = fixture(0, [3], 6, level);
+      input.seed = seed;
+      const nodes = definition.paths.flatMap(path => path.nodes.flatMap(node => node.passives ?? []));
+      const choosePassives = (names: string[]) => nodes.filter(({ definition: entry }) => names.includes(entry.id.split('.').at(-1)!));
+      const extras = choosePassives(index === 0 ? ['dawn', 'solitary', 'moon', 'repel', 'thunder', 'wing'] :
+        index === 2 ? ['review', 'focus', 'cicada', 'thunder'] : []);
+      input.units[0].passives!.push(...extras.map(entry => entry.definition.id));
+      input.skills!.push(...extras.map(entry => entry.definition));
+      if (index === 0) input.units[2].passives = [...input.units[0].passives!.filter(id => id.endsWith('.stone'))];
+      if (index === 2) {
+        input.units[2].attrs = { ...input.units[2].attrs, sealResist: 900 };
+        input.units[0].attrs = { ...input.units[0].attrs, sealHit: 30 };
+      }
+      input.statusDefs!.push({ id: 'test.seal_immune', kind: 'test.seal_immune', name: '免封', immuneToSeal: true });
+      let battle = createBattle(input);
+      if (index >= 3) battle.applyStatus('t2', 'test.seal_immune', 4);
+      const start = battle.log().length;
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
+      for (const [turn, id] of moves.entries()) {
+        for (const unit of battle.state.units) if (isStanding(unit))
+          battle.submit(unit.id, unit.id === 's' ? cast(id, turn === 3 ? 't1' : 't0') : { type: 'defend' });
+        const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+        battle.lockAndResolve(trace.capture);
+        trace.finish(battle.snapshot(), battle.log().length - 1);
+        battle = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+      }
+      const snapshot = battle.snapshot();
+      const repeatedCasts: [string, string, number][] = [];
+      const units = snapshot.units.map(({ skillOverrides: _overrides, combatFacts, ...unit }) => {
+        const facts = Object.fromEntries(Object.entries(combatFacts ?? {}).filter(([key, value]) => {
+          if (key.startsWith('bailu.confusion:')) repeatedCasts.push([unit.id, key.slice('bailu.confusion:'.length), value]);
+          else if (key.startsWith('bailu_confusion:')) repeatedCasts.push([key.slice('bailu_confusion:'.length), unit.id, value]);
+          else return true;
+          return false;
+        }));
+        return { ...unit, combatFacts: facts };
+      });
+      return {
+        name, state: hash({ ...snapshot, units, repeatedCasts: repeatedCasts.sort() }),
+        events: hash(battle.log().slice(start)),
+        replay: hash({ frames: timeline.frames, final: replaySeeker(timeline)(timeline.frames.length) }),
+      };
+    });
+    expect(result).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "6996edc13f272420e0ec6dc8693399b665b0a3ddca9d29bcdfdbb0fa93c7f6fa",
+          "name": "失魂的护甲快照、幻月、推拒与追击",
+          "replay": "7c87ad26c61a2c4ef99d62b6462d144ad7c85873de268bdcb202dd2e760ab2df",
+          "state": "4adea5d7f30a5d0f1cdb020a6c65e793610dac63d7ea5154862b3f8273618631",
+        },
+        {
+          "events": "b4e650a4ece087fd501f4a94e95c71071066116c50f817a0ee03f23b91ef8fc7",
+          "name": "定身下回合惩罚与乱神逐目标累计",
+          "replay": "c9ce738ace84a610a4771888d620b8e168340a4f60f951e3b9d8889900940d91",
+          "state": "9089b7f0a96b68ca5802f7af855f0904437fdfb946581d1362e4823c5186be1e",
+        },
+        {
+          "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
+          "name": "未命中后的补封与失念快照",
+          "replay": "a2ab84c74885cda0cd9ef056e2783ae09f8e66036cb3adabda761664199bb90f",
+          "state": "fe90a83a13f5077bcd693afbc3c7db745a9f4c4bab67e017296ca5cda98cab7d",
+        },
+        {
+          "events": "e7cb4af14b9423c1c8103c26a115acaabcbd8a6757271f9dd525a986a7095eac",
+          "name": "噤声八十九级分档与目标免疫",
+          "replay": "42e6427c29492fd51ccbcf34f4cb4fefd6df78bdc3f5368f63b32baf060bbcdd",
+          "state": "c7867dfadeb14d0346d3e0ac0f454e83bc447e409d0a173382d6c1c3147a8ead",
+        },
+        {
+          "events": "fd020cec04cf901f26b84da83b98b4b730981e70c6ae65b59d6695462ef71a37",
+          "name": "噤声九十级分档与目标免疫",
+          "replay": "f27c79b8d6c3595b54de15053e3f3e04abf4f74fd2e581de54f38883522a845c",
+          "state": "3b0d7300a9965437fb069f2094be55ca770b58909206def5fa9bb0329645f3fa",
+        },
+        {
+          "events": "12c5cd9709610191ada5b79ef449ae930d13b572e78f4197d3f2a287b70e00c6",
+          "name": "噤声一百二十级分档与目标免疫",
+          "replay": "836b139c1fec0cb737db7239d0a8bfbdb12315cae4c515a454fd05e45fddbcfb",
+          "state": "3a0518e07c370febc794f5e2d7379cdd27ba1bf5b7ba4d38424e27fb4173d9e5",
+        },
+      ]
+    `);
+  });
+
   it('失魂快照只降物防，失念共存并扰乱获准的器诀目标', () => {
     succeed();
     vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.99);
@@ -94,7 +196,7 @@ describe('白鹿手游神通', () => {
     rolls.mockClear();
     round(battle, { s: cast(skill.Luanshen, 't0') });
     expect(rolls.mock.calls[0]?.[0]).toBeCloseTo(expectedHit('t0', 15));
-    expect(battle.unit('s').combatFacts?.['bailu.confusion:t0']).toBe(1);
+    expect(battle.unit('t0').combatFacts?.['bailu_confusion:s']).toBe(1);
     rolls.mockClear();
     round(battle, { s: cast(skill.Luanshen, 't0') });
     expect(rolls.mock.calls[0]?.[0]).toBeCloseTo(expectedHit('t0', 27));
@@ -197,6 +299,39 @@ describe('白鹿手游神通', () => {
     expect(battle.unit('s').cooldowns?.[skill.Qingxin]).toBe(10);
   });
 
+  it('固定种子保留清心自净顺序和盾层回放', () => {
+    const input = fixture(0, [2, 2, 2, 2, 2, 2, 2]);
+    const manual = CHARACTER_MANUALS_V1.find(entry => entry.name === '炼神术')!;
+    const recovery = compileLaterManualSkill(manual, 0.25)!;
+    input.skills!.push(recovery);
+    input.units[0].passives!.push(recovery.id);
+    input.statusDefs!.push(...compileManualStatusDefs(manual, 0.25),
+      { id: 'test.dot', kind: 'test.dot', category: 'dot', name: '持续伤害' },
+      { id: 'test.debuff', kind: 'test.debuff', category: 'debuff', name: '可净化减益' },
+      { id: 'test.locked', kind: 'test.locked', category: 'debuff', name: '保留减益', dispellable: false });
+    const battle = createBattle(input);
+    for (const id of ['test.dot', status.Confusion, 'test.debuff', 'test.locked']) battle.applyStatus('s', id, 4, 't0');
+    const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+    for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 's' ? cast(skill.Qingxin, 's') : { type: 'defend' });
+    const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+    battle.lockAndResolve(trace.capture);
+    const snapshot = battle.snapshot();
+    trace.finish(snapshot, battle.log().length - 1);
+    expect(battle.log().flatMap(event => event.type === 'statusRemoved' && event.reason === 'dispel' ? [event.statusId] : []))
+      .toEqual(['test.dot', status.Confusion, 'test.debuff']);
+    expect(battle.unit('s').statuses.map(instance => instance.kind)).not.toContain('character_manual.lianshen.respite');
+    expect(battle.unit('s').statuses.map(instance => instance.id)).toContain('test.locked');
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
+      [
+        "30892d958236791609bbe21a051eed007b607676a18f0eb69b7eeed6f541a8a1",
+        "09c4cbe0fb6c128e3eb660fa20bc46660666d02f1a5a37c89d7424a6892ab28e",
+        21,
+      ]
+    `);
+  });
+
   it('乱神替换原器诀为普攻，目标池包含同侧队友', () => {
     succeed();
     vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.99);
@@ -215,6 +350,168 @@ describe('白鹿手游神通', () => {
 });
 
 describe('白鹿手游经脉联动', () => {
+  it('固定种子保留初始独秀、受封轻影、虚幻判定和器诀追思', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const actual = ['sole', 'shade', 'phantom', 'recollect'].map((mode, index) => {
+      const input = fixture();
+      input.seed = [421, 422, 7, 424][index];
+      const id = mode === 'sole' ? 'solitary' : mode;
+      const passive = definition.paths[0].nodes.flatMap(node => node.passives ?? [])
+        .find(entry => entry.definition.id === 'bailu.passive.edict.' + id)!;
+      input.units[0].passives!.push(passive.definition.id);
+      input.skills!.push(passive.definition);
+      const commandId = 'test.bailu.reaction';
+      const art = mode === 'recollect';
+      const effects: SkillDef['effects'] = mode === 'shade' ? [{ type: 'applyStatus', statusId: status.Soul, duration: 2 }] :
+        mode === 'phantom' ? [{ type: 'physicalHit', power: 6000 }] : [];
+      input.skills!.push({ id: commandId, name: '触发测试', tags: art ? ['art'] : [mode === 'shade' ? 'spell' : 'physical'],
+        targeting: { side: 'enemy' }, effects,
+        ...(art ? { resourceCosts: [{ resourceId: RAGE, amount: 5 }],
+          originalResourceCosts: [{ resourceId: RAGE, amount: 135 }, { resourceId: 'test.other', amount: 7 }] } : {}),
+      });
+      if (mode !== 'sole') {
+        const caster = input.units[art ? 0 : 2];
+        caster.skills = [...caster.skills ?? [], commandId];
+      }
+      const battle = createBattle(input);
+      if (art) battle.unit('s').resources[0].current = 100;
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units) battle.submit(unit.id,
+        unit.id === 's' && art ? cast(commandId, 't0') :
+        unit.id === 't0' && !art && mode !== 'sole' ? cast(commandId, 's') : { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      if (art) expect(battle.unit('s').resources[0].current).toBe(105);
+      if (mode === 'sole') expect(battle.unit('s').combatFacts?.bailu_solitary).toBe(1);
+      if (mode === 'shade') expect(active(battle, 's', status.Shade)).toBeDefined();
+      if (mode === 'phantom') expect(battle.log()).toContainEqual(expect.objectContaining({ branchId: 'bailu.phantom' }));
+      return {
+        mode,
+        state: hash({ ...snapshot, units: snapshot.units.map(unit => ({ ...unit, skillOverrides: {} })) }),
+        events: hash(battle.log()),
+        replay: hash({ frames: timeline.frames, final: replaySeeker(timeline)(timeline.frames.length) }),
+      };
+    });
+    expect(actual).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "ad1927922a2a5167fcbe4639fffd27035d44c627341e795ebd8b6badd53e2252",
+          "mode": "sole",
+          "replay": "52105118b5c277cf431f477b31a7a536daf5ab28d88418799cffa40e171351b6",
+          "state": "c4d22929af698b8aa90c82096fa19324f092a92fd5fae1c322973efe53111de7",
+        },
+        {
+          "events": "d26bcabee5420e06a77bdeff2d3edde6f2b21806312bbbb863c03f4c15fcaaea",
+          "mode": "shade",
+          "replay": "643e1a8159408b92f85c83c3f8266a69a08ddf25dca7d7f6452647901b4bd5bd",
+          "state": "e46deba5e6ac96f6d060f05ad01ac3702a622e812d720c6e77fe99ff3754ed6e",
+        },
+        {
+          "events": "be33cbfbbcb56c29a86a1940f670ac11fcb01e0c91490a1c915de1715a27b85b",
+          "mode": "phantom",
+          "replay": "64320e4bfae4b45fc933d8a0c9fc9b102e6d86ebda7ab181a1b2bf3ecefae9e5",
+          "state": "bf0b9faf97750a93a450b2c7723a4020c6646a5212626922377adfeee73de59f",
+        },
+        {
+          "events": "9a9ec68b91fec15865250a7a7705640ae869e54c522acfcb6043dbfa409bc809",
+          "mode": "recollect",
+          "replay": "84d606da622960f4238762f68989470f0365cee79eac071c06a3a09a26b75fb2",
+          "state": "d096d6645234985c8e1302fcbcbb5df3e4e3b3dd3c1e3fcfe57799f2b78c0f1d",
+        },
+      ]
+    `);
+  });
+
+  it('固定种子保留诛邪锁定血线、雷厉换首与法力结算的完整回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const actual = [7, 23, 29, 95, 123, 144, 211, 377].map((seed, index) => {
+      const input = fixture(1, [2, 2, 2, 1, 1, 2, 2], 7);
+      input.seed = seed;
+      input.units[0].attrs = { ...stats, magicAtk: 2600 };
+      input.units[2].attrs = { ...stats, hp: index % 2 === 0 ? 4999 : 5001, speed: 100 };
+      const battle = createBattle(input);
+      if (index === 3) battle.applyStatus('t0', status.Guard, 1);
+      const start = battle.log().length;
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 's' ? cast(skill.Zhuxie, 't0') : { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      return {
+        seed,
+        repeated: battle.log().some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'bailu.repeat'),
+        state: hash({ ...snapshot, units: snapshot.units.map(unit => ({ ...unit, skillOverrides: {} })) }),
+        events: hash(battle.log().slice(start)),
+        replay: hash({ frames: timeline.frames, final: replaySeeker(timeline)(timeline.frames.length) }),
+      };
+    });
+    expect(actual.some(scene => scene.repeated)).toBe(true);
+    expect(actual).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "37f898b8f0f17711a505b5ece9113d68d43f4e96ead4f7902c28ee2d8216fdaa",
+          "repeated": true,
+          "replay": "204340c3b83a06ec81b468da678d202fee74d01ccf2e78450e637f9e207fba5a",
+          "seed": 7,
+          "state": "e25f97a765f0249b9b14040a39f0b9f80b9fe24dd87f15458bc7f59fd8fd3df8",
+        },
+        {
+          "events": "21f26bdce9155f86d117e3f8476167ba8f8d515e3a77ff65cc182447f5fc23f2",
+          "repeated": true,
+          "replay": "648282fbad71b5c7b2c73bce912dfb0eeb042f140992607f85116e2159b69376",
+          "seed": 23,
+          "state": "c4fe904eee8e5958da16fc669a622625af9f3a9e5b7e362b230df6225ae9d0b3",
+        },
+        {
+          "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
+          "repeated": false,
+          "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
+          "seed": 29,
+          "state": "be88dcef1336a25383eb8d9bad15cd6aa9831bdbbda4449df74e01e6edd0db1c",
+        },
+        {
+          "events": "d14e8e989a617dec200796c9f719b5b275322cb89813cd21382b883c3f361d14",
+          "repeated": false,
+          "replay": "a92684bb0c14ca60b97e47c0635e7427ed0e7624c929fff46585e1f8d476dbed",
+          "seed": 95,
+          "state": "9662c95dffff4cd152ab27cc45b32009b4bd2da9fc2643c0064637b33b114c3f",
+        },
+        {
+          "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
+          "repeated": false,
+          "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
+          "seed": 123,
+          "state": "d2effb06d6a2b1a57ae8ae0ea58f46aa306b8ad003647cd29008d37cad4952cc",
+        },
+        {
+          "events": "c858c7bce2ecdd584e46832d18687b7eb7a52825a309e413640244b1e204d3bf",
+          "repeated": false,
+          "replay": "bd5a0ec9b7facbbea2bee9911711597df765af82db294b58285eecabb3b3becf",
+          "seed": 144,
+          "state": "c432023831e07c249ee6d402b99eeb814c895ff6e81ad797703574950c58252f",
+        },
+        {
+          "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
+          "repeated": false,
+          "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
+          "seed": 211,
+          "state": "fb266ac4800f42fea940338b5509bbb39116eb7dc7072d8e938cc9dd4680c09d",
+        },
+        {
+          "events": "e2fe9296d58122f65421068f0deaa29758d7866c3ac2cb52e1c743d5571f30b5",
+          "repeated": false,
+          "replay": "df61e3969bd27c313e775072534ea1b0d8fab95a96fb4e38e9408a01e5969e8f",
+          "seed": 377,
+          "state": "ba008e28339cfe1d26b344163de0efd75e1a483bbe63c696c31b5351c5ad93da",
+        },
+      ]
+    `);
+  });
+
   it('虚幻只对直接受击扣血超过三成时判定，不响应保护分摊', () => {
     succeed();
     const input = fixture(0, [1, 1, 1, 2]);
@@ -310,5 +607,108 @@ describe('白鹿手游经脉联动', () => {
     expect(battle.unit('s').attrs.hp).toBe(3500);
     expect(battle.unit('s').combatFacts?.bailu_revives).toBe(1);
     expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId === 'bailu.revive')).toHaveLength(1);
+  });
+
+  it('固定种子保留回生、飞鸟和灭队的轮末战报与回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const results = (['first', 'other', 'wipe', 'bird'] as const).map(scenario => {
+      const input = fixture(0, scenario === 'bird' ? [2, 1, 1, 1] : [2, 2, 2, 1]);
+      input.seed = 7;
+      const kill: SkillDef = { id: 'test.kill', name: '重击', tags: ['spell'],
+        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 50000 }] };
+      input.skills!.push(kill);
+      input.units[2].skills = [kill.id];
+      if (scenario === 'other') input.units[1].attrs.speed = 1500;
+      if (scenario === 'wipe') input.units = input.units.filter(unit => unit.id !== 'a');
+      if (scenario === 'bird') {
+        input.units[1].tags = ['sect.bailu'];
+        input.units[1].passives = ['bailu.passive.edict.bird'];
+      }
+      const battle = createBattle(input);
+      if (scenario === 'bird') {
+        battle.applyStatus('a', status.Soul, 4, 't0');
+        battle.applyStatus('a', status.Memory, 4, 't0');
+      }
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 't0' ? cast(kill.id, 's') : { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      expect(battle.log().flatMap(event => event.type === 'chanceResolved' && event.branchId === 'bailu.revive' ? [event.chance] : []))
+        .toEqual(scenario === 'wipe' ? [] : [scenario === 'other' ? 0.20 : 0.35]);
+      expect(battle.unit('s').attrs.hp).toBe(scenario === 'wipe' ? 0 : scenario === 'other' ? 2000 : 3500);
+      if (scenario === 'bird') {
+        const branches = battle.log().flatMap(event => event.type === 'chanceResolved' ? [event.branchId] : []);
+        expect(branches).toEqual(['bailu.revive', 'bailu.bird']);
+        expect(active(battle, 'a', status.Memory)).toBeDefined();
+        expect(active(battle, 'a', status.Soul)).toBeUndefined();
+      }
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [hash(battle.log()), hash(timeline), snapshot.rngState, battle.unit('s').attrs.hp, battle.unit('s').combatFacts?.bailu_revives ?? 0];
+    });
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "401a97940dffe2a3e2c36ff325876f819822b3c3bef7632b7dac2728f4adc40e",
+          "eaac09b7f33c423137db1963b4c72c1284ddb1d7ea8c7fb89da92cacb43cc188",
+          1831565820,
+          3500,
+          1,
+        ],
+        [
+          "aa8b7eff64c552e3b3088baaec697fb20003d711e5cf3af7b33e9c83d585b632",
+          "641627b2a59d2a23ca71c182687d003bcf91bdb92f088401faa03eec80d0bb98",
+          1831565820,
+          2000,
+          1,
+        ],
+        [
+          "a4e41bdb82d56d7181eaba9409d05b46c421f7a2c8e10e51c921278499eaf520",
+          "d79ed41a532b8b204e8ef918b2ff8a7a0509f3be06ecb49671f041452d7ac211",
+          7,
+          0,
+          0,
+        ],
+        [
+          "2f34c7c2c5494adf2e09de4337c2ec3d0d59ce88822b0f47cb6f0f356cc1ea48",
+          "43b7268ac8ae465aa5dfd16bca04d0d5ac992cef64671d14e7f9e8b1f644e949",
+          3663131633,
+          3500,
+          1,
+        ],
+      ]
+    `);
+  });
+
+  it('万窍轮末回战意先于同侧白鹿回生，顺序不随站位调整', () => {
+    for (const reverse of [false, true]) {
+      const input = fixture(0, [2, 2, 2, 1]);
+      input.seed = 7;
+      const gather = WANQIAO_V6_DEFINITION.skills.find(entry => entry.definition.id === WANQIAO_GATHER_PASSIVE_ID)!.definition;
+      const tide = WANQIAO_V6_DEFINITION.paths[0].nodes.flatMap(node => node.passives ?? [])
+        .find(entry => entry.definition.id === 'wanqiao.passive.resonance.tide')!.definition;
+      const kill: SkillDef = { id: 'test.kill', name: '重击', tags: ['spell'],
+        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 50000 }] };
+      input.skills!.push(gather, tide, kill);
+      input.units[2].skills = [kill.id];
+      input.units[1].passives = [gather.id, tide.id];
+      input.units[1].resources = [{ id: RAGE, name: '战意', current: 0, max: 150 },
+        { id: WANQIAO_RESOURCE_ID.Chime, name: '窍息', current: 0, max: 7 }];
+      if (reverse) {
+        input.units[0].slot = 1;
+        input.units[1].slot = 0;
+        [input.units[0], input.units[1]] = [input.units[1], input.units[0]];
+      }
+      const battle = createBattle(input);
+      round(battle, { t0: cast(kill.id, 's') });
+      const sequence = battle.log().flatMap(event => {
+        if (event.type === 'resourceChanged' && event.unitId === 'a' && event.resourceId === RAGE) return [event.type];
+        if (event.type === 'unitRevived' && event.unitId === 's') return [event.type];
+        return [];
+      });
+      expect(sequence).toEqual(['resourceChanged', 'unitRevived']);
+    }
   });
 });

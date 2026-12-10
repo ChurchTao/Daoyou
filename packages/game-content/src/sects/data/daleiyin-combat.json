@@ -1,0 +1,588 @@
+{
+  "$schema": "./daleiyin-combat.schema.json",
+  "formatVersion": 1,
+  "contentRevision": 6,
+  "baseSkillIds": [
+    "daleiyin.skill.rain_heal",
+    "daleiyin.skill.bell_strike",
+    "daleiyin.skill.golden_guard",
+    "daleiyin.skill.relight",
+    "daleiyin.skill.cloud_step",
+    "daleiyin.skill.wake",
+    "daleiyin.skill.last_lamp"
+  ],
+  "skills": [
+    {
+      "id": "daleiyin.skill.rain_heal",
+      "name": "地涌金泉",
+      "description": "金泉自脚下涌出，回复友方气血。目标越多，每名目标回复越少。优先补足伤势允许恢复的气血，心法60级和90级时扩展目标数。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "heal",
+          "includeHealPower": false,
+          "basePower": "20 + 2.4 * skillLevel + 0.65 * effective.healPower",
+          "power": "floor(healBase * if(targets <= 2, 1, if(targets <= 4, 0.8, 0.65)) * if((actionTargetIndex == 0) * known.daleiyin.passive.triage * (target.hp <= 0.35 * max(1, target.maxHp - floor(target.wound))), 1.15, 1) * if(targets >= 3, 1 + 0.06 * known.daleiyin.passive.group_heal, 1 + 0.12 * known.daleiyin.passive.small_group) * (1 + 0.15 * targetIsPet * known.daleiyin.passive.pet_heal))",
+          "afterHealed": [
+            {
+              "type": "heal",
+              "power": "floor(0.6 * skillLevel)",
+              "includeHealPower": false,
+              "origin": "hook-derived",
+              "when": {
+                "targetSlot": "primary",
+                "expression": "known.daleiyin.passive.followup_heal * (target.hp <= 0.35 * max(1, target.maxHp - floor(target.wound)))"
+              }
+            }
+          ],
+          "afterHealing": {
+            "when": {
+              "expression": "(restoredPlayerCount >= 3) * known.daleiyin.passive.group_mana",
+              "oncePerRound": true
+            },
+            "effects": [
+              {
+                "type": "restoreMp",
+                "power": 12,
+                "targeting": {
+                  "side": "self"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "costMp": "35 + 23 * targets",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "mode": "fill",
+        "maxSelected": 1,
+        "count": "3+(skillLevel >= 60) * 1+(skillLevel >= 90) * 1",
+        "fillPriority": "recoverableHp",
+        "recoveryTarget": "injured"
+      }
+    },
+    {
+      "id": "daleiyin.skill.bell_strike",
+      "name": "寂灭雷音",
+      "description": "一声雷音扫过数名敌人。首目标实际失去气血且仍存活时，本回合的直接物理伤害降低8%。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "spellHit",
+          "power": "floor(0.8 * skillLevel)",
+          "coeff": "if(actionTargetIndex == 0, 0.75, 0.55)",
+          "afterStrike": [
+            {
+              "type": "applyStatus",
+              "statusId": "daleiyin.status.strong_bell",
+              "duration": 1,
+              "when": {
+                "targetSlot": "primary",
+                "targetStanding": true,
+                "expression": "hpDamage * known.daleiyin.passive.bell_suppression > 0"
+              }
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "daleiyin.status.bell",
+              "duration": 1,
+              "when": {
+                "targetSlot": "primary",
+                "targetStanding": true,
+                "expression": "hpDamage * (1 - known.daleiyin.passive.bell_suppression) > 0"
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "spell"
+      ],
+      "costMp": "28 + 16 * targets",
+      "targeting": {
+        "side": "enemy",
+        "mode": "fill",
+        "maxSelected": 1,
+        "count": "2+(skillLevel >= 60) * 1+(skillLevel >= 90) * 1",
+        "requireSelectedPrimary": true
+      }
+    },
+    {
+      "id": "daleiyin.skill.golden_guard",
+      "name": "如来印",
+      "description": "为存活友方结印护身，提高物理防御4回合，施放当回合计入。心法90级起最多保护4名。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "daleiyin.status.guard",
+          "delivery": "attached",
+          "duration": "4 + (actionTargetIndex == 0) * known.daleiyin.passive.long_guard",
+          "applicationLevel": "min(floor(1.6 * skillLevel), 20 + floor(0.18 * target.physicalDef)) + (enemyPlayers > 0) * known.daleiyin.passive.pvp_guard * floor(if(actionTargetIndex == 0, 0.10, 0.05) * target.physicalDef)",
+          "afterApplied": [
+            {
+              "type": "heal",
+              "power": "floor(0.7 * skillLevel + 0.2 * effective.healPower)",
+              "includeHealPower": false,
+              "origin": "hook-derived",
+              "when": {
+                "targetSlot": "primary",
+                "statusImproved": true,
+                "expression": "targetIsPlayer * known.daleiyin.passive.guard_heal"
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "costMp": "40 + 18 * targets",
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "mode": "fill",
+        "maxSelected": 1,
+        "count": "3+(skillLevel >= 90) * 1",
+        "fillPriority": "playerThenRecoverableHp",
+        "requireSelectedPrimary": true
+      }
+    },
+    {
+      "id": "daleiyin.skill.relight",
+      "name": "三世往生",
+      "description": "以自身气息接回一名倒地的友方人物。本回合施法者存活时，该队友承受每段敌方主动直接伤害的50%，施法者代受30%。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "revive",
+          "hp": "floor(target.maxHp * (min(0.32, 0.18 + skillLevel / 1000) + 0.05 * known.daleiyin.passive.revive_health))",
+          "respectHealTaken": true,
+          "afterRevived": [
+            {
+              "type": "applyStatus",
+              "statusId": "daleiyin.status.share",
+              "duration": 1,
+              "applicationLevel": 0,
+              "delivery": "attached",
+              "when": {
+                "expression": "known.daleiyin.passive.deeper_share"
+              }
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "daleiyin.status.relight",
+              "duration": 1,
+              "applicationLevel": 0,
+              "delivery": "attached",
+              "when": {
+                "expression": "1 - known.daleiyin.passive.deeper_share"
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "costMp": 95,
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "count": 1,
+        "includeDowned": true,
+        "onlyDowned": true,
+        "requireRevivable": true,
+        "recoveryTarget": "reviveNow"
+      }
+    },
+    {
+      "id": "daleiyin.skill.cloud_step",
+      "name": "九龙驭风",
+      "description": "提高最多两名友方人物的速度。副目标优先高速且没有驭风的队友。从下回合起影响五次排速。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "daleiyin.status.speed",
+          "duration": "5 + known.daleiyin.passive.long_speed * ownedTargetStatus.daleiyin.status.guard",
+          "applicationLevel": "if(known.daleiyin.passive.more_speed, min(min(floor(0.8 * skillLevel), 12 + floor(0.12 * target.speed)) + floor(0.2 * skillLevel), 12 + floor(0.16 * target.speed)), min(floor(0.8 * skillLevel), 12 + floor(0.12 * target.speed)))"
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "costMp": 65,
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "mode": "fill",
+        "maxSelected": 1,
+        "count": 2,
+        "fillPriority": "speed",
+        "excludeFillStatusKinds": [
+          "daleiyin.status.speed"
+        ],
+        "requireSelectedPrimary": true
+      }
+    },
+    {
+      "id": "daleiyin.skill.wake",
+      "name": "二十诸天",
+      "description": "以诸天法音为一名友方人物解除一项敌方负面，优先解除普通封印。解除后目标失去少量气血，至少保留1点。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "operation": "dispel",
+          "maxCount": 1,
+          "requireCandidates": true,
+          "afterChanged": [
+            {
+              "type": "spendHp",
+              "power": "min(target.hp - 1, max(1, min(floor(2.5 * skillLevel), floor(0.10 * target.maxHp)))) * (1 - 0.5 * known.daleiyin.passive.gentle_cleanse)"
+            },
+            {
+              "type": "randomBranch",
+              "branchId": "daleiyin.wake.ward",
+              "chance": 0.2,
+              "when": {
+                "expression": "changedCurrentRoundSealCount * known.daleiyin.passive.seal_ward"
+              },
+              "successEffects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "daleiyin.status.ward",
+                  "duration": 2,
+                  "delivery": "attached",
+                  "applicationLevel": 0
+                }
+              ],
+              "failureEffects": []
+            }
+          ],
+          "targetCondition": "targetIsPlayer + targetIsPet * known.daleiyin.passive.pet_cleanse"
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "costMp": 80,
+      "failWithoutFallback": true,
+      "targeting": {
+        "side": "ally",
+        "count": 1
+      }
+    },
+    {
+      "id": "daleiyin.skill.last_lamp",
+      "name": "返本归源",
+      "description": "引一名其他友方人物的气息归于本源，恢复其可恢复气血，也可复活倒地人物。恢复受伤势与战斗倍率影响。目标获得战意，施法者下一回合调息。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "revive",
+          "hp": "max(1, target.maxHp - floor(target.wound))",
+          "standingHeal": "max(1, target.maxHp - floor(target.wound)) - target.hp",
+          "respectHealTaken": true,
+          "afterRecovery": [
+            {
+              "type": "changeStatuses",
+              "operation": "dispel",
+              "category": "debuff",
+              "excludeSeals": true,
+              "maxCount": 1,
+              "when": {
+                "expression": "known.daleiyin.passive.ultimate_dispel"
+              }
+            },
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "amount": "if(skillLevel >= 170, 60, if(skillLevel >= 120, 40, 20))",
+              "affectTarget": true
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "daleiyin.status.rest",
+              "duration": 1,
+              "applicationLevel": 0,
+              "delivery": "attached",
+              "self": true
+            },
+            {
+              "type": "skipNextAction"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "failWithoutFallback": true,
+      "resourceCosts": [
+        {
+          "resourceId": "combat.resource.rage",
+          "amount": 130
+        }
+      ],
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "excludeSelf": true,
+        "includeDowned": true,
+        "recoveryTarget": "injuredOrReviveNow"
+      }
+    },
+    {
+      "id": "daleiyin.skill.dharma_rain",
+      "name": "天降莲花",
+      "description": "莲花自天而落，回复所有气血尚可补足的存活友方。按自身最大气血20%计算，受目标等级上限影响，灵兽获得75%的回复。冷却8回合。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "heal",
+          "includeHealPower": false,
+          "basePower": "source.maxHp * 0.2 * (1 + 0.1 * known.daleiyin.passive.rain_strength)",
+          "power": "floor(min(healBase, 40 * target.level) * (1 - 0.25 * targetIsPet))",
+          "afterHealed": [
+            {
+              "type": "restoreMp",
+              "power": 10,
+              "when": {
+                "expression": "targetIsSelf * known.daleiyin.passive.rain_mana"
+              },
+              "self": true
+            }
+          ],
+          "afterHealing": {
+            "when": {
+              "expression": "(restoredCount >= 4) * known.daleiyin.passive.rain_cooldown"
+            },
+            "effects": [
+              {
+                "type": "modifyCooldown",
+                "skillId": "daleiyin.skill.dharma_rain",
+                "amount": -1,
+                "timing": "afterCommand"
+              }
+            ]
+          }
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "failWithoutFallback": true,
+      "costMp": 195,
+      "cooldownRounds": 8,
+      "targeting": {
+        "side": "ally",
+        "mode": "all",
+        "recoveryTarget": "injured"
+      }
+    },
+    {
+      "id": "daleiyin.skill.take_burdens",
+      "name": "我入地狱",
+      "description": "从另一名友方人物身上承接最多三项可迁移的负面，可对倒地队友使用。保留原来源、层数与剩余时长。冷却8回合。",
+      "school": "daleiyin",
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "operation": "transferToSource",
+          "maxCount": 3,
+          "requireCandidates": true,
+          "afterChanged": [
+            {
+              "type": "emitMechanic",
+              "mechanicId": "daleiyin.skill.take_burdens",
+              "name": "我入地狱"
+            },
+            {
+              "type": "heal",
+              "power": "changedStatusCount * floor(0.15 * (20 + 2.4 * skillLevel + 0.65 * effective.healPower))",
+              "includeHealPower": false,
+              "origin": "hook-derived",
+              "targeting": {
+                "side": "self"
+              },
+              "when": {
+                "expression": "known.daleiyin.passive.transfer_heal"
+              }
+            },
+            {
+              "type": "modifyCooldown",
+              "skillId": "daleiyin.skill.take_burdens",
+              "amount": -1,
+              "timing": "afterCommand",
+              "when": {
+                "expression": "changedOrdinarySealCount * known.daleiyin.passive.transfer_cooldown"
+              }
+            },
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "amount": 12,
+              "affectTarget": true,
+              "targeting": {
+                "side": "self"
+              },
+              "when": {
+                "expression": "(changedStatusCount >= 2) * known.daleiyin.passive.transfer_rage"
+              }
+            }
+          ]
+        }
+      ],
+      "tags": [
+        "support"
+      ],
+      "failWithoutFallback": true,
+      "costMp": 125,
+      "cooldownRounds": 8,
+      "targeting": {
+        "side": "ally",
+        "requireKind": "player",
+        "excludeSelf": true,
+        "includeDowned": true
+      }
+    }
+  ],
+  "statuses": [
+    {
+      "id": "daleiyin.status.bell",
+      "name": "春雷余响",
+      "kind": "daleiyin.status.bell",
+      "school": "daleiyin",
+      "category": "debuff",
+      "description": "本回合主动直接物理伤害结果降低8%。",
+      "expireSameRound": true,
+      "priority": 1,
+      "directStrikeFactor": {
+        "factor": 0.92,
+        "requireKind": "physical"
+      }
+    },
+    {
+      "id": "daleiyin.status.strong_bell",
+      "name": "春雷余响",
+      "kind": "daleiyin.status.bell",
+      "school": "daleiyin",
+      "category": "debuff",
+      "description": "本回合主动直接物理伤害结果降低12%。",
+      "expireSameRound": true,
+      "priority": 2,
+      "directStrikeFactor": {
+        "factor": 0.88,
+        "requireKind": "physical"
+      }
+    },
+    {
+      "id": "daleiyin.status.guard",
+      "name": "如来印",
+      "kind": "daleiyin.status.guard",
+      "category": "buff",
+      "school": "daleiyin",
+      "description": "提高物理防御，重复施放保留最高强度与最长剩余时间。",
+      "attrMods": {
+        "physicalDef": "skillLevel"
+      },
+      "priority": "skillLevel",
+      "keepLongestDuration": true,
+      "expireSameRound": true,
+      "extendable": false,
+      "directStrikeFactor": {
+        "factor": "1 - 0.06 * known.daleiyin.passive.self_guard",
+        "requireKind": "physical",
+        "incoming": true,
+        "ownApplicationOnly": true
+      }
+    },
+    {
+      "id": "daleiyin.status.speed",
+      "name": "驭风",
+      "kind": "daleiyin.status.speed",
+      "category": "buff",
+      "school": "daleiyin",
+      "description": "提高下一轮起的排速，同类仅保留最高强度和最长时间。",
+      "speedMod": "skillLevel",
+      "priority": "skillLevel",
+      "keepLongestDuration": true,
+      "extendable": false
+    },
+    {
+      "id": "daleiyin.status.relight",
+      "name": "借命",
+      "kind": "daleiyin.status.relight",
+      "category": "buff",
+      "school": "daleiyin",
+      "description": "当回合有部分主动直接伤害由存活的施法者代受。",
+      "redirectTaken": {
+        "keep": 0.5,
+        "toCaster": 0.3,
+        "activeHostileOnly": true
+      },
+      "expireSameRound": true,
+      "extendable": false,
+      "afterOwnerDamaged": {
+        "skillId": "daleiyin.skill.relight",
+        "oncePerRound": true,
+        "when": {
+          "expression": "known.daleiyin.passive.relight_heal",
+          "sourceStanding": true
+        },
+        "effects": [
+          {
+            "type": "heal",
+            "power": "floor(1.5 * skillLevel)",
+            "includeHealPower": false,
+            "origin": "hook-derived"
+          }
+        ]
+      }
+    },
+    {
+      "id": "daleiyin.status.share",
+      "name": "借命",
+      "kind": "daleiyin.status.relight",
+      "category": "buff",
+      "school": "daleiyin",
+      "description": "当回合有部分主动直接伤害由存活的施法者代受。",
+      "redirectTaken": {
+        "keep": 0.45,
+        "toCaster": 0.35,
+        "activeHostileOnly": true
+      },
+      "expireSameRound": true,
+      "extendable": false
+    },
+    {
+      "id": "daleiyin.status.ward",
+      "name": "顿心护念",
+      "kind": "daleiyin.status.ward",
+      "category": "buff",
+      "school": "daleiyin",
+      "description": "抵挡接下来一次普通门派封印，持续至下一轮结束。",
+      "consumeToBlockSeal": true,
+      "consumeToBlockOrdinarySealOnly": true,
+      "expireSameRound": true,
+      "extendable": false
+    },
+    {
+      "id": "daleiyin.status.rest",
+      "name": "调息",
+      "kind": "daleiyin.status.rest",
+      "selfRestriction": "rest",
+      "category": "debuff",
+      "description": "下一回合需要调息。",
+      "dispellable": false
+    }
+  ]
+}

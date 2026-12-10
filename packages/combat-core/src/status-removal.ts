@@ -57,6 +57,7 @@ export function removeStatus(
       statusRemovedByAlly: remover ? remover.side === unit.side : false,
       statusRemoveReason: reason,
     });
+    for (const linked of def?.removeLinkedStatuses ?? []) removeStatus(ctx, unit, linked, StatusRemoveReason.Consumed);
   }
 }
 

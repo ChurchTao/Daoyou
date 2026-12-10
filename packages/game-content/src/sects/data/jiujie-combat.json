@@ -1,7 +1,7 @@
 {
   "$schema": "./jiujie-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 11,
+  "contentRevision": 13,
   "skills": [
     {
       "id": "jiujie.skill.thunder_slash",
@@ -17,9 +17,72 @@
       "costMp": 80,
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.thunder_slash",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "snapshots": {
+            "baseIgnorePercent": "6 + 4 * sourceTag.sect.jiujie.law + 4 * known.jiujie.passive.mobile.law.6.3",
+            "consecutive": "known.jiujie.passive.mobile.law.1.2 * (round > 1) * (targetFactFromSource.jiujie_slash_round == round - 1) * (fact.jiujie_slash_round == targetFactFromSource.jiujie_slash_round)",
+            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)",
+            "echo": "known.jiujie.passive.mobile.law.2.2 * (fact.jiujie_echo_until >= round)"
+          },
+          "beforeEffects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_slash_round",
+              "value": "round"
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_slash_round",
+              "value": "round",
+              "scope": "targetFromSource"
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_store_until",
+              "value": 0,
+              "when": {
+                "expression": "targetGroupValue.stored"
+              }
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_echo_until",
+              "value": 0,
+              "when": {
+                "expression": "targetGroupValue.echo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "physicalHit",
+              "power": "skillLevel",
+              "checkHit": true,
+              "resultFactor": "1 + (0.08 * targetGroupValue.stored + 0.05 * known.jiujie.passive.mobile.law.1.3 * (target.hp < source.hp))",
+              "defenseIgnore": "min(20, targetGroupValue.baseIgnorePercent + 4 * targetGroupValue.consecutive + 5 * targetGroupValue.echo) / 100",
+              "lateCritMultiplierAdd": "0.15 * known.jiujie.passive.mobile.law.3.3",
+              "afterStrike": [
+                {
+                  "type": "withTargets",
+                  "when": {
+                    "expression": "strikeDefeated * targetIsPlayer * known.jiujie.passive.mobile.law.5.3 * (1 - (fact.jiujie_kill_rage_round == round))"
+                  },
+                  "effects": [
+                    {
+                      "type": "modifyFact",
+                      "key": "jiujie_kill_rage_round",
+                      "value": "round"
+                    },
+                    {
+                      "type": "modifyResource",
+                      "resourceId": "combat.resource.rage",
+                      "amount": 10
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -40,9 +103,47 @@
       "costMp": "min(110, 80 + 6 * floor(skillLevel / 10))",
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.sweep_1",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "snapshots": {
+            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)"
+          },
+          "beforeEffects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_store_until",
+              "value": 0,
+              "when": {
+                "expression": "targetGroupValue.stored"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "type": "physicalHit",
+              "power": "skillLevel",
+              "checkHit": true,
+              "resultFactor": "if((targetGroupIndex == 0), 1, if(actionFact.jiujie_broke_primary * known.jiujie.passive.mobile.law.6.1, 0.85, if(max(targetGroupIndex == 1, actionFact.jiujie_broke_primary), 0.75, 0.50))) * (1 + min(0.20, 0.08 * targetGroupValue.stored + 0.06 * known.jiujie.passive.mobile.law.1.1 * (effective.speed > targetEffective.speed) + 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.law.3.1 + 0.08 * targetIsPet * known.jiujie.passive.mobile.law.3.2))",
+              "afterStrike": [
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_broke_primary",
+                  "value": 1,
+                  "scope": "action",
+                  "when": {
+                    "expression": "(targetGroupIndex == 0) * strikeDefeated * targetMatchesRequestedPrimary"
+                  }
+                },
+                {
+                  "type": "restoreMp",
+                  "self": true,
+                  "power": "floor(paidMpCost / 5)",
+                  "when": {
+                    "expression": "(targetGroupIndex == 0) * strikeDefeated * targetMatchesRequestedPrimary * known.jiujie.passive.mobile.law.5.1 * (paidMpCost >= 5)"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -63,9 +164,81 @@
       "costMp": "min(105, 75 + 6 * floor(skillLevel / 10)) - 15 * known.jiujie.passive.mobile.thunder.1.3 * (fact.jiujie_storm_round == round - 1) * (fact.jiujie_storm_streak == 1)",
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.thunderstorm",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "snapshots": {
+            "firstCast": "1 - fact.jiujie_storm_cast"
+          },
+          "effects": [
+            {
+              "type": "spellHit",
+              "power": "0.70 * skillLevel",
+              "postSplashPower": "0.40 * skillLevel",
+              "formulaTargets": 1,
+              "coeff": "(10 - targets) / 10",
+              "resultFactor": "1 + min(0.20, 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.thunder.1.1 + 0.06 * (targetGroupIndex > 0) * known.jiujie.passive.mobile.thunder.2.1 + 0.08 * (targetGroupIndex == 0) * initialOwnedTargetStatus.jiujie.status.electric * known.jiujie.passive.mobile.thunder.6.3)",
+              "finalDamageAdd": "floor(35 * source.level / 100) * targetIsPet * known.jiujie.passive.mobile.thunder.3.1",
+              "beforeAttack": [
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_storm_streak",
+                  "value": "1 + fact.jiujie_storm_streak * (fact.jiujie_storm_round == round - 1)",
+                  "when": {
+                    "expression": "1 - (fact.jiujie_storm_round == round)"
+                  }
+                },
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_storm_round",
+                  "value": "round"
+                },
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_storm_cast",
+                  "value": 1
+                }
+              ],
+              "afterStrike": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "jiujie.status.electric",
+                  "duration": 3,
+                  "delivery": "attached",
+                  "when": {
+                    "targetStanding": true
+                  }
+                }
+              ],
+              "afterAttempt": [
+                {
+                  "type": "withTargets",
+                  "select": {
+                    "side": "enemy",
+                    "mode": "all",
+                    "count": 1,
+                    "rankBy": "-target.hp",
+                    "excludeOwnedStatusKinds": [
+                      "jiujie.status.electric"
+                    ]
+                  },
+                  "excludeHitTargets": true,
+                  "when": {
+                    "expression": "targetGroupValue.firstCast * known.jiujie.passive.mobile.thunder.1.2 * (1 - combatEnded)"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "jiujie.status.electric",
+                      "duration": 3,
+                      "delivery": "attached",
+                      "when": {
+                        "targetStanding": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -83,9 +256,77 @@
       "costMp": 100,
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.absorb",
-          "dealsDirectDamage": true
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": {
+                "expression": "ownedTargetStatus.jiujie.status.electric"
+              },
+              "effects": [
+                {
+                  "type": "spellHit",
+                  "power": "1.80 * skillLevel",
+                  "resultFactor": "if(known.jiujie.passive.mobile.thunder.5.2, 1.18, 1.12)",
+                  "beforeImpact": {
+                    "consumeOwnedStatusIds": [
+                      "jiujie.status.electric"
+                    ],
+                    "dispel": {
+                      "maxCount": 1,
+                      "excludedPrefixes": [
+                        "dao_equipment."
+                      ]
+                    }
+                  },
+                  "afterStrike": [
+                    {
+                      "type": "restoreMp",
+                      "self": true,
+                      "power": "floor(paidMpCost / 5)",
+                      "when": {
+                        "expression": "(strikeDispelCount > 0) * known.jiujie.passive.mobile.thunder.6.2 * (paidMpCost >= 5)"
+                      }
+                    },
+                    {
+                      "type": "withTargets",
+                      "select": {
+                        "side": "enemy",
+                        "mode": "all",
+                        "count": 2,
+                        "rankBy": "-target.hp",
+                        "excludeOwnedStatusKinds": [
+                          "jiujie.status.electric"
+                        ]
+                      },
+                      "excludeInherited": true,
+                      "when": {
+                        "expression": "strikeDefeated * known.jiujie.passive.mobile.thunder.7.2 * (1 - combatEnded)"
+                      },
+                      "effects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "jiujie.status.electric",
+                          "duration": 3,
+                          "delivery": "attached",
+                          "when": {
+                            "targetStanding": true
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "spellHit",
+                  "power": "1.80 * skillLevel"
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -103,8 +344,32 @@
       "costMp": "80 - 16 * known.jiujie.passive.mobile.law.4.3 * (1 - fact.jiujie_ward_cast)",
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.divine_guardian"
+          "type": "applyStatus",
+          "statusId": "jiujie.status.ward",
+          "duration": 3,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "self": true,
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "jiujie.status.ward",
+              "kind": "jiujie.status.ward",
+              "name": "天罡护体",
+              "power": "(9 + 2 * max(known.jiujie.passive.mobile.law.4.1, known.jiujie.passive.mobile.thunder.3.3)) * skillLevel",
+              "duration": 3,
+              "fixedBase": true,
+              "linkedStatusId": "jiujie.status.ward",
+              "damageKinds": [
+                "spell"
+              ]
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_ward_cast",
+              "value": 1
+            }
+          ]
         }
       ]
     },
@@ -122,9 +387,22 @@
       "costMp": 100,
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.five_thunder",
-          "dealsDirectDamage": true
+          "type": "fixedHit",
+          "targetHpFraction": {
+            "basis": "current",
+            "ratio": 0.1,
+            "cap": "15 * skillLevel"
+          },
+          "cannotKill": true,
+          "afterStrike": [
+            {
+              "type": "damageMp",
+              "when": {
+                "expression": "min(hpDamage, known.jiujie.passive.mobile.thunder.3.2) > 0"
+              },
+              "power": "min(floor(target.mp / 20), floor(skillLevel / 2))"
+            }
+          ]
         }
       ]
     },
@@ -145,9 +423,93 @@
       "costMp": 0,
       "effects": [
         {
-          "type": "rule",
-          "rule": "jiujie.tribulation",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "beforeEffects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_paid_hp",
+              "value": 1,
+              "when": {
+                "expression": "paidHpCost > 0"
+              }
+            },
+            {
+              "type": "withTargets",
+              "when": {
+                "expression": "paidBarrier.jiujie.status.ward * known.jiujie.passive.mobile.thunder.4.3 * (1 - fact.jiujie_ward_rage)"
+              },
+              "effects": [
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_ward_rage",
+                  "value": 1
+                },
+                {
+                  "type": "modifyResource",
+                  "resourceId": "combat.resource.rage",
+                  "amount": 15
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "sourceTags": [
+                      "sect.jiujie.thunder"
+                    ]
+                  },
+                  "effects": [
+                    {
+                      "type": "spellHit",
+                      "power": "0.70 * skillLevel",
+                      "postSplashPower": "0.40 * skillLevel",
+                      "formulaTargets": 1,
+                      "coeff": 0.7,
+                      "resultFactor": "if(targetGroupIndex == 0, 1.60, if(targetGroupIndex == 1, 1.20, 1))",
+                      "afterStrike": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "jiujie.status.electric",
+                          "duration": 3,
+                          "delivery": "attached",
+                          "when": {
+                            "targetStanding": true,
+                            "expression": "known.jiujie.passive.mobile.thunder.4.1"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "physicalHit",
+                      "power": "skillLevel",
+                      "checkHit": true,
+                      "resultFactor": "1.50 * (targetGroupIndex == 0) + 0.90 * (targetGroupIndex == 1) + if(known.jiujie.passive.mobile.law.7.2 * actionFact.jiujie_broke_primary, 0.90, 0.60) * (targetGroupIndex == 2)",
+                      "defenseIgnore": "(0.15 + 0.04 * known.jiujie.passive.mobile.law.6.3) * known.jiujie.passive.mobile.law.7.2 * (targetGroupIndex == 0)",
+                      "afterStrike": [
+                        {
+                          "type": "modifyFact",
+                          "key": "jiujie_broke_primary",
+                          "value": 1,
+                          "scope": "action",
+                          "when": {
+                            "expression": "(targetGroupIndex == 0) * targetMatchesRequestedPrimary * strikeDefeated"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
       "costHp": "floor(effective.maxHp * (10 - 3 * known.jiujie.passive.mobile.law.6.2 * (1 - fact.jiujie_paid_hp)) / 100)",
@@ -172,7 +534,10 @@
       "description": "自身施加的电芒可供风雷韵动收印。同来源刷新，独立于其他施法者。",
       "dispellable": true,
       "sourceBound": true,
-      "expireSameRound": true
+      "expireSameRound": true,
+      "refreshInPlace": {
+        "updateLevel": true
+      }
     },
     {
       "id": "jiujie.status.ward",
@@ -182,7 +547,10 @@
       "description": "吸收法术伤害。施放渡劫天雷时可消耗整层护盾。",
       "dispellable": true,
       "extendable": false,
-      "expireSameRound": true
+      "expireSameRound": true,
+      "refreshInPlace": {
+        "emit": false
+      }
     }
   ]
 }

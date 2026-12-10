@@ -1,25 +1,17 @@
 import { combatSkillLabel } from './seal-description.js';
 import type { CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
-import { injuredAllyTargets, isActiveAttackSkill, isInvokableAttackSkill, selectableAllyTargets } from '@daoyou/combat-core';
+import { captureTargetGroup, evalExpr, fixedHitPower, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
+import { acceptsHpRecovery, compareLowestHp, dispelCandidates, effectTargetCount as configuredTargetCount, expandTargetSelection, injuredAllyTargets, isActiveAttackSkill,
+  isInvokableAttackSkill, isStanding, isUntargetableBy, ordinaryBuffsForDispel, rankTargets, selectEffectBranch, selectableAllyTargets } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
-import { bailuGroupFactor } from './daoyou/bailu.js';
-import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
-import { estimateJiujieAttack } from './auto-jiujie.js';
-import { tianyanElementStrike, tianyanUltimateHeal, tianyanUltimateStrike } from './daoyou/tianyan.js';
-import { TIANYAN_SKILL_ID, tianyanElementOf, tianyanNodePassive, tianyanReactionOf, tianyanUltimateForm } from '@daoyou/game-content/sects/tianyan';
-import { jiujieWardAmount } from './daoyou/jiujie.js';
-import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
-import { youduPoisonBudget } from './daoyou/youdu.js';
-import { WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
-import { BAILU_SKILL_ID, BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
 import {
   ENEMY_EXECUTE_BONUS,
   ENEMY_EXECUTE_HP_RATIO,
+  estimateVisibleResources,
   expressionReadsHiddenTarget,
   visibleOutgoingDamage,
   visiblePhysicalHitChance,
@@ -127,19 +119,27 @@ export function rankAutoActions(
     // Evaluate preparatory facts on a private actor copy, never on the observation.
     const actor = observation.units.find(unit => unit.id === sourceId)!;
     const source = { ...actor, combatFacts: { ...actor.combatFacts } };
-    // Model candidate target order only; other pre-hit/action history is not estimated.
+    const nativeSpell = {
+      effectiveHits: {} as Record<string, number>, impactDamage: {} as Record<string, number>,
+      defeatedIds: [], resourceBalances: {},
+    };
+    let resolvingAction = false;
     const action = {
       sourceId: source.id, skillId: skill.id, primaryTargetId: selected[0]?.id,
       targetIds: selected.map(target => target.id),
       resourceGains: {}, hpRestoreGains: {}, impactDamageByTarget: {},
-      initialStatusIdsByTarget: {}, initialStatusKindsByTarget: {},
+      initialStatusIdsByTarget: {},
+      initialStatusKindsByTarget: Object.fromEntries(selected.map(target => [target.id, target.statuses.map(status => status.kind)])),
+      beforeSpellRepeat: nativeSpell,
+      marks: {} as Record<string, number | boolean>,
       failed: false,
     };
     const candidateContext = { ...context, skills: skillDefinitions, currentAction: action,
       state: { ...context.state, units: observation.units.map(unit => unit.id === source.id ? source : unit) } };
     function expressionEnv(target?: Unit, targets = selected.length): ExprEnv {
       return { state: candidateContext.state, skills: skillDefinitions, statusDefs: definitions,
-        source, target, skillLevel: skillLevelOf(source, skill.id), targets, actionTargetIds: action.targetIds };
+        source, target, skillLevel: skillLevelOf(source, skill.id), targets, actionTargetIds: action.targetIds, nativeSpell,
+        initialSourceAttrs: actor.attrs, initialSourceFacts: actor.combatFacts, actionFacts: action.marks };
     }
     const ownPassives = source.passives.flatMap(id =>
       (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
@@ -153,8 +153,9 @@ export function rankAutoActions(
         return matchesWhen(candidateContext, m.when, { source, target, skill, skillId: skill.id, kind, origin: 'action-direct', isPrimary: target.id === action.primaryTargetId });
       });
     }
-    function sealChance(target: Unit, def: StatusDef | undefined, chanceFactor: number, sealBase = skill.sealBase) {
+    function sealChance(target: Unit, def: StatusDef | undefined, chanceFactor: number, sealBase = skill.sealBase, forced = false) {
       if (target.statuses.some(status => definitions.get(status.id)?.immuneToSeal)) return 0;
+      if (forced) return 1;
       const scope = { source, target, skill, skillId: skill.id, statusKind: def?.kind, statusHit: 'seal' as const };
       const applicable = [
         ...(skill.modifiers ?? []),
@@ -184,14 +185,19 @@ export function rankAutoActions(
     const intentions: AutoIntent[] = [];
     const notes = new Set<string>(['不可见的对方面板不进入估分；不推演被动连锁']);
     const skipsNextAction = skill.effects.some(
-      (effect) => effect.type === 'skipNextAction' && !effect.when,
+      effect => effect.type === 'skipNextAction' && matchesWhen(candidateContext, effect.when, { source, skill, skillId: skill.id }),
     );
     function effects(
       values: readonly SkillEffect[],
       initial: Unit[],
       probability = 1,
       inheritedTargets = selected.length,
+      strikeHpDamage?: number,
+      sample?: ExprEnv['sample'],
+      scope: Pick<ExprEnv, 'attackOutcome' | 'targetGroupValues' | 'targetGroupMemberValues' | 'targetGroupIds' |
+        'strikeDispelCount' | 'strikeDispelLimit' | 'strikeOverkill' | 'strikeDefeated'> = {},
     ) {
+      const effectEnv = (target?: Unit, targets?: number) => ({ ...expressionEnv(target, targets), ...scope, sample });
       for (const effect of values) {
         let targets = initial;
         if (effect.type === 'applyStatus' && effect.self) targets = [source];
@@ -210,7 +216,8 @@ export function rankAutoActions(
                     ? target.side !== source.side
                     : true),
           );
-          if (spec.preferInjured) {
+          if (spec.recoveryTarget === 'injured') targets = injuredAllyTargets(source, targets, skillDefinitions, definitions);
+          else if (spec.preferInjured) {
             const legalAllies = new Set(selectableAllyTargets(source, candidateContext.state.units, skillDefinitions, definitions).map(target => target.id));
             targets = targets.filter(target =>
               (target.side !== source.side || legalAllies.has(target.id)) &&
@@ -227,17 +234,24 @@ export function rankAutoActions(
             targets = targets
               .sort(
                 (a, b) =>
-                  (spec.mode === 'lowestHp' ? ratio(a) - ratio(b) : Number(selected.includes(b)) - Number(selected.includes(a))) ||
+                  (spec.mode === 'lowestHp' ? compareLowestHp(a, b, spec.preferGreaterHpDeficit) : Number(selected.includes(b)) - Number(selected.includes(a))) ||
                   stable(a, b),
               )
               .slice(
                 0,
                 Math.max(
                   1,
-                  evalExpr(spec.count ?? 1, expressionEnv(undefined, initial.length)),
+                  evalExpr(spec.count ?? 1, effectEnv(undefined, initial.length)),
                 ),
               );
           }
+        }
+        if (effect.expandTargets) {
+          const side = skill.targeting.side;
+          const pool = observation.units.filter(target => alive(target) && !target.flags.benched && !target.flags.capturedBy &&
+            (side === 'enemy' ? target.side !== source.side : side === 'ally' ? target.side === source.side : side !== 'self' || target.id === source.id))
+            .sort(stable);
+          targets = expandTargetSelection(targets, pool, Math.round(evalExpr(effect.expandTargets.count, effectEnv(targets[0], inheritedTargets))));
         }
         targets = targets.filter((target) =>
           matchesWhen(candidateContext, effect.when, {
@@ -246,129 +260,63 @@ export function rankAutoActions(
             skill,
             skillId: skill.id,
             isPrimary: target.id === selected[0]?.id,
+            hpDamage: strikeHpDamage,
+            sample,
+            ...scope,
           }),
         );
-        const effectTargetCount = effect.targeting ? targets.length : inheritedTargets;
-        if (effect.type === 'rule') {
-          const target = targets[0];
-          if (!target) continue;
-          if (effect.rule.startsWith('jiujie.')) {
-            const level = skillLevelOf(source, skill.id);
-            if (effect.rule === 'jiujie.divine_guardian') {
-              const current = target.barriers.find(barrier => barrier.id === JIUJIE_STATUS_ID.Ward)?.current ?? 0;
-              benefits.survival += Math.max(0, jiujieWardAmount(source, level) - current) /
-                Math.max(1, target.attrs.maxHp) * 60 * probability;
-            } else {
-              for (const hit of estimateJiujieAttack(source, skill.id, targets, definitions, true)) {
-                benefits.offense += hit.score / Math.max(1, source.attrs.maxHp) * 100 * probability;
-                wakingPenalties.set(hit.target.id, Math.max(wakingPenalties.get(hit.target.id) ?? 0,
-                  wakePenalty(hit.target, hit.hpDamage) * probability));
-                intentions.push({ targetId: hit.target.id, damage: hit.hpDamage * probability, healing: 0, statuses: [], revive: false });
-              }
-            }
-          } else if (effect.rule === 'tianyan.elemental' || effect.rule === 'tianyan.ultimate') {
-            const level = skillLevelOf(source, skill.id);
-            const element = tianyanElementOf(skill.id);
-            const reaction = element && tianyanReactionOf(source, element);
-            const form = skill.id === TIANYAN_SKILL_ID.Ultimate && tianyanUltimateForm(source, observation.round);
-            const drain = form === 'overcome' ? 0.75 : element === 'metal'
-              ? source.passives.includes(tianyanNodePassive('break_wall')) ? 0.50 : 0.30 : 0;
-            const recoveryRound = form ? 1 / 1.75 : 1;
-            for (const [index, recipient] of targets.entries()) {
-              const hit = form ? tianyanUltimateStrike(form, level, index)
-                : element && tianyanElementStrike(source, element, reaction?.kind, level, index, targets.length);
-              if (!hit) continue;
-              const damage = visibleOutgoingDamage({ source, family: 'spell', coeff: hit.coeff, power: hit.power,
-                targetCount: 1, skillLevel: level }) * (hit.result ?? 1) * taken(recipient, 'damageTakenSpell');
-              const shield = recipient.barriers.reduce((sum, entry) => sum + entry.current, 0);
-              const absorbed = Math.min(shield, damage);
-              const hpDamage = damage - absorbed;
-              benefits.offense += (damageValue(recipient, hpDamage) +
-                Math.min(shield, absorbed * (1 + drain)) / Math.max(1, source.attrs.maxHp) * 45) * probability * recoveryRound;
-              wakingPenalties.set(recipient.id, Math.max(wakingPenalties.get(recipient.id) ?? 0,
-                wakePenalty(recipient, hpDamage) * probability));
-              intentions.push({ targetId: recipient.id, damage: hpDamage * probability, healing: 0, statuses: [], revive: false });
-            }
-            if (element === 'earth' && !target.statuses.some(status => status.id === 'tianyan.status.weaken')) {
-              benefits.survival += 2 * probability;
-              if (reaction?.kind === 'generate') benefits.survival += 4 * probability;
-            }
-            if (reaction?.kind === 'overcome' && element === 'wood') benefits.control += 3 * probability;
-            if (form === 'generate' || (element === 'water' && reaction?.kind === 'generate')) {
-              const allies = injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
-                .sort((a, b) => ratio(a) - ratio(b) || stable(a, b)).slice(0, form === 'generate' ? 2 : 1);
-              const amount = form === 'generate' ? tianyanUltimateHeal(level, source.attrs.magicAtk) : 1.60 * level + 0.16 * source.attrs.magicAtk;
-              for (const ally of allies) {
-                const healing = Math.min(ally.attrs.maxHp - ally.attrs.hp, amount * recoveryFactor);
-                benefits.survival += healing / Math.max(1, ally.attrs.maxHp) * 100 * probability * recoveryRound;
-                intentions.push({ targetId: ally.id, damage: 0, healing: healing * probability, statuses: [], revive: false });
-              }
-            }
-          } else if (effect.rule === 'tianyan.clarity') {
-            benefits.control += (target.statuses.some(status => definitions.get(status.id)?.sealScope) ? 12 : 4) * probability;
-          } else if (effect.rule === 'bailu.zhuxie') {
-            for (const recipient of targets) {
-              const damage = visibleOutgoingDamage({ source, family: 'spell',
-                coeff: 1, power: 0, targetCount: targets.length, skillLevel: skillLevelOf(source, skill.id),
-                schoolTerm: skill.schoolTerm, splash: skill.splash }) *
-                bailuGroupFactor(source, recipient, recipient === target) *
-                (source.passives.includes('bailu.passive.song.concentrate') ? 1.15 : 1);
-              benefits.offense += damageValue(recipient, damage) * probability;
-              intentions.push({ targetId: recipient.id, damage, healing: 0, statuses: [], revive: false });
-            }
-          } else if (effect.rule === 'bailu.seal') {
-            const id = skill.id === BAILU_SKILL_ID.Shihun ? BAILU_STATUS_ID.Soul
-              : skill.id === BAILU_SKILL_ID.Dingshen ? BAILU_STATUS_ID.Still
-              : skill.id === BAILU_SKILL_ID.Luanshen ? BAILU_STATUS_ID.Confusion : BAILU_STATUS_ID.Memory;
-            const base = skill.sealBase ?? 0;
-            const value = skill.id === BAILU_SKILL_ID.Shiyi ? 5 : skill.id === BAILU_SKILL_ID.Shihun ? 10 : 14;
-            benefits.control += value * probability * sealChance(target, definitions.get(id), 1, base);
-          } else if (effect.rule === 'bailu.jinsheng') {
-            benefits.control += (12 + Math.max(0, targets.length - 1) * 2.5) * probability;
-          } else if (effect.rule === 'bailu.qingxin') {
-            const debuffs = source.statuses.filter(status => {
-              const def = definitions.get(status.id);
-              return def?.dispellable !== false && (def?.category === 'control' || def?.category === 'debuff' || def?.category === 'dot');
-            }).length;
-            benefits.survival += (Math.min(source.attrs.maxHp, 15 * source.level) /
-              Math.max(1, source.attrs.maxHp) * 90 + 15 * debuffs) * probability;
-          } else if (effect.rule === 'wuxiang.ward') {
-            const { amount } = wuxiangWardValues(source, target);
-            const prior = target.barriers.find(barrier => barrier.id === 'wuxiang.barrier.ward')?.current ?? 0;
-            benefits.survival += Math.max(0, amount - prior) / Math.max(1, target.attrs.maxHp) * 90 * probability;
-          } else if (effect.rule === 'wuxiang.overload') {
-            const { total, ratio } = wuxiangUltimateAllocation(source);
-            const level = skillLevelOf(source, skill.id);
-            const attacks = [{ target, count: total * (1 - ratio), coeff: 0.34, resultFactor: 1 }, ...[
-              target, ...observation.units.filter(unit => unit.id !== target.id && unit.side !== source.side && alive(unit)),
-            ].slice(0, Math.max(1, Math.round(total * ratio))).map(unit => ({
-              target: unit, count: 1, coeff: 0.50, resultFactor: wuxiangFireMarkFactor(source, unit),
-            }))];
-            for (const attack of attacks) {
-              const amount = visibleOutgoingDamage({ source, family: 'spell', coeff: attack.coeff, targetCount: 1,
-                power: 0.60 * level, skillLevel: level }) * attack.count * attack.resultFactor;
-              benefits.offense += damageValue(attack.target, amount) * probability;
-            }
-          } else if (effect.rule === 'youdu.wither') {
-            // The opponent's absolute HP is private in this observation. Use the guaranteed base.
-            const { healing, damage } = youduPoisonBudget(source, 0, source.attrs);
-            benefits.offense += damageValue(target, damage) * probability;
-            const injured = injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
-              .filter(ally => ally.kind === 'player');
-            for (const ally of injured) {
-              const amount = Math.min(ally.attrs.maxHp - ally.attrs.hp, healing * recoveryFactor);
-              benefits.survival += amount / Math.max(1, ally.attrs.maxHp) * 100 * probability;
-              intentions.push({ targetId: ally.id, damage: 0, healing: amount * probability, statuses: [], revive: false });
-            }
-          } else if (effect.rule === 'wuxiang.finish' && (skill.id === WUXIANG_SKILL_ID.Strike || skill.id === WUXIANG_SKILL_ID.Burn) &&
-                     !target.statuses.some(active => active.kind === 'wuxiang.ice')) {
-            const hits = skill.id === WUXIANG_SKILL_ID.Strike ? 2 : 3 + (source.resources.find(r => r.id === 'wuxiang.resource.fierce')?.current ?? 0);
-            benefits.control += 14 * sealChance(target, definitions.get('wuxiang.status.ice'), 1, wuxiangIceBasePercent(source, hits)) * probability;
-          }
+        if (targets.length && effect.expandTargets?.recordActionTargets) action.targetIds = targets.map(target => target.id);
+        const effectTargetCount = effect.targeting || effect.expandTargets ? targets.length : inheritedTargets;
+        if (effect.type === 'chooseEffects') {
+          const choice = selectEffectBranch(candidateContext, source, skill, effect, targets[0], effectEnv(targets[0], effectTargetCount));
+          if (choice) effects(choice.effects, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
+          continue;
+        }
+        if (effect.type === 'withTargets') {
+          if (!targets.length) continue;
+          const group = (spec: SkillDef['targeting'], exclude: Unit[] = []) => {
+            const pool = spec.side === 'enemy' || spec.includeUntargetable
+              ? observation.units.filter(unit => (unit.side === source.side) === (spec.side === 'ally') &&
+                isStanding(unit) && !unit.flags.capturedBy &&
+                (spec.includeUntargetable || !isUntargetableBy({ skills: skillDefinitions, statusDefs: definitions }, source, unit)))
+              : spec.recoveryTarget === 'injured'
+                ? injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
+                : selectableAllyTargets(source, observation.units, skillDefinitions, definitions);
+            const eligible = pool.filter(unit => !exclude.includes(unit) &&
+              (!effect.excludeHitTargets || !scope.attackOutcome?.hitTargetIds.includes(unit.id)) &&
+              (spec.excludeSelf !== true || unit.id !== source.id) &&
+              (!spec.requireKind || unit.kind === spec.requireKind) &&
+              (!spec.requireOwnedPet || (unit.kind === 'pet' && unit.ownerId === source.id)) &&
+              (!spec.excludeSealed || !unit.statuses.some(status => definitions.get(status.id)?.isSeal)) &&
+              (spec.recoveryTarget !== 'healable' || acceptsHpRecovery(unit, skillDefinitions)) &&
+              (!spec.requireStatusKinds?.length || unit.statuses.some(status => spec.requireStatusKinds!.includes(status.kind))) &&
+              !unit.statuses.some(status => spec.excludeStatusKinds?.includes(status.kind) ||
+                (status.sourceId === source.id && spec.excludeOwnedStatusKinds?.includes(status.kind))));
+            const env = effectEnv(targets[0], effectTargetCount);
+            const ranked = spec.rankBy !== undefined ? rankTargets(eligible, spec.rankBy, env) :
+              spec.mode === 'lowestHp' ? eligible.sort((a, b) => compareLowestHp(a, b, spec.preferGreaterHpDeficit)) :
+              spec.order === 'lineup' ? eligible : eligible.sort(stable);
+            return spec.mode === 'all' && spec.count === undefined ? ranked : ranked.slice(0, configuredTargetCount(spec, env));
+          };
+          const picked = effect.select === 'primary' ? selected.slice(0, 1) :
+            effect.select === 'groupPrimary' ? targets.slice(0, 1) :
+            effect.select === 'directPhysicalDefeats' ? [] :
+            effect.select ? group(effect.select, effect.excludeInherited ? targets : []) : targets.slice();
+          if (picked.length && effect.additional) picked.push(...group(effect.additional, picked));
+          if (!picked.length && effect.fallback === 'self') picked.push(source);
+          const { targetGroupIds, targetGroupValues, targetGroupMemberValues } = captureTargetGroup(effect, effectEnv(targets[0], effectTargetCount), picked);
+          const groupScope = { ...scope, targetGroupIds, targetGroupValues, targetGroupMemberValues };
+          if (effect.beforeEffects) effects(effect.beforeEffects, targets, probability, effectTargetCount, strikeHpDamage, sample, groupScope);
+          if (effect.perTarget) {
+            for (const target of picked) effects(effect.effects, [target], probability, 1, strikeHpDamage, sample, groupScope);
+          } else if (picked.length) effects(effect.effects, picked, probability, picked.length, strikeHpDamage, sample, groupScope);
           continue;
         }
         if (effect.type === 'modifyFact') {
-          if (targets.length) source.combatFacts[effect.key] = evalExpr(effect.value, expressionEnv(targets[0], effectTargetCount));
+          if (!targets.length) continue;
+          const facts = effect.scope === 'action' ? action.marks : source.combatFacts;
+          if (effect.mode === 'clear') delete facts[effect.key];
+          else facts[effect.key] = evalExpr(effect.value, effectEnv(targets[0], effectTargetCount));
           continue;
         }
         if (effect.type === 'invokeAttackSkills') {
@@ -402,7 +350,26 @@ export function rankAutoActions(
         }
         if (effect.type === 'repeat') {
           // Deterministic midpoint estimate; no RNG or actual damage is performed.
-          for (let i = 0; i < Math.round((effect.min + effect.max) / 2); i++) effects(effect.effects, targets, probability, effectTargetCount);
+          for (let i = 0; i < Math.round((effect.min + effect.max) / 2); i++)
+            effects(effect.effects, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
+          continue;
+        }
+        if (effect.type === 'sampleCount') {
+          const env = effectEnv(targets[0], effectTargetCount);
+          const { total, chance } = sampleCountParameters(effect, env);
+          const sampled = sampleCountEnv(effect, env, Math.round(total * chance), total);
+          effects(effect.effects, targets, probability, effectTargetCount, strikeHpDamage, sampled.sample, scope);
+          continue;
+        }
+        if (effect.type === 'sampleEffects') {
+          for (const group of effect.perTarget ? targets.map(target => [target]) : [targets]) {
+            const before = { ...source.combatFacts };
+            for (const choice of effect.choices) {
+              source.combatFacts = { ...before };
+              effects(choice, group, probability / effect.choices.length, group.length, strikeHpDamage, sample, scope);
+            }
+            source.combatFacts = before;
+          }
           continue;
         }
         if (effect.type === 'randomBranch') {
@@ -410,20 +377,27 @@ export function rankAutoActions(
             0,
             Math.min(
               1,
-              evalExpr(effect.chance, expressionEnv(targets[0], effectTargetCount)),
+              evalExpr(effect.chance, effectEnv(targets[0], effectTargetCount)),
             ),
           );
           const before = { ...source.combatFacts };
-          effects(effect.successEffects, targets, probability * chance, effectTargetCount);
+          effects(effect.successEffects, targets, probability * chance, effectTargetCount, strikeHpDamage, sample, scope);
           const success = source.combatFacts;
           source.combatFacts = { ...before };
-          effects(effect.failureEffects, targets, probability * (1 - chance), effectTargetCount);
+          effects(effect.failureEffects, targets, probability * (1 - chance), effectTargetCount, strikeHpDamage, sample, scope);
           if (chance >= 0.5) source.combatFacts = success;
           continue;
         }
+        if (effect.type === 'spellHit' && targets.length && effect.beforeAttack?.length)
+          effects(effect.beforeAttack, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
+        const outcome = effect.type === 'spellHit' && (effect.afterAttack?.length || effect.afterAttempt?.length)
+          ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] as string[] } : undefined;
+        const healBase = effect.type === 'heal' ? evalExpr(effect.basePower, effectEnv(targets[0], effectTargetCount)) : undefined;
         for (const target of targets) {
           const env = {
-            ...expressionEnv(target, effectTargetCount),
+            ...effectEnv(target, effectTargetCount),
+            healBase,
+            hpDamage: strikeHpDamage,
             targetStatusStacks: targetStatusStacks(
               candidateContext,
               effect.when,
@@ -480,6 +454,9 @@ export function rankAutoActions(
                   : 'fixed';
             const declared = modifiers(target, kind);
             const physical = effect.type === 'physicalHit' ? effect : undefined;
+            const spell = effect.type === 'spellHit' ? effect : undefined;
+            const profile = spell?.strikeOverrides?.length ? resolveSpellStrike(spell, env, when =>
+              matchesWhen(candidateContext, when, { source, target, skill, skillId: skill.id, kind })) : spell;
             const attackAdd = value(physical?.attackAdd);
             const attackFactors = physical && (declared.find(m => m.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors);
             const hits = attackFactors?.length ?? Math.max(1, Math.floor(Math.min(20, value(effect.hits ?? 1))));
@@ -489,19 +466,26 @@ export function rankAutoActions(
             const hitChance = physical?.checkHit ? (friendly
               ? formulas.physicalHitChance(source, target)
               : visiblePhysicalHitChance(source, target.level)) : 1;
-            const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
+            const modifier = (key: 'damageBonus' | 'defenseIgnoreAdd' | 'barrierDamageBonus' | 'barrierDrainBonus' | 'magicAttackAdd') => declared.reduce((sum, m) => sum + value(m[key]), 0);
             const family =
               effect.formula ??
               skill.formula ??
               ('trueDamage' in effect && effect.trueDamage ? 'fixed' : kind);
-            const power =
-              typeof effect.power === 'string' &&
+            const fraction = effect.type === 'fixedHit' && effect.targetHpFraction;
+            const formulaTargets = effect.type === 'spellHit' && effect.formulaTargets !== undefined
+              ? Math.max(1, Math.floor(value(effect.formulaTargets))) : selected.length;
+            const percentageDamage = effect.type === 'fixedHit' ? Boolean(fraction || effect.percentageDamage) : undefined;
+            const powerExpr = profile ? profile.power : effect.power;
+            const power = effect.type === 'fixedHit' && fraction
+              ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
+              : typeof powerExpr === 'string' &&
               !friendly &&
-              expressionReadsHiddenTarget(effect.power)
+              expressionReadsHiddenTarget(powerExpr)
                 ? 0
-                : value(effect.power);
+                : value(powerExpr);
+            if (fraction && power <= 0) continue;
             const ignore = friendly
-              ? Math.max(0, Math.min(1, value('defenseIgnore' in effect ? effect.defenseIgnore : undefined) + modifier('defenseIgnoreAdd')))
+              ? Math.max(0, Math.min(1, value(profile?.defenseIgnore ?? physical?.defenseIgnore) + modifier('defenseIgnoreAdd')))
               : 0;
             const defenseSubtract = friendly && effect.type === 'physicalHit' ? Math.max(0, value(effect.defenseSubtract)) : 0;
             const defender = { ...target, attrs: { ...target.attrs,
@@ -510,21 +494,22 @@ export function rankAutoActions(
             } };
             let damage = 0;
             const strikeDamage: number[] = [];
+            const resultPercentFactor = value(profile?.resultPercent ?? 100) / 100;
             for (let hit = 0; hit < hits; hit++) {
-              const coeff = Array.isArray(effect.coeff)
-                ? (effect.coeff[Math.min(hit, effect.coeff.length - 1)] ?? 1)
-                : (effect.coeff ?? 1);
-              const spell = effect.type === 'spellHit' ? effect : undefined;
+              const coeffExpr = profile ? profile.coeff : effect.coeff;
+              const coeff = Array.isArray(coeffExpr)
+                ? (coeffExpr[Math.min(hit, coeffExpr.length - 1)] ?? 1)
+                : value(coeffExpr ?? 1);
               const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
-                (physical?.resultFactor ?? (spell?.resultFactor === undefined ? 1 : value(spell.resultFactor))) * targetFactor *
+                value(physical?.resultFactor ?? profile?.resultFactor ?? 1) * resultPercentFactor * targetFactor *
                 (skill.school === 'wuxiang' ? declared.reduce((factor, modifier) => factor * (modifier.damageResultFactor === undefined ? 1 : value(modifier.damageResultFactor)), 1) : 1);
               const attacker = attackFactors || attackAdd || spell ? {
                 ...source, attrs: { ...source.attrs, physicalAtk: source.attrs.physicalAtk * (attackFactors?.[hit] ?? 1) + attackAdd,
-                  magicAtk: source.attrs.magicAtk + modifier('magicAttackAdd') },
+                  magicAtk: source.attrs.magicAtk + value(profile?.magicAttackAdd) + modifier('magicAttackAdd') },
               } : source;
               const amount = (friendly
                 ? formulas.baseDamage({
-                    percentageDamage: effect.type === 'fixedHit' ? effect.percentageDamage : undefined,
+                    percentageDamage,
                     origin: effect.type === 'fixedHit' ? effect.origin : undefined,
                     source: attacker,
                     target: defender,
@@ -532,23 +517,25 @@ export function rankAutoActions(
                     family,
                     coeff,
                     power,
+                    postSplashPower: value(profile?.postSplashPower),
                     fury: false,
                     skillLevel: env.skillLevel,
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
-                    targetCount: selected.length,
+                    targetCount: formulaTargets,
                   })
                 : visibleOutgoingDamage({
-                    percentageDamage: effect.type === 'fixedHit' ? effect.percentageDamage : undefined,
+                    percentageDamage,
                     origin: effect.type === 'fixedHit' ? effect.origin : undefined,
                     source: attacker,
                     family,
                     coeff,
                     power,
+                    postSplashPower: value(profile?.postSplashPower),
                     skillLevel: env.skillLevel,
                     schoolTerm: skill.schoolTerm,
                     splash: skill.splash,
-                    targetCount: selected.length,
+                    targetCount: formulaTargets,
                   })) * resultFactor * hitChance + value(spell?.finalDamageAdd) + value(physical?.finalDamageAdd) * hitChance;
               damage += amount;
               strikeDamage.push(amount);
@@ -571,23 +558,61 @@ export function rankAutoActions(
                   ? taken(target, 'damageTakenSpell')
                   : 1;
             damage *= Math.max(0, 1 + modifier('damageBonus'));
-            const barrier = target.barriers.reduce((sum, b) => sum + b.current, 0);
+            const barrier = target.barriers.reduce((sum, b) =>
+              sum + (b.damageKinds && !b.damageKinds.includes(kind) ? 0 : b.current), 0);
             const barrierFactor = Math.max(1, 1 + modifier('barrierDamageBonus'));
-            const removedBarrier = Math.min(barrier, damage * barrierFactor);
-            const hpDamage = Math.max(0, damage - removedBarrier / barrierFactor);
+            const absorbedBarrier = Math.min(barrier, damage * barrierFactor);
+            const absorbedDamage = absorbedBarrier / barrierFactor;
+            const removedBarrier = Math.min(barrier, absorbedBarrier + absorbedDamage * Math.max(0, modifier('barrierDrainBonus')));
+            const hpDamage = Math.max(0, damage - absorbedDamage);
             const scale = damage / Math.max(1, strikeDamage.reduce((sum, amount) => sum + amount, 0));
             let remainingBarrier = barrier;
             let largestHpHit = 0;
+            let effectiveSpellHits = 0;
             for (const amount of strikeDamage) {
               const scaled = amount * scale;
               const absorbed = Math.min(remainingBarrier, scaled * barrierFactor);
               remainingBarrier -= absorbed;
-              largestHpHit = Math.max(largestHpHit, scaled - absorbed / barrierFactor);
+              const enteringHp = scaled - absorbed / barrierFactor;
+              largestHpHit = Math.max(largestHpHit, enteringHp);
+              if (enteringHp >= 1) effectiveSpellHits++;
+            }
+            if (!resolvingAction && effect.type === 'spellHit' && (!effect.origin || effect.origin === 'action-direct')) {
+              nativeSpell.effectiveHits[target.id] = (nativeSpell.effectiveHits[target.id] ?? 0) + effectiveSpellHits * probability;
+              nativeSpell.impactDamage[target.id] = (nativeSpell.impactDamage[target.id] ?? 0) + (hpDamage + removedBarrier) * probability;
             }
             const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
             offense = (friendly ? -1 : 1) * (damageValue(target, hpDamage, effect.cannotKill) + removedBarrier / Math.max(1, pool) * 60);
             wakingPenalties.set(target.id, Math.max(wakingPenalties.get(target.id) ?? 0,
               wakePenalty(target, largestHpHit) * probability));
+            intent.damage = hpDamage * probability;
+            const defeated = hitChance > 0 && !effect.cannotKill && hpDamage >= target.attrs.hp;
+            if (outcome && hitChance > 0) {
+              outcome.hitCount += hits;
+              outcome.hitTargetIds.push(target.id);
+              if (defeated) outcome.defeatCount++;
+              if (spell?.primaryInGroup ? target.id === targets[0]?.id : target.id === action.primaryTargetId) {
+                outcome.primaryHit = true;
+                outcome.primaryDefeated = defeated;
+                outcome.primaryHpDamage += hpDamage;
+              }
+            }
+            if (effect.afterStrike?.length) {
+              const dispel = !spell?.beforeImpact?.primaryOnly || target.id === action.primaryTargetId ? spell?.beforeImpact?.dispel : undefined;
+              const strikeDispelLimit = dispel && Math.max(0, Math.floor(value(dispel.maxCount)));
+              const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0, ordinaryBuffsForDispel(definitions, target, dispel).length);
+              effects(effect.afterStrike, [target], probability, effectTargetCount, hpDamage, sample, {
+                ...scope, strikeDispelCount, strikeDispelLimit, strikeDefeated: defeated,
+                strikeOverkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0,
+              });
+            }
+          } else if (effect.type === 'splashDamage') {
+            const reduced = effect.kind === 'fixed' ? 1 : effect.kind === 'spell' ? taken(target, 'damageTakenSpell') : taken(target, 'damageTakenPhysical');
+            const amount = Math.max(0, value(effect.power) * reduced);
+            const barrier = target.barriers.reduce((sum, layer) =>
+              sum + (layer.damageKinds && !layer.damageKinds.includes(effect.kind) ? 0 : layer.current), 0);
+            const hpDamage = Math.max(0, amount - barrier);
+            offense = (friendly ? -1 : 1) * damageValue(target, hpDamage);
             intent.damage = hpDamage * probability;
           } else if (
             effect.type === 'revive' ||
@@ -620,8 +645,9 @@ export function rankAutoActions(
                 0,
                 target.attrs.maxHp - target.wound - target.attrs.hp - incoming,
               );
+              const healBase = effect.type === 'heal' ? evalExpr(effect.basePower, effectEnv(targets[0], effectTargetCount)) : undefined;
               const power =
-                value(effect.power) +
+                evalExpr(effect.power, { ...env, healBase }) +
                 (effect.type === 'heal' && effect.includeHealPower !== false ? source.attrs.healPower : 0);
               const adjustedPower = recoveryFactor * (
                 effect.type === 'heal'
@@ -646,15 +672,23 @@ export function rankAutoActions(
                 Math.max(1, target.attrs.maxHp)) *
               50;
           } else if (effect.type === 'applyStatus') {
+            const linkedBarrier = effect.afterApplied?.find(child => child.type === 'applyBarrier' && child.linkedStatusId === effect.statusId);
+            if (friendly && linkedBarrier?.type === 'applyBarrier') {
+              const prior = target.barriers.find(barrier => barrier.id === linkedBarrier.id)?.current ?? 0;
+              benefits.survival += Math.max(0, value(linkedBarrier.power) - prior) / Math.max(1, target.attrs.maxHp) * 90 * probability;
+              continue;
+            }
             const def = definitions.get(effect.statusId);
             const duplicate = target.statuses.some(
               (s) => s.id === effect.statusId || (def && s.kind === def.kind),
             );
             if (!duplicate && alive(target)) {
               const duration = Math.max(0, Math.min(3, value(effect.duration)));
+              const configuredBase = effect.sealBase === undefined ? (effect.statusSkill?.sealBase ?? skill.sealBase) : value(effect.sealBase);
+              const sealBase = effect.sealBaseAdd === undefined ? configuredBase : (configuredBase ?? 0) + value(effect.sealBaseAdd);
               const chance =
                 effect.hit === 'seal'
-                  ? sealChance(target, def, value(effect.chanceFactor ?? 1))
+                  ? sealChance(target, def, value(effect.chanceFactor ?? 1), sealBase, Boolean(value(effect.forceSeal)))
                   : 1;
               const harmful =
                 def?.category === 'control' ||
@@ -666,8 +700,9 @@ export function rankAutoActions(
                 id === effect.statusId || (def && definitions.get(id)?.kind === def.kind))) ? 0.25 : 1;
               // A small panel buff is not worth the same as a full control turn.
               // Estimate its relative contribution using the recipient's panel.
-              if (def?.healingPerRound !== undefined) {
-                const amount = value(def.healingPerRound) * duration * taken(source, 'healDealt') * taken(target, 'healTaken') * recoveryFactor;
+              if (def?.periodicHeal) {
+                const amount = evalExpr(def.periodicHeal.power, { ...env, skillLevel: effect.applicationLevel === undefined ? env.skillLevel : value(effect.applicationLevel) }) *
+                  duration * taken(source, 'healDealt') * taken(target, 'healTaken') * recoveryFactor;
                 const healing = friendly
                   ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), amount)
                   : amount;
@@ -675,14 +710,14 @@ export function rankAutoActions(
                 survival += (friendly ? 1 : -1) * healing / Math.max(1, pool) * 100;
                 intent.healing = healing * probability;
               }
-              const inert = def?.category === 'buff' && def.untilBattleEnd && def.dispellable === false && !def.sealScope && !def.selfRestriction && !def.attrMods && !def.speedMod && !def.modifiers?.length && !def.onTick && !def.damageDealtPhysical && !def.damageDealtSpell && !def.damageTakenPhysical && !def.damageTakenSpell && !def.protectsTarget;
+              const inert = def?.category === 'buff' && def.untilBattleEnd && def.dispellable === false && !def.sealScope && !def.selfRestriction && !def.attrMods && !def.speedMod && !def.modifiers?.length && !def.onTick && !def.periodicHeal && !def.damageDealtPhysical && !def.damageDealtSpell && !def.damageTakenPhysical && !def.damageTakenSpell && !def.protectsTarget;
               const attributeValue = inert
                 ? 0
                 : def?.attrMods && friendly
                   ? Math.min(8, Object.entries(def.attrMods).reduce((sum, [attr, amount]) =>
                       sum + Math.abs(value(amount)) / Math.max(1, Math.abs(target.attrs[attr as keyof typeof target.attrs])) * 20, 0))
                   : 8;
-              const controlDuration =
+              const controlDuration = def?.consumeOnSkippedAction ? Math.min(duration, 1) :
                 def?.selfRestriction === 'rest' && target.id === source.id && skipsNextAction
                   ? Math.max(0, duration - 1)
                   : duration;
@@ -711,30 +746,23 @@ export function rankAutoActions(
                 control *= 0.1;
               if (probability * chance >= 0.5)
                 intent.statuses.push(effect.statusId);
+              if (def && probability * chance >= 0.5 && effect.afterApplied)
+                effects(effect.afterApplied.filter(child => child.type === 'modifyFact' && child.scope === 'action'),
+                  [target], probability, effectTargetCount, strikeHpDamage, sample, scope);
               if (!def)
                 notes.add(`状态 ${effect.statusId} 缺少定义，使用低置信估值`);
             }
+          } else if (effect.type === 'changeStatuses' && effect.operation === 'dispel' && effect.firstMatching && friendly) {
+            if (options.skills.find(option => option.skillId === skill.id)?.targetNotes?.[target.id])
+              control += target.statuses.some(status => definitions.get(status.id)?.sealScope) ? 12 : 4;
           } else if (
             effect.type === 'dispel' ||
             effect.type === 'removeStatus'
           ) {
-            const matched = target.statuses
-              .filter((s) => {
-                const def = definitions.get(s.id);
-                return (
-                  (effect.statusIds?.includes(s.id) ||
-                    effect.kinds?.includes(s.kind) ||
-                    (effect.type === 'dispel' &&
-                      def?.category &&
-                      effect.categories?.includes(def.category))) &&
-                  (effect.type !== 'dispel' ||
-                    (def?.dispellable !== false &&
-                      !effect.excludeStatusFlags?.some((flag) => def?.[flag]) &&
-                      (!effect.includeStatusFlags?.length ||
-                        effect.includeStatusFlags.some((flag) => def?.[flag]))))
-                );
-              })
-              .slice(
+            const candidates = effect.type === 'dispel' ? dispelCandidates(definitions, target, effect, observation.units) :
+              target.statuses.filter(status => (!effect.ownedOnly || status.sourceId === source.id) &&
+                (effect.statusIds?.includes(status.id) || effect.kinds?.includes(status.kind)));
+            const matched = candidates.slice(
                 0,
                 effect.maxCount === undefined
                   ? target.statuses.length
@@ -746,7 +774,9 @@ export function rankAutoActions(
                 def?.category === 'control' ||
                 def?.category === 'debuff' ||
                 def?.category === 'dot';
-              control += (harmful === friendly ? 1 : -1) * 20;
+              const rate = effect.type === 'dispel' ? (def?.dispelClass ? effect.chanceByClass?.[def.dispelClass] : undefined) ?? effect.chance : undefined;
+              const chance = rate === undefined ? 1 : Math.min(1, Math.max(0, value(rate)));
+              control += (harmful === friendly ? 1 : -1) * 20 * chance;
             }
           } else if (effect.type === 'applyBarrier') {
             const existing =
@@ -762,17 +792,29 @@ export function rankAutoActions(
                   Math.max(1, pool),
               ) *
               60;
+          } else if (effect.type === 'damageBarrier') {
+            const eligible = target.barriers.filter(barrier => !barrier.absorbsHealing &&
+              (!barrier.damageKinds || barrier.damageKinds.includes(effect.damageKind)));
+            const removed = Math.min(Math.max(0, value(effect.power)), eligible.reduce((sum, barrier) => sum + barrier.current, 0));
+            offense = (friendly ? -1 : 1) * removed / Math.max(1, source.attrs.maxHp) * 60;
           } else if (effect.type === 'restoreMp') {
-            if (friendly)
+            if (friendly || effect.self) {
+              if (effect.self && target !== targets[0]) continue;
+              const recipient = effect.self ? source : target;
               survival =
                 (Math.min(
-                  target.attrs.maxMp - target.attrs.mp,
+                  recipient.attrs.maxMp - recipient.attrs.mp,
                   Math.max(0, value(effect.power)),
                 ) /
-                  Math.max(1, target.attrs.maxMp)) *
+                  Math.max(1, recipient.attrs.maxMp)) *
                 30;
+            }
           } else if (effect.type === 'damageMp' || effect.type === 'wound') {
-            if (friendly)
+            if (effect.type === 'damageMp' && strikeHpDamage !== undefined && !friendly) {
+              const estimatedTarget = estimateVisibleResources(source, target);
+              const lost = Math.min(estimatedTarget.attrs.mp, evalExpr(effect.power, { ...env, target: estimatedTarget }));
+              offense = Math.max(0, lost) / Math.max(1, estimatedTarget.attrs.maxMp) * 30;
+            } else if (friendly)
               offense =
                 -Math.min(
                   1,
@@ -797,6 +839,13 @@ export function rankAutoActions(
           benefits.control += probability * control;
           intentions.push(intent);
         }
+        if (effect.type === 'spellHit' && outcome) {
+          const settlement = { ...scope, attackOutcome: outcome };
+          if (outcome.hitCount && effect.afterAttack?.length)
+            effects(effect.afterAttack, targets, probability, effectTargetCount, strikeHpDamage, sample, settlement);
+          if (effect.afterAttempt?.length)
+            effects(effect.afterAttempt, targets, probability, effectTargetCount, strikeHpDamage, sample, settlement);
+        }
       }
     }
     if (skill.preparation) {
@@ -808,6 +857,8 @@ export function rankAutoActions(
     }
     effects(skill.effects, selected);
     effects(skill.successEffects ?? [], selected);
+    resolvingAction = true;
+    effects(skill.resolutionEffects ?? [], selected);
     // One direct-hit layer only: value the authored on-hit statuses without
     // recursively simulating attacks, deaths, retaliation or random outcomes.
     const hit = skill.effects.find(effect => effect.type === 'physicalHit' || effect.type === 'spellHit');

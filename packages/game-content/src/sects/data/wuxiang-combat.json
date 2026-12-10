@@ -1,7 +1,7 @@
 {
   "$schema": "./wuxiang-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 9,
+  "contentRevision": 12,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -24,7 +24,225 @@
       "targeting": {
         "side": "self"
       },
-      "effects": []
+      "effects": [],
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "spell"
+          },
+          "magicAttackAdd": "floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * (known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludeSkillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.strike",
+              "wuxiang.skill.stars",
+              "wuxiang.skill.burn",
+              "wuxiang.skill.overload"
+            ]
+          },
+          "defenseIgnoreAdd": "if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "targetOwnedStatus": {
+              "kind": "wuxiang.fire_mark"
+            }
+          },
+          "damageResultFactor": 1.1
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "expression": "resource.wuxiang.resource.fierce > 0"
+          },
+          "damageResultFactor": "1 + 0.05 * known.wuxiang.passive.compassion.mix"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.strike",
+              "wuxiang.skill.burn"
+            ],
+            "expression": "targetEffective.speed > effective.speed"
+          },
+          "damageResultFactor": "1 + 0.1 * known.wuxiang.passive.wrath.fast"
+        },
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "wuxiang.skill.pierce",
+              "wuxiang.skill.stars"
+            ],
+            "expression": "known.wuxiang.passive.compassion.rage > 0"
+          },
+          "hitResourceFactor": 0.8
+        }
+      ],
+      "resourceQueues": [
+        {
+          "id": "wuxiang.queue.mind",
+          "resourceIds": [
+            "wuxiang.resource.still",
+            "wuxiang.resource.fierce"
+          ],
+          "capacity": "2 + if(statusRounds.wuxiang.open_vessel > 0, 1, 0)",
+          "onEject": [
+            {
+              "resourceId": "wuxiang.resource.still",
+              "target": "firstUnselected",
+              "effects": [
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "wuxiang.overflow",
+                  "name": "寂念溢出"
+                },
+                {
+                  "type": "spellHit",
+                  "origin": "hook-derived",
+                  "coeff": 0.8,
+                  "power": "0.70 * skillLevel",
+                  "defenseIgnore": "0.02 * statusStacks.wuxiang.brand"
+                }
+              ]
+            },
+            {
+              "resourceId": "wuxiang.resource.fierce",
+              "target": "primary",
+              "effects": [
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "wuxiang.overflow",
+                  "name": "烈念溢出"
+                },
+                {
+                  "type": "spellHit",
+                  "origin": "hook-derived",
+                  "coeff": 0.44,
+                  "power": "0.60 * skillLevel",
+                  "defenseIgnore": "0.02 * statusStacks.wuxiang.brand"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            },
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "append",
+              "resourceId": "wuxiang.resource.still",
+              "when": {
+                "expression": "known.wuxiang.passive.compassion.entry"
+              }
+            },
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "append",
+              "resourceId": "wuxiang.resource.fierce",
+              "when": {
+                "expression": "known.wuxiang.passive.wrath.entry"
+              }
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "dropOldest",
+              "chance": {
+                "branchId": "wuxiang.downed_thought",
+                "rate": 0.5
+              }
+            }
+          ]
+        },
+        {
+          "on": "onStatusResolved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "when": {
+            "resolvedStatusIds": [
+              "wuxiang.status.open_vessel"
+            ],
+            "statusResults": [
+              "applied"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            }
+          ]
+        },
+        {
+          "on": "onStatusRemoved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "when": {
+            "removedStatusKind": "wuxiang.open_vessel",
+            "excludedStatusRemoveReasons": [
+              "replaced"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyResourceQueue",
+              "queueId": "wuxiang.queue.mind",
+              "operation": "resize"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wuxiang.skill.pierce",
@@ -43,15 +261,84 @@
       "effects": [
         {
           "type": "spellHit",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand)",
           "coeff": 0.8,
           "power": "0.70 * skillLevel"
         }
       ],
       "costMp": "45 * targets",
-      "successEffects": [
+      "resolutionEffects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.finish"
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "overflow": "ejectOldest"
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "chance": {
+            "branchId": "wuxiang.extra_thought",
+            "rate": "0.40 * (statusRounds.wuxiang.open_vessel > 0) + 0.30 * known.wuxiang.passive.compassion.terminal"
+          }
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.brand",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.brand",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.brand"
+          }
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.still",
+          "chance": {
+            "branchId": "wuxiang.refund",
+            "rate": 0.5
+          },
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.refund * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce < resourceMax.wuxiang.resource.still)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.refund"
+          }
+        },
+        {
+          "type": "randomBranch",
+          "branchId": "wuxiang.extend",
+          "chance": 0.15,
+          "omitTarget": true,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          },
+          "successEffects": [
+            {
+              "type": "modifyStatusDuration",
+              "amount": 1,
+              "maxRemaining": 7,
+              "maxCount": 1,
+              "self": true,
+              "kinds": [
+                "wuxiang.open_vessel"
+              ]
+            }
+          ],
+          "failureEffects": []
         }
       ]
     },
@@ -72,16 +359,59 @@
       "effects": [
         {
           "type": "spellHit",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
           "coeff": 0.44,
           "power": "0.60 * skillLevel",
           "hits": 2
         }
       ],
       "costMp": 70,
-      "successEffects": [
+      "resolutionEffects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.finish"
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ice",
+          "duration": 2,
+          "hit": "seal",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+          "skipIfImmune": true,
+          "when": {
+            "targetSlot": "primary",
+            "sourceStanding": true,
+            "targetStanding": true,
+            "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice"],
+            "expression": "nativeSpellHits > 0"
+          },
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ice",
+              "kind": "wuxiang.barrier.ice",
+              "name": "冰层",
+              "duration": 2,
+              "fixedBase": true,
+              "absorbsHealing": true,
+              "linkToAppliedStatus": true,
+              "power": "floor(floor(0.65 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 3 * skillLevel) * if(known.wuxiang.passive.wrath.thick * (targetEffective.speed > effective.speed), 1.4, 1)) + (nativeSpellHits >= 4) * known.wuxiang.passive.wrath.hard * floor(1.5 * level)"
+            }
+          ]
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "overflow": "ejectOldest"
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "chance": {
+            "branchId": "wuxiang.extra_thought",
+            "rate": "0.40 * (statusRounds.wuxiang.open_vessel > 0) + 0.30 * known.wuxiang.passive.wrath.terminal + 0.05 * (statusRounds.wuxiang.open_vessel > 0) * known.wuxiang.passive.wrath.extra"
+          }
         }
       ]
     },
@@ -102,16 +432,78 @@
       "effects": [
         {
           "type": "spellHit",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.10, if(skillLevel >= 70, 0.06, if(skillLevel >= 60, 0.03, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
           "coeff": 0.9,
           "power": "0.85 * skillLevel",
           "resultFactor": "1 + 0.07 * resource.wuxiang.resource.still"
         }
       ],
       "costMp": "50 * targets",
-      "successEffects": [
+      "resolutionEffects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.finish"
+          "type": "randomBranch",
+          "branchId": "wuxiang.fire_mark",
+          "chance": 0.5,
+          "when": {
+            "targetSlot": "primary",
+            "targetStanding": true,
+            "expression": "(nativeImpactDamage > 0) * known.wuxiang.passive.compassion.terminal"
+          },
+          "successEffects": [
+            {
+              "type": "applyStatus",
+              "statusId": "wuxiang.status.fire_mark",
+              "duration": 4,
+              "delivery": "attached",
+              "applicationLevel": "source.magicAtk"
+            }
+          ],
+          "failureEffects": []
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "consumeColor",
+          "resourceId": "wuxiang.resource.still"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.brand",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.brand",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.brand"
+          }
+        },
+        {
+          "type": "randomBranch",
+          "branchId": "wuxiang.extend",
+          "chance": 0.15,
+          "omitTarget": true,
+          "when": {
+            "expression": "(nativeDefeatCount > 0) * known.wuxiang.passive.compassion.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          },
+          "successEffects": [
+            {
+              "type": "modifyStatusDuration",
+              "amount": 1,
+              "maxRemaining": 7,
+              "maxCount": 1,
+              "self": true,
+              "kinds": [
+                "wuxiang.open_vessel"
+              ]
+            }
+          ],
+          "failureEffects": []
         }
       ]
     },
@@ -132,6 +524,7 @@
       "effects": [
         {
           "type": "spellHit",
+          "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
           "coeff": 0.45,
           "power": "0.60 * skillLevel",
           "hits": "3 + resource.wuxiang.resource.fierce",
@@ -140,10 +533,87 @@
         }
       ],
       "costMp": "90 + 15 * resource.wuxiang.resource.fierce",
-      "successEffects": [
+      "resolutionEffects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.finish"
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ice_spender",
+          "duration": 2,
+          "hit": "seal",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+          "skipIfImmune": true,
+          "when": {
+            "targetSlot": "primary",
+            "sourceStanding": true,
+            "targetStanding": true,
+            "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice"],
+            "expression": "nativeSpellHits > 0"
+          },
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ice",
+              "kind": "wuxiang.barrier.ice",
+              "name": "冰层",
+              "duration": 2,
+              "fixedBase": true,
+              "absorbsHealing": true,
+              "linkToAppliedStatus": true,
+              "power": "floor(floor(0.65 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 3 * skillLevel) * if(known.wuxiang.passive.wrath.thick * (targetEffective.speed > effective.speed), 1.4, 1)) + (nativeSpellHits >= 4) * known.wuxiang.passive.wrath.hard * floor(1.5 * level)"
+            }
+          ]
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "consumeColor",
+          "resourceId": "wuxiang.resource.fierce"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.focus",
+          "duration": 1,
+          "self": true,
+          "delivery": "attached",
+          "applicationLevel": 0,
+          "when": {
+            "expression": "(nativeResource.wuxiang.resource.fierce > 0) * known.wuxiang.passive.wrath.focus",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.focus"
+          }
+        },
+        {
+          "type": "modifyResourceQueue",
+          "queueId": "wuxiang.queue.mind",
+          "operation": "append",
+          "resourceId": "wuxiang.resource.fierce",
+          "chance": {
+            "branchId": "wuxiang.refund",
+            "rate": 0.5
+          },
+          "when": {
+            "expression": "nativePrimaryDefeated * known.wuxiang.passive.wrath.refund * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce < resourceMax.wuxiang.resource.still)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.refund"
+          }
+        },
+        {
+          "type": "modifyStatusDuration",
+          "amount": 1,
+          "maxRemaining": 7,
+          "maxCount": 1,
+          "self": true,
+          "kinds": [
+            "wuxiang.open_vessel"
+          ],
+          "when": {
+            "expression": "nativePrimaryDefeated * known.wuxiang.passive.wrath.extend * (statusRounds.wuxiang.open_vessel > 0) * (statusRounds.wuxiang.open_vessel < 7)",
+            "targetSlot": "primary",
+            "oncePerRound": true,
+            "limitKey": "wuxiang.extend"
+          }
         }
       ]
     },
@@ -164,8 +634,22 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.ward"
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.ward",
+          "duration": 3,
+          "delivery": "attached",
+          "afterApplied": [
+            {
+              "type": "applyBarrier",
+              "id": "wuxiang.barrier.ward",
+              "kind": "wuxiang.barrier.ward",
+              "name": "佛心度厄",
+              "duration": 3,
+              "power": "floor((floor(0.90 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 5 * skillLevel) + floor(0.80 * level) * known.wuxiang.passive.compassion.shield) * (1 + 0.10 * known.wuxiang.passive.compassion.rescue * (1 - targetIsSelf) * targetIsPlayer * (target.hp < 0.40 * target.maxHp)))",
+              "includeBarrierPower": false,
+              "linkedStatusId": "wuxiang.status.ward"
+            }
+          ]
         }
       ],
       "costMp": 90
@@ -184,8 +668,9 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.open_vessel"
+          "type": "applyStatus",
+          "statusId": "wuxiang.status.open_vessel",
+          "duration": 7
         }
       ],
       "costMp": 100
@@ -206,8 +691,38 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wuxiang.overload"
+          "type": "sampleCount",
+          "trials": "if(skillLevel >= 90, 10, if(skillLevel >= 70, 9, 8))",
+          "chance": "if(known.wuxiang.passive.compassion.ultimate, 0.6, if(known.wuxiang.passive.wrath.ultimate, 0.4, 0.5))",
+          "snapshots": {
+            "ignoreDefense": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand)",
+            "power": "0.60 * skillLevel"
+          },
+          "effects": [
+            {
+              "type": "emitMechanic",
+              "mechanicId": "wuxiang.ultimate",
+              "name": "魔临无间 · 寂念 {still}／烈念 {fierce}",
+              "nameValues": { "still": "sampleCount", "fierce": "sampleTotal - sampleCount" },
+              "omitTarget": true
+            },
+            {
+              "type": "spellHit",
+              "coeff": 0.50,
+              "power": "sampleValue.power",
+              "defenseIgnore": "sampleValue.ignoreDefense",
+              "resultFactor": "1 + 0.10 * ownedTargetStatus.wuxiang.fire_mark",
+              "expandTargets": { "count": "sampleCount", "recordActionTargets": true }
+            },
+            {
+              "type": "spellHit",
+              "coeff": 0.34,
+              "power": "sampleValue.power",
+              "defenseIgnore": "sampleValue.ignoreDefense",
+              "hits": "sampleTotal - sampleCount",
+              "when": { "targetSlot": "primary", "expression": "sampleTotal > sampleCount" }
+            }
+          ]
         }
       ],
       "resourceCosts": [
@@ -226,7 +741,23 @@
       "category": "buff",
       "description": "护盾存在期间，降低施放时心念对应的物理或法术伤害。",
       "expireSameRound": true,
-      "extendable": false
+      "extendable": false,
+      "damageTakenSnapshot": {
+        "physical": "1 - min(3 * if(known.wuxiang.passive.compassion.guard, 0.06, 0.05), resource.wuxiang.resource.still * if(known.wuxiang.passive.compassion.guard, 0.06, 0.05) + 0.02 * known.wuxiang.passive.compassion.dual * (resource.wuxiang.resource.still > 0) * (resource.wuxiang.resource.fierce > 0))",
+        "spell": "1 - min(3 * if(known.wuxiang.passive.wrath.guard, 0.06, 0.05), resource.wuxiang.resource.fierce * if(known.wuxiang.passive.wrath.guard, 0.06, 0.05) + 0.02 * known.wuxiang.passive.compassion.dual * (resource.wuxiang.resource.still > 0) * (resource.wuxiang.resource.fierce > 0))"
+      },
+      "snapshotModifiers": true,
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "fixed",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          },
+          "allDamageTakenBonus": "-0.05 * known.wuxiang.passive.compassion.fixed"
+        }
+      ]
     },
     {
       "id": "wuxiang.status.open_vessel",
@@ -279,7 +810,8 @@
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
-        "hpPower": "floor(0.10 * skillLevel)"
+        "hpPower": "floor(0.10 * skillLevel)",
+        "damageMechanic": { "mechanicId": "wuxiang.fire_tick", "name": "火纹灼伤" }
       }
     },
     {

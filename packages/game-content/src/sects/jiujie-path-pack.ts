@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -17,6 +18,8 @@ export const JiujiePathsShape = z.strictObject({
       id: jjId,
       name: z.string().min(1),
       description: z.string().optional(),
+      hooks: z.array(configuredHook).optional(),
+      ...passiveMechanics,
     }),
   ),
   paths: z

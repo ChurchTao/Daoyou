@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -18,6 +19,8 @@ export const WuxiangPathsPackShape = z.strictObject({
       id: wxId,
       name: z.string().min(1),
       description: z.string().optional(),
+      hooks: z.array(configuredHook).optional(),
+      ...passiveMechanics,
     }),
   ),
   paths: z
@@ -39,15 +42,6 @@ export const WuxiangPathsPackShape = z.strictObject({
               layer: z.number().int().min(1).max(7),
               slot: z.number().int().min(1).max(3),
               description: z.string().min(1),
-              patches: z
-                .array(
-                  z.strictObject({
-                    skillId: wxId,
-                    operation: z.literal('setCooldownRounds'),
-                    value: z.number().int().positive(),
-                  }),
-                )
-                .optional(),
               automatic: z.boolean().optional(),
               passives: z.array(wxId).optional(),
               grantSkills: z.array(wxId).optional(),
@@ -81,6 +75,7 @@ export function loadWuxiangPathsPack(data: unknown) {
     const all = new Set([
       ...own,
       ...WUXIANG_COMBAT.skills.map((s) => s.definition.id),
+      ...WUXIANG_COMBAT.skills.flatMap(skill => skill.definition.resourceQueues?.map(queue => queue.id) ?? []),
       ...WUXIANG_COMBAT.statuses.map((s) => s.id),
       ...WUXIANG_COMBAT.resources.map((r) => r.id),
     ]);

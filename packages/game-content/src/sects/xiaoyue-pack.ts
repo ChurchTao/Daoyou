@@ -1,3 +1,5 @@
+import { combatStatusShape } from './combat-status-shape.js';
+import { configuredEffect, configuredHook, countsAsAttack, passiveBorrowing } from './combat-effect-shapes.js';
 import { z } from 'zod';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { SkillTag } from '@daoyou/combat-core/enums';
@@ -14,16 +16,19 @@ export const XiaoyueCombatPackShape = z.strictObject({
   baseSkillIds: z.array(xyId).min(1),
   skills: z.array(z.strictObject({
     id: xyId, name: z.string().min(1), school: z.literal('xiaoyue'), description: z.string().min(1),
-    tags: xyTags, targeting: xyTargeting, effects: z.array(xyEffect),
+    countsAsAttack, tags: xyTags, targeting: xyTargeting, effects: z.array(z.union([xyEffect, configuredEffect])),
+    passiveBorrowing: passiveBorrowing.optional(),
     fallbackWithoutStatus: z.strictObject({ skillId: xyId, kind: xyId }).optional(),
     failWithoutFallback: z.boolean().optional(),
     resourceCosts: z.array(z.strictObject({ resourceId: z.literal('combat.resource.rage'), amount: xyExpr })).optional(),
     requirement: xyExpr.optional(), costMp: xyExpr.optional(), costHp: xyExpr.optional(),
     cooldownRounds: z.number().int().positive().optional(), initialCooldownRounds: z.number().int().nonnegative().optional(),
     recoveryStatusId: xyId.optional(), forbidRevivedRound: z.boolean().optional(), sealBase: z.number().min(0).max(100).optional(),
-    modifiers: z.array(xyModifier).optional(), hooks: z.array(xyHook).optional(),
+    modifiers: z.array(xyModifier).optional(), hooks: z.array(z.union([xyHook, configuredHook])).optional(),
   })).min(1),
-  statuses: z.array(xyStatus).min(1),
+  statuses: z.array(z.union([xyStatus, combatStatusShape.extend({
+    id: xyId, kind: xyId, modifiers: z.array(xyModifier).optional(),
+  })])).min(1),
 });
 
 export function validateXiaoyueReferences(data: unknown, ids: Set<string>, issue: (path: (string | number)[], message: string) => void, path: (string | number)[] = []): void {
@@ -37,8 +42,8 @@ export function validateXiaoyueReferences(data: unknown, ids: Set<string>, issue
   if (Array.isArray(data)) { data.forEach((value, i) => validateXiaoyueReferences(value, ids, issue, [...path, i])); return; }
   if (!data || typeof data !== 'object') return;
   for (const [key, value] of Object.entries(data)) {
-    const refs = ['skillId', 'statusId', 'resourceId'].includes(key) ? [value]
-      : ['skillIds', 'statusIds', 'kinds', 'requireStatusKinds', 'sourceOwnedPetStatusKinds', 'targetOwnerStatusKinds', 'targetStatusFromSourceOwnerKinds', 'targetAbsentStatusKinds', 'resolvedStatusKinds', 'foundationPassives', 'grantSkills', 'passives'].includes(key) && Array.isArray(value) ? value : [];
+    const refs = ['skillId', 'poolSkillId', 'statusId', 'resourceId'].includes(key) ? [value]
+      : ['skillIds', 'requiresAny', 'statusIds', 'kinds', 'requireStatusKinds', 'sourceOwnedPetStatusKinds', 'targetOwnerStatusKinds', 'targetStatusFromSourceOwnerKinds', 'targetAbsentStatusKinds', 'resolvedStatusKinds', 'removeLinkedStatuses', 'foundationPassives', 'grantSkills', 'passives'].includes(key) && Array.isArray(value) ? value : [];
     for (const ref of refs) if (typeof ref === 'string' && ref.startsWith('xiaoyue.') && !ids.has(ref)) issue([...path, key], '引用不存在：' + ref);
     if (key === 'kind' && ['targetOwnedStatus','fallbackWithoutStatus'].includes(String(path.at(-1))) && typeof value === 'string' && value.startsWith('xiaoyue.') && !ids.has(value))
       issue([...path, key], '引用不存在：' + value);

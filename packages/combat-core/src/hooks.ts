@@ -68,16 +68,21 @@ export type HookContext = {
 export type HookFn = (ctx: HookContext) => void
 
 export class HookBus {
-  private listeners = new Map<HookName, HookFn[]>()
+  private listeners = new Map<HookName, { fn: HookFn; order: number }[]>()
 
-  on(name: HookName, fn: HookFn): void {
+  on(name: HookName, fn: HookFn, order = 0): void {
     const list = this.listeners.get(name)
-    if (list) list.push(fn)
-    else this.listeners.set(name, [fn])
+    if (!list) {
+      this.listeners.set(name, [{ fn, order }])
+      return
+    }
+    const insertBefore = list.findIndex(entry => entry.order > order)
+    if (insertBefore < 0) list.push({ fn, order })
+    else list.splice(insertBefore, 0, { fn, order })
   }
 
   emit(name: HookName, ctx: HookContext = {}): HookContext {
-    for (const fn of this.listeners.get(name) ?? []) fn(ctx)
+    for (const { fn } of this.listeners.get(name) ?? []) fn(ctx)
     return ctx
   }
 }

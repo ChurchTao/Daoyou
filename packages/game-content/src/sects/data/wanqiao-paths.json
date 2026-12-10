@@ -1,7 +1,7 @@
 {
   "$schema": "./wanqiao-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 5,
+  "contentRevision": 6,
   "passives": [
     {
       "id": "wanqiao.passive.resonance.entry",
@@ -46,7 +46,19 @@
     {
       "id": "wanqiao.passive.resonance.eye",
       "name": "山眼",
-      "description": "承受敌方灵兽的直接物理伤害结果 −4%"
+      "description": "承受敌方灵兽的直接物理伤害结果 −4%",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "targetIsPet + targetFact.isBeast > 0"
+          },
+          "allDamageTakenBonus": -0.04
+        }
+      ]
     },
     {
       "id": "wanqiao.passive.resonance.long_song",
@@ -111,12 +123,161 @@
     {
       "id": "wanqiao.passive.subtlety.wave_guard",
       "name": "波息",
-      "description": "承受敌方灵兽的直接法术伤害结果 −4%"
+      "description": "承受敌方灵兽的直接法术伤害结果 −4%",
+      "modifiers": [
+        {
+          "when": {
+            "requireKind": "spell",
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "targetIsPet + targetFact.isBeast > 0"
+          },
+          "allDamageTakenBonus": -0.04
+        }
+      ]
     },
     {
       "id": "wanqiao.passive.subtlety.seal_resist",
       "name": "正音",
-      "description": "己方只有一名在场、存活的万窍山修士时，自己的封抗 +floor(0.35C)"
+      "description": "己方只有一名在场、存活的万窍山修士时，自己的封抗 +floor(0.35C)",
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "order": 2,
+          "aim": "self",
+          "synchronizeState": true,
+          "when": {
+            "expression": "known.wanqiao.passive.gathering"
+          },
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "sourceStanding": true,
+                    "expression": "allyStandingPassiveCount.wanqiao.passive.gathering == 1"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "wanqiao.status.clear_tone",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": "floor(level * 35 / 100)",
+                      "when": {
+                        "expression": "1 - hasStatus.wanqiao.status.clear_tone"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "removeStatus",
+                      "statusIds": [
+                        "wanqiao.status.clear_tone"
+                      ],
+                      "attributeToCaster": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "on": "afterActionWindow",
+          "order": 1,
+          "aim": "self",
+          "synchronizeState": true,
+          "when": {
+            "expression": "known.wanqiao.passive.gathering"
+          },
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "sourceStanding": true,
+                    "expression": "allyStandingPassiveCount.wanqiao.passive.gathering == 1"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "wanqiao.status.clear_tone",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": "floor(level * 35 / 100)",
+                      "when": {
+                        "expression": "1 - hasStatus.wanqiao.status.clear_tone"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "removeStatus",
+                      "statusIds": [
+                        "wanqiao.status.clear_tone"
+                      ],
+                      "attributeToCaster": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "on": "onDeath",
+          "order": 2,
+          "aim": "self",
+          "synchronizeState": true,
+          "when": {
+            "expression": "known.wanqiao.passive.gathering"
+          },
+          "effects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": {
+                    "sourceStanding": true,
+                    "expression": "allyStandingPassiveCount.wanqiao.passive.gathering == 1"
+                  },
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "wanqiao.status.clear_tone",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": "floor(level * 35 / 100)",
+                      "when": {
+                        "expression": "1 - hasStatus.wanqiao.status.clear_tone"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "removeStatus",
+                      "statusIds": [
+                        "wanqiao.status.clear_tone"
+                      ],
+                      "attributeToCaster": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wanqiao.passive.subtlety.wave_shock",

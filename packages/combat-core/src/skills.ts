@@ -4,16 +4,20 @@
  */
 import { skillDomain } from './seal.js';
 import { EffectType, SkillTag } from './enums.js';
-import type { SkillDef, SkillEffect, SkillId, Unit } from "./types.js"
+import type { PassiveBorrowing, SkillDef, SkillEffect, SkillId, Unit } from "./types.js"
+
+export function borrowedPassiveIds(unit: Unit, pool: PassiveBorrowing | undefined) {
+  return pool?.candidates.flatMap(candidate =>
+    unit.combatFacts?.[pool.factKey + ':' + candidate.skillId] ? [candidate.skillId] : []) ?? [];
+}
 
 /** Active damage declarations, including conditional branches, without recursive invocation. */
 export function isActiveAttackSkill(skill: SkillDef): boolean {
-  if (skill.tags.includes(SkillTag.Passive)) return false
+  if (skill.countsAsAttack === false || skill.tags.includes(SkillTag.Passive)) return false
   const effects = [...skill.effects, ...(skill.successEffects ?? []), ...(skill.preparation?.effects ?? [])]
   return hasEffect(effects, effect =>
     (effect.type === EffectType.PhysicalHit && !effect.healInstead) ||
-    effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit ||
-    (effect.type === EffectType.Rule && effect.dealsDirectDamage === true)) &&
+    effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit) &&
     !hasEffect(effects, effect => effect.type === EffectType.InvokeAttackSkills)
 }
 
@@ -27,7 +31,10 @@ export function invokesAttackSkills(skill: SkillDef): boolean {
 
 function hasEffect(effects: SkillEffect[], matches: (effect: SkillEffect) => boolean): boolean {
   return effects.some(effect => matches(effect) ||
-    (effect.type === EffectType.Repeat && hasEffect(effect.effects, matches)) ||
+    (effect.type === EffectType.ChooseEffects && effect.choices.some(choice => hasEffect(choice.effects, matches))) ||
+    (effect.type === EffectType.SampleEffects && effect.choices.some(choice => hasEffect(choice, matches))) ||
+    ((effect.type === EffectType.Repeat || effect.type === EffectType.SampleCount || effect.type === EffectType.WithTargets) && hasEffect(effect.effects, matches)) ||
+    (effect.type === EffectType.WithTargets && !!effect.beforeEffects && hasEffect(effect.beforeEffects, matches)) ||
     (effect.type === EffectType.RandomBranch &&
       (hasEffect(effect.successEffects, matches) || hasEffect(effect.failureEffects, matches))))
 }

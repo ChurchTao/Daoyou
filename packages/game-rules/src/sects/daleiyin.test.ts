@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
 import type {
   Command,
@@ -17,6 +18,8 @@ import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
 import { AUTO_POLICY_VERSION, automaticCommands } from '../combat/auto.js';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
+import { combatV6Units } from '../combat/presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileCurrentSectCombatV6 } from './index.js';
 import { canSelectMeridianNode } from './meridian-selection.js';
@@ -162,11 +165,11 @@ const cast = (skillId: string, ...targets: string[]): Command => ({
   targets,
 });
 type Battle = ReturnType<typeof createBattle>;
-function round(battle: Battle, commands: Record<string, Command>) {
+function round(battle: Battle, commands: Record<string, Command>, replay?: Parameters<Battle['lockAndResolve']>[0]) {
   for (const unit of battle.state.units)
     if (!unit.flags.downed || commands[unit.id])
       battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
-  battle.lockAndResolve();
+  battle.lockAndResolve(replay);
 }
 function down(battle: Battle, id: string) {
   const target = battle.unit(id);
@@ -280,11 +283,17 @@ describe('大雷音宗', () => {
   );
 
   it('解封有目标气血保底，承接保留来源与时长，镇形只允许承接', () => {
-    const { battle } = fixture(Path.Vigil, [2, 2, 2, 2, 2, 2, 2]);
+    const { battle, statusDefs } = fixture(Path.Vigil, [2, 2, 2, 2, 2, 2, 2]);
     battle.unit('a').attrs.hp = 100;
     battle.applyStatus('a', seal.id, 5, 'e');
     expect(option(battle, Skill.Cleanse).targetNotes).toEqual({ a: '试封' });
-    round(battle, { s: cast(Skill.Cleanse, 'a') });
+    const timeline = startReplayTimeline(battle.state, statusDefs, battle.log().length - 1);
+    const play = (id: string) => {
+      const trace = replayRound(timeline, battle.state, statusDefs, battle.log().length - 1);
+      round(battle, { s: cast(id, 'a') }, trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+    };
+    play(Skill.Cleanse);
     expect(battle.unit('a').attrs.hp).toBe(1);
     battle.applyStatus('a', special.id, 5, 'e');
     expect(option(battle, Skill.Cleanse).canExecuteNow).toBe(false);
@@ -294,7 +303,7 @@ describe('大雷音宗', () => {
       targetNotes: { a: '试镇、试弱' },
       costs: { mp: 100 },
     });
-    round(battle, { s: cast(Skill.Transfer, 'a') });
+    play(Skill.Transfer);
     expect(battle.unit('s').statuses).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -320,6 +329,15 @@ describe('大雷音宗', () => {
             event.type === 'statusRemoved' && event.reason === 'transferred',
         ),
     ).toHaveLength(2);
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
+      [
+        "c55a4fededd7bbe1283242c11dd51e533b90840fb3604491b40e4631105215c1",
+        "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
+        1831565844,
+      ]
+    `);
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), statusDefs));
   });
 
   it('第七层群疗覆盖人物与灵兽并按实际缺口结算，战意绝技返战意并跳过下一次行动', () => {
@@ -351,6 +369,48 @@ describe('大雷音宗', () => {
         reason: 'rest',
       }),
     );
+  });
+
+  it('固定种子群疗按实回人数返法力与缩短冷却', () => {
+    const summaries = [Skill.Heal, Skill.Rain].map(skillId => {
+      const { battle, statusDefs } = fixture(Path.Mercy, [2, 2, 2, 2, 3, 3, 2],
+        [ally('a', 1), ally('b', 2), ally('c', 3), ally('pet', 4, 'pet')]);
+      for (const unit of battle.state.units.filter(unit => unit.side === 0)) unit.attrs.hp = 1300;
+      const timeline = startReplayTimeline(battle.state, statusDefs, battle.log().length - 1);
+      const trace = replayRound(timeline, battle.state, statusDefs, battle.log().length - 1);
+      round(battle, { s: cast(skillId, 'a') }, trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), statusDefs));
+      return [[hash(battle.log()), hash(timeline), battle.snapshot().rngState],
+        battle.log().flatMap(event => event.type === 'mpRestore' ? [event.amount] : []), option(battle, skillId).cooldownRemaining];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          [
+            "6bdf36e2261513d6a9663093c83def6dd0add872e5b4362824bb8c70490053e2",
+            "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
+            31,
+          ],
+          [
+            12,
+          ],
+          undefined,
+        ],
+        [
+          [
+            "28078627569434c142fa59ff08abde0573b9370e53f263ee65f411935203fa2a",
+            "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
+            31,
+          ],
+          [
+            10,
+          ],
+          6,
+        ],
+      ]
+    `);
   });
 
   it('默认托管选择群疗终点，也会在出手窗口重核队友状态', () => {

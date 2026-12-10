@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle } from '@daoyou/combat-core/session';
 import { SeededRng } from '@daoyou/combat-core/rng';
@@ -12,6 +13,8 @@ import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-dom
 import type { MeridianNodeDefV6, SectCombatProgressV6 } from '@daoyou/game-domain/combat';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
+import { combatV6Units } from './presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from './replay-timeline.js';
 
 type Path = 'resonance' | 'subtlety';
 
@@ -94,6 +97,249 @@ const option = (battle: Battle, skill: string) => battle.queryCommands('s').skil
 afterEach(() => vi.restoreAllMocks());
 
 describe('万窍山手游神通与经脉', () => {
+  it('固定种子保留越过满息门槛与余量回血的全量战报和回放', () => {
+    const { input } = setup('resonance', ['6.3'], { seed: 149 });
+    input.units[0].attrs.hp = 3500;
+    input.units[0].resources!.find(resource => resource.id === resourceId.Chime)!.current = 5;
+    const battle = createBattle(input);
+    const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+    for (const id of [skillId.Harmony, skillId.Pierce, skillId.Resonate]) {
+      for (const unit of battle.state.units)
+        battle.submit(unit.id, unit.id === 's' ? cast(id) : { type: 'defend' });
+      const collector = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(collector.capture);
+      collector.finish(battle.snapshot(), battle.log().length - 1);
+    }
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    expect(battle.log().filter(event => event.type === 'heal' && event.targetId === 's')).toMatchInlineSnapshot(`
+      [
+        {
+          "amount": 450,
+          "hpAfter": 3950,
+          "sourceId": "s",
+          "targetId": "s",
+          "type": "heal",
+        },
+      ]
+    `);
+    expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
+      [
+        "6be18657b9eb22a4772e71d61fe37fc61ed175afb85002b0be185116edc234c8",
+        "6c764af3aefab9f46e1b16e0f7db92aa7224bb30c8323e0b6fc8862b737dffcd",
+        1831565962,
+        0,
+      ]
+    `);
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(battle.snapshot(), input.statusDefs));
+  });
+
+  it('同种子保留万窍打击、击倒附效、窍息和调息的结算顺序', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const cases = [
+      { mode: 'chorus', skill: skillId.Chorus, q: 3, seed: 19 },
+      { mode: 'answer', skill: skillId.Chorus, q: 2, seed: 24 },
+      { mode: 'hold', skill: skillId.Chorus, q: 6, seed: 7 },
+      { mode: 'pierce', skill: skillId.Pierce, q: 4, seed: 1 },
+      { mode: 'followSave', skill: skillId.Pierce, q: 2, seed: 13 },
+      { mode: 'resonate', skill: skillId.Resonate, q: 7, seed: 7 },
+      { mode: 'ultimate', skill: skillId.Ultimate, q: 7, seed: 7 },
+      { mode: 'fullShield', skill: skillId.Resonate, q: 7, seed: 31 },
+      { mode: 'guard', skill: skillId.Resonate, q: 7, seed: 42 },
+    ];
+    const summaries = cases.map(({ mode, skill, q, seed }) => {
+      const { input } = setup(undefined, [], { seed });
+      input.statusDefs!.push({ id: 'test.guard', kind: 'test.guard', name: '首击拦截', category: 'buff', interceptHostileAction: true });
+      if (mode === 'pierce') input.units.find(unit => unit.id === 't0')!.kind = 'npc';
+      const battle = createBattle(input);
+      const source = battle.unit('s');
+      const target = battle.unit('t0');
+      const nodes = (path: Path, keys: string[]) => source.passives.push(...keys.map(key => `wanqiao.passive.${path}.${key}`));
+      chime(battle).current = q;
+      target.attrs.hp = 400;
+      if (q === 7) {
+        battle.applyStatus('s', statusId.Gathered, 1);
+        battle.applyStatus('s', statusId.Echo, 1);
+        source.combatFacts.wanqiao_blood_attack = 28;
+      }
+      if (mode === 'chorus' || mode === 'answer') {
+        nodes('resonance', ['opening', 'tide', 'solo', 'hundred', 'voices', 'wind_boost', 'long_song']);
+        nodes('subtlety', ['return_line', 'listen', 'star_voice']);
+        battle.applyStatus('s', statusId.WindSelf, 4);
+        battle.applyStatus('s', statusId.Harmony, 2);
+        battle.applyStatus('s', statusId.Hundred, 1);
+        active(battle, 's', statusId.Hundred)!.attrMods.magicAtk = 36;
+        if (mode === 'answer') source.combatFacts.wanqiao_answer = 1;
+      }
+      if (mode === 'hold') nodes('resonance', ['hold']);
+      if (mode === 'pierce' || mode === 'followSave') {
+        nodes('subtlety', ['follow_up', 'hunter', 'keen', 'returning_tide']);
+        battle.unit('t1').attrs.hp = 100;
+        battle.unit('t2').attrs.hp = 100;
+        if (mode === 'followSave') battle.hooks.on('onFatal', ({ target }) => {
+          if (target?.id === 't1') target.attrs.hp = 1;
+        });
+      }
+      if (mode === 'resonate' || mode === 'ultimate') {
+        nodes('resonance', ['answer', 'encore']);
+        nodes('subtlety', ['wave_shock', 'cloud_break', 'refill']);
+        battle.unit('t5').barriers.push({ id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100,
+          remainingRounds: 3, sourceId: 't5', appliedRound: 1 });
+        battle.hooks.on('afterDown', ({ target }) => {
+          if (target?.id === 't0') battle.unit('t1').attrs.speed = 10_000;
+        });
+      }
+      if (mode === 'fullShield') target.barriers.push({ id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100_000,
+        remainingRounds: 3, sourceId: 't0', appliedRound: 1 });
+      if (mode === 'guard') battle.applyStatus('t0', 'test.guard', 3);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 's' ? cast(skill) : { type: 'defend' });
+      const collector = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(collector.capture);
+      const snapshot = battle.snapshot();
+      collector.finish(snapshot, battle.log().length - 1);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      if (mode === 'resonate' || mode === 'ultimate') {
+        expect(spellDamage(battle).slice(1).map(event => 'targetId' in event ? event.targetId : undefined))
+          .toEqual(mode === 'ultimate' ? ['t5', 't4', 't3', 't2', 't1'] : ['t5', 't4', 't3', 't2']);
+      }
+      if (mode === 'pierce' || mode === 'followSave') {
+        expect(spellDamage(battle)).toHaveLength(mode === 'pierce' ? 3 : 2);
+      }
+      if (mode === 'hold') expect(chime(battle).current).toBe(6);
+      // The pre-migration state had no separate per-stack attribute snapshot.
+      const units = snapshot.units.map(unit => ({
+        ...unit, skillOverrides: {},
+        statuses: unit.statuses.map(({ stackAttrMods: _stackAttrMods, ...status }) => status),
+      }));
+      return [mode, hash({ ...snapshot, units }), hash(battle.log()), hash(timeline)];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "chorus",
+          "1cb1cac7d3a9d4f2d5d4ffae7d588947ed78361e248ec8d7db32ca8bf0ee0473",
+          "17ec56c4fbcf850d196b1334991814a08e46e9676c494c43b4a4735d2ca03685",
+          "09f5c82fb8648b83fb6df29c56a2835003449a0b1eb2af85029cb0c6e743e71e",
+        ],
+        [
+          "answer",
+          "8084f8a0fb8c0466bf0c133ef10c9835042510fec59afdd42f78a2cb6fc952e3",
+          "850e90d9b7de71fab2cd602ada92c49701ca86cb82e82ff6b0b709c59f1a4363",
+          "67ce1dd1dd900bdeb41d3ed8a345c9e7081ebf18a8f42ad337d744dcc1db0166",
+        ],
+        [
+          "hold",
+          "0fa85e42ff7d276cbc3e70c64cfb0aa6afaaf831668a958714444d32091b43f7",
+          "da6c313f75d5ea70d64e692efd015b6d5937b8ae65258cf2cbeeab6836c622dd",
+          "243a92a5fa7b38566be191235c5cc3891c6f05ec680bf91aaa1c54a8ed98f13a",
+        ],
+        [
+          "pierce",
+          "41818a61a79ad3191e4ba7240ac4d7fd173419e3170ddee89bacb0ab5058a33d",
+          "372253227c0010a034152df309df09d1acc76be6a8c7b3c181d59aaa34710bee",
+          "a3bc3855cb9675643e5e242947656107ae23eeaa198bc87c2fc3d90da96c13cd",
+        ],
+        [
+          "followSave",
+          "979545ba88bb433861f588d6058790262d6cde5a9f530a0477ce176c95c83fd9",
+          "8cd763cb16c40da96eb54d181aec9827a02afab2f6c207229c99bead40d17e47",
+          "df10132ed9b79578c0a7e62650a8e327ab2f842f892224a5480d50d7e8f3d93b",
+        ],
+        [
+          "resonate",
+          "627cbfe29ad2f8745ccdce5420ef72f44148e240754da5ff8168faa7fc7433c5",
+          "37539a4fa4636b867bc72f91645ebb8fb0e673147d690702b40c8ca6b48a30e7",
+          "d6b93e9332f8931412c5b84618bd9e2a4342bb22edf99abda1c32c3635e66741",
+        ],
+        [
+          "ultimate",
+          "3704cf96eb0e8172e5f4a7bf8ee74754a0ad2c0f728c79b561c2732e0d40da4e",
+          "d809a8059a61970a6df878f244b8e4ffddd335923a0df0c1d30104b0212d019d",
+          "0936e3914221a4be6e57f89ea77dde1cdfb534508fc921caf31f309f6170ef90",
+        ],
+        [
+          "fullShield",
+          "56711b91b8cbf5f32dfa5d4e76859d9fc4dba666df9474ffe733a06792ffcc9a",
+          "20d5b9dcb657f342be20f8c8c07eb82b1de3840b837fec2e53630b3612f02398",
+          "75d0d42ed2c6fe851a09c160099cc6de9b60408067a4215837ade92a0f6c3c94",
+        ],
+        [
+          "guard",
+          "18e00a34a8a9ccd7eeb0940dc62653b1c67a4d7a6dd049d44128deb33dfb13fa",
+          "2d9c73a98b10f20fe8bbf8bd68af8c5672e49975bbe3a579f83d23f5cb67b173",
+          "b5731aadb4205580eac5a5c8b257164650579d2da745fe41fce664d77e835731",
+        ],
+      ]
+    `);
+  });
+
+  it('同种子保留入场窍息和正音在倒地、死亡与复活后的变更顺序', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const defeat: SkillDef = { id: 'test.defeat', name: '击倒', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: [{ type: 'fixedHit', power: 20_000 }] };
+    const recovery: SkillDef = { id: 'test.revive', name: '苏生', tags: ['spell'], targeting: { side: 'ally', includeDowned: true },
+      effects: [{ type: 'revive', hp: 1000 }] };
+    const summaries = ['solo', 'return', 'death'].map(mode => {
+      const { input } = setup('subtlety', ['3.3'], { seed: 43, secondMusician: mode === 'return' });
+      input.skills!.push(defeat, recovery);
+      input.units[0].skills = [...input.units[0].skills!, recovery.id];
+      input.units[0].passives = [...input.units[0].passives!, 'wanqiao.passive.subtlety.entry'];
+      input.units.find(unit => unit.id === 't0')!.skills = [defeat.id];
+      if (mode === 'return') input.units[1].passives = [...input.units[1].passives!, 'wanqiao.passive.subtlety.entry'];
+      if (mode === 'death') input.ruleset = { ...input.ruleset, hpZeroOutcome: unit => unit.id === 's'
+        ? 'dead' : daoyouRulesetV6.hpZeroOutcome(unit) };
+      const battle = createBattle(input);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      const play = (commands: Record<string, Command> = {}) => {
+        for (const unit of battle.state.units) {
+          if (unit.flags.dead || unit.flags.downed) continue;
+          battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
+        }
+        const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+        battle.lockAndResolve(trace.capture);
+        trace.finish(battle.snapshot(), battle.log().length - 1);
+      };
+      expect(chime(battle).current).toBe(3);
+      expect(Boolean(active(battle, 's', statusId.ClearTone))).toBe(mode !== 'return');
+      if (mode === 'return') {
+        expect(chime(battle, 'a').current).toBe(3);
+        play({ t0: cast(defeat.id, ['a']) });
+        expect(active(battle, 's', statusId.ClearTone)?.attrMods.sealResist).toBe(63);
+        play({ s: cast(recovery.id, ['a']) });
+        expect(active(battle, 's', statusId.ClearTone)).toBeUndefined();
+      } else if (mode === 'death') {
+        play({ t0: cast(defeat.id, ['s']) });
+        expect(battle.log().find(event => event.type === 'statusRemoved' && event.statusId === statusId.ClearTone))
+          .toMatchObject({ unitId: 's', reason: 'consumed' });
+      } else play();
+      const snapshot = battle.snapshot();
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [mode, hash(battle.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "solo",
+          "8f40e03139e55c599383ecd4f478bdedf329296e3be8b9cf6f720ccfeab220ad",
+          "7ad9ef70f6ef6c88c2828cc6dbd06e336fea0c2796e4e05c75edd8d37398b229",
+          43,
+        ],
+        [
+          "return",
+          "97d08f3d3ea917d671760eb52b72f06b09080bafceacde72732c9067b55338b0",
+          "fc9bd308c5561cc452a415d524c9cfb2614addb83b407aff966a5912a6af4103",
+          1831565856,
+        ],
+        [
+          "death",
+          "d64fe00a9a4ded3ece7ef39f2bbe427cba8b7c08aa663ec6eb3c4381aa7a3879",
+          "3d6225d8ca1637ac8e8e43516bbaa44321d47f1413fbc955ff12d8abb54dfd33",
+          43,
+        ],
+      ]
+    `);
+  });
+
   it('正常积息和增益产息共用聚声门槛，并保留本场回响成长', () => {
     roll();
     for (const level of [69, 70]) {

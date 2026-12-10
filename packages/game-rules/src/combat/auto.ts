@@ -3,7 +3,7 @@
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
 import type { BattleState, CombatV6CommandOptions, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { actionCommandOptions, isActiveAttackSkill, isStanding, isUntargetableBy, type BattleContext } from '@daoyou/combat-core';
+import { actionCommandOptions, isActiveAttackSkill, isStanding, isUntargetableBy, skillOf, statusChangeCandidates, type BattleContext } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
 
@@ -29,8 +29,7 @@ import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
 import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
 import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js';
-import { daleiyinTransferCandidates } from './daoyou/daleiyin.js';
-import { DALEIYIN_PATH_ID } from '@daoyou/game-content/sects/daleiyin';
+import { DALEIYIN_PATH_ID, DALEIYIN_SKILL_ID } from '@daoyou/game-content/sects/daleiyin';
 import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
 import { TIANYAN_PATH_ID } from '@daoyou/game-content/sects/tianyan';
 import { chooseTianyanDefault, tianyanDefaultPolicy } from './auto-tianyan.js';
@@ -71,11 +70,14 @@ function attackableEnemyCount(
 
 export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
-    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs);
-  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
+    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs, ctx.skills);
+  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil) {
+    const transfer = skillOf(ctx.skills, source, DALEIYIN_SKILL_ID.Transfer);
+    const effect = transfer?.effects.find(effect => effect.type === 'changeStatuses');
     return chooseDaleiyinDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs,
-      ctx.pendingActionIds, target => daleiyinTransferCandidates(ctx, source, target).length,
+      ctx.pendingActionIds, target => transfer && effect ? statusChangeCandidates(ctx, source, target, transfer, effect).length : 0,
       ctx.events.findLast(event => event.type === 'turnOrder')?.unitIds);
+  }
   if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
     return chooseYouduDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
@@ -126,7 +128,8 @@ export function automaticCommands(
     const jiujiePolicy = jiujieDefaultPolicy(unit, strategy);
     if (jiujiePolicy) {
       const command = chooseJiujieDefault(state, unit, jiujiePolicy, commandOptions,
-        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])),
+        new Map(skills.map(skill => [skill.id, skill])));
       return { unitId: unit.id, command: { ...command, reselectPolicy: jiujiePolicy } };
     }
     const daleiyinPolicy = daleiyinDefaultPolicy(unit, strategy);

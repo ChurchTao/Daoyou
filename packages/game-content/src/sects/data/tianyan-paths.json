@@ -6,17 +6,38 @@
     {
       "id": "tianyan.passive.mobile.wood_open",
       "name": "引木",
-      "description": "开战持木印。第一回合即可用焚天流火打出燎原。"
+      "description": "开战持木印。第一回合即可用焚天流火打出燎原。",
+      "hooks": [
+        {
+          "on": "onRoundStart", "order": 20, "aim": "self",
+          "when": { "sourceStanding": true, "expression": "round == 1", "requireAbsentStatusKinds": ["tianyan.status.mark"] },
+          "effects": [{ "type": "applyStatus", "statusId": "tianyan.status.mark.wood", "duration": 1, "delivery": "attached", "applicationLevel": 0 }]
+        }
+      ]
     },
     {
       "id": "tianyan.passive.mobile.fire_open",
       "name": "承火",
-      "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。"
+      "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。",
+      "hooks": [
+        {
+          "on": "onRoundStart", "order": 20, "aim": "self",
+          "when": { "sourceStanding": true, "expression": "(round == 1) * (1 - known.tianyan.passive.mobile.wood_open)", "requireAbsentStatusKinds": ["tianyan.status.mark"] },
+          "effects": [{ "type": "applyStatus", "statusId": "tianyan.status.mark.fire", "duration": 1, "delivery": "attached", "applicationLevel": 0 }]
+        }
+      ]
     },
     {
       "id": "tianyan.passive.mobile.water_open",
       "name": "听水",
-      "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。"
+      "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。",
+      "hooks": [
+        {
+          "on": "onRoundStart", "order": 20, "aim": "self",
+          "when": { "sourceStanding": true, "expression": "(round == 1) * (1 - known.tianyan.passive.mobile.wood_open) * (1 - known.tianyan.passive.mobile.fire_open)", "requireAbsentStatusKinds": ["tianyan.status.mark"] },
+          "effects": [{ "type": "applyStatus", "statusId": "tianyan.status.mark.water", "duration": 1, "delivery": "attached", "applicationLevel": 0 }]
+        }
+      ]
     },
     {
       "id": "tianyan.passive.mobile.flare",

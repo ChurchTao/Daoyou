@@ -74,3 +74,7 @@ export {
   loadYouduPathsPack,
 } from '../../sects/youdu-path-pack.js';
 export { default as SECTS_PROGRESSION_PROGRESSION_SCHEMA } from '../../sects/progression/progression.schema.json' with { type: 'json' };
+export { DaleiyinCombatShape, loadDaleiyinCombat } from '../../sects/daleiyin-pack.js';
+export { DaleiyinPathsShape, loadDaleiyinPaths } from '../../sects/daleiyin-path-pack.js';
+export { default as SECTS_DALEIYIN_COMBAT_DATA } from '../../sects/data/daleiyin-combat.json' with { type: 'json' };
+export { default as SECTS_DALEIYIN_PATHS_DATA } from '../../sects/data/daleiyin-paths.json' with { type: 'json' };

@@ -47,6 +47,8 @@ export type BattleContext = {
     initialOwnedStatusKindsByTarget?: Record<UnitId, string[]>
     splashTargetIds?: Record<string, UnitId[]>
     initialSourceStatusIds?: string[]
+    initialSourceAttrs?: Readonly<Unit['attrs']>
+    initialSourceFacts?: Readonly<Record<string, number>>
     initialHpRatio?: number
     paidHpCost?: number
     paidBarrierId?: string
@@ -57,13 +59,13 @@ export type BattleContext = {
     physicalHitTargets?: UnitId[]
     physicalGuardAttempts?: string[]
     physicalStrikeAttempts?: number
-    physicalCrit?: boolean
-    marks?: Record<string, boolean>
+    marks?: Record<string, number | boolean>
     physicalSegments?: Array<import('./damage.js').StrikeInput>
     hpZeroTargetIds?: UnitId[]
     skillId: SkillId
     sourceId: UnitId
     primaryTargetId?: UnitId
+    requestedPrimaryId?: UnitId
     targetIds: UnitId[]
     /** 同步行动内的资源获取计数；行动结束即销毁。 */
     resourceGains: Record<string, number>
@@ -73,11 +75,17 @@ export type BattleContext = {
     healedTargetIds?: UnitId[]
     impactDamageByTarget: Record<UnitId, number>
     effectiveSpellHits?: Record<UnitId, number>
-    afterSpellEffects?: (() => void)[]
+    beforeSpellRepeat?: {
+      effectiveHits: Record<UnitId, number>
+      impactDamage: Record<UnitId, number>
+      defeatedIds: UnitId[]
+      resourceBalances: Record<string, number>
+    }
     /** 本次主目标非比例、非派生直接伤害的实际扣血。 */
     primaryHpDamage?: number
     incomingAttackTargetIds?: UnitId[]
     hasPhysicalOrSpellImpact?: boolean
+    damageFactorStatusesUsed?: Set<import('./types.js').StatusInstance>
     initialStatusIdsByTarget: Record<UnitId, string[]>
     initialStatusKindsByTarget: Record<UnitId, string[]>
     /** 主效果产生 ActionFailed 后禁止 successEffects。 */

@@ -1,3 +1,5 @@
+import { validateSectExpressions } from './authoring-expressions.js';
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
@@ -15,6 +17,8 @@ export const TianyanPathsShape = z.strictObject({
       id: tyId,
       name: z.string().min(1),
       description: z.string().min(1),
+      hooks: z.array(configuredHook).optional(),
+      ...passiveMechanics,
     }),
   ),
   paths: z
@@ -80,6 +84,7 @@ export function loadTianyanPaths(data: unknown) {
         issue(['passives', p.id], '缺少学习关系');
       }
     }
+    validateSectExpressions(pack.passives, (path, message) => issue(['passives', ...path], message));
   }).safeParse(data);
   if (!result.success)
     throw new Error(

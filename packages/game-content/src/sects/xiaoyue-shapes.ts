@@ -1,8 +1,9 @@
 import { SealScope } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, StatusCategory, StatusFlag, StatusHit, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
+import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, StatusCategory, StatusFlag, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
 import type { SkillEffect } from '@daoyou/combat-core/types';
+import { statusApplication } from './combat-effect-shapes.js';
 
 export const xyId = z.string().regex(/^xiaoyue\.[a-z][a-z0-9_.]*$/);
 export const xyExpr = z.union([z.number().finite(), z.string().min(1).max(2000)]);
@@ -48,8 +49,7 @@ const common = { when: xyWhen.optional(), targeting: xyTargeting.optional() };
 export const xyEffect: z.ZodType<SkillEffect> = z.lazy(() => z.discriminatedUnion('type', [
   z.strictObject({ ...common, type: z.literal(EffectType.PhysicalHit), hits: xyExpr.optional(), coeff: z.union([z.number(), z.array(z.number())]).optional(),
     power: xyExpr.optional(), attackAdd: xyExpr.optional(), attackFactors: z.array(z.number()).optional(), finalDamageAdd: xyExpr.optional(), checkHit: z.boolean().optional(), resultFactors: z.array(z.number()).optional(), targetResultFactors: z.array(z.number()).optional() }),
-  z.strictObject({ ...common, type: z.literal(EffectType.Rule), rule: z.string().regex(/^xiaoyue\.[a-z_]+$/) }),
-  z.strictObject({ ...common, type: z.literal(EffectType.ApplyStatus), statusId: xyId, duration: xyExpr, self: z.boolean().optional(), hit: z.enum(StatusHit).optional() }),
+  statusApplication.extend({ ...common, statusId: xyId, duration: xyExpr }),
   z.strictObject({ ...common, type: z.literal(EffectType.RemoveStatus), statusIds: z.array(xyId), ownedOnly: z.boolean().optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.SkipNextAction) }),
   z.strictObject({ ...common, type: z.literal(EffectType.ModifyFact), key: z.string().regex(/^xiaoyue_[a-z0-9_]+$/), value: xyExpr }),

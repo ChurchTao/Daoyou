@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { SkillEffect } from '@daoyou/combat-core/types';
+import { configuredEffect, modifyStatusDuration, randomDuration, resourceQueueChange } from './combat-effect-shapes.js';
 
 export const wxExpr = z.union([z.number().finite(), z.string().min(1)]);
 export const wxId = z.string().regex(/^wuxiang\.[a-z0-9_.]+$/);
@@ -10,19 +12,11 @@ export const wxTargeting = z.strictObject({
   maxSelected: z.literal(1).optional(),
 });
 
-export const wxEffect = z.discriminatedUnion('type', [
-  z.strictObject({
-    type: z.literal('spellHit'),
-    coeff: z.number().positive(),
-    power: wxExpr,
-    hits: wxExpr.optional(),
-    resultFactor: wxExpr.optional(),
-    finalDamageAdd: wxExpr.optional(),
-  }),
-  z.strictObject({
-    type: z.literal('rule'),
-    rule: z.enum(['wuxiang.finish', 'wuxiang.ward', 'wuxiang.open_vessel', 'wuxiang.overload']),
-  }),
+export const wxEffect: z.ZodType<SkillEffect> = z.union([
+  resourceQueueChange,
+  configuredEffect,
+  modifyStatusDuration,
+  randomDuration,
 ]);
 
 export const wxStatus = z.strictObject({
@@ -37,7 +31,6 @@ export const wxStatus = z.strictObject({
   sealScope: z.literal('all').optional(),
   consumeOnSkippedAction: z.literal(true).optional(),
   ticks: z.literal('roundEnd').optional(),
-  onTick: z.strictObject({ type: z.literal('dot'), hpPower: wxExpr }).optional(),
   maxStacks: z.number().int().positive().optional(),
   untilBattleEnd: z.literal(true).optional(),
   dispellable: z.literal(false).optional(),

@@ -127,7 +127,7 @@ describe('attached recovery targeting', () => {
       ],
     };
     const battle = createBattle({ seed: 1, versions, ruleset: rules, skills: [skill],
-      statusDefs: [{ id: 'regrowth', name: 'regrowth', kind: 'regrowth', ticks: 'roundEnd', healingPerRound: 50 }],
+      statusDefs: [{ id: 'regrowth', name: 'regrowth', kind: 'regrowth', periodicHeal: { power: 50 } }],
       units: [
         { id: 'source', name: 'source', kind: 'player', side: 0, skills: [skill.id], attrs: { hp: 30, maxHp: 100, speed: 2000 } },
         { id: 'enemy', name: 'enemy', kind: 'npc', side: 1, attrs: { hp: 1, maxHp: 1 } },

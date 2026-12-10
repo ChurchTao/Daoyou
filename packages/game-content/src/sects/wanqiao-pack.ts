@@ -1,30 +1,61 @@
+import { combatStatusShape } from './combat-status-shape.js';
 import { z } from 'zod';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
-import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import type { SkillDef, SkillEffect, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { validateSectExpressions } from './authoring-expressions.js';
-import { sectSkillLearning } from './skill-learning.js';
-import { wqEffect, wqExpr, wqId, wqStatus, wqTargeting } from './wanqiao-shapes.js';
+import { countsAsAttack, configuredEffect, configuredHook, expressionMap, resourceGainReaction, spellDamage } from './combat-effect-shapes.js';
+import { SECT_SKILL_LEARNING, sectSkillLearning } from './skill-learning.js';
+import { wqExpr, wqId, wqStatus, wqTargeting } from './wanqiao-shapes.js';
 import raw from './data/wanqiao-combat.json' with { type: 'json' };
 import rawPaths from './data/wanqiao-paths.json' with { type: 'json' };
 
 const cost = z.union([z.number().finite().nonnegative(), z.string().min(1).max(2000)]);
+const statuses: z.ZodType<StatusDef[]> = z.array(z.union([wqStatus, combatStatusShape.extend({ id: wqId, kind: wqId })])).min(1);
 export const WanqiaoCombatPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
   baseSkillIds: z.array(wqId).min(1),
+  strikeFlow: z.strictObject({
+    snapshots: expressionMap, memberSnapshots: expressionMap.optional(),
+    profile: spellDamage.pick({ magicAttackAdd: true, critChanceAdd: true, resultPercent: true, resultFactor: true, finalDamageAdd: true }),
+    beforeEffects: z.array(configuredEffect), afterStrike: z.array(configuredEffect), afterAttempt: z.array(configuredEffect),
+  }),
   resources: z.array(z.strictObject({ id: wqId, name: z.string().min(1), current: z.number().int().nonnegative(), max: z.number().int().positive() })).length(1),
   skills: z.array(z.strictObject({
     id: wqId, name: z.string().min(1), school: z.literal('wanqiao'), description: z.string().min(1),
-    tags: z.array(z.enum(SkillTag)).min(1), targeting: wqTargeting, effects: z.array(wqEffect).max(1),
+    countsAsAttack, tags: z.array(z.enum(SkillTag)).min(1), targeting: wqTargeting, effects: z.array(configuredEffect),
+    strikeInputs: expressionMap.optional(),
+    resourceGainReactions: z.array(resourceGainReaction).min(1).optional(),
+    hooks: z.array(configuredHook).min(1).optional(),
     requirement: wqExpr.optional(), requirementReason: z.enum(['wanqiao-gathered', 'wanqiao-not-gathered']).optional(),
     costMp: cost.optional(), costHp: cost.optional(), requireFullHpCost: z.literal(true).optional(),
     resourceCosts: z.array(z.strictObject({ resourceId: z.string().min(1), amount: cost })).optional(),
     formula: z.enum(FormulaFamily).optional(),
     failWithoutFallback: z.literal(true).optional(),
   })).min(1),
-  statuses: z.array(wqStatus).min(1),
+  statuses,
 });
+
+type WanqiaoCombatPack = z.infer<typeof WanqiaoCombatPackShape>;
+
+function compileWanqiaoEffects(skill: WanqiaoCombatPack['skills'][number], flow: WanqiaoCombatPack['strikeFlow']): SkillEffect[] {
+  const attack = skill.effects[0];
+  if (!skill.strikeInputs || attack?.type !== 'spellHit') return skill.effects;
+  return [{
+    type: 'withTargets',
+    select: { side: 'enemy', mode: 'all' },
+    snapshots: { ...flow.snapshots, ...skill.strikeInputs },
+    memberSnapshots: flow.memberSnapshots,
+    beforeEffects: [...flow.beforeEffects, {
+      ...flow.profile,
+      ...attack,
+      afterStrike: [...attack.afterStrike ?? [], ...flow.afterStrike],
+      afterAttempt: [...attack.afterAttempt ?? [], ...flow.afterAttempt],
+    }, ...skill.effects.slice(1)],
+    effects: [],
+  }];
+}
 
 export function validateWanqiaoReferences(data: unknown, ids: Set<string>, issue: (path: (string | number)[], message: string) => void, path: (string | number)[] = []): void {
   if (typeof data === 'string') {
@@ -54,22 +85,26 @@ export function loadWanqiaoCombatPack(data: unknown) {
     for (const skill of pack.skills) {
       try { sectSkillLearning(skill.id); } catch { issue(['skills', skill.id], '缺少技能学习关系'); }
       if (!skill.effects.length && !skill.tags.includes(SkillTag.Passive)) issue(['skills', skill.id], '技能缺少实际效果');
+      if (skill.strikeInputs && skill.effects[0]?.type !== 'spellHit') issue(['skills', skill.id, 'strikeInputs'], '打击流程须以法术段开场');
     }
     validateWanqiaoReferences(pack, new Set([...ids, ...rawPaths.passives.map(passive => passive.id)]), issue);
-    validateSectExpressions(pack, issue);
+    validateSectExpressions({ statuses: pack.statuses, skills: pack.skills.map(skill => ({
+      ...skill, strikeInputs: undefined, effects: compileWanqiaoEffects(skill, pack.strikeFlow),
+    })) }, issue, SECT_SKILL_LEARNING, new Set(pack.statuses.flatMap(status => [status.id, status.kind])));
   }).safeParse(data);
   if (!result.success) throw new Error(formatContentPackErrors('content/data/wanqiao-combat.json', data, result.error.issues));
   return result.data;
 }
 
 export function compileWanqiaoCombatPack(pack: ReturnType<typeof loadWanqiaoCombatPack>) {
-  const skills: SectSkillDefV6[] = pack.skills.map(definition => {
+  const skills: SectSkillDefV6[] = pack.skills.map(({ strikeInputs, ...definition }) => {
     const kind = definition.tags.includes(SkillTag.Passive) ? 'passive' : 'active';
     return {
       ...sectSkillLearning(definition.id),
       kind,
       definition: {
         ...definition,
+        effects: strikeInputs ? compileWanqiaoEffects({ ...definition, strikeInputs }, pack.strikeFlow) : definition.effects,
         ...(kind === 'active' ? { requireCurrentCosts: true } : {}),
       } satisfies SkillDef,
     };

@@ -22,7 +22,7 @@ import {
   AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
-import { daleiyinNegativeStatuses } from './daoyou/daleiyin.js';
+import { enemyNegativeStatuses } from '@daoyou/combat-core';
 
 export function daleiyinDefaultPolicy(
   unit: Unit,
@@ -95,7 +95,7 @@ export function chooseDaleiyinDefault(
     isStanding(target) &&
     target.kind === UnitKind.Player &&
     canAct(target) &&
-    daleiyinNegativeStatuses({ state, statusDefs }, target).some((status) =>
+    enemyNegativeStatuses({ state, statusDefs }, target).some((status) =>
       isOrdinarySchoolSeal(statusDefs.get(status.id)),
     );
   if (path === Path.Vigil && ratio(source) > 0.45) {
@@ -104,7 +104,7 @@ export function chooseDaleiyinDefault(
         (target) =>
           sealed(target) &&
           (transferCount?.(target) ??
-            daleiyinNegativeStatuses({ state, statusDefs }, target).length) >=
+            enemyNegativeStatuses({ state, statusDefs }, target).length) >=
             2,
       )
       .sort(sortHp)[0];

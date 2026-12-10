@@ -1,3 +1,5 @@
+import { combatStatusShape } from './combat-status-shape.js';
+import { configuredEffect, countsAsAttack } from './combat-effect-shapes.js';
 import { EffectType, SkillTag } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
@@ -6,7 +8,7 @@ import { z } from 'zod';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/youdu-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
-import { ydEffect, ydExpr, ydId, ydStatus, ydTargeting } from './youdu-shapes.js';
+import { ydExpr, ydId, ydStatus, ydTargeting } from './youdu-shapes.js';
 
 export const YouduCombatPackShape = z.strictObject({
   $schema: z.string().optional(),
@@ -20,9 +22,9 @@ export const YouduCombatPackShape = z.strictObject({
     failWithoutFallback: z.literal(true).optional(), recoveryStatusId: ydId.optional(),
     resourceCosts: z.array(z.strictObject({ resourceId: z.literal('combat.resource.rage'), amount: ydExpr })).optional(),
     cooldownRounds: z.number().int().positive().optional(),
-    tags: z.array(z.enum(SkillTag)).min(1), targeting: ydTargeting, effects: z.array(ydEffect).min(1),
+    countsAsAttack, tags: z.array(z.enum(SkillTag)).min(1), targeting: ydTargeting, effects: z.array(configuredEffect).min(1),
   })).min(1),
-  statuses: z.array(ydStatus).min(1),
+  statuses: z.array(z.union([ydStatus, combatStatusShape.extend({ id: ydId, kind: ydId })])).min(1),
 });
 export function loadYouduCombatPack(data: unknown) {
   const result = YouduCombatPackShape.superRefine((pack, ctx) => {
@@ -58,8 +60,6 @@ export function loadYouduCombatPack(data: unknown) {
         issue(['skills', i, skill.id], '缺少技能学习关系');
       }
       skill.effects.forEach((effect, j) => {
-        if (effect.type === EffectType.Rule && skill.id !== effect.rule.replace('youdu.', 'youdu.skill.'))
-          issue(['skills', i, 'effects', j, 'rule'], '规则与技能 ID 不一致');
         if (
           effect.type === EffectType.ApplyStatus &&
           !pack.statuses.some((s) => s.id === effect.statusId)
@@ -71,7 +71,7 @@ export function loadYouduCombatPack(data: unknown) {
       });
     });
     pack.statuses.forEach((status, i) => {
-      if (!!status.onTick !== !!status.ticks)
+      if (Boolean('onTick' in status && status.onTick) !== Boolean('ticks' in status && status.ticks))
         issue(
           ['statuses', i, status.id, 'onTick'],
           '周期与周期效果必须同时定义',

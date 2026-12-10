@@ -1,0 +1,635 @@
+{
+  "$schema": "./daleiyin-paths.schema.json",
+  "formatVersion": 1,
+  "contentRevision": 1,
+  "passives": [
+    {
+      "id": "daleiyin.passive.triage",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.group_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.revive_health",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.pet_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.group_mana",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.followup_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.ultimate_dispel",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.gentle_cleanse",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.rain_strength",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.rain_cooldown",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.small_group",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.relight_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.rain_mana",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.pvp_guard",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.more_speed",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.long_guard",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.guard_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.seal_ward",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.deeper_share",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.bell_suppression",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.pet_cleanse",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.transfer_heal",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.transfer_cooldown",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.self_guard",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.transfer_rage",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    },
+    {
+      "id": "daleiyin.passive.long_speed",
+      "name": "大雷音经脉",
+      "kind": "internal"
+    }
+  ],
+  "paths": [
+    {
+      "id": "daleiyin.path.mercy",
+      "name": "慈航普济",
+      "description": "专精群体治疗与伤后续战，终点天降莲花能回复全队存活单位。",
+      "requiresConnectedNodes": true,
+      "nodes": [
+        {
+          "id": "daleiyin.meridian.mercy.1.1",
+          "name": "观创",
+          "description": "地涌金泉的主目标血线不高于35%时，基础回复提高15%。",
+          "layer": 1,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.triage"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.1.2",
+          "name": "蕴泉",
+          "description": "地涌金泉锁定至少3名目标时，所有目标基础回复提高6%。",
+          "layer": 1,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.group_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.1.3",
+          "name": "省念",
+          "description": "地涌金泉每名目标的法力费用降至19，固定费用仍为35。",
+          "layer": 1,
+          "slot": 3,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.rain_heal",
+              "operation": "setCostMp",
+              "value": "35 + 19 * targets"
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.2.1",
+          "name": "护羸",
+          "description": "三世往生的基础复活气血比例增加5个百分点。",
+          "layer": 2,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.revive_health"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.2.2",
+          "name": "澄明",
+          "description": "治疗强度提高18点。",
+          "layer": 2,
+          "slot": 2,
+          "panel": [
+            {
+              "attr": "healPower",
+              "mode": "add",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.2.3",
+          "name": "暖脉",
+          "description": "地涌金泉对灵兽的基础回复提高15%。",
+          "layer": 2,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.pet_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.3.1",
+          "name": "同沐",
+          "description": "地涌金泉目标上限增加1名，5或6名目标沿用同一治疗衰减。",
+          "layer": 3,
+          "slot": 1,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.rain_heal",
+              "operation": "setTargetCount",
+              "value": "4+(skillLevel >= 60) * 1+(skillLevel >= 90) * 1"
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.3.2",
+          "name": "止渴",
+          "description": "地涌金泉实际回复至少3名人物后返还12点法力，每回合一次。",
+          "layer": 3,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.group_mana"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.3.3",
+          "name": "留灯",
+          "description": "三世往生的法力费用降至80。",
+          "layer": 3,
+          "slot": 3,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.relight",
+              "operation": "setCostMp",
+              "value": 80
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.4.1",
+          "name": "济急",
+          "description": "地涌金泉主目标受治疗后血线仍不高于35%时，追加相当于0.6倍心法等级的基础回复。",
+          "layer": 4,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.followup_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.4.2",
+          "name": "照骨",
+          "description": "返本归源成功后，解除目标的一项普通减益。",
+          "layer": 4,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.ultimate_dispel"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.4.3",
+          "name": "安座",
+          "description": "二十诸天造成的气血损失减半，向下取整。",
+          "layer": 4,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.gentle_cleanse"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.5.1",
+          "name": "归流",
+          "description": "天降莲花的基础回复提高10%，仍受受术者等级上限约束。",
+          "layer": 5,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.rain_strength"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.5.2",
+          "name": "摄息",
+          "description": "天降莲花的法力费用降至165。",
+          "layer": 5,
+          "slot": 2,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.dharma_rain",
+              "operation": "setCostMp",
+              "value": 165
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.5.3",
+          "name": "应钟",
+          "description": "天降莲花实回至少4个单位时，冷却降至7回合。",
+          "layer": 5,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.rain_cooldown"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.6.1",
+          "name": "照生",
+          "description": "地涌金泉仅锁定1～2名目标时，基础回复提高12%。",
+          "layer": 6,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.small_group"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.6.2",
+          "name": "延灯",
+          "description": "被三世往生复活的目标本轮首次在主动直接伤害中损失气血且存活时，回复相当于1.5倍心法等级的气血。",
+          "layer": 6,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.relight_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.6.3",
+          "name": "回澜",
+          "description": "天降莲花为自己实回气血后返还10点法力。",
+          "layer": 6,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.rain_mana"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.7.1",
+          "name": "清愿",
+          "description": "最大气血提高120点。",
+          "layer": 7,
+          "slot": 1,
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "maxHp",
+              "mode": "add",
+              "value": 120
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.7.2",
+          "name": "天降莲花",
+          "description": "莲花自天而落，回复所有气血尚可补足的存活友方。按自身最大气血20%计算，受目标等级上限影响，灵兽获得75%的回复。冷却8回合。",
+          "layer": 7,
+          "slot": 2,
+          "grantSkills": [
+            "daleiyin.skill.dharma_rain"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.mercy.7.3",
+          "name": "续愿",
+          "description": "治疗强度提高24点。",
+          "layer": 7,
+          "slot": 3,
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "healPower",
+              "mode": "add",
+              "value": 24
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "daleiyin.path.vigil",
+      "name": "金刚承厄",
+      "description": "专精物理防守和关键解封，终点我入地狱能替一名队友承担减益。",
+      "requiresConnectedNodes": true,
+      "nodes": [
+        {
+          "id": "daleiyin.meridian.vigil.1.1",
+          "name": "铭身",
+          "description": "人物对战时，如来印额外提高首目标10%、其他目标5%的入战物防。",
+          "layer": 1,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.pvp_guard"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.1.2",
+          "name": "持戒",
+          "description": "物理防御提高30点。",
+          "layer": 1,
+          "slot": 2,
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 30
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.1.3",
+          "name": "轻仪",
+          "description": "如来印固定费用降至28，每名目标费用仍为18。",
+          "layer": 1,
+          "slot": 3,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.golden_guard",
+              "operation": "setCostMp",
+              "value": "28 + 18 * targets"
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.2.1",
+          "name": "共舟",
+          "description": "九龙驭风额外提供0.2倍心法等级的速度，总量上限为12加受术者入战速度的16%。",
+          "layer": 2,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.more_speed"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.2.2",
+          "name": "守戒",
+          "description": "抵抗封印提高12点。",
+          "layer": 2,
+          "slot": 2,
+          "panel": [
+            {
+              "attr": "sealResist",
+              "mode": "add",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.2.3",
+          "name": "钟定",
+          "description": "如来印首目标的持续时间延长至5回合。",
+          "layer": 2,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.long_guard"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.3.1",
+          "name": "扶正",
+          "description": "如来印施加或增强首目标人物的印记时，按0.7倍心法等级加0.2倍治疗强度回复气血。",
+          "layer": 3,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.guard_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.3.2",
+          "name": "顿心",
+          "description": "二十诸天解除本轮普通封印时，有20%概率为目标抵挡下一次普通封印，持续至下一轮结束。",
+          "layer": 3,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.seal_ward"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.3.3",
+          "name": "并力",
+          "description": "三世往生的分摊改为目标承受45%，施法者承受35%。",
+          "layer": 3,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.deeper_share"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.4.1",
+          "name": "闻警",
+          "description": "寂灭雷音的物理压制从8%提高至12%。",
+          "layer": 4,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.bell_suppression"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.4.2",
+          "name": "迅渡",
+          "description": "九龙驭风的法力费用降至50。",
+          "layer": 4,
+          "slot": 2,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.cloud_step",
+              "operation": "setCostMp",
+              "value": 50
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.4.3",
+          "name": "宽律",
+          "description": "二十诸天也可为存活的友方灵兽解除状态。",
+          "layer": 4,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.pet_cleanse"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.5.1",
+          "name": "承露",
+          "description": "我入地狱每承接一项状态，额外为自身提供相当于地涌金泉单体基础量15%的回复。",
+          "layer": 5,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.transfer_heal"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.5.2",
+          "name": "依岸",
+          "description": "我入地狱的法力费用降至100。",
+          "layer": 5,
+          "slot": 2,
+          "patches": [
+            {
+              "skillId": "daleiyin.skill.take_burdens",
+              "operation": "setCostMp",
+              "value": 100
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.5.3",
+          "name": "断缚",
+          "description": "我入地狱承接普通门派封印后，冷却降至7回合。",
+          "layer": 5,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.transfer_cooldown"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.6.1",
+          "name": "守一",
+          "description": "本人携带自己施加的如来印时，受到敌方主动直接物理伤害的结果降低6%。",
+          "layer": 6,
+          "slot": 1,
+          "passives": [
+            "daleiyin.passive.self_guard"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.6.2",
+          "name": "应戒",
+          "description": "我入地狱同时承接至少两项状态后，回12点战意。",
+          "layer": 6,
+          "slot": 2,
+          "passives": [
+            "daleiyin.passive.transfer_rage"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.6.3",
+          "name": "照渡",
+          "description": "九龙驭风对拥有自己所施如来印的目标额外影响一次排速。",
+          "layer": 6,
+          "slot": 3,
+          "passives": [
+            "daleiyin.passive.long_speed"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.7.1",
+          "name": "坚律",
+          "description": "物理防御提高35点。",
+          "layer": 7,
+          "slot": 1,
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 35
+            }
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.7.2",
+          "name": "我入地狱",
+          "description": "从另一名友方人物身上承接最多三项可迁移的负面，可对倒地队友使用。保留原来源、层数与剩余时长。冷却8回合。",
+          "layer": 7,
+          "slot": 2,
+          "grantSkills": [
+            "daleiyin.skill.take_burdens"
+          ]
+        },
+        {
+          "id": "daleiyin.meridian.vigil.7.3",
+          "name": "静坛",
+          "description": "抵抗封印提高12点。",
+          "layer": 7,
+          "slot": 3,
+          "automatic": true,
+          "panel": [
+            {
+              "attr": "sealResist",
+              "mode": "add",
+              "value": 12
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

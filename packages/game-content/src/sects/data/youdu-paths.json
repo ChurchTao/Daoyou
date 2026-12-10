@@ -1,7 +1,7 @@
 {
   "$schema": "./youdu-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 8,
   "passives": [
     {
       "id": "youdu.passive.soul_judge.judge_power",
@@ -91,12 +91,44 @@
     {
       "id": "youdu.passive.poison_master.yellow_spring",
       "name": "黄泉",
-      "description": "自身受到带幽都魂毒的敌人主动直接伤害时，结果减 3%，每段独立。"
+      "description": "自身受到带幽都魂毒的敌人主动直接伤害时，结果减 3%，每段独立。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "target", "order": 1, "factor": 0.97,
+          "when": { "damageOrigins": ["action-direct"], "expression": "statusRounds.youdu.poison > 0" } }
+      ]
     },
     {
       "id": "youdu.passive.poison_master.poison_strike",
       "name": "睚眦",
-      "description": "自己的主动直接物理命中未带魂毒的敌人后，有 20% 概率施加两回合基础魂毒。每次行动只检查首个符合条件的目标一次，无初伤、无治疗。已有魂毒时跳过。"
+      "description": "自己的主动直接物理命中未带魂毒的敌人后，有 20% 概率施加两回合基础魂毒。每次行动只检查首个符合条件的目标一次，无初伤、无治疗。已有魂毒时跳过。",
+      "hooks": [
+        {
+          "on": "afterStrike", "order": 2, "sourceIsSelf": true, "requireKind": "physical", "useCurrentAction": true,
+          "effectSkill": { "skillId": "youdu.skill.wither" },
+          "when": {
+            "sourceStanding": true, "targetStanding": true, "targetEnemy": true, "damageOrigins": ["action-direct"],
+            "targetAbsentStatusKinds": ["youdu.poison"],
+            "expression": "known.youdu.skill.wither * (1 - actionFact.youdu_poison_strike)"
+          },
+          "effects": [
+            { "type": "modifyFact", "scope": "action", "key": "youdu_poison_strike", "value": 1 },
+            {
+              "type": "randomBranch", "branchId": "youdu.poison_strike", "chance": 0.20,
+              "successEffects": [
+                {
+                  "type": "chooseEffects",
+                  "choices": [
+                    { "when": { "expression": "known.youdu.passive.poison_master.poison_mana" },
+                      "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 2 }] },
+                    { "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 2 }] }
+                  ]
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "youdu.passive.poison_master.chain_poison",
@@ -111,7 +143,11 @@
     {
       "id": "youdu.passive.poison_master.breach",
       "name": "破绽",
-      "description": "对带摄魂的敌人，自己的主动直接物理伤害结果 +6%。"
+      "description": "对带摄魂的敌人，自己的主动直接物理伤害结果 +6%。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 4, "factor": 1.06,
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "targetStatusRounds.youdu.siphon > 0" } }
+      ]
     },
     {
       "id": "youdu.passive.poison_master.poison_mana",
@@ -136,7 +172,11 @@
     {
       "id": "youdu.passive.poison_master.veil_strike",
       "name": "夜锋",
-      "description": "携带幽影遁时，自己的主动直接物理伤害结果 +6%。同名仅一份。"
+      "description": "携带幽影遁时，自己的主动直接物理伤害结果 +6%。同名仅一份。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 5, "factor": 1.06,
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "hasStatus.youdu.status.stealth" } }
+      ]
     },
     {
       "id": "youdu.passive.poison_master.poison_tick",
@@ -151,7 +191,22 @@
     {
       "id": "youdu.passive.poison_master.poison_finisher",
       "name": "断魄",
-      "description": "主动直接物理命中带本人魂毒的主目标后，追加一次 floor(1.4×C) 固定伤，每回合最多一次，首段击倒目标则跳过。附伤不再触发毒或物理钩子。"
+      "description": "主动直接物理命中带本人魂毒的主目标后，追加一次 floor(1.4×C) 固定伤，每回合最多一次，首段击倒目标则跳过。附伤不再触发毒或物理钩子。",
+      "hooks": [
+        {
+          "on": "afterStrike", "order": 1, "sourceIsSelf": true, "requireKind": "physical", "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true, "targetStanding": true, "targetEnemy": true, "targetSlot": "primary", "damageOrigins": ["action-direct"],
+            "expression": "ownedTargetStatus.youdu.poison * (fact.youdu_poison_finisher < round)"
+          },
+          "effects": [
+            { "type": "modifyFact", "key": "youdu_poison_finisher", "value": "round" },
+            { "type": "fixedHit", "formula": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
+              "when": { "expression": "floor(1.4 * level) > 0" } }
+          ]
+        }
+      ]
     }
   ],
   "paths": [

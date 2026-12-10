@@ -1,6 +1,6 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import { applyBarrier, applyStatus } from '@daoyou/combat-core';
 import type { Command, CreateBattleInput, SkillDef, Unit } from '@daoyou/combat-core/types';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -8,6 +8,7 @@ import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies
 import { JIUJIE_V6_DEFINITION as definition, JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { automaticCommands } from '../combat/auto.js';
+import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { withCombatV6SkillPreviews } from '../combat/skill-previews.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
@@ -24,6 +25,7 @@ const applySealId = 'test.apply_seal';
 const art = 'test.art';
 const ordinaryBuff = 'test.buff';
 const setShield = 'test.set_shield';
+const receiveShield = 'test.receive_shield';
 
 const skills: SkillDef[] = [
   { id: physicalHit, name: '物理', tags: ['physical'], targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', coeff: 1, power: 100 }] },
@@ -60,18 +62,6 @@ function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, num
         fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
       },
       decideCommand: () => cast(art),
-      bindBattleRules(ctx) {
-        daoyouRulesetV6.bindBattleRules?.(ctx);
-        ctx.hooks.on('beforeSkillEffects', ({ source, skillId }) => {
-          if (source?.id !== 't1' || skillId !== setShield) return;
-          const target = ctx.state.units.find(unit => unit.id === 's')!;
-          applyStatus(ctx, target, Status.Ward, 3, target.id);
-          applyBarrier(ctx, target, target, {
-            id: Status.Ward, kind: Status.Ward, name: '天罡护体', amount: 1080,
-            duration: 3, linkedStatusId: Status.Ward, damageKinds: ['spell'],
-          });
-        });
-      },
     },
     skills: [...p.skills, ...skills],
     statusDefs: [
@@ -105,7 +95,229 @@ function round(battle: Battle, commands: Record<string, Command> = {}) {
   battle.lockAndResolve();
 }
 
+function recordReplay(input: CreateBattleInput, initial: Battle) {
+  const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  let battle = initial;
+  const start = battle.log().length;
+  const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
+  return {
+    play(commands: Record<string, Command>) {
+      for (const [id, command] of Object.entries(commands)) battle.submit(id, command);
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      battle = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), [...battle.log()]);
+    },
+    summary() {
+      const snapshot = battle.snapshot();
+      const units = snapshot.units.map(unit => {
+        // Both meridian paths now grant the same passive. Compare their original
+        // build identifiers while retaining the actual combat state and events.
+        const legacyId = unit.tags.includes('sect.jiujie.law') ? 'jiujie.passive.mobile.law.4.2' : 'jiujie.passive.mobile.thunder.4.2';
+        const passiveId = (id: string) => id === 'jiujie.passive.mobile.suxing' ? legacyId : id;
+        return { ...unit, skillOverrides: {}, passives: unit.passives.map(passiveId),
+          skillLevels: Object.fromEntries(Object.entries(unit.skillLevels).map(([id, level]) => [passiveId(id), level])) };
+      });
+      return {
+        state: hash({ ...snapshot, units }),
+        events: hash(battle.log().slice(start)),
+        replay: hash({ frames: timeline.frames, final: replaySeeker(timeline)(timeline.frames.length) }),
+      };
+    },
+  };
+}
+
 describe('九劫天宫手游化', () => {
+  it('固定种子保留电芒刷新、收印驱散、铺印及护盾与渡劫代价的有序回放', () => {
+    const scenarios = [
+      { name: '独立电芒和刷新', skill: Skill.Thunderstorm, nodes: { 1: 2, 2: 1, 6: 3 } },
+      { name: '消耗自身电芒和返还法力', skill: Skill.Absorb, nodes: { 5: 2, 6: 2 } },
+      { name: '击倒后的铺印', skill: Skill.Absorb, nodes: { 7: 2 } },
+      { name: '仅有异源电芒', skill: Skill.Absorb, nodes: {} },
+      { name: '首次护盾和刷新', skill: Skill.DivineGuardian, nodes: { 3: 3 } },
+      { name: '消耗护盾转化战意', skill: Skill.Tribulation, nodes: { 4: 3 } },
+      { name: '支付气血且全额吸收仍可铺印', skill: Skill.Tribulation, nodes: { 4: 1 } },
+    ] as const;
+    const actual = scenarios.map(({ name, skill, nodes }, index) => {
+      const { input } = setup(Path.Thunder, 120, nodes);
+      input.seed = 721 + index;
+      input.units.push({ ...input.units[4], id: 't3', slot: 3 });
+      const battle = createBattle(input);
+      if (skill === Skill.Thunderstorm || skill === Skill.Absorb) {
+        battle.applyStatus('t0', ordinaryBuff, 4);
+        battle.applyStatus('t0', Status.Electric, 3, 't1');
+        if (index !== 3) battle.applyStatus('t0', Status.Electric, 2, 's');
+      }
+      if (index === 2) battle.unit('t0').attrs.hp = 300;
+      if (index === 6) battle.unit('t0').barriers.push({
+        id: 'test.shield', kind: 'test.shield', sourceId: 't0', name: '测试盾',
+        current: 2500, remainingRounds: 3, appliedRound: 1,
+      });
+      const replay = recordReplay(input, battle);
+      const play = (command: Command) => replay.play({ s: command });
+      if (skill === Skill.DivineGuardian || index === 5) play(cast(Skill.DivineGuardian));
+      play(cast(skill, ...(skill === Skill.DivineGuardian ? [] : ['t0'])));
+      if (skill === Skill.Thunderstorm) play(cast(skill, 't1'));
+      return { name, ...replay.summary() };
+    });
+    expect(actual).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "8255bbaf09eb43430abfb990c747dfce8b5859a1c258bf03e88cdedd98dbbebe",
+          "name": "独立电芒和刷新",
+          "replay": "cd45f4bbad768bc2614cfac56b98368e2a94d15db1bd71a8c01a7fa7fb3f96b4",
+          "state": "96fc8ace020f83fc7bbbb365676cd8d716ff47318338e01ab4e3a95dfaf00ff3",
+        },
+        {
+          "events": "edcba43482c0610b319698eb687290432c5f1922f6db53bfa18e925678de7ac5",
+          "name": "消耗自身电芒和返还法力",
+          "replay": "ef6b1e1aff03358f1491ec28b23cfdf938c6749944cacddebb8a371d50624418",
+          "state": "52e4aa01dd0cd7b1482a2f172b3201bb01146b64ed8ba0032c5b8da3bc792c69",
+        },
+        {
+          "events": "1b8ad67163b74c9d903d0634d417aa52b304b7e362654178b51a0136165ee525",
+          "name": "击倒后的铺印",
+          "replay": "f873241ba502417d82d1c29253c2babc8febdb02355728eb6204bb0c1fad5f09",
+          "state": "fa56d9e371e351ef6e553f8fabf78a2c8215040a34d9eb671634bd84784c4f7e",
+        },
+        {
+          "events": "8db438974b710fb70108800d654d0a86fb028226498cda28eb3d6923ce57e9c3",
+          "name": "仅有异源电芒",
+          "replay": "8177d02f8b000ca07b7f2b09a7237f289389c8aeaa9b7cc7992c1b3bfd80bea1",
+          "state": "54368c4122b0a723b1ec7e3555c108b4f928dedf6dd78b45fd4b1e946a284dbe",
+        },
+        {
+          "events": "37a664097e43ec45d6905308236df3ff7f844cbd400250d13afd3ef6a8a18db2",
+          "name": "首次护盾和刷新",
+          "replay": "4c3b331659231b2a9f2a0fe8274d2e79159dd0389a75291404a2e01eae482d46",
+          "state": "44ecbb2d768dc25cfac05c79741fd6659ea7cd94b8b48f433f95741bfdc8bde8",
+        },
+        {
+          "events": "8c6d21c0aec6ce7e503e0277316717bc77ea818851b6e66b70d4737a86586048",
+          "name": "消耗护盾转化战意",
+          "replay": "073c54bc98f547149ec6e0164e78e634b61539f0571827c065c0043cf7b783a4",
+          "state": "ba58c7a7593f9eef1940948a88b775c472f0e67a3a8ee31db630eb80e46a717f",
+        },
+        {
+          "events": "d365bfb43ff1991b17fef29cacb2d764e51369b486e314b9878f0f246722f56d",
+          "name": "支付气血且全额吸收仍可铺印",
+          "replay": "6ca68744d8254f52c64fa8266db1eeac4a9b6956ccff8e811330032168ae6713",
+          "state": "393239337a87964326cee98e37f1c9432c4588bbaa69a3f18bc4171536a008e7",
+        },
+      ]
+    `);
+  });
+
+  it('固定种子保留飞霆击破补位和天雷斩追击、暴击及战意', () => {
+    const cases = [
+      { name: '蓄势击破并返还法力', nodes: { 1: 1, 2: 1, 3: 1, 5: 1, 6: 1 }, skill: Skill.Sweep, retarget: false },
+      { name: '临时首目标击倒', nodes: { 1: 1, 2: 1, 3: 2, 5: 1, 6: 1 }, skill: Skill.Sweep, retarget: true },
+      { name: '蓄势暴击、连续追击与击倒', nodes: { 1: 2, 2: 1, 3: 3, 5: 3, 6: 3 }, skill: Skill.ThunderSlash, retarget: false },
+    ] as const;
+    const actual = cases.map(({ name, nodes, skill, retarget }, index) => {
+      const { input } = setup(Path.Law, 120, nodes);
+      input.seed = 814 + index;
+      input.units.push({ ...input.units[4], id: 't3', slot: 3, kind: 'pet' });
+      if (skill === Skill.ThunderSlash) input.units[2].kind = 'player';
+      const battle = createBattle(input);
+      battle.unit('s').attrs.speed = 150;
+      battle.unit('s').resources[0].current = 20;
+      battle.unit('s').attrs.critRate = skill === Skill.ThunderSlash ? 1 : 0;
+      battle.unit('t0').attrs.hp = skill === Skill.ThunderSlash ? 2200 : 400;
+      if (retarget) {
+        battle.unit('a').skills.push(fixedHit);
+        battle.unit('a').attrs.speed = 200;
+        battle.unit('t1').attrs.hp = 500;
+      }
+      const replay = recordReplay(input, battle);
+      replay.play({ s: cast(art) });
+      replay.play({ s: cast(skill, 't0'), ...(retarget ? { a: cast(fixedHit, 't0') } : {}) });
+      if (skill === Skill.ThunderSlash) replay.play({ s: cast(skill, 't0') });
+      return { name, ...replay.summary() };
+    });
+    expect(actual).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "bce4cffb1cfc1754dfeeacd33f152773f92505d76c7968561b9c65bbfa0eac1f",
+          "name": "蓄势击破并返还法力",
+          "replay": "28c334fefe56eae61a21a5b4dd63f0f6e9ebd76809241d7eb0ae78020b058d69",
+          "state": "ab6ea33c59dbe8ae8362bebd3408b9e4cabaf22f2b38e9634e6a1bcd8ff25435",
+        },
+        {
+          "events": "f453d412bad99dac94ab36d01cab311d4a17c582c69b1cda8c831a8c8d618ab2",
+          "name": "临时首目标击倒",
+          "replay": "3cdf9fa1a1d88d71d63b8e8cc5974185f4f5fa69aca85b6877e8bdd071b452f2",
+          "state": "dfe8300f831993158af73c78e6d81279925b52fa3aa4bcbd2b25e66408a876fb",
+        },
+        {
+          "events": "5478b2ca3c42e2768f681ae029c611e9e4324c490dc50646434c25ba0aad1f46",
+          "name": "蓄势暴击、连续追击与击倒",
+          "replay": "1b10a628e853c78b8f5d83c8f1f8cfff157122a34a736a5530ea640d96c8df9d",
+          "state": "70f5cf2a6f885823e4f68ff2dd2d7685eca8f2d191132b6d211f0553ea9b4792",
+        },
+      ]
+    `);
+  });
+
+  it('固定种子保留器诀后蓄势、苏醒净化与灵兽感应的事件和回放', () => {
+    const cases = [
+      { name: '余韵和普通双封优先净化', path: Path.Law, nodes: { 2: 2, 4: 2 } },
+      { name: '摧灵斩伤害增益', path: Path.Law, nodes: { 2: 3 } },
+      { name: '同回合仅首只灵兽获得感应', path: Path.Thunder, nodes: { 4: 2, 5: 1 } },
+    ] as const;
+    const cuiling = 'dao_equipment.skill.cuiling';
+    const thunder = 'beast.thunder';
+    const actual = cases.map(({ name, path, nodes }, index) => {
+      const { input } = setup(path, 120, nodes);
+      input.seed = 831 + index;
+      input.skills!.push({ ...skills[0], id: cuiling, name: '摧灵斩', tags: ['art', 'physical'] },
+        { ...skills[1], id: thunder, name: '奔雷术' });
+      input.units[0].skills!.push(cuiling);
+      for (const [id, speed] of [['p0', 159], ['p1', 158]] as const) input.units.push({
+        id, name: id, side: 0, kind: 'pet', ownerId: 's', attrs: { ...attrs, speed }, skills: [thunder, art],
+      });
+      const battle = createBattle(input);
+      if (index === 0) {
+        battle.applyStatus('s', sealId, 4, 't0');
+        battle.applyStatus('s', specialSealId, 4, 't0');
+      }
+      const replay = recordReplay(input, battle);
+      if (index === 0) {
+        replay.play({ t0: cast(fixedHit, 's') });
+        replay.play({ s: cast(cuiling, 't0') });
+        replay.play({ s: cast(Skill.ThunderSlash, 't0') });
+      } else if (index === 1) {
+        replay.play({ s: cast(cuiling, 't0') });
+      } else {
+        replay.play({ p0: cast(thunder, 't0'), p1: cast(thunder, 't0') });
+        replay.play({ p1: cast(thunder, 't0') });
+      }
+      return { name, ...replay.summary() };
+    });
+    expect(actual).toMatchInlineSnapshot(`
+      [
+        {
+          "events": "bd9c789f95ce9b727bf842b174934a37b0fbe194beef4f88014e168a5149bca9",
+          "name": "余韵和普通双封优先净化",
+          "replay": "a156dd7ef94a313dd0a00d7935216065a6e189c58b482b2d8dbd6b9ba80aec58",
+          "state": "063d9ec05dadf8e46c75ca601804c9e2b59e5d1922bdfaa246212378b56d2eb7",
+        },
+        {
+          "events": "7d677af12354028ebc341b374d4cd2103ad34a44ee3249c14d566e6e8f1e4161",
+          "name": "摧灵斩伤害增益",
+          "replay": "aba78b85b44126e9a008cf16c7538472861070e69e40f901338d917c79418ed8",
+          "state": "d6c949e0317373389eced80c3284112ab5fc7dd4b7436aa6be9c3bcc8e8e9be5",
+        },
+        {
+          "events": "827010dd7929046bc6ccd66f5529548426c043ad0130fa016ab27f9f5c2c6749",
+          "name": "同回合仅首只灵兽获得感应",
+          "replay": "70a32a1e2497a9f7066f494218ac33959a2a210478bb90bc08aee02d993911ef",
+          "state": "218ca701de2099cfe88d5624b8c2fbdbc0056ec6dab3a3f63d135ea9405f91a4",
+        },
+      ]
+    `);
+  });
+
   it.each(Object.values(Path))('%s 共用七个主动，六卷分别提供技能与面板成长', (path) => {
     expect(setup(path, 1).p.activeSkillIds).toHaveLength(4);
     expect(setup(path, 19).p.activeSkillIds).not.toContain(Skill.Absorb);
@@ -258,7 +470,17 @@ describe('九劫天宫手游化', () => {
   });
 
   it('渡劫依下令时气血报价，晚到护体保留，踏雷伤害为法术', () => {
-    const { battle } = setup(Path.Thunder);
+    const { input } = setup(Path.Thunder);
+    input.skills.push({
+      id: receiveShield, name: '护体结算', tags: ['passive'], targeting: { side: 'self' }, effects: [],
+      hooks: [{ on: 'beforeSkillEffects', sourceIsEnemy: true, aim: 'self', when: { skillIds: [setShield] }, effects: [
+        { type: 'applyStatus', statusId: Status.Ward, duration: 3, applicationLevel: 0, delivery: 'attached' },
+        { type: 'applyBarrier', id: Status.Ward, kind: Status.Ward, name: '天罡护体', power: 1080, duration: 3,
+          fixedBase: true, linkedStatusId: Status.Ward, damageKinds: ['spell'] },
+      ] }],
+    });
+    input.units[0].passives = [...input.units[0].passives ?? [], receiveShield];
+    const battle = createBattle(input);
     expect(quote(battle, Skill.Tribulation).costs.hp).toBe(500);
     battle.submit('s', cast(Skill.Tribulation, 't0'));
     round(battle, { t1: cast(setShield) });

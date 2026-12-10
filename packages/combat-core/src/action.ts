@@ -41,12 +41,13 @@ import { standingUnits } from './unit-query.js';
 import { checkSkillRequirements, lowHpBarrier, randomHpSpend, skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
-import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag } from './status.js';
+import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
 import { costTargets, isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
+  effectiveAttrs,
   effectiveSpeed,
   isActionable,
   isStanding,
@@ -180,8 +181,13 @@ export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: Defensi
   } finally {
     ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
     settleDeferredRetaliationFatal(ctx, unit);
-    for (const settle of ctx.afterCommand) settle();
-    ctx.afterCommand = previousAfterCommand;
+    const settlements = ctx.afterCommand;
+    ctx.afterCommand = undefined;
+    try {
+      for (const settle of settlements) settle();
+    } finally {
+      ctx.afterCommand = previousAfterCommand;
+    }
     ctx.checkEnd();
     ctx.hostileAction = previousHostileAction;
   }
@@ -225,7 +231,7 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   }
 
   const selected = unit.command?.type === CommandType.Skill ? skillOf(ctx.skills, unit, unit.command.skillId) : undefined;
-  const selfCleanse = selected?.selfCleanse && unit.skills.includes(selected.id) &&
+  const selfCleanse = selected && skillCanSelfCleanse(ctx, unit, selected) && unit.skills.includes(selected.id) &&
     !skillCostsAndConditions(ctx, unit, selected, [unit]).reasons.length &&
     !commandBlockReason(ctx, unit, unit.command!) ? selected : undefined;
   const skipReason = actionSkipReason(ctx, unit, selfCleanse);
@@ -501,6 +507,7 @@ function resolvePhysicalAttack(
     hpDamage: ctx.currentAction.primaryHpDamage ?? 0,
     origin: DamageOrigin.ActionDirect,
   });
+  consumeDamageFactorStatuses(ctx, unit);
   rememberAttack(ctx, unit, DamageKind.Physical);
   ctx.currentAction = undefined;
 }
@@ -833,6 +840,9 @@ function resolveSkillAction(
     skillId: skill.id,
     sourceId: unit.id,
     primaryTargetId: targets[0]?.id,
+    requestedPrimaryId: !ctx.invokedSkillDepth && !ctx.invokingAttackSkills &&
+      unit.command?.type === CommandType.Skill && unit.command.skillId === skill.id
+      ? unit.command.targets[0] : undefined,
     targetIds: targets.map((t) => t.id),
     resourceGains: {},
     hpRestoreGains: {},
@@ -922,6 +932,12 @@ function resolveSkillAction(
   }
 
   ctx.hooks.emit(HookName.BeforeSkillEffects, { source: unit, target: targets[0], skillId: skill.id });
+  for (const status of unit.statuses) {
+    if (ctx.statusDefs.get(status.id)?.consumeBeforeSkills?.some(tag => skill.tags.includes(tag)))
+      removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
+  ctx.currentAction.initialSourceAttrs = effectiveAttrs(unit);
+  ctx.currentAction.initialSourceFacts = { ...unit.combatFacts };
 
   // Lock before the effects: one group spell/repeat shares the same decision,
   // while invoked child skills each enter their own paid action scope.
@@ -1005,6 +1021,14 @@ function resolveSkillAction(
       ctx.emit({ type: EventType.MpCost, unitId: unit.id, amount: mp, mpAfter: unit.attrs.mp });
     }
   }
+  if (!ctx.currentAction.failed && skill.resolutionEffects?.length) {
+    ctx.currentAction.beforeSpellRepeat = {
+      effectiveHits: { ...ctx.currentAction.effectiveSpellHits },
+      impactDamage: { ...ctx.currentAction.impactDamageByTarget },
+      defeatedIds: [...(ctx.currentAction.killedTargetIds ?? [])],
+      resourceBalances: Object.fromEntries(unit.resources.map(resource => [resource.id, resource.current])),
+    };
+  }
   // Repeat only a direct damaging spell; do not repeat utility effects or costs.
   if (!ctx.currentAction.failed && isStanding(unit) && !ctx.state.result &&
       skill.tags.includes(SkillTag.Spell) &&
@@ -1023,7 +1047,8 @@ function resolveSkillAction(
       break;
     }
   }
-  for (const settle of ctx.currentAction.afterSpellEffects ?? []) settle();
+  if (!ctx.currentAction.failed && isStanding(unit) && skill.resolutionEffects?.length)
+    applyDeclaredEffects(ctx, unit, skill, skill.resolutionEffects, targets, targetIds, env, true);
   const kind = skill.tags.includes(SkillTag.Physical)
     ? DamageKind.Physical
     : skill.tags.includes(SkillTag.Spell)
@@ -1058,6 +1083,7 @@ function resolveSkillAction(
     hpDamage: ctx.currentAction.primaryHpDamage ?? 0,
     origin: DamageOrigin.ActionDirect,
   });
+  consumeDamageFactorStatuses(ctx, unit);
   if (!ctx.currentAction.failed && !ctx.invokingAttackSkills) {
     if (isActiveAttackSkill(skill)) rememberAttack(ctx, unit, kind);
     else clearAttackMemory(unit);
@@ -1093,14 +1119,19 @@ function applyDeclaredEffects(
   targets: Unit[],
   targetIds: string[],
   env: ReturnType<typeof makeEnv>,
+  settling = false,
 ): void {
   for (const effect of effects) {
     // 战斗已结束后不再产生伤害/状态，但仍结清本次技能声明的事实与资源变化。
     if (
       ctx.state.result &&
+      !(settling && (effect.type === EffectType.ApplyStatus || effect.type === EffectType.ModifyStatusDuration) && effect.self) &&
+      !(settling && effect.type === EffectType.RandomBranch && effect.failureEffects.length === 0 &&
+        effect.successEffects.every(child => child.type === EffectType.ModifyStatusDuration && child.self)) &&
       !(effect.type === EffectType.ApplyStatus && effect.allowDowned) &&
       !new Set<string>([
         EffectType.ModifyResource,
+        EffectType.ModifyResourceQueue,
         EffectType.ModifyFact,
         EffectType.Heal,
         EffectType.RestoreHp,
@@ -1111,12 +1142,16 @@ function applyDeclaredEffects(
       ]).has(effect.type)
     )
       continue;
+    const healingGroup = effect.type === EffectType.Heal && effect.targeting?.recoveryTarget === 'injured';
     const resolvedTargets = effect.targeting
       ? resolveSkillTargets(
           ctx,
           unit,
-          { ...skill, targeting: effect.targeting },
+          { ...skill, targeting: effect.targeting, effects: [effect] },
           targetIds,
+          undefined,
+          undefined,
+          healingGroup ? { ...env, state: ctx.state } : undefined,
         )
       : targets;
     const effectTargets = effect.when
@@ -1130,10 +1165,10 @@ function applyDeclaredEffects(
           }),
         )
       : resolvedTargets;
-    if (resolvedTargets.length > 0 && effectTargets.length === 0) {
+    if ((resolvedTargets.length > 0 || healingGroup) && effectTargets.length === 0) {
       continue;
     }
-    if (effect.targeting) {
+    if (effect.targeting && !healingGroup) {
       for (const target of effectTargets) {
         applyEffect(ctx, unit, skill, effect, [target], {
           ...makeEnv(unit, skill, effectTargets),
@@ -1146,6 +1181,7 @@ function applyDeclaredEffects(
       applyEffect(ctx, unit, skill, effect, effectTargets, {
         ...env,
         target,
+        targets: healingGroup ? effectTargets.length : env.targets,
         targetStatusStacks: targetStatusStacks(ctx, effect.when, target),
       });
     }
@@ -1202,4 +1238,10 @@ function consumeDamagingActionStatuses(ctx: BattleContext, unit: Unit): void {
   if (!ctx.currentAction?.hasPhysicalOrSpellImpact) return;
   for (const id of ctx.currentAction.initialSourceStatusIds ?? [])
     if (ctx.statusDefs.get(id)?.consumeAfterDamagingAction) removeStatus(ctx, unit, id, StatusRemoveReason.Consumed);
+}
+
+function consumeDamageFactorStatuses(ctx: BattleContext, unit: Unit): void {
+  for (const status of ctx.currentAction?.damageFactorStatusesUsed ?? []) {
+    if (unit.statuses.includes(status)) removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+  }
 }

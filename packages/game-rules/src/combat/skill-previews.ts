@@ -1,8 +1,5 @@
-import {
-  effectiveAttrs,
-  skillOf,
-} from '@daoyou/combat-core';
-import { skillLevelOf } from '@daoyou/combat-core/expr';
+import { skillOf } from '@daoyou/combat-core';
+import { evalExpr, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
 import type {
   BattleState,
   CombatV6CommandOptions,
@@ -13,30 +10,27 @@ import type {
 } from '@daoyou/combat-core/types';
 import {
   TIANYAN_FACT, TIANYAN_SKILL_ID, TIANYAN_V6_ID,
-  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanReactionOf, tianyanUltimateForm,
+  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanReactionOf,
 } from '@daoyou/game-content/sects/tianyan';
 import type {
   CombatV6CommandOptionsView,
   CombatV6SkillPreview,
 } from '@daoyou/game-domain/combat';
-import { tianyanUltimateHeal } from './daoyou/tianyan.js';
+import { tianyanAttack, tianyanUltimateHeal } from './tianyan-estimates.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
-import { wuxiangExtraThoughtChance, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
-import { bailuBellSealFactor, bailuGroupSealChance } from './daoyou/bailu.js';
 import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
-import { wanqiaoSupportValues } from './daoyou/wanqiao.js';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
-import { jiujieSlashIgnorePercent, jiujieWardAmount } from './daoyou/jiujie.js';
+import { jiujieSlashIgnorePercent, jiujieWardAmount } from './jiujie-estimates.js';
 
 function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
   const effects: string[] = [];
   switch (skill.id) {
     case JIUJIE_SKILL_ID.ThunderSlash:
-      effects.push(`忽视 ${jiujieSlashIgnorePercent(actor)}% 物防，心法附伤 +${level}。`);
+      effects.push(`忽视 ${jiujieSlashIgnorePercent(actor, skill)}% 物防，心法附伤 +${level}。`);
       break;
     case JIUJIE_SKILL_ID.Sweep: {
       const breakthrough = actor.passives.includes('jiujie.passive.mobile.law.6.1') ? '85%' : '75%';
@@ -52,10 +46,7 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       break;
     }
     case JIUJIE_SKILL_ID.DivineGuardian:
-      effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level)} 点法术护盾。`);
-      break;
-    case JIUJIE_SKILL_ID.FiveThunder:
-      effects.push(`固定伤害取目标当前气血的 10%，最多 ${15 * level}，最低留 1 点气血。`);
+      effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level, skill)} 点法术护盾。`);
       break;
     case JIUJIE_SKILL_ID.Tribulation:
       effects.push(option.costs.barrier
@@ -71,32 +62,60 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
 
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
 
-function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
-  const still = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Still)?.current ?? 0;
+function fixedDamagePreview(actor: Unit, skill: SkillDef): CombatV6SkillPreview | undefined {
+  const effects = skill.effects.flatMap(effect => {
+    if (effect.type !== 'fixedHit' || !effect.targetHpFraction) return [];
+    const { cap, basis, ratio } = effect.targetHpFraction;
+    const limit = cap === undefined ? '' :
+      `，最多 ${evalExpr(cap, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: 1 })}`;
+    return [`固定伤害取目标${basis === 'max' ? '最大' : '当前'}气血的 ${percent(ratio)}%${limit}${effect.cannotKill ? '，最低留 1 点气血' : ''}。`];
+  });
+  return effects.length ? { effects } : undefined;
+}
+
+function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption, statuses: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview {
+  const queue = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Still);
+  const still = queue?.current ?? 0;
   const fierce = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Fierce)?.current ?? 0;
-  const open = actor.statuses.some(active => active.kind === 'wuxiang.open_vessel');
+  const spell = skill.effects.find(effect => effect.type === 'spellHit');
+  const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
+  const hits = Math.max(1, Math.floor(evalExpr(spell?.type === 'spellHit' ? spell.hits ?? 1 : 1, env)));
+  const seal = skill.resolutionEffects?.find(effect => effect.type === 'applyStatus' && effect.hit === 'seal');
+  const iceChance = evalExpr(seal?.type === 'applyStatus' ? seal.sealBase : undefined, {
+    ...env, target: actor, nativeSpell: { effectiveHits: { [actor.id]: hits } },
+  });
   const effects: string[] = [];
   switch (skill.id) {
     case WUXIANG_SKILL_ID.Pierce:
     case WUXIANG_SKILL_ID.Strike: {
       const fierceCast = skill.id === WUXIANG_SKILL_ID.Strike;
-      const extra = still + fierce + 1 < (open ? 3 : 2) ? wuxiangExtraThoughtChance(actor, skill.id) : 0;
-      effects.push(fierceCast ? '对首目标造成 2 段法术伤害。' : `法术攻击至多 ${option.targetCount} 名敌人。`);
+      const append = skill.resolutionEffects?.find(effect => effect.type === 'modifyResourceQueue' &&
+        effect.operation === 'append' && effect.chance);
+      const extra = append?.type === 'modifyResourceQueue' && still + fierce + 1 < (queue?.max ?? 0)
+        ? evalExpr(append.chance?.rate, env) : 0;
+      effects.push(fierceCast ? `对首目标造成 ${hits} 段法术伤害。` : `法术攻击至多 ${option.targetCount} 名敌人。`);
       effects.push(`蓄 1 枚${fierceCast ? '烈念' : '寂念'}。${extra ? `还有空位时，额外蓄念概率 ${percent(extra)}%。` : ''}`);
-      if (fierceCast) effects.push(`两段均有效时，冰封基础概率 ${wuxiangIceBasePercent(actor, 2)}%。`);
+      if (fierceCast) effects.push(`全部命中有效时，冰封基础概率 ${iceChance}%。`);
       break;
     }
-    case WUXIANG_SKILL_ID.Stars:
+    case WUXIANG_SKILL_ID.Stars: {
       effects.push(`消耗 ${still} 枚寂念，法术攻击至多 ${option.targetCount} 名敌人。`);
-      if (actor.passives.includes('wuxiang.passive.compassion.terminal')) effects.push('首目标受到有效伤害且存活时，有 50% 概率留下火纹。');
+      const branch = skill.resolutionEffects?.find(effect => effect.type === 'randomBranch' &&
+        effect.successEffects.some(child => child.type === 'applyStatus' && child.statusId === 'wuxiang.status.fire_mark'));
+      const impact = { ...env, target: actor, nativeSpell: { effectiveHits: {}, impactDamage: { [actor.id]: 1 } } };
+      if (branch?.type === 'randomBranch' && evalExpr(branch.when?.expression ?? 1, impact))
+        effects.push(`首目标受到有效伤害且存活时，有 ${percent(evalExpr(branch.chance, impact))}% 概率留下火纹。`);
       break;
+    }
     case WUXIANG_SKILL_ID.Burn:
-      effects.push(`消耗 ${fierce} 枚烈念，对首目标造成至多 ${3 + fierce} 段法术伤害。`);
-      effects.push(`全部命中有效时，冰封基础概率 ${wuxiangIceBasePercent(actor, 3 + fierce)}%。`);
+      effects.push(`消耗 ${fierce} 枚烈念，对首目标造成至多 ${hits} 段法术伤害。`);
+      effects.push(`全部命中有效时，冰封基础概率 ${iceChance}%。`);
       break;
     case WUXIANG_SKILL_ID.Ward: {
-      const ward = wuxiangWardValues(actor);
-      effects.push(`基础护盾 ${ward.amount} 点，持续 3 回合。物伤减免 ${percent(ward.physical)}%，法伤减免 ${percent(ward.spell)}%。`);
+      const application = skill.effects.find(effect => effect.type === 'applyStatus');
+      const ward = application?.type === 'applyStatus' ? statuses.get(application.statusId) : undefined;
+      const barrier = application?.type === 'applyStatus' ? application.afterApplied?.find(effect => effect.type === 'applyBarrier') : undefined;
+      if (barrier?.type === 'applyBarrier' && ward) effects.push(`基础护盾 ${evalExpr(barrier.power, env)} 点，持续 ${evalExpr(barrier.duration, env)} 回合。物伤减免 ${percent(1 - evalExpr(ward.damageTakenSnapshot?.physical ?? 1, env))}%，法伤减免 ${percent(1 - evalExpr(ward.damageTakenSnapshot?.spell ?? 1, env))}%。`);
       if (actor.passives.includes('wuxiang.passive.compassion.rescue')) effects.push('用于气血低于 40% 的其他人物时，盾量提高 10%。');
       break;
     }
@@ -104,26 +123,42 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
       effects.push('未来 7 回合心念上限为 3，主动法术额外忽视 12% 法防。');
       break;
     case WUXIANG_SKILL_ID.Overload: {
-      const { total, ratio } = wuxiangUltimateAllocation(actor);
-      effects.push(`随机结成 ${total} 枚临时心念，每枚有 ${percent(ratio)}% 概率为寂念。烈念集中攻击首目标。`);
+      const sample = skill.effects.find(effect => effect.type === 'sampleCount');
+      if (sample) {
+        const { total, chance } = sampleCountParameters(sample, env);
+        effects.push(`随机结成 ${total} 枚临时心念，每枚有 ${percent(chance)}% 概率为寂念。烈念集中攻击首目标。`);
+      }
       break;
     }
   }
   return { effects };
 }
 
-function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview | undefined {
+function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption, statuses: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview | undefined {
   const level = skillLevelOf(actor, skill.id);
   switch (skill.id) {
     case BAILU_SKILL_ID.Zhuxie: {
-      const base = bailuGroupSealChance(actor, false);
-      const low = bailuGroupSealChance(actor, true);
+      const group = skill.effects.find(effect => effect.type === 'withTargets');
+      const styles = group?.effects.find(effect => effect.type === 'chooseEffects');
+      const attack = styles?.choices[0]?.effects.find(effect => effect.type === 'spellHit');
+      const seal = attack?.afterAttack?.find(effect => effect.type === 'withTargets')
+        ?.effects.find(effect => effect.type === 'randomBranch');
+      if (!seal) return;
+      const chance = (lowHp: boolean, shocked = false) => evalExpr(seal.chance, {
+        source: actor, skillLevel: level, targets: option.targetCount,
+        targetGroupValues: { lowHp: Number(lowHp), maxHp: 100 },
+        attackOutcome: { hitCount: 1, defeatCount: 0, primaryHit: true, primaryDefeated: false,
+          primaryHpDamage: shocked ? 21 : 0, hitTargetIds: [] },
+      });
+      const base = chance(false);
+      const low = chance(true);
       const effects = [`法术攻击至多 ${option.targetCount} 名敌人。首目标附加失魂的基础概率为 ${percent(base)}%。`];
       if (low > base) effects.push(`首目标伤前高于半血时伤害结果提高 30%，低于半血时触发率乘 1.3，失魂概率为 ${percent(low)}%。`);
-      if (actor.passives.includes('bailu.passive.song.shock')) {
+      const shock = chance(false, true);
+      if (shock > base) {
         effects.push(low > base
-          ? `首目标实际扣血超过气血上限的 20% 时，失魂概率为 ${percent(bailuGroupSealChance(actor, false, true))}%，伤前低于半血时为 ${percent(bailuGroupSealChance(actor, true, true))}%。`
-          : '首目标实际扣血超过气血上限的 20% 时，失魂概率额外提高 10 个百分点。');
+          ? `首目标实际扣血超过气血上限的 20% 时，失魂概率为 ${percent(shock)}%，伤前低于半血时为 ${percent(chance(true, true))}%。`
+          : `首目标实际扣血超过气血上限的 20% 时，失魂概率额外提高 ${percent(shock - base)} 个百分点。`);
       }
       return { effects };
     }
@@ -131,10 +166,21 @@ function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommand
       return { effects: [`物理防御降低当前有效物防的 25% 加 ${level} 点，最多降至 0。`] };
     case BAILU_SKILL_ID.Dingshen:
       return { effects: [`下回合封印命中降低 ${actor.passives.includes('bailu.passive.edict.steady') ? 15 : 20} 个百分点。`] };
-    case BAILU_SKILL_ID.Jinsheng:
-      return { effects: [`首目标必中，副目标按对应封印命中率的 ${percent(bailuBellSealFactor(level))}% 判定。施放后休息一回合。`] };
-    case BAILU_SKILL_ID.Qingxin:
-      return { effects: [`清除自身可解除异常，被封概率降低 35 个百分点并持续 4 回合。基础护盾 ${15 * actor.level} 点，持续 5 回合。`] };
+    case BAILU_SKILL_ID.Jinsheng: {
+      const sample = skill.effects.find(effect => effect.type === 'sampleEffects');
+      const attempt = sample?.choices[0]?.find(effect => effect.type === 'applyStatus');
+      if (!attempt) return;
+      const factor = evalExpr(attempt.chanceFactor ?? 1, { source: actor, skillLevel: level, targets: option.targetCount });
+      return { effects: [`首目标必中，副目标按对应封印命中率的 ${percent(factor)}% 判定。施放后休息一回合。`] };
+    }
+    case BAILU_SKILL_ID.Qingxin: {
+      const status = skill.effects.find(effect => effect.type === 'applyStatus');
+      const shield = skill.effects.find(effect => effect.type === 'applyBarrier');
+      if (status?.type !== 'applyStatus' || shield?.type !== 'applyBarrier') return;
+      const resistance = statuses.get(status.statusId)?.modifiers?.find(modifier => modifier.sealResistanceAdd !== undefined)?.sealResistanceAdd;
+      const env = { source: actor, target: actor, skillLevel: level, targets: 1 };
+      return { effects: [`清除自身可解除异常，被封概率降低 ${percent(evalExpr(resistance, env))} 个百分点并持续 ${evalExpr(status.duration, env)} 回合。基础护盾 ${evalExpr(shield.power, env)} 点，持续 ${evalExpr(shield.duration, env)} 回合。`] };
+    }
     default:
       return;
   }
@@ -146,9 +192,12 @@ function previewWanqiao(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
     case WANQIAO_SKILL_ID.Flow:
     case WANQIAO_SKILL_ID.Wind: {
       const attr = skill.id === WANQIAO_SKILL_ID.Flow ? '速度' : '物攻';
+      const levels = skill.effects.filter(effect => effect.type === 'applyStatus');
+      const level = skillLevelOf(actor, skill.id);
       return { effects: units.filter(unit => unit.side === actor.side && option.selectableTargetIds.includes(unit.id)).map(ally => {
-        const values = wanqiaoSupportValues(actor, skill.id, ally);
-        return `${ally.name}${attr} +${values.ally}，自身法攻 +${values.self}，持续 5 回合。`;
+        const value = (self: boolean) => evalExpr(levels.find(effect => Boolean(effect.self) === self)?.applicationLevel,
+          { source: actor, target: self ? actor : ally, primaryTarget: ally, skillLevel: level, targets: 1 });
+        return `${ally.name}${attr} +${value(false)}，自身法攻 +${value(true)}，持续 5 回合。`;
       }) };
     }
     case WANQIAO_SKILL_ID.Refill:
@@ -189,13 +238,14 @@ function previewTianyan(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
   const effects: string[] = [];
   const element = tianyanElementOf(skill.id);
   if (skill.id === TIANYAN_SKILL_ID.Ultimate) {
-    const form = tianyanUltimateForm(actor, round);
-    if (form === 'generate') {
-      const base = tianyanUltimateHeal(skillLevelOf(actor, skill.id), effectiveAttrs(actor).magicAtk);
-      effects.push(`生式：最多 ${option.targetCount} 名敌人，命中后立即治疗至多两名伤员，每人基础恢复 ${base} 点气血。`);
-    } else if (form === 'overcome') effects.push('克式：只攻击首目标，忽视40%法防并额外损毁护盾。');
-    else effects.push('上回合须以普通五行神通成功相生或相克。');
-    if (form) effects.push('施放后休息一回合。');
+    const attack = tianyanAttack(actor, skill, round, statusDefs);
+    const heal = attack && tianyanUltimateHeal(actor, skill, attack);
+    if (heal) effects.push(`生式：最多 ${option.targetCount} 名敌人，命中后立即治疗至多 ${heal.count} 名伤员，每人基础恢复 ${heal.amount} 点气血。`);
+    else if (attack) {
+      const ignore = evalExpr(attack.defenseIgnore, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount });
+      effects.push(`克式：只攻击首目标，忽视${Math.round(ignore * 100)}%法防并额外损毁护盾。`);
+    } else effects.push('上回合须以普通五行神通成功相生或相克。');
+    if (attack) effects.push('施放后休息一回合。');
     return { currentMark, effects };
   }
   if (!element) return { currentMark, effects };
@@ -217,15 +267,15 @@ export function withCombatV6SkillPreviews(
   options: CombatV6CommandOptions,
 ): CombatV6CommandOptionsView {
   const actor = state.units.find((unit) => unit.id === options.unitId);
-  if (
-    !actor ||
-    !options.skills.some((option) =>
-      option.skillId.startsWith('tianyan.skill.') || option.skillId.startsWith('wuxiang.skill.') ||
-      option.skillId.startsWith('bailu.skill.') || option.skillId.startsWith('wanqiao.skill.') || option.skillId.startsWith('jiujie.skill.'),
-    )
-  )
-    return options;
+  if (!actor) return options;
   const skills = new Map(skillDefs.map((skill) => [skill.id, skill]));
+  const definitions = options.skills.flatMap(option => {
+    const skill = skillOf(skills, actor, option.skillId);
+    return skill ? [{ skill, option }] : [];
+  });
+  if (!definitions.some(({ skill }) =>
+    [TIANYAN_V6_ID, 'wuxiang', BAILU_V6_ID, WANQIAO_V6_ID, JIUJIE_V6_ID].some(school => school === skill.school) ||
+    skill.effects.some(effect => effect.type === 'fixedHit' && effect.targetHpFraction))) return options;
   const statusDefs = new Map(statuses.map((status) => [status.id, status]));
   // Recoverable ally HP determines the current healing share. Opponent
   // expressions only get the same redacted observation used by auto commands.
@@ -238,12 +288,13 @@ export function withCombatV6SkillPreviews(
     ],
   };
   const skillPreviews = Object.fromEntries(
-    options.skills.flatMap((option): [string, CombatV6SkillPreview][] => {
-      const skill = skillOf(skills, actor, option.skillId);
+    definitions.flatMap(({ skill, option }): [string, CombatV6SkillPreview][] => {
+      const fixed = fixedDamagePreview(actor, skill);
+      if (fixed) return [[skill.id, fixed]];
       if (skill?.school === JIUJIE_V6_ID) return [[skill.id, previewJiujie(actor, skill, option)]];
-      if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option)]];
+      if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option, statusDefs)]];
       if (skill?.school === BAILU_V6_ID) {
-        const preview = previewBailu(actor, skill, option);
+        const preview = previewBailu(actor, skill, option, statusDefs);
         return preview ? [[skill.id, preview]] : [];
       }
       if (skill?.school === WANQIAO_V6_ID) {

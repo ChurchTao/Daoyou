@@ -1,7 +1,7 @@
 {
   "$schema": "./bailu-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "passives": [
     {
       "id": "bailu.passive.edict.mountain",
@@ -33,8 +33,7 @@
     {
       "id": "bailu.passive.edict.dawn",
       "name": "朝晖",
-      "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。",
-      "ruleDriven": true
+      "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。"
     },
     {
       "id": "bailu.passive.edict.stone",
@@ -53,37 +52,128 @@
       "id": "bailu.passive.edict.bird",
       "name": "飞鸟",
       "description": "提高角色等级20%的速度，轮末20%概率解除自身一项封印。",
-      "ruleDriven": true
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "order": 10,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "1 - combatEnded"
+          },
+          "effects": [
+            {
+              "type": "dispel",
+              "categories": [
+                "control",
+                "debuff",
+                "dot"
+              ],
+              "includeStatusFlags": [
+                "isSeal"
+              ],
+              "order": "newest",
+              "deprioritizeStatusIds": [
+                "bailu.status.memory"
+              ],
+              "attributeToCaster": false,
+              "maxCount": 1,
+              "chance": 0.2,
+              "chanceBranch": {
+                "branchId": "bailu.bird",
+                "omitTarget": true
+              }
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bailu.passive.edict.moon",
       "name": "幻月",
-      "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。",
-      "ruleDriven": true
+      "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。"
     },
     {
       "id": "bailu.passive.edict.shade",
       "name": "轻影",
       "description": "被封命中叠一层抗封，每层3个百分点，每轮一次，最多5层。",
-      "ruleDriven": true
+      "hooks": [
+        {
+          "on": "onStatusResolved",
+          "order": 1,
+          "aim": "self",
+          "synchronizeState": true,
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "statusResults": [
+              "applied"
+            ],
+            "resolvedStatusWasSeal": true,
+            "expression": "1 - (fact.bailu_shade == round)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_shade",
+              "value": "round"
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "bailu.status.shade",
+              "duration": 1,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "allowDowned": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bailu.passive.edict.cicada",
       "name": "寒蝉",
-      "description": "自己施加的失念让目标被封概率提高5个百分点。",
-      "ruleDriven": true
+      "description": "自己施加的失念让目标被封概率提高5个百分点。"
     },
     {
       "id": "bailu.passive.edict.recollect",
       "name": "追思",
       "description": "主动施放原价至少135战意的器诀后恢复10战意，每轮一次。",
-      "ruleDriven": true
+      "hooks": [
+        {
+          "on": "afterAction",
+          "order": 1,
+          "aim": "self",
+          "sourceIsSelf": true,
+          "when": {
+            "invokedSkill": false,
+            "excludeSpellRepeat": true,
+            "actionSucceeded": true,
+            "skillTags": [
+              "art"
+            ],
+            "expression": "(originalResourceCost.combat.resource.rage >= 135) * (1 - (fact.bailu_recollect == round))"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_recollect",
+              "value": "round"
+            },
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "mode": "set",
+              "amount": "resource.combat.resource.rage + 10"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bailu.passive.edict.solitary",
       "name": "鼎峰",
       "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
-      "ruleDriven": true,
       "modifiers": [
         {
           "when": {
@@ -91,25 +181,132 @@
           },
           "sealResistanceAdd": 0.03
         }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "order": 1,
+          "aim": "self",
+          "synchronizeState": true,
+          "when": {
+            "sourceKind": "player",
+            "expression": "(round == 1) * (allySchoolCount.bailu == 1)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_solitary",
+              "value": 1
+            }
+          ]
+        }
       ]
     },
     {
       "id": "bailu.passive.edict.revive",
       "name": "回生",
       "description": "轮末20%概率复活并恢复20%气血，每场一次。全场修士一速时为35%概率、35%气血，每场最多两次。",
-      "ruleDriven": true
+      "hooks": [
+        {
+          "on": "onDeath",
+          "aim": "self",
+          "targetIsSelf": true,
+          "when": {
+            "targetDowned": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_downed",
+              "value": "round"
+            }
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "order": 10,
+          "aim": "self",
+          "when": {
+            "expression": "sourceIsDowned * (1 - combatEnded) * (fact.bailu_downed == round) * (allyStandingCount > 0) * (fact.bailu_revives < 1 + sourceIsFirstStandingPlayer)"
+          },
+          "effects": [
+            {
+              "type": "revive",
+              "natural": true,
+              "hp": "source.maxHp * if(sourceIsFirstStandingPlayer, 0.35, 0.20)",
+              "chance": {
+                "branchId": "bailu.revive",
+                "rate": "if(sourceIsFirstStandingPlayer, 0.35, 0.20)",
+                "omitTarget": true
+              },
+              "afterRevived": [
+                {
+                  "type": "modifyFact",
+                  "key": "bailu_revives",
+                  "value": "fact.bailu_revives + 1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bailu.passive.edict.phantom",
       "name": "虚幻",
       "description": "没有护身时，单次承受超过三成最大气血的直接物法伤害，20%概率获得五轮护身。每轮判一次。",
-      "ruleDriven": true
+      "hooks": [
+        {
+          "on": "afterHit",
+          "order": 1,
+          "aim": "self",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "when": {
+            "sourceStanding": true,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "damageKinds": [
+              "physical",
+              "spell"
+            ],
+            "excludePercentageDamage": true,
+            "requireAbsentStatusKinds": [
+              "bailu.guard"
+            ],
+            "expression": "(hpDamage * 10 > maxHp * 3) * (1 - (fact.bailu_phantom == round))"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_phantom",
+              "value": "round"
+            },
+            {
+              "type": "randomBranch",
+              "branchId": "bailu.phantom",
+              "chance": 0.2,
+              "omitTarget": true,
+              "successEffects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "bailu.status.guard",
+                  "duration": 5,
+                  "delivery": "attached",
+                  "applicationLevel": 0
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bailu.passive.edict.repel",
       "name": "辟邪",
-      "description": "主动失魂命中后恢复5战意，每轮一次。",
-      "ruleDriven": true
+      "description": "主动失魂命中后恢复5战意，每轮一次。"
     },
     {
       "id": "bailu.passive.edict.stillness",
@@ -133,20 +330,17 @@
     {
       "id": "bailu.passive.edict.focus",
       "name": "持正",
-      "description": "失念使自身封印命中提高的时间延长至6回合。",
-      "ruleDriven": true
+      "description": "失念使自身封印命中提高的时间延长至6回合。"
     },
     {
       "id": "bailu.passive.edict.review",
       "name": "审言",
-      "description": "主动单封掷骰失败时，15%概率给目标附加失念。",
-      "ruleDriven": true
+      "description": "主动单封掷骰失败时，15%概率给目标附加失念。"
     },
     {
       "id": "bailu.passive.edict.steady",
       "name": "定言",
-      "description": "定身下一轮的命中惩罚减为15个百分点。",
-      "ruleDriven": true
+      "description": "定身下一轮的命中惩罚减为15个百分点。"
     },
     {
       "id": "bailu.passive.song.stone",
@@ -179,8 +373,7 @@
     {
       "id": "bailu.passive.song.spark",
       "name": "引电",
-      "description": "诛邪首目标附加失魂的概率提高5个百分点。",
-      "ruleDriven": true
+      "description": "诛邪首目标附加失魂的概率提高5个百分点。"
     },
     {
       "id": "bailu.passive.song.mountain",
@@ -212,38 +405,32 @@
     {
       "id": "bailu.passive.song.trail",
       "name": "雷行",
-      "description": "主动诛邪叠加法术攻击，每层为角色等级的20%，每轮一次，最多5层。",
-      "ruleDriven": true
+      "description": "主动诛邪叠加法术攻击，每层为角色等级的20%，每轮一次，最多5层。"
     },
     {
       "id": "bailu.passive.song.thunder",
       "name": "雷霆",
-      "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。",
-      "ruleDriven": true
+      "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。"
     },
     {
       "id": "bailu.passive.song.wing",
       "name": "风翼",
-      "description": "主动失魂命中后追加一次法术伤害。",
-      "ruleDriven": true
+      "description": "主动失魂命中后追加一次法术伤害。"
     },
     {
       "id": "bailu.passive.song.repeat",
       "name": "雷厉",
-      "description": "诛邪首目标被失魂后，30%概率追施一次诛邪，伤害和封印触发率减半。",
-      "ruleDriven": true
+      "description": "诛邪首目标被失魂后，30%概率追施一次诛邪，伤害和封印触发率减半。"
     },
     {
       "id": "bailu.passive.song.shock",
       "name": "震雷",
-      "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。",
-      "ruleDriven": true
+      "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。"
     },
     {
       "id": "bailu.passive.song.ghost",
       "name": "伏邪",
-      "description": "诛邪对灵魂体和高级灵魂体的伤害结果提高20%。",
-      "ruleDriven": true
+      "description": "诛邪对灵魂体和高级灵魂体的伤害结果提高20%。"
     },
     {
       "id": "bailu.passive.song.critical",
@@ -282,14 +469,12 @@
     {
       "id": "bailu.passive.song.repel",
       "name": "辟邪",
-      "description": "主动失魂命中后恢复5战意，每轮一次。",
-      "ruleDriven": true
+      "description": "主动失魂命中后恢复5战意，每轮一次。"
     },
     {
       "id": "bailu.passive.song.solitary",
       "name": "鼎峰",
       "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
-      "ruleDriven": true,
       "modifiers": [
         {
           "when": {
@@ -297,13 +482,31 @@
           },
           "sealResistanceAdd": 0.03
         }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "order": 1,
+          "aim": "self",
+          "synchronizeState": true,
+          "when": {
+            "sourceKind": "player",
+            "expression": "(round == 1) * (allySchoolCount.bailu == 1)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "bailu_solitary",
+              "value": 1
+            }
+          ]
+        }
       ]
     },
     {
       "id": "bailu.passive.song.terminal",
       "name": "运转乾坤",
-      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。",
-      "ruleDriven": true
+      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。"
     }
   ],
   "paths": [

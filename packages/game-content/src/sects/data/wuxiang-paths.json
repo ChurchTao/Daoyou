@@ -131,7 +131,41 @@
     {
       "id": "wuxiang.passive.wrath.fracture",
       "name": "魔障",
-      "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次"
+      "description": "本人一劫为魔施加的冰被直接攻击打破，且本人存活、池有空位时，40% 概率填 1 烈念，每回合至多判一次",
+      "hooks": [
+        {
+          "on": "onStatusRemoved",
+          "order": 10,
+          "timing": "afterCommand",
+          "aim": "hookTarget",
+          "sourceIsSelf": true,
+          "effectSkill": { "skillId": "wuxiang.skill.strike" },
+          "when": {
+            "removedStatusIds": ["wuxiang.status.ice_spender"],
+            "statusRemoveReason": "barrier-broken",
+            "sourceStanding": true,
+            "sourceQueueHasSpace": "wuxiang.queue.mind",
+            "expression": "1 - (round == fact.wuxiang_fracture)"
+          },
+          "effects": [
+            { "type": "modifyFact", "key": "wuxiang_fracture", "value": "round" },
+            {
+              "type": "randomBranch",
+              "branchId": "wuxiang.fracture",
+              "chance": 0.4,
+              "successEffects": [
+                {
+                  "type": "modifyResourceQueue",
+                  "queueId": "wuxiang.queue.mind",
+                  "operation": "append",
+                  "resourceId": "wuxiang.resource.fierce"
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "wuxiang.passive.wrath.force",
@@ -161,7 +195,73 @@
     {
       "id": "wuxiang.passive.wrath.terminal",
       "name": "暗影迷心",
-      "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障"
+      "description": "迷心障有 30% 概率多蓄 1 枚烈念。自己施加的冰层被直接攻击打碎且目标仍存活时，有 20% 概率对其追击一次迷心障",
+      "hooks": [
+        {
+          "on": "onStatusRemoved",
+          "order": 11,
+          "timing": "afterCommand",
+          "aim": "hookTarget",
+          "sourceIsSelf": true,
+          "followUpCommand": "skill",
+          "effectSkill": { "skillId": "wuxiang.skill.strike" },
+          "requireSelectableTarget": true,
+          "when": {
+            "removedStatusIds": ["wuxiang.status.ice", "wuxiang.status.ice_spender"],
+            "statusRemoveReason": "barrier-broken",
+            "targetStanding": true,
+            "targetAbsentStatusKinds": ["wuxiang.ice"]
+          },
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "wuxiang.ice_followup",
+              "chance": 0.2,
+              "successEffects": [
+                { "type": "emitMechanic", "mechanicId": "wuxiang.ice_followup", "name": "暗影迷心 · 追击迷心障" },
+                {
+                  "type": "spellHit",
+                  "origin": "hook-derived",
+                  "coeff": 0.44,
+                  "power": "0.60 * skillLevel",
+                  "hits": 2,
+                  "defenseIgnore": "if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand",
+                  "afterHits": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "wuxiang.status.ice_followup",
+                      "duration": 2,
+                      "hit": "seal",
+                      "sealBase": "min(35, 6 + 4 * resolvedHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+                      "skipIfImmune": true,
+                      "when": {
+                        "sourceStanding": true,
+                        "targetStanding": true,
+                        "targetAbsentStatusKinds": ["wuxiang.ice"],
+                        "expression": "resolvedHits > 0"
+                      },
+                      "afterApplied": [
+                        {
+                          "type": "applyBarrier",
+                          "id": "wuxiang.barrier.ice",
+                          "kind": "wuxiang.barrier.ice",
+                          "name": "冰层",
+                          "duration": 2,
+                          "fixedBase": true,
+                          "absorbsHealing": true,
+                          "linkToAppliedStatus": true,
+                          "power": "floor(floor(0.65 * (effective.magicAtk + floor(0.20 * level * (resource.wuxiang.resource.still + resource.wuxiang.resource.fierce)) * min(1, known.wuxiang.passive.compassion.poise + known.wuxiang.passive.wrath.poise)) + 3 * skillLevel) * if(known.wuxiang.passive.wrath.thick * (targetEffective.speed > effective.speed), 1.4, 1)) + (resolvedHits >= 4) * known.wuxiang.passive.wrath.hard * floor(1.5 * level)"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "paths": [

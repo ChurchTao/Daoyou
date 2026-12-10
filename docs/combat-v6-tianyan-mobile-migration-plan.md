@@ -131,7 +131,7 @@
 
 ### 实现边界
 
-V6 指令只提交一个主目标。生式使用 `fill` 补到五席，克式使用单席。天衍战斗规则在出手前读取旧印及上回合的生克记录，按实际命中结算并记录本回合结果。天人追加段走 V6 派生伤害，镇世只在结算普通相克后决定是否换印。拒护通过建立新护盾时的规则入口，只调整适用盾值。 [现行目标选择](../packages/combat-core/src/targeting.ts) · [现行命中与派生效果](../packages/combat-core/src/damage.ts) · [天衍战斗规则](../packages/game-rules/src/combat/daoyou/tianyan.ts)
+V6 指令只提交一个主目标。生式使用 `fill` 补到五席，克式使用单席。天衍配置在出手前读取旧印及上回合的生克记录，按实际命中结算并记录本回合结果。天人追加段走 V6 派生伤害，镇世只在结算普通相克后决定是否换印。拒护在建立新护盾时调整适用盾值。 [现行目标选择](../packages/combat-core/src/targeting.ts) · [现行命中与派生效果](../packages/combat-core/src/damage.ts) · [天衍战斗配置](../packages/game-content/src/sects/data/tianyan-combat.json)
 
 ## 6. 两套七层经脉
 

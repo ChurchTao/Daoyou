@@ -3,7 +3,7 @@ import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext } from "./context.js"
-import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, SkillTag, StatusRemoveReason, TargetSide, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -11,10 +11,13 @@ import { resolveRoundActions } from './pipeline.js';
 import { commandOptions } from './query.js';
 import { teamFled, teamWiped, unitById } from './unit-query.js';
 import { SeededRng } from "./rng.js"
-import { bindDataHooks } from "./passives.js"
+import { bindDataHooks, bindRoundEndStatusEffects, bindStatusDamageReactions } from "./passives.js"
+import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
 import { applyStatus, expireRoundEndStatuses, tickRoundStartStatuses, tickStatuses } from './status.js';
-import { clearCombatStatuses } from './status-removal.js';
+import { clearCombatStatuses, removeStatus } from './status-removal.js';
+import { bindPeriodicHealing } from './periodic-healing.js';
+import { applyBranchEffects } from './effects.js';
 import type {
   BattleEvent,
   BattleResult,
@@ -82,7 +85,10 @@ export class BattleSession {
     this.ctx = ctx
     if (restored) rng.state = restored.state.rngState
     bindDataHooks(this.ctx)
-    ctx.rules.bindBattleRules?.(ctx)
+    bindResultModifiers(this.ctx)
+    bindRoundEndStatusEffects(ctx)
+    bindPeriodicHealing(ctx)
+    bindStatusDamageReactions(ctx)
 
     if (!restored) {
       this.ctx.emit({
@@ -264,7 +270,22 @@ export class BattleSession {
     this.ctx.hooks.emit(HookName.OnDeath, { source, target: unit, skillId, kind, origin })
     clearCombatStatuses(this.ctx, unit)
     clearBarriers(this.ctx, unit)
-    if (unit.flags.downed) this.ctx.hooks.emit(HookName.AfterDown, { source, target: unit, skillId, kind, origin })
+    if (unit.flags.downed) {
+      this.ctx.hooks.emit(HookName.AfterDown, { source, target: unit, skillId, kind, origin });
+      for (const status of [...unit.statuses]) {
+        if (!unit.flags.downed) break;
+        const definition = this.ctx.statusDefs.get(status.id);
+        const rule = definition?.onOwnerDowned;
+        if (!rule || !unit.statuses.includes(status)) continue;
+        if (rule.consume) removeStatus(this.ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+        const applier = this.ctx.state.units.find(candidate => candidate.id === status.sourceId);
+        if (!applier) continue;
+        const effectSkill = { id: status.id, name: definition.name, tags: [SkillTag.Passive], targeting: { side: TargetSide.Ally }, effects: [] };
+        applyBranchEffects(this.ctx, applier, effectSkill, rule.effects, [unit], {
+          source: applier, target: unit, targets: 1, skillLevel: status.appliedSkillLevel ?? 0,
+        });
+      }
+    }
     this.finishIfNeeded(ResultReason.Wipe)
   }
 

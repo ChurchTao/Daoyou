@@ -1,4 +1,5 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
+import { configuredEffect } from './combat-effect-shapes.js';
 import {
   CommandPolicy,
   SealScope,
@@ -110,12 +111,6 @@ export const blModifier = z.strictObject({
 const common = { when: blWhen.optional(), targeting: blTargeting.optional() };
 export const blEffect: z.ZodType<SkillEffect> = z.lazy(() =>
   z.discriminatedUnion('type', [
-    z.strictObject({
-      ...common,
-      type: z.literal(EffectType.Rule),
-      rule: z.enum(['bailu.seal', 'bailu.zhuxie', 'bailu.jinsheng', 'bailu.qingxin']),
-      dealsDirectDamage: z.literal(true).optional(),
-    }),
     z.strictObject({ ...common, type: z.literal(EffectType.SkipNextAction) }),
     z.strictObject({
       ...common,
@@ -215,6 +210,7 @@ export const blEffect: z.ZodType<SkillEffect> = z.lazy(() =>
   ]),
 );
 export const blHook = z.strictObject({
+  order: z.number().int().optional(),
   followUpCommand: z.enum(['attack', 'skill', 'invokedSkill']).optional(),
   on: z.enum(HookName),
   sourceIsSelf: z.boolean().optional(),
@@ -227,7 +223,7 @@ export const blHook = z.strictObject({
   chance: blExpr.optional(),
   when: blWhen.optional(),
   limitConsumption: z.enum(['onAttempt', 'onSuccess']).optional(),
-  effects: z.array(blEffect).min(1),
+  effects: z.array(z.union([blEffect, configuredEffect])).min(1),
 });
 export const blStatus = z.strictObject({
   id: blId,

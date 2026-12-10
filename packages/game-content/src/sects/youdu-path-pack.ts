@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { ydPatch } from './youdu-shapes.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
@@ -17,7 +18,8 @@ const panel = z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.literal
 export const YouduPathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1),
   contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id, name: text, description: text.optional() })).min(1),
+  passives: z.array(z.strictObject({ id, name: text, description: text.optional(), hooks: z.array(configuredHook).optional(),
+    ...passiveMechanics })).min(1),
   paths: z.array(z.strictObject({
     id, name: text, description: text, requiresConnectedNodes: z.boolean(),
     terminalRewardsOnSelection: z.literal(true), foundationPassives: ids, grantSkills: ids.optional(),
@@ -90,7 +92,8 @@ export function loadYouduPathsPack(data: unknown) {
 export function compileYouduPaths(pack: ReturnType<typeof loadYouduPathsPack>): [SectPathDefV6, SectPathDefV6] {
   const passives = new Map(pack.passives.map(p => [p.id, {
     ...sectSkillLearning(p.id), kind: 'passive',
-    definition: { id: p.id, name: p.name, description: p.description, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
+    definition: { id: p.id, name: p.name, description: p.description, hooks: p.hooks, resultModifiers: p.resultModifiers, ownedPetProtection: p.ownedPetProtection,
+      tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
   } satisfies SectSkillDefV6]));
   const passive = (id: string) => passives.get(id)!;
   const paths = pack.paths.map(path => ({

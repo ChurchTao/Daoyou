@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
@@ -11,7 +12,8 @@ import raw from './data/bailu-paths.json' with { type: 'json' };
 
 export const BailuPathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id: blId, name: z.string().min(1), description: z.string().min(1), ruleDriven: z.literal(true).optional(), hooks: z.array(blHook).optional(), modifiers: z.array(blModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id: blId, name: z.string().min(1), description: z.string().min(1),
+    hooks: z.array(z.union([blHook, configuredHook])).optional(), modifiers: z.array(blModifier).optional(), ...passiveMechanics })).min(1),
   paths: z.array(z.strictObject({
     id: blId, name: z.string().min(1), description: z.string().min(1), requiresConnectedNodes: z.literal(true),
     foundationPassives: z.array(blId), grantSkills: z.array(blId),
@@ -19,7 +21,6 @@ export const BailuPathsPackShape = z.strictObject({
       id: blId, name: z.string().min(1), description: z.string().min(1), layer: z.number().int().min(1).max(7), slot: z.number().int().min(1).max(3), automatic: z.boolean().optional(),
       passives: z.array(blId).optional(), grantSkills: z.array(blId).optional(),
       panel: z.array(z.strictObject({ attr: z.enum(ATTR_NAMES), mode: z.enum(['add', 'multiply']), value: z.number().finite(), perCharacterLevel: z.literal(true).optional() })).optional(),
-      patches: z.array(z.strictObject({ skillId: blId, operation: z.literal('setCooldownRounds'), value: z.number().int().positive() })).optional(),
     })).length(21),
   })).length(2),
 });
@@ -32,16 +33,19 @@ export function loadBailuPathsPack(data: unknown) {
     const all = new Set([...ids, ...BAILU_COMBAT.skills.map(skill => skill.definition.id), ...BAILU_COMBAT.statuses.map(status => status.id)]);
     validateBailuReferences(pack, all, issue);
     const used = new Set(pack.paths.flatMap(path => [...path.foundationPassives, ...path.nodes.flatMap(node => node.passives ?? [])]));
+    const referenced = new Set([...JSON.stringify(BAILU_COMBAT.skills).matchAll(/\bknown\.(bailu\.passive\.[a-z0-9_.]+)/g)]
+      .map(match => match[1]));
     for (const passive of pack.passives) {
       validateBailuHookCasts(passive.hooks, index => issue(['passives', passive.id, 'hooks', index], '追加施法须声明 invokedSkill 并指定一个顶层 invokeSkill 效果'));
       if (!used.has(passive.id)) issue(['passives', passive.id], '被动未引用');
       try { sectSkillLearning(passive.id); } catch { issue(['passives', passive.id], '缺少技能学习关系'); }
-      if (!passive.ruleDriven && !passive.modifiers?.length && !passive.hooks?.length) issue(['passives', passive.id], '被动缺少实际效果');
+      if (!referenced.has(passive.id) && !passive.modifiers?.length && !passive.hooks?.length && !passive.resultModifiers?.length && !passive.ownedPetProtection)
+        issue(['passives', passive.id], '被动缺少实际效果');
     }
     for (const path of pack.paths) {
       if (new Set(path.nodes.map(node => node.layer + '.' + node.slot)).size !== 21) issue(['paths', path.id], '层级槽位重复');
       if (path.nodes.some(node => Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2))) issue(['paths', path.id], '末端奖励位置不正确');
-      for (const node of path.nodes) if (!node.passives?.length && !node.grantSkills?.length && !node.panel?.length && !node.patches?.length) issue(['paths', path.id, node.id], '经脉节点缺少实际效果');
+      for (const node of path.nodes) if (!node.passives?.length && !node.grantSkills?.length && !node.panel?.length) issue(['paths', path.id, node.id], '经脉节点缺少实际效果');
     }
     validateSectExpressions(pack, issue);
   }).safeParse(data);
@@ -50,8 +54,9 @@ export function loadBailuPathsPack(data: unknown) {
 }
 
 export function compileBailuPathsPack(pack: ReturnType<typeof loadBailuPathsPack>): [SectPathDefV6, SectPathDefV6] {
-  const passives = new Map(pack.passives.map(({ id, name, description, hooks, modifiers }) => [id, {
-    ...sectSkillLearning(id), kind: 'passive', definition: { id, name, description, hooks, modifiers, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
+  const passives = new Map(pack.passives.map(({ id, name, description, hooks, modifiers, resultModifiers, ownedPetProtection }) => [id, {
+    ...sectSkillLearning(id), kind: 'passive', definition: { id, name, description, hooks, modifiers, resultModifiers, ownedPetProtection,
+      tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
   } satisfies SectSkillDefV6]));
   const paths = pack.paths.map(path => ({
     ...path, foundationPassives: path.foundationPassives.map(id => passives.get(id)!), grantSkills: path.grantSkills.map(BAILU_COMBAT.skill),

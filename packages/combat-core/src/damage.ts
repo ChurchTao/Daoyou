@@ -13,11 +13,12 @@ import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookNam
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
-import { breakStatusesOnDamage, clearCombatStatuses } from "./status-removal.js"
-import { commandRestrictions } from './status.js'
+import { breakStatusesOnDamage, clearCombatStatuses, removeStatus } from "./status-removal.js"
+import { resolveChance, spendRoundFact } from './chance.js';
+import { commandRestrictions, envFor, ordinaryBuffsForDispel, statusProvidesDefense } from './status.js'
 import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
-import type { SchoolTerm, SkillDef, SplashSpec, Unit } from './types.js';
+import type { SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, Unit } from './types.js';
 import { damageTakenFactor, effectiveAttrs, healDealtFactor, healTakenFactor, isStanding, recoverableHp } from "./units.js"
 
 export type StrikeInput = {
@@ -57,10 +58,10 @@ export type StrikeInput = {
   /** 同一次多段里的序号。贤影只拦截第 0 段。 */
   segmentIndex?: number
   /** Runs on confirmed contact before impact attributes, damage and mitigation are evaluated. */
-  beforeSpellImpact?: () => void
+  beforeSpellImpact?: SpellImpactStatusEffects
 }
 
-export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamage: number; overkill: number; defeated: boolean } | undefined {
+export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamage: number; overkill: number; defeated: boolean; dispelledBeforeImpact?: number; impactDispelLimit?: number } | undefined {
   // 物理才会触发保护；法术不拦。危机保护未实现。
   const source = input.source
   const target = input.target
@@ -76,7 +77,25 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
   if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, input.kind)) return
-  if (!input.checkHit && input.kind === DamageKind.Spell) input.beforeSpellImpact?.()
+  let dispelledBeforeImpact: number | undefined;
+  let impactDispelLimit: number | undefined;
+  let resultFactor = input.resultFactor ?? 1;
+  const isPrimary = input.isPrimary ?? (ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId)
+  if (!input.checkHit && input.kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
+    const impact = input.beforeSpellImpact;
+    for (const id of impact.consumeOwnedStatusIds ?? []) removeStatus(ctx, target, id, StatusRemoveReason.Consumed, source.id, source);
+    if (impact.dispel) {
+      const env = { ...envFor(source, skillId ?? '', 1, target), skillLevel: input.skillLevel ?? source.level, state: ctx.state };
+      impactDispelLimit = Math.max(0, Math.floor(evalExpr(impact.dispel.maxCount, env)));
+      const candidates = ordinaryBuffsForDispel(ctx.statusDefs, target, impact.dispel);
+      const bonus = evalExpr(impact.dispel.defensiveResultAdd, env);
+      if (bonus && candidates.some(status => statusProvidesDefense(ctx.statusDefs.get(status.id), status)))
+        resultFactor = Math.min(impact.dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
+      const statuses = candidates.slice(0, impactDispelLimit);
+      for (const status of statuses) removeStatus(ctx, target, status.id, StatusRemoveReason.Dispel, status.sourceId, source);
+      dispelledBeforeImpact = statuses.length;
+    }
+  }
   const src = effectiveAttrs(source)
   const dst = effectiveAttrs(target)
   const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
@@ -86,7 +105,9 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
   dst.magicDef += modifierValue(defenseModifiers, 'magicDefenseAdd', target, source, skill, ctx)
-  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection) ? (findProtector(ctx, target) ?? (origin === DamageOrigin.ActionDirect ? ctx.rules.selectProtector?.(ctx, target) : undefined)) : undefined
+  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection)
+    ? findProtector(ctx, target) ?? (origin === DamageOrigin.ActionDirect ? tryOwnedPetProtection(ctx, target) : undefined)
+    : undefined;
   if (protector) ctx.emit({ type: EventType.ProtectTrigger, protectorId: protector.id, originalTargetId: target.id })
 
   if (input.checkHit && !rollAttackHit(ctx, source, target, src, dst, skillId)) return
@@ -96,8 +117,6 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   if (spellAttack) (target.combatFacts ??= {})[`spellHitRound:${source.id}`] = ctx.state.round;
 
   const fury = input.kind === DamageKind.Physical && ctx.rng.chance(src.physicalFuryRate + modifierValue(modifiers, 'physicalFuryChanceAdd', source, target, skill, ctx))
-  const isPrimary =
-    input.isPrimary ?? (ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId)
   const critChance = input.kind === DamageKind.Fixed ? 0 : input.kind === DamageKind.Physical ? src.critRate : src.spellCritRate
   let burstFactor = 1
   if (input.kind === DamageKind.Physical && !input.healInstead) {
@@ -144,7 +163,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   if (input.kind !== DamageKind.Fixed) raw = applyFluctuation(ctx, raw, input.kind, source)
   if (input.healInstead) {
     ctx.emit({ type: EventType.Hit, sourceId: source.id, targetId: target.id, kind: input.kind, crit, fury })
-    applyHeal(ctx, source, target, raw * (input.resultFactor ?? 1) * resultCritFactor, false, true, false)
+    applyHeal(ctx, source, target, raw * resultFactor * resultCritFactor, false, true, false)
     return
   }
   const defendFactor = input.kind === DamageKind.Physical && target.flags.defending
@@ -163,6 +182,22 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
     isPrimary,
     origin,
   })
+  const action = ctx.currentAction;
+  if (origin === DamageOrigin.ActionDirect && input.kind !== DamageKind.Fixed && source.side !== target.side) {
+    const matched = [source, target].flatMap(owner => owner.statuses.flatMap(status => {
+      const def = ctx.statusDefs.get(status.id)?.directStrikeFactor;
+      const snapshot = status.directStrikeFactor;
+      if (!def || !snapshot || Boolean(def.incoming) !== (owner === target) ||
+          (def.requireKind !== undefined && def.requireKind !== input.kind) ||
+          (def.ownApplicationOnly && owner.id !== status.sourceId) ||
+          (action?.targetIds.length ?? 1) < snapshot.minTargets) return [];
+      return [{ status, snapshot, consume: !!def.consumeAfterAction }];
+    })).sort((a, b) => Number(a.consume) - Number(b.consume));
+    for (const { status, snapshot, consume } of matched) {
+      hooked.damageResultFactor = (hooked.damageResultFactor ?? 1) * snapshot.factor;
+      if (consume && action?.sourceId === source.id) (action.damageFactorStatusesUsed ??= new Set()).add(status);
+    }
+  }
   const repeatFactor = input.kind === DamageKind.Spell && ctx.currentAction?.sourceId === source.id
     ? ctx.currentAction.spellRepeatFactor ?? 1 : 1
   let relationFactor = 1
@@ -185,7 +220,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
   const incomingFactor = Math.max(0, 1 + modifierValue(defenseModifiers, 'damageTakenBonus', target, source, skill, ctx))
   const incomingAdd = modifierValue(defenseModifiers, 'damageTakenAdd', target, source, skill, ctx)
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
-  const scaledResult = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * (input.resultFactor ?? 1) * resultCritFactor * burstFactor * damageResultFactor;
+  const scaledResult = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * resultFactor * resultCritFactor * burstFactor * damageResultFactor;
   const result = input.resultPercent === undefined ? scaledResult : scaledResult * input.resultPercent / 100;
   const takenFactor = damageTakenFactor(target, input.kind);
   const flatResult = input.resultAddBeforeMitigation ?? 0;
@@ -279,7 +314,8 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): { hpDamag
     ctx.hooks.emit(HookName.AfterStrike, { ...hit })
     if (hpDamage > 0) ctx.hooks.emit(HookName.AfterHit, hit)
   }
-  return { hpDamage, overkill: settlement?.overkill ?? 0, defeated: settlement?.defeated ?? false };
+  return { hpDamage, overkill: settlement?.overkill ?? 0, defeated: settlement?.defeated ?? false,
+    ...(dispelledBeforeImpact === undefined ? {} : { dispelledBeforeImpact, impactDispelLimit }) };
 }
 
 /** A guard stops one landed segment; an effect returned by it cannot trigger another guard. */
@@ -356,6 +392,16 @@ function findProtector(ctx: BattleContext, target: Unit): Unit | undefined {
   return alliesOf(ctx.state, target).find(
     (ally) => (ally.flags.protecting === target.id || target.statuses.some(s => s.sourceId === ally.id && ctx.statusDefs.get(s.id)?.protectsTarget)) && isStanding(ally) && ally.id !== target.id,
   )
+}
+
+function tryOwnedPetProtection(ctx: BattleContext, target: Unit): Unit | undefined {
+  const protection = passiveSkills(ctx.skills, target).find(passive => passive.ownedPetProtection)?.ownedPetProtection;
+  if (!protection) return undefined;
+  const pet = ctx.state.units.find(unit => unit.kind === 'pet' && unit.ownerId === target.id && isStanding(unit));
+  if (!pet || !spendRoundFact(ctx, target, protection.roundFactKey)) return undefined;
+  const chance = evalExpr(protection.chance, { source: target, target: pet, targets: 1, skillLevel: target.level,
+    state: ctx.state, skills: ctx.skills, statusDefs: ctx.statusDefs });
+  return resolveChance(ctx, protection.branchId, target, chance, pet) ? pet : undefined;
 }
 
 function withAttrs(unit: Unit, attrs: ReturnType<typeof effectiveAttrs>): Unit {
@@ -726,11 +772,18 @@ export function applyHeal(ctx: BattleContext, source: Unit, target: Unit, power:
   return finalHeal > 0
 }
 
-export function applyRevive(ctx: BattleContext, source: Unit, target: Unit, hp: number, natural = false): boolean {
+function needsRevive(ctx: BattleContext, target: Unit, natural: boolean): boolean {
   if (target.flags.escaped) return false
   if (!natural && passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery)) return false
-  const needsRevive = target.flags.downed || target.flags.dead || target.attrs.hp <= 0
-  if (!needsRevive) return false
+  return target.flags.downed || target.flags.dead || target.attrs.hp <= 0
+}
+
+export function canRevive(ctx: BattleContext, target: Unit, natural = false): boolean {
+  return needsRevive(ctx, target, natural) && !isReviveBlocked(ctx, target)
+}
+
+export function applyRevive(ctx: BattleContext, source: Unit, target: Unit, hp: number, natural = false): boolean {
+  if (!needsRevive(ctx, target, natural)) return false
   if (isReviveBlocked(ctx, target)) {
     ctx.emit({ type: EventType.ActionFailed, unitId: source.id, reason: FailReason.ReviveBlocked })
     return false

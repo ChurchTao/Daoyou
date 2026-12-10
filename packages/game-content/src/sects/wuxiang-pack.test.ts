@@ -10,6 +10,13 @@ describe('无相禅宗佛魔技能包', () => {
     const formula = structuredClone(raw);
     formula.skills.find(skill => skill.id === 'wuxiang.skill.pierce')!.effects[0].power = 'floor(';
     expect(() => loadWuxiangCombatPack(formula)).toThrow('power');
+    formula.skills.find(skill => skill.id === 'wuxiang.skill.pierce')!.effects[0].power = 'resolvedHits';
+    expect(() => loadWuxiangCombatPack(formula)).toThrow('有效打击段数只能在该段结算后读取');
+    const sample = structuredClone(raw);
+    const allocation = sample.skills.find(skill => skill.id === 'wuxiang.skill.overload')!.effects[0];
+    if (allocation.type !== 'sampleCount' || !allocation.snapshots) throw new Error('绝技抽样配置缺失');
+    allocation.snapshots.ignoreDefense = 'sampleValue.ignoreDefense';
+    expect(() => loadWuxiangCombatPack(sample)).toThrow('未知抽样快照引用');
     const resource = structuredClone(raw);
     resource.resources[0].current = 4;
     expect(() => loadWuxiangCombatPack(resource)).toThrow('初始值超过上限');

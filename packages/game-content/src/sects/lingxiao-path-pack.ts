@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { BUILTIN_SKILL_ID } from '@daoyou/combat-core/constants';
 import { EffectType, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
@@ -12,7 +13,8 @@ import { sectSkillLearning } from './skill-learning.js';
 const patch = z.strictObject({ skillId: lxId, operation: z.literal('replaceStatusId'), from: lxId, to: lxId });
 export const LingxiaoPathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id: lxId, name: lxText, hooks: z.array(lxHook).optional(), modifiers: z.array(lxModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id: lxId, name: lxText, description: lxText.optional(), hooks: z.array(z.union([lxHook, configuredHook])).optional(),
+    modifiers: z.array(lxModifier).optional(), ...passiveMechanics })).min(1),
   paths: z.array(z.strictObject({
     id: lxId, name: lxText, description: lxText, requiresConnectedNodes: z.literal(true),
     nodes: z.array(z.strictObject({
@@ -89,7 +91,8 @@ export function loadLingxiaoPathsPack(data: unknown) {
 export function compileLingxiaoPaths(pack: ReturnType<typeof loadLingxiaoPathsPack>): [SectPathDefV6, SectPathDefV6] {
   const passives = new Map(pack.passives.map(p => [p.id, {
     ...sectSkillLearning(p.id), kind: 'passive',
-    definition: { id: p.id, name: p.name, modifiers: p.modifiers, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: p.hooks },
+    definition: { id: p.id, name: p.name, description: p.description, modifiers: p.modifiers, resultModifiers: p.resultModifiers, ownedPetProtection: p.ownedPetProtection,
+      tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: p.hooks },
   } satisfies SectSkillDefV6]));
   const paths = pack.paths.map(({ nodes, ...path }) => ({
     ...path,

@@ -1,3 +1,4 @@
+import { configuredHook, passiveMechanics } from './combat-effect-shapes.js';
 import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { SkillTag, TargetSide } from '@daoyou/combat-core/enums';
@@ -11,7 +12,9 @@ import raw from './data/xiaoyue-paths.json' with { type: 'json' };
 
 export const XiaoyuePathsPackShape = z.strictObject({
   $schema: z.string().optional(), formatVersion: z.literal(1), contentRevision: z.number().int().positive(),
-  passives: z.array(z.strictObject({ id: xyId, name: z.string().min(1), description: z.string().min(1), ruleDriven: z.literal(true).optional(), hooks: z.array(xyHook).optional(), modifiers: z.array(xyModifier).optional() })).min(1),
+  passives: z.array(z.strictObject({ id: xyId, name: z.string().min(1), description: z.string().min(1),
+    hooks: z.array(z.union([xyHook, configuredHook])).optional(), modifiers: z.array(xyModifier).optional(),
+    ...passiveMechanics })).min(1),
   paths: z.array(z.strictObject({
     id: xyId, name: z.string().min(1), description: z.string().min(1), requiresConnectedNodes: z.literal(true),
     foundationPassives: z.array(xyId), grantSkills: z.array(xyId), revokeSkillIds: z.array(xyId), resources: z.array(xyId),
@@ -37,7 +40,8 @@ export function loadXiaoyuePathsPack(data: unknown) {
       try { sectSkillLearning(passive.id); } catch { issue(['passives', passive.id], '缺少学习关系'); }
       // A small number of nodes are read directly by a base skill or the path foundation.
       const formulaDriven = JSON.stringify([XIAOYUE_COMBAT.skills, pack.passives]).includes(`known.${passive.id}`);
-      if (!passive.hooks?.length && !passive.modifiers?.length && !formulaDriven && !passive.ruleDriven) issue(['passives', passive.id], '被动缺少实际效果');
+      if (!passive.hooks?.length && !passive.modifiers?.length && !passive.resultModifiers?.length && !passive.ownedPetProtection && !formulaDriven)
+        issue(['passives', passive.id], '被动缺少实际效果');
     }
     for (const path of pack.paths) {
       if (!['xiaoyue.path.blood', 'xiaoyue.path.bond'].includes(path.id)) issue(['paths', path.id], '仅允许百相化形与灵兽同契两道途');
@@ -55,8 +59,9 @@ export function loadXiaoyuePathsPack(data: unknown) {
 }
 
 export function compileXiaoyuePathsPack(pack: ReturnType<typeof loadXiaoyuePathsPack>): [SectPathDefV6, SectPathDefV6] {
-  const passives = new Map(pack.passives.map(({ id, name, description, hooks, modifiers }) => [id, {
-    ...sectSkillLearning(id), kind: 'passive', definition: { id, name, description, hooks, modifiers, school: 'xiaoyue', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
+  const passives = new Map(pack.passives.map(({ id, name, description, hooks, modifiers, resultModifiers, ownedPetProtection }) => [id, {
+    ...sectSkillLearning(id), kind: 'passive', definition: { id, name, description, hooks, modifiers, resultModifiers, ownedPetProtection,
+      school: 'xiaoyue', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [] },
   } satisfies SectSkillDefV6]));
   const paths = pack.paths.map(path => ({
     ...path, resources: [], foundationPassives: path.foundationPassives.map(id => passives.get(id)!),

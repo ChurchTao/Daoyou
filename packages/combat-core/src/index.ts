@@ -6,17 +6,20 @@ export { createBattle, restoreBattle, BattleSession } from "./session.js"
 export { SeededRng } from "./rng.js"
 export { HookBus, type HookContext, type HookFn } from "./hooks.js"
 export { evalExpr, skillLevelOf } from "./expr.js"
+export { queueCapacity, resourceQueue, writeResource } from './resources.js'
 export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, healTakenFactor, isStanding, isActionable, resourceOf, recoverableHp } from "./units.js"
 export { absorbBarriers, applyBarrier, clearBarriers, tickBarriers } from "./barriers.js"
 export { passiveSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from "./skills.js"
-export { applyEffect, makeEnv, resolveStatusEffect } from "./effects.js"
-export { advanceRoundEndDot, commandRestrictions, applyStatus, isStatusImmune, isCleansableStatus, isOrdinarySchoolSeal, canTransferStatus, transferStatuses } from "./status.js"
+export { applyBranchEffects, applyEffect, makeEnv, selectEffectBranch } from "./effects.js"
+export { commandRestrictions, applyStatus, isStatusImmune, isCleansableStatus, isOrdinarySchoolSeal, canTransferStatus, transferStatuses } from "./status.js"
+export { dispelCandidates, enemyNegativeStatuses, ordinaryBuffsForDispel, statusChangeCandidates, statusProvidesDefense } from './status.js'
 export { removeStatus } from "./status-removal.js"
 export { combatModifiers, isReviveBlocked, modifierValue } from "./modifiers.js"
 export { type BattleContext } from "./context.js"
 export { applyHeal, applyHpRestore, applySplashDamage, applyWound, applyRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
 export { standingUnits, enemiesOf, alliesOf, unitById } from "./query.js"
-export { injuredAllyTargets, selectableAllyTargets, poolFor } from './targeting.js'
+export { acceptsHpRecovery } from './unit-query.js'
+export { compareLowestHp, effectTargetCount, injuredAllyTargets, selectableAllyTargets, poolFor, expandTargetSelection, rankTargets } from './targeting.js'
 export { BattleError, ErrorCode } from "./errors.js"
 export { validateLineup } from "./validate.js"
 export {

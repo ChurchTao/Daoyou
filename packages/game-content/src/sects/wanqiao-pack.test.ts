@@ -28,7 +28,7 @@ describe('万窍山内容契约', () => {
     expect(() => loadWanqiaoCombatPack({ ...combat, skills: [
       { ...combat.skills[0], effects: [{ type: 'rule', rule: 'wanqiao.unknown' }] },
       ...combat.skills.slice(1),
-    ] })).toThrow('rule');
+    ] })).toThrow('skills.0.effects.0');
     const cost = structuredClone(combat);
     cost.skills[0].costMp = -30;
     expect(() => loadWanqiaoCombatPack(cost)).toThrow('costMp');

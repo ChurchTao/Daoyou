@@ -1,7 +1,9 @@
+import { combatStatusShape } from './combat-status-shape.js';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
-import { EffectType, SkillTag, StatusCategory, TargetMode, TargetSide } from '@daoyou/combat-core/enums';
+import { SkillTag, TargetMode, TargetSide } from '@daoyou/combat-core/enums';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
+import { countsAsAttack, configuredEffect } from './combat-effect-shapes.js';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/jiujie-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
@@ -26,6 +28,7 @@ export const JiujieCombatShape = z.strictObject({
         requireFullHpCost: z.literal(true).optional(),
         requireCurrentCosts: z.literal(true).optional(),
         resourceCosts: z.array(z.strictObject({ resourceId: z.string().min(1), amount: expression })).optional(),
+        countsAsAttack,
         tags: z.array(z.enum([SkillTag.Physical, SkillTag.Spell, SkillTag.Support])).min(1),
         targeting: z.strictObject({
           side: z.enum(TargetSide),
@@ -33,25 +36,11 @@ export const JiujieCombatShape = z.strictObject({
           count: z.number().int().positive().optional(),
           maxSelected: z.number().int().positive().optional(),
         }),
-        effects: z.array(z.strictObject({
-          type: z.literal(EffectType.Rule),
-          rule: jjId,
-          dealsDirectDamage: z.literal(true).optional(),
-        })).length(1),
+        effects: z.array(configuredEffect).min(1),
       }),
     )
-    .length(7),
-  statuses: z.array(z.strictObject({
-    id: jjId,
-    kind: jjId,
-    name: z.string().min(1),
-    description: z.string().min(1),
-    category: z.enum(StatusCategory),
-    sourceBound: z.literal(true).optional(),
-    dispellable: z.literal(true),
-    extendable: z.literal(false).optional(),
-    expireSameRound: z.literal(true).optional(),
-  })).length(2),
+    .min(7),
+  statuses: z.array(combatStatusShape.extend({ id: jjId, kind: jjId })).min(2),
 });
 export function loadJiujieCombat(data: unknown) {
   const result = JiujieCombatShape.superRefine((pack, ctx) => {
@@ -95,10 +84,12 @@ export function validateJiujieReferences(
   }
   if (!data || typeof data !== 'object') return;
   for (const [key, value] of Object.entries(data)) {
-    const refs = ['statusId', 'skillId', 'barrierAlternativeCost'].includes(key)
+    const refs = ['statusId', 'linkedStatusId', 'skillId', 'barrierAlternativeCost'].includes(key)
       ? [value]
       : [
             'statusIds',
+            'consumeOwnedStatusIds',
+            'excludeOwnedStatusKinds',
             'requireStatusIds',
             'requireAbsentStatusIds',
             'foundationPassives',

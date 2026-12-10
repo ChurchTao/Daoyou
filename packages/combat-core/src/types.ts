@@ -17,6 +17,7 @@ import type {
   SkillTag,
   StatusCategory,
   StatusFlag,
+  StatusRemoveReason,
   TargetMode,
   TargetSide,
   UnitKind,
@@ -65,6 +66,42 @@ export type SkillId = string;
 export type StatusId = string;
 export type StatusApplyResult =
   'applied' | 'miss' | 'immune' | 'rejected' | 'intercepted';
+
+export type ChangedStatuses = {
+  count: number;
+  ordinarySealCount: number;
+  currentRoundSealCount: number;
+  byTarget?: ReadonlyMap<UnitId, number>;
+};
+export type HealingOutcome = { restoredCount: number; restoredPlayerCount: number };
+export type AttackOutcome = { hitCount: number; defeatCount: number; primaryHit: boolean; primaryDefeated: boolean;
+  primaryHpDamage: number; hitTargetIds: UnitId[] };
+
+export type BuffDispelSelector = {
+  excludedClasses?: string[];
+  excludedPrefixes?: string[];
+  preserveLinkedBarriers?: boolean;
+  defensiveFirst?: boolean;
+};
+
+export type SpellImpactStatusEffects = {
+  primaryOnly?: boolean;
+  consumeOwnedStatusIds?: StatusId[];
+  dispel?: BuffDispelSelector & { maxCount: Expr; defensiveResultAdd?: Expr; resultFactorCeil?: number };
+};
+
+export type SpellStrikeOverrides = {
+  expression?: Expr; when?: EffectWhen; coeff?: Expr; power?: Expr; resultFactor?: Expr; resultFactorMultiplier?: Expr; defenseIgnore?: Expr;
+  resultPercent?: Expr; magicAttackAdd?: Expr; critChanceAdd?: Expr; postSplashPower?: Expr;
+};
+
+export type PassiveBorrowing = {
+  candidates: { skillId: SkillId; equivalents?: SkillId[] }[];
+  requiresAny: SkillId[];
+  maxCount: number;
+  factKey: string;
+  eventNames: { grantPrefix: string; releasePrefix: string };
+};
 
 export type CombatResourceState = {
   id: string;
@@ -205,9 +242,16 @@ export type CombatV6VersionStamp = {
 /** 场上一条状态。kind 是覆盖键（失心和定身 kind 不同，可并存）。 */
 export type StatusInstance = {
   snapshotModifiers?: CombatModifier[];
+  directStrikeFactor?: { factor: number; minTargets: number };
+  lastDamageReactionRound?: number;
   /** Applied strength and periodic MP loss remain stable after snapshot restoration. */
   priority?: number;
   tickMpPower?: number;
+  periodicHeal?: {
+    power: number;
+    immediate: boolean;
+    redirectOnFull: boolean;
+  };
   /** A periodic tick was advanced to an earlier point in this round. */
   advancedTickRound?: number;
   id: StatusId;
@@ -217,6 +261,7 @@ export type StatusInstance = {
   appliedRound: number;
   speedMod: number;
   attrMods: Partial<Attrs>;
+  stackAttrMods?: Partial<Omit<Attrs, 'maxHp'>>;
   storedTargetId?: UnitId;
   /** 施加／刷新时的技能等级，供移除后的效果读取。 */
   appliedSkillLevel?: number;
@@ -294,6 +339,7 @@ export type Unit = {
   /** 本场/本回合「只触发一次」的键。 */
   marks: string[];
   statuses: StatusInstance[];
+  periodicHealGroups?: { kind: string; appliedRound: number; recipients: UnitId[] }[];
   flags: UnitFlags;
   /** A reflected fatal hit completes only after this unit's current action. */
   pendingRetaliationFatal?: { sourceId: UnitId; skillId?: SkillId };
@@ -388,14 +434,16 @@ export type LineupUnit = {
 };
 
 export type SkillTargeting = {
-  /** 排除来自本次施法者、已达到指定层数的目标。 */
-  ownedStatusStackLimit?: { kind: string; max: number };
   secondaryOwnedStatusKind?: string;
   fillPriority?: 'speed' | 'delayedRevivalThenSpeed' | 'recoverableHp' | 'playerThenRecoverableHp';
   /** Fill available slots on targets that lack this status before refreshing it. */
   fillWithoutStatusKind?: string;
   excludeFillStatusKinds?: string[];
   fillPriorityPassives?: string[][];
+  /** Prefer the higher evaluated score when filling or taking the first eligible targets. */
+  rankBy?: Expr;
+  order?: 'lineup';
+  includeUntargetable?: boolean;
   reserveExtraCost?: boolean;
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
@@ -404,7 +452,8 @@ export type SkillTargeting = {
   requireSelectedPrimary?: boolean;
   excludeSelf?: boolean;
   excludeStatusKinds?: string[];
-  includeOwnedStatusKind?: string;
+  excludeOwnedStatusKinds?: string[];
+  excludeSealed?: boolean;
   side: TargetSide;
   requireKind?: UnitKind;
   requireKinds?: UnitKind[];
@@ -414,6 +463,8 @@ export type SkillTargeting = {
   mode?: TargetMode;
   /** Prefer selectable allies with recoverable missing HP; retain the ordinary pool when none exist. */
   preferInjured?: boolean;
+  /** Break lowest-HP ratio ties by recoverable missing HP before slot. */
+  preferGreaterHpDeficit?: boolean;
   /** Keep selected targets, then choose the remaining fill targets randomly. */
   randomFill?: boolean;
   count?: Expr;
@@ -426,6 +477,7 @@ export type SkillTargeting = {
   includeDowned?: boolean;
   onlyDowned?: boolean;
   requireRevivable?: boolean;
+  recoveryTarget?: 'healable' | 'injured' | 'reviveNow' | 'injuredOrReviveNow';
   includeDead?: boolean;
   requireStatusIds?: StatusId[];
   requireStatusKinds?: string[];
@@ -433,8 +485,14 @@ export type SkillTargeting = {
 
 /** 钩子/效果的通用过滤。引擎只做匹配，不要在这里写门派名。 */
 export type EffectWhen = {
+  currentActionSource?: boolean;
+  targetKind?: UnitKind;
+  invokedSkill?: boolean;
+  limitKey?: string;
+  statusImproved?: boolean;
   resolvedStatusIds?: StatusId[];
   resolvedStatusKinds?: string[];
+  resolvedStatusWasSeal?: boolean;
   statusResults?: StatusApplyResult[];
   statusHit?: StatusHit;
   targetHasNegativeSpellResistance?: boolean;
@@ -452,6 +510,7 @@ export type EffectWhen = {
   targetOwnedStatus?: { kind: string; appliedThisRound?: boolean };
   enemyStatusCount?: { kind: string; min: number };
   removedStatusKind?: string;
+  removedStatusIds?: StatusId[];
   removedStatusCategory?: StatusCategory;
   removedStatusDispellable?: boolean;
   removedStatusWasSeal?: boolean;
@@ -461,6 +520,7 @@ export type EffectWhen = {
   statusRemovedByAlly?: boolean;
   dotStatusIds?: StatusId[];
   statusRemoveReason?: string;
+  excludedStatusRemoveReasons?: string[];
   originalResourceCostMax?: number;
   oncePerActionTarget?: boolean;
   pvp?: boolean;
@@ -527,6 +587,7 @@ export type EffectWhen = {
     max?: number;
   };
   initialTargetStatusKinds?: string[];
+  initialTargetAbsentStatusKinds?: string[];
   initialTargetOwnedStatus?: string;
   sourceInitialStatusIds?: StatusId[];
   primaryTargetStatusIds?: StatusId[];
@@ -544,13 +605,16 @@ export type EffectWhen = {
   oncePerRound?: boolean;
   oncePerRoundTarget?: boolean;
   requireKind?: DamageKind;
+  damageKinds?: DamageKind[];
   sourceResource?: { id: string; min?: number; max?: number };
+  sourceQueueHasSpace?: string;
   /** 召唤者身上须带有其中一种状态。 */
   ownerStatusKinds?: string[];
   sourceDefending?: boolean;
   damageOrigins?: DamageOrigin[];
   retaliationDamage?: boolean;
   sourceStanding?: boolean;
+  targetStanding?: boolean;
 };
 
 type EffectCore =
@@ -562,10 +626,27 @@ type EffectCore =
       max: number;
       effects: SkillEffect[];
     }
-  | { type: typeof EffectType.ModifyFact; key: string; value: Expr }
+  | {
+      type: typeof EffectType.SampleCount;
+      trials: Expr;
+      chance: Expr;
+      snapshots?: Record<string, Expr>;
+      effects: SkillEffect[];
+    }
+  | { type: typeof EffectType.SampleEffects; perTarget?: boolean; choices: SkillEffect[][] }
+  | { type: typeof EffectType.ModifyFact; key: string; affectTarget?: boolean; scope?: 'action' | 'targetFromSource' } & (
+      | { mode?: 'set'; value: Expr }
+      | { mode: 'clear'; value?: never }
+    )
+  | { type: typeof EffectType.BorrowPassives; poolSkillId: SkillId; mode: 'each' | 'one'; branchId: string;
+      chance: Expr; donor?: 'groupFirst' }
+  | { type: typeof EffectType.ReleaseBorrowedPassives; poolSkillId: SkillId; mode?: 'randomOne' }
+  | { type: typeof EffectType.ModifyAttribute; attr: Exclude<AttrName, 'hp' | 'mp' | 'maxHp' | 'maxMp'>; amount: Expr }
+  | { type: typeof EffectType.ModifyStatusStacks; statusId: StatusId; stacks: Expr; removeReason?: StatusRemoveReason }
   | {
       type: typeof EffectType.ModifyStatusDuration;
       maxRemaining?: number;
+      self?: boolean;
       kinds?: string[];
       categories?: StatusCategory[];
       maxCount?: number;
@@ -573,24 +654,20 @@ type EffectCore =
       amount: Expr;
       ownedOnly?: boolean;
     }
-  | {
-      type: typeof EffectType.Rule;
-      rule: string;
-      dealsDirectDamage?: true;
-      coeff?: number;
-      power?: Expr;
-    }
+  | { type: typeof EffectType.AdvanceStatusTick; kind: string; ownedOnly?: boolean; afterAdvanced?: SkillEffect[] }
   | {
       type: typeof EffectType.RandomBranch;
       branchId: string;
+      omitTarget?: boolean;
       chance: Expr;
       successEffects: SkillEffect[];
       failureEffects: SkillEffect[];
     }
   | {
       type: typeof EffectType.PhysicalHit;
+      origin?: DamageOrigin;
       hits?: Expr;
-      coeff?: number | number[];
+      coeff?: Expr | number[];
       /** Multiplies the resolved damage, rather than the attack formula. */
       resultFactors?: number[];
       attackFactors?: number[];
@@ -598,9 +675,11 @@ type EffectCore =
       attackAdd?: Expr;
       finalDamageAdd?: Expr;
       targetResultFactors?: number[];
-      resultFactor?: number;
+      resultFactor?: Expr;
       checkHit?: boolean;
       critMultiplier?: number;
+      /** Adds to the default multiplier and applies the critical hit in the damage-result stage. */
+      lateCritMultiplierAdd?: Expr;
       /** 按物理打击的基础数值恢复目标气血，不产生伤害响应。 */
       healInstead?: boolean;
       power?: Expr;
@@ -618,10 +697,27 @@ type EffectCore =
     }
   | {
       type: typeof EffectType.SpellHit;
+      origin?: DamageOrigin;
+      /** Commit a started attack group even if retaliation downs its source. */
+      completeAfterSourceDown?: boolean;
+      /** Count for damage formulas that already account for the chosen seats. */
+      formulaTargets?: Expr;
+      primaryInGroup?: boolean;
+      beforeAttack?: SkillEffect[];
+      afterAttack?: SkillEffect[];
+      /** Settles an attack group even when every strike was intercepted or skipped. */
+      afterAttempt?: SkillEffect[];
+      strikeOverrides?: SpellStrikeOverrides[];
+      beforeImpact?: SpellImpactStatusEffects;
+      afterHits?: SkillEffect[];
       resultFactor?: Expr;
+      resultPercent?: Expr;
+      magicAttackAdd?: Expr;
+      postSplashPower?: Expr;
+      critChanceAdd?: Expr;
       finalDamageAdd?: Expr;
       hits?: Expr;
-      coeff?: number | number[];
+      coeff?: Expr | number[];
       /** Multiplies the resolved damage, rather than the attack formula. */
       resultFactors?: number[];
       power?: Expr;
@@ -632,8 +728,11 @@ type EffectCore =
     }
   | {
       type: typeof EffectType.FixedHit;
+      completeAfterSourceDown?: boolean;
       /** Damage based on the target's current/maximum HP, not an ordinary attack. */
       percentageDamage?: boolean;
+      /** Percentage damage with an optional cap. Zero damage produces no strike. */
+      targetHpFraction?: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
       hits?: Expr;
       coeff?: number | number[];
       /** Multiplies the resolved damage, rather than the attack formula. */
@@ -645,15 +744,21 @@ type EffectCore =
     }
   | {
       type: typeof EffectType.Heal;
+      origin?: DamageOrigin;
       power: Expr;
       healMaxHp?: boolean;
       self?: boolean;
       fixedBase?: boolean;
       includeHealPower?: boolean;
+      recordActionTargets?: boolean;
+      basePower?: Expr;
+      afterHealed?: SkillEffect[];
+      afterHealing?: { when?: EffectWhen; effects: SkillEffect[] };
     }
   | {
       type: typeof EffectType.RestoreHp;
       power: Expr;
+      self?: boolean;
       maxGainPerAction?: Expr;
       /** Effective HP restored to each target by this source and skill in one round. */
       maxGainPerRound?: Expr;
@@ -663,12 +768,17 @@ type EffectCore =
       allowFatal?: boolean;
       clearStatuses?: boolean;
     }
-  | { type: typeof EffectType.RestoreMp; power: Expr }
+  | { type: typeof EffectType.RestoreMp; power: Expr; self?: boolean }
   | {
       type: typeof EffectType.Revive;
       hp?: Expr;
       hpRatio?: Expr;
+      natural?: boolean;
+      chance?: { branchId: string; rate: Expr; omitTarget?: boolean };
       respectHealTaken?: boolean;
+      afterRevived?: SkillEffect[];
+      standingHeal?: Expr;
+      afterRecovery?: SkillEffect[];
       /** Pay exact HP from the revived player's standing pet before revival. */
       ownedPetHpCostRatio?: Expr;
     }
@@ -681,8 +791,32 @@ type EffectCore =
       allowDowned?: boolean;
       /** 封印类走 sealHitChance，否则必中 */
       hit?: StatusHit;
+      /** Base seal percentage for this application, before the ordinary modifiers. */
+      sealBase?: Expr;
+      sealBaseAdd?: Expr;
+      skipIfImmune?: boolean;
       /** Multiplies the ordinary resolved seal chance; immunity still applies. */
       chanceFactor?: Expr;
+      /** An already-resolved hit supplies delivery, but status immunity still applies. */
+      delivery?: 'attached';
+      refreshEqualPriority?: boolean;
+      afterApplied?: SkillEffect[];
+      afterResolved?: SkillEffect[];
+      /** Reuse the hit and modifier context of another skill without starting an action. */
+      statusSkill?: Pick<SkillDef, 'id' | 'name' | 'tags' | 'sealBase' | 'sealChanceCeil'>;
+      sealLevelFallback?: Expr;
+      forceSeal?: Expr;
+      checkImmunityBeforeRoll?: boolean;
+      origin?: DamageOrigin;
+      appliedSnapshot?: {
+        attrMods?: Partial<Record<Exclude<keyof Attrs, 'maxHp'>, Expr>>;
+        modifiers?: CombatModifier[];
+        includePhysicalDefenseModifiers?: boolean;
+        when?: EffectWhen;
+      };
+      /** Value recorded on the status and supplied to its snapshot expressions. */
+      applicationLevel?: Expr;
+      durationBonus?: { branchId: string; chance: Expr; amount: Expr };
     }
   | {
       type: typeof EffectType.RemoveStatus;
@@ -690,6 +824,7 @@ type EffectCore =
       kinds?: string[];
       maxCount?: Expr;
       ownedOnly?: boolean;
+      attributeToCaster?: boolean;
     }
   | {
       type: typeof EffectType.CopyStatus;
@@ -698,7 +833,7 @@ type EffectCore =
       maxCount?: Expr;
       durationAdd?: Expr;
     }
-  | { type: typeof EffectType.EmitMechanic; mechanicId: string; name: string }
+  | { type: typeof EffectType.EmitMechanic; mechanicId: string; name: string; nameValues?: Record<string, Expr>; omitTarget?: boolean }
   | {
       type: typeof EffectType.Dispel;
       enemyAppliedOnly?: boolean;
@@ -708,10 +843,18 @@ type EffectCore =
       statusIds?: StatusId[];
       categories?: StatusCategory[];
       maxCount?: Expr;
+      order?: 'application' | 'newest' | 'longest';
+      deprioritizeStatusIds?: StatusId[];
+      attributeToCaster?: boolean;
       categoryPriority?: StatusCategory[];
       random?: boolean;
-      chance?: number;
-      chanceByClass?: Record<string, number>;
+      /** Check each target's guard and each candidate's presence at the time of resolution. */
+      resolvePerTarget?: boolean;
+      chance?: Expr;
+      chanceBranch?: ({ branchId: string } | { branchIdPrefix: string }) & { omitTarget?: boolean };
+      chanceByClass?: Record<string, Expr>;
+      /** Runs once after all original targets have attempted dispel. */
+      afterDispel?: SkillEffect[];
       dispelClasses?: string[];
       includeStatusFlags?: StatusFlag[];
       excludeStatusFlags?: StatusFlag[];
@@ -722,10 +865,21 @@ type EffectCore =
     }
   | { type: typeof EffectType.SkipNextAction }
   | { type: typeof EffectType.DamageMp; power?: Expr }
+  | { type: typeof EffectType.SplashDamage; power: Expr; kind: DamageKind; beforeDamage?: SkillEffect[] }
   | { type: typeof EffectType.Wound; power?: Expr }
   | { type: typeof EffectType.RemoveWound; power: Expr }
   | {
       type: typeof EffectType.ApplyBarrier;
+      fixedBase?: boolean;
+      includeBarrierPower?: boolean;
+      self?: boolean;
+      refreshIfNotWeaker?: boolean;
+      damageKinds?: BarrierState['damageKinds'];
+      /** Follow-up after a positive amount passes the refresh policy, including mitigated creation. */
+      afterAccepted?: SkillEffect[];
+      linkedStatusId?: StatusId;
+      linkToAppliedStatus?: boolean;
+      absorbsHealing?: boolean;
       untilBattleEnd?: boolean;
       expireSameRound?: boolean;
       breakStatus?: { id: string; duration: number };
@@ -739,6 +893,23 @@ type EffectCore =
       duration: Expr;
     }
   | { type: typeof EffectType.ModifyStrike; factor?: Expr; add?: Expr; finalAdd?: Expr }
+  | {
+      type: typeof EffectType.WithTargets;
+      select?: SkillTargeting | 'primary' | 'groupPrimary' | 'directPhysicalDefeats';
+      perTarget?: boolean;
+      excludeInherited?: boolean;
+      excludeHitTargets?: boolean;
+      additional?: SkillTargeting;
+      fallback?: 'self';
+      snapshots?: Record<string, Expr>;
+      memberSnapshots?: Record<string, Expr>;
+      /** Runs on the inherited targets after freezing the selected group. */
+      beforeEffects?: SkillEffect[];
+      effects: SkillEffect[];
+    }
+  | { type: typeof EffectType.ChooseEffects; choices: { when?: EffectWhen; effects: SkillEffect[] }[] }
+  | { type: typeof EffectType.DamageBarrier; power: Expr; damageKind: DamageKind }
+  | { type: typeof EffectType.ExtendBarrier; kind: string; amount: Expr; ownedOnly?: boolean; appliedRoundsAgo?: number; allUnits?: boolean }
   | { type: typeof EffectType.ModifyDefenseIgnore; factor?: Expr; add?: Expr }
   | { type: typeof EffectType.ModifyHeal; factor?: Expr; add?: Expr }
   | { type: typeof EffectType.ModifyBarrier; factor?: Expr; add?: Expr }
@@ -754,25 +925,93 @@ type EffectCore =
       affectTarget?: boolean;
     }
   | { type: typeof EffectType.ModifyChance; add?: Expr; factor?: Expr }
-  | { type: typeof EffectType.ModifyCooldown; skillId: string; amount: Expr }
+  | {
+      type: typeof EffectType.ModifyResourceQueue;
+      queueId: string;
+      chance?: { branchId: string; rate: Expr };
+    } & (
+      | { operation: 'resize' | 'dropOldest' }
+      | { operation: 'append'; resourceId: string; overflow?: 'ejectOldest' }
+      | { operation: 'consumeColor'; resourceId: string }
+    )
+  | { type: typeof EffectType.ModifyCooldown; skillId: string; amount: Expr; timing?: 'afterCommand' }
+  | { type: typeof EffectType.SpendHp; power: Expr }
+  | StatusChangeEffect
   | { type: typeof EffectType.LoseHp; power: Expr }
   | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
 
+export type StrikeEffectType = typeof EffectType.PhysicalHit | typeof EffectType.SpellHit | typeof EffectType.FixedHit;
+
+export type StatusChangeEffect = {
+  type: typeof EffectType.ChangeStatuses;
+  category?: StatusCategory;
+  excludeSeals?: boolean;
+  maxCount: number;
+  requireCandidates?: boolean;
+  targetCondition?: Expr;
+  afterChanged?: SkillEffect[];
+} & (
+  | { operation: 'transferToSource' }
+  | {
+      operation: 'dispel';
+      selfCleanseWhen?: Expr;
+      firstMatching?: {
+        targetCondition?: Expr;
+        take: ({ category: StatusCategory } | { sealScope: SealScope } | { ordinarySeal: true; sealScope?: SealScope })[];
+        afterChanged?: SkillEffect[];
+      }[];
+    }
+);
+
 export type SkillEffect = EffectCore & {
+  roundFactKey?: string;
   when?: EffectWhen;
   targeting?: SkillTargeting;
-};
+  /** Extend the incoming selection with legal pool targets, preserving its existing seats. */
+  expandTargets?: { count: Expr; recordActionTargets?: boolean };
+} & (
+  | { type: StrikeEffectType; afterStrike?: SkillEffect[] }
+  | { type: Exclude<EffectCore['type'], StrikeEffectType>; afterStrike?: never }
+);
 export type RandomBranchEffect = Extract<
   SkillEffect,
   { type: typeof EffectType.RandomBranch }
 >;
 
+export type ResourceGainReaction = {
+  resourceId: string;
+  when?: EffectWhen;
+  effects: Extract<SkillEffect, { type: 'applyStatus' | 'restoreHp' | 'emitMechanic' }>[];
+} & (
+  | { on: 'reachedMax' }
+  | { on: 'overflow'; maxUnitsPerRound?: number }
+);
+
+export type ResourceQueueDef = {
+  id: string;
+  resourceIds: string[];
+  capacity: Expr;
+  onEject?: Array<{
+    resourceId: string;
+    target: 'firstUnselected' | 'primary';
+    effects: Extract<SkillEffect, { type: 'spellHit' | 'emitMechanic' }>[];
+  }>;
+};
+
 export type SkillHook = {
+  /** Lower orders settle first, with registrations kept in order for ties. */
+  order?: number;
+  timing?: 'afterCommand';
   /** This hook initiates an additional attack or skill. Passive reactions need no command. */
   followUpCommand?: 'attack' | 'skill' | 'invokedSkill';
   /** Reuse the triggering skill's level, identity and seal parameters. */
-  effectSkill?: 'eventSkill';
+  effectSkill?: 'eventSkill' | { skillId: SkillId };
+  /** Let effects settle in the current action, including its ordinary guards and responses. */
+  useCurrentAction?: boolean | 'unrestricted';
+  /** Lifecycle checks still run for unavailable owners and cancelled action windows. */
+  synchronizeState?: boolean;
+  requireSelectableTarget?: boolean;
   /** Keep trigger budgets on the owner, but apply effects as the triggering actor. */
   effectSource?: 'eventSource';
   on: HookName;
@@ -811,6 +1050,24 @@ export type SchoolTerm = {
 export type SplashSpec = {
   perTarget: number;
   floor: number;
+};
+
+export type ResultModifier = {
+  phase: 'strike' | 'strikeBase' | 'heal';
+  holder: 'source' | 'target' | 'sourceOwner';
+  order?: number;
+  /** For a status modifier, the unit that applied the status must still have this passive. */
+  applierPassive?: SkillId;
+  when?: EffectWhen;
+  holderWhen?: EffectWhen;
+  actionRoll?: RoundChance;
+  factor: Expr;
+};
+
+export type RoundChance = {
+  chance: Expr;
+  branchId: string;
+  roundFactKey: string;
 };
 
 /** 技能声明。主动效果在 effects，被动在 hooks；引擎不认技能 id。 */
@@ -881,6 +1138,13 @@ export type CombatModifier = {
 };
 
 export type SkillDef = {
+  passiveBorrowing?: PassiveBorrowing;
+  /** This action deals damage without entering attack history or invocation pools. */
+  countsAsAttack?: false;
+  resourceGainReactions?: ResourceGainReaction[];
+  resourceQueues?: ResourceQueueDef[];
+  /** Ordered effects after native strikes and spell repeats. */
+  resolutionEffects?: SkillEffect[];
   requirement?: Expr;
   requirementReason?: string;
   modifiers?: CombatModifier[];
@@ -945,6 +1209,8 @@ export type SkillDef = {
   /** 主效果没有产生 ActionFailed 时执行；合法 no-op 仍算成功。 */
   successEffects?: SkillEffect[];
   hooks?: SkillHook[];
+  resultModifiers?: ResultModifier[];
+  ownedPetProtection?: RoundChance;
   /** 同单位带了列出的技能则本被动不生效（高级连击 vs 连击） */
   conflicts?: SkillId[];
   /** 开战即生效的能力，不占状态栏（感知看破隐身、简易耗蓝） */
@@ -985,9 +1251,43 @@ export type SkillDef = {
 
 /** 状态模板。字段是能力开关，不要为某个门派加专用字段。 */
 export type StatusDef = {
+  attrModsPerStack?: Partial<Record<Exclude<keyof Attrs, 'maxHp'>, Expr>>;
+  resultModifiers?: ResultModifier[];
+  consumeBeforeSkills?: SkillTag[];
+  damageTakenSnapshot?: { physical?: Expr; spell?: Expr };
+  uniqueTargetPerSource?: boolean;
+  directStrikeFactor?: {
+    factor: Expr;
+    minTargets?: Expr;
+    requireKind?: DamageKind;
+    incoming?: boolean;
+    ownApplicationOnly?: boolean;
+    consumeAfterAction?: boolean;
+  };
+  afterOwnerDamaged?: {
+    skillId: SkillId;
+    oncePerRound?: boolean;
+    when?: EffectWhen;
+    effects: Extract<SkillEffect, { type: 'heal' }>[];
+  };
+  priorityTie?: 'replace';
+  /** Use the status applier and application level after its owner actually falls. */
+  onOwnerDowned?: { consume?: boolean; effects: Extract<SkillEffect, { type: 'revive' }>[] };
+  /** Executes after the round-end event and before the final duration tick. */
+  roundEndEffects?: { skillId: SkillId; effects: SkillEffect[] };
+  /** Also consume these statuses on the same holder when this status is removed. */
+  removeLinkedStatuses?: StatusId[];
   consumeOnSkippedAction?: boolean;
   physicalGuard?: { barrierId?: string; chance: number; slowerChance?: number };
   physicalKillFollowUp?: number;
+  /** Adjust a newly created barrier on this holder. A refresh does not qualify. */
+  reduceNewBarrier?: {
+    percent: number;
+    cap?: number;
+    damageKinds?: DamageKind[];
+    excludeHealingAbsorption?: boolean;
+    consume?: boolean;
+  };
   keepLongestDuration?: boolean;
   /** Ignore the first hostile root action against this unit each round. */
   interceptHostileAction?: boolean;
@@ -1007,6 +1307,9 @@ export type StatusDef = {
   /** 后续回合末由施法者支付；法力不足或施法者离场时移除此状态。 */
   upkeepMp?: { self: number; other: number };
   sourceBound?: boolean;
+  /** Refresh the existing source's duration without reapplying its effects or snapshots. */
+  refreshInPlace?: { emit?: boolean; updateLevel?: boolean; preserveAppliedRound?: boolean };
+  maxDuration?: number;
   /** 普通护盾之后，以1点MP抵消1点伤害；多项取最高比例。 */
   mpShieldRatio?: number;
   damageTakenFromSource?: number;
@@ -1044,10 +1347,17 @@ export type StatusDef = {
   damageTakenSpell?: number;
   ticks?: StatusTick;
   /** Round-end healing uses the ordinary outgoing/incoming healing pipeline. */
-  healingPerRound?: Expr;
+  periodicHeal?: {
+    power: Expr;
+    immediateWhen?: Expr;
+    redirectOnFullWhen?: Expr;
+    preferGreaterHpDeficit?: boolean;
+    origin?: DamageOrigin;
+  };
   /** Consumed after physical/spell action damage, including barriers; fixed damage is excluded. */
   consumeAfterDamagingAction?: boolean;
   onTick?: {
+    preserveScheduleOnRefresh?: boolean;
     type: TickKind;
     ratioOfMaxHp?: number;
     ratioOfMaxMp?: number;
@@ -1057,6 +1367,7 @@ export type StatusDef = {
     mpPower?: Expr;
     snapshot?: boolean;
     affectsBarriers?: boolean;
+    damageMechanic?: { mechanicId: string; name: string };
   };
   /** 施加当回合结束也扣持续（复活当回合护体） */
   expireSameRound?: boolean;
@@ -1148,17 +1459,8 @@ export type DecideCommandInput = {
 
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
-  filterSkillTarget?(ctx: import("./context.js").BattleContext, source: Unit, target: Unit, skill: SkillDef): boolean;
-  skillTargetNote?(ctx: import("./context.js").BattleContext, source: Unit, target: Unit, skill: SkillDef): string | undefined;
-  reservePassiveHooks?(unit: Unit): readonly SkillId[];
   /** Re-evaluate a server-selected automatic policy in the actor’s action window. */
   reselectCommand?(ctx: import("./context.js").BattleContext, unit: Unit, policy: string): Command | undefined;
-  selectProtector?(ctx: import("./context.js").BattleContext, target: Unit): Unit | undefined;
-  /** Adjust a new barrier after its ordinary calculation, before it enters the target's state. */
-  newBarrierAmount?(ctx: import("./context.js").BattleContext, target: Unit, amount: number,
-    barrier: Pick<BarrierState, 'absorbsHealing' | 'damageKinds'>): number;
-  bindBattleRules?(ctx: import("./context.js").BattleContext): void;
-  applyRuleEffect?(ctx: import("./context.js").BattleContext, key: string, source: Unit, skill: SkillDef, targets: Unit[]): void;
   /** Final HP recovery multiplier; covers healing, exact recovery and revival. Defaults to 1. */
   hpRecoveryMultiplier?(state: BattleState): number;
   protectionTargetRatio?: number;
@@ -1349,6 +1651,46 @@ export type CreateBattleInput = {
 };
 
 export type ExprEnv = {
+  strikeCrit?: boolean;
+  unprotectedDamage?: number;
+  physicalStrikeAttempts?: number;
+  directPhysicalKills?: readonly UnitId[];
+  actionFacts?: Readonly<Record<string, number | boolean>>;
+  targetBeforeRefresh?: Readonly<Attrs>;
+  attackOutcome?: AttackOutcome;
+  strikeDispelCount?: number;
+  strikeDispelLimit?: number;
+  strikeOverkill?: number;
+  strikeDefeated?: boolean;
+  initialSourceAttrs?: Readonly<Unit['attrs']>;
+  initialSourceFacts?: Readonly<Record<string, number>>;
+  targetGroupValues?: Readonly<Record<string, number>>;
+  targetGroupMemberValues?: ReadonlyMap<UnitId, Readonly<Record<string, number>>>;
+  targetGroupIds?: readonly UnitId[];
+  sample?: { count: number; total: number; values?: Readonly<Record<string, number>> };
+  resolvedHits?: number;
+  firstStandingPlayerId?: UnitId;
+  appliedStatusId?: StatusId;
+  nativeSpell?: {
+    effectiveHits: Readonly<Record<UnitId, number>>;
+    impactDamage?: Readonly<Record<UnitId, number>>;
+  };
+  targetPendingAction?: boolean;
+  targetAlreadyActed?: boolean;
+  paidMpCost?: number;
+  paidBarrierId?: string;
+  requestedPrimaryId?: UnitId;
+  initialOwnedStatusKindsByTarget?: Readonly<Record<UnitId, readonly string[]>>;
+  nativeDefeatedIds?: readonly UnitId[];
+  nativeResourceBalances?: Readonly<Record<string, number>>;
+  primaryTargetId?: UnitId;
+  statusImproved?: boolean;
+  statusResult?: StatusApplyResult;
+  healingOutcome?: HealingOutcome;
+  primaryTarget?: Unit;
+  paidHpCost?: number;
+  changedStatuses?: ChangedStatuses;
+  resourceOverflow?: number;
   actionInitialSpeed?: number;
   removedStatusRounds?: number;
   removedStatusSkillLevel?: number;
@@ -1379,4 +1721,5 @@ export type ExprEnv = {
   impactDamage?: number;
   targetStatusStacks?: number;
   originalResourceCost?: number;
+  originalResourceCosts?: readonly { resourceId: string; amount: number }[];
 };

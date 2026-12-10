@@ -1,3 +1,5 @@
+import { combatStatusShape } from './combat-status-shape.js';
+import { countsAsAttack, configuredEffect } from './combat-effect-shapes.js';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { EffectType, SkillTag, StatusCategory, StatusTick, TargetMode, TargetSide, TickKind } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
@@ -14,7 +16,7 @@ export const LingxiaoCombatPackShape = z.strictObject({
   $schema: z.string().optional(),
   formatVersion: z.literal(1),
   contentRevision: z.number().int().positive(),
-  baseSkillIds: z.array(lxId).length(7),
+  baseSkillIds: z.array(lxId).min(7),
   skills: z.array(z.strictObject({
     id: lxId, name: lxText, school: z.literal('lingxiao'), description: lxText,
     recoveryStatusId: lxId.optional(),
@@ -26,11 +28,12 @@ export const LingxiaoCombatPackShape = z.strictObject({
     requirement: lxExpr.optional(), failWithoutFallback: z.boolean().optional(),
     resourceCosts: z.array(z.strictObject({ resourceId: lxRage, amount: lxExpr })).optional(),
     ignoreProtection: z.boolean().optional(), excludeKillFollowUp: z.boolean().optional(),
+    countsAsAttack,
     tags: z.array(z.enum(SkillTag)).min(1),
     targeting: z.strictObject({ side: z.enum(TargetSide), mode: z.enum(TargetMode).optional(), count: lxExpr.optional() }),
-    effects: z.array(lxEffect).min(1),
-  })).length(7),
-  statuses: z.array(z.strictObject({
+    effects: z.array(z.union([lxEffect, configuredEffect])).min(1),
+  })).min(7),
+  statuses: z.array(z.union([z.strictObject({
     id: lxId, name: lxText, description: lxText, kind: lxId, category: z.enum(StatusCategory),
     attrMods: z.partialRecord(z.enum(ATTR_NAMES), lxExpr).optional(),
     speedMod: lxExpr.optional(), healTaken: ratio.optional(), priority: lxExpr.optional(),
@@ -41,7 +44,7 @@ export const LingxiaoCombatPackShape = z.strictObject({
     physicalKillFollowUp: ratio.optional(),
     ticks: z.enum(StatusTick).optional(),
     onTick: z.strictObject({ type: z.literal(TickKind.Dot), hpPower: lxExpr }).optional(),
-  })).min(1),
+  }), combatStatusShape.extend({ id: lxId, kind: lxId })])).min(1),
 });
 
 export function loadLingxiaoCombatPack(data: unknown) {
@@ -61,7 +64,7 @@ export function loadLingxiaoCombatPack(data: unknown) {
     const barriers = new Set(pack.skills.flatMap(skill => skill.effects.flatMap(effect =>
       effect.type === EffectType.ApplyBarrier ? [effect.id] : [])));
     pack.statuses.forEach((status, i) => {
-      const barrierId = status.physicalGuard?.barrierId;
+      const barrierId = 'physicalGuard' in status ? status.physicalGuard?.barrierId : undefined;
       if (barrierId && !barriers.has(barrierId)) issue(['statuses', i, 'physicalGuard', 'barrierId'], '护盾不存在：' + barrierId);
     });
     pack.skills.forEach((skill, i) => {
@@ -71,7 +74,7 @@ export function loadLingxiaoCombatPack(data: unknown) {
       if (skill.recoveryStatusId && !statusIds.has(skill.recoveryStatusId)) issue(['skills', i, 'recoveryStatusId'], '剑息状态引用不存在');
       skill.effects.forEach((effect, j) => {
         const statusId = effect.type === EffectType.ApplyStatus ? effect.statusId
-          : effect.type === EffectType.ApplyBarrier ? effect.breakStatus?.id : undefined;
+          : effect.type === EffectType.ApplyBarrier && 'breakStatus' in effect ? effect.breakStatus?.id : undefined;
         if (statusId && !statusIds.has(statusId)) issue(['skills', i, 'effects', j], '状态引用不存在：' + statusId);
       });
     });

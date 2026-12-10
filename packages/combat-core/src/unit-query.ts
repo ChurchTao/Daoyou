@@ -38,8 +38,11 @@ export function injuredAllyTargets(
   statusDefs: ReadonlyMap<string, StatusDef> = new Map(),
 ): Unit[] {
   return selectableAllyTargets(source, units, skills, statusDefs).filter(target =>
-    target.attrs.hp < recoverableHp(target) && healTakenFactor(target) > 0 &&
-    !passiveSkills(skills, target).some(passive => passive.innate?.rejectHpRecovery));
+    target.attrs.hp < recoverableHp(target) && acceptsHpRecovery(target, skills));
+}
+
+export function acceptsHpRecovery(target: Unit, skills: ReadonlyMap<string, SkillDef>): boolean {
+  return healTakenFactor(target) > 0 && !passiveSkills(skills, target).some(passive => passive.innate?.rejectHpRecovery);
 }
 
 export function unitById(state: BattleState, id: UnitId): Unit {

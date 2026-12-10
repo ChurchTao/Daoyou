@@ -1,7 +1,7 @@
 {
   "$schema": "./jiujie-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 10,
+  "contentRevision": 11,
   "passives": [
     {
       "id": "jiujie.passive.mobile.innate",
@@ -26,17 +26,77 @@
     {
       "id": "jiujie.passive.mobile.law.2.1",
       "name": "存雄",
-      "description": "使用主动器诀后，下一次天雷斩或飞霆的伤害结果提高 8%，至施放器诀后的第二回合末。"
+      "description": "使用主动器诀后，下一次天雷斩或飞霆的伤害结果提高 8%，至施放器诀后的第二回合末。",
+      "hooks": [
+        {
+          "on": "afterAction",
+          "sourceIsSelf": true,
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "actionSucceeded": true,
+            "skillTags": [
+              "art"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_store_until",
+              "value": "round + 2"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.law.2.2",
       "name": "余韵",
-      "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5 个百分点忽防，至施放器诀后的第二回合末。"
+      "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5 个百分点忽防，至施放器诀后的第二回合末。",
+      "hooks": [
+        {
+          "on": "afterAction",
+          "sourceIsSelf": true,
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "actionSucceeded": true,
+            "skillIds": [
+              "dao_equipment.skill.diefeng",
+              "dao_equipment.skill.cuiling"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_echo_until",
+              "value": "round + 2"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.law.2.3",
       "name": "慨叹",
-      "description": "提高摧灵斩本身的伤害结果 10%。法力削减仍只按该器诀的实际掉血换算。"
+      "description": "提高摧灵斩本身的伤害结果 10%。法力削减仍只按该器诀的实际掉血换算。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
+          "when": {
+            "skillIds": [
+              "dao_equipment.skill.cuiling"
+            ],
+            "damageOrigins": [
+              "action-direct"
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.law.3.1",
@@ -59,9 +119,90 @@
       "description": "法术盾量额外增加 2S。S 取天罡护体等级。"
     },
     {
-      "id": "jiujie.passive.mobile.law.4.2",
+      "id": "jiujie.passive.mobile.suxing",
       "name": "苏醒",
-      "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。"
+      "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。",
+      "hooks": [
+        {
+          "on": "onHpDamage",
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "aim": "self",
+          "when": {
+            "expression": "1 - fact.jiujie_suxing"
+          },
+          "effects": [
+            {
+              "type": "withTargets",
+              "when": {
+                "expression": "1 - (fact.jiujie_damage_round == round)"
+              },
+              "effects": [
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_damage_round",
+                  "value": "round"
+                },
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_damage",
+                  "value": 0
+                }
+              ]
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_damage",
+              "value": "fact.jiujie_damage + hpDamage"
+            }
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "order": 21,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "(1 - fact.jiujie_suxing) * (fact.jiujie_damage_round == round) * (fact.jiujie_damage * 10 >= effective.maxHp * 3)"
+          },
+          "effects": [
+            {
+              "type": "changeStatuses",
+              "operation": "dispel",
+              "maxCount": 1,
+              "firstMatching": [
+                {
+                  "take": [
+                    {
+                      "ordinarySeal": true,
+                      "sealScope": "all"
+                    },
+                    {
+                      "ordinarySeal": true,
+                      "sealScope": "attackAndSkills"
+                    },
+                    {
+                      "ordinarySeal": true
+                    }
+                  ]
+                }
+              ],
+              "afterChanged": [
+                {
+                  "type": "modifyFact",
+                  "key": "jiujie_suxing",
+                  "value": 1
+                },
+                {
+                  "type": "emitMechanic",
+                  "mechanicId": "jiujie.suxing",
+                  "name": "苏醒"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.law.4.3",
@@ -139,11 +280,6 @@
       "description": "渡劫天雷造成法术伤害后，给命中且存活的敌人附上电芒。"
     },
     {
-      "id": "jiujie.passive.mobile.thunder.4.2",
-      "name": "苏醒",
-      "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。"
-    },
-    {
       "id": "jiujie.passive.mobile.thunder.4.3",
       "name": "天劫",
       "description": "每场首次消耗护体施放绝技时，返还 15 战意。"
@@ -151,7 +287,51 @@
     {
       "id": "jiujie.passive.mobile.thunder.5.1",
       "name": "共鸣",
-      "description": "自己出战灵兽每回合首次使用雷击或九霄神雷时，整次直接伤害结果提高 8%。"
+      "description": "自己出战灵兽每回合首次使用雷击或九霄神雷时，整次直接伤害结果提高 8%。",
+      "hooks": [
+        {
+          "on": "beforeSkillEffects",
+          "sourceIsOwnedPet": true,
+          "aim": "self",
+          "effectSource": "eventSource",
+          "synchronizeState": true,
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": [
+              "beast.thunder",
+              "beast.thunderstorm"
+            ],
+            "expression": "1 - (fact.jiujie_pet_round == round)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "jiujie_pet_round",
+              "value": "round",
+              "affectTarget": true
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_resonance",
+              "value": 1,
+              "scope": "action"
+            }
+          ]
+        }
+      ],
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "sourceOwner",
+          "factor": 1.08,
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "actionFact.jiujie_resonance"
+          }
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.thunder.5.2",
@@ -294,7 +474,7 @@
           "slot": 2,
           "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。",
           "passives": [
-            "jiujie.passive.mobile.law.4.2"
+            "jiujie.passive.mobile.suxing"
           ]
         },
         {
@@ -551,7 +731,7 @@
           "slot": 2,
           "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。",
           "passives": [
-            "jiujie.passive.mobile.thunder.4.2"
+            "jiujie.passive.mobile.suxing"
           ]
         },
         {

@@ -1,9 +1,58 @@
 import type { BattleContext } from './context.js';
-import { evalExpr } from './expr.js';
+import { resolveChance, spendRoundFact } from './chance.js';
+import { evalExpr, skillLevelOf } from './expr.js';
+import { HookName, UnitKind } from './enums.js';
 import { passiveSkills, skillOf } from './skills.js';
-import type { CombatModifier, SkillDef, Unit } from './types.js';
+import type { CombatModifier, ExprEnv, ResultModifier, RoundChance, SkillDef, Unit } from './types.js';
 import { isStanding } from './units.js';
 import { matchesWhen, type WhenScope } from './when.js';
+
+export function bindResultModifiers(ctx: BattleContext): void {
+  const hasModifiers = (definition: Pick<SkillDef, 'resultModifiers'>) => !!definition.resultModifiers?.length;
+  if (![...ctx.skills.values(), ...ctx.statusDefs.values()].some(hasModifiers) &&
+      !ctx.state.units.some(unit => Object.values(unit.skillOverrides).some(hasModifiers))) return;
+  for (const [phase, hook] of [['strike', HookName.OnHitCalc], ['heal', HookName.OnHealCalc]] as const) {
+    ctx.hooks.on(hook, event => {
+      const { source, target, skillId, kind, origin, percentageDamage } = event;
+      if (!source || !target || (phase === 'strike' ? event.damage === undefined : event.heal === undefined)) return;
+      const matchesHolder = (modifier: ResultModifier, holder: ResultModifier['holder']) =>
+        (modifier.phase === phase || (phase === 'strike' && modifier.phase === 'strikeBase')) && modifier.holder === holder;
+      const held = (unit: Unit, holder: ResultModifier['holder']) => [
+        ...passiveSkills(ctx.skills, unit).flatMap(skill => skill.resultModifiers?.filter(modifier => matchesHolder(modifier, holder)) ?? []),
+        ...unit.statuses.flatMap(status => ctx.statusDefs.get(status.id)?.resultModifiers?.filter(modifier =>
+          matchesHolder(modifier, holder) && (!modifier.applierPassive || ctx.state.units.some(applier =>
+            applier.id === status.sourceId && applier.passives.includes(modifier.applierPassive!)))) ?? []),
+      ].map(modifier => ({ modifier, unit }));
+      const owner = source.kind === UnitKind.Pet && source.ownerId ? ctx.state.units.find(unit => unit.id === source.ownerId) : undefined;
+      const modifiers = [...held(source, 'source'), ...held(target, 'target'), ...(owner ? held(owner, 'sourceOwner') : [])];
+      if (!modifiers.length) return;
+      const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined;
+      const scope = { source, target, skillId, skill, kind, origin, percentageDamage, isPrimary: event.isPrimary, damage: event.damage, heal: event.heal };
+      const env = { source, target, skills: ctx.skills, statusDefs: ctx.statusDefs, state: ctx.state,
+        actionTargetIds: ctx.currentAction?.targetIds, skillLevel: skillLevelOf(source, skillId ?? ''),
+        targets: ctx.currentAction?.targetIds.length ?? 1 };
+      for (const { modifier, unit } of modifiers.sort((a, b) => (a.modifier.order ?? 0) - (b.modifier.order ?? 0))) {
+        if (!matchesWhen(ctx, modifier.when, scope)) continue;
+        if (!matchesWhen(ctx, modifier.holderWhen, { ...scope, source: unit })) continue;
+        if (modifier.actionRoll && !rollActionModifier(ctx, source, unit, modifier.actionRoll, env)) continue;
+        const factor = evalExpr(modifier.factor, env);
+        if (modifier.phase === 'strikeBase') event.damage = event.damage! * factor;
+        else if (modifier.phase === 'strike') event.damageResultFactor = (event.damageResultFactor ?? 1) * factor;
+        else event.heal = event.heal! * factor;
+      }
+    });
+  }
+}
+
+function rollActionModifier(ctx: BattleContext, source: Unit, holder: Unit, roll: RoundChance, env: ExprEnv): boolean {
+  const action = ctx.currentAction;
+  if (action?.sourceId !== source.id) return false;
+  const marks = action.marks ??= {};
+  const key = `modifierRoll:${holder.id}:${roll.branchId}`;
+  marks[key] ??= spendRoundFact(ctx, source, roll.roundFactKey) &&
+    resolveChance(ctx, roll.branchId, holder, evalExpr(roll.chance, env), source);
+  return Boolean(marks[key]);
+}
 
 export function combatModifiers(ctx: BattleContext, source: Unit, scope: Omit<WhenScope, 'source'> = {}): CombatModifier[] {
   const result: CombatModifier[] = [];

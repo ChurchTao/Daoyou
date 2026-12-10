@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
 import { SeededRng } from '@daoyou/combat-core/rng';
@@ -7,6 +8,8 @@ import { YOUDU_PATH_ID as Path, YOUDU_SKILL_ID as Skill, YOUDU_STATUS_ID as Stat
 import { AUTO_POLICY_VERSION, automaticCommands } from '../combat/auto.js';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
+import { combatV6Units } from '../combat/presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 
@@ -72,10 +75,20 @@ describe('幽都手游经脉和托管', () => {
   });
 
   it('魂契共鸣真实倒地后按等级上限救起，只消费一次；原有禁锢阻止复活', () => {
+    const traces: unknown[] = [];
     for (const blocked of [false, true]) {
-      const { battle } = fixture(Path.SoulJudge, [2, 2, 2, 2, 2, 2, 2]);
+      const { battle, input } = fixture(Path.SoulJudge, [2, 2, 2, 2, 2, 2, 2]);
       if (blocked) battle.applyStatus('a', Status.SoulSeal, 3, 't');
-      round(battle, { s: cast(Skill.SoulChase, 'a'), t: cast(lethal.id, 'a') });
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      battle.submit('s', cast(Skill.SoulChase, 'a'));
+      battle.submit('a', { type: 'defend' });
+      battle.submit('t', cast(lethal.id, 'a'));
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      traces.push([hash(battle.log()), hash(timeline), battle.snapshot().rngState]);
+      expect(replaySeeker(timeline)(timeline.frames.length).units.find(unit => unit.id === 'a')?.hp).toBe(blocked ? 0 : 3600);
       expect(battle.unit('a').flags.downed).toBe(blocked);
       expect(battle.unit('a').attrs.hp).toBe(blocked ? 0 : 3600);
       expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(blocked ? 400 : 670);
@@ -85,6 +98,20 @@ describe('幽都手游经脉和托管', () => {
         expect(battle.unit('a').flags.downed).toBe(true);
       }
     }
+    expect(traces).toMatchInlineSnapshot(`
+      [
+        [
+          "2bfde5a0f63181942cc2c8858f2641d78bd3c3b6cb20ce6c99e71f831b6d0d47",
+          "2018bfa55cedcc8a7eb1105444f509c92232da50240609aefcd2ea9bdbd24a37",
+          31,
+        ],
+        [
+          "a980892410f52e9efc155318c6cde1a4bf8ae07ca1cb213d596362d233f15c23",
+          "e518bf08cefac4cad87229dff9ba7033f9b9e2364a3a469510d8fa986cf6ca05",
+          31,
+        ],
+      ]
+    `);
   });
 
   it('舍命渡魂要求余额严格大于费用，消耗气血、自锁和队友增益各结一次', () => {
@@ -117,6 +144,89 @@ describe('幽都手游经脉和托管', () => {
     } finally {
       roll.mockRestore();
     }
+  });
+
+  it('同种子保留涤魂诀逐目标驱散、层数、追加伤害和禁锢的事件与回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const cases = [
+      { mode: 'zero', seed: 1, layers: 0 },
+      { mode: 'saturated', seed: 13, layers: 5 },
+      { mode: 'intercepted', seed: 12, layers: 4 },
+      { mode: 'void', seed: 19, layers: 4 },
+      { mode: 'longerLock', seed: 19, layers: 4 },
+    ];
+    const summaries = cases.map(({ mode, seed, layers }) => {
+      const { input } = fixture(Path.SoulJudge, [], [{ id: 'e', name: '敌援', kind: 'npc', side: 1,
+        attrs: { hp: 20_000, maxHp: 20_000, speed: 30 } }]);
+      input.seed = seed;
+      input.units[0].passives!.push(...['clarity', 'emptiness', 'void', 'dispel_damage'].map(id => 'youdu.passive.soul_judge.' + id));
+      input.statusDefs.push(buff('test.buff3'), buff('test.buff4'),
+        { ...buff('test.locking_buff'), blocksRevive: true },
+        { ...buff('test.guard'), dispellable: false, interceptHostileAction: true });
+      const battle = createBattle(input);
+      for (let i = 0; i < layers; i++) battle.applyStatus('s', Status.Emptiness, 1, 's');
+      if (mode === 'longerLock') battle.applyStatus('t', Status.SoulSeal, 8, 'e');
+      if (mode === 'zero' || mode === 'saturated' || mode === 'intercepted') {
+        for (const id of ['t', 'e']) {
+          for (const effect of [...buffs].reverse()) battle.applyStatus(id, effect.id, 4);
+          battle.applyStatus(id, 'test.locking_buff', 4);
+          battle.applyStatus(id, 'test.buff3', 4);
+          battle.applyStatus(id, 'test.buff4', 4);
+        }
+      }
+      if (mode === 'intercepted') battle.applyStatus('e', 'test.guard', 3);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.submit('s', cast(Skill.Dispel, 't'));
+      for (const id of ['a', 't', 'e']) battle.submit(id, { type: 'defend' });
+      battle.lockAndResolve(trace.capture);
+      const snapshot = battle.snapshot();
+      trace.finish(snapshot, battle.log().length - 1);
+      const locks = battle.unit('t').statuses.find(status => status.id === Status.SoulSeal);
+      if (mode === 'void') expect(locks).toMatchObject({ sourceId: 's', remainingRounds: 2 });
+      if (mode === 'longerLock') expect(locks).toMatchObject({ sourceId: 'e', remainingRounds: 7 });
+      if (mode === 'intercepted') expect(battle.unit('e').attrs.hp).toBe(20_000);
+      for (const id of ['t', 'e']) {
+        if (mode === 'zero' || mode === 'saturated' || mode === 'intercepted')
+          expect(battle.unit(id).statuses.some(status => status.id === 'test.locking_buff')).toBe(true);
+      }
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [mode, hash(snapshot), hash(battle.log()), hash(timeline)];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "zero",
+          "fce2b0682d3020b85aae2f15ab700246998151e5dc7625ad3eaf9ed3f8b7d59b",
+          "477ba22538e423a64e21936584699827feacfd59b6a8d4ce4c26c8d12f913d50",
+          "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
+        ],
+        [
+          "saturated",
+          "05e61f8431987e677a5f25c7c1ff8f36820bbac0e14999049d4e56df0d5f538e",
+          "49ba52d485f30e80b5b5ef3f99d3fce4cf5a4326517ec3a9908928ce209c39a4",
+          "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
+        ],
+        [
+          "intercepted",
+          "bc97fe5775060fa932687e9a4b8bec42c659374e0eb1b6e2f0b01f16c7e1b22c",
+          "d261d000b74d744f46c423f2b34af1050d103ad4b30957f45e72e4c4372cf616",
+          "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
+        ],
+        [
+          "void",
+          "0c4322777999b187156d57da1ed2d7108ab132f7d1eaba4900991c34c8124914",
+          "f1a2da33a8a628a3d172727ecc677b4bff65979914493ec2b2ea0ca494ba3ce8",
+          "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
+        ],
+        [
+          "longerLock",
+          "a06b290082b723fccaa4e08d79160b05773bfdaf7bf6422a02ee383c229708ab",
+          "191ff4befb32297bf0cc39209a8e021dc9196c6606261d0e6d86c438c4b5fa06",
+          "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
+        ],
+      ]
+    `);
   });
 
   it('托管先保人物血线，资源不足退到普攻，自定义仍能点选预备复活', () => {

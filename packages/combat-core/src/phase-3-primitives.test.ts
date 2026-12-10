@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CommandType, EffectType, EventType, HookName, HpZeroOutcome, SkillTag, TargetSide } from './enums.js';
-import { createBattle } from './session.js';
-import { type Ruleset, type SkillDef } from './types.js';
+import { createBattle, restoreBattle } from './session.js';
+import { type CreateBattleInput, type Ruleset, type SkillDef } from './types.js';
 
 // The host supplies version stamps; core primitives do not depend on game content.
 const COMBAT_V6_BASE_PROJECTION_VERSIONS = {
@@ -80,6 +80,32 @@ function battleWith(skillDef = skill()) {
 }
 
 describe("combat-v6 phase 3 generic primitives", () => {
+  it('updates a changed stack count from the applied attribute snapshot after restoration', () => {
+    const statusId = 'test.stacking';
+    const reduce = skill({ tags: ['support'], targeting: { side: 'self' },
+      effects: [{ type: 'modifyStatusStacks', statusId, stacks: 1 }] });
+    const input: CreateBattleInput = {
+      seed: 1, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset, skills: [reduce],
+      statusDefs: [{ id: statusId, kind: statusId, name: '叠层', maxStacks: 5,
+        attrMods: { physicalAtk: 10 }, attrModsPerStack: { physicalAtk: 'level' }, damageTakenPhysical: 0.8 }],
+      units: [
+        { id: 'a', side: 0, kind: 'player', name: '甲', level: 5, skills: [reduce.id], attrs: { hp: 100, speed: 10 } },
+        { id: 'b', side: 1, kind: 'npc', name: '乙', attrs: { hp: 100 } },
+      ],
+    };
+    const original = createBattle(input);
+    original.applyStatus('a', statusId, 9);
+    original.applyStatus('a', statusId, 9);
+    const battle = restoreBattle(input, structuredClone(original.snapshot()), [...original.log()]);
+    battle.unit('a').level = 30;
+    battle.submit('a', { type: 'skill', skillId: reduce.id, targets: ['a'] });
+    battle.submit('b', { type: 'defend' });
+    battle.lockAndResolve();
+    const status = battle.unit('a').statuses.find(instance => instance.id === statusId);
+    expect(status).toMatchObject({ stacks: 1, attrMods: { physicalAtk: 15 } });
+    expect(status?.damageTakenPhysical).toBeCloseTo(0.8);
+  });
+
   it('prechecks aggregated resource costs, falls back, and emits successful deductions', () => {
     const costly = skill({
       id: 'costly',

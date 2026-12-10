@@ -6,7 +6,7 @@ import { BattlePhase, FailReason, TargetMode, TargetSide } from './enums.js';
 import { skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
-import { commandPolicyOf, commandRestrictions } from './status.js';
+import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse, statusChangeCandidates } from './status.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
@@ -73,7 +73,7 @@ export function commandOptions(
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
     if (unit.flags.skipNextAction) executionReasons.push('rest');
     if (restriction.current) executionReasons.push(restriction.current);
-    if (forcedAttack && !skill.selfCleanse) executionReasons.push('forced-attack');
+    if (forcedAttack && !skillCanSelfCleanse(ctx, unit, skill)) executionReasons.push('forced-attack');
     const captureFull = skill.capture && ctx.state.units.filter(
       candidate => candidate.flags.capturedBy === unit.id,
     ).length >= skill.capture.capacity;
@@ -98,9 +98,11 @@ export function commandOptions(
       if (captureFull) preselectionReasons.push('capture-capacity');
     }
     const displayedTargets = mode === 'preselect' ? targets : currentTargets;
-    const targetNotes = ctx.rules.skillTargetNote
+    const statusChange = skill.effects.find(effect => effect.type === 'changeStatuses' && effect.requireCandidates);
+    const targetNotes = statusChange?.type === 'changeStatuses'
       ? Object.fromEntries(displayedTargets.flatMap(target => {
-        const note = ctx.rules.skillTargetNote?.(ctx, unit, target, skill);
+        const note = statusChangeCandidates(ctx, unit, target, skill, statusChange)
+          .map(status => ctx.statusDefs.get(status.id)?.name ?? status.id).join('、');
         return note ? [[target.id, note]] : [];
       }))
       : undefined;

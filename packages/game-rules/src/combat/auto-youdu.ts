@@ -1,10 +1,9 @@
-import { effectiveAttrs, isStanding, skillOf } from '@daoyou/combat-core';
+import { dispelCandidates, effectiveAttrs, isStanding, skillOf } from '@daoyou/combat-core';
 import { CommandType, SkillTag, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { YOUDU_PATH_ID as Path, YOUDU_SKILL_ID as Skill } from '@daoyou/game-content/sects/youdu';
 import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
-import { youduDispelCandidates } from './daoyou/youdu.js';
 
 export function youduDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined) {
   if (unit.kind !== UnitKind.Player || !unit.tags.includes('sect.youdu') || !strategy) return;
@@ -39,7 +38,10 @@ export function chooseYouduDefault(
     const seal = targetsFor(Skill.SoulSeal).filter(unit => unit.kind === UnitKind.Player && hpRatio(unit) < 0.40 &&
       hasStatus(unit, 'youdu.poison') && !unit.statuses.some(status => statuses.get(status.id)?.blocksRevive)).sort(lowHpFirst)[0];
     if (seal) return cast(Skill.SoulSeal, seal);
-    const dispel = targetsFor(Skill.Dispel).map(target => ({ target, buffs: youduDispelCandidates(target, statuses) }))
+    const effect = skillOf(skills, source, Skill.Dispel)?.effects
+      .flatMap(effect => effect.type === 'withTargets' ? effect.effects : [effect]).find(effect => effect.type === 'dispel');
+    const dispel = effect && targetsFor(Skill.Dispel)
+      .map(target => ({ target, buffs: dispelCandidates(statuses, target, effect, state.units) }))
       .filter(({ buffs }) => buffs.length >= 2 || buffs.some(buff => statuses.get(buff.id)?.dispelClass === 'art'))
       .sort((a, b) => b.buffs.length - a.buffs.length || a.target.slot - b.target.slot)[0];
     if (dispel) return cast(Skill.Dispel, dispel.target);

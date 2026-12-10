@@ -1,11 +1,72 @@
-import { effectiveAttrs, restoreBattle, SeededRng } from '@daoyou/combat-core';
+import { createHash } from 'node:crypto';
+import { effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
+import type { Command } from '@daoyou/combat-core/types';
 import { XIAOYUE_V6_DEFINITION as definition, XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
 import { afterEach, expect, it, vi } from 'vitest';
-import { XIAOYUE_INHERITABLE_PASSIVES } from '../combat/daoyou/xiaoyue.js';
+import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 import { cast, playRound, xiaoyueBattle, xiaoyueProgress } from './xiaoyue-fixtures.js';
 
+const transform = definition.skills.find(skill => skill.definition.id === SKILL.Transform)!.definition;
+const inheritable = transform.passiveBorrowing!.candidates.map(candidate => candidate.skillId);
+
 afterEach(() => vi.restoreAllMocks());
+
+it('固定种子保留合息抽取、借用被动触发及到期移除的回放', () => {
+  const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const actual = [25, 34, 91].map(seed => {
+    const { input, battle: initial } = xiaoyueBattle({
+      seed, slots: [2, 2, 2, 2, 2, 2, 2], petPassives: [
+        ...inheritable, 'beast.advanced-poison', 'beast.advanced-defense',
+      ],
+    });
+    let battle = initial;
+    Object.assign(battle.unit('s').attrs, { hp: 3800, mp: 550 });
+    const start = battle.log().length;
+    const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
+    const play = (commands: Record<string, Command> = {}) => {
+      for (const unit of battle.state.units) if (isStanding(unit))
+        battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
+      const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+      battle.lockAndResolve(trace.capture);
+      trace.finish(battle.snapshot(), battle.log().length - 1);
+      battle = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+    };
+    play({ s: cast(SKILL.BeastUnion, 's'), pet: { type: 'attack', target: 't0' } });
+    play({ s: cast(SKILL.LionStrike) });
+    for (let round = 3; round <= 9; round++) play();
+    const snapshot = battle.snapshot();
+    expect(battle.unit('s').passives.some(passive => passive.startsWith('beast.'))).toBe(false);
+    return {
+      seed,
+      state: hash({ ...snapshot, units: snapshot.units.map(unit => ({ ...unit, skillOverrides: {} })) }),
+      events: hash(battle.log().slice(start)),
+      replay: hash({ frames: timeline.frames, final: replaySeeker(timeline)(timeline.frames.length) }),
+    };
+  });
+  expect(actual).toMatchInlineSnapshot(`
+    [
+      {
+        "events": "4f3aab23687e09753b2ebadf4c8106cd7377596d1294126cb47058ddd0db61e3",
+        "replay": "dcbc43ee4f4f9fd1d7c682e0272e69962554fc2fab7eaeacff6bca156c14ab6f",
+        "seed": 25,
+        "state": "08ce7429a2368c5e35eee5a0d9b58bdba6a3a569786ef3bf58494be704c17dbe",
+      },
+      {
+        "events": "abb7ff8113c39503bdebcee8d8c3c9bbf10f1b494a6becc6eafcd9631700eab2",
+        "replay": "64df43d6b89c98603580e0ccff058bf7169e558147a2b71a44285984c4bec8d6",
+        "seed": 34,
+        "state": "5938fdb60f197a13d749a787048c8a788e5404da36c91f272943876a49d8a658",
+      },
+      {
+        "events": "d5c1773c4df2398e5ea923af4ecbb5d11c5c1a28cdcc82641246fbb193e3650e",
+        "replay": "7eae7358efbc75c9fd94478c0b1433661c03d349f311b71373f41834ba276eae",
+        "seed": 91,
+        "state": "c9e92c9f3043651c5064df89db14e7ecb29d6480f65509c2a23119b168b6c7f3",
+      },
+    ]
+  `);
+});
 
 it('两派第六层的每一列都可进入中央终点，末层两侧自动取得', () => {
   for (const [branch, path] of definition.paths.entries()) {
@@ -23,14 +84,14 @@ it('两派第六层的每一列都可进入中央终点，末层两侧自动取�
 });
 
 it('合息只借同族普通版，超过五项抽样，快照续载后如期移除且灵兽独立行动', () => {
-  const petPassives = [...XIAOYUE_INHERITABLE_PASSIVES,
+  const petPassives = [...inheritable,
     'beast.advanced-poison', 'beast.advanced-defense', 'beast.advanced-eternity'];
   const { battle, input } = xiaoyueBattle({ slots: [2, 2, 2, 2, 2, 2, 2], petPassives });
   vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate === 0.6 || rate >= 1);
   playRound(battle, cast(SKILL.BeastUnion, 's'), { pet: { type: 'attack', target: 't0' } });
   const inherited = () => battle.unit('s').passives.filter(id => id.startsWith('beast.'));
   expect(inherited()).toHaveLength(5);
-  expect(inherited().every(id => XIAOYUE_INHERITABLE_PASSIVES.some(allowed => id === allowed))).toBe(true);
+  expect(inherited().every(id => inheritable.includes(id))).toBe(true);
   expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId.startsWith('xiaoyue.union.'))).toHaveLength(10);
   expect(battle.log().some(event => event.type === 'actionStart' && event.unitId === 'pet')).toBe(true);
   expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1020);

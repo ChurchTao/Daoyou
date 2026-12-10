@@ -223,4 +223,33 @@ describe('generic action lifecycle and damage facts', () => {
     battle.lockAndResolve();
     expect(battle.unit('b').attrs.hp).toBe(900);
   });
+
+  it.each([
+    [undefined, ['guard', 'roll.buff', 'buff', 'linked', 'roll.linked']],
+    [true, ['roll.buff', 'buff', 'linked', 'guard']],
+  ])('settles grouped dispel with the configured checks %s', (resolvePerTarget, expected) => {
+    const dispel = active('dispel', [{ type: EffectType.Dispel, categories: [StatusCategory.Buff], chance: 1, resolvePerTarget }]);
+    dispel.targeting = { side: TargetSide.Enemy, mode: 'all' };
+    const setup = input([dispel]);
+    setup.units.push({ ...setup.units[1], id: 'c' });
+    setup.statusDefs!.push(
+      { id: 'buff', kind: 'buff', name: 'buff', category: StatusCategory.Buff, removeLinkedStatuses: ['linked'] },
+      { id: 'linked', kind: 'linked', name: 'linked', category: StatusCategory.Buff },
+      { id: 'guard', kind: 'guard', name: 'guard', category: StatusCategory.Buff, interceptHostileAction: true },
+    );
+    const battle = createBattle(setup);
+    battle.applyStatus('b', 'buff', 3);
+    battle.applyStatus('b', 'linked', 3);
+    battle.applyStatus('c', 'guard', 3);
+    battle.submit('a', { type: CommandType.Skill, skillId: dispel.id, targets: ['b'] });
+    battle.lockAndResolve();
+    expect(battle.log().flatMap(event => {
+      if (event.type === 'mechanicTriggered') return [event.mechanicId];
+      if (event.type === 'statusRemoved') return [event.statusId];
+      if (event.type === 'chanceResolved') return ['roll.' + event.branchId.split('.').at(-1)];
+      return [];
+    })).toEqual(expected);
+    expect(battle.unit('b').statuses).toHaveLength(0);
+    expect(battle.unit('c').statuses.map(status => status.id)).toEqual(['guard']);
+  });
 });

@@ -1,7 +1,7 @@
 {
   "$schema": "./wanqiao-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 6,
+  "contentRevision": 12,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
     "wanqiao.skill.pierce",
@@ -13,6 +13,537 @@
     "wanqiao.skill.rage_finisher",
     "wanqiao.passive.gathering"
   ],
+  "strikeFlow": {
+    "snapshots": {
+      "q": "resource.wanqiao.resource.chime",
+      "chorus": 0,
+      "pierce": 0,
+      "gathered": 0,
+      "overflowTargets": 4,
+      "overflowScale": 1,
+      "harmonized": "hasStatus.wanqiao.status.gathering_song",
+      "hadAid": "hasStatus.wanqiao.status.flow_self + hasStatus.wanqiao.status.wind_self",
+      "magicAtk": "effective.magicAtk",
+      "bloodAtk": "fact.wanqiao_blood_attack",
+      "echoAdd": "statusStacks.wanqiao.status.echo_power * floor(if(known.wanqiao.passive.subtlety.star_voice, 0.45, 0.30) * level) + statusStacks.wanqiao.status.many_voices * floor(0.30 * level)",
+      "accumulatedCrit": "statusStacks.wanqiao.status.stacking_echo * 0.03",
+      "answered": "fact.wanqiao_answer"
+    },
+    "memberSnapshots": {
+      "speed": "targetEffective.speed"
+    },
+    "beforeEffects": [
+      {
+        "type": "modifyFact",
+        "key": "wanqiao_answer",
+        "mode": "clear",
+        "when": {
+          "expression": "targetGroupValue.chorus"
+        }
+      },
+      {
+        "type": "modifyFact",
+        "key": "wanqiao_blood_attack",
+        "mode": "clear",
+        "when": {
+          "expression": "targetGroupValue.gathered"
+        }
+      },
+      {
+        "type": "removeStatus",
+        "statusIds": [
+          "wanqiao.status.gathered"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "attributeToCaster": false,
+        "when": {
+          "expression": "targetGroupValue.gathered"
+        }
+      },
+      {
+        "type": "modifyFact",
+        "key": "wanqiao_cast_result",
+        "scope": "action",
+        "value": "if(targetGroupValue.chorus, (1 + 0.035 * targetGroupValue.q) * (1 + 0.02 * targetGroupValue.q * known.wanqiao.passive.resonance.tide) * if(known.wanqiao.passive.resonance.solo * (allyStandingPassiveCount.wanqiao.passive.gathering == 1), 1.03, 1), 1) * if((1 - targetGroupValue.gathered) * known.wanqiao.passive.resonance.hold, 1.04, 1) * if(hasStatus.wanqiao.status.flow_self * fact.wanqiao_flow_slow_ally * known.wanqiao.passive.resonance.crossing, 1.05, 1)"
+      }
+    ],
+    "afterStrike": [
+      {
+        "type": "withTargets",
+        "when": {
+          "expression": "targetGroupValue.gathered * strikeDefeated * (strikeOverkill > 0) * (1 - combatEnded)",
+          "targetSlot": "primary"
+        },
+        "select": {
+          "side": "enemy",
+          "mode": "all",
+          "count": "targetGroupValue.overflowTargets",
+          "rankBy": "if(targetGroupIndex >= 0, targetGroupValue.speed, targetEffective.speed)"
+        },
+        "excludeInherited": true,
+        "effects": [
+          {
+            "type": "randomBranch",
+            "branchId": "wanqiao.wave_shock",
+            "chance": 0.15,
+            "successEffects": [
+              {
+                "type": "modifyFact",
+                "key": "wanqiao_cast_wave",
+                "scope": "action",
+                "value": 1
+              }
+            ],
+            "failureEffects": [],
+            "omitTarget": true,
+            "when": {
+              "expression": "known.wanqiao.passive.subtlety.wave_shock"
+            }
+          },
+          {
+            "type": "splashDamage",
+            "kind": "spell",
+            "power": "floor(strikeOverkill * targetGroupValue.overflowScale * if(known.wanqiao.passive.subtlety.cloud_break, 1.20, 1) * if(actionFact.wanqiao_cast_wave, 1.30, 1))",
+            "beforeDamage": [
+              {
+                "type": "emitMechanic",
+                "mechanicId": "wanqiao.overflow_damage",
+                "name": "余潮波及"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "afterAttempt": [
+      {
+        "type": "withTargets",
+        "when": {
+          "expression": "targetGroupValue.pierce * (attackDefeatCount > 0) * known.wanqiao.passive.subtlety.follow_up * (1 - combatEnded)",
+          "sourceStanding": true
+        },
+        "select": {
+          "side": "enemy",
+          "mode": "all",
+          "rankBy": "-target.hp",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "emitMechanic",
+            "mechanicId": "wanqiao.follow_up",
+            "name": "裂云余响"
+          },
+          {
+            "type": "spellHit",
+            "coeff": 1.25,
+            "power": "0.45 * skillLevel",
+            "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+            "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+            "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+            "origin": "hook-derived",
+            "resultFactor": "actionFact.wanqiao_cast_result * 0.40",
+            "afterStrike": [
+              {
+                "type": "withTargets",
+                "when": {
+                  "expression": "strikeDefeated * (1 - combatEnded)",
+                  "sourceStanding": true
+                },
+                "select": {
+                  "side": "enemy",
+                  "mode": "all",
+                  "rankBy": "-target.hp",
+                  "count": 1
+                },
+                "effects": [
+                  {
+                    "type": "emitMechanic",
+                    "mechanicId": "wanqiao.follow_up",
+                    "name": "裂云余响"
+                  },
+                  {
+                    "type": "spellHit",
+                    "coeff": 1.25,
+                    "power": "0.45 * skillLevel",
+                    "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+                    "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+                    "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+                    "origin": "hook-derived",
+                    "resultFactor": "actionFact.wanqiao_cast_result * 0.20"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "chooseEffects",
+        "choices": [
+          {
+            "when": {
+              "sourceStanding": true
+            },
+            "effects": [
+              {
+                "type": "modifyFact",
+                "key": "wanqiao_answer",
+                "value": 1,
+                "when": {
+                  "expression": "(targetGroupValue.q == 7) * known.wanqiao.passive.resonance.answer"
+                }
+              },
+              {
+                "type": "modifyFact",
+                "key": "wanqiao_cast_gain",
+                "scope": "action",
+                "value": "if(targetGroupValue.q == 7, known.wanqiao.passive.subtlety.refill, 1 + targetGroupValue.harmonized)"
+              },
+              {
+                "type": "chooseEffects",
+                "choices": [
+                  {
+                    "when": {
+                      "expression": "attackDefeatCount > 0"
+                    },
+                    "effects": [
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "targetGroupValue.chorus * known.wanqiao.passive.resonance.hundred * (fact.wanqiao_round_hundred < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_hundred",
+                                "value": "round"
+                              },
+                              {
+                                "type": "applyStatus",
+                                "statusId": "wanqiao.status.hundred_echoes",
+                                "self": true,
+                                "duration": 1,
+                                "delivery": "attached",
+                                "applicationLevel": 0,
+                                "when": {
+                                  "expression": "statusStacks.wanqiao.status.hundred_echoes < 5"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "randomBranch",
+                        "branchId": "wanqiao.return_line",
+                        "chance": 0.1,
+                        "successEffects": [
+                          {
+                            "type": "applyStatus",
+                            "statusId": "wanqiao.status.gathering_song",
+                            "self": true,
+                            "duration": 3,
+                            "delivery": "attached",
+                            "applicationLevel": "floor(sourceSkillLevel.wanqiao.skill.harmony * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)",
+                            "when": {
+                              "expression": "statusRounds.wanqiao.status.gathering_song <= 3"
+                            }
+                          }
+                        ],
+                        "failureEffects": [],
+                        "omitTarget": true,
+                        "when": {
+                          "expression": "targetGroupValue.chorus * known.wanqiao.passive.subtlety.return_line * known.wanqiao.skill.harmony"
+                        }
+                      },
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "known.wanqiao.passive.resonance.voices * (targetGroupValue.hadAid + targetGroupValue.harmonized > 0) * (fact.wanqiao_round_voices < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_voices",
+                                "value": "round"
+                              },
+                              {
+                                "type": "applyStatus",
+                                "statusId": "wanqiao.status.many_voices",
+                                "self": true,
+                                "duration": 1,
+                                "delivery": "attached",
+                                "applicationLevel": 0,
+                                "when": {
+                                  "expression": "statusStacks.wanqiao.status.many_voices < 5"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.returning_tide * (fact.wanqiao_round_accumulated < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_accumulated",
+                                "value": "round"
+                              },
+                              {
+                                "type": "applyStatus",
+                                "statusId": "wanqiao.status.stacking_echo",
+                                "self": true,
+                                "duration": 1,
+                                "delivery": "attached",
+                                "applicationLevel": 0,
+                                "when": {
+                                  "expression": "statusStacks.wanqiao.status.stacking_echo < 5"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.hunter * (fact.wanqiao_round_hunter < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_hunter",
+                                "value": "round"
+                              },
+                              {
+                                "type": "randomBranch",
+                                "branchId": "wanqiao.hunter",
+                                "chance": 0.12,
+                                "successEffects": [
+                                  {
+                                    "type": "modifyFact",
+                                    "key": "wanqiao_cast_gain",
+                                    "scope": "action",
+                                    "value": "actionFact.wanqiao_cast_gain + 1"
+                                  }
+                                ],
+                                "failureEffects": [],
+                                "omitTarget": true
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "(targetGroupValue.q < 7) * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0) * (fact.wanqiao_round_long_song < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_long_song",
+                                "value": "round"
+                              },
+                              {
+                                "type": "randomBranch",
+                                "branchId": "wanqiao.long_song",
+                                "chance": 0.8,
+                                "successEffects": [
+                                  {
+                                    "type": "modifyFact",
+                                    "key": "wanqiao_cast_gain",
+                                    "scope": "action",
+                                    "value": "actionFact.wanqiao_cast_gain + 1"
+                                  }
+                                ],
+                                "failureEffects": [],
+                                "omitTarget": true
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "chooseEffects",
+                        "choices": [
+                          {
+                            "when": {
+                              "expression": "known.wanqiao.passive.resonance.wind_boost * (statusRounds.wanqiao.status.wind_self > 0) * (statusRounds.wanqiao.status.wind_self < 6) * (fact.wanqiao_round_wind_extend < round)"
+                            },
+                            "effects": [
+                              {
+                                "type": "modifyFact",
+                                "key": "wanqiao_round_wind_extend",
+                                "value": "round"
+                              },
+                              {
+                                "type": "randomBranch",
+                                "branchId": "wanqiao.wind_extend",
+                                "chance": 0.3,
+                                "successEffects": [
+                                  {
+                                    "type": "modifyStatusDuration",
+                                    "kinds": [
+                                      "wanqiao.status.wind_self"
+                                    ],
+                                    "amount": 1,
+                                    "self": true
+                                  },
+                                  {
+                                    "type": "emitMechanic",
+                                    "mechanicId": "wanqiao.wind_extend",
+                                    "name": "朔风斩延长一回合",
+                                    "omitTarget": true
+                                  }
+                                ],
+                                "failureEffects": [],
+                                "omitTarget": true
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "randomBranch",
+                        "branchId": "wanqiao.encore",
+                        "chance": 0.3,
+                        "successEffects": [
+                          {
+                            "type": "applyStatus",
+                            "statusId": "wanqiao.status.gathering_song",
+                            "self": true,
+                            "duration": 7,
+                            "delivery": "attached",
+                            "applicationLevel": "floor(sourceSkillLevel.wanqiao.skill.harmony * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)"
+                          }
+                        ],
+                        "failureEffects": [],
+                        "omitTarget": true,
+                        "when": {
+                          "expression": "(targetGroupValue.q == 7) * (known.wanqiao.passive.resonance.encore + known.wanqiao.passive.subtlety.refill) * known.wanqiao.skill.harmony"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "chooseEffects",
+                "when": {
+                  "expression": "targetGroupValue.q == 7"
+                },
+                "choices": [
+                  {
+                    "when": {
+                      "expression": "known.wanqiao.passive.subtlety.cloud_break"
+                    },
+                    "effects": [
+                      {
+                        "type": "randomBranch",
+                        "branchId": "wanqiao.cloud_break",
+                        "chance": 0.2,
+                        "successEffects": [
+                          {
+                            "type": "emitMechanic",
+                            "mechanicId": "wanqiao.no_recovery",
+                            "name": "无需调息",
+                            "omitTarget": true
+                          }
+                        ],
+                        "failureEffects": [
+                          {
+                            "type": "skipNextAction"
+                          },
+                          {
+                            "type": "applyStatus",
+                            "statusId": "wanqiao.status.recovery",
+                            "self": true,
+                            "duration": 2,
+                            "delivery": "attached",
+                            "applicationLevel": 0
+                          }
+                        ],
+                        "omitTarget": true
+                      }
+                    ]
+                  },
+                  {
+                    "effects": [
+                      {
+                        "type": "skipNextAction"
+                      },
+                      {
+                        "type": "applyStatus",
+                        "statusId": "wanqiao.status.recovery",
+                        "self": true,
+                        "duration": 2,
+                        "delivery": "attached",
+                        "applicationLevel": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "chooseEffects",
+                "choices": [
+                  {
+                    "when": {
+                      "expression": "(attackDefeatCount > 0) * (targetGroupValue.q == 6) * known.wanqiao.passive.resonance.hold"
+                    },
+                    "effects": [
+                      {
+                        "type": "modifyFact",
+                        "key": "wanqiao_held_chime",
+                        "value": "fact.wanqiao_held_chime + actionFact.wanqiao_cast_gain"
+                      }
+                    ]
+                  },
+                  {
+                    "effects": [
+                      {
+                        "type": "modifyResource",
+                        "resourceId": "wanqiao.resource.chime",
+                        "amount": "actionFact.wanqiao_cast_gain",
+                        "when": {
+                          "expression": "actionFact.wanqiao_cast_gain > 0"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "magicAttackAdd": "targetGroupValue.magicAtk + floor(0.10 * level * targetGroupValue.q) * known.wanqiao.passive.subtlety.listen + targetGroupValue.gathered * targetGroupValue.bloodAtk - effective.magicAtk",
+      "critChanceAdd": "targetGroupValue.accumulatedCrit + targetGroupValue.gathered * (0.05 * known.wanqiao.passive.subtlety.wave_shock + 0.10 * known.wanqiao.passive.subtlety.shake + 0.10 * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0)) + targetGroupValue.pierce * (if(targetGroupValue.q == 0, 0.05, if(targetGroupValue.q == 1, 0.07, if(targetGroupValue.q == 2, 0.09, if(targetGroupValue.q == 3, 0.11, if(targetGroupValue.q == 4, 0.14, if(targetGroupValue.q == 5, 0.18, 0.22)))))) + (1 - targetIsPlayer) * 0.07 * known.wanqiao.passive.subtlety.keen)",
+      "resultPercent": "if(targetGroupValue.chorus * targetGroupValue.answered, 115, if(targetGroupValue.pierce * (1 - targetIsPlayer) * known.wanqiao.passive.subtlety.hunter, 108, 100))",
+      "resultFactor": "actionFact.wanqiao_cast_result * if(targetGroupValue.chorus * (actionTargetIndex == 0) * known.wanqiao.passive.resonance.opening, 1.06, 1)",
+      "finalDamageAdd": "targetGroupValue.echoAdd"
+    }
+  },
   "resources": [
     {
       "id": "wanqiao.resource.chime",
@@ -45,14 +576,15 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.strike",
-          "dealsDirectDamage": true,
+          "type": "spellHit",
           "coeff": 0.78,
-          "power": "(0.70+0.10*resource.wanqiao.resource.chime)*skillLevel"
+          "power": "(0.70+0.10*targetGroupValue.q)*skillLevel"
         }
       ],
-      "formula": "spell"
+      "formula": "spell",
+      "strikeInputs": {
+        "chorus": 1
+      }
     },
     {
       "id": "wanqiao.skill.pierce",
@@ -74,14 +606,15 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.strike",
-          "dealsDirectDamage": true,
+          "type": "spellHit",
           "coeff": 1.25,
           "power": "0.45*skillLevel"
         }
       ],
-      "formula": "spell"
+      "formula": "spell",
+      "strikeInputs": {
+        "pierce": 1
+      }
     },
     {
       "id": "wanqiao.skill.harmony",
@@ -101,8 +634,19 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.harmony"
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.gathering_song",
+          "duration": 7,
+          "delivery": "attached",
+          "applicationLevel": "floor(skillLevel * (120 + 18 * known.wanqiao.passive.resonance.deep_song) / 100)"
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": 1,
+          "when": {
+            "expression": "skillLevel >= 70"
+          }
         }
       ]
     },
@@ -125,8 +669,17 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.refill"
+          "type": "modifyFact",
+          "key": "wanqiao_blood_attack",
+          "value": "floor(0.025 * paidHpCost)",
+          "when": {
+            "expression": "known.wanqiao.passive.subtlety.blood_saver"
+          }
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "resourceMax.wanqiao.resource.chime - resource.wanqiao.resource.chime"
         }
       ]
     },
@@ -152,8 +705,34 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.support"
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.flow_ally",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.08 * source.magicAtk, 1.20 * skillLevel)) + floor(0.30 * skillLevel) * known.wanqiao.passive.resonance.crossing",
+          "delivery": "attached"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.flow_self",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.30 * primaryTarget.speed, 1.10 * skillLevel))",
+          "delivery": "attached",
+          "self": true,
+          "afterApplied": [
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_flow_slow_ally",
+              "value": "primaryTarget.speed < source.speed"
+            }
+          ]
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "1 + hasStatus.wanqiao.status.gathering_song",
+          "when": {
+            "expression": "skillLevel >= 70"
+          }
         }
       ]
     },
@@ -179,8 +758,27 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.support"
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.wind_ally",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.12 * source.magicAtk, 1.60 * skillLevel) * (1 + 0.10 * known.wanqiao.passive.resonance.wind_boost))",
+          "delivery": "attached"
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "wanqiao.status.wind_self",
+          "duration": 5,
+          "applicationLevel": "floor(min(0.12 * primaryTarget.physicalAtk, 1.30 * skillLevel) * (1 + 0.10 * known.wanqiao.passive.resonance.wind_boost))",
+          "delivery": "attached",
+          "self": true
+        },
+        {
+          "type": "modifyResource",
+          "resourceId": "wanqiao.resource.chime",
+          "amount": "1 + hasStatus.wanqiao.status.gathering_song",
+          "when": {
+            "expression": "skillLevel >= 70"
+          }
         }
       ]
     },
@@ -210,14 +808,16 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.strike",
-          "dealsDirectDamage": true,
+          "type": "spellHit",
           "coeff": 1.8,
           "power": "1.30*skillLevel"
         }
       ],
-      "formula": "spell"
+      "formula": "spell",
+      "strikeInputs": {
+        "q": 7,
+        "gathered": 1
+      }
     },
     {
       "id": "wanqiao.skill.rage_finisher",
@@ -248,14 +848,18 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "wanqiao.strike",
-          "dealsDirectDamage": true,
+          "type": "spellHit",
           "coeff": 2.2,
           "power": "1.60*skillLevel"
         }
       ],
-      "formula": "spell"
+      "formula": "spell",
+      "strikeInputs": {
+        "q": 7,
+        "gathered": 1,
+        "overflowScale": 1.25,
+        "overflowTargets": "enemyCount"
+      }
     },
     {
       "id": "wanqiao.passive.gathering",
@@ -268,7 +872,131 @@
       "targeting": {
         "side": "self"
       },
-      "effects": []
+      "effects": [],
+      "resourceGainReactions": [
+        {
+          "on": "reachedMax",
+          "resourceId": "wanqiao.resource.chime",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "wanqiao.status.gathered",
+              "duration": 1,
+              "applicationLevel": 0
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "wanqiao.status.echo_power",
+              "duration": 1,
+              "applicationLevel": 0,
+              "when": {
+                "expression": "statusStacks.wanqiao.status.echo_power < 3"
+              }
+            },
+            {
+              "type": "emitMechanic",
+              "mechanicId": "wanqiao.gathered",
+              "name": "聚声",
+              "omitTarget": true
+            }
+          ]
+        },
+        {
+          "on": "overflow",
+          "resourceId": "wanqiao.resource.chime",
+          "maxUnitsPerRound": 2,
+          "when": {
+            "expression": "known.wanqiao.passive.resonance.overflow + known.wanqiao.passive.subtlety.overflow > 0"
+          },
+          "effects": [
+            {
+              "type": "restoreHp",
+              "power": "resourceOverflow * floor(2.5 * source.level)"
+            }
+          ]
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "order": 3,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "(round == 1) * (known.wanqiao.passive.resonance.entry + known.wanqiao.passive.subtlety.entry)"
+          },
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 0,
+              "mode": "set"
+            },
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_held_chime",
+              "mode": "clear"
+            },
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_blood_attack",
+              "mode": "clear"
+            },
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_answer",
+              "mode": "clear"
+            }
+          ]
+        },
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "wanqiao.resource.chime",
+              "amount": 6,
+              "mode": "set",
+              "when": {
+                "expression": "fact.wanqiao_held_chime"
+              }
+            },
+            {
+              "type": "modifyFact",
+              "key": "wanqiao_held_chime",
+              "mode": "clear",
+              "when": {
+                "expression": "fact.wanqiao_held_chime"
+              }
+            },
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "amount": "resource.combat.resource.rage + 5",
+              "mode": "set",
+              "when": {
+                "expression": "(resource.wanqiao.resource.chime < 7) * known.wanqiao.passive.resonance.tide"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "statuses": [
@@ -306,7 +1034,8 @@
       "extendable": false,
       "attrMods": {
         "speed": "skillLevel"
-      }
+      },
+      "uniqueTargetPerSource": true
     },
     {
       "id": "wanqiao.status.wind_self",
@@ -330,7 +1059,8 @@
       "extendable": false,
       "attrMods": {
         "physicalAtk": "skillLevel"
-      }
+      },
+      "uniqueTargetPerSource": true
     },
     {
       "id": "wanqiao.status.gathered",
@@ -363,7 +1093,10 @@
       "dispellable": false,
       "extendable": false,
       "untilBattleEnd": true,
-      "maxStacks": 5
+      "maxStacks": 5,
+      "attrModsPerStack": {
+        "magicAtk": "floor(0.20 * level)"
+      }
     },
     {
       "id": "wanqiao.status.many_voices",

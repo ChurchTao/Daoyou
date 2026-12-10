@@ -141,7 +141,7 @@ describe("红尘剑宗 v6 内容与编译", () => {
   it('拒绝缺失 patch 目标、覆盖冲突和内容 ID 重复', () => {
     const missingTarget = cloneDefinition();
     missingTarget.paths[0].patches = [
-      { skillId: 'missing', operation: 'setRequireHpRatio', value: 0.4 },
+      { skillId: 'missing', operation: 'setCostMp', value: 0.4 },
     ];
     expect(compile(progress(), missingTarget)).toMatchObject({
       ok: false,

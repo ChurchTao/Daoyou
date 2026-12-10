@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import {
   type Command,
@@ -13,6 +14,8 @@ import { TIANYAN_V6_DEFINITION as definition } from '@daoyou/game-content/sects/
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
+import { combatV6Units } from '../combat/presentation.js';
+import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { compileLaterManualSkill, compileManualStatusDefs } from '../manuals/later-mechanisms.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
@@ -168,6 +171,102 @@ const damage = (events: ReturnType<typeof round>) => events.filter(event => even
 const use = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
 
 describe('天衍手游构筑', () => {
+  it('固定种子保留山河压伤在相生、相克与普通命中后的顺序', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const configurations = [
+      { nodes: ['formation'], mark: 'earth', rates: [0.20] },
+      { nodes: ['hold_defense'], mark: 'fire', rates: [0.22] },
+      { nodes: ['guard'], mark: 'fire', rates: [0.12, 0.12] },
+      { nodes: ['heavy_weaken'], mark: 'water', rates: [0.24] },
+      { nodes: [], mark: 'water', rates: [0.12] },
+    ];
+    const summaries = configurations.map(({ nodes, mark, rates }) => {
+      const { b, input } = setup(nodes.includes('guard') ? 'hetu' : 'luoshu', nodes, 3);
+      if (mark === 'fire') {
+        round(b);
+        (b.unit('s').combatFacts ??= {})[TIANYAN_FACT.Generate] = 1;
+        b.applyStatus('t', T('melt'), 2, 's');
+      }
+      b.applyStatus('s', T('mark.' + mark), 1);
+      const timeline = startReplayTimeline(b.state, input.statusDefs, b.log().length - 1);
+      for (const unit of b.state.units)
+        b.submit(unit.id, unit.id === 's' ? cmd('earth') : { type: 'defend' });
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      const snapshot = b.snapshot();
+      trace.finish(snapshot, b.log().length - 1);
+      expect(snapshot.units.flatMap(unit => unit.statuses.filter(status => status.id === T('weaken')).map(status => status.priority))).toEqual(rates);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [hash(b.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "5777f991ac3d225c4dbcd4939433eda1d39da4d0cd6e3a18035306538c74af0a",
+          "29253036754f9395e7004018dbf7018e85c2c092dd5010ed2ac08e00049664af",
+          12,
+        ],
+        [
+          "becf87ff2c381dd312d8505bb46c48f8218c95d0403c40af6e2989b10ce3c1dd",
+          "56ab67779e0fb41378bc0b6a1c79319bd7a2ed750dded08e0cfc5a157d21981c",
+          12,
+        ],
+        [
+          "f25d04c92ba44eff03c1d961535eed837df0649ba07dd40c3237adb1f9174f17",
+          "b3ac1a9f073126a8b89ad9fce9609af8d3db1f6880b0b1acf6667ec8c7ad4a23",
+          12,
+        ],
+        [
+          "9feb2c9017fe5eab8db098be851cd56b2f4988032ee115f18bb74628cdaac584",
+          "78600d5eec20c4a60884650ed2a45772b66debf056fc7d58d35f2208d213f733",
+          12,
+        ],
+        [
+          "cb94847a6d88ec14f86961a940803be8547583bffc1b8a80c96c97e70171b70c",
+          "c0dfb141899ce7aa61f34390b5bba2f16168825e5180fba35f7a8007156f7083",
+          1831565825,
+        ],
+      ]
+    `);
+  });
+
+  it('固定种子保留五行相克附效的全量战报与回放', () => {
+    const { b, input } = setup('luoshu', ['refuse'], 5);
+    b.applyStatus('s', T('mark.metal'), 1);
+    const timeline = startReplayTimeline(b.state, input.statusDefs, b.log().length - 1);
+    for (const element of ['fire', 'water', 'earth', 'wood', 'metal'] as const) {
+      for (const unit of b.state.units) if (isStanding(unit)) {
+        const command: Command = unit.id === 's' ? cmd(element) :
+          unit.id === 't' && element === 'earth' ? { type: 'attack', target: 'a' } : { type: 'defend' };
+        b.submit(unit.id, command);
+      }
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      trace.finish(b.snapshot(), b.log().length - 1);
+    }
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    expect(b.log().flatMap(event => event.type === 'mechanicTriggered' && event.mechanicId === 'tianyan.reaction.overcome' ? [event.name] : []))
+      .toMatchInlineSnapshot(`
+        [
+          "熔锋",
+          "蒸腾",
+          "截流",
+          "裂土",
+          "断枝",
+        ]
+      `);
+    expect([hash(b.log()), hash(timeline), b.snapshot().rngState]).toMatchInlineSnapshot(`
+      [
+        "5d6d7b303b779d194e20312068abc0e64ad0db70e34c9fa7c18ab39ba7ac8bba",
+        "eaeaec673de1fde4d3e26a74441260398b4c478e26779e743a82d8bcb2dce58c",
+        12,
+      ]
+    `);
+    expect(b.log().filter(event => event.type === 'statusRemoved' && event.statusId === T('weaken')))
+      .toContainEqual(expect.objectContaining({ unitId: 't', reason: 'consumed' }));
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(b.snapshot(), input.statusDefs));
+  });
+
   it.each([[20, 2, 1], [60, 3, 1], [120, 3, 2], [180, 3, 2]])(
     '按心法等级 %i 解锁普通席位和绝技', (level, group, wood) => {
       const { b, p } = setup('hetu', [], 5, level);
@@ -295,6 +394,116 @@ describe('天衍手游构筑', () => {
     expect(guarded.attrs.hp).toBe(full);
   });
 
+  it('固定种子保留归元两式、法连限制和调息的整场战报及回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const cases = [
+      { form: 'generate', enemies: 5 },
+      { form: 'overcome', enemies: 5 },
+      { form: 'both', enemies: 5 },
+      { form: 'blocked', enemies: 1 },
+      { form: 'victory', enemies: 1 },
+      { form: 'reflected', enemies: 5 },
+    ];
+    const traces = cases.map(({ form, enemies }, index) => {
+      const { input } = setup('hetu', [], enemies);
+      input.seed = 3179 + index;
+      input.ruleset = daoyouRulesetV6;
+      const repeat = 'test.guaranteed_spell_repeat';
+      input.skills!.push({ id: repeat, name: '法术连击', tags: ['passive'], targeting: { side: 'self' },
+        effects: [], innate: { spellRepeat: { chance: 1, factor: 1 } } });
+      const source = input.units.find(unit => unit.id === 's')!;
+      source.passives = [...source.passives ?? [], repeat];
+      if (form === 'reflected') {
+        const reflect = 'test.spell_reflection';
+        input.skills!.push({ id: reflect, name: '灵法反震', tags: ['passive'], targeting: { side: 'self' }, effects: [], hooks: [{
+          on: 'onBeHit', retaliation: true, targetIsSelf: true, requireKind: 'spell',
+          aim: 'hookSource', effects: [{ type: 'fixedHit', power: 100 }],
+        }] });
+        input.units.find(unit => unit.id === 't')!.passives = [reflect];
+      }
+      const b = createBattle(input);
+      round(b);
+      const actor = b.unit('s');
+      if (form !== 'overcome') actor.combatFacts[TIANYAN_FACT.Generate] = 1;
+      if (form === 'both' || form === 'overcome') actor.combatFacts[TIANYAN_FACT.Overcome] = 1;
+      actor.attrs.hp = form === 'reflected' ? 10 : 3000;
+      actor.actionHistory = { lastAttackKind: 'spell', lastAttackTargetId: 't' };
+      b.unit('a').attrs.hp = 1000;
+      if (form === 'victory') b.unit('t').attrs.hp = 1;
+      if (form === 'blocked') b.applyStatus('t', 'buff.b', 3);
+      if (form === 'overcome') b.unit('t').barriers.push({
+        id: 'test.five_qi_barrier', kind: 'test.five_qi_barrier', name: '测试持久盾', current: 2000,
+        remainingRounds: 4, sourceId: 't', appliedRound: 0,
+      });
+      const start = b.log().length;
+      const timeline = startReplayTimeline(b.state, input.statusDefs, start - 1);
+      for (const cast of [true, false]) {
+        if (b.finished) break;
+        for (const unit of b.state.units) if (isStanding(unit))
+          b.submit(unit.id, unit.id === 's' ? cmd(cast ? 'five_qi' : 'fire') : { type: 'defend' });
+        const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+        b.lockAndResolve(trace.capture);
+        trace.finish(b.snapshot(), b.log().length - 1);
+      }
+      const snapshot = b.snapshot();
+      if (form === 'reflected') {
+        expect(actor.flags.downed).toBe(true);
+        const hits = b.log().slice(start).filter(event => event.type === 'damage' && event.sourceId === 's');
+        expect(hits).toHaveLength(5);
+      }
+      expect(actor.actionHistory?.lastAttackKind).toBeUndefined();
+      expect(b.log().slice(start).some(event => event.type === 'mechanicTriggered' && event.mechanicId === repeat)).toBe(false);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [form, snapshot.result?.winner ?? null, hash(b.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(traces).toMatchInlineSnapshot(`
+      [
+        [
+          "generate",
+          null,
+          "73007eea36476e1de14165de9c52a351db85c0401a2cb8688162c3ed47a49391",
+          "424b54f67dd9d91d15cada82ab0466a0ac3d690fb1aa070971c148277e3662f8",
+          567897652,
+        ],
+        [
+          "overcome",
+          null,
+          "dd13428989e413525ce8ad1f7e880de376da7d4eefcc68f20c924facc00cc93d",
+          "1dec621b66aeae90734b6618fd6429c50770dda268b101c068847e6d68eabe90",
+          1831568993,
+        ],
+        [
+          "both",
+          null,
+          "9aef36a79e34926084fed4cb3fd7cc43b0d8ae56babdad44bc7ee2eb510e2134",
+          "97c7078e294f00fc258a1a68ad129bd91475ff0937aa2776f11ec605d76b06bf",
+          567897654,
+        ],
+        [
+          "blocked",
+          null,
+          "390900a8a38a3f2aefde9bbd3dcd9b981bbf4815795294702fc56c292f014779",
+          "35c02007b91fc4e157ace4a4a345354a08d2c00b171ab53ba1c86d51c5ee3920",
+          3182,
+        ],
+        [
+          "victory",
+          0,
+          "81ad1bbfe967b79077c965674de9c81a80f04670cbbec79a06c510fe4230efe9",
+          "cd44f4773ecaf797e505ca12df2ff5b6eaced4f54f8f4582d97e97073a6db5ac",
+          1831568996,
+        ],
+        [
+          "reflected",
+          null,
+          "c73ee8d5eed56b13945560937dc5b50b92139f651f8eb3338c507cba0873cc92",
+          "2840e0c894967010238e33cc3fd63434848e60a0e94f4ff8df1dca47cb717868",
+          567897657,
+        ],
+      ]
+    `);
+  });
+
   it('天人只在相邻回合相生、首目标存活时为首目标追加一次', () => {
     const { b } = setup('hetu', ['wood_open', 'heaven'], 3);
     expect(damage(round(b, { s: cmd('fire') }))).toHaveLength(3);
@@ -303,6 +512,117 @@ describe('天衍手游构筑', () => {
     expect(earth.filter(event => event.type === 'mechanicTriggered' && event.mechanicId === 'tianyan.heaven')).toHaveLength(1);
     round(b);
     expect(damage(round(b, { s: cmd('metal') }))).toHaveLength(1);
+  });
+
+  it('固定种子保留普通五行、追加席、余烬、定波和淬华的伤害及回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const cases = [
+      { path: 'hetu', skill: 'fire', nodes: [], mark: 'fire', enemies: 5 },
+      { path: 'hetu', skill: 'fire', nodes: [], mark: 'wood', enemies: 1 },
+      { path: 'hetu', skill: 'fire', nodes: ['flare'], mark: 'wood', enemies: 5 },
+      { path: 'hetu', skill: 'fire', nodes: ['field'], mark: 'wood', enemies: 2 },
+      { path: 'luoshu', skill: 'water', nodes: [], mark: 'fire', enemies: 3 },
+      { path: 'luoshu', skill: 'water', nodes: ['focus'], mark: 'fire', enemies: 3 },
+      { path: 'hetu', skill: 'metal', nodes: ['split'], mark: 'earth', enemies: 3 },
+    ];
+    const summaries = cases.map(({ path, skill, nodes, mark, enemies }, index) => {
+      const { input } = setup(path, nodes, enemies);
+      input.seed = 892 + index;
+      input.ruleset = daoyouRulesetV6;
+      const b = createBattle(input);
+      b.applyStatus('s', T('mark.' + mark), 1);
+      const start = b.log().length;
+      const timeline = startReplayTimeline(b.state, input.statusDefs, start - 1);
+      for (const unit of b.state.units) b.submit(unit.id, unit.id === 's' ? cmd(skill) : { type: 'defend' });
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      const snapshot = b.snapshot();
+      trace.finish(snapshot, b.log().length - 1);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [skill, ...nodes, b.log().slice(start).filter(event => event.type === 'damage').map(event => event.amount),
+        hash(b.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "fire",
+          [
+            485,
+            401,
+            400,
+          ],
+          "37fd3d2714ed17e5903b43a1be9013c897e562aeb64ddee8ae4d277cda267e61",
+          "6618edbae54b017122c33aba8fefee39b1c25d55f56f4f2518cd35aae9af4d72",
+          1199731035,
+        ],
+        [
+          "fire",
+          [
+            585,
+          ],
+          "76b8a6d77f8526343626b36899664236685ecc36c215930eee98b471dbe50c9a",
+          "30b5689cb1f270311d3d0ec7c1603e293e467e398cd006b8aba075614d1731ce",
+          1831566706,
+        ],
+        [
+          "fire",
+          "flare",
+          [
+            512,
+            396,
+            407,
+            384,
+            263,
+          ],
+          "fe09e49311bc70a65cbb6521634c38eaf219b70df2b92bcb210f7b3f05429413",
+          "85d11e4db17dd0042f1452b8e708726e3c14b158930aeef7faa68ee1d342bae0",
+          567895367,
+        ],
+        [
+          "fire",
+          "field",
+          [
+            540,
+            425,
+          ],
+          "36dccf12fa77add52e3e7565a7c1fb9e1be2a3b8b31dc863181e02efdaddd67b",
+          "b25a576a8c6003817a18eedb883f8d4365b15cecd1ca03e64212a61c819848fe",
+          3663132521,
+        ],
+        [
+          "water",
+          [
+            532,
+            441,
+            420,
+          ],
+          "8e568eed5a2ea7975408e5ac5e30f586ce0863b79964a97d7983ef925ec3323f",
+          "65ef272482539f500673bdf5e8181a76e3443ed3e46500bd6fdd6c2ce4469ff2",
+          1199731039,
+        ],
+        [
+          "water",
+          "focus",
+          [
+            733,
+          ],
+          "b12d36f500a9fb380a9d37462a9818359460f44f9a3e69c286a39c41e2139d44",
+          "e031f8b62e66fd1751f4fd800fb072567fbd040e71a0099a504fb79c1b6d520a",
+          1831566710,
+        ],
+        [
+          "metal",
+          "split",
+          [
+            683,
+            360,
+          ],
+          "fb042b576ff54b483357ca249c621caffe326c8a96991aab524b338b11a65724",
+          "4e47696461f633fdf89f2596f4a22ff0afc4d5b2f679bddc34655a7cbf8bc387",
+          3663132524,
+        ],
+      ]
+    `);
   });
 
   it('镇世只在首目标存活时保印，回印单独处理击倒，镇世至 R+3 可再次触发', () => {
@@ -322,6 +642,166 @@ describe('天衍手游构筑', () => {
     expect(b.unit('s').combatFacts?.[TIANYAN_FACT.ControlReady]).toBe(7);
   });
 
+  it('固定种子保留五行余下结算的战报、回放和施法结果', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const cases = [
+      { path: 'hetu', nodes: ['kill_mana'], skill: 'fire', mark: 'wood', mode: 'refund' },
+      { path: 'hetu', nodes: ['extend_shield', 'heaven'], skill: 'metal', mark: 'earth', mode: 'extend' },
+      { path: 'luoshu', nodes: ['strip_hard', 'exposed'], skill: 'metal', mark: 'wood', mode: 'dispel' },
+      { path: 'luoshu', nodes: ['strip_shield'], skill: 'metal', mark: 'wood', mode: 'barrier' },
+      { path: 'luoshu', nodes: ['take_rage'], skill: 'water', mark: 'fire', mode: 'rage' },
+      { path: 'luoshu', nodes: ['late_speed'], skill: 'water', mark: 'fire', mode: 'late' },
+      { path: 'luoshu', nodes: ['retain'], skill: 'water', mark: 'fire', mode: 'retain' },
+      { path: 'luoshu', nodes: ['control'], skill: 'water', mark: 'fire', mode: 'control' },
+      { path: 'hetu', nodes: [], skill: 'fire', mark: 'wood', mode: 'invoked' },
+      { path: 'hetu', nodes: [], skill: 'metal', mark: 'earth', mode: 'intercepted' },
+    ];
+    const summaries = cases.map(({ path, nodes, skill, mark, mode }, index) => {
+      const { input } = setup(path, nodes, mode === 'intercepted' ? 1 : 3);
+      input.seed = 6101 + index;
+      input.ruleset = daoyouRulesetV6;
+      input.statusDefs!.push({ id: 'test.defensive_buff', kind: 'test.defensive_buff', name: '护法', category: 'buff', attrMods: { magicDef: 100 } });
+      if (mode === 'invoked') {
+        input.skills!.push({ id: 'test.invoke_element', name: '派生法术', tags: ['art'], targeting: { side: 'enemy' }, effects: [{ type: 'invokeSkill', skillId: S(skill) }] });
+        input.units[0].skills!.push('test.invoke_element');
+      }
+      const b = createBattle(input);
+      const actor = b.unit('s');
+      const target = b.unit('t');
+      if (mode === 'extend') {
+        round(b);
+        actor.combatFacts[TIANYAN_FACT.Generate] = 1;
+        b.unit('a').barriers.push({ id: 'tianyan.barrier.rampart', kind: 'tianyan.barrier.rampart', name: '烬垒', current: 200,
+          remainingRounds: 1, sourceId: 's', appliedRound: 1 });
+      }
+      if (mode === 'refund' || mode === 'retain') target.attrs.hp = 1;
+      if (mode === 'late') target.attrs.speed = actor.attrs.speed + 100;
+      if (mode === 'rage') target.resources.push({ id: DAO_RAGE_RESOURCE_ID, current: 135, max: 150 });
+      if (mode === 'dispel') {
+        b.applyStatus('t', 'buff.a', 4);
+        b.applyStatus('t', 'test.defensive_buff', 4);
+      }
+      if (mode === 'barrier') target.barriers.push({ id: 'test.barrier', kind: 'test.barrier', name: '护盾', current: 2300,
+        remainingRounds: 3, sourceId: 't', appliedRound: 0 });
+      if (mode === 'intercepted') b.applyStatus('t', 'buff.b', 3);
+      b.applyStatus('s', T('mark.' + mark), 1);
+      const timeline = startReplayTimeline(b.state, input.statusDefs, b.log().length - 1);
+      for (const unit of b.state.units) b.submit(unit.id, unit.id === 's'
+        ? mode === 'invoked' ? use('test.invoke_element', 't') : cmd(skill) : { type: 'defend' });
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      const snapshot = b.snapshot();
+      trace.finish(snapshot, b.log().length - 1);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [mode, tianyanMarkOf(actor), actor.attrs.mp, resourceOf(target, DAO_RAGE_RESOURCE_ID)?.current ?? null,
+        actor.combatFacts.tianyan_extra_strip ?? 0, hash(b.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "refund",
+          "fire",
+          9908,
+          null,
+          0,
+          "5925f1cbe3515bd7a154b6ec85a33d89ea126b9eb95a36b80f99cc72647c2430",
+          "1390fc8197929152562fd0d548b0eadcf683f90f472276e66292efde4fb50506",
+          1199736244,
+        ],
+        [
+          "extend",
+          "metal",
+          9910,
+          null,
+          0,
+          "008ea28ab624d0e4274df74e3f62f8262fc93a622f72e3d1ed22f51c59358b99",
+          "77a22039eaa93ecd646b4df18a950bde260dc81ffc067d5edd7ad27c8aa4fa1d",
+          3663137728,
+        ],
+        [
+          "dispel",
+          "metal",
+          9910,
+          null,
+          1,
+          "7dfc230a66f1611bc294d5c55db829ff6b199e719b1bcb0a6deda29276c5c1aa",
+          "70d01e3219d6bd7254a0416bcf3151ec62495cf7de174a26206ce5e17dd2e8a0",
+          1831571916,
+        ],
+        [
+          "barrier",
+          "metal",
+          9910,
+          null,
+          0,
+          "cd22e10bd2a70ad034f85139fb5e850cf7beb13c4b970575df90d40f0780e63b",
+          "cd58ce0f1676dc24ee44da0c54322cacc7f0014bedc3d910cb3b014f4185f960",
+          1831571917,
+        ],
+        [
+          "rage",
+          "water",
+          9898,
+          135,
+          0,
+          "c99dc677fb72c96b427cf04d3007779c7d1e1a715821e22d917d5258f7d282d1",
+          "9588fb49573ba0562e6bb751aea7843c6fb0892f58690f62aad966e10e1b6e38",
+          1199736248,
+        ],
+        [
+          "late",
+          "water",
+          9898,
+          null,
+          0,
+          "fa21a5d8443d34b811bcf0dbca3c10cc642af3120cbee5915d8a40b9e494d270",
+          "c4842fca6cb30c761e4f66217a03ebc2d4dcfaa84b6676fe49bc18720170a1d0",
+          1199736249,
+        ],
+        [
+          "retain",
+          "fire",
+          9898,
+          null,
+          0,
+          "10fdef5165c932a6f53a7d75c2d4a79f1dfbfd47da4e62341735b6192dd13467",
+          "bfa25f0fa5b50da1a379be5df32ebe4078e7a3f4c61a07ecb6f922a44ad0ee41",
+          1199736250,
+        ],
+        [
+          "control",
+          "fire",
+          9900,
+          null,
+          0,
+          "f1aade141fef17da956fedd40305cbe2c3d0960252034b77f1f79ac498763373",
+          "c26f2bc9fc9bd800415dbb56c4dc8216299a9622c5ecc6f525ea825a7c9705ba",
+          1831571921,
+        ],
+        [
+          "invoked",
+          "wood",
+          9886,
+          null,
+          0,
+          "58fe2194bcf29a894977fafff102cb2ceb39764d173e046050fba0c2b5bdce1a",
+          "5098df8f3b2a57ba1df4ea21ed4a8a7bee9d69315ed862790dc21ff8393717bd",
+          1199736252,
+        ],
+        [
+          "intercepted",
+          "metal",
+          9910,
+          null,
+          0,
+          "30d01c1bb39ef7fa1ff674ad4f7d47a62f373df484fd2dce00a2d2a3d7827fb2",
+          "b25f1edc480a54c4625fbc3c9f964f8b407256a0c1ebb16a2f4d1c75a5160d94",
+          6110,
+        ],
+      ]
+    `);
+  });
+
   it('定波只改变蒸腾的实际伤害、单席与定价', () => {
     const { b } = setup('luoshu', ['focus'], 3);
     expect(option(b, 'water')?.targetCount).toBe(3);
@@ -331,6 +811,35 @@ describe('天衍手游构筑', () => {
     expect(b.unit('s').attrs.mp).toBe(9900);
     expect(damage(events)).toHaveLength(1);
     expect(b.unit('t').attrs.hp).toBe(10000 - 716);
+  });
+
+  it('抢势在首目标出手前结清，失去的战意在回放里同步', () => {
+    const { input } = setup('luoshu', ['take_rage'], 1);
+    input.seed = 4321;
+    input.ruleset = daoyouRulesetV6;
+    const b = createBattle(input);
+    b.unit('t').resources.push({ id: DAO_RAGE_RESOURCE_ID, current: 135, max: 150 });
+    b.applyStatus('s', T('mark.fire'), 1);
+    const start = b.log().length;
+    const timeline = startReplayTimeline(b.state, input.statusDefs, start - 1);
+    b.submit('s', cmd('water'));
+    b.submit('t', { type: 'attack', target: 'a' });
+    b.submit('a', { type: 'defend' });
+    const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+    b.lockAndResolve(trace.capture);
+    const snapshot = b.snapshot();
+    trace.finish(snapshot, b.log().length - 1);
+
+    const events = b.log().slice(start);
+    const damageIndex = events.findIndex(event => event.type === 'damage' && event.sourceId === 's' && event.targetId === 't');
+    const rageIndex = events.findIndex(event => event.type === 'resourceChanged' && event.sourceId === 's' && event.unitId === 't');
+    const targetAction = events.findIndex(event => event.type === 'actionStart' && event.unitId === 't');
+    expect(rageIndex).toBeGreaterThan(damageIndex);
+    expect(targetAction).toBeGreaterThan(rageIndex);
+    expect(events[rageIndex]).toMatchObject({ before: 135, after: 115, resourceId: DAO_RAGE_RESOURCE_ID });
+    expect(b.unit('s').combatFacts.tianyan_take_rage).toBe(1);
+    expect(b.unit('t').combatFacts.tianyan_take_rage_round).toBe(1);
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
   });
 
   it.each([{ nodes: ['exposed'], remaining: 286 }, { nodes: ['break_wall', 'strip_shield'], remaining: 0 }])(
@@ -459,6 +968,71 @@ describe('天衍手游构筑', () => {
     expect(b.unit('s').statuses.some(status => status.id === 'test.attack_seal')).toBe(true);
   });
 
+  it('固定种子保留自净、双净和援护净化的战斗结果与回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const results = (['self', 'pair', 'pending', 'acted'] as const).map(scenario => {
+      const self = scenario === 'self';
+      const { input } = setup(scenario === 'pending' || scenario === 'acted' ? 'luoshu' : 'hetu',
+        [self ? 'self_cleanse' : scenario === 'pair' ? 'clean_pair' : 'rescue'], 2);
+      input.statusDefs!.push({ id: 'test.debuff', name: '减益', kind: 'test.debuff', category: 'debuff' });
+      const b = createBattle(input);
+      const target = self ? 's' : 'a';
+      if (scenario === 'acted') b.unit(target).attrs.speed = 2000;
+      if (scenario !== 'pair') b.applyStatus(target, 'test.skill_seal', 4, 't');
+      b.applyStatus(target, 'test.dot', 3, 't');
+      b.applyStatus(target, 'test.debuff', 4, 't');
+      if (self) b.applyStatus('a', 'test.dot', 4, 't');
+      const timeline = startReplayTimeline(b.state, input.statusDefs, b.log().length - 1);
+      expect(option(b, 'clarity')?.selectableTargetIds).toEqual([target]);
+      for (const unit of b.state.units)
+        b.submit(unit.id, unit.id === 's' ? cmd('clarity', [target]) :
+          unit.id === 'a' && (scenario === 'pending' || scenario === 'acted') ? { type: 'attack', target: 't' } : { type: 'defend' });
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      const snapshot = b.snapshot();
+      trace.finish(snapshot, b.log().length - 1);
+      const removed = b.log().flatMap(event => event.type === 'statusRemoved' && event.reason === 'dispel' ? [event.statusId] : []);
+      expect(removed).toEqual(scenario === 'pair' ? ['test.dot', 'test.debuff'] :
+        scenario === 'acted' ? ['test.dot'] : ['test.skill_seal']);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [scenario, hash(b.log()), hash(timeline), snapshot.rngState,
+        hash(snapshot.units.map(({ attrs, statuses, resources, combatFacts, cooldowns }) =>
+          ({ attrs, statuses, resources, combatFacts, cooldowns })))];
+    });
+    expect(results).toMatchInlineSnapshot(`
+      [
+        [
+          "self",
+          "feabf1317a615ce177483482f414828b028e184a636764f96d91111c677e40f1",
+          "79e0b796eb272ea456a64f65624855434f8d4ccd69e0a09af9c7cc38c85195c4",
+          12,
+          "a3e10b6dff0f180a8dbfe16071bc8f06dbed6d50af15e078d7ab1729860519d4",
+        ],
+        [
+          "pair",
+          "ce3ab9234b7fbe2a5e62b54ca1668605b69bacc80952c8e7d322faf3d99d7971",
+          "15080f3c58feccfccc267db7c7527cb717c7a3663824b058811ab7869501f100",
+          12,
+          "3af357b92faf2068ba5a87947fe2e382445271939ca04f10567a8241804ae6ad",
+        ],
+        [
+          "pending",
+          "614146bb5229194b356efb433dc1c9fc0fe4898504f227fa96fe29b9b77653a8",
+          "33db62615d2c3da99e706cee348cf9d0e0e8d4f907b785ce6a0bd31b2d38aacc",
+          12,
+          "55b23c71abdf70560c86a081e9972f5116f9fc323c845532f4f04fecfebf5c7c",
+        ],
+        [
+          "acted",
+          "bec8b7c6ff0c85f5ee1c0551c62320b7324d58bfc8a4c1a9d41498f56f7d0255",
+          "0cdf9649df121d8745ee01d90dd58de0d4273e64b955dfd363d7ca8dc7470d85",
+          12,
+          "6a71d10ebbbce4a2226a9b9f7818af9321ad5d9d32fd3d2d7ced9f03c2fbfbee",
+        ],
+      ]
+    `);
+  });
+
   it('解围在友方行动前解除截流，并触发炼神术的友方驱散联动', () => {
     const { input } = setup('luoshu', ['rescue'], 1);
     const manual = CHARACTER_MANUALS_V1.find(entry => entry.name === '炼神术')!;
@@ -486,6 +1060,140 @@ describe('天衍手游构筑', () => {
     },
   );
 
+  it('固定种子保留凝露、归元和烬垒在法术命中后的结算与回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const traces = [
+      { skill: 'water', nodes: ['divided'], wound: true, blocked: false, victory: false, oversizedShield: false },
+      { skill: 'water', nodes: ['divided'], wound: false, blocked: false, victory: false, oversizedShield: false },
+      { skill: 'water', nodes: ['divided'], wound: true, blocked: true, victory: false, oversizedShield: false },
+      { skill: 'five_qi', nodes: [], wound: true, blocked: false, victory: true, oversizedShield: false },
+      { skill: 'earth', nodes: ['concentrate', 'shield_cleanse'], wound: true, blocked: false, victory: false, oversizedShield: false },
+      { skill: 'earth', nodes: ['concentrate', 'shield_cleanse'], wound: true, blocked: false, victory: false, oversizedShield: true },
+    ].map(({ skill, nodes, wound, blocked, victory, oversizedShield }, index) => {
+      const { input } = setup('hetu', nodes, 1);
+      input.seed = 71 + index;
+      input.statusDefs!.push({ id: 'test.long_dot', name: '较长的持续伤害', kind: 'test.long_dot', category: 'dot' });
+      const b = createBattle(input);
+      if (skill === 'five_qi') {
+        round(b);
+        (b.unit('s').combatFacts ??= {})[TIANYAN_FACT.Generate] = 1;
+      } else b.applyStatus('s', T('mark.' + (skill === 'earth' ? 'fire' : 'metal')), 1);
+      if (wound) {
+        b.unit('s').attrs.maxHp = 8000;
+        b.unit('s').attrs.hp = 1600;
+        b.unit('a').attrs.hp = 2000;
+      }
+      if (blocked) b.applyStatus('t', 'buff.b', 3);
+      if (victory) b.unit('t').attrs.hp = 1;
+      if (skill === 'earth') {
+        b.applyStatus('a', 'test.dot', 2, 's');
+        b.applyStatus('a', 'test.long_dot', 4, 't');
+      }
+      if (oversizedShield) b.unit('a').barriers.push({
+        id: 'tianyan.barrier.rampart', kind: 'tianyan.barrier.rampart', name: '烬垒',
+        current: 900, remainingRounds: 3, sourceId: 's', appliedRound: 0,
+      });
+      const start = b.log().length;
+      const timeline = startReplayTimeline(b.state, input.statusDefs, start - 1);
+      for (const unit of b.state.units)
+        b.submit(unit.id, unit.id === 's' ? cmd(skill) : { type: 'defend' });
+      const trace = replayRound(timeline, b.state, input.statusDefs, b.log().length - 1);
+      b.lockAndResolve(trace.capture);
+      const snapshot = b.snapshot();
+      trace.finish(snapshot, b.log().length - 1);
+      expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
+      return [
+        skill, snapshot.result?.winner ?? null,
+        b.log().slice(start).flatMap(event => {
+          if (event.type === 'heal') return [[event.targetId, event.amount]];
+          if (event.type === 'barrierChanged') return [[event.unitId, event.after]];
+          if (event.type === 'statusRemoved' && event.reason === 'dispel') return [[event.unitId, event.statusId]];
+          return [];
+        }),
+        hash(b.log()), hash(timeline), snapshot.rngState,
+      ];
+    });
+    expect(traces).toMatchInlineSnapshot(`
+      [
+        [
+          "water",
+          null,
+          [
+            [
+              "a",
+              204,
+            ],
+            [
+              "s",
+              204,
+            ],
+          ],
+          "14e624ffa57236f6767e6c9b950be02fb3dff1fdf46868697631b83b32462800",
+          "b3bdfb9a3fcab242d631219990d4ef24a13242988ac4e33e5285a3d9bdbd86dd",
+          71,
+        ],
+        [
+          "water",
+          null,
+          [],
+          "a9c90be8d917cdbf1f96a255cc353e237a5c876f101772c18cbfa3f95089cb83",
+          "321f0dc4c62655792913373b4911d847bac77073ed0e8c3de5d506a8989c34bb",
+          72,
+        ],
+        [
+          "water",
+          null,
+          [],
+          "b601a54d698fa71617b9b46c47bae931c8de2899b99654a7d369389071f42a81",
+          "808bf405fee8612ba6ea6898a89a309e83aecdf578aefd5c0b7b0ddedb581f84",
+          73,
+        ],
+        [
+          "five_qi",
+          0,
+          [
+            [
+              "s",
+              312,
+            ],
+            [
+              "a",
+              312,
+            ],
+          ],
+          "f8348658e8dab5fd75575991d59918a66ad7502cf7e47a577cde22084911c67b",
+          "fd0f292eef82a3eacc15d8d4434a0b51676ebae870e48c45064e75fa46f8542d",
+          74,
+        ],
+        [
+          "earth",
+          null,
+          [
+            [
+              "a",
+              595,
+            ],
+            [
+              "a",
+              "test.long_dot",
+            ],
+          ],
+          "a205cf82afc10a0cd51373c2c2746c0e9c33323d3a85098f721be0ecfe270ecb",
+          "9d620c10f8ad00c6bfea59468776c92251978f4cdd23761fd582ed48829fbe5e",
+          75,
+        ],
+        [
+          "earth",
+          null,
+          [],
+          "a55fcd7833f99aab02138ebe3c7c254df89b888114d3befe90aa1389bc76a969",
+          "50deefd92d48f5abcbfdd1f95ad6078a9402cc0cff3f9d99d3b7989e40da9bee",
+          76,
+        ],
+      ]
+    `);
+  });
+
   it('并生先取整再分摊，转润在恢复战局后仍排除已失去滋荣的原受术者', () => {
     const { b, input } = setup('hetu', ['transfer_tick', 'regrow_extra'], 1);
     b.unit('s').attrs.magicAtk = 519;
@@ -503,14 +1211,287 @@ describe('天衍手游构筑', () => {
     expect(second.filter(e => e.type === 'heal')).toEqual([]);
   });
 
+  it('固定种子保留滋荣的即时首跳、轮末双跳和转润回放', () => {
+    const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const summaries = ['regular', 'immediate', 'redirect', 'dispel'].map((mode, index) => {
+      const pair = mode === 'redirect' || mode === 'dispel';
+      const { input } = setup('hetu', pair ? ['transfer_tick', 'regrow_extra'] : mode === 'immediate' ? ['first_tick'] : []);
+      input.seed = 841 + index;
+      input.ruleset = daoyouRulesetV6;
+      const restoreSkill = 'test.restore_for_redirect';
+      input.skills!.push({ id: restoreSkill, name: '回满气血', tags: ['support'],
+        targeting: { side: 'ally', count: 2 }, effects: [{ type: 'heal', power: 20000, includeHealPower: false }] });
+      const ally = input.units.find(unit => unit.id === 'a')!;
+      input.units.push({ ...ally, id: 'b', skills: [restoreSkill] }, { ...ally, id: 'c' });
+      let battle = createBattle(input);
+      battle.unit('s').attrs.magicAtk = 519;
+      battle.unit('s').attrs.hp = 1000;
+      battle.unit('a').attrs.hp = 2000;
+      battle.unit('a').skills = ['test.dispel_regrowth'];
+      if (mode === 'redirect') {
+        battle.unit('b').attrs.hp = 2500;
+        battle.unit('c').attrs.hp = 3000;
+      }
+      battle.applyStatus('s', T('mark.' + (pair ? 'metal' : 'water')), 1);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      const play = (commands: Record<string, Command> = {}) => {
+        for (const unit of battle.state.units) if (isStanding(unit))
+          battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
+        const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+        battle.lockAndResolve(trace.capture);
+        trace.finish(battle.snapshot(), battle.log().length - 1);
+      };
+      if (pair) play({ s: cmd('water') });
+      const start = battle.log().length;
+      play({ s: cmd('wood') });
+      battle = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), [...battle.log()]);
+      if (mode === 'redirect') play({ b: use(restoreSkill, 's', 'a') });
+      else if (mode === 'dispel') play({ b: use(restoreSkill, 's'), a: use('test.dispel_regrowth', 'a') });
+      else play();
+      play();
+      const snapshot = battle.snapshot();
+      expect(hash(replaySeeker(timeline)(timeline.frames.length).units)).toBe(hash(combatV6Units(snapshot, input.statusDefs)));
+      return [mode, battle.log().slice(start).flatMap(event => {
+        if (event.type === 'heal') return [[event.targetId, event.amount]];
+        if (event.type === 'roundEnd') return [['roundEnd', event.round]];
+        if ((event.type === 'statusApplied' || event.type === 'statusRemoved') && event.statusId === T('regrowth'))
+          return [[event.type, event.unitId]];
+        return [];
+      }), hash(battle.log()), hash(timeline), snapshot.rngState];
+    });
+    expect(summaries).toMatchInlineSnapshot(`
+      [
+        [
+          "regular",
+          [
+            [
+              "statusApplied",
+              "s",
+            ],
+            [
+              "roundEnd",
+              1,
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "roundEnd",
+              2,
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "statusRemoved",
+              "s",
+            ],
+            [
+              "roundEnd",
+              3,
+            ],
+          ],
+          "0063769712f0c3936ae7c20116dd3cfa48cff32e4f9d5f46a72ba8907c97f32a",
+          "746ba6c0177a8fb40263bb073c6126f610f6582f58fabc7220940bed6a544bff",
+          3663132467,
+        ],
+        [
+          "immediate",
+          [
+            [
+              "statusApplied",
+              "s",
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "roundEnd",
+              1,
+            ],
+            [
+              "roundEnd",
+              2,
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "statusRemoved",
+              "s",
+            ],
+            [
+              "roundEnd",
+              3,
+            ],
+          ],
+          "d0b09b464f4d8b2a5a52f74cadf61cff290035ea3183afaa20629cf691e62d35",
+          "478c850833e670ca0a53462ee40931598027b71dff14e5b8ab497047a5b401e0",
+          3663132468,
+        ],
+        [
+          "redirect",
+          [
+            [
+              "statusApplied",
+              "s",
+            ],
+            [
+              "statusApplied",
+              "a",
+            ],
+            [
+              "roundEnd",
+              2,
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "a",
+              91,
+            ],
+            [
+              "s",
+              8572,
+            ],
+            [
+              "a",
+              7909,
+            ],
+            [
+              "roundEnd",
+              3,
+            ],
+            [
+              "b",
+              153,
+            ],
+            [
+              "statusRemoved",
+              "s",
+            ],
+            [
+              "c",
+              91,
+            ],
+            [
+              "statusRemoved",
+              "a",
+            ],
+            [
+              "roundEnd",
+              4,
+            ],
+          ],
+          "d96b6894a965c73e591deef2ba38fbdb99ce17975ee98987194815333d7c3e07",
+          "f62f80bc5691f54ffb26d778821f367f7a70dcca48f1da27becc98a26e5690f7",
+          567895316,
+        ],
+        [
+          "dispel",
+          [
+            [
+              "statusApplied",
+              "s",
+            ],
+            [
+              "statusApplied",
+              "a",
+            ],
+            [
+              "roundEnd",
+              2,
+            ],
+            [
+              "s",
+              153,
+            ],
+            [
+              "a",
+              91,
+            ],
+            [
+              "statusRemoved",
+              "a",
+            ],
+            [
+              "s",
+              8572,
+            ],
+            [
+              "roundEnd",
+              3,
+            ],
+            [
+              "statusRemoved",
+              "s",
+            ],
+            [
+              "roundEnd",
+              4,
+            ],
+          ],
+          "4a9510913264381b1cb8e2c81e12be048953e72d2fcfa39757bfbebeb5d6eb8e",
+          "11cc1a90a1f1df56bbe2fa3e661d5a977254e4f445657549cffb4b0786b48913",
+          567895317,
+        ],
+      ]
+    `);
+  });
+
   it('拒护精确扣减第一面有实际盾耗的新盾，后续护盾正常创建', () => {
-    const { b } = setup('luoshu', ['refuse'], 1);
+    const { b, input } = setup('luoshu', ['refuse'], 1);
+    const statuses = input.statusDefs!;
     b.unit('t').skills = ['test.new_barriers'];
     b.applyStatus('s', T('mark.fire'), 1);
-    const events = round(b, { s: cmd('water'), t: use('test.new_barriers', 't') });
-    expect(events.filter(e => e.type === 'barrierChanged').map(e => [e.barrierId, e.after])).toEqual([
-      ['test.barrier.2', 2], ['test.barrier.180', 117], ['test.barrier.200', 200],
-    ]);
+    const start = b.log().length;
+    const timeline = startReplayTimeline(b.state, statuses, start - 1);
+    for (const unit of b.state.units) if (isStanding(unit)) {
+      b.submit(unit.id, unit.id === 's' ? cmd('water') :
+        unit.id === 't' ? use('test.new_barriers', 't') : { type: 'defend' });
+    }
+    const trace = replayRound(timeline, b.state, statuses, b.log().length - 1);
+    b.lockAndResolve(trace.capture);
+    const snapshot = b.snapshot();
+    trace.finish(snapshot, b.log().length - 1);
+
+    expect(b.log().slice(start).flatMap(event => {
+      if (event.type === 'barrierChanged') return [[event.barrierId, event.after]];
+      if ((event.type === 'statusRemoved' || event.type === 'statusApplied') && event.statusId === T('refuse'))
+        return [[event.type, event.statusId]];
+      return [];
+    })).toMatchInlineSnapshot(`
+      [
+        [
+          "statusApplied",
+          "tianyan.status.refuse",
+        ],
+        [
+          "test.barrier.2",
+          2,
+        ],
+        [
+          "statusRemoved",
+          "tianyan.status.refuse",
+        ],
+        [
+          "test.barrier.180",
+          117,
+        ],
+        [
+          "test.barrier.200",
+          200,
+        ],
+      ]
+    `);
+    expect(snapshot.rngState).toMatchInlineSnapshot(`12`);
+    expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, statuses));
     expect(b.unit('t').statuses.some(status => status.id === T('refuse'))).toBe(false);
   });
 });

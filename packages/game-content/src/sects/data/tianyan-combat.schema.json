@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "./tianyan-combat.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "formatVersion": {
+      "type": "number",
+      "const": 1
+    },
+    "contentRevision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "skills": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema361"
+      }
+    },
+    "statuses": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema379"
+      }
+    },
+    "ordinary": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema377"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "strike": {
+            "type": "object",
+            "properties": {
+              "coeff": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema110"
+              },
+              "power": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema28"
+              },
+              "resultFactor": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema112"
+              },
+              "defenseIgnore": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema114"
+              }
+            },
+            "required": [
+              "power"
+            ],
+            "additionalProperties": false
+          },
+          "markStatusId": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema362"
+          },
+          "afterStrike": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema53"
+            }
+          }
+        },
+        "required": [
+          "strike",
+          "markStatusId"
+        ],
+        "additionalProperties": false
+      },
+      "required": [
+        "wood",
+        "fire",
+        "earth",
+        "metal",
+        "water"
+      ]
+    },
+    "reactions": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema377"
+      },
+      "additionalProperties": {
+        "minItems": 2,
+        "maxItems": 2,
+        "type": "array",
+        "items": {
+          "$ref": "./combat-shared.schema.json#/$defs/schema380"
+        }
+      },
+      "required": [
+        "wood",
+        "fire",
+        "earth",
+        "metal",
+        "water"
+      ]
+    },
+    "elementalFlow": {
+      "type": "object",
+      "properties": {
+        "beforeAttack": {
+          "$ref": "./combat-shared.schema.json#/$defs/schema117"
+        },
+        "reactionMechanics": {
+          "type": "object",
+          "properties": {
+            "generate": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema362"
+            },
+            "overcome": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema362"
+            }
+          },
+          "required": [
+            "generate",
+            "overcome"
+          ],
+          "additionalProperties": false
+        },
+        "mark": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema54"
+            },
+            "roundFactKey": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema55"
+            },
+            "duration": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema28"
+            },
+            "durationBonus": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema57"
+            },
+            "applicationLevel": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema58"
+            },
+            "self": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema59"
+            },
+            "allowDowned": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema60"
+            },
+            "hit": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema61"
+            },
+            "sealBase": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema62"
+            },
+            "sealBaseAdd": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema63"
+            },
+            "chanceFactor": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema64"
+            },
+            "forceSeal": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema65"
+            },
+            "sealLevelFallback": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema66"
+            },
+            "checkImmunityBeforeRoll": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema67"
+            },
+            "origin": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema68"
+            },
+            "statusSkill": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema69"
+            },
+            "appliedSnapshot": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema71"
+            },
+            "skipIfImmune": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema73"
+            },
+            "delivery": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema74"
+            },
+            "refreshEqualPriority": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema75"
+            },
+            "when": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema76"
+            }
+          },
+          "required": [
+            "type",
+            "duration"
+          ],
+          "additionalProperties": false
+        },
+        "generate": {
+          "type": "object",
+          "properties": {
+            "afterStrike": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema117"
+            },
+            "beforeReactionEffects": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema117"
+            },
+            "afterReactionEffects": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema117"
+            }
+          },
+          "required": [
+            "afterStrike",
+            "beforeReactionEffects",
+            "afterReactionEffects"
+          ],
+          "additionalProperties": false
+        },
+        "overcome": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "withTargets"
+            },
+            "select": {
+              "type": "string",
+              "const": "primary"
+            },
+            "snapshots": {
+              "type": "object",
+              "propertyNames": {
+                "type": "string",
+                "pattern": "^[a-z][a-zA-Z0-9_]*$"
+              },
+              "additionalProperties": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema28"
+              }
+            },
+            "effects": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema117"
+            },
+            "markWhen": {
+              "$ref": "./combat-shared.schema.json#/$defs/schema10"
+            }
+          },
+          "required": [
+            "type",
+            "select",
+            "snapshots",
+            "effects",
+            "markWhen"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "beforeAttack",
+        "reactionMechanics",
+        "mark",
+        "generate",
+        "overcome"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "formatVersion",
+    "contentRevision",
+    "skills",
+    "statuses",
+    "ordinary",
+    "reactions",
+    "elementalFlow"
+  ],
+  "additionalProperties": false
+}

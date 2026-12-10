@@ -9,6 +9,17 @@ import { cultivationModifiers } from './daoyou/cultivation.js';
 export const ENEMY_EXECUTE_HP_RATIO = 0.2;
 export const ENEMY_EXECUTE_BONUS = 8;
 
+/** Give public bars an estimated scale using only the actor's own panel. */
+export function estimateVisibleResources(source: Unit, target: Unit): Unit {
+  const maxHp = Math.max(1, source.attrs.maxHp) * Math.max(0.5, Math.min(2, target.level / source.level));
+  const maxMp = source.attrs.maxMp;
+  return { ...target, attrs: {
+    ...target.attrs, maxHp, maxMp,
+    hp: maxHp * (target.attrs.hp / Math.max(1, target.attrs.maxHp)),
+    mp: maxMp * (target.attrs.mp / Math.max(1, target.attrs.maxMp)),
+  } };
+}
+
 const PUBLIC_FACTS = new Set(['isCharacter', 'isBeast']);
 
 /** 表达式是否读取了敌方不可见面板。人物／灵兽类别仍算公开。 */
@@ -52,6 +63,7 @@ function ownSpell(
   splash: SplashSpec | undefined,
   targetCount: number,
   coeff: number,
+  postSplashPower = 0,
 ): number {
   const magicAtk = source.attrs.magicAtk;
   const margin =
@@ -62,7 +74,7 @@ function ownSpell(
     (margin + schoolTermValue(schoolTerm, skillLevel) + power) *
     splashFactor(splash, targetCount);
   return finish(
-    applyCultivate(splashed * coeff, source.attrs.spellCultivate),
+    applyCultivate(splashed * coeff + postSplashPower, source.attrs.spellCultivate),
   );
 }
 
@@ -77,6 +89,7 @@ export function visibleOutgoingDamage(input: {
   family: string;
   coeff: number;
   power: number;
+  postSplashPower?: number;
   skillLevel: number;
   schoolTerm?: SchoolTerm;
   splash?: SplashSpec;
@@ -96,7 +109,7 @@ export function visibleOutgoingDamage(input: {
   }
   if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
   if (family === FormulaFamily.Spell || family === FormulaFamily.Dragon)
-    return ownSpell(source, power, skillLevel, schoolTerm, splash, targetCount, coeff);
+    return ownSpell(source, power, skillLevel, schoolTerm, splash, targetCount, coeff, input.postSplashPower);
   return ownPhysical(source, coeff, power);
 }
 

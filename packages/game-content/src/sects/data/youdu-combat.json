@@ -1,7 +1,7 @@
 {
   "$schema": "./youdu-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 11,
+  "contentRevision": 18,
   "baseSkillIds": [
     "youdu.skill.edict",
     "youdu.skill.wither",
@@ -29,9 +29,47 @@
       "costMp": "35 * targets",
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.edict",
-          "dealsDirectDamage": true
+          "type": "chooseEffects",
+          "choices": [
+            {
+              "when": { "skillTags": ["physical"] },
+              "effects": [
+                {
+                  "type": "physicalHit",
+                  "checkHit": true,
+                  "coeff": "if(actionTargetIndex == 0, 0.95, 0.75)",
+                  "power": "floor(skillLevel * 0.75)",
+                  "afterStrike": [
+                    {
+                      "type": "applyStatus",
+                      "when": { "targetSlot": "primary", "targetStanding": true, "sourceKind": "player" },
+                      "statusId": "youdu.status.siphon",
+                      "duration": 4,
+                      "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * sourceSkillLevel.youdu.skill.siphon) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08))"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "effects": [
+                {
+                  "type": "spellHit",
+                  "coeff": "if(actionTargetIndex == 0, 0.90, 0.75)",
+                  "power": "floor(skillLevel * 0.55)",
+                  "afterStrike": [
+                    {
+                      "type": "applyStatus",
+                      "when": { "targetSlot": "primary", "targetStanding": true, "sourceKind": "player" },
+                      "statusId": "youdu.status.siphon",
+                      "duration": 4,
+                      "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * sourceSkillLevel.youdu.skill.siphon) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08))"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -50,9 +88,105 @@
       "costMp": 80,
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.wither",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "when": { "targetStanding": true },
+          "select": { "side": "ally", "mode": "all", "requireKind": "player", "includeUntargetable": true, "order": "lineup" },
+          "snapshots": {
+            "damage": "min(15 * skillLevel, floor(0.10 * primaryTarget.hp + 0.10 * effective.magicAtk + 1.37 * skillLevel) + known.youdu.passive.poison_master.poison_power * floor(0.4 * skillLevel))",
+            "healPower": "effective.healPower"
+          },
+          "memberSnapshots": { "triage": "target.hp < 0.40 * max(1, target.maxHp)" },
+          "beforeEffects": [
+            {
+              "type": "chooseEffects",
+              "choices": [
+                {
+                  "when": { "expression": "ownedTargetStatus.youdu.poison * known.youdu.passive.poison_master.poison_tick * (fact.youdu_poison_tick < round)" },
+                  "effects": [
+                    { "type": "modifyFact", "key": "youdu_poison_tick", "value": "round" },
+                    {
+                      "type": "advanceStatusTick",
+                      "kind": "youdu.poison",
+                      "ownedOnly": true,
+                      "afterAdvanced": [
+                        { "type": "emitMechanic", "mechanicId": "youdu.poison_tick", "name": "索命" }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "fixedHit",
+              "power": "targetGroupValue.damage",
+              "completeAfterSourceDown": true,
+              "when": { "targetStanding": true, "expression": "targetGroupValue.damage > 0" }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "targetStanding": true,
+                "expression": "ownedTargetStatus.youdu.poison + (targetStatusRounds.youdu.poison < 5) + (targetStatusRounds.youdu.poison == 5) * (targetStatusTickLevel.youdu.poison < skillLevel)"
+              },
+              "choices": [
+                {
+                  "when": { "expression": "known.youdu.passive.poison_master.poison_mana" },
+                  "effects": [
+                    {
+                      "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 5,
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "value": 1 }]
+                    }
+                  ]
+                },
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 5,
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "value": 1 }]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "withTargets",
+              "when": { "expression": "actionFact.youdu_poison_applied * known.youdu.passive.poison_master.chain_poison" },
+              "select": { "side": "enemy", "mode": "all", "count": 1, "rankBy": "target.hp", "excludeStatusKinds": ["youdu.poison"] },
+              "excludeInherited": true,
+              "effects": [
+                {
+                  "type": "randomBranch", "branchId": "youdu.chain_poison", "chance": 0.25,
+                  "successEffects": [
+                    {
+                      "type": "chooseEffects",
+                      "choices": [
+                        { "when": { "expression": "known.youdu.passive.poison_master.poison_mana" },
+                          "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 5 }] },
+                        { "effects": [{ "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 5 }] }
+                      ]
+                    }
+                  ],
+                  "failureEffects": []
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "type": "heal",
+              "includeHealPower": false,
+              "recordActionTargets": false,
+              "basePower": "floor(0.35 * targetGroupValue.damage + 2 * skillLevel + 0.60 * targetGroupValue.healPower)",
+              "power": "healBase * if(targetGroupValue.triage * known.youdu.passive.poison_master.triage, 1.15, 1)",
+              "afterHealing": {
+                "when": { "expression": "(restoredPlayerCount >= 2) * known.youdu.passive.poison_master.rage_heal * (fact.youdu_rage_heal < round)" },
+                "effects": [
+                  { "type": "modifyFact", "key": "youdu_rage_heal", "value": "round" },
+                  { "type": "modifyResource", "resourceId": "combat.resource.rage", "amount": 8 }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -74,8 +208,10 @@
       "costMp": "20 + 20 * targets",
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.siphon"
+          "type": "applyStatus",
+          "statusId": "youdu.status.siphon",
+          "duration": "4 + known.youdu.passive.poison_master.long_siphon",
+          "applicationLevel": "min(floor(max(0, targetBeforeRefresh.physicalDef) * if((actionTargetIndex == 0) * known.youdu.passive.soul_judge.primary_def, 0.25, 0.20)), min(floor(max(0, targetBeforeRefresh.physicalDef) * 0.20), floor(1.5 * skillLevel) + floor(max(0, targetBeforeRefresh.physicalDef) * 0.08)) + (actionTargetIndex == 0) * known.youdu.passive.soul_judge.primary_def * floor(0.4 * skillLevel))"
         }
       ]
     },
@@ -96,8 +232,22 @@
       "costMp": "20 + 15 * targets",
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.insight"
+          "type": "applyStatus",
+          "statusId": "youdu.status.insight",
+          "duration": "4 + (skillLevel >= 60) + (skillLevel >= 90)",
+          "applicationLevel": "min(0.12, 0.04 + skillLevel * 0.0004) + if(known.youdu.passive.soul_judge.eye_guard, 0.08, 0.04)",
+          "when": {
+            "targetSlot": "primary"
+          }
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "youdu.status.insight",
+          "duration": "4 + (skillLevel >= 60) + (skillLevel >= 90)",
+          "applicationLevel": "min(0.12, 0.04 + skillLevel * 0.0004)",
+          "when": {
+            "targetSlot": "secondary"
+          }
         }
       ]
     },
@@ -119,8 +269,32 @@
       "failWithoutFallback": true,
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.stealth"
+          "type": "applyStatus",
+          "statusId": "youdu.status.stealth",
+          "duration": 3,
+          "delivery": "attached",
+          "durationBonus": {
+            "branchId": "youdu.deep_veil",
+            "chance": "0.25 * known.youdu.passive.soul_judge.deep_veil",
+            "amount": 1
+          },
+          "afterApplied": [
+            {
+              "type": "applyStatus",
+              "statusId": "youdu.status.stealth_lock",
+              "duration": 4,
+              "delivery": "attached",
+              "applicationLevel": 0
+            },
+            {
+              "type": "heal",
+              "power": "floor(1.5 * skillLevel)",
+              "includeHealPower": false,
+              "when": {
+                "expression": "(paidMpCost > 0) * known.youdu.passive.soul_judge.veil_heal"
+              }
+            }
+          ]
         }
       ]
     },
@@ -142,8 +316,68 @@
       "costMp": 65,
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.dispel"
+          "type": "withTargets",
+          "snapshots": { "layers": "statusStacks.youdu.emptiness" },
+          "effects": [
+            {
+              "type": "dispel",
+              "categories": ["buff"],
+              "excludeStatusFlags": ["blocksRevive"],
+              "resolvePerTarget": true,
+              "chance": "if(known.youdu.passive.soul_judge.clarity, 0.73, 0.65) * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)",
+              "chanceByClass": {
+                "art": "0.20 * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)"
+              },
+              "chanceBranch": { "branchIdPrefix": "youdu.dispel." },
+              "afterDispel": [
+                {
+                  "type": "chooseEffects",
+                  "choices": [
+                    {
+                      "when": {
+                        "sourceStanding": true,
+                        "expression": "(known.youdu.passive.soul_judge.emptiness + known.youdu.passive.soul_judge.void) * (changedStatusCount >= 2) * (targetGroupValue.layers < 5) * (fact.youdu_emptiness < round)"
+                      },
+                      "effects": [
+                        { "type": "modifyFact", "key": "youdu_emptiness", "value": "round" },
+                        { "type": "applyStatus", "statusId": "youdu.status.emptiness", "duration": 1, "self": true, "applicationLevel": 0, "delivery": "attached" }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "fixedHit",
+                  "origin": "hook-derived",
+                  "completeAfterSourceDown": true,
+                  "power": "min(3, targetChangedStatusCount) * floor(0.6 * skillLevel)",
+                  "when": {
+                    "targetStanding": true,
+                    "expression": "known.youdu.passive.soul_judge.dispel_damage * (targetChangedStatusCount > 0) * (floor(0.6 * skillLevel) > 0)"
+                  }
+                },
+                {
+                  "type": "randomBranch",
+                  "branchId": "youdu.void",
+                  "chance": "targetGroupValue.layers * 0.03",
+                  "when": {
+                    "targetSlot": "primary",
+                    "targetStanding": true,
+                    "expression": "known.youdu.passive.soul_judge.void * (targetGroupValue.layers > 0)"
+                  },
+                  "successEffects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "youdu.status.soul_seal",
+                      "duration": 3,
+                      "applicationLevel": 0,
+                      "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 3" }
+                    }
+                  ],
+                  "failureEffects": []
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -167,9 +401,70 @@
       "recoveryStatusId": "youdu.status.rest",
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.soul_seal",
-          "dealsDirectDamage": true
+          "type": "withTargets",
+          "when": { "targetStanding": true },
+          "snapshots": {
+            "poisoned": "targetStatusRounds.youdu.poison > 0",
+            "exposed": "targetStatusRounds.youdu.siphon > 0"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "youdu.status.soul_seal",
+              "duration": "5 + (skillLevel >= 90) * targetGroupValue.poisoned",
+              "applicationLevel": 0,
+              "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 5 + (skillLevel >= 90) * targetGroupValue.poisoned" },
+              "afterApplied": [
+                { "type": "modifyFact", "scope": "action", "key": "youdu_soul_seal_applied", "value": 1 }
+              ]
+            },
+            {
+              "type": "spellHit",
+              "coeff": 0.85,
+              "power": "floor(1.2 * skillLevel) + known.youdu.passive.soul_judge.judge_power * floor(0.3 * skillLevel)",
+              "resultFactor": "if(targetIsNpc * (enemyPlayerCount == 0), 1.5, 1) * if(targetGroupValue.exposed * known.youdu.passive.soul_judge.marked_strike + targetGroupValue.poisoned * known.youdu.passive.poison_master.venom_strike, 1.15, 1)",
+              "completeAfterSourceDown": true,
+              "afterAttempt": [
+                { "type": "skipNextAction", "when": { "sourceStanding": true } },
+                { "type": "applyStatus", "self": true, "statusId": "youdu.status.rest", "duration": 1, "delivery": "attached", "applicationLevel": 0, "when": { "sourceStanding": true } },
+                {
+                  "type": "modifyResource",
+                  "resourceId": "combat.resource.rage",
+                  "amount": 20,
+                  "when": { "expression": "attackPrimaryDefeated * actionFact.youdu_soul_seal_applied * known.youdu.passive.soul_judge.judgment_refund" }
+                },
+                {
+                  "type": "withTargets",
+                  "when": { "expression": "(skillLevel >= 120) * targetGroupValue.poisoned * actionFact.youdu_soul_seal_applied * (1 - combatEnded)" },
+                  "select": {
+                    "side": "enemy",
+                    "mode": "all",
+                    "count": 1,
+                    "rankBy": "targetStatusRounds.youdu.poison",
+                    "requireStatusKinds": ["youdu.poison"]
+                  },
+                  "excludeInherited": true,
+                  "effects": [
+                    {
+                      "type": "randomBranch",
+                      "branchId": "youdu.transmit",
+                      "chance": "if(known.youdu.passive.soul_judge.transmit, 0.40, 0.25)",
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "youdu.status.soul_seal",
+                          "duration": 5,
+                          "applicationLevel": 0,
+                          "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 5" }
+                        }
+                      ],
+                      "failureEffects": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -192,8 +487,9 @@
       "failWithoutFallback": true,
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.soul_chase"
+          "type": "applyStatus",
+          "statusId": "youdu.status.soul_chase",
+          "duration": 1
         }
       ]
     },
@@ -216,8 +512,33 @@
       "failWithoutFallback": true,
       "effects": [
         {
-          "type": "rule",
-          "rule": "youdu.sacrifice"
+          "type": "applyStatus",
+          "statusId": "youdu.status.sacrifice_lock",
+          "duration": 4,
+          "self": true,
+          "applicationLevel": 0
+        },
+        {
+          "type": "applyStatus",
+          "statusId": "youdu.status.sacrifice",
+          "duration": 4,
+          "applicationLevel": 0
+        },
+        {
+          "type": "applyBarrier",
+          "id": "youdu.barrier.sacrifice",
+          "kind": "youdu.sacrifice_barrier",
+          "name": "返血",
+          "power": "floor(0.08 * source.maxHp)",
+          "duration": 1,
+          "fixedBase": true,
+          "expireSameRound": true,
+          "targeting": {
+            "side": "self"
+          },
+          "when": {
+            "expression": "known.youdu.passive.poison_master.sacrifice_barrier * (source.hp < source.maxHp * 0.35)"
+          }
         }
       ]
     }
@@ -229,12 +550,16 @@
       "name": "魂毒",
       "category": "dot",
       "description": "回合末损失气血和法力。",
+      "resultModifiers": [
+        { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
+      ],
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
         "hpPower": "3 * skillLevel",
         "mpPower": "floor(skillLevel / 2)",
         "snapshot": true,
+        "preserveScheduleOnRefresh": true,
         "affectsBarriers": true
       }
     },
@@ -244,12 +569,16 @@
       "name": "魂毒·蚀灵",
       "category": "dot",
       "description": "回合末损失气血及更多法力。",
+      "resultModifiers": [
+        { "phase": "heal", "holder": "target", "factor": 0.90, "applierPassive": "youdu.passive.poison_master.poison_wound" }
+      ],
       "ticks": "roundEnd",
       "onTick": {
         "type": "dot",
         "hpPower": "3 * skillLevel",
         "mpPower": "floor(skillLevel / 2) + floor(skillLevel / 4)",
         "snapshot": true,
+        "preserveScheduleOnRefresh": true,
         "affectsBarriers": true
       }
     },
@@ -272,6 +601,10 @@
       "name": "洞幽法眼",
       "category": "buff",
       "description": "提高抗封并看破隐身。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 3, "factor": 1.08, "applierPassive": "youdu.passive.soul_judge.eye_strike",
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"], "expression": "targetUntargetable" } }
+      ],
       "expireSameRound": true,
       "priority": "skillLevel",
       "keepLongestDuration": true,
@@ -295,7 +628,11 @@
       "attrMods": {
         "physicalDef": "-floor(target.physicalDef * 0.10)",
         "physicalAtk": "floor(0.8 * skillLevel)"
-      }
+      },
+      "consumeBeforeSkills": [
+        "spell",
+        "art"
+      ]
     },
     {
       "id": "youdu.status.stealth_lock",
@@ -313,6 +650,10 @@
       "name": "死亡禁锢",
       "category": "debuff",
       "description": "倒地后无法复活。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "target", "order": 6, "factor": 1.05, "applierPassive": "youdu.passive.soul_judge.bound",
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"] } }
+      ],
       "expireSameRound": true,
       "dispellable": false,
       "persistWhenDowned": true,
@@ -358,7 +699,25 @@
       "description": "本回合真实倒地时尝试复活一次。",
       "persistWhenDowned": true,
       "expireSameRound": true,
-      "extendable": false
+      "extendable": false,
+      "onOwnerDowned": {
+        "consume": true,
+        "effects": [
+          {
+            "type": "revive",
+            "hp": "min(floor(target.maxHp * (0.50 + 0.10 * known.youdu.passive.soul_judge.return_hp)), target.level * (40 + 5 * known.youdu.passive.soul_judge.return_hp))",
+            "afterRevived": [
+              {
+                "type": "applyStatus",
+                "statusId": "youdu.status.return_force",
+                "duration": 8,
+                "applicationLevel": "floor(1.5 * skillLevel)",
+                "delivery": "attached"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "youdu.status.return_force",
@@ -378,6 +737,10 @@
       "name": "舍命渡魂",
       "category": "buff",
       "description": "主动直接物理伤害结果提高30%。",
+      "resultModifiers": [
+        { "phase": "strike", "holder": "source", "order": 2, "factor": 1.30,
+          "when": { "requireKind": "physical", "damageOrigins": ["action-direct"] } }
+      ],
       "expireSameRound": true,
       "priority": 1,
       "keepLongestDuration": true,

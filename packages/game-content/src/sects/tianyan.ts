@@ -4,11 +4,11 @@ import { TIANYAN_PATHS } from './tianyan-path-pack.js';
 import { TIANYAN_SKILLS } from './tianyan-skill-pack.js';
 import type { SectDefinitionV6 } from '@daoyou/game-domain/combat';
 export {
-  TIANYAN_ELEMENTS, TIANYAN_FACT, TIANYAN_MARK_KIND, TIANYAN_REACTIONS, TIANYAN_STATUS_ID,
-  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanNodePassive, tianyanReactionOf, tianyanUltimateForm,
+  TIANYAN_ELEMENTS, TIANYAN_FACT, TIANYAN_MARK_KIND, TIANYAN_REACTIONS,
+  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanNodePassive, tianyanReactionOf,
   type TianyanElement,
 } from './tianyan-foundation.js';
-export { TIANYAN_ORDINARY, TIANYAN_SKILL_ID } from './tianyan-skill-pack.js';
+export { TIANYAN_SKILL_ID } from './tianyan-skill-pack.js';
 export const TIANYAN_V6_ID = 'tianyan';
 export const TIANYAN_PATH_ID = {
   Hetu: 'tianyan.path.hetu',

@@ -1,7 +1,7 @@
 {
   "$schema": "./xiaoyue-combat.schema.json",
   "formatVersion": 1,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "baseSkillIds": [
     "xiaoyue.skill.transform",
     "xiaoyue.skill.lion_strike",
@@ -26,12 +26,529 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "xiaoyue.transform"
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_last_form",
+              "value": "if(known.xiaoyue.passive.mobile.renew, min(10, if(fact.xiaoyue_last_form > 0, fact.xiaoyue_last_form, 6) + 1), 6)"
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": "max(fact.xiaoyue_last_form, statusRounds.xiaoyue.status.transform)",
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
         }
       ],
       "failWithoutFallback": true,
-      "costMp": 60
+      "costMp": 60,
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "round == 1"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": 6,
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
+        },
+        {
+          "on": "onBeforeDown",
+          "order": 20,
+          "aim": "self",
+          "targetIsSelf": true,
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "mode": "set",
+              "amount": "if(hasStatus.xiaoyue.status.transform, floor(resource.combat.resource.rage * 0.30), 0)"
+            },
+            {
+              "type": "modifyStatusStacks",
+              "statusId": "xiaoyue.status.raid",
+              "stacks": "floor(statusStacks.xiaoyue.status.raid / 2)",
+              "removeReason": "downed"
+            },
+            {
+              "type": "randomBranch",
+              "branchId": "xiaoyue.inherit_loss",
+              "chance": "if(known.xiaoyue.passive.mobile.gather, 0.70, 0.60)",
+              "omitTarget": true,
+              "when": {
+                "expression": "borrowedPassiveCount.xiaoyue.skill.transform > 0"
+              },
+              "successEffects": [
+                {
+                  "type": "releaseBorrowedPassives",
+                  "poolSkillId": "xiaoyue.skill.transform",
+                  "mode": "randomOne"
+                }
+              ],
+              "failureEffects": []
+            }
+          ]
+        },
+        {
+          "on": "afterStrike",
+          "order": 20,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "expression": "(strikeCrit) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_physical_crit",
+              "value": 1,
+              "scope": "action"
+            }
+          ]
+        },
+        {
+          "on": "afterAction",
+          "order": 20,
+          "sourceIsSelf": true,
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "actionSucceeded": true,
+            "invokedSkill": false
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.gather",
+              "duration": 5,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "self": true,
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.lion_strike",
+                  "xiaoyue.skill.chain_strike"
+                ],
+                "expression": "known.xiaoyue.passive.mobile.gather"
+              }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.chain_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "chooseEffects",
+                      "when": {
+                        "requireStatusIds": [
+                          "xiaoyue.status.transform"
+                        ]
+                      },
+                      "choices": [
+                        {
+                          "when": {
+                            "expression": "known.xiaoyue.passive.mobile.preserve == 0"
+                          },
+                          "effects": [
+                            {
+                              "type": "removeStatus",
+                              "statusIds": [
+                                "xiaoyue.status.transform"
+                              ],
+                              "attributeToCaster": false,
+                              "targeting": {
+                                "side": "self"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "when": {
+                            "expression": "(directPhysicalDefeatedTarget == 0) * (statusRounds.xiaoyue.status.transform <= 3)"
+                          },
+                          "effects": [
+                            {
+                              "type": "removeStatus",
+                              "statusIds": [
+                                "xiaoyue.status.transform"
+                              ],
+                              "attributeToCaster": false,
+                              "targeting": {
+                                "side": "self"
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "when": {
+                            "expression": "directPhysicalDefeatedTarget == 0"
+                          },
+                          "effects": [
+                            {
+                              "type": "applyStatus",
+                              "statusId": "xiaoyue.status.transform",
+                              "duration": "statusRounds.xiaoyue.status.transform - 3",
+                              "delivery": "attached",
+                              "applicationLevel": 0,
+                              "self": true
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "restoreHp",
+                      "self": true,
+                      "power": "floor(level / 2)",
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.chain_heal) * (directPhysicalDefeatedTarget == 0) * (physicalStrikeAttempts == 5 + (skillLevel >= 60))"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.eagle_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "removeStatus",
+                      "statusIds": [
+                        "xiaoyue.status.gather"
+                      ],
+                      "attributeToCaster": false,
+                      "targeting": {
+                        "side": "self"
+                      }
+                    },
+                    {
+                      "type": "removeStatus",
+                      "statusIds": [
+                        "xiaoyue.status.fury_wing"
+                      ],
+                      "attributeToCaster": false,
+                      "targeting": {
+                        "side": "self"
+                      }
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.long_sky",
+                      "chance": 0.3,
+                      "omitTarget": true,
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "xiaoyue.status.transform",
+                          "duration": "statusRounds.xiaoyue.status.transform + 1",
+                          "delivery": "attached",
+                          "applicationLevel": 0,
+                          "self": true,
+                          "when": {
+                            "expression": "statusRounds.xiaoyue.status.transform < 10"
+                          }
+                        }
+                      ],
+                      "failureEffects": [],
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.long_sky) * (actionFact.xiaoyue_physical_crit) * (hasStatus.xiaoyue.status.transform)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.rage_eagle"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "modifyResource",
+                      "resourceId": "combat.resource.rage",
+                      "mode": "set",
+                      "amount": "resource.combat.resource.rage + 30",
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.rage_return) * (hasStatus.xiaoyue.status.breath)"
+                      }
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.greed",
+                      "chance": 0.3,
+                      "omitTarget": true,
+                      "successEffects": [
+                        {
+                          "type": "applyStatus",
+                          "statusId": "xiaoyue.status.transform",
+                          "duration": "statusRounds.xiaoyue.status.transform + 1",
+                          "delivery": "attached",
+                          "applicationLevel": 0,
+                          "self": true,
+                          "when": {
+                            "expression": "statusRounds.xiaoyue.status.transform < 10"
+                          }
+                        }
+                      ],
+                      "failureEffects": [],
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.greed) * (directPhysicalDefeatCount > 0) * (hasStatus.xiaoyue.status.transform)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "skillIds": [
+                  "xiaoyue.skill.lion_strike"
+                ]
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.transform",
+                      "duration": "statusRounds.xiaoyue.status.transform + 1",
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "when": {
+                        "expression": "(known.xiaoyue.passive.mobile.lion_kill) * (directPhysicalDefeatedTarget) * (hasStatus.xiaoyue.status.transform) * (statusRounds.xiaoyue.status.transform < 10)"
+                      }
+                    },
+                    {
+                      "type": "randomBranch",
+                      "branchId": "xiaoyue.lion_follow",
+                      "chance": 0.4,
+                      "successEffects": [
+                        {
+                          "type": "physicalHit",
+                          "coeff": 1,
+                          "power": 0,
+                          "checkHit": true,
+                          "attackFactors": [
+                            1.15
+                          ],
+                          "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
+                          "resultFactor": 0.3,
+                          "origin": "hook-derived"
+                        }
+                      ],
+                      "failureEffects": [],
+                      "roundFactKey": "xiaoyue_round:lion_follow",
+                      "when": {
+                        "targetStanding": true,
+                        "expression": "(known.xiaoyue.passive.mobile.lion_follow) * (actionFact.xiaoyue_lion_hit)"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "removeStatus",
+              "statusIds": [
+                "xiaoyue.status.unbound"
+              ],
+              "attributeToCaster": false,
+              "targeting": {
+                "side": "self"
+              },
+              "when": {
+                "expression": "actionFact.xiaoyue_physical_crit"
+              }
+            },
+            {
+              "type": "chooseEffects",
+              "when": {
+                "expression": "directPhysicalDefeatCount > 0"
+              },
+              "choices": [
+                {
+                  "effects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.hunt",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "roundFactKey": "xiaoyue_round:hunt",
+                      "when": {
+                        "expression": "known.xiaoyue.passive.mobile.hunt"
+                      }
+                    },
+                    {
+                      "type": "applyStatus",
+                      "statusId": "xiaoyue.status.raid",
+                      "duration": 1,
+                      "delivery": "attached",
+                      "applicationLevel": 0,
+                      "self": true,
+                      "roundFactKey": "xiaoyue_round:raid",
+                      "when": {
+                        "expression": "known.xiaoyue.passive.mobile.raid"
+                      }
+                    },
+                    {
+                      "type": "withTargets",
+                      "select": "directPhysicalDefeats",
+                      "perTarget": true,
+                      "effects": [
+                        {
+                          "type": "restoreHp",
+                          "self": true,
+                          "power": "floor(min(target.maxHp * 0.10, 5 * level))",
+                          "roundFactKey": "xiaoyue_round:pet_drain",
+                          "when": {
+                            "targetKind": "pet",
+                            "targetEnemy": true,
+                            "expression": "known.xiaoyue.passive.mobile.pet_drain"
+                          }
+                        },
+                        {
+                          "type": "borrowPassives",
+                          "poolSkillId": "xiaoyue.skill.transform",
+                          "mode": "one",
+                          "branchId": "xiaoyue.gather",
+                          "chance": 0.8,
+                          "when": {
+                            "skillIds": [
+                              "xiaoyue.skill.lion_strike",
+                              "xiaoyue.skill.chain_strike"
+                            ],
+                            "targetKind": "pet",
+                            "targetEnemy": true,
+                            "expression": "known.xiaoyue.passive.mobile.gather"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "passiveBorrowing": {
+        "candidates": [
+          {
+            "skillId": "beast.critical",
+            "equivalents": [
+              "beast.advanced-critical"
+            ]
+          },
+          {
+            "skillId": "beast.divine-revival",
+            "equivalents": [
+              "beast.advanced-divine-revival"
+            ]
+          },
+          {
+            "skillId": "beast.fortune",
+            "equivalents": [
+              "beast.advanced-fortune"
+            ]
+          },
+          {
+            "skillId": "beast.lifesteal",
+            "equivalents": [
+              "beast.advanced-lifesteal"
+            ]
+          },
+          {
+            "skillId": "beast.meditation",
+            "equivalents": [
+              "beast.advanced-meditation"
+            ]
+          },
+          {
+            "skillId": "beast.parry",
+            "equivalents": [
+              "beast.advanced-parry"
+            ]
+          },
+          {
+            "skillId": "beast.poison",
+            "equivalents": [
+              "beast.advanced-poison"
+            ]
+          },
+          {
+            "skillId": "beast.regeneration",
+            "equivalents": [
+              "beast.advanced-regeneration"
+            ]
+          },
+          {
+            "skillId": "beast.sneak-attack",
+            "equivalents": [
+              "beast.advanced-sneak-attack"
+            ]
+          },
+          {
+            "skillId": "beast.spell-resistance",
+            "equivalents": [
+              "beast.advanced-spell-resistance"
+            ]
+          }
+        ],
+        "requiresAny": [
+          "xiaoyue.skill.beast_union",
+          "xiaoyue.passive.mobile.gather"
+        ],
+        "maxCount": 5,
+        "factKey": "xiaoyue_inherited",
+        "eventNames": {
+          "grantPrefix": "继承·",
+          "releasePrefix": "失去·"
+        }
+      }
     },
     {
       "id": "xiaoyue.skill.lion_strike",
@@ -64,6 +581,36 @@
       "modifiers": [
         {
           "critChanceAdd": 0.2
+        }
+      ],
+      "hooks": [
+        {
+          "on": "afterStrike",
+          "order": 21,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "xiaoyue.skill.lion_strike"
+            ],
+            "expression": "(known.xiaoyue.skill.transform) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_lion_hit",
+              "value": 1,
+              "scope": "action"
+            }
+          ]
         }
       ]
     },
@@ -186,8 +733,14 @@
           ]
         },
         {
-          "type": "rule",
-          "rule": "xiaoyue.self_slow"
+          "type": "applyStatus",
+          "statusId": "xiaoyue.status.slow",
+          "duration": 3,
+          "self": true,
+          "applicationLevel": 0,
+          "when": {
+            "sourceStanding": true
+          }
         },
         {
           "type": "skipNextAction"
@@ -198,7 +751,40 @@
       "fallbackWithoutStatus": {
         "skillId": "xiaoyue.skill.transform",
         "kind": "xiaoyue.status.transform"
-      }
+      },
+      "hooks": [
+        {
+          "on": "afterStrike",
+          "order": 21,
+          "sourceIsSelf": true,
+          "aim": "hookTarget",
+          "requireKind": "physical",
+          "useCurrentAction": true,
+          "effectSkill": "eventSkill",
+          "when": {
+            "sourceStanding": true,
+            "invokedSkill": false,
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "skillIds": [
+              "xiaoyue.skill.elephant_seal"
+            ],
+            "targetStanding": true,
+            "expression": "(known.xiaoyue.skill.transform) * (unprotectedDamage > 0)"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.seal",
+              "duration": 2,
+              "hit": "seal",
+              "forceSeal": 1,
+              "checkImmunityBeforeRoll": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "xiaoyue.skill.mana_breath",
@@ -213,13 +799,60 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "xiaoyue.mana_breath"
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "snapshots": {
+            "previousMp": "if(targetStatusRounds.xiaoyue.status.breath > 0, targetFact.xiaoyue_breath_mana, 0)"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.breath",
+              "duration": 4,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "afterApplied": [
+                {
+                  "type": "modifyFact",
+                  "key": "xiaoyue_breath_mana",
+                  "value": "max(targetGroupValue.previousMp, 20 + floor(skillLevel / 2) + known.xiaoyue.passive.mobile.breath_mana * floor(skillLevel / 4))",
+                  "affectTarget": true
+                }
+              ]
+            },
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_breath_round",
+              "value": "round"
+            }
+          ]
         }
       ],
       "failWithoutFallback": true,
       "costHp": "max(1, floor(maxHp * 0.05))",
-      "requirement": "hp > max(1, floor(maxHp * 0.05))"
+      "requirement": "hp > max(1, floor(maxHp * 0.05))",
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "order": 20,
+          "aim": "self",
+          "when": {
+            "sourceStanding": true,
+            "expression": "fact.xiaoyue_breath_round == round"
+          },
+          "effects": [
+            {
+              "type": "modifyStatusDuration",
+              "kinds": [
+                "xiaoyue.status.transform"
+              ],
+              "amount": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "xiaoyue.skill.demon_unbound",
@@ -234,8 +867,44 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "xiaoyue.demon_unbound"
+          "type": "withTargets",
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "xiaoyue.dark_sky",
+              "chance": 0.3,
+              "omitTarget": true,
+              "when": {
+                "expression": "known.xiaoyue.passive.mobile.dark_sky"
+              },
+              "successEffects": [
+                {
+                  "type": "modifyFact",
+                  "key": "xiaoyue_extend_form",
+                  "value": 1,
+                  "scope": "action"
+                }
+              ],
+              "failureEffects": []
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.transform",
+              "duration": "statusRounds.xiaoyue.status.transform + 4 + actionFact.xiaoyue_extend_form",
+              "delivery": "attached",
+              "applicationLevel": 0
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.unbound",
+              "duration": 1,
+              "delivery": "attached",
+              "applicationLevel": 0
+            }
+          ]
         }
       ],
       "failWithoutFallback": true,
@@ -309,14 +978,68 @@
       },
       "effects": [
         {
-          "type": "rule",
-          "rule": "xiaoyue.beast_union"
+          "type": "withTargets",
+          "select": {
+            "side": "ally",
+            "mode": "all",
+            "count": 1,
+            "requireOwnedPet": true,
+            "includeUntargetable": true,
+            "order": "lineup"
+          },
+          "when": {
+            "sourceStanding": true
+          },
+          "effects": [
+            {
+              "type": "modifyFact",
+              "key": "xiaoyue_union_attack",
+              "value": "floor(targetEffective.physicalAtk * 0.05)"
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "xiaoyue.status.union",
+              "duration": 9,
+              "self": true,
+              "delivery": "attached",
+              "applicationLevel": 0,
+              "afterApplied": [
+                {
+                  "type": "borrowPassives",
+                  "poolSkillId": "xiaoyue.skill.transform",
+                  "mode": "each",
+                  "branchId": "xiaoyue.union",
+                  "chance": 0.6,
+                  "donor": "groupFirst"
+                }
+              ]
+            }
+          ]
         }
       ],
       "failWithoutFallback": true,
       "costMp": 60,
       "cooldownRounds": 9,
-      "requirement": "ownStandingPet"
+      "requirement": "ownStandingPet",
+      "hooks": [
+        {
+          "on": "onStatusRemoved",
+          "aim": "self",
+          "targetIsSelf": true,
+          "synchronizeState": true,
+          "when": {
+            "removedStatusIds": [
+              "xiaoyue.status.union"
+            ]
+          },
+          "effects": [
+            {
+              "type": "releaseBorrowedPassives",
+              "poolSkillId": "xiaoyue.skill.transform"
+            }
+          ]
+        }
+      ]
     }
   ],
   "statuses": [
@@ -338,6 +1061,13 @@
             "requireKind": "physical"
           }
         }
+      ],
+      "refreshInPlace": {
+        "preserveAppliedRound": true
+      },
+      "maxDuration": 10,
+      "removeLinkedStatuses": [
+        "xiaoyue.status.unbound"
       ]
     },
     {
@@ -364,7 +1094,7 @@
       "extendable": false,
       "expireSameRound": true,
       "attrMods": {
-        "speed": "-fact.xiaoyue_slow"
+        "speed": "-floor(source.speed * 0.50)"
       }
     },
     {
@@ -375,7 +1105,25 @@
       "category": "buff",
       "description": "每回合结束恢复法力，人物另恢复战意。",
       "extendable": false,
-      "expireSameRound": true
+      "expireSameRound": true,
+      "roundEndEffects": {
+        "skillId": "xiaoyue.skill.mana_breath",
+        "effects": [
+          {
+            "type": "restoreMp",
+            "power": "targetFact.xiaoyue_breath_mana"
+          },
+          {
+            "type": "modifyResource",
+            "resourceId": "combat.resource.rage",
+            "amount": 5,
+            "affectTarget": true,
+            "when": {
+              "expression": "targetIsPlayer"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "xiaoyue.status.unbound",
@@ -387,7 +1135,7 @@
       "extendable": false,
       "untilBattleEnd": true,
       "attrMods": {
-        "physicalDef": "-fact.xiaoyue_unbound_def"
+        "physicalDef": "-floor(target.physicalDef * 0.10)"
       },
       "modifiers": [
         {
@@ -421,7 +1169,25 @@
       "description": "狮搏和连环击积势，下一次鹏击释放全部层数。",
       "extendable": false,
       "maxStacks": 5,
-      "expireSameRound": true
+      "expireSameRound": true,
+      "resultModifiers": [
+        {
+          "phase": "strikeBase",
+          "holder": "source",
+          "order": 1,
+          "factor": "1 + 0.12 * statusStacks.xiaoyue.status.gather",
+          "when": {
+            "damageOrigins": [
+              "action-direct"
+            ],
+            "excludePercentageDamage": true,
+            "skillIds": [
+              "xiaoyue.skill.eagle_strike"
+            ],
+            "currentActionSource": true
+          }
+        }
+      ]
     },
     {
       "id": "xiaoyue.status.hunt",

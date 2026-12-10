@@ -150,10 +150,20 @@ function validateDefinition(
           diagnostics.push(diagnostic("error", "INVALID_STATUS_STACK_REQUIREMENT", `技能 ${skill.definition.id} 的状态层数条件非法`, `skills.${skill.definition.id}.effects`))
         }
       }
+      if (effect.afterStrike) validateEffects(effect.afterStrike)
+      if (effect.type === EffectType.SpellHit)
+        validateEffects([...(effect.beforeAttack ?? []), ...(effect.afterHits ?? []), ...(effect.afterAttack ?? []), ...(effect.afterAttempt ?? [])])
+      if (effect.type === EffectType.ChooseEffects) validateEffects(effect.choices.flatMap(choice => choice.effects))
+      if (effect.type === EffectType.ApplyStatus && effect.afterApplied) validateEffects(effect.afterApplied)
+      if (effect.type === EffectType.ApplyBarrier && effect.afterAccepted) validateEffects(effect.afterAccepted)
+      if (effect.type === EffectType.Revive && effect.afterRevived) validateEffects(effect.afterRevived)
+      if (effect.type === EffectType.ChangeStatuses && effect.afterChanged) validateEffects(effect.afterChanged)
+      if (effect.type === EffectType.Heal) validateEffects([...(effect.afterHealed ?? []), ...(effect.afterHealing?.effects ?? [])])
       if (effect.type === EffectType.Repeat) {
         if (effect.min > effect.max || effect.min < 1 || effect.max > 9) diagnostics.push(diagnostic("error", "INVALID_REPEAT_RANGE", "连续效果次数范围非法", `skills.${skill.definition.id}.effects`))
         validateEffects(effect.effects)
       }
+      if (effect.type === EffectType.SampleCount || effect.type === EffectType.WithTargets) validateEffects(effect.effects)
       if (effect.type === EffectType.RandomBranch) {
         if (!effect.branchId) {
           diagnostics.push(diagnostic("error", "INVALID_CHANCE_BRANCH", `技能 ${skill.definition.id} 的概率分支非法`, `skills.${skill.definition.id}.effects`))
@@ -167,7 +177,7 @@ function validateDefinition(
       }
     }
     }
-    validateEffects([...(skill.definition.preparation?.effects ?? []), ...skill.definition.effects, ...successEffects])
+    validateEffects([...(skill.definition.preparation?.effects ?? []), ...skill.definition.effects, ...successEffects, ...(skill.definition.resolutionEffects ?? [])])
   }
 }
 
@@ -259,229 +269,33 @@ function validateProgress(
     .sort((a, b) => a.layer - b.layer || a.slot - b.slot)
 }
 
-function patchConflictKey(patch: SkillPatchV6): string | undefined {
-  if (patch.operation === "setRequireHpRatio") return `${patch.skillId}:requireHpRatio`
-  if (patch.operation === "capRequireHpRatio") return undefined
-  if (patch.operation === "setCostHp") return `${patch.skillId}:costHp`
-  if (patch.operation === "setCostMp") return `${patch.skillId}:costMp`
-  if (patch.operation === "setTags") return `${patch.skillId}:tags`
-  if (patch.operation === "setDescription") return `${patch.skillId}:description`
-  if (patch.operation === "setTargetCount") return `${patch.skillId}:targeting.count`
-  if (patch.operation === "setTargetingSide") return `${patch.skillId}:targeting.side`
-  if (patch.operation === "setPhysicalDefenseIgnore") return `${patch.skillId}:physical.defenseIgnore`
-  if (patch.operation === "setPhysicalCannotMiss") return `${patch.skillId}:physical.cannotMiss`
-  if (patch.operation === "setSealBase") return `${patch.skillId}:sealBase`
-  if (patch.operation === "setStatusDuration") return undefined
-  if (patch.operation === "replaceStatusId") return `${patch.skillId}:status.${patch.from}.id`
-  return undefined
+function patchConflictKey(patch: SkillPatchV6): string {
+  return patch.operation === "replaceStatusId"
+    ? `${patch.skillId}:status.${patch.from}.id`
+    : `${patch.skillId}:${patch.operation}`
 }
 
 function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
   const next = cloneSkill(skill)
-  if (patch.operation === "setCooldownRounds") next.cooldownRounds = patch.value
-  if (patch.operation === "setTargetingSide") next.targeting.side = patch.value
-  if (patch.operation === "includeDownedTargets") next.targeting.includeDowned = patch.value
-  if (patch.operation === "setRequireHpRatio") {
-    if (next.requireHpAboveRatio !== undefined) next.requireHpAboveRatio = patch.value
-    else next.requireHpRatio = patch.value
-  }
-  if (patch.operation === "capRequireHpRatio") {
-    if (next.requireHpAboveRatio !== undefined) next.requireHpAboveRatio = Math.min(next.requireHpAboveRatio, patch.value)
-    else next.requireHpRatio = Math.min(next.requireHpRatio ?? 1, patch.value)
-  }
-  if (patch.operation === "setCostHp") next.costHp = patch.value
-  if (patch.operation === "setCostMp") next.costMp = patch.value
-  if (patch.operation === "setTags") next.tags = [...patch.value]
-  if (patch.operation === "setDescription") next.description = patch.value
-  if (patch.operation === "setTargetCount") next.targeting.count = patch.value
-  if (patch.operation === "addResourceTargetCount") {
-    next.targeting.countByResource = [
-      ...(next.targeting.countByResource ?? []),
-      { resourceId: patch.resourceId, min: patch.min, count: patch.value },
-    ]
-  }
-  if (patch.operation === "appendEffect") next.effects.push(structuredClone(patch.effect))
-  if (patch.operation === "prependEffect") next.effects.unshift(structuredClone(patch.effect))
-  if (patch.operation === "removeEffectType") {
-    next.effects = next.effects.filter((effect) => effect.type !== patch.effectType)
-  }
-  if (patch.operation === "setEffectTargetCount") {
-    next.effects = next.effects.map((effect) => effect.type === patch.effectType
-      ? { ...effect, targeting: { ...(effect.targeting ?? next.targeting), count: patch.value } }
-      : effect)
-  }
-  if (patch.operation === "setCopyStatusDurationAdd") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.CopyStatus
-      ? { ...effect, durationAdd: patch.value }
-      : effect)
-  }
-  if (patch.operation === "multiplyRestoreMpPower") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RestoreMp
-      ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-      : effect)
-  }
-  if (patch.operation === "multiplyCostMp") next.costMp = `(${next.costMp ?? 0}) * ${patch.value}`
-  if (patch.operation === "setRandomBranchChance") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RandomBranch && effect.branchId === patch.branchId
-      ? { ...effect, chance: patch.value }
-      : effect)
-  }
-  if (patch.operation === "setRandomBranchFixedPower") {
-    next.effects = next.effects.map((effect) => effect.type === EffectType.RandomBranch && effect.branchId === patch.branchId
-      ? {
-          ...effect,
-          successEffects: effect.successEffects.map((child) => child.type === EffectType.FixedHit ? { ...child, power: patch.value } : child),
-        }
-      : effect)
-  }
-  if (patch.operation === "setEffectPower" || patch.operation === "multiplyEffectPower") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== patch.effectType || !("power" in effect)) return effect
-      if (patch.primaryTargetStatusId && !effect.when?.primaryTargetStatusIds?.includes(patch.primaryTargetStatusId)) return effect
-      return {
-        ...effect,
-        power: patch.operation === "setEffectPower" ? patch.value : `(${effect.power ?? 0}) * ${patch.value}`,
-      }
-    })
-  }
-  if (patch.operation === "multiplyPhysicalCoefficients") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.PhysicalHit) return effect
-      const physical = effect as Extract<SkillEffect, { type: typeof EffectType.PhysicalHit }>
-      const coeffs: number[] = Array.isArray(physical.coeff)
-        ? physical.coeff
-        : [physical.coeff ?? 1]
-      return { ...effect, coeff: coeffs.map((value) => value * patch.value) }
-    })
-  }
-  if (patch.operation === "addPhysicalCoefficient") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.PhysicalHit) return effect
-      const physical = effect as Extract<SkillEffect, { type: typeof EffectType.PhysicalHit }>
-      const hits = typeof physical.hits === "number"
-        ? physical.hits
-        : Array.isArray(physical.coeff)
-          ? physical.coeff.length
-          : 1
-      const scalarCoeff = typeof physical.coeff === "number" ? physical.coeff : 1
-      const coeffs: number[] = Array.isArray(physical.coeff)
-        ? [...physical.coeff]
-        : Array.from({ length: hits }, () => scalarCoeff)
-      coeffs[patch.hitIndex] = (coeffs[patch.hitIndex] ?? 0) + patch.value
-      return { ...effect, hits: Math.max(hits, patch.hitIndex + 1), coeff: coeffs }
-    })
-  }
-  if (patch.operation === "setPhysicalDefenseIgnore") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.PhysicalHit ? { ...effect, defenseIgnore: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "setPhysicalCannotMiss") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.PhysicalHit ? { ...effect, cannotMiss: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "multiplyFixedPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.FixedHit
-        ? { ...effect, power: `(${effect.power ?? 0}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyWoundPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Wound
-        ? { ...effect, power: `(${effect.power ?? 0}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyHealPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Heal
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyBarrierPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyBarrier
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplyRemoveWoundPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.RemoveWound
-        ? { ...effect, power: `(${effect.power}) * ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "setDispelMaxCount") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Dispel ? { ...effect, maxCount: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "setDispelExcludeStatusFlags") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Dispel ? { ...effect, excludeStatusFlags: [...patch.value] } : effect,
-    )
-  }
-  if (patch.operation === "setReviveRatio") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.Revive && (
-        patch.whenStatusId === undefined ||
-        (patch.statusPresent === true && effect.when?.requireStatusIds?.includes(patch.whenStatusId)) ||
-        (patch.statusPresent === false && effect.when?.requireAbsentStatusIds?.includes(patch.whenStatusId))
-      ) ? { ...effect, hpRatio: patch.value } : effect,
-    )
-  }
-  if (patch.operation === "addSpellDefenseIgnore") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.SpellHit
-        ? { ...effect, defenseIgnore: `(${effect.defenseIgnore ?? 0}) + ${patch.value}` }
-        : effect,
-    )
-  }
-  if (patch.operation === "multiplySpellCoefficients") {
-    next.effects = next.effects.map((effect) => {
-      if (effect.type !== EffectType.SpellHit) return effect
-      const coeffs = Array.isArray(effect.coeff) ? effect.coeff : [effect.coeff ?? 1]
-      return { ...effect, coeff: coeffs.map((value) => value * patch.value) }
-    })
-  }
-  if (patch.operation === "addSpellPower") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.SpellHit
-        ? { ...effect, power: `(${effect.power ?? 0}) + (${patch.value})` }
-        : effect,
-    )
-  }
-  if (patch.operation === "setSplash") next.splash = { perTarget: patch.perTarget, floor: patch.floor }
-  if (patch.operation === "appendSuccessEffect") {
-    next.successEffects = [...(next.successEffects ?? []), structuredClone(patch.effect)]
-  }
-  if (patch.operation === "setBarrierDuration") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyBarrier && effect.id === patch.barrierId
-        ? { ...effect, duration: patch.value }
-        : effect,
-    )
-  }
-  if (patch.operation === "setSealBase") next.sealBase = patch.value
-  if (patch.operation === "addSealBase") next.sealBase = (next.sealBase ?? 0) + patch.value
-  if (patch.operation === "setStatusDuration") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyStatus && effect.statusId === patch.statusId
-        ? { ...effect, duration: patch.value }
-        : effect,
-    )
-  }
-  if (patch.operation === "replaceStatusId") {
-    next.effects = next.effects.map((effect) =>
-      effect.type === EffectType.ApplyStatus && effect.statusId === patch.from
-        ? { ...effect, statusId: patch.to }
-        : effect,
-    )
+  switch (patch.operation) {
+    case "setCostMp":
+      next.costMp = patch.value
+      break
+    case "setTags":
+      next.tags = [...patch.value]
+      break
+    case "setDescription":
+      next.description = patch.value
+      break
+    case "setTargetCount":
+      next.targeting.count = patch.value
+      break
+    case "replaceStatusId":
+      next.effects = next.effects.map(effect =>
+        effect.type === EffectType.ApplyStatus && effect.statusId === patch.from
+          ? { ...effect, statusId: patch.to }
+          : effect)
+      break
   }
   return next
 }
@@ -539,12 +353,12 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     }
     if (!target) continue
     const key = patchConflictKey(patch)
-    if (key && seenSetPatches.has(key)) {
+    if (seenSetPatches.has(key)) {
       conflicts.add(key)
       diagnostics.push(diagnostic("error", "PATCH_CONFLICT", `多个节点同时覆盖 ${key}`, `patches.${patch.skillId}`))
       continue
     }
-    if (key) seenSetPatches.add(key)
+    seenSetPatches.add(key)
     byId.set(patch.skillId, applyPatch(target, patch))
   }
   if (conflicts.size || hasErrors(diagnostics)) return { ok: false, diagnostics }
