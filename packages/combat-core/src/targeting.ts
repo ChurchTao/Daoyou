@@ -1,7 +1,8 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext } from './context.js';
-import { EventType, TargetMode, TargetSide, UnitKind } from './enums.js';
+import { resolveChance } from './chance.js';
+import { TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
@@ -323,9 +324,7 @@ function addExtra(
       return picked;
     const chance = Math.max(0, Math.min(1, evalExpr(extraChance ?? 1, env)));
     if (chance <= 0) return picked;
-    const success = ctx.rng.chance(chance);
-    ctx.emit({ type: EventType.ChanceResolved, branchId: `${skill.id}.extra_targets`, sourceId: source.id, chance, success });
-    return success ? [...picked, ...candidates] : picked;
+    return resolveChance(ctx, `${skill.id}.extra_targets`, source, chance) ? [...picked, ...candidates] : picked;
   }
   if (extraChance !== undefined && !ctx.rng.chance(evalExpr(extraChance, env)))
     return picked;

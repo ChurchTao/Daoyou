@@ -15,7 +15,7 @@ const rules: Ruleset = {
     physicalBase: (attack, defense) => Math.max(1, attack - defense),
     spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ power }) => power,
-    physicalHitChance: () => 1, spellHitChance: () => 1,
+    physicalHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => HpZeroOutcome.Downed,

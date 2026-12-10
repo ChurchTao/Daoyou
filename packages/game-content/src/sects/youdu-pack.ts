@@ -1,10 +1,11 @@
 import { combatStatusShape } from './combat-status-shape.js';
 import { configuredEffect, countsAsAttack } from './combat-effect-shapes.js';
-import { EffectType, SkillTag } from '@daoyou/combat-core/enums';
+import { SkillTag } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
+import { validatePackStatuses } from './status-references.js';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/youdu-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
@@ -46,8 +47,6 @@ export function loadYouduCombatPack(data: unknown) {
         issue(['baseSkillIds', i], '技能引用不存在或重复：' + id);
     });
     pack.skills.forEach((skill, i) => {
-      if (skill.recoveryStatusId && !pack.statuses.some(status => status.id === skill.recoveryStatusId))
-        issue(['skills', i, 'recoveryStatusId'], '恢复状态引用不存在');
       const targetingKinds = [...(skill.targeting.excludeStatusKinds ?? [])];
       if (skill.targeting.fillWithoutStatusKind) targetingKinds.push(skill.targeting.fillWithoutStatusKind);
       for (const kind of targetingKinds) {
@@ -59,16 +58,6 @@ export function loadYouduCombatPack(data: unknown) {
       } catch {
         issue(['skills', i, skill.id], '缺少技能学习关系');
       }
-      skill.effects.forEach((effect, j) => {
-        if (
-          effect.type === EffectType.ApplyStatus &&
-          !pack.statuses.some((s) => s.id === effect.statusId)
-        )
-          issue(
-            ['skills', i, skill.id, 'effects', j, 'statusId'],
-            '状态引用不存在：' + effect.statusId,
-          );
-      });
     });
     pack.statuses.forEach((status, i) => {
       if (Boolean('onTick' in status && status.onTick) !== Boolean('ticks' in status && status.ticks))
@@ -77,6 +66,7 @@ export function loadYouduCombatPack(data: unknown) {
           '周期与周期效果必须同时定义',
         );
     });
+    validatePackStatuses(pack, 'youdu', new Set(pack.statuses.map(status => status.id)), issue);
     validateSectExpressions(pack, issue);
   }).safeParse(data);
   if (!result.success)

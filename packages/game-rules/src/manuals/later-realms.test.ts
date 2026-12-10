@@ -82,7 +82,7 @@ function setup(options: {
       ...createDaoyouRuleset({ formulas: {
         baseDamage: ({ source, target, coeff, power, kind, fury, furyMultiplier }) => kind === DamageKind.Fixed ? power :
           Math.max(1, ((kind === DamageKind.Spell ? source.attrs.magicAtk - target.attrs.magicDef : source.attrs.physicalAtk * (fury ? furyMultiplier ?? 1 : 1) - target.attrs.physicalDef) * coeff) + power),
-        physicalHitChance: () => 1, spellHitChance: () => 1,
+        physicalHitChance: () => 1,
         sealHitChance: () => 1, sealChanceCeil: 1,
         fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
       } }),

@@ -54,7 +54,6 @@ function setup(ids: string[], level = 9, skill = attack) {
       formulas: {
         baseDamage: () => 1000,
         physicalHitChance: () => 1,
-        spellHitChance: () => 1,
         fluctuationMin: 1,
         fluctuationMax: 1,
         defendPhysicalFactor: 1,

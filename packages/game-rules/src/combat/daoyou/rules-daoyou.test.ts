@@ -112,7 +112,6 @@ describe('Daoyou formulas', () => {
     );
 
     expect(daoyouFormulas.physicalHitChance(source, target)).toBe(0.9);
-    expect(daoyouFormulas.spellHitChance(source, target)).toBe(1);
     expect(daoyouFormulas.sealHitChance(source, target, 50)).toBeCloseTo(
       (75 + 20 * (1 - Math.exp(-1.5))) / 100,
     );

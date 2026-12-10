@@ -8,7 +8,7 @@ const rules: Ruleset = {
     fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
     critMultiplier: 2, furyAtkMultiplier: 1, defendPhysicalFactor: 1,
     physicalBase: () => 1, spellBase: () => 10, baseDamage: () => 10,
-    physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+    physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => 'dead', decideCommand: () => ({ type: 'defend' }),
 };

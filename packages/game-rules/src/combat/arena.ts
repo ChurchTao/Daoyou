@@ -181,22 +181,27 @@ export function projectReplayUnits(
   });
 }
 
+const privateArenaEventTypes = new Set<BattleEvent['type']>([
+  'battleStart',
+  'commandAccepted',
+  'commandDefaulted',
+  'mpCost',
+  'hpCost',
+  'resourceChanged',
+  'wound',
+  'woundChanged',
+  'barrierChanged',
+  'chanceResolved',
+]);
+
+function isPublicArenaEvent(event: BattleEvent): boolean {
+  return !privateArenaEventTypes.has(event.type);
+}
+
 /** Filter before assigning the public cursor; private commands cannot create gaps. */
 export function arenaEvents(events: readonly BattleEvent[]) {
-  const privateTypes = new Set([
-    'battleStart',
-    'commandAccepted',
-    'commandDefaulted',
-    'mpCost',
-    'hpCost',
-    'resourceChanged',
-    'wound',
-    'woundChanged',
-    'barrierChanged',
-    'chanceResolved',
-  ]);
   return events
-    .filter((event) => !privateTypes.has(event.type))
+    .filter(isPublicArenaEvent)
     .map((event, seq) => {
       const publicEvent = { ...event } as Record<string, unknown>;
       for (const key of [
@@ -364,34 +369,43 @@ export function resolveArena<
   }));
   for (const entry of commands) battle.submit(entry.unitId, entry.command);
   if (recording) next.rounds.push({ round: next.state.round, commands });
-  const fromSeq = arenaEvents(next.events).length - 1;
+  const fromSeq = next.events.filter(isPublicArenaEvent).length - 1;
+  let publicSeq = fromSeq;
+  let nextEventIndex = next.events.length;
+  const initialUnits = combatV6Units(next.state, next.statusDefs);
   const frames = new Map(
-    [...next.participants.map((p) => p.unitId), ARENA_PUBLIC_VIEW].map((id) => [
-      id,
-      {
-        previous: arenaUnits(next.state, next, id),
+    [...next.participants.map((p) => p.unitId), ARENA_PUBLIC_VIEW].map((id) => {
+      const side = id === ARENA_PUBLIC_VIEW ? 0 : initialUnits.find(unit => unit.id === id)!.side;
+      return [id, {
+        side,
+        previous: projectReplayUnits(initialUnits, id, side),
         frames: [] as NonNullable<ArenaSnapshot['playback']>['frames'],
-        seq: fromSeq,
-      },
-    ]),
+      }];
+    }),
   );
-  const capture = (state: BattleState) => {
-    const seq = arenaEvents(battle.log()).length - 1;
+  const capture = (state: BattleState, eventSeq: number) => {
+    const events = battle.log();
+    const previousSeq = publicSeq;
+    while (nextEventIndex <= eventSeq) {
+      if (isPublicArenaEvent(events[nextEventIndex])) publicSeq++;
+      nextEventIndex++;
+    }
+    if (publicSeq === previousSeq) return;
+    const units = combatV6Units(state, next.statusDefs);
     for (const [id, value] of frames) {
-      if (seq <= value.seq) continue;
-      const units = arenaUnits(state, next, id);
-      value.frames.push(diffUnits(value.previous, units, seq, state.round));
-      value.previous = units;
-      value.seq = seq;
+      const visibleUnits = projectReplayUnits(units, id, value.side);
+      value.frames.push(diffUnits(value.previous, visibleUnits, publicSeq, state.round));
+      value.previous = visibleUnits;
     }
   };
   battle.lockAndResolve((state, seq) => {
     recording?.capture(state, seq);
-    capture(state);
+    capture(state, seq);
   });
-  recording?.finish(battle.snapshot(), battle.log().length - 1);
-  capture(battle.snapshot());
   next.state = battle.snapshot();
+  const finalEventSeq = battle.log().length - 1;
+  recording?.finish(next.state, finalEventSeq);
+  capture(next.state, finalEventSeq);
   next.events = [...battle.log()];
   next.revision++;
   next.playbackEndsAt =

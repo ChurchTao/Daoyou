@@ -47,7 +47,6 @@ const ruleset: Ruleset = {
               coeff,
           ),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

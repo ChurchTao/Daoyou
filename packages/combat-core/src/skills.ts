@@ -58,7 +58,7 @@ export function commandSkill(skills: ReadonlyMap<SkillId, SkillDef>, unit: Unit,
 export function overridesFrom(defs: SkillDef[] | undefined): Record<SkillId, SkillDef> {
   if (!defs?.length) return {}
   const out: Record<SkillId, SkillDef> = {}
-  for (const def of defs) out[def.id] = def
+  for (const def of defs) out[def.id] = structuredClone(def)
   return out
 }
 

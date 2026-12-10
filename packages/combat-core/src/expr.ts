@@ -24,6 +24,10 @@ export function skillLevelOf(unit: Unit, skillId: string): number {
   return unit.skillLevels[skillId] ?? unit.level
 }
 
+export function healingBase(effect: Extract<SkillEffect, { type: 'heal' }>, env: ExprEnv) {
+  return effect.basePower === undefined ? env.healBase : evalExpr(effect.basePower, env);
+}
+
 export function sampleCountParameters(effect: Extract<SkillEffect, { type: 'sampleCount' }>, env: ExprEnv) {
   return {
     total: Math.max(0, Math.min(20, Math.floor(evalExpr(effect.trials, env)))),

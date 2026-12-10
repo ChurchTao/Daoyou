@@ -25,7 +25,6 @@ const deterministicRuleset = {
   ...daoyouRulesetV6,
   formulas: {
     ...daoyouRulesetV6.formulas,
-    spellHitChance: () => 1,
     physicalHitChance: () => 1,
     sealHitChance: () => 1,
     fluctuationMin: 1,

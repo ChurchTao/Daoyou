@@ -16,7 +16,7 @@ const rules: Ruleset = {
     spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ kind, source, coeff, power }) => kind === DamageKind.Fixed ? power :
       (kind === DamageKind.Spell ? source.attrs.magicAtk : source.attrs.physicalAtk) * coeff + power,
-    physicalHitChance: () => 1, spellHitChance: () => 1,
+    physicalHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: unit => unit.kind === 'player' ? HpZeroOutcome.Downed : HpZeroOutcome.Dead,

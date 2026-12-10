@@ -34,7 +34,6 @@ const ruleset: Ruleset = {
         (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power,
       ),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

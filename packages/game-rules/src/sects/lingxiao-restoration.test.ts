@@ -14,7 +14,7 @@ const S = (id: string) => 'lingxiao.skill.' + id;
 const T = (id: string) => 'lingxiao.status.' + id;
 const rage = 'combat.resource.rage';
 const ruleset = { ...createDaoyouRuleset({ formulas: {
-  physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
+  physicalHitChance: () => 1, sealHitChance: () => 1, sealChanceCeil: 1,
   physicalFluctuationMin: 1, physicalFluctuationMax: 1,
   fluctuationMin: 1, fluctuationMax: 1, defendPhysicalFactor: 1,
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power

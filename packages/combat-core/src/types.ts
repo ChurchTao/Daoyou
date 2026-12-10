@@ -743,7 +743,6 @@ type EffectCore =
       type: typeof EffectType.Heal;
       origin?: DamageOrigin;
       power: Expr;
-      healMaxHp?: boolean;
       self?: boolean;
       fixedBase?: boolean;
       includeHealPower?: boolean;
@@ -1430,8 +1429,6 @@ export type FormulaSet = {
   baseDamage(input: StrikeFormulaInput): number;
   /** Used by ordinary attacks. */
   physicalHitChance(source: Unit, target: Unit): number;
-  /** Retained for formula-set compatibility. Skill strikes always hit. */
-  spellHitChance(source: Unit, target: Unit): number;
   /** Final seal chance ceiling after skill and target multipliers; defaults to 1. */
   sealChanceCeil?: number;
   sealHitChance(
@@ -1452,10 +1449,21 @@ export type DecideCommandInput = {
   allies: Unit[];
 };
 
+export type CommandPolicyView = {
+  state: Readonly<BattleState>;
+  source: Readonly<Unit>;
+  skills: ReadonlyMap<SkillId, SkillDef>;
+  statusDefs: ReadonlyMap<StatusId, StatusDef>;
+  options: CombatV6CommandOptions;
+  pendingActionIds: ReadonlySet<UnitId>;
+  turnOrderIds: readonly UnitId[];
+  statusChangeCounts: ReadonlyMap<SkillId, ReadonlyMap<UnitId, number>>;
+};
+
 /** 规则插件。公式、死亡分型、默认指令都在这里，引擎保持规则无关。 */
 export type Ruleset = {
   /** Re-evaluate a server-selected automatic policy in the actor’s action window. */
-  reselectCommand?(ctx: import("./context.js").BattleContext, unit: Unit, policy: string): Command | undefined;
+  reselectCommand?(view: CommandPolicyView, policy: string): Command | undefined;
   /** Final HP recovery multiplier; covers healing, exact recovery and revival. Defaults to 1. */
   hpRecoveryMultiplier?(state: BattleState): number;
   protectionTargetRatio?: number;

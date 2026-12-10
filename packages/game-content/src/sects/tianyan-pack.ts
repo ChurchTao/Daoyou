@@ -3,6 +3,7 @@ import type { EffectWhen, Expr, SkillDef, SkillEffect, SpellImpactStatusEffects,
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
+import { validatePackStatuses } from './status-references.js';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { attackEffects, combatCondition, combatExpression, configuredEffect, countsAsAttack, spellDamage, spellImpact, spellStrikeOverrides,
   statusApplication, statusApplicationWithFollowUp } from './combat-effect-shapes.js';
@@ -121,15 +122,6 @@ const validated = TianyanCombatShape.superRefine((pack, ctx) => {
   const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
   const skills = new Set(pack.skills.map(skill => skill.id));
   const statuses = new Set(pack.statuses.map(status => status.id));
-  function validateStatusApplications(value: unknown, path: (string | number)[] = []) {
-    if (Array.isArray(value)) value.forEach((item, index) => validateStatusApplications(item, [...path, index]));
-    else if (value && typeof value === 'object') {
-      if ('type' in value && value.type === EffectType.ApplyStatus && 'statusId' in value &&
-          typeof value.statusId === 'string' && !statuses.has(value.statusId))
-        issue([...path, 'statusId'], '状态引用不存在：' + value.statusId);
-      Object.entries(value).forEach(([key, item]) => validateStatusApplications(item, [...path, key]));
-    }
-  }
   if (skills.size !== pack.skills.length || statuses.size !== pack.statuses.length) issue([], '重复 ID');
   for (const key of TIANYAN_ELEMENTS) {
     if (!pack.skills.some(skill => skill.element === key)) issue(['skills'], '缺少五行神通：' + key);
@@ -147,7 +139,7 @@ const validated = TianyanCombatShape.superRefine((pack, ctx) => {
     try { sectSkillLearning(skill.id); }
     catch { issue(['skills', index, 'id'], '缺少技能学习关系'); }
   }
-  validateStatusApplications(pack);
+  validatePackStatuses(pack, 'tianyan', statuses, issue);
   const { markWhen, ...overcome } = pack.elementalFlow.overcome;
   validateSectExpressions({ ...pack, elementalFlow: { ...pack.elementalFlow,
     overcome: { ...overcome, effects: [...overcome.effects, { when: markWhen }] },

@@ -370,19 +370,6 @@ export const combatResourceDefinition = z.strictObject({
   current: z.number().int().nonnegative(), max: z.number().int().positive(),
 });
 
-export const resourceQueueHook = z.strictObject({
-  on: z.enum([HookName.OnRoundStart, HookName.OnBeforeDown, HookName.OnStatusRemoved, HookName.OnStatusResolved]),
-  aim: z.literal(HookAim.Self),
-  targetIsSelf: z.boolean().optional(),
-  when: condition.extend({
-    resolvedStatusIds: z.array(z.string().min(1)).min(1).optional(),
-    statusResults: z.array(z.literal('applied')).min(1).optional(),
-    removedStatusKind: z.string().min(1).optional(),
-    excludedStatusRemoveReasons: z.array(z.enum(StatusRemoveReason)).min(1).optional(),
-  }).optional(),
-  effects: z.array(resourceQueueChange).min(1),
-});
-
 export const modifyStatusDuration = z.strictObject({
   type: z.literal(EffectType.ModifyStatusDuration),
   kinds: z.array(z.string().min(1)).min(1),
@@ -391,12 +378,6 @@ export const modifyStatusDuration = z.strictObject({
   maxCount: z.number().int().positive().optional(),
   self: z.boolean().optional(),
   when: condition.optional(),
-});
-
-export const randomDuration = z.strictObject({
-  type: z.literal(EffectType.RandomBranch), branchId: z.string().min(1), chance: expression,
-  omitTarget: z.boolean().optional(), when: condition.optional(),
-  successEffects: z.array(modifyStatusDuration).min(1), failureEffects: z.tuple([]),
 });
 
 const restoreMp = z.strictObject({ type: z.literal(EffectType.RestoreMp), power: expression, when: condition.optional(), self: z.boolean().optional(), targeting: selfTargeting.optional() });
@@ -560,7 +541,9 @@ export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
   when: condition.extend({
     resolvedStatusIds: z.array(z.string().min(1)).min(1).optional(),
     removedStatusIds: z.array(z.string().min(1)).min(1).optional(),
+    removedStatusKind: z.string().min(1).optional(),
     statusRemoveReason: z.enum(StatusRemoveReason).optional(),
+    excludedStatusRemoveReasons: z.array(z.enum(StatusRemoveReason)).min(1).optional(),
     sourceQueueHasSpace: z.string().min(1).optional(),
     damageOrigins: z.array(z.enum(DamageOrigin)).min(1).optional(),
     targetEnemy: z.boolean().optional(),

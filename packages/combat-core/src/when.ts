@@ -122,7 +122,7 @@ function actionTargetMark(when: EffectWhen, scope: WhenScope): string | undefine
   return key && scope.target ? `${scope.source.id}:${key}:${scope.target.id}` : undefined;
 }
 
-export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAction'> & Partial<Pick<BattleContext, 'skills' | 'invokingAttackSkills' | 'invokedSkillDepth' | 'pendingActionIds' | 'firstStandingPlayerId'>> & { state: Pick<BattleContext['state'], 'round'> & Partial<Pick<BattleContext['state'], 'units' | 'result'>> }, when: EffectWhen | undefined, scope: WhenScope): boolean {
+export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAction'> & Partial<Pick<BattleContext, 'skills' | 'invocations' | 'pendingActionIds' | 'firstStandingPlayerId'>> & { state: Pick<BattleContext['state'], 'round'> & Partial<Pick<BattleContext['state'], 'units' | 'result'>> }, when: EffectWhen | undefined, scope: WhenScope): boolean {
   if (!when) return true
   if (when.currentActionSource !== undefined && (ctx.currentAction?.sourceId === scope.source.id) !== when.currentActionSource) return false
   if (when.targetKind && scope.target?.kind !== when.targetKind) return false
@@ -146,8 +146,8 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   }
   if (when.petEntryKind && scope.petEntryKind !== when.petEntryKind) return false
   if (when.retaliationDamage !== undefined && Boolean(scope.retaliationDamage) !== when.retaliationDamage) return false
-  if (when.rootActionOnly && ctx.invokingAttackSkills) return false
-  if (when.invokedSkill !== undefined && when.invokedSkill !== Boolean(ctx.invokingAttackSkills || ctx.invokedSkillDepth)) return false
+  if (when.rootActionOnly && ctx.invocations?.includes('attack-sequence')) return false
+  if (when.invokedSkill !== undefined && when.invokedSkill !== Boolean(ctx.invocations?.length)) return false
   if (when.sameAttackTarget !== undefined && (Boolean(scope.target && scope.source.actionHistory?.lastAttackTargetId === scope.target.id) !== when.sameAttackTarget)) return false
   if (when.previousAttackKind && scope.source.actionHistory?.lastAttackKind !== when.previousAttackKind) return false
   if (when.repeatedIncomingSkill !== undefined) {

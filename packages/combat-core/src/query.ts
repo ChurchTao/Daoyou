@@ -8,13 +8,26 @@ import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
 import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse, statusChangeCandidates } from './status.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
-import type { CombatV6CommandOptions, Command, CommandQueryMode, Unit, UnitId } from './types.js';
+import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
-import { canCollectCommand, isStanding } from './units.js';
+import { canCollectCommand, isStanding, snapshotUnit } from './units.js';
 
 /** The actor has reached its action window after faster units resolved. */
-export function actionCommandOptions(ctx: BattleContext, unitId: UnitId): CombatV6CommandOptions {
-  return commandOptions(ctx, unitId, 'current', true);
+export function commandPolicyView(ctx: BattleContext, unitId: UnitId): CommandPolicyView {
+  const statusChangeCounts = new Map<SkillId, Map<UnitId, number>>();
+  const options = commandOptions(ctx, unitId, 'current', statusChangeCounts);
+  const { units, ...battle } = ctx.state;
+  const state = { ...structuredClone(battle), units: units.map(snapshotUnit) };
+  return {
+    state,
+    source: unitById(state, unitId),
+    options,
+    skills: new Map(ctx.skills),
+    statusDefs: new Map(ctx.statusDefs),
+    turnOrderIds: [...(ctx.turnOrderIds ?? [])],
+    pendingActionIds: new Set(ctx.pendingActionIds),
+    statusChangeCounts,
+  };
 }
 
 /** UI/Host 只读提示。执行期仍由 action 重新裁定并产生正式失败事件。 */
@@ -22,11 +35,11 @@ export function commandOptions(
   ctx: BattleContext,
   unitId: UnitId,
   mode: CommandQueryMode,
-  duringAction = false,
+  statusChangeCounts?: Map<SkillId, Map<UnitId, number>>,
 ): CombatV6CommandOptions {
   const unit = unitById(ctx.state, unitId);
   const reasons: string[] = [];
-  if (ctx.state.phase !== BattlePhase.Command && !duringAction)
+  if (ctx.state.phase !== BattlePhase.Command && !statusChangeCounts)
     reasons.push('not-command-phase');
   if (!canCollectCommand(unit, ctx.rules.deferredPlayerCommands))
     reasons.push('unit-cannot-act');
@@ -99,9 +112,13 @@ export function commandOptions(
     }
     const displayedTargets = mode === 'preselect' ? targets : currentTargets;
     const statusChange = skill.effects.find(effect => effect.type === 'changeStatuses' && effect.requireCandidates);
+    const counts = statusChange && statusChangeCounts ? new Map<UnitId, number>() : undefined;
+    if (counts) statusChangeCounts?.set(skillId, counts);
     const targetNotes = statusChange?.type === 'changeStatuses'
       ? Object.fromEntries(displayedTargets.flatMap(target => {
-        const note = statusChangeCandidates(ctx, unit, target, skill, statusChange)
+        const candidates = statusChangeCandidates(ctx, unit, target, skill, statusChange);
+        counts?.set(target.id, candidates.length);
+        const note = candidates
           .map(status => ctx.statusDefs.get(status.id)?.name ?? status.id).join('、');
         return note ? [[target.id, note]] : [];
       }))

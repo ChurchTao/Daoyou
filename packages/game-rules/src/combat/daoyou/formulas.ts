@@ -138,9 +138,6 @@ export const daoyouFormulas: FormulaSet = {
         (delta - DaoyouRule.physicalHitBaselineGap) / scale,
     )
   },
-  spellHitChance() {
-    return 1
-  },
   sealHitChance(source, target, skillLevel, sealBase, additiveChance = 0, ceiling = DaoyouRule.sealChanceCeil) {
     const level = skillLevel ?? source.level
     const basePercent = (sealBase ?? DaoyouRule.sealChanceBase * 100)

@@ -66,6 +66,7 @@ function fixture(
   skillIds = ['heal', 'revive', 'strike', 'capture'],
   definitions = skills,
   extraEnemy = false,
+  petOverride?: SkillDef,
 ) {
   const attrs = {
     hp: 1000,
@@ -124,6 +125,7 @@ function fixture(
         level: 60,
         slot: 4,
         attrs,
+        skillOverrides: petOverride && [petOverride],
       },
       {
         id: 'reserve',
@@ -492,12 +494,12 @@ describe('当前场次托管', () => {
     const pet = battle.unit('pet');
     pet.attrs.magicAtk = 300;
     pet.skills = ['strike'];
-    const petCommand = () =>
+    const petCommand = (session = battle) =>
       automaticCommands(
-        battle.snapshot(),
+        session.snapshot(),
         'player',
         [...skills, physical],
-        (id) => battle.queryCommands(id),
+        (id) => session.queryCommands(id),
       ).find((entry) => entry.unitId === 'pet')!.command;
     expect(petCommand()).toMatchObject({ type: 'skill', skillId: 'strike' });
     pet.attrs.mp = 0;
@@ -505,8 +507,10 @@ describe('当前场次托管', () => {
     pet.attrs.mp = 100;
     pet.skills = ['pet-physical'];
     expect(petCommand()).toMatchObject({ type: 'skill', skillId: 'pet-physical' });
-    pet.skillOverrides['pet-physical'] = { ...physical, effects: [{ type: 'physicalHit', coeff: 0.1 }] };
-    expect(petCommand().type).toBe('attack');
+    const weakPet = fixture(['strike'], [...skills, physical], false,
+      { ...physical, effects: [{ type: 'physicalHit', coeff: 0.1 }] });
+    weakPet.unit('pet').skills = ['pet-physical'];
+    expect(petCommand(weakPet).type).toBe('attack');
   });
   it('只控制本人和在场灵兽，确定性且不修改 RNG、快照或战报', () => {
     const battle = fixture();

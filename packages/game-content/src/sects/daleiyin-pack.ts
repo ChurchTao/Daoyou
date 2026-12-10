@@ -1,8 +1,9 @@
-import { EffectType, SkillTag, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
+import { SkillTag, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
+import { validatePackStatuses } from './status-references.js';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { countsAsAttack, combatExpression, configuredEffect } from './combat-effect-shapes.js';
 import { combatStatusShape } from './combat-status-shape.js';
@@ -75,24 +76,8 @@ export function loadDaleiyinCombat(data: unknown, learning = SECT_SKILL_LEARNING
     pack.skills.forEach((entry, index) => {
       try { sectSkillLearning(entry.id, learning); }
       catch { issue(['skills', index, 'id'], '缺少技能学习关系'); }
-      entry.effects.forEach((effect, effectIndex) => {
-        const path = ['skills', index, 'effects', effectIndex];
-        if (effect.type === EffectType.ApplyStatus && !statusIds.has(effect.statusId)) issue(path, '状态引用不存在：' + effect.statusId);
-        if (effect.type === EffectType.SpellHit) for (const statusId of effect.beforeImpact?.consumeOwnedStatusIds ?? [])
-          if (!statusIds.has(statusId)) issue(path, '状态引用不存在：' + statusId);
-        if (effect.type === EffectType.Revive) for (const next of [...(effect.afterRevived ?? []), ...(effect.afterRecovery ?? [])])
-          if (next.type === EffectType.ApplyStatus && !statusIds.has(next.statusId)) issue(path, '状态引用不存在：' + next.statusId);
-        if (effect.type === EffectType.ChangeStatuses) for (const next of effect.afterChanged ?? []) {
-          if (next.type === EffectType.ModifyCooldown && !skillIds.has(next.skillId)) issue(path, '技能引用不存在：' + next.skillId);
-          if (next.type === EffectType.RandomBranch) for (const child of next.successEffects)
-            if (child.type === EffectType.ApplyStatus && !statusIds.has(child.statusId)) issue(path, '状态引用不存在：' + child.statusId);
-        }
-        if ('afterStrike' in effect) effect.afterStrike?.forEach((next, childIndex) => {
-          if (next.type === EffectType.ApplyStatus && !statusIds.has(next.statusId))
-            issue([...path, 'afterStrike', childIndex], '状态引用不存在：' + next.statusId);
-        });
-      });
     });
+    validatePackStatuses(pack, 'daleiyin', statusIds, issue);
     validateSectExpressions(pack, issue, learning, statusIds);
   }).safeParse(data);
 

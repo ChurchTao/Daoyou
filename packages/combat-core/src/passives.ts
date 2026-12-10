@@ -4,7 +4,7 @@
  */
 import { runReaction, type BattleContext } from "./context.js"
 import { BUILTIN_SKILL_ID } from './constants.js';
-import { applyBranchEffects, applyEffect, makeEnv } from "./effects.js"
+import { executeEffects, applyEffect, makeEnv } from "./effects.js"
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, TargetMode, TargetSide } from "./enums.js"
 import { combatModifiers, modifierValue } from './modifiers.js'
 import { evalExpr, skillLevelOf } from "./expr.js"
@@ -177,35 +177,20 @@ export function bindDataHooks(ctx: BattleContext): void {
             ? { ...env, source: effectSource, skillLevel: skillLevelOf(effectSource, hook.effectSkill ? effectSkill.id : hctx.skillId ?? skill.id),
               primaryTarget: hook.timing === 'afterCommand' ? hctx.target : undefined }
             : env;
-          let applied = false
-          const claimChild = (effect: SkillEffect, childScope: WhenScope) => {
-            if (!claimWhen(ctx, effect.when, childScope)) return false;
-            if (!applied && hook.limitConsumption !== 'onAttempt') consumeWhen(ctx, hook.when, scope);
-            applied = true;
-            return true;
-          };
           const suppress = hook.useCurrentAction ? 0 : 1;
           ctx.suppressHooks += suppress;
           if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 0) + 1
           try {
-            for (const [effectIndex, effect] of hook.effects.entries()) {
-              const effectScope = { ...scope, markKey: `${scope.markKey}:${effectIndex}` }
-              // Explicit target selectors evaluate child conditions against each selected unit.
-              if (hook.targeting || effect.targeting) {
-                const resolved = effect.targeting
-                  ? resolveSkillTargets(ctx, effectSource, { ...effectSkill, targeting: effect.targeting }, targets.map(t => t.id))
-                  : targets
-                for (const target of resolved) {
-                  const selectedScope = { ...effectScope, target }
-                  if (!claimChild(effect, selectedScope)) continue
-                  applyHookEffect(ctx, effectSource, effectSkill, effect, [target], { ...effectEnv, target, targetStatusStacks: targetStatusStacks(ctx, effect.when ?? hook.when, target) }, hctx)
-                }
-              } else {
-                if (!targets.length && needsHookTarget(effect)) continue
-                if (!claimChild(effect, effectScope)) continue
-                applyHookEffect(ctx, effectSource, effectSkill, effect, targets, { ...effectEnv, targetStatusStacks: targetStatusStacks(ctx, effect.when ?? hook.when, hctx.target) }, hctx)
-              }
-            }
+            executeEffects(ctx, effectSource, effectSkill, hook.effects, targets, effectEnv, {
+              kind: 'reaction',
+              scope,
+              when: hook.when,
+              perTarget: !!hook.targeting,
+              onFirstEffect: () => {
+                if (hook.limitConsumption !== 'onAttempt') consumeWhen(ctx, hook.when, scope);
+              },
+              apply: (effect, recipients, childEnv) => applyHookEffect(ctx, effectSource, effectSkill, effect, recipients, childEnv, hctx),
+            });
           } finally {
             if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 1) - 1
             ctx.suppressHooks -= suppress;
@@ -237,48 +222,10 @@ export function bindStatusDamageReactions(ctx: BattleContext): void {
       runReaction(ctx, rule, applier.id, () => {
         if (!claimWhen(ctx, rule.when, { source: applier, target, skill, skillId: skill.id, hpDamage, markKey: status.id })) return;
         if (rule.oncePerRound) status.lastDamageReactionRound = ctx.state.round;
-        applyBranchEffects(ctx, applier, skill, rule.effects, [target], { ...makeEnv(applier, skill, [target]), hpDamage });
+        executeEffects(ctx, applier, skill, rule.effects, [target], { ...makeEnv(applier, skill, [target]), hpDamage });
       });
     }
   });
-}
-
-export function bindRoundEndStatusEffects(ctx: BattleContext): void {
-  if (![...ctx.statusDefs.values()].some(definition => definition.roundEndEffects)) return;
-  ctx.hooks.on(HookName.OnRoundEnd, () => {
-    for (const target of ctx.state.units) {
-      if (!isStanding(target)) continue;
-      for (const status of [...target.statuses]) {
-        const rule = ctx.statusDefs.get(status.id)?.roundEndEffects;
-        if (!rule || !target.statuses.includes(status)) continue;
-        const source = ctx.state.units.find(unit => unit.id === status.sourceId);
-        const skill = source && skillOf(ctx.skills, source, rule.skillId);
-        if (!source || !skill) continue;
-        applyBranchEffects(ctx, source, skill, rule.effects, [target], {
-          ...makeEnv(source, skill, [target]), skillLevel: status.appliedSkillLevel ?? 0,
-        });
-      }
-    }
-  }, 20);
-}
-
-function needsHookTarget(effect: SkillEffect): boolean {
-  return (
-    effect.type !== EffectType.SkipNextAction &&
-    effect.type !== EffectType.ApplyStatus &&
-    effect.type !== EffectType.Dispel &&
-    effect.type !== EffectType.ModifyStrike &&
-    effect.type !== EffectType.ModifyDefenseIgnore &&
-    effect.type !== EffectType.ModifyHeal &&
-    effect.type !== EffectType.ModifyBarrier &&
-    effect.type !== EffectType.ModifyWound &&
-    effect.type !== EffectType.SetCrit &&
-    effect.type !== EffectType.ModifyResource &&
-    effect.type !== EffectType.ModifyResourceQueue &&
-    effect.type !== EffectType.ModifyFact &&
-    effect.type !== EffectType.ModifyChance &&
-    effect.type !== EffectType.ClearSkipNextAction
-  )
 }
 
 function applyHookEffect(

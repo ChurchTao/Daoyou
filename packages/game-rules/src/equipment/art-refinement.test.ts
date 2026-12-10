@@ -41,7 +41,6 @@ const ruleset = createDaoyouRuleset({
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
   },
 });
 function battle(statusDefs: StatusDef[] = [], extras: SkillDef[] = []) {

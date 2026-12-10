@@ -1,6 +1,6 @@
 import { combatSkillLabel } from './seal-description.js';
 import type { CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
 import { acceptsHpRecovery, compareLowestHp, dispelCandidates, effectTargetCount as configuredTargetCount, expandTargetSelection, injuredAllyTargets, isActiveAttackSkill,
   isInvokableAttackSkill, isStanding, isUntargetableBy, ordinaryBuffsForDispel, rankTargets, selectEffectBranch, selectableAllyTargets } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
@@ -393,7 +393,7 @@ export function rankAutoActions(
           effects(effect.beforeAttack, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
         const outcome = effect.type === 'spellHit' && (effect.afterAttack?.length || effect.afterAttempt?.length)
           ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] as string[] } : undefined;
-        const healBase = effect.type === 'heal' ? evalExpr(effect.basePower, effectEnv(targets[0], effectTargetCount)) : undefined;
+        const healBase = effect.type === 'heal' ? healingBase(effect, effectEnv(targets[0], effectTargetCount)) : undefined;
         for (const target of targets) {
           const env = {
             ...effectEnv(target, effectTargetCount),
@@ -646,9 +646,8 @@ export function rankAutoActions(
                 0,
                 target.attrs.maxHp - target.wound - target.attrs.hp - incoming,
               );
-              const healBase = effect.type === 'heal' ? evalExpr(effect.basePower, effectEnv(targets[0], effectTargetCount)) : undefined;
               const power =
-                evalExpr(effect.power, { ...env, healBase }) +
+                evalExpr(effect.power, env) +
                 (effect.type === 'heal' && effect.includeHealPower !== false ? source.attrs.healPower : 0);
               const adjustedPower = recoveryFactor * (
                 effect.type === 'heal'

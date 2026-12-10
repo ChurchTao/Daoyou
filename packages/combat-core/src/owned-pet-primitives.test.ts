@@ -18,7 +18,6 @@ const rules: Ruleset = {
     baseDamage: ({ source, target, coeff, power }) =>
       Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     sealHitChance: () => 1,
     fleeChance: () => 0,
   },

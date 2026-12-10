@@ -18,7 +18,7 @@ type YouduCommand = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 
 export function chooseYouduDefault(
   state: BattleState, source: Unit, policy: string, options: CombatV6CommandOptions,
-  skills: Map<string, SkillDef>, statuses: Map<string, StatusDef>,
+  skills: ReadonlyMap<string, SkillDef>, statuses: ReadonlyMap<string, StatusDef>,
 ): YouduCommand {
   if (policy !== Path.SoulJudge && policy !== Path.PoisonMaster) return { type: CommandType.Defend };
   const standing = state.units.filter(isStanding);

@@ -1,14 +1,15 @@
+import { executeEffects } from './effects.js';
 import { sealRestriction, selfRestriction } from './seal.js';
 import { removeStatus } from './status-removal.js';
 import { reportStatusResult, type StatusResolutionOptions } from './status-result.js';
-import { healFromStatus, rememberPeriodicHealGroup, snapshotPeriodicHeal } from './periodic-healing.js';
+import { healFromStatus, rememberPeriodicHealGroup, settlePeriodicHealing, snapshotPeriodicHeal } from './periodic-healing.js';
 export { removeStatus, breakStatusesOnDamage, clearCombatStatuses } from './status-removal.js';
 /**
  * 状态机。kind 相同则后覆盖先（端游同类法术规则）；持续回合在 roundEnd 扣，
  * 施加当回合默认不扣，避免「休息 1 回合」当场被清掉。
  */
 import { DEFAULT_DAMAGE_TAKEN } from "./constants.js"
-import type { BattleContext } from "./context.js"
+import { failAction, type BattleContext } from "./context.js"
 import {
   CommandPolicy,
   DamageKind,
@@ -117,7 +118,7 @@ export function applyStatus(
 ): StatusApplyResult {
   const def = statusDef(ctx, statusId)
   if (!def) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: sourceId, reason: failDetail(FailReason.UnknownStatus, statusId) })
+    failAction(ctx, sourceId, failDetail(FailReason.UnknownStatus, statusId))
     return reportStatusResult(ctx, unit, statusId, sourceId, 'rejected', { ...options.resolution, duration, reason: 'unknown-status' })
   }
 
@@ -384,6 +385,25 @@ export function tickStatuses(ctx: BattleContext): void {
   }
 }
 
+export function bindStatusClock(ctx: BattleContext): void {
+  ctx.hooks.on(HookName.OnRoundEnd, () => {
+    for (const target of ctx.state.units) {
+      if (!isStanding(target)) continue;
+      for (const status of [...target.statuses]) {
+        const rule = ctx.statusDefs.get(status.id)?.roundEndEffects;
+        if (!rule || !target.statuses.includes(status)) continue;
+        const source = ctx.state.units.find(unit => unit.id === status.sourceId);
+        const skill = source && skillOf(ctx.skills, source, rule.skillId);
+        if (!source || !skill) continue;
+        executeEffects(ctx, source, skill, rule.effects, [target], {
+          ...envFor(source, skill.id, 1, target), skillLevel: status.appliedSkillLevel ?? 0,
+        });
+      }
+    }
+    settlePeriodicHealing(ctx, (unit, status) => expireStatus(ctx, unit, status, status.sourceId));
+  }, 20);
+}
+
 /** Round-start ticks wait until the next round; their duration still expires at round end. */
 export function tickRoundStartStatuses(ctx: BattleContext): void {
   for (const unit of standingUnits(ctx.state)) {
@@ -440,10 +460,14 @@ function tickStatusDuration(ctx: BattleContext, unit: Unit, inst: StatusInstance
   if (!unit.statuses.includes(inst)) return
   const next = inst.remainingRounds - 1
   if (next > 0) { inst.remainingRounds = next; return }
-  removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, def?.sourceBound ? inst.sourceId : undefined)
-  if (def?.onExpire && !unit.flags.downed && !unit.flags.dead) {
+  expireStatus(ctx, unit, inst, def?.sourceBound ? inst.sourceId : undefined, def?.onExpire)
+}
+
+function expireStatus(ctx: BattleContext, unit: Unit, inst: StatusInstance, sourceId?: string, next?: StatusDef['onExpire']): void {
+  removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, sourceId)
+  if (next && !unit.flags.downed && !unit.flags.dead) {
     const source = ctx.state.units.find(candidate => candidate.id === inst.sourceId) ?? unit
-    applyStatus(ctx, unit, def.onExpire.statusId, def.onExpire.duration, inst.sourceId, {
+    applyStatus(ctx, unit, next.statusId, next.duration, inst.sourceId, {
       storedTargetId: inst.storedTargetId,
       env: { skillLevel: inst.transitionSkillLevel ?? 0, targets: 1, source, target: unit },
     })

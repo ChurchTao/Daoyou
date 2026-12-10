@@ -2,8 +2,8 @@
 
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
-import type { BattleState, CombatV6CommandOptions, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { actionCommandOptions, isActiveAttackSkill, isStanding, isUntargetableBy, skillOf, statusChangeCandidates, type BattleContext } from '@daoyou/combat-core';
+import type { BattleState, CombatV6CommandOptions, CommandPolicyView, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
 
@@ -68,31 +68,27 @@ function attackableEnemyCount(
     !isUntargetableBy(visibility, source, unit)).length;
 }
 
-export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, policy: string) {
+export function reselectSectDefaultCommand(view: CommandPolicyView, policy: string) {
+  const { source, state, options, skills, statusDefs } = view;
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
-    return chooseJiujieDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs, ctx.skills);
-  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil) {
-    const transfer = skillOf(ctx.skills, source, DALEIYIN_SKILL_ID.Transfer);
-    const effect = transfer?.effects.find(effect => effect.type === 'changeStatuses');
-    return chooseDaleiyinDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.statusDefs,
-      ctx.pendingActionIds, target => transfer && effect ? statusChangeCandidates(ctx, source, target, transfer, effect).length : 0,
-      ctx.events.findLast(event => event.type === 'turnOrder')?.unitIds);
-  }
+    return chooseJiujieDefault(state, source, policy, options, statusDefs, skills);
+  if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
+    return chooseDaleiyinDefault(state, source, policy, options, statusDefs, view.pendingActionIds,
+      view.statusChangeCounts.get(DALEIYIN_SKILL_ID.Transfer) ?? new Map(), view.turnOrderIds);
   if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
-    return chooseYouduDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
+    return chooseYouduDefault(state, source, policy, options, skills, statusDefs);
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
-    return chooseTianyanDefault(ctx.state, source, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
+    return chooseTianyanDefault(state, source, options, skills, statusDefs);
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
   const strategy = defaultAutoStrategy(policy, source.passives.includes(XIAOYUE_GATHER_PASSIVE_ID));
-  const skills = [...ctx.skills.values()];
-  const statuses = [...ctx.statusDefs.values()];
-  const options = actionCommandOptions(ctx, source.id);
-  const observation = observeAutoBattle(ctx.state, source.id, statuses);
-  const candidates = rankAutoActions(observation, source.id, skills, statuses, options, []);
+  const skillList = [...skills.values()];
+  const statuses = [...statusDefs.values()];
+  const observation = observeAutoBattle(state, source.id, statuses);
+  const candidates = rankAutoActions(observation, source.id, skillList, statuses, options, []);
   return chooseStrategyCandidate(observation, source.id, candidates, strategy, {
-    source, allies: ctx.state.units.filter(unit => unit.side === source.side),
-    skillOptions: options.skills, skills, statusDefs: statuses,
-    attackableEnemyCount: attackableEnemyCount(ctx.state, source, ctx),
+    source, allies: state.units.filter(unit => unit.side === source.side),
+    skillOptions: options.skills, skills: skillList, statusDefs: statuses,
+    attackableEnemyCount: attackableEnemyCount(state, source, view),
   })?.command ?? { type: 'defend' as const };
 }
 

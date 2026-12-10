@@ -4,12 +4,11 @@ import { z } from 'zod';
 import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { validateSectExpressions } from './authoring-expressions.js';
-import { combatResourceDefinition, countsAsAttack, resourceQueueDefinition, resourceQueueHook, strikeModifier } from './combat-effect-shapes.js';
+import { combatResourceDefinition, configuredEffect, configuredHook, countsAsAttack, resourceQueueDefinition, strikeModifier } from './combat-effect-shapes.js';
 import raw from './data/wuxiang-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import {
-  wxEffect,
   wxExpr,
   wxId,
   wxStatus,
@@ -51,13 +50,13 @@ export const WuxiangCombatPackShape: z.ZodType<WuxiangCombatPack> = z.strictObje
         tags: z.array(z.enum(SkillTag)).min(1),
         formula: z.enum(FormulaFamily).optional(),
         targeting: wxTargeting,
-        preparation: z.strictObject({ effects: z.array(wxEffect), targetCount: wxExpr }).optional(),
-        effects: z.array(wxEffect),
-        successEffects: z.array(wxEffect).optional(),
-        resolutionEffects: z.array(wxEffect).min(1).optional(),
+        preparation: z.strictObject({ effects: z.array(configuredEffect), targetCount: wxExpr }).optional(),
+        effects: z.array(configuredEffect),
+        successEffects: z.array(configuredEffect).optional(),
+        resolutionEffects: z.array(configuredEffect).min(1).optional(),
         modifiers: z.array(strikeModifier).min(1).optional(),
         resourceQueues: z.array(resourceQueueDefinition).min(1).optional(),
-        hooks: z.array(resourceQueueHook).min(1).optional(),
+        hooks: z.array(configuredHook).min(1).optional(),
       }),
     )
     .min(1),

@@ -10,7 +10,11 @@ export function spendRoundFact(ctx: BattleContext, unit: Unit, key: string): boo
 }
 
 export function resolveChance(ctx: BattleContext, branchId: string, source: Unit, probability: number, target?: Unit): boolean {
-  const chance = Math.min(1, Math.max(0, probability));
+  return recordChance(ctx, branchId, source, Math.min(1, Math.max(0, probability)), target);
+}
+
+/** Records a chance already computed by settlement, with its original report value. */
+export function recordChance(ctx: BattleContext, branchId: string, source: Unit, chance: number, target?: Unit): boolean {
   const success = ctx.rng.chance(chance);
   ctx.emit({ type: EventType.ChanceResolved, branchId, sourceId: source.id, targetId: target?.id, chance, success });
   return success;

@@ -19,7 +19,6 @@ const ruleset = createDaoyouRuleset({
   formulas: {
     ...daoyouFormulasV3,
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,

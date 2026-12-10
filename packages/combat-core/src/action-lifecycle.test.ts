@@ -18,7 +18,7 @@ const ruleset: Ruleset = {
     spellBase: (attack, defense, power) => Math.max(1, attack - defense + power),
     baseDamage: ({ kind, source, coeff, power }) =>
       kind === DamageKind.Fixed ? power : source.attrs.physicalAtk * coeff + power,
-    physicalHitChance: () => 1, spellHitChance: () => 1,
+    physicalHitChance: () => 1,
     sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: () => HpZeroOutcome.Dead,
@@ -46,6 +46,39 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
+  it('isolates admitted definitions, policy reads, and round checkpoints from external writes', () => {
+    const base = active('strike', [{ type: EffectType.FixedHit, power: 40 }]);
+    const override = active('strike', [
+      { type: EffectType.FixedHit, power: 60 },
+      { type: EffectType.ApplyStatus, statusId: 'stun', duration: 2 },
+    ]);
+    const setup = input([base]);
+    setup.units[0].skillOverrides = [override];
+    setup.units[1].skills = [base.id];
+    setup.ruleset = { ...setup.ruleset, reselectCommand(view) {
+      // A strategy can derive its own view and return a different command.
+      view.state.units[1].attrs.hp = 1;
+      return { type: CommandType.Skill, skillId: 'strike', targets: ['b'] };
+    } };
+    const battle = createBattle(setup);
+    base.effects.length = 0;
+    override.effects.length = 0;
+    setup.statusDefs![0].sealScope = undefined;
+    battle.submit('a', { type: CommandType.Defend, reselectPolicy: 'test' });
+    battle.submit('b', { type: CommandType.Skill, skillId: base.id, targets: ['a'] });
+    const checkpoint = battle.snapshot();
+    const restored = restoreBattle({
+      ...setup, skills: [active('strike', [{ type: EffectType.FixedHit, power: 40 }])],
+      statusDefs: input().statusDefs,
+    }, JSON.parse(JSON.stringify(checkpoint)), battle.log());
+    checkpoint.units[0].skillOverrides.strike = base;
+    for (const session of [battle, restored]) session.lockAndResolve();
+    expect(battle.unit('b').attrs.hp).toBe(940);
+    expect(battle.unit('a').attrs.hp).toBe(1000);
+    expect(restored.log()).toEqual(battle.log());
+    expect(JSON.parse(JSON.stringify(restored.snapshot()))).toEqual(JSON.parse(JSON.stringify(battle.snapshot())));
+  });
+
   it('closes one action window for each command and only fires AfterDefend on completed defense', () => {
     for (const mode of [
       'defend',

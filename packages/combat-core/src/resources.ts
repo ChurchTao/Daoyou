@@ -1,4 +1,5 @@
 import type { BattleContext } from './context.js';
+import { resolveChance } from './chance.js';
 import { EventType } from './enums.js';
 import { evalExpr } from './expr.js';
 import { passiveSkills } from './skills.js';
@@ -46,10 +47,7 @@ export function updateResourceQueue(ctx: BattleContext, owner: Unit,
   if (effect.operation === 'dropOldest' && !items.length) return;
   if (effect.chance) {
     const chance = Math.min(1, evalExpr(effect.chance.rate, env));
-    if (chance <= 0) return;
-    const success = ctx.rng.chance(chance);
-    ctx.emit({ type: EventType.ChanceResolved, branchId: effect.chance.branchId, sourceId: owner.id, targetId: undefined, chance, success });
-    if (!success) return;
+    if (chance <= 0 || !resolveChance(ctx, effect.chance.branchId, owner, chance)) return;
   }
   const ejected = effect.operation === 'append' && items.length >= capacity ? items.shift() : undefined;
   if (effect.operation === 'append') items.push(effect.resourceId);

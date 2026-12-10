@@ -1,3 +1,15 @@
+export function visitCombatRecords(value: unknown,
+  inspect: (data: Record<string, unknown>, path: (string | number)[]) => void,
+  path: (string | number)[] = []): void {
+  if (Array.isArray(value)) {
+    value.forEach((entry, index) => visitCombatRecords(entry, inspect, [...path, index]));
+  } else if (value && typeof value === 'object') {
+    const data = value as Record<string, unknown>;
+    inspect(data, path);
+    for (const [key, child] of Object.entries(data)) visitCombatRecords(child, inspect, [...path, key]);
+  }
+}
+
 const statusReferenceFields = new Set([
   'statusId', 'linkedStatusId', 'markStatusId', 'recoveryStatusId', 'statusIds', 'requireStatusIds',
   'requireAbsentStatusIds', 'consumeOwnedStatusIds', 'removeLinkedStatuses', 'deprioritizeStatusIds',
@@ -20,11 +32,14 @@ export function statusIdsIn(data: Record<string, unknown>, path: (string | numbe
 }
 
 export function statusReferences(value: unknown, found = new Set<string>()): Set<string> {
-  if (Array.isArray(value)) {
-    for (const child of value) statusReferences(child, found);
-  } else if (value && typeof value === 'object') {
-    statusIdsIn(value as Record<string, unknown>, [], id => found.add(id));
-    for (const child of Object.values(value)) statusReferences(child, found);
-  }
+  visitCombatRecords(value, (data, path) => statusIdsIn(data, path, id => found.add(id)));
   return found;
+}
+
+/** When replacing one combat pack, its own status catalog supersedes the shipped one. */
+export function validatePackStatuses(value: unknown, namespace: string, ids: ReadonlySet<string>,
+  issue: (path: (string | number)[], message: string) => void): void {
+  visitCombatRecords(value, (data, path) => statusIdsIn(data, path, (id, location) => {
+    if (id.startsWith(namespace + '.') && !ids.has(id)) issue(location, '状态引用不存在：' + id);
+  }));
 }

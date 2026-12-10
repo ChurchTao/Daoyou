@@ -90,38 +90,11 @@ export function canCollectCommand(unit: Unit, deferred = false): boolean {
   return isStanding(unit) || (deferred && unit.kind === 'player' && !unit.flags.dead && !unit.flags.escaped && !unit.flags.benched)
 }
 
-export function cloneUnit(unit: Unit): Unit {
-  return {
-    ...unit,
-    ...(unit.pendingRetaliationFatal ? { pendingRetaliationFatal: { ...unit.pendingRetaliationFatal } } : {}),
-    attrs: { ...unit.attrs },
-    combatFacts: { ...unit.combatFacts },
-    ...(unit.hpDamageThisRound ? { hpDamageThisRound: { ...unit.hpDamageThisRound } } : {}),
-    ...(unit.hpLossThisRound ? { hpLossThisRound: { ...unit.hpLossThisRound } } : {}),
-    ...(unit.actionHistory ? { actionHistory: structuredClone(unit.actionHistory) } : {}),
-    skillUses: { ...unit.skillUses },
-    ...(unit.skillsUsedThisRound ? { skillsUsedThisRound: { ...unit.skillsUsedThisRound, skillIds: [...unit.skillsUsedThisRound.skillIds] } } : {}),
-    cooldowns: { ...unit.cooldowns },
-    skills: [...unit.skills],
-    passives: [...unit.passives],
-    skillLevels: { ...unit.skillLevels },
-    skillOverrides: { ...unit.skillOverrides },
-    tags: [...unit.tags],
-    resources: unit.resources.map((resource) => ({ ...resource, ...(resource.positions ? { positions: [...resource.positions] } : {}) })),
-    barriers: unit.barriers.map((barrier) => ({ ...barrier })),
-    marks: [...unit.marks],
-    statuses: unit.statuses.map((s) => ({ ...s, attrMods: { ...s.attrMods },
-      ...(s.snapshotModifiers ? { snapshotModifiers: structuredClone(s.snapshotModifiers) } : {}),
-      ...(s.periodicHeal ? { periodicHeal: { ...s.periodicHeal } } : {}),
-    })),
-    ...(unit.periodicHealGroups ? { periodicHealGroups: unit.periodicHealGroups.map(group => ({
-      ...group, recipients: [...group.recipients],
-    })) } : {}),
-    flags: { ...unit.flags, ...(unit.flags.statusImmunityThroughRound ? { statusImmunityThroughRound: { ...unit.flags.statusImmunityThroughRound } } : {}) },
-    lockedSkillPayment: unit.lockedSkillPayment ? structuredClone(unit.lockedSkillPayment) : undefined,
-    command: unit.command ? { ...unit.command } : undefined,
-    lastCommand: unit.lastCommand ? { ...unit.lastCommand } : undefined,
-  }
+/** Definitions are immutable for the lifetime of a session. */
+export function snapshotUnit(unit: Unit): Unit {
+  const snapshot = structuredClone({ ...unit, skillOverrides: {} }) as Unit;
+  snapshot.skillOverrides = { ...unit.skillOverrides };
+  return snapshot;
 }
 
 function normalizeResources(resources: CombatResourceState[] | undefined): CombatResourceState[] {

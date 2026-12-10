@@ -23,7 +23,7 @@ function battleWithManuals(manualIds: string[]) {
     versions: COMBAT_V6_BASE_PROJECTION_VERSIONS,
     ruleset: {
       ...createDaoyouRuleset({ formulas: {
-        baseDamage: () => 1000, physicalHitChance: () => 1, spellHitChance: () => 1,
+        baseDamage: () => 1000, physicalHitChance: () => 1,
         fluctuationMin: 1, fluctuationMax: 1, physicalFluctuationMin: 1, physicalFluctuationMax: 1,
         defendPhysicalFactor: 1,
       } }),

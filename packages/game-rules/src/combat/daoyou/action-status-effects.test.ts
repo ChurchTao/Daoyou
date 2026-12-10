@@ -24,7 +24,6 @@ function setup(
       formulas: {
         baseDamage: () => 100,
         physicalHitChance: () => hit,
-        spellHitChance: () => hit,
         fluctuationMin: 1,
         fluctuationMax: 1,
         physicalFluctuationMin: 1,

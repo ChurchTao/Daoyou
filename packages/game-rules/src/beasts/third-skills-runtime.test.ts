@@ -11,7 +11,6 @@ const ruleset = createDaoyouRuleset({
   maxRounds: 200,
   formulas: {
     physicalHitChance: () => 1,
-    spellHitChance: () => 1,
     physicalFluctuationMin: 1,
     physicalFluctuationMax: 1,
     fluctuationMin: 1,

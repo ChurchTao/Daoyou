@@ -1,4 +1,4 @@
-import { skillOf } from '@daoyou/combat-core';
+import { selectEffectBranch, skillOf } from '@daoyou/combat-core';
 import { evalExpr, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
 import type {
   BattleState,
@@ -20,14 +20,18 @@ import { tianyanAttack, tianyanUltimateHeal } from './tianyan-estimates.js';
 import { observeAutoBattle } from './auto-observation.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
-import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
+import { WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
 import { jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
 
-function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
+function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption,
+  state: BattleState, statusDefs: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
+  const env = { source: actor, skillLevel: level, targets: option.targetCount, state };
+  const group = skill.effects.find(effect => effect.type === 'withTargets');
+  const branch = (group?.effects ?? skill.effects).find(effect => effect.type === 'chooseEffects');
   const effects: string[] = [];
   switch (skill.id) {
     case JIUJIE_SKILL_ID.ThunderSlash:
@@ -38,21 +42,36 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       if (factors) effects.push(`按各自物理基准的 ${percent(factors.main)}%／${percent(factors.second)}%／${percent(factors.third)}% 结算。若首击击倒原选主目标，两个副目标均按 ${percent(factors.afterDefeat)}% 结算。每个目标的心法附伤 +${level}。`);
       break;
     }
-    case JIUJIE_SKILL_ID.Thunderstorm:
-      effects.push(`锁定 1／2／3 名目标时，法攻差和心法附伤按 90%／80%／70% 结算，之后额外加 ${level * 4 / 10} 点。命中存活目标附电芒。`);
+    case JIUJIE_SKILL_ID.Thunderstorm: {
+      const strike = group?.effects.find(effect => effect.type === 'spellHit');
+      const coefficient = strike?.coeff;
+      if (!strike || Array.isArray(coefficient)) break;
+      const counts = Array.from({ length: option.targetCount }, (_, index) => index + 1);
+      const factors = counts.map(targets => percent(evalExpr(coefficient ?? 1, { ...env, targets })));
+      effects.push(`锁定 ${counts.join('／')} 名目标时，法攻差和心法附伤按 ${factors.map(factor => factor + '%').join('／')} 结算，之后额外加 ${evalExpr(strike.postSplashPower, env)} 点。命中存活目标附电芒。`);
       break;
+    }
     case JIUJIE_SKILL_ID.Absorb: {
-      const increase = actor.passives.includes('jiujie.passive.mobile.thunder.5.2') ? '18%' : '12%';
-      effects.push(`心法附伤 +${level * 18 / 10}。收印先驱散一项普通增益，本击伤害提高 ${increase}。`);
+      const strike = branch?.choices.flatMap(choice => choice.effects).find(effect => effect.type === 'spellHit' && effect.beforeImpact?.dispel);
+      if (strike?.type !== 'spellHit' || !strike.beforeImpact?.dispel) break;
+      const increase = percent(evalExpr(strike.resultFactor ?? 1, env) - 1);
+      effects.push(`心法附伤 +${evalExpr(strike.power, env)}。收印先驱散至多 ${strike.beforeImpact.dispel.maxCount} 项普通增益，本击伤害提高 ${increase}%。`);
       break;
     }
     case JIUJIE_SKILL_ID.Tribulation:
       effects.push(option.costs.barrier
         ? '施放时消耗整层天罡护体。若下令时锁定的护盾失效，渡劫取消。'
         : `本次施放需支付 ${option.costs.hp} 点气血。后获得的护盾照常保留。`);
-      effects.push(actor.tags.includes('sect.jiujie.thunder')
-        ? '以三目标万钧雷狱为基准，依序造成 160%／120%／100% 法术伤害。'
-        : '以飞霆的单人基准，依序造成 150%／90%／60% 物理伤害。');
+      if (branch) {
+        const strike = selectEffectBranch({ state, statusDefs }, actor, skill, branch, undefined, env)?.effects
+          .find(effect => effect.type === 'physicalHit' || effect.type === 'spellHit');
+        if (!strike) break;
+        const targetGroupIds = Array.from({ length: option.targetCount }, (_, index) => String(index));
+        const factors = targetGroupIds.map(id => percent(evalExpr(strike.resultFactor ?? 1,
+          { ...env, targetGroupIds, target: { ...actor, id } })));
+        const spell = strike.type === 'spellHit';
+        effects.push(`以${spell ? '三目标万钧雷狱' : '飞霆的单人'}为基准，依序造成 ${factors.map(factor => factor + '%').join('／')} ${spell ? '法术' : '物理'}伤害。`);
+      }
       break;
   }
   return { effects };
@@ -184,28 +203,31 @@ function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommand
   }
 }
 
-function previewWanqiao(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption, units: readonly Unit[]): CombatV6SkillPreview | undefined {
-  const q = actor.resources.find(resource => resource.id === WANQIAO_RESOURCE_ID.Chime)?.current ?? 0;
+function previewWanqiao(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption, state: BattleState): CombatV6SkillPreview | undefined {
+  const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount, state };
   switch (skill.id) {
     case WANQIAO_SKILL_ID.Flow:
     case WANQIAO_SKILL_ID.Wind: {
       const attr = skill.id === WANQIAO_SKILL_ID.Flow ? '速度' : '物攻';
       const levels = skill.effects.filter(effect => effect.type === 'applyStatus');
-      const level = skillLevelOf(actor, skill.id);
-      return { effects: units.filter(unit => unit.side === actor.side && option.selectableTargetIds.includes(unit.id)).map(ally => {
-        const value = (self: boolean) => evalExpr(levels.find(effect => Boolean(effect.self) === self)?.applicationLevel,
-          { source: actor, target: self ? actor : ally, primaryTarget: ally, skillLevel: level, targets: 1 });
-        return `${ally.name}${attr} +${value(false)}，自身法攻 +${value(true)}，持续 5 回合。`;
+      const allyBuff = levels.find(effect => !effect.self);
+      const selfBuff = levels.find(effect => effect.self);
+      if (!allyBuff || !selfBuff) return;
+      return { effects: state.units.filter(unit => unit.side === actor.side && option.selectableTargetIds.includes(unit.id)).map(ally => {
+        const allyEnv = { ...env, target: ally, primaryTarget: ally, targets: 1 };
+        return `${ally.name}${attr} +${evalExpr(allyBuff.applicationLevel, allyEnv)}，自身法攻 +${evalExpr(selfBuff.applicationLevel, { ...allyEnv, target: actor })}，持续 ${evalExpr(allyBuff.duration, allyEnv)} 回合。`;
       }) };
     }
     case WANQIAO_SKILL_ID.Refill:
       return option.costs.hp < actor.attrs.hp
         ? { effects: [`当前报价下施放后剩余 ${actor.attrs.hp - option.costs.hp} 点气血。`] }
         : { effects: ['支付后须至少剩余 1 点气血。'] };
-    case WANQIAO_SKILL_ID.Chorus:
-      return option.costs.mpRange && q < 7 ? { effects: [
-        `清音远度有 ${q > 3 ? 75 : 50}% 概率多打一名敌人。法力达到 ${option.costs.mpRange[1]} 才判定额外目标。`,
-      ] } : undefined;
+    case WANQIAO_SKILL_ID.Chorus: {
+      if (!option.costs.mpRange || !evalExpr(skill.requirement ?? 1, env)) return;
+      return { effects: [
+        `清音远度有 ${percent(evalExpr(skill.targeting.extraChance ?? 1, env))}% 概率多打一名敌人。法力达到 ${option.costs.mpRange[1]} 才判定额外目标。`,
+      ] };
+    }
     case WANQIAO_SKILL_ID.Resonate:
     case WANQIAO_SKILL_ID.Ultimate:
       return actor.passives.includes('wanqiao.passive.subtlety.cloud_break')
@@ -268,7 +290,7 @@ export function withCombatV6SkillPreviews(
   if (!actor) return options;
   const skills = new Map(skillDefs.map((skill) => [skill.id, skill]));
   const definitions = options.skills.flatMap(option => {
-    const skill = skillOf(skills, actor, option.skillId);
+    const skill = skillOf(skills, actor, option.resolvedSkillId ?? option.skillId);
     return skill ? [{ skill, option }] : [];
   });
   const statusDefs = new Map(statuses.map((status) => [status.id, status]));
@@ -289,23 +311,23 @@ export function withCombatV6SkillPreviews(
   const skillPreviews = Object.fromEntries(
     definitions.flatMap(({ skill, option }): [string, CombatV6SkillPreview][] => {
       const fixed = fixedDamagePreview(actor, skill);
-      if (fixed) return [[skill.id, fixed]];
+      if (fixed) return [[option.skillId, fixed]];
       const ward = wards.get(skill.id);
-      if (ward) return [[skill.id, { effects: [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`] }]];
-      if (skill?.school === JIUJIE_V6_ID) return [[skill.id, previewJiujie(actor, skill, option)]];
-      if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option, statusDefs)]];
+      if (ward) return [[option.skillId, { effects: [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`] }]];
+      if (skill?.school === JIUJIE_V6_ID) return [[option.skillId, previewJiujie(actor, skill, option, previewState, statusDefs)]];
+      if (skill?.school === 'wuxiang') return [[option.skillId, previewWuxiang(actor, skill, option, statusDefs)]];
       if (skill?.school === BAILU_V6_ID) {
         const preview = previewBailu(actor, skill, option, statusDefs);
-        return preview ? [[skill.id, preview]] : [];
+        return preview ? [[option.skillId, preview]] : [];
       }
       if (skill?.school === WANQIAO_V6_ID) {
-        const preview = previewWanqiao(actor, skill, option, previewState.units);
-        return preview ? [[skill.id, preview]] : [];
+        const preview = previewWanqiao(actor, skill, option, previewState);
+        return preview ? [[option.skillId, preview]] : [];
       }
       if (skill?.school !== TIANYAN_V6_ID) return [];
       return [
         [
-          skill.id,
+          option.skillId,
           previewTianyan(actor, skill, option, state.round, statusDefs),
         ],
       ];

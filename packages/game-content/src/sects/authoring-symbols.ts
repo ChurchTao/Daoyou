@@ -22,7 +22,7 @@ import wuxiangPaths from './data/wuxiang-paths.json' with { type: 'json' };
 import xiaoyuePaths from './data/xiaoyue-paths.json' with { type: 'json' };
 import youduPaths from './data/youdu-paths.json' with { type: 'json' };
 import type { SECT_SKILL_LEARNING } from './skill-learning.js';
-import { statusIdsIn } from './status-references.js';
+import { statusIdsIn, visitCombatRecords } from './status-references.js';
 
 export type ContentPath = (string | number)[];
 export type ContentIssue = (path: ContentPath, message: string) => void;
@@ -34,17 +34,6 @@ function section(value: unknown): Section | undefined {
 
 function records(value: unknown): Section[] {
   return Array.isArray(value) ? value.map(section).filter(entry => entry !== undefined) : [];
-}
-
-function visit(value: unknown, inspect: (data: Section, path: ContentPath) => void, path: ContentPath = []): void {
-  if (Array.isArray(value)) {
-    value.forEach((entry, index) => visit(entry, inspect, [...path, index]));
-    return;
-  }
-  const data = section(value);
-  if (!data) return;
-  inspect(data, path);
-  for (const [key, child] of Object.entries(data)) visit(child, inspect, [...path, key]);
 }
 
 const combatPacks = [bailu, daleiyin, jiujie, lingxiao, tianyan, wanqiao, wuxiang, xiaoyue, youdu];
@@ -74,7 +63,7 @@ function collectFacts(data: Section, actions: Set<string>, persistent: Set<strin
     if (typeof data[key] === 'string') persistent.add(data[key]);
 }
 
-for (const pack of [...combatPacks, ...pathPacks]) visit(pack, data => {
+for (const pack of [...combatPacks, ...pathPacks]) visitCombatRecords(pack, data => {
   collectFacts(data, actionFacts, declaredFacts);
   for (const queue of queuesIn(data))
     if (typeof queue.id === 'string') knownQueues.set(queue.id, queueMembers(queue));
@@ -99,7 +88,7 @@ export function combatSymbols(pack: unknown, learning: typeof SECT_SKILL_LEARNIN
   }
   for (const skill of records(section(pack)?.skills))
     if (typeof skill.id === 'string') skills.add(skill.id);
-  visit(pack, data => {
+  visitCombatRecords(pack, data => {
     collectFacts(data, actions, persistent);
     for (const queue of queuesIn(data))
       if (typeof queue.id === 'string') queues.set(queue.id, queueMembers(queue));
@@ -152,7 +141,7 @@ export function validateStatusReactionCycles(pack: unknown, issue: ContentIssue)
   const edges = new Map<string, Set<string>>();
   const rules: { source: string; target: string; path: ContentPath }[] = [];
   const wildcard = '*';
-  visit(pack, (hook, path) => {
+  visitCombatRecords(pack, (hook, path) => {
     if (hook.on !== HookName.OnStatusResolved || hook.aim !== 'self' || !hook.targetIsSelf ||
         hook.sourceIsEnemy || hook.timing || hook.effectSource) return;
     const when = section(hook.when);

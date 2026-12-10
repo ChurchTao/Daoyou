@@ -1,5 +1,5 @@
 import { compareLowestHp, effectTargetCount, makeEnv, selectEffectBranch } from '@daoyou/combat-core';
-import { evalExpr, resolveSpellStrike } from '@daoyou/combat-core/expr';
+import { evalExpr, healingBase, resolveSpellStrike } from '@daoyou/combat-core/expr';
 import type { ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
 
@@ -39,7 +39,7 @@ export function tianyanAfterAttackHealing(attack: SpellEffect, wounded: Unit[], 
 }
 
 function configuredHealAmount(effect: HealEffect, env: ExprEnv): number {
-  return evalExpr(effect.power, { ...env, healBase: evalExpr(effect.basePower, env) });
+  return evalExpr(effect.power, { ...env, healBase: healingBase(effect, env) });
 }
 
 export function tianyanUltimateHeal(source: Unit, skill: SkillDef, attack: SpellEffect) {

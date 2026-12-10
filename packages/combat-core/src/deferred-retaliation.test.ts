@@ -10,7 +10,7 @@ const rules: Ruleset = {
     physicalBase: (attack, defense) => Math.max(1, attack - defense),
     spellBase: (attack, defense) => Math.max(1, attack - defense),
     baseDamage: ({ source, target, coeff, power }) => Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
-    physicalHitChance: () => 1, spellHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
+    physicalHitChance: () => 1, sealHitChance: () => 1, fleeChance: () => 0,
   },
   hpZeroOutcome: unit => unit.kind === 'player' ? 'downed' : 'dead',
   decideCommand: () => ({ type: 'defend' }),

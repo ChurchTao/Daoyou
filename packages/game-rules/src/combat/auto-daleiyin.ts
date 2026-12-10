@@ -48,9 +48,9 @@ export function chooseDaleiyinDefault(
   source: Unit,
   path: string,
   options: CombatV6CommandOptions,
-  statusDefs: Map<string, StatusDef>,
+  statusDefs: ReadonlyMap<string, StatusDef>,
   pending?: ReadonlySet<string>,
-  transferCount?: (target: Unit) => number,
+  transferCounts?: ReadonlyMap<string, number>,
   turnOrderIds?: readonly string[],
 ): DefaultCommand {
   const standing = state.units.filter(isStanding);
@@ -103,8 +103,8 @@ export function chooseDaleiyinDefault(
       .filter(
         (target) =>
           sealed(target) &&
-          (transferCount?.(target) ??
-            enemyNegativeStatuses({ state, statusDefs }, target).length) >=
+          (transferCounts ? transferCounts.get(target.id) ?? 0
+            : enemyNegativeStatuses({ state, statusDefs }, target).length) >=
             2,
       )
       .sort(sortHp)[0];

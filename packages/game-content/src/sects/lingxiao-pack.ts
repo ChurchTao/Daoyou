@@ -6,6 +6,7 @@ import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
+import { validatePackStatuses } from './status-references.js';
 import { validateSectExpressions } from './authoring-expressions.js';
 import raw from './data/lingxiao-combat.json' with { type: 'json' };
 import { lxEffect, lxExpr, lxId, lxNumber, lxRage, lxText } from './lingxiao-shapes.js';
@@ -71,13 +72,8 @@ export function loadLingxiaoCombatPack(data: unknown) {
       try { sectSkillLearning(skill.id); } catch { issue(['skills', i, 'id'], '缺少学习关系'); }
       const { randomHpCost: cost } = skill;
       if (cost && cost.minPercent > cost.maxPercent) issue(['skills', i, 'randomHpCost'], '费用区间倒置');
-      if (skill.recoveryStatusId && !statusIds.has(skill.recoveryStatusId)) issue(['skills', i, 'recoveryStatusId'], '剑息状态引用不存在');
-      skill.effects.forEach((effect, j) => {
-        const statusId = effect.type === EffectType.ApplyStatus ? effect.statusId
-          : effect.type === EffectType.ApplyBarrier && 'breakStatus' in effect ? effect.breakStatus?.id : undefined;
-        if (statusId && !statusIds.has(statusId)) issue(['skills', i, 'effects', j], '状态引用不存在：' + statusId);
-      });
     });
+    validatePackStatuses(pack, 'lingxiao', statusIds, issue);
     validateSectExpressions(pack, issue);
   }).safeParse(data);
   if (!result.success) throw new Error(formatContentPackErrors('content/data/lingxiao-combat.json', data, result.error.issues));

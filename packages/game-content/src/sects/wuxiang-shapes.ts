@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import type { SkillEffect } from '@daoyou/combat-core/types';
-import { configuredEffect, modifyStatusDuration, randomDuration, resourceQueueChange } from './combat-effect-shapes.js';
 
 export const wxExpr = z.union([z.number().finite(), z.string().min(1)]);
 export const wxId = z.string().regex(/^wuxiang\.[a-z0-9_.]+$/);
@@ -11,13 +9,6 @@ export const wxTargeting = z.strictObject({
   count: wxExpr.optional(),
   maxSelected: z.literal(1).optional(),
 });
-
-export const wxEffect: z.ZodType<SkillEffect> = z.union([
-  resourceQueueChange,
-  configuredEffect,
-  modifyStatusDuration,
-  randomDuration,
-]);
 
 export const wxStatus = z.strictObject({
   id: wxId,

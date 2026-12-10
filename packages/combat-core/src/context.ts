@@ -1,4 +1,5 @@
 /** 一场战斗的可变上下文。不要把 Host（时钟、UI）塞进来。 */
+import { EventType } from "./enums.js"
 import type { HookBus } from "./hooks.js"
 import type { SeededRng } from "./rng.js"
 import type {
@@ -18,10 +19,9 @@ export type BattleContext = {
   state: BattleState
   rng: SeededRng
   rules: Ruleset
-  skills: Map<SkillId, SkillDef>
-  statusDefs: Map<StatusId, StatusDef>
+  skills: ReadonlyMap<SkillId, SkillDef>
+  statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
-  events: BattleEvent[]
   emit: (event: BattleEvent) => void
   applyHpZero: (unit: Unit, source?: Unit, skillId?: SkillId, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin) => void
   checkEnd: (reason?: BattleResult["reason"]) => void
@@ -31,10 +31,10 @@ export type BattleContext = {
   retaliationDepth?: number
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
   invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
-  invokingAttackSkills?: boolean
-  invokedSkillDepth?: number
+  invocations?: readonly ('skill' | 'attack-sequence')[]
   firstStandingPlayerId?: UnitId
   pendingActionIds?: Set<UnitId>
+  turnOrderIds?: UnitId[]
   directPhysicalTargetId?: UnitId
   /** One root command, including invoked child skills and native spell repeats. */
   hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
@@ -109,4 +109,10 @@ export function runReaction(ctx: BattleContext, definition: object, ownerId: Uni
   } finally {
     active.pop();
   }
+}
+
+/** Mark the action before projecting its failure to the battle log. */
+export function failAction(ctx: BattleContext, unitId: UnitId, reason: string): void {
+  if (ctx.currentAction?.sourceId === unitId) ctx.currentAction.failed = true;
+  ctx.emit({ type: EventType.ActionFailed, unitId, reason });
 }

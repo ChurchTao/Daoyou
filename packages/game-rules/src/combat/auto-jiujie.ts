@@ -118,7 +118,7 @@ export function chooseJiujieDefault(
   source: Unit,
   path: string,
   options: CombatV6CommandOptions,
-  statuses: Map<string, StatusDef>,
+  statuses: ReadonlyMap<string, StatusDef>,
   skills: ReadonlyMap<string, SkillDef>,
 ): DefaultCommand {
   const isLaw = path === Path.Law;

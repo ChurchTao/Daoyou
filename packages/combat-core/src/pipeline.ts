@@ -8,9 +8,11 @@ import { isStanding } from './units.js';
 
 export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void): void {
   const order = turnOrder(ctx)
-  ctx.pendingActionIds = new Set(order.map(unit => unit.id))
+  const unitIds = order.map(unit => unit.id)
+  ctx.turnOrderIds = unitIds
+  ctx.pendingActionIds = new Set(unitIds)
   ctx.firstStandingPlayerId = order.find(unit => unit.kind === UnitKind.Player && isStanding(unit))?.id;
-  ctx.emit({ type: EventType.TurnOrder, unitIds: order.map(unit => unit.id) })
+  ctx.emit({ type: EventType.TurnOrder, unitIds: [...unitIds] })
   const defensiveCommands = prepareDefensiveCommands(ctx, order, afterAction)
   for (const [id, preparation] of defensiveCommands)
     if (preparation === 'completed') ctx.pendingActionIds.delete(id)
@@ -28,4 +30,5 @@ export function resolveRoundActions(ctx: BattleContext, afterAction?: () => void
     cancelDefensiveWindow(ctx, unit)
   }
   ctx.pendingActionIds = undefined
+  ctx.turnOrderIds = undefined
 }

@@ -3,11 +3,11 @@
  */
 import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.js';
 import { DEFAULT_HITS } from "./constants.js"
-import { runReaction, type BattleContext } from "./context.js"
+import { failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
-import { applyDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, applySplashDamage, applyWound, canRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
+import { applyDotDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, applySplashDamage, canRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
-import { captureTargetGroup, evalExpr, fixedHitPower, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from "./expr.js"
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, chooseStatusChange, copyStatusInstance, dispelCandidates, envFor, isOrdinarySchoolSeal, isStatusImmune, setStatusStacks, transferStatuses } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
@@ -41,7 +41,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.Repeat]: (ctx, source, skill, effect, targets, env) => {
     const count = effect.min + Math.floor(ctx.rng.next() * (effect.max - effect.min + 1))
     for (let i = 0; i < count && isStanding(source) && !ctx.state.result; i++) {
-      applyBranchEffects(ctx, source, skill, effect.effects, targets, env, true)
+      executeEffects(ctx, source, skill, effect.effects, targets, env, { kind: 'nested', stopOnDeath: true })
     }
   },
   [EffectType.WithTargets]: (ctx, source, skill, effect, targets, env) => {
@@ -62,29 +62,29 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     const recipients = selected.length ? selected : effect.fallback === 'self' ? [source] : [];
     const group = captureTargetGroup(effect, env, recipients);
     if (effect.beforeEffects)
-      applyBranchEffects(ctx, source, skill, effect.beforeEffects, targets, { ...group, target: env.target, targets: env.targets });
+      executeEffects(ctx, source, skill, effect.beforeEffects, targets, { ...group, target: env.target, targets: env.targets });
     if (effect.perTarget) {
-      for (const target of recipients) applyBranchEffects(ctx, source, skill, effect.effects, [target], { ...group, target, targets: 1 });
-    } else if (recipients.length) applyBranchEffects(ctx, source, skill, effect.effects, recipients, group);
+      for (const target of recipients) executeEffects(ctx, source, skill, effect.effects, [target], { ...group, target, targets: 1 });
+    } else if (recipients.length) executeEffects(ctx, source, skill, effect.effects, recipients, group);
   },
   [EffectType.ChooseEffects]: (ctx, source, skill, effect, targets, env) => {
     const choice = selectEffectBranch(ctx, source, skill, effect, targets[0], env);
     if (!choice) return;
     consumeWhen(ctx, choice.when, effectScope(source, skill, targets[0], env));
-    applyBranchEffects(ctx, source, skill, choice.effects, targets, env);
+    executeEffects(ctx, source, skill, choice.effects, targets, env);
   },
   [EffectType.SampleCount]: (ctx, source, skill, effect, targets, env) => {
     const { total, chance } = sampleCountParameters(effect, env)
     let successes = 0
     for (let i = 0; i < total; i++) if (ctx.rng.chance(chance)) successes++
-    applyBranchEffects(ctx, source, skill, effect.effects, targets, sampleCountEnv(effect, env, successes, total))
+    executeEffects(ctx, source, skill, effect.effects, targets, sampleCountEnv(effect, env, successes, total))
   },
   [EffectType.SampleEffects]: (ctx, source, skill, effect, targets, env) => {
     if (!effect.choices.length) return;
     const groups = effect.perTarget ? targets.map(target => [target]) : [targets];
     for (const members of groups) {
       const selected = effect.choices[Math.floor(ctx.rng.next() * effect.choices.length)];
-      applyBranchEffects(ctx, source, skill, selected, members, {
+      executeEffects(ctx, source, skill, selected, members, {
         ...env, target: members[0] ?? env.target, targets: effect.perTarget ? members.length : env.targets,
       });
     }
@@ -128,7 +128,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     for (const target of targets) {
       const status = target.statuses.find(status => status.kind === effect.kind && (!effect.ownedOnly || status.sourceId === source.id));
       if (status && advanceRoundEndDot(ctx, target, status) && effect.afterAdvanced)
-        applyBranchEffects(ctx, source, skill, effect.afterAdvanced, [target], { ...env, target });
+        executeEffects(ctx, source, skill, effect.afterAdvanced, [target], { ...env, target });
     }
   },
   [EffectType.ModifyStatusDuration]: (ctx, source, _skill, effect, targets, env) => {
@@ -161,7 +161,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     for (const target of targets) spendNonlethalHp(ctx, target, evalExpr(effect.power, { ...env, source, target }));
   },
   [EffectType.LoseHp]: (ctx, source, _skill, effect, targets, env) => {
-    for (const target of targets) applyDamage(ctx, source, target, Math.max(0, Math.floor(evalExpr(effect.power, { ...env, target }))), DamageKind.Fixed, true, DamageOrigin.Status)
+    for (const target of targets) applyDotDamage(ctx, source, target, Math.max(0, Math.floor(evalExpr(effect.power, { ...env, target }))), false)
   },
   [EffectType.RandomBranch]: handleRandomBranch,
   [EffectType.SurviveFatal]: (ctx, source, skill, _effect, targets) => {
@@ -201,13 +201,13 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       const targetEnv = { ...env, target };
       const power = Math.floor(evalExpr(effect.power, targetEnv));
       if (power <= 0) continue;
-      if (effect.beforeDamage) applyBranchEffects(ctx, source, skill, effect.beforeDamage, [target], targetEnv);
+      if (effect.beforeDamage) executeEffects(ctx, source, skill, effect.beforeDamage, [target], targetEnv);
       applySplashDamage(ctx, source, target, power, effect.kind);
     }
   },
   [EffectType.Wound]: (ctx, source, _skill, effect, targets, env) => {
     const power = evalExpr(effect.power, env)
-    for (const t of targets) applyWound(ctx, source, t, power)
+    for (const t of targets) changeWound(ctx, source, t, power)
   },
   [EffectType.RemoveWound]: (ctx, source, _skill, effect, targets, env) => {
     for (const t of targets) {
@@ -250,7 +250,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
         expireSameRound: effect.expireSameRound,
         breakStatus: effect.breakStatus && { ...effect.breakStatus, duration: effect.breakStatus.duration + durationAdd, skillLevel: env.skillLevel },
       })
-      if (amount > 0 && effect.afterAccepted) applyBranchEffects(ctx, source, skill, effect.afterAccepted, [target], { ...env, target });
+      if (amount > 0 && effect.afterAccepted) executeEffects(ctx, source, skill, effect.afterAccepted, [target], { ...env, target });
     }
   },
   [EffectType.DamageBarrier]: (ctx, source, _skill, effect, targets, env) => {
@@ -285,7 +285,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       const selected = reaction.target === 'firstUnselected' ? eligible.find(target => !targets.includes(target)) : targets[0];
       for (const response of reaction.effects) {
         if (response.type === EffectType.EmitMechanic || (selected && eligible.includes(selected) && !ctx.state.result))
-          applyBranchEffects(ctx, source, skill, [response], selected ? [selected] : [], { ...env, target: selected, targets: 1 });
+          executeEffects(ctx, source, skill, [response], selected ? [selected] : [], { ...env, target: selected, targets: 1 });
       }
     });
   },
@@ -305,7 +305,7 @@ function handleRandomBranch(
 ): void {
   const success = resolveChance(ctx, effect.branchId, source, evalExpr(effect.chance, env), effect.omitTarget ? undefined : targets[0]);
   const branch = success ? effect.successEffects : effect.failureEffects
-  applyBranchEffects(ctx, source, skill, branch, targets, env)
+  executeEffects(ctx, source, skill, branch, targets, env)
 }
 
 function effectScope(source: Unit, skill: SkillDef, target: Unit | undefined, env: ExprEnv): WhenScope {
@@ -323,55 +323,153 @@ export function selectEffectBranch(ctx: Parameters<typeof matchesWhen>[0], sourc
   return effect.choices.find(choice => matchesWhen(ctx, choice.when, effectScope(source, skill, target, env)));
 }
 
-export function applyBranchEffects(ctx: BattleContext, source: Unit, skill: SkillDef, branch: SkillEffect[], targets: Unit[], env: ExprEnv, stopOnDeath = false): void {
-  for (const child of branch) {
-    if (stopOnDeath && (!isStanding(source) || ctx.state.result)) break;
-    const expansion = child.expandTargets;
-    let resolved = targets;
-    if (expansion)
-      resolved = expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env));
-    else if (child.targeting)
-      resolved = resolveSkillTargets(ctx, source, { ...skill, targeting: child.targeting, effects: [child] }, targets.map(target => target.id), undefined, undefined,
-        { ...env, state: ctx.state });
-    if (!resolved.length && (expansion || child.targeting)) continue;
-    const matched = claimEffectGroup(ctx, child.when, effectScope(source, skill, env.target, env), resolved);
-    if (!matched) continue;
-    if (expansion?.recordActionTargets && ctx.currentAction?.sourceId === source.id)
-      ctx.currentAction.targetIds = matched.map(target => target.id)
-    const childEnv = {
-      ...env,
-      target: matched[0] ?? env.target,
-      targets: expansion || child.targeting ? matched.length : env.targets,
-      targetStatusStacks: targetStatusStacks(ctx, child.when, matched[0] ?? env.target),
+type EffectExecution =
+  | { kind: 'nested'; stopOnDeath?: boolean }
+  | { kind: 'action'; targetIds: string[]; settling?: boolean }
+  | {
+      kind: 'reaction';
+      scope: WhenScope;
+      when?: SkillEffect['when'];
+      perTarget: boolean;
+      onFirstEffect: () => void;
+      apply: (effect: SkillEffect, targets: Unit[], env: ExprEnv) => void;
+    };
+
+const terminalEffects = new Set<SkillEffect['type']>([
+  EffectType.ModifyResource, EffectType.ModifyResourceQueue, EffectType.ModifyFact,
+  EffectType.Heal, EffectType.RestoreHp, EffectType.RestoreMp, EffectType.RemoveWound,
+  EffectType.ApplyBarrier, EffectType.EmitMechanic,
+]);
+
+function canSettleAfterBattle(effect: SkillEffect, settling = false): boolean {
+  return terminalEffects.has(effect.type) ||
+    (effect.type === EffectType.ApplyStatus && !!effect.allowDowned) ||
+    (settling && (
+      ((effect.type === EffectType.ApplyStatus || effect.type === EffectType.ModifyStatusDuration) && !!effect.self) ||
+      (effect.type === EffectType.RandomBranch && effect.failureEffects.length === 0 &&
+        effect.successEffects.every(child => child.type === EffectType.ModifyStatusDuration && child.self))
+    ));
+}
+
+function needsHookTarget(effect: SkillEffect): boolean {
+  return (
+    effect.type !== EffectType.SkipNextAction &&
+    effect.type !== EffectType.ApplyStatus &&
+    effect.type !== EffectType.Dispel &&
+    effect.type !== EffectType.ModifyStrike &&
+    effect.type !== EffectType.ModifyDefenseIgnore &&
+    effect.type !== EffectType.ModifyHeal &&
+    effect.type !== EffectType.ModifyBarrier &&
+    effect.type !== EffectType.ModifyWound &&
+    effect.type !== EffectType.SetCrit &&
+    effect.type !== EffectType.ModifyResource &&
+    effect.type !== EffectType.ModifyResourceQueue &&
+    effect.type !== EffectType.ModifyFact &&
+    effect.type !== EffectType.ModifyChance &&
+    effect.type !== EffectType.ClearSkipNextAction
+  )
+}
+
+/** One list executor for casts, continuations, and reactions. */
+export function executeEffects(
+  ctx: BattleContext, source: Unit, skill: SkillDef, effects: readonly SkillEffect[],
+  targets: Unit[], env: ExprEnv, execution: EffectExecution = { kind: 'nested' },
+): void {
+  let applied = false;
+  for (const [index, effect] of effects.entries()) {
+    if (execution.kind === 'nested' && execution.stopOnDeath && (!isStanding(source) || ctx.state.result)) break;
+    if (execution.kind === 'action' && ctx.state.result && !canSettleAfterBattle(effect, execution.settling)) continue;
+
+    const healingGroup = execution.kind === 'action' && effect.type === EffectType.Heal && effect.targeting?.recoveryTarget === 'injured';
+    const expansion = execution.kind === 'nested' ? effect.expandTargets : undefined;
+    const resolved = expansion
+      ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env))
+      : effect.targeting
+        ? resolveSkillTargets(ctx, source, {
+            ...skill, targeting: effect.targeting, ...(execution.kind !== 'reaction' && { effects: [effect] }),
+          }, execution.kind === 'action' ? execution.targetIds : targets.map(target => target.id), undefined, undefined,
+          execution.kind === 'nested' || healingGroup ? { ...env, state: ctx.state } : undefined)
+        : targets;
+    const scope = execution.kind === 'reaction'
+      ? { ...execution.scope, markKey: `${execution.scope.markKey}:${index}` }
+      : execution.kind === 'action'
+        ? { source, skill, skillId: skill.id, target: env.target, markKey: `${skill.id}:effect` }
+        : effectScope(source, skill, env.target, env);
+    const perTarget = execution.kind === 'reaction'
+      ? execution.perTarget || !!effect.targeting
+      : execution.kind === 'action' && !!effect.targeting && !healingGroup;
+
+    if (!resolved.length && (healingGroup || expansion ||
+      (execution.kind === 'nested' && effect.targeting) ||
+      (execution.kind === 'reaction' && (perTarget || needsHookTarget(effect))))) continue;
+
+    const dispatch = (recipients: Unit[], effectEnv: ExprEnv, whenTarget: Unit | undefined) => {
+      const childEnv = { ...effectEnv, targetStatusStacks: targetStatusStacks(ctx,
+        effect.when ?? (execution.kind === 'reaction' ? execution.when : undefined), whenTarget) };
+      if (execution.kind === 'reaction') {
+        if (!applied) execution.onFirstEffect();
+        applied = true;
+        execution.apply(effect, recipients, childEnv);
+      } else applyEffect(ctx, source, skill, effect, recipients, childEnv);
+    };
+
+    let first: Unit | undefined;
+    if (perTarget) {
+      const eligible = execution.kind === 'action' && effect.when
+        ? resolved.filter(target => matchesWhen(ctx, effect.when, { ...scope, target }))
+        : resolved;
+      for (const target of eligible) {
+        if (!claimWhen(ctx, effect.when, { ...scope, target })) continue;
+        first ??= target;
+        dispatch([target], { ...(execution.kind === 'action' ? makeEnv(source, skill, eligible) : env), target }, target);
+      }
+      if (resolved.length && !first) continue;
+    } else if (execution.kind === 'reaction') {
+      if (!claimWhen(ctx, effect.when, scope)) continue;
+      dispatch(resolved, env, scope.target);
+    } else {
+      const matched = claimEffectGroup(ctx, effect.when, scope, resolved);
+      if (!matched) continue;
+      first = matched[0];
+      if (expansion?.recordActionTargets && ctx.currentAction?.sourceId === source.id)
+        ctx.currentAction.targetIds = matched.map(target => target.id);
+      const target = first ?? env.target;
+      dispatch(matched, {
+        ...env, target,
+        targets: healingGroup || (execution.kind === 'nested' && (expansion || effect.targeting)) ? matched.length : env.targets,
+      }, target);
     }
-    applyEffect(ctx, source, skill, child, matched, childEnv)
+    if (execution.kind === 'action') {
+      env.damage = ctx.lastStrikeDamage;
+      const target = first ?? env.target;
+      env.impactDamage = target ? (ctx.currentAction?.impactDamageByTarget[target.id] ?? 0) : 0;
+    }
   }
 }
 
 function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
   effect: Extract<SkillEffect, { type: 'heal' }>, targets: Unit[], env: ExprEnv,
 ): void {
-  const base = effect.basePower === undefined ? env.healBase : evalExpr(effect.basePower, env);
+  const base = healingBase(effect, env);
   const recipientList = effect.self ? [source] : targets;
   const healingOutcome = { restoredCount: 0, restoredPlayerCount: 0 };
   for (const target of recipientList) {
-    const before = target.attrs.hp;
     const power = evalExpr(effect.power, { ...env, target, healBase: base });
-    const valid = applyHeal(ctx, source, target, power, effect.healMaxHp, effect.fixedBase, effect.includeHealPower, effect.origin);
+    const healing = applyHeal(ctx, source, target, power, effect);
     const action = ctx.currentAction;
-    if (valid && effect.recordActionTargets !== false && action?.sourceId === source.id && ctx.suppressHooks === 0 && !ctx.invokingAttackSkills && effect.origin !== DamageOrigin.HookDerived) {
+    if (healing.accepted && effect.recordActionTargets !== false && action?.sourceId === source.id && ctx.suppressHooks === 0 && !ctx.invocations?.includes('attack-sequence') && effect.origin !== DamageOrigin.HookDerived) {
       const healed = action.healedTargetIds ??= [];
       if (!healed.includes(target.id)) healed.push(target.id);
     }
-    if (target.attrs.hp <= before) continue;
+    if (healing.netHpGain <= 0) continue;
     healingOutcome.restoredCount++;
     if (target.kind === UnitKind.Player) healingOutcome.restoredPlayerCount++;
-    if (effect.afterHealed) applyBranchEffects(ctx, source, skill, effect.afterHealed, [target], { ...env, target, heal: target.attrs.hp - before });
+    if (effect.afterHealed) executeEffects(ctx, source, skill, effect.afterHealed, [target], { ...env, target, heal: healing.netHpGain });
   }
   if (!effect.afterHealing || !healingOutcome.restoredCount) return;
   const scope = { source, target: recipientList[0], skill, skillId: skill.id, healingOutcome, markKey: skill.id + ':healed' };
   if (claimWhen(ctx, effect.afterHealing.when, scope)) {
-    applyBranchEffects(ctx, source, skill, effect.afterHealing.effects, recipientList.slice(0, 1), { ...env, healingOutcome });
+    executeEffects(ctx, source, skill, effect.afterHealing.effects, recipientList.slice(0, 1), { ...env, healingOutcome });
   }
 }
 
@@ -464,7 +562,7 @@ export function applyEffect(
     effect.type !== EffectType.ClearSkipNextAction
   ) {
     if (targets.length === 0) {
-      ctx.emit({ type: EventType.ActionFailed, unitId: source.id, reason: FailReason.NoTarget })
+      failAction(ctx, source.id, FailReason.NoTarget)
       return
     }
   }
@@ -490,7 +588,7 @@ function handleChangeStatuses(ctx: BattleContext, source: Unit, skill: SkillDef,
       });
     }
     if (!changed.length || !afterChanged) continue;
-    applyBranchEffects(ctx, source, skill, afterChanged, [target], {
+    executeEffects(ctx, source, skill, afterChanged, [target], {
       ...env, target, changedStatuses: describeStatusChanges(ctx, changed),
     });
   }
@@ -596,7 +694,7 @@ function settleResourceGain(ctx: BattleContext, owner: Unit, resourceId: string,
         const scope = { source: owner, target: owner, skill: passive, skillId: passive.id, markKey: key, resourceOverflow: overflow };
         if (!claimWhen(ctx, reaction.when, scope)) return;
         if (limit !== undefined) Object.assign(owner.combatFacts ??= {}, { [key + ':round']: ctx.state.round, [key]: used + overflow });
-        applyBranchEffects(ctx, owner, passive, reaction.effects, [owner], { ...makeEnv(owner, passive, [owner]), resourceOverflow: overflow });
+        executeEffects(ctx, owner, passive, reaction.effects, [owner], { ...makeEnv(owner, passive, [owner]), resourceOverflow: overflow });
       });
     }
   }
@@ -643,11 +741,11 @@ function handleApplyStatus(
     if (result === 'applied' && effect.afterApplied) {
       const current = statusBeforeEffect(ctx, target, effect.statusId, source.id);
       const statusImproved = !!current && (!prior || (current.priority ?? 0) > priorPriority || current.remainingRounds > priorDuration);
-      applyBranchEffects(ctx, source, skill, effect.afterApplied, [target], {
+      executeEffects(ctx, source, skill, effect.afterApplied, [target], {
         ...resultEnv, statusImproved, appliedStatusId: effect.statusId, statusDuration: current?.remainingRounds,
       });
     }
-    if (effect.afterResolved) applyBranchEffects(ctx, source, skill, effect.afterResolved, [target], resultEnv);
+    if (effect.afterResolved) executeEffects(ctx, source, skill, effect.afterResolved, [target], resultEnv);
   }
 }
 
@@ -692,11 +790,8 @@ function resolveStatusEffect(
   const bonus = effect.durationBonus;
   let duration = evalExpr(effect.duration, durationEnv);
   const bonusChance = bonus ? Math.min(1, evalExpr(bonus.chance, durationEnv)) : 0;
-  if (bonus && bonusChance > 0) {
-    const success = ctx.rng.chance(bonusChance);
-    ctx.emit({ type: EventType.ChanceResolved, branchId: bonus.branchId, sourceId: source.id, targetId: t.id, chance: bonusChance, success });
-    if (success) duration += evalExpr(bonus.amount, durationEnv);
-  }
+  if (bonus && bonusChance > 0 && resolveChance(ctx, bonus.branchId, source, bonusChance, t))
+    duration += evalExpr(bonus.amount, durationEnv);
   duration = floorAtLeast(1, duration);
   const resolution = { skillId: skill.id, hit: effect.hit ?? StatusHit.Always, duration };
   if ((t.flags.downed || t.flags.dead) && !(effect.allowDowned || (effect.targeting?.includeDowned ?? skill.targeting.includeDowned))) {
@@ -802,13 +897,9 @@ function handleDispel(
       const cls = ctx.statusDefs.get(status.id)?.dispelClass;
       const rate = (cls ? effect.chanceByClass?.[cls] : undefined) ?? effect.chance;
       if (rate !== undefined) {
-        const chance = Math.min(1, Math.max(0, evalExpr(rate, targetEnv)));
-        const success = ctx.rng.chance(chance);
         const branchId = branch && 'branchId' in branch ? branch.branchId :
           (branch?.branchIdPrefix ?? `${skill.id}.dispel.`) + status.id;
-        ctx.emit({ type: EventType.ChanceResolved, branchId,
-          sourceId: source.id, targetId: branch?.omitTarget ? undefined : t.id, chance, success });
-        if (!success) continue;
+        if (!resolveChance(ctx, branchId, source, evalExpr(rate, targetEnv), branch?.omitTarget ? undefined : t)) continue;
       }
       const remover = effect.attributeToCaster === false ? undefined : source
       removeStatus(ctx, t, status.id, StatusRemoveReason.Dispel, status.sourceId, remover)
@@ -818,7 +909,7 @@ function handleDispel(
     if (changed.length > initialCount) byTarget.set(t.id, changed.length - initialCount);
   }
   if (effect.afterDispel)
-    applyBranchEffects(ctx, source, skill, effect.afterDispel, dest, {
+    executeEffects(ctx, source, skill, effect.afterDispel, dest, {
       ...env, changedStatuses: { ...describeStatusChanges(ctx, changed), byTarget },
     });
 }
@@ -852,17 +943,14 @@ function handleRevive(
 ): void {
   for (const t of targets) {
     if (effect.standingHeal !== undefined && isStanding(t)) {
-      applyHeal(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), false, false, false);
-      if (effect.afterRecovery) applyBranchEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
+      applyHeal(ctx, source, t, evalExpr(effect.standingHeal, { ...env, target: t }), { includeHealPower: false });
+      if (effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
       continue;
     }
     if (effect.chance) {
       if (ctx.state.result || !canRevive(ctx, t, effect.natural)) continue;
-      const chance = Math.min(1, Math.max(0, evalExpr(effect.chance.rate, { ...env, target: t })));
-      const success = ctx.rng.chance(chance);
-      ctx.emit({ type: EventType.ChanceResolved, branchId: effect.chance.branchId, sourceId: source.id,
-        targetId: effect.chance.omitTarget ? undefined : t.id, chance, success });
-      if (!success) continue;
+      if (!resolveChance(ctx, effect.chance.branchId, source, evalExpr(effect.chance.rate, { ...env, target: t }),
+        effect.chance.omitTarget ? undefined : t)) continue;
     }
     const hp =
       effect.hpRatio !== undefined
@@ -870,8 +958,8 @@ function handleRevive(
         : evalExpr(effect.hp, { ...env, target: t })
     const restore = effect.respectHealTaken ? Math.floor(hp) * healTakenFactor(t) : hp
     const revived = applyRevive(ctx, source, t, restore, effect.natural);
-    if (revived && effect.afterRevived) applyBranchEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
-    if (revived && effect.afterRecovery) applyBranchEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
+    if (revived && effect.afterRevived) executeEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
+    if (revived && effect.afterRecovery) executeEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
   }
 }
 
@@ -886,7 +974,7 @@ function handleHit(
   const physical = effect.type === EffectType.PhysicalHit ? effect : undefined
   const spell = effect.type === EffectType.SpellHit ? effect : undefined
   const afterHits = spell?.afterHits;
-  if (spell?.beforeAttack) applyBranchEffects(ctx, source, skill, spell.beforeAttack, targets, env);
+  if (spell?.beforeAttack) executeEffects(ctx, source, skill, spell.beforeAttack, targets, env);
   const hitModifiers = combatModifiers(ctx, source, { skill, skillId: skill.id });
   const attackFactors = physical && (hitModifiers.find(mod => mod.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors)
   const countEnv = { ...env, state: ctx.state }
@@ -959,7 +1047,7 @@ function handleHit(
     };
     const direct = kind === DamageKind.Physical && !physical?.healInstead && !ctx.suppressHooks &&
       (effect.origin === undefined || effect.origin === DamageOrigin.ActionDirect) &&
-      !ctx.invokingAttackSkills && !ctx.invokedSkillDepth && ctx.currentAction?.sourceId === source.id &&
+      !ctx.invocations?.length && ctx.currentAction?.sourceId === source.id &&
       ctx.currentAction.primaryTargetId === t.id
     if (direct && source.statuses.some(status => ctx.statusDefs.get(status.id)?.physicalKillFollowUp))
       (ctx.currentAction!.physicalSegments ??= []).push(...Array.from({ length: hits }, (_, i) => makeStrike(i)))
@@ -968,35 +1056,32 @@ function handleHit(
       if ((!completeAfterSourceDown && !isStanding(source)) || !isStanding(t) || ctx.state.result) break
       const strike = makeStrike(i)
       if (effect.type === EffectType.FixedHit && effect.targetHpFraction && strike.power <= 0) continue
-      const before = afterHits ? hpAndControlBarrier(t) : 0;
-      const result = resolveStrike(ctx, strike)
-      if (afterHits && hpAndControlBarrier(t) < before) resolvedHits++;
-      if (!result) continue;
+      const result = resolveStrike(ctx, strike, !!afterHits);
+      if (result.hpOrControlBarrierLost) resolvedHits++;
+      if (result.outcome !== 'hit') continue;
+      const hpDamage = result.damage?.hpDamage ?? 0;
+      const defeated = result.damage?.defeated ?? false;
       if (outcome) {
         outcome.hitCount++;
         if (!outcome.hitTargetIds.includes(t.id)) outcome.hitTargetIds.push(t.id);
-        if (result.defeated) outcome.defeatCount++;
+        if (defeated) outcome.defeatCount++;
         if (isPrimary) {
           outcome.primaryHit = true;
-          outcome.primaryDefeated ||= result.defeated;
-          outcome.primaryHpDamage += result.hpDamage;
+          outcome.primaryDefeated ||= defeated;
+          outcome.primaryHpDamage += hpDamage;
         }
       }
       if (effect.afterStrike?.length)
-        applyBranchEffects(ctx, source, skill, effect.afterStrike, [t], { ...targetEnv, hpDamage: result.hpDamage,
+        executeEffects(ctx, source, skill, effect.afterStrike, [t], { ...targetEnv, hpDamage,
           strikeDispelCount: result.dispelledBeforeImpact, strikeDispelLimit: result.impactDispelLimit,
-          strikeOverkill: result.overkill, strikeDefeated: result.defeated });
+          strikeOverkill: result.damage?.overkill ?? 0, strikeDefeated: defeated });
     }
-    if (afterHits) applyBranchEffects(ctx, source, skill, afterHits, [t], { ...env, target: t, resolvedHits });
+    if (afterHits) executeEffects(ctx, source, skill, afterHits, [t], { ...env, target: t, resolvedHits });
   }
   if (!outcome) return;
   const settlementEnv = { ...env, attackOutcome: outcome };
-  if (outcome.hitCount && spell?.afterAttack) applyBranchEffects(ctx, source, skill, spell.afterAttack, targets, settlementEnv);
-  if (spell?.afterAttempt) applyBranchEffects(ctx, source, skill, spell.afterAttempt, targets, settlementEnv);
-}
-
-function hpAndControlBarrier(target: Unit): number {
-  return target.barriers.reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), target.attrs.hp);
+  if (outcome.hitCount && spell?.afterAttack) executeEffects(ctx, source, skill, spell.afterAttack, targets, settlementEnv);
+  if (spell?.afterAttempt) executeEffects(ctx, source, skill, spell.afterAttempt, targets, settlementEnv);
 }
 
 export function makeEnv(source: Unit, skill: SkillDef, targets: Unit[]): ExprEnv {
