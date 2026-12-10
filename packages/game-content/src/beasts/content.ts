@@ -63,7 +63,7 @@ export const BEAST_STATUS_DEFS: StatusDef[] =
     if (effect.type === 'eightfoldFlame') return ['physicalAtk', 'physicalDef', 'speed', 'spirit'].map(attribute => ({
       id: `${skill.id}.${attribute}`,
       name: `焰蚀·${{ physicalAtk: '削攻', physicalDef: '削防', speed: '迟滞', spirit: '扰灵' }[attribute]}`,
-      description: `${skill.name}造成的削弱：${{ physicalAtk: '物理攻击', physicalDef: '物理防御', speed: '速度', spirit: '法术攻击与法术防御' }[attribute]}降低 ${Math.round(effect.weakenRatio * 100)}%。再次削弱替换类型并刷新，不叠层，可驱散。`,
+      description: `${{ physicalAtk: '物理攻击', physicalDef: '物理防御', speed: '速度', spirit: '法术攻击与法术防御' }[attribute]}降低 ${Math.round(effect.weakenRatio * 100)}%。再次削弱时替换并刷新。`,
       kind: 'beast.eightfold-weakness', category: StatusCategory.Debuff, dispelClass: 'numeric-debuff',
       attrMods: attribute === 'spirit'
         ? { magicAtk: `target.magicAtk * -${effect.weakenRatio}`, magicDef: `target.magicDef * -${effect.weakenRatio}` }
@@ -104,7 +104,7 @@ export const BEAST_STATUS_DEFS: StatusDef[] =
               id: `${skill.id}.status`,
               name: skill.name,
               kind: 'beast.spell-defense',
-              description: `受到的法术伤害降低 ${Math.round((1 - skill.effect.takenFactor) * 100)}%，不减免物理或固定伤害。`,
+              description: `受到的法术伤害降低 ${Math.round((1 - skill.effect.takenFactor) * 100)}%。`,
               category: StatusCategory.Buff,
               dispelClass: 'numeric-buff',
               damageTakenSpell: skill.effect.takenFactor,
@@ -114,7 +114,7 @@ export const BEAST_STATUS_DEFS: StatusDef[] =
             ? [{
                 id: `${skill.id}.status`,
                 name: '灵息震乱',
-                description: `每回合开始损失法力，数值为施术时完整力量属性 ÷ ${skill.effect.periodicStrengthDivisor} + ${skill.effect.periodicBase}，向下取整。不叠加，保留较高值。`,
+                description: `每回合开始损失法力，数值为施术者当时完整力量属性 ÷ ${skill.effect.periodicStrengthDivisor} + ${skill.effect.periodicBase}，向下取整。同类效果取最高值。`,
                 kind: 'beast.mp-drain',
                 category: StatusCategory.Dot,
                 ticks: StatusTick.RoundStart,

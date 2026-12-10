@@ -127,19 +127,19 @@ describe('白鹿手游神通', () => {
         {
           "events": "6996edc13f272420e0ec6dc8693399b665b0a3ddca9d29bcdfdbb0fa93c7f6fa",
           "name": "失魂的护甲快照、幻月、推拒与追击",
-          "replay": "7c87ad26c61a2c4ef99d62b6462d144ad7c85873de268bdcb202dd2e760ab2df",
+          "replay": "61ad0a09299abf222071a1debb2e77d8cd10d77160a3778473c0e7c3f0c4aa73",
           "state": "4adea5d7f30a5d0f1cdb020a6c65e793610dac63d7ea5154862b3f8273618631",
         },
         {
           "events": "b4e650a4ece087fd501f4a94e95c71071066116c50f817a0ee03f23b91ef8fc7",
           "name": "定身下回合惩罚与乱神逐目标累计",
-          "replay": "c9ce738ace84a610a4771888d620b8e168340a4f60f951e3b9d8889900940d91",
+          "replay": "4d44bd2b8f1eb04d24f00acbca4b44d6998cd3c71347c64d8150d56655f13512",
           "state": "9089b7f0a96b68ca5802f7af855f0904437fdfb946581d1362e4823c5186be1e",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
-          "replay": "a2ab84c74885cda0cd9ef056e2783ae09f8e66036cb3adabda761664199bb90f",
+          "replay": "8f23fa2da731dcb5eaf33b55c695d7767228e273adba4dafee1d6669fc73be96",
           "state": "fe90a83a13f5077bcd693afbc3c7db745a9f4c4bab67e017296ca5cda98cab7d",
         },
         {
@@ -157,7 +157,7 @@ describe('白鹿手游神通', () => {
         {
           "events": "12c5cd9709610191ada5b79ef449ae930d13b572e78f4197d3f2a287b70e00c6",
           "name": "噤声一百二十级分档与目标免疫",
-          "replay": "836b139c1fec0cb737db7239d0a8bfbdb12315cae4c515a454fd05e45fddbcfb",
+          "replay": "08c3d58b00e82b3f33e5357e19b5204eb247a8e6a9815f5a415d777c9270ea1b",
           "state": "3a0518e07c370febc794f5e2d7379cdd27ba1bf5b7ba4d38424e27fb4173d9e5",
         },
       ]
@@ -326,7 +326,7 @@ describe('白鹿手游神通', () => {
     expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
       [
         "30892d958236791609bbe21a051eed007b607676a18f0eb69b7eeed6f541a8a1",
-        "09c4cbe0fb6c128e3eb660fa20bc46660666d02f1a5a37c89d7424a6892ab28e",
+        "dd9df3ad06ddc3ffd08d8d23a78221ccd8c427c6818f43f7a3390959efc05cfc",
         21,
       ]
     `);
@@ -405,7 +405,7 @@ describe('白鹿手游经脉联动', () => {
         {
           "events": "d26bcabee5420e06a77bdeff2d3edde6f2b21806312bbbb863c03f4c15fcaaea",
           "mode": "shade",
-          "replay": "643e1a8159408b92f85c83c3f8266a69a08ddf25dca7d7f6452647901b4bd5bd",
+          "replay": "9b60e15d982fc27cb6cdbc92850078ab1d808c2630bcb3abb677966cadcd7dc6",
           "state": "e46deba5e6ac96f6d060f05ad01ac3702a622e812d720c6e77fe99ff3754ed6e",
         },
         {

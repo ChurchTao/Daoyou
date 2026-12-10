@@ -4,6 +4,7 @@ import { InkIdentifyCelebration } from '@app/components/ui';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { getMaterialTypeInfo } from '@daoyou/game-content/presentation/concepts';
 import type { BlackMarketReveal } from '@daoyou/game-domain/black-market';
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 
 const ratingTone: Record<BlackMarketReveal['rating'], string> = {
   血亏: 'text-crimson',
@@ -118,7 +119,7 @@ export function BlackMarketRevealPanel({
           </strong>
         </p>
         <p>属性：{reveal.material.element || '无明显五行'}</p>
-        <p>价值比：{reveal.valueRatio.toFixed(2)} 倍</p>
+        <p>估值为成交价的 {formatRatioPercent(reveal.valueRatio, 0)}</p>
       </div>
 
       <p className={`mt-7 text-3xl ${ratingTone[reveal.rating]}`}>

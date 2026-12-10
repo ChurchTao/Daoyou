@@ -6,7 +6,7 @@
     {
       "id": "bailu.passive.edict.mountain",
       "name": "灵山",
-      "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
+      "description": "气血高于 50%时受到的直接物理伤害减8%，气血低于 50%时受到的直接法术伤害减8%。",
       "modifiers": [
         {
           "when": {
@@ -33,7 +33,7 @@
     {
       "id": "bailu.passive.edict.dawn",
       "name": "朝晖",
-      "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。"
+      "description": "速度为全场修士最高时，主动单体封印对修士的命中率加 3%，对其他单位加 2%。"
     },
     {
       "id": "bailu.passive.edict.stone",
@@ -91,12 +91,12 @@
     {
       "id": "bailu.passive.edict.moon",
       "name": "幻月",
-      "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。"
+      "description": "主动单体封印命中后获得 1 层幻月，每层封印命中率加 2%。每回合最多 1 层，上限 5 层。"
     },
     {
       "id": "bailu.passive.edict.shade",
       "name": "轻影",
-      "description": "被封命中叠一层抗封，每层3个百分点，每轮一次，最多5层。",
+      "description": "受到封印后获得 1 层轻影，每层被封概率减 3%。每回合最多 1 层，上限 5 层。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -133,7 +133,7 @@
     {
       "id": "bailu.passive.edict.cicada",
       "name": "寒蝉",
-      "description": "自己施加的失念让目标被封概率提高5个百分点。"
+      "description": "自己施加的失念让目标被封概率加 5%。"
     },
     {
       "id": "bailu.passive.edict.recollect",
@@ -173,7 +173,7 @@
     {
       "id": "bailu.passive.edict.solitary",
       "name": "鼎峰",
-      "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+      "description": "开战时为己方唯一白鹿修士时，主动失魂命中率加 3%，自身被封概率减 3%。",
       "modifiers": [
         {
           "when": {
@@ -254,7 +254,7 @@
     {
       "id": "bailu.passive.edict.phantom",
       "name": "虚幻",
-      "description": "没有护身时，单次承受超过三成最大气血的直接物法伤害，20%概率获得五轮护身。每轮判一次。",
+      "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
       "hooks": [
         {
           "on": "afterHit",
@@ -311,7 +311,7 @@
     {
       "id": "bailu.passive.edict.stillness",
       "name": "静观",
-      "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+      "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
       "modifiers": [
         {
           "when": {
@@ -340,7 +340,7 @@
     {
       "id": "bailu.passive.edict.steady",
       "name": "定言",
-      "description": "定身下一轮的命中惩罚减为15个百分点。"
+      "description": "定身施放后的下一回合，封印命中率减 15%。"
     },
     {
       "id": "bailu.passive.song.stone",
@@ -373,12 +373,12 @@
     {
       "id": "bailu.passive.song.spark",
       "name": "引电",
-      "description": "诛邪首目标附加失魂的概率提高5个百分点。"
+      "description": "诛邪首目标附加失魂的概率加 5%。"
     },
     {
       "id": "bailu.passive.song.mountain",
       "name": "灵山",
-      "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
+      "description": "气血高于 50%时受到的直接物理伤害减8%，气血低于 50%时受到的直接法术伤害减8%。",
       "modifiers": [
         {
           "when": {
@@ -410,7 +410,7 @@
     {
       "id": "bailu.passive.song.thunder",
       "name": "雷霆",
-      "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。"
+      "description": "主动单封后提高法术攻击，持续3回合。命中时获得该加成的 200%。"
     },
     {
       "id": "bailu.passive.song.wing",
@@ -425,7 +425,7 @@
     {
       "id": "bailu.passive.song.shock",
       "name": "震雷",
-      "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。"
+      "description": "诛邪令首目标损失超过其最大气血 20% 的气血时，失魂概率加 10%。"
     },
     {
       "id": "bailu.passive.song.ghost",
@@ -435,7 +435,7 @@
     {
       "id": "bailu.passive.song.critical",
       "name": "灵慧",
-      "description": "诛邪法术暴击率提高3个百分点。",
+      "description": "诛邪法术暴击率加 3%。",
       "modifiers": [
         {
           "when": {
@@ -450,7 +450,7 @@
     {
       "id": "bailu.passive.song.stillness",
       "name": "虚幻",
-      "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+      "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
       "modifiers": [
         {
           "when": {
@@ -474,7 +474,7 @@
     {
       "id": "bailu.passive.song.solitary",
       "name": "鼎峰",
-      "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+      "description": "开战时为己方唯一白鹿修士时，主动失魂命中率加 3%，自身被封概率减 3%。",
       "modifiers": [
         {
           "when": {
@@ -506,7 +506,7 @@
     {
       "id": "bailu.passive.song.terminal",
       "name": "运转乾坤",
-      "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。"
+      "description": "诛邪首目标受击前气血高于 50% 时，法术伤害提高 30%。低于 50% 时，失魂概率按原概率的 130% 计算。"
     }
   ],
   "paths": [
@@ -523,7 +523,7 @@
           "name": "灵山",
           "layer": 1,
           "slot": 1,
-          "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
+          "description": "气血高于 50%时受到的直接物理伤害减8%，气血低于 50%时受到的直接法术伤害减8%。",
           "passives": [
             "bailu.passive.edict.mountain"
           ]
@@ -533,7 +533,7 @@
           "name": "朝晖",
           "layer": 1,
           "slot": 2,
-          "description": "全场修士一速时，主动单封对修士命中提高3个百分点，对其他单位提高2个百分点。",
+          "description": "速度为全场修士最高时，主动单体封印对修士的命中率加 3%，对其他单位加 2%。",
           "passives": [
             "bailu.passive.edict.dawn"
           ]
@@ -571,7 +571,7 @@
           "name": "幻月",
           "layer": 2,
           "slot": 2,
-          "description": "主动单封命中叠一层封印命中，每层2个百分点，每轮一次，最多5层。",
+          "description": "主动单体封印命中后获得 1 层幻月，每层封印命中率加 2%。每回合最多 1 层，上限 5 层。",
           "passives": [
             "bailu.passive.edict.moon"
           ]
@@ -581,7 +581,7 @@
           "name": "轻影",
           "layer": 2,
           "slot": 3,
-          "description": "被封命中叠一层抗封，每层3个百分点，每轮一次，最多5层。",
+          "description": "受到封印后获得 1 层轻影，每层被封概率减 3%。每回合最多 1 层，上限 5 层。",
           "passives": [
             "bailu.passive.edict.shade"
           ]
@@ -591,7 +591,7 @@
           "name": "寒蝉",
           "layer": 3,
           "slot": 1,
-          "description": "自己施加的失念让目标被封概率提高5个百分点。",
+          "description": "自己施加的失念让目标被封概率加 5%。",
           "passives": [
             "bailu.passive.edict.cicada"
           ]
@@ -611,7 +611,7 @@
           "name": "鼎峰",
           "layer": 3,
           "slot": 3,
-          "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+          "description": "开战时为己方唯一白鹿修士时，主动失魂命中率加 3%，自身被封概率减 3%。",
           "passives": [
             "bailu.passive.edict.solitary"
           ]
@@ -631,7 +631,7 @@
           "name": "虚幻",
           "layer": 4,
           "slot": 2,
-          "description": "没有护身时，单次承受超过三成最大气血的直接物法伤害，20%概率获得五轮护身。每轮判一次。",
+          "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
           "passives": [
             "bailu.passive.edict.phantom"
           ]
@@ -666,7 +666,7 @@
           "name": "静观",
           "layer": 5,
           "slot": 2,
-          "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+          "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
           "passives": [
             "bailu.passive.edict.stillness"
           ]
@@ -711,7 +711,7 @@
           "name": "定言",
           "layer": 6,
           "slot": 3,
-          "description": "定身下一轮的命中惩罚减为15个百分点。",
+          "description": "定身施放后的下一回合，封印命中率减 15%。",
           "passives": [
             "bailu.passive.edict.steady"
           ]
@@ -721,7 +721,7 @@
           "name": "立德",
           "layer": 7,
           "slot": 1,
-          "description": "提高角色等级两倍的最大气血。",
+          "description": "最大气血增加角色等级的 200%。",
           "automatic": true,
           "panel": [
             {
@@ -737,7 +737,7 @@
           "name": "光风霁月",
           "layer": 7,
           "slot": 2,
-          "description": "习得主动神通清心！。",
+          "description": "习得神通「清心！」。",
           "grantSkills": [
             "bailu.skill.qingxin"
           ]
@@ -823,7 +823,7 @@
           "name": "引电",
           "layer": 2,
           "slot": 2,
-          "description": "诛邪首目标附加失魂的概率提高5个百分点。",
+          "description": "诛邪首目标附加失魂的概率加 5%。",
           "passives": [
             "bailu.passive.song.spark"
           ]
@@ -833,7 +833,7 @@
           "name": "灵山",
           "layer": 2,
           "slot": 3,
-          "description": "高于半血时受到的直接物理伤害减8%，低于半血时受到的直接法术伤害减8%。",
+          "description": "气血高于 50%时受到的直接物理伤害减8%，气血低于 50%时受到的直接法术伤害减8%。",
           "passives": [
             "bailu.passive.song.mountain"
           ]
@@ -853,7 +853,7 @@
           "name": "雷霆",
           "layer": 3,
           "slot": 2,
-          "description": "主动单封后提高法术攻击，持续3回合。命中时提高的数值翻倍。",
+          "description": "主动单封后提高法术攻击，持续3回合。命中时获得该加成的 200%。",
           "passives": [
             "bailu.passive.song.thunder"
           ]
@@ -883,7 +883,7 @@
           "name": "震雷",
           "layer": 4,
           "slot": 2,
-          "description": "诛邪首目标实际扣血超过其最大气血两成，失魂概率提高10个百分点。",
+          "description": "诛邪令首目标损失超过其最大气血 20% 的气血时，失魂概率加 10%。",
           "passives": [
             "bailu.passive.song.shock"
           ]
@@ -918,7 +918,7 @@
           "name": "灵慧",
           "layer": 5,
           "slot": 2,
-          "description": "诛邪法术暴击率提高3个百分点。",
+          "description": "诛邪法术暴击率加 3%。",
           "passives": [
             "bailu.passive.song.critical"
           ]
@@ -928,7 +928,7 @@
           "name": "虚幻",
           "layer": 5,
           "slot": 3,
-          "description": "护身期间，未挡住的直接法术伤害结果减10%。",
+          "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
           "passives": [
             "bailu.passive.song.stillness"
           ]
@@ -963,7 +963,7 @@
           "name": "鼎峰",
           "layer": 6,
           "slot": 3,
-          "description": "开战时为己方唯一白鹿修士时，主动失魂命中和抗封各提高3个百分点。",
+          "description": "开战时为己方唯一白鹿修士时，主动失魂命中率加 3%，自身被封概率减 3%。",
           "passives": [
             "bailu.passive.song.solitary"
           ]
@@ -989,7 +989,7 @@
           "name": "运转乾坤",
           "layer": 7,
           "slot": 2,
-          "description": "诛邪首目标伤前高于半血时法术伤害结果提高30%，低于半血时附加失魂的概率乘以1.3。",
+          "description": "诛邪首目标受击前气血高于 50% 时，法术伤害提高 30%。低于 50% 时，失魂概率按原概率的 130% 计算。",
           "passives": [
             "bailu.passive.song.terminal"
           ]

@@ -113,7 +113,7 @@
       "id": "tianyan.skill.clarity",
       "school": "tianyan",
       "name": "澄灵诀",
-      "description": "净化一名存活友方的持续伤害或普通减益，优先持续伤害。保留法印。",
+      "description": "为一名存活友方解除一项持续伤害或普通减益，优先解除持续伤害。",
       "tags": [
         "spell"
       ],
@@ -312,7 +312,7 @@
       "name": "山河压伤",
       "school": "tianyan",
       "category": "debuff",
-      "description": "压低下一次符合条件的直接物法伤害。",
+      "description": "降低下一次符合条件的直接物理或法术伤害。",
       "priority": "skillLevel",
       "priorityTie": "replace",
       "directStrikeFactor": {
@@ -331,7 +331,7 @@
       "isSeal": true,
       "sealScope": "skills",
       "expireSameRound": true,
-      "description": "至施加回合末封印神通。期间仍可普攻或使用主动器诀。"
+      "description": "封印神通，持续至施加当回合末。"
     },
     {
       "id": "tianyan.status.foundation_break",

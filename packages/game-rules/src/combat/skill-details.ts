@@ -21,108 +21,107 @@ function beastPassiveDescription(skill: SkillDef): string | undefined {
     (entry) => entry.id === skill.id,
   )?.effect;
   if (!effect) return;
-  const percent = (value: number) => Math.round(value * 100);
   switch (effect.type) {
     case 'flight':
-      return `命中数值提高 ${percent(effect.hitFactor - 1)}%，躲避数值提高 ${percent(effect.dodgeFactor - 1)}%。受到普通攻击时，对方最终命中概率再降低 ${percent(effect.evasionChance)}%。`;
+      return `命中提高 ${formatRatioPercent(effect.hitFactor - 1)}，躲避提高 ${formatRatioPercent(effect.dodgeFactor - 1)}。对手判定物理攻击命中时，最终命中率按原值的 ${formatRatioPercent(1 - effect.evasionChance)} 计算。`;
     case 'fortune':
-      return `受到物理或法术暴击时，暴击的额外伤害降低 ${percent(1 - effect.criticalExtraFactor)}%；基础2倍暴击变为 ${1 + effect.criticalExtraFactor} 倍。不降低暴击概率，不影响招财进宝的专属爆发。`;
+      return `受到物理或法术暴击时，暴击的额外伤害降低 ${formatRatioPercent(1 - effect.criticalExtraFactor)}。`;
     case 'coordination':
-      return `本方每有一种与自身不同的在场存活灵兽，增加自身等级 ÷ ${effect.levelDivisor} 的物理伤害结果，按异种数合计后向下取整；同种、后备、倒地及离场不计。同时所受封印命中概率提高 ${percent(effect.sealTakenFactor - 1)}%，无异种同伴时也有此代价。`;
+      return `己方每多一种在场、存活且与自身不同种的灵兽，物理伤害增加自身等级除以 ${effect.levelDivisor} 的数值，合计后向下取整。自身被封概率按原值的 ${formatRatioPercent(effect.sealTakenFactor)} 计算。`;
     case 'sweepingStrike':
-      return `消耗当前气血 ${percent(effect.hpRatio)}%（向下取整，至少保留1点气血），必中攻击指定目标及另两名随机敌人。主目标造成普通物理伤害的 ${percent(effect.primaryFactor)}%，次目标各 ${percent(effect.secondaryFactor)}%；不触发普攻连击、毒性或嗜血追击。`;
+      return `消耗当前气血的 ${formatRatioPercent(effect.hpRatio)}，至少保留 1 点。必中所选目标及另外两名随机敌人，主目标受到普通物理伤害的 ${formatRatioPercent(effect.primaryFactor)}，副目标各受到 ${formatRatioPercent(effect.secondaryFactor)}。`;
     case 'spiritSurge':
-      return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，用一次行动激发灵息；法攻增加完整魔力属性 ÷ ${effect.magicDivisor}，向下取整，持续 ${effect.duration} 回合，施放回合计入。不叠层，重施刷新，可被驱散并受灵效绵长影响；不纳入观照万象攻击组合。`;
+      return `提升法攻，数值为完整魔力属性除以 ${effect.magicDivisor}，向下取整，持续 ${effect.duration} 回合。重施刷新持续时间。法力消耗为自身等级除以 ${effect.costMpLevelDivisor} 后向下取整，再加 ${effect.costMpBase} 点。`;
     case 'spiritConversion':
-      return `法防额外增加完整魔力属性 × max(0, 成长 − ${effect.growthSubtract})；魔力不再提供基础法攻，对法力上限的贡献降为 ${percent(effect.manaContributionFactor)}%。保留等级、资质及其他技能的独立贡献，不改变永久属性。`;
+      return `魔力的基础法攻加成转为法防。每点魔力增加的法防为成长减 ${effect.growthSubtract}，最低为 0。魔力提供原法力上限加成的 ${formatRatioPercent(effect.manaContributionFactor)}。`;
     case 'windPursuit':
-      return `当前有效速度高于目标时，物理、法术与主动固定伤害提高 ${percent(effect.factor - 1)}%，群攻逐目标判断；速度相同不触发，无物种限制。连击、反击等派生打击适用，反震与周期伤害不再次增幅。`;
+      return `攻击速度低于自身的目标时，物理、法术和主动固定伤害提高 ${formatRatioPercent(effect.factor - 1)}。群攻按每个目标的速度判断。`;
     case 'goldenStrike':
-      return `普攻或直接主动物理命中时，有 ${percent(effect.chance)}% 概率造成普通非暴击伤害的 ${effect.factor} 倍，并跳过必杀判定；未触发则正常判定必杀。普攻连击追加可独立触发，反击、追击、反震和善报治疗不触发，不使用元宝特效。`;
+      return `普通攻击、连击追加攻击或直接主动物理攻击命中时，有 ${formatRatioPercent(effect.chance)} 概率打出普通非暴击伤害的 ${formatRatioPercent(effect.factor)}。`;
     case 'eightfoldFlame':
-      return `消耗 ${effect.costMp} 法力，法术系数 ${effect.coefficient}，附加威力 ${effect.powerBase} + 技能等级 × ${effect.powerPerLevel}，0级即可攻击至多 ${effect.maxTargets} 名敌人。每个直接命中后有 ${percent(effect.weakenChance)}% 概率随机降低一种属性 ${percent(effect.weakenRatio)}%：物攻、物防、速度或法攻与法防，持续 ${effect.duration} 回合。再次削弱替换类型并刷新，不叠层；可驱散，法术连击追加不再次削弱。`;
+      return `消耗 ${effect.costMp} 点法力，法术攻击至多 ${effect.maxTargets} 名敌人。法术伤害系数为 ${formatRatioPercent(effect.coefficient)}，附伤为 ${effect.powerBase} 点加技能等级的 ${formatRatioPercent(effect.powerPerLevel)}。直接命中存活目标时，有 ${formatRatioPercent(effect.weakenChance)} 概率随机降低其物攻、物防、速度或法攻与法防中的一组 ${formatRatioPercent(effect.weakenRatio)}，持续 ${effect.duration} 回合。再次削弱时替换并刷新。`;
     case 'allSeeing':
-      return `依随机顺序施展自身已学会的主动攻击技能，不包含观照万象本身。观照万象本身不另耗法力，所调用技能各自按原规则选择目标、消耗法力并结算；法力不足时停止后续施展。冷却 ${effect.cooldownRounds} 回合，无物种或战斗回合门槛。`;
+      return `以随机顺序施展自身已学的攻击技能，逐招选靶并结算原费用。法力不足时结束连招。冷却 ${effect.cooldownRounds} 回合。`;
     case 'mountainBreaker':
       return `消耗自身等级 + ${effect.costMpBase} 法力，攻击 1 个目标。伤害按双方物理攻击之差计算，正差增益上限为自身等级 × 8。`;
     case 'karmicRetribution':
-      return `消耗自身等级 + ${effect.costMpBase} 法力，攻击 1 个目标。${percent(effect.evilChance)}% 概率触发恶报，造成普通物理伤害的 ${percent(effect.evilFactor)}%；恶报暴击为普通物理伤害的 ${percent(effect.evilFactor * 1.5)}%。其余概率触发善报，为目标恢复普通物理伤害的 ${percent(effect.goodFactor)}%；善报暴击恢复 ${percent(effect.goodFactor * 2)}%。`;
+      return `消耗自身等级 + ${effect.costMpBase} 法力，攻击 1 个目标。${formatRatioPercent(effect.evilChance)} 概率触发恶报，造成普通物理伤害的 ${formatRatioPercent(effect.evilFactor)}；恶报暴击为普通物理伤害的 ${formatRatioPercent(effect.evilFactor * 1.5)}。其余概率触发善报，为目标恢复普通物理伤害的 ${formatRatioPercent(effect.goodFactor)}；善报暴击恢复 ${formatRatioPercent(effect.goodFactor * 2)}。`;
     case 'radiantBarrier':
-      return `受到伤害并损失气血时，有 ${percent(effect.chance)}% 概率获得相当于本次损失气血 ${percent(effect.ratio)}% 的护盾；可叠加，最多为自身最大气血的 ${percent(effect.maxHpRatio)}%。护盾每回合末衰减 ${percent(effect.decayRatio)}%，不额外恢复气血。`;
+      return `受到伤害并损失气血时，有 ${formatRatioPercent(effect.chance)} 概率获得本次气血损失 ${formatRatioPercent(effect.ratio)} 的护盾。护盾可叠加至最大气血的 ${formatRatioPercent(effect.maxHpRatio)}，每回合末衰减 ${formatRatioPercent(effect.decayRatio)}。`;
     case 'constitutionGrowthHp':
-      return `气血上限额外增加体质 × 成长 × ${effect.multiplier}，向下取整；不改变其他属性，也不提供气血恢复。`;
+      return `气血上限额外增加「体质 × 成长」的 ${formatRatioPercent(effect.multiplier)}，向下取整。`;
     case 'bloodthirstyPursuit':
-      return `普通攻击（含连击）使目标气血降为 0 后，向另一个存活敌人追加一次物理攻击；即使目标随后涅槃重生，也可触发。追击造成正常物理伤害的 ${percent(effect.factor)}%，可以暴击，每回合最多触发一次，不继续追击。`;
+      return `普攻或连击使目标气血降至 0 时，追击另一名存活敌人。追击造成普通物理伤害的 ${formatRatioPercent(effect.factor)}，可暴击，每回合最多一次。`;
     case 'surpriseSpell':
-      return `第 2 回合或以后入场时，本次入场后首次主动法术伤害提高 ${percent(effect.factor - 1)}%；初始出战不触发，同一次群法与灵法连击均获得加成，后续法术不再加成。`;
+      return `第 2 回合或以后入场时，入场后首次主动法术伤害提高 ${formatRatioPercent(effect.factor - 1)}，覆盖整次群攻及其法术连击。`;
     case 'magicAttributeBoost':
-      return `法术攻击额外增加完整魔力属性 × ${effect.multiplier}，向下取整；不按法力上限或当前法力计算。`;
+      return `法术攻击增加完整魔力属性的 ${formatRatioPercent(effect.multiplier)}，向下取整。`;
     case 'strengthGrowthTradeoff':
-      return `物理攻击额外增加完整力量属性 × 成长 × ${effect.attackMultiplier}，物理防御降低完整力量属性 × ${effect.defenseMultiplier}；两项分别向下取整，不改变永久属性。`;
+      return `物理攻击增加「完整力量 × 成长」的 ${formatRatioPercent(effect.attackMultiplier)}，物理防御降低完整力量的 ${formatRatioPercent(effect.defenseMultiplier)}，分别向下取整。`;
     case 'spellDefense':
-      return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，施加自身护体灵罡，持续 ${effect.duration} 回合。所受法术伤害降低 ${percent(1 - effect.takenFactor)}%，与御法等减伤倍率相乘；不减免物理或固定伤害。`;
+      return `为自身施加护体灵罡，所受法术伤害降低 ${formatRatioPercent(1 - effect.takenFactor)}，持续 ${effect.duration} 回合。法力消耗为自身等级除以 ${effect.costMpLevelDivisor} 后向下取整，再加 ${effect.costMpBase} 点。`;
     case 'swiftStrike':
-      return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，必中攻击 1 个目标。固定伤害为完整力量属性 × ${effect.strengthMultiplier} + 当前有效速度 ÷ ${effect.speedDivisor}，人物单位受到的伤害为 ${percent(effect.playerFactor)}%；不暴击。`;
+      return `必中一名敌人，固定伤害为完整力量的 ${formatRatioPercent(effect.strengthMultiplier)} 加当前速度除以 ${effect.speedDivisor}。对人物造成 ${formatRatioPercent(effect.playerFactor)} 的伤害。法力消耗为自身等级除以 ${effect.costMpLevelDivisor} 后向下取整，再加 ${effect.costMpBase} 点。`;
     case 'barrierBreaker':
-      return `消耗自身等级 + ${effect.costMpBase} 法力，必中攻击 1 个目标。忽略铁骨或高级铁骨增加的物理防御，仍计算目标基础防御；目标执行防御指令时，基础物理伤害提高至 ${percent(effect.defendFactor)}%，随后附加自身等级 × ${effect.powerPerLevel} 威力。`;
+      return `消耗自身等级加 ${effect.costMpBase} 点法力，必中一名敌人。忽视铁骨或高级铁骨提供的物防。攻击执行防御指令的目标时，基础物理伤害提高至 ${formatRatioPercent(effect.defendFactor)}，再附加自身等级的 ${formatRatioPercent(effect.powerPerLevel)} 作为威力。`;
     case 'mindShatter':
-      return `消耗向下取整的自身等级 ÷ ${effect.costMpLevelDivisor} + ${effect.costMpBase} 法力，必中攻击 1 个目标，造成普通物理伤害的 ${percent(effect.physicalFactor)}%。目标同时损失（本次实际气血损失 ÷ ${effect.mpDamageDivisor} + 自身等级 ÷ ${effect.mpLevelDivisor}）× ${effect.mpDamageFactor} 法力，向下取整；下一回合再损失完整力量属性 ÷ ${effect.periodicStrengthDivisor} + ${effect.periodicBase} 法力，向下取整。持续损耗不叠加，保留较高值。`;
+      return `必中一名敌人，造成普通物理伤害的 ${formatRatioPercent(effect.physicalFactor)}，同时削减目标法力。即时削减量取「本次气血损失 ÷ ${effect.mpDamageDivisor} + 自身等级 ÷ ${effect.mpLevelDivisor}」的 ${formatRatioPercent(effect.mpDamageFactor)}。下回合再削减「完整力量 ÷ ${effect.periodicStrengthDivisor} + ${effect.periodicBase}」点法力。两次削减均向下取整，后续削减保留较高值。法力消耗为自身等级除以 ${effect.costMpLevelDivisor} 后向下取整，再加 ${effect.costMpBase} 点。`;
     case 'unanticipated':
-      return `使用本回合己方灵兽尚未施展过的技能时，伤害结果提高 ${percent(effect.factor - 1)}%；同一次群体攻击与灵法连击均获得加成，每回合重新判定。不限物种，不限入场回合。`;
+      return `使用本回合己方灵兽尚未施展过的技能时，伤害提高 ${formatRatioPercent(effect.factor - 1)}，覆盖本次群攻及其法术连击。`;
     case 'ghost':
       return `死亡后第 ${effect.delay} 个回合开始复活，气血恢复至可恢复上限。无法接受普通气血恢复，免疫控制、减益和持续伤害；涅槃重生失效。被镇魂击杀后无法复活，等待期间不计存活。`;
     case 'exorcism':
-      return `对灵魂体目标的物理和法术伤害提高 ${percent(effect.factor - 1)}%，击杀后阻止其本次复活。`;
+      return `对灵魂体目标的物理和法术伤害提高 ${formatRatioPercent(effect.factor - 1)}，击杀后阻止其本次复活。`;
     case 'denial':
-      return `免疫控制、减益和持续伤害，无法获得增益；灵魂体、涅槃重生、定神（均含高级版）及解厄、高级避厄失效。受到灵魂体造成的物理与法术伤害增加 ${percent(effect.ghostDamageFactor - 1)}%。${effect.spellFactor < 1 ? `所受法术伤害降低 ${percent(1 - effect.spellFactor)}%。` : ''}`;
+      return `免疫控制、减益和持续伤害，无法获得增益；灵魂体、涅槃重生、定神（均含高级版）及解厄、高级避厄失效。受到灵魂体造成的物理与法术伤害增加 ${formatRatioPercent(effect.ghostDamageFactor - 1)}。${effect.spellFactor < 1 ? `所受法术伤害降低 ${formatRatioPercent(1 - effect.spellFactor)}。` : ''}`;
     case 'poison':
-      return `普通攻击使目标实际损失气血且目标仍存活时，有 ${percent(effect.chance)}% 概率使其中毒 ${effect.duration} 回合；中毒期间每回合损失其最大气血的 ${percent(effect.hpRatio)}% 和最大法力的 ${percent(effect.mpRatio)}%。${effect.immune ? '自身免疫此毒。' : ''}`;
+      return `普通攻击使目标实际损失气血且目标仍存活时，有 ${formatRatioPercent(effect.chance)} 概率使其中毒 ${effect.duration} 回合；中毒期间每回合损失其最大气血的 ${formatRatioPercent(effect.hpRatio)} 和最大法力的 ${formatRatioPercent(effect.mpRatio)}。${effect.immune ? '自身免疫此毒。' : ''}`;
     case 'miracle':
-      return `${effect.immune ? '免疫' : '回合末解除'}可驱散的控制、减益和持续伤害状态，不包含禁复活。`;
+      return `${effect.immune ? '免疫' : '回合末解除'}可驱散的控制、减益和持续伤害状态。`;
     case 'concentration':
-      return `免疫可驱散的控制状态（不含禁复活），自身造成的物理伤害降低 ${percent(1 - effect.physicalFactor)}%。${effect.dodgeBonus ? `躲避增加 ${effect.dodgeBonus} 点。` : ''}${beastPhysicalPenaltyRule}`;
+      return `免疫可驱散的控制状态，自身造成的物理伤害降低 ${formatRatioPercent(1 - effect.physicalFactor)}。${effect.dodgeBonus ? `躲避增加 ${effect.dodgeBonus} 点。` : ''}${beastPhysicalPenaltyRule}`;
     case 'eternity':
-      return `获得可延长增益时持续时间增加 ${percent(effect.factor - 1)}%，向下取整，最多额外 ${effect.maxExtra} 回合；不延长隐身、控制与特殊入场效果。`;
+      return `获得可延长的增益时，持续时间增加 ${formatRatioPercent(effect.factor - 1)}，向下取整，最多额外 ${effect.maxExtra} 回合。`;
     case 'stealth':
-      return `每场首次出战时隐身 ${effect.minDuration}～${effect.maxDuration} 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 ${percent(1 - effect.physicalFactor)}%；召回后不重新触发。${beastPhysicalPenaltyRule}`;
+      return `每场首次出战时隐身 ${effect.minDuration}～${effect.maxDuration} 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 ${formatRatioPercent(1 - effect.physicalFactor)}。${beastPhysicalPenaltyRule}`;
     case 'perception':
       return `能看破隐身，攻击隐身目标。${effect.dodgeBonus ? `躲避增加 ${effect.dodgeBonus} 点。` : ''}`;
     case 'spellRepeat':
-      return `施放直接造成伤害的法术后，有 ${percent(effect.chance)}% 概率对原目标追加同一法术；追加伤害为正常值的 ${percent(effect.factor)}%，不额外消耗法力，也不会再次触发追加。`;
+      return `施放直接造成伤害的法术后，有 ${formatRatioPercent(effect.chance)} 概率对原目标免费追加一次。追加伤害为正常值的 ${formatRatioPercent(effect.factor)}。`;
     case 'spellFluctuation':
-      return `法术伤害在正常值的 ${percent(effect.min)}%～${percent(effect.max)}% 之间波动，取代通常的法伤波动范围。${effect.suppressReflection ? '法术攻击不触发灵法反震。' : ''}`;
+      return `法术伤害在正常值的 ${formatRatioPercent(effect.min)}～${formatRatioPercent(effect.max)} 之间波动。${effect.suppressReflection ? '免于触发目标的灵法反震。' : ''}`;
     case 'groupSpell':
-      return `消耗 ${effect.costMp} 法力，初始攻击 1 个目标；每满 ${effect.levelsPerTarget} 级多攻击 1 个，最多 ${effect.maxTargets} 个。法术伤害系数为 ${effect.coefficient}，附加威力为 ${effect.powerBase} + ${effect.powerPerLevel === 1 ? '自身等级' : `自身等级 × ${effect.powerPerLevel}`}；没有元素克制。`;
+      return `消耗 ${effect.costMp} 点法力，初始攻击 1 名敌人。每满 ${effect.levelsPerTarget} 级增加 1 名目标，最多 ${effect.maxTargets} 名。法术伤害系数为 ${formatRatioPercent(effect.coefficient)}，附伤为 ${effect.powerBase} 点加${effect.powerPerLevel === 1 ? '自身等级' : `自身等级的 ${formatRatioPercent(effect.powerPerLevel)}`}。`;
     case 'spellHit':
-      return `消耗 ${effect.costMp} 法力，攻击 1 个目标。法术伤害系数为 ${effect.coefficient}，附加威力为 ${effect.powerBase} + ${effect.powerPerLevel === 1 ? '自身等级' : `自身等级 × ${effect.powerPerLevel}`}；没有元素克制。`;
+      return `消耗 ${effect.costMp} 点法力，攻击 1 名敌人。法术伤害系数为 ${formatRatioPercent(effect.coefficient)}，附伤为 ${effect.powerBase} 点加${effect.powerPerLevel === 1 ? '自身等级' : `自身等级的 ${formatRatioPercent(effect.powerPerLevel)}`}。`;
     case 'parry':
-      return `每回合首次被物理攻击命中时，伤害降低 ${percent(1 - effect.factor)}%。即使护盾挡下伤害，也会消耗本回合的招架机会；蛮力可无视招架，且不消耗这次机会。`;
+      return `每回合首次被可招架的物理攻击命中时，伤害降低 ${formatRatioPercent(1 - effect.factor)}。`;
     case 'defenseTraining':
-      return `物理防御提高自身等级 × ${effect.perLevel}，向下取整；自身法术伤害降低 ${percent(1 - effect.spellFactor)}%。`;
+      return `物理防御增加自身等级的 ${formatRatioPercent(effect.perLevel)}，向下取整。自身法术伤害降低 ${formatRatioPercent(1 - effect.spellFactor)}。`;
     case 'strengthTraining':
-      return `物理攻击提高自身等级 × ${effect.perLevel}，向下取整；忽略招架减伤，攻击拥有铁骨或高级铁骨的目标时物理伤害降低 ${percent(1 - effect.versusDefenseFactor)}%。${beastPhysicalPenaltyRule}`;
+      return `物理攻击增加自身等级的 ${formatRatioPercent(effect.perLevel)}，向下取整。攻击时无视招架，攻击拥有铁骨或高级铁骨的目标时物理伤害降低 ${formatRatioPercent(1 - effect.versusDefenseFactor)}。`;
     case 'wisdom':
-      return `法术技能的法力消耗降低 ${percent(1 - effect.factor)}%，与其他减耗倍率相乘后向下取整；不影响物理技能和捕捉。`;
+      return `法术技能的法力消耗降低 ${formatRatioPercent(1 - effect.factor)}，与其他减耗相乘后向下取整。`;
     case 'sneakAttack':
-      return `物理伤害提高 ${percent(effect.factor - 1)}%，物理攻击不触发目标的反击与反震。`;
+      return `物理伤害提高 ${formatRatioPercent(effect.factor - 1)}，物理攻击不触发目标的反击与反震。`;
     case 'spellResistance':
-      return `受到的法术伤害降低 ${percent(1 - effect.takenFactor)}%，自身造成的物理伤害降低 ${percent(1 - effect.physicalFactor)}%；不减免固定伤害。${beastPhysicalPenaltyRule}`;
+      return `受到的法术伤害降低 ${formatRatioPercent(1 - effect.takenFactor)}，自身造成的物理伤害降低 ${formatRatioPercent(1 - effect.physicalFactor)}。`;
     case 'lifesteal':
-      return `物理攻击使目标实际损失气血后，自身恢复本次损失气血的 ${percent(effect.ratio)}%，向下取整且不超过可恢复上限。连击追加攻击与反击不触发噬血，也无法从灵魂体目标噬血。`;
+      return `直接物理攻击使目标损失气血时，自身回复该次气血损失的 ${formatRatioPercent(effect.ratio)}，向下取整，最多回复至可恢复气血上限。`;
     case 'reflection':
-      return `受到${effect.kind === 'physical' ? '物理' : '法术'}攻击并实际损失气血时，有 ${percent(effect.chance)}% 概率对攻击者造成相当于本次气血损失 ${percent(effect.ratio)}% 的固定伤害，最低 1 点。追加攻击不触发反震。${effect.kind === 'physical' ? '阻止敌方连击，偷袭不解除此限制。' : '不阻止物理连击。'}`;
+      return `受到直接${effect.kind === 'physical' ? '物理' : '法术'}攻击并损失气血时，有 ${formatRatioPercent(effect.chance)} 概率对攻击者造成固定伤害，数值为该次气血损失的 ${formatRatioPercent(effect.ratio)}，最低 1 点。${effect.kind === 'physical' ? '同时阻止敌方对自身发动连击。' : ''}`;
     case 'divineRevival':
-      return `受到致命伤害时，有 ${percent(effect.chance)}% 概率复生，恢复至最大气血的 ${percent(effect.hpRatio)}%，受可恢复上限和禁复活状态限制。每次致命伤害独立判定，成功不计死亡；持有灵魂体或绝灵时不生效。`;
+      return `每次受到致命伤害时，有 ${formatRatioPercent(effect.chance)} 概率复生，恢复至最大气血的 ${formatRatioPercent(effect.hpRatio)}，受可恢复上限和禁复活状态限制。`;
     case 'counter':
-      return `受到物理攻击并损失气血时，有 ${percent(effect.chance)}% 概率反击，攻击系数为普攻的 ${percent(effect.coefficient)}%。反击与连击追加攻击不会再次触发反击。`;
+      return `受到直接物理攻击并损失气血时，有 ${formatRatioPercent(effect.chance)} 概率反击，伤害系数为普攻的 ${formatRatioPercent(effect.coefficient)}。`;
     case 'critical':
-      return `${effect.kind === 'physical' ? '物理' : '法术'}暴击率提高 ${percent(effect.chance)}%，暴击伤害倍率不变。`;
+      return `${effect.kind === 'physical' ? '物理' : '法术'}暴击率加 ${formatRatioPercent(effect.chance)}。`;
     case 'regeneration':
-      return `每回合结束时恢复${effect.resource === 'hp' ? '气血' : '法力'}，数值为自身等级${effect.levelDivisor === 1 ? '' : `的 1/${effect.levelDivisor}`}，向下取整，不超过上限；死亡或未出战时不生效。`;
+      return `在场且存活时，每回合末恢复${effect.resource === 'hp' ? '气血' : '法力'}。回复量为${effect.levelDivisor === 1 ? '自身等级' : `自身等级除以 ${effect.levelDivisor}，向下取整`}。`;
     case 'spellBoost':
-      return `造成的法术伤害提高 ${percent(effect.factor - 1)}%。`;
+      return `造成的法术伤害提高 ${formatRatioPercent(effect.factor - 1)}。`;
     case 'speed':
-      return `自身速度${effect.factor >= 1 ? '提高' : '降低'} ${percent(Math.abs(effect.factor - 1))}%。与其他速度倍率相乘。`;
+      return `自身速度${effect.factor >= 1 ? '提高' : '降低'} ${formatRatioPercent(Math.abs(effect.factor - 1))}。`;
   }
 }
 function beastComboDescription(skill: SkillDef): string | undefined {
@@ -133,7 +132,7 @@ function beastComboDescription(skill: SkillDef): string | undefined {
     (entry) => entry.id === skill.id,
   )?.effect;
   if (effect?.type !== 'combo') return;
-  return `普通攻击命中后，有 ${Math.round(hook.chance * 100)}% 概率向原目标追加一次普攻；自身所有物理伤害降低 ${Math.round((1 - effect.physicalFactor) * 100)}%。目标拥有反震或高级反震时不触发，偷袭不解除此限制。${beastPhysicalPenaltyRule}`;
+  return `普通攻击命中后，有 ${formatRatioPercent(hook.chance)} 概率向原目标追加一次普攻；自身所有物理伤害降低 ${formatRatioPercent(1 - effect.physicalFactor)}。遇到反震或高级反震时，连击被阻止。${beastPhysicalPenaltyRule}`;
 }
 const effectLabels: Record<SkillEffect['type'], string> = {
   invokeSkill: '依规则施展指定神通',
@@ -230,7 +229,10 @@ export function combatV6SkillDetails(
     } else if (effect.type === EffectType.ApplyBarrier) {
       text = `获得「${effect.name}」护盾`;
     } else if (effect.type === EffectType.RandomBranch) {
-      text = `随机效果：${effect.successEffects.map(describe).join('、')}；或${effect.failureEffects.map(describe).join('、') || '不产生效果'}`;
+      const success = effect.successEffects.map(describe).join('、');
+      const failure = effect.failureEffects.map(describe).join('、');
+      const chance = typeof effect.chance === 'number' ? `${formatRatioPercent(effect.chance)} 概率` : '有概率';
+      text = `${chance}${success}${failure ? `，否则${failure}` : ''}`;
     } else if (effect.type === EffectType.EmitMechanic) {
       text = effect.name;
     }
@@ -241,11 +243,11 @@ export function combatV6SkillDetails(
     const lines = [skill.description];
     if (skill.requireHpAboveRatio !== undefined)
       lines.push(
-        `当前气血须高于${Math.round(skill.requireHpAboveRatio * 100)}%。`,
+        `当前气血须高于${formatRatioPercent(skill.requireHpAboveRatio)}。`,
       );
     if (skill.requireHpBelowRatio !== undefined)
       lines.push(
-        `当前气血须低于${Math.round(skill.requireHpBelowRatio * 100)}%。`,
+        `当前气血须低于${formatRatioPercent(skill.requireHpBelowRatio)}。`,
       );
     return lines.join('\n');
   };

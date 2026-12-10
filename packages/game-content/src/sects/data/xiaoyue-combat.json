@@ -17,7 +17,7 @@
       "id": "xiaoyue.skill.transform",
       "name": "兽形",
       "school": "xiaoyue",
-      "description": "开战自动化形。主动补足六回合，期间忽视 5% 物防，物理暴击率提高 5 个百分点。兽形中倒地保留 30% 战意。",
+      "description": "开战自动化形。主动补足六回合，期间忽视 5% 物防，物理暴击率加 5%。兽形中倒地保留 30% 战意。",
       "tags": [
         "support"
       ],
@@ -554,7 +554,7 @@
       "id": "xiaoyue.skill.lion_strike",
       "name": "狮搏",
       "school": "xiaoyue",
-      "description": "兽形中扑击一名敌人，本次物理暴击率提高 20 个百分点。无兽形时当回合改用兽形。",
+      "description": "兽形中扑击一名敌人，物理暴击率加 20%。无兽形时，本回合改施放兽形。",
       "tags": [
         "physical"
       ],
@@ -618,7 +618,7 @@
       "id": "xiaoyue.skill.eagle_strike",
       "name": "鹏击",
       "school": "xiaoyue",
-      "description": "兽形中攻击 4～6 名敌人，依次衰减，下回合休息。心法达到 90 级时首目标额外忽视 10% 物防。无形时改为补形。",
+      "description": "兽形中攻击 4～6 名敌人，伤害依次衰减，下回合休息。心法 90 级起额外忽视首目标 10% 物防。无兽形时，本回合改施放兽形。",
       "tags": [
         "physical"
       ],
@@ -710,7 +710,7 @@
       "id": "xiaoyue.skill.elephant_seal",
       "name": "镇形",
       "school": "xiaoyue",
-      "description": "兽形中攻击一名敌人并封住行动，封印持续至下回合末且无法常规解除。自身休息一次并降速 3 回合。",
+      "description": "兽形中攻击一名敌人并封印其行动，持续至下回合末。自身休息 1 回合，速度降低 50%，持续 3 回合。",
       "tags": [
         "physical"
       ],
@@ -858,7 +858,7 @@
       "id": "xiaoyue.skill.demon_unbound",
       "name": "裂甲狂身",
       "school": "xiaoyue",
-      "description": "增加 4 回合兽形，最多 10 回合。物暴提高 10 个百分点、物防降低 10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
+      "description": "增加 4 回合兽形，最多 10 回合。物理暴击率加 10%、物防降低 10%，直到下次主动直接物理暴击的动作结束或兽形解除。",
       "tags": [
         "support"
       ],
@@ -914,7 +914,7 @@
       "id": "xiaoyue.skill.rage_eagle",
       "name": "振翼破阵",
       "school": "xiaoyue",
-      "description": "无需兽形发动鹏击，以心法等级额外攻击 0～2 名敌人，使用后休息。",
+      "description": "直接施展鹏击，按心法等级增加 0～2 名目标，施放后休息。",
       "tags": [
         "physical"
       ],
@@ -1049,7 +1049,7 @@
       "name": "兽形",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "忽视 5% 物防，物暴提高 5 个百分点。",
+      "description": "忽视 5% 物防，物理暴击率加 5%。",
       "extendable": false,
       "dispellable": false,
       "expireSameRound": true,
@@ -1076,7 +1076,7 @@
       "name": "镇形",
       "school": "xiaoyue",
       "category": "control",
-      "description": "封住所有行动，不能被常规净化，可由我入地狱承接。",
+      "description": "封印所有行动，持续至下回合末。此封印可由「我入地狱」承接。",
       "extendable": false,
       "isSeal": true,
       "sealScope": "all",
@@ -1195,7 +1195,7 @@
       "name": "猎禽",
       "school": "xiaoyue",
       "category": "buff",
-      "description": "主动直接物理击倒积层，每层提高 2 个百分点物暴。",
+      "description": "主动直接物理击倒积层，每层提高 2%物暴。",
       "extendable": false,
       "maxStacks": 5,
       "untilBattleEnd": true,

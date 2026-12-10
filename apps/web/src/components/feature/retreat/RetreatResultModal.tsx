@@ -1,6 +1,7 @@
 import { Dialog } from '@app/components/design-system/dialog';
 import { Button, ButtonLink } from '@app/components/design-system/button';
-import { formatPercentValue } from '@daoyou/game-rules/presentation/numbers';
+import { formatPercentValue, formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
+import { EPIPHANY_EXP_MULTIPLIER } from '@daoyou/game-content/cultivation';
 import { InkIdentifyCelebration } from '@app/components/ui';
 import type { RetreatResultData } from '@daoyou/contracts/retreat';
 import type { BreakthroughResult, CultivationResult } from '@daoyou/game-domain/cultivation';
@@ -141,7 +142,7 @@ function CultivationResultContent({
       ) : null}
 
       {summary.epiphany_triggered ? (
-        <p className="text-gold">✨ 触发顿悟！修为翻倍，感悟大增！</p>
+        <p className="text-gold">顿悟使本次修为收益提高 {formatRatioPercent(EPIPHANY_EXP_MULTIPLIER - 1)}，并获得额外感悟。</p>
       ) : null}
 
       {summary.bottleneck_entered ? (

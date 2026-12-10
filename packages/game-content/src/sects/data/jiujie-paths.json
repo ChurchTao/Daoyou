@@ -6,7 +6,7 @@
     {
       "id": "jiujie.passive.mobile.innate",
       "name": "天罡辟邪",
-      "description": "永久提高人物战斗等级 × 0.10 的抗封，向下取整。"
+      "description": "封抗提高角色等级的 10%，向下取整。"
     },
     {
       "id": "jiujie.passive.mobile.law.1.1",
@@ -16,7 +16,7 @@
     {
       "id": "jiujie.passive.mobile.law.1.2",
       "name": "疾雷",
-      "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4 个百分点忽防。"
+      "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4%忽防。"
     },
     {
       "id": "jiujie.passive.mobile.law.1.3",
@@ -53,7 +53,7 @@
     {
       "id": "jiujie.passive.mobile.law.2.2",
       "name": "余韵",
-      "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5 个百分点忽防，至施放器诀后的第二回合末。",
+      "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5%忽防，至施放器诀后的第二回合末。",
       "hooks": [
         {
           "on": "afterAction",
@@ -81,7 +81,7 @@
     {
       "id": "jiujie.passive.mobile.law.2.3",
       "name": "慨叹",
-      "description": "提高摧灵斩本身的伤害结果 10%。法力削减仍只按该器诀的实际掉血换算。",
+      "description": "摧灵斩造成的伤害提高 10%。",
       "resultModifiers": [
         {
           "phase": "strike",
@@ -111,12 +111,12 @@
     {
       "id": "jiujie.passive.mobile.law.3.3",
       "name": "电光",
-      "description": "天雷斩的物理暴击倍率提高 0.15。"
+      "description": "天雷斩的暴击伤害系数加 15%。"
     },
     {
       "id": "jiujie.passive.mobile.law.4.1",
       "name": "雷吞",
-      "description": "法术盾量额外增加 2S。S 取天罡护体等级。"
+      "description": "天罡护体的护盾额外增加该技能等级的 200%。"
     },
     {
       "id": "jiujie.passive.mobile.suxing",
@@ -227,17 +227,17 @@
     {
       "id": "jiujie.passive.mobile.law.6.2",
       "name": "气势",
-      "description": "每场首次以气血支付渡劫时，自损从 10% 降到 7% 最大气血。"
+      "description": "每场首次以气血支付渡劫天雷时，消耗最大气血的 7%。"
     },
     {
       "id": "jiujie.passive.mobile.law.6.3",
       "name": "洞察",
-      "description": "天雷斩额外忽视 4 个百分点物防，已点终点的渡劫天雷首击也获得该加值。"
+      "description": "天雷斩和解锁终点后的渡劫天雷首击额外忽视 4% 物防。"
     },
     {
       "id": "jiujie.passive.mobile.law.7.2",
       "name": "渡劫天雷",
-      "description": "唯一终点。绝技首目标按强化天雷斩结算，忽视 15% 物防。首目标被本次攻击击倒时，余下目标按绝技首个副目标档 0.90 结算。"
+      "description": "渡劫天雷首击忽视 15% 物防。首击击倒主目标时，两名副目标均按各自伤害基准的 90% 结算。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.1.1",
@@ -252,7 +252,7 @@
     {
       "id": "jiujie.passive.mobile.thunder.1.3",
       "name": "乱流",
-      "description": "连续使用万钧雷狱的第二次基础法力减少 15，50 级起从 105 降到 90。"
+      "description": "连续施放万钧雷狱时，第二次的基础法力消耗减少 15 点。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.2.1",
@@ -262,17 +262,17 @@
     {
       "id": "jiujie.passive.mobile.thunder.3.1",
       "name": "电掣",
-      "description": "万钧雷狱对敌方出战灵兽额外增加 floor(0.35×L) 法术伤害结果。"
+      "description": "万钧雷狱对敌方出战灵兽额外造成角色等级 35% 的法术伤害，向下取整。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.3.2",
       "name": "牵机",
-      "description": "五雷天罚额外削目标当前魔法的 5%，上限 floor(0.50×S)。只在本次五雷确实造成气血损失后结算一次。"
+      "description": "五雷天罚扣除目标气血时，额外削减目标当前法力的 5%，最多为五雷天罚等级的 50%，每次施放结算一次。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.3.3",
       "name": "伏魔",
-      "description": "提高天罡护体法术盾量 2S。S 取天罡护体等级。"
+      "description": "天罡护体的护盾额外增加该技能等级的 200%。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.4.1",
@@ -336,7 +336,7 @@
     {
       "id": "jiujie.passive.mobile.thunder.5.2",
       "name": "赤殛",
-      "description": "风雷韵动收印时，本次结果档由 1.12 提高至 1.18，沿用同一种电芒。"
+      "description": "风雷韵动收印时，本次伤害提高至基础值的 118%。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.6.2",
@@ -351,14 +351,14 @@
     {
       "id": "jiujie.passive.mobile.thunder.7.2",
       "name": "风雷韵动",
-      "description": "唯一终点。消耗电芒并击倒主目标后，给至多两名还没有自己电芒的存活敌人附印，优先当前气血最低者。"
+      "description": "风雷韵动收印并击倒主目标后，给至多 2 名存活敌人附上电芒。优先当前气血最低且身上还没有你的电芒的敌人。"
     }
   ],
   "paths": [
     {
       "id": "jiujie.path.law",
       "name": "霹雳真君",
-      "description": "天雷斩额外忽视 4 个百分点物防。用天雷斩破防，以飞霆击破首目标，减轻后续目标的伤害衰减。",
+      "description": "天雷斩额外忽视 4% 物防。以飞霆击倒主目标时，副目标受到的伤害衰减减轻。",
       "requiresConnectedNodes": true,
       "unitTags": [
         "sect.jiujie.law"
@@ -382,7 +382,7 @@
           "name": "疾雷",
           "layer": 1,
           "slot": 2,
-          "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4 个百分点忽防。",
+          "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4%忽防。",
           "passives": [
             "jiujie.passive.mobile.law.1.2"
           ]
@@ -412,7 +412,7 @@
           "name": "余韵",
           "layer": 2,
           "slot": 2,
-          "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5 个百分点忽防，至施放器诀后的第二回合末。",
+          "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5%忽防，至施放器诀后的第二回合末。",
           "passives": [
             "jiujie.passive.mobile.law.2.2"
           ]
@@ -422,7 +422,7 @@
           "name": "慨叹",
           "layer": 2,
           "slot": 3,
-          "description": "提高摧灵斩本身的伤害结果 10%。法力削减仍只按该器诀的实际掉血换算。",
+          "description": "摧灵斩造成的伤害提高 10%。",
           "passives": [
             "jiujie.passive.mobile.law.2.3"
           ]
@@ -452,7 +452,7 @@
           "name": "电光",
           "layer": 3,
           "slot": 3,
-          "description": "天雷斩的物理暴击倍率提高 0.15。",
+          "description": "天雷斩的暴击伤害系数加 15%。",
           "passives": [
             "jiujie.passive.mobile.law.3.3"
           ]
@@ -462,7 +462,7 @@
           "name": "雷吞",
           "layer": 4,
           "slot": 1,
-          "description": "法术盾量额外增加 2S。S 取天罡护体等级。",
+          "description": "天罡护体的护盾额外增加该技能等级的 200%。",
           "passives": [
             "jiujie.passive.mobile.law.4.1"
           ]
@@ -502,7 +502,7 @@
           "name": "劲健",
           "layer": 5,
           "slot": 2,
-          "description": "永久提高 floor(0.30×L) 物攻。",
+          "description": "物攻提高角色等级的 30%，向下取整。",
           "panel": [
             {
               "attr": "physicalAtk",
@@ -537,7 +537,7 @@
           "name": "气势",
           "layer": 6,
           "slot": 2,
-          "description": "每场首次以气血支付渡劫时，自损从 10% 降到 7% 最大气血。",
+          "description": "每场首次以气血支付渡劫天雷时，消耗最大气血的 7%。",
           "passives": [
             "jiujie.passive.mobile.law.6.2"
           ]
@@ -547,7 +547,7 @@
           "name": "洞察",
           "layer": 6,
           "slot": 3,
-          "description": "天雷斩额外忽视 4 个百分点物防，已点终点的渡劫天雷首击也获得该加值。",
+          "description": "天雷斩和解锁终点后的渡劫天雷首击额外忽视 4% 物防。",
           "passives": [
             "jiujie.passive.mobile.law.6.3"
           ]
@@ -557,7 +557,7 @@
           "name": "额外能力",
           "layer": 7,
           "slot": 1,
-          "description": "自动增加 2×L 最大气血。",
+          "description": "角色每级提高 2 点最大气血。",
           "automatic": true,
           "panel": [
             {
@@ -573,7 +573,7 @@
           "name": "渡劫天雷",
           "layer": 7,
           "slot": 2,
-          "description": "唯一终点。绝技首目标按强化天雷斩结算，忽视 15% 物防。首目标被本次攻击击倒时，余下目标按绝技首个副目标档 0.90 结算。",
+          "description": "渡劫天雷首击忽视 15% 物防。首击击倒主目标时，两名副目标均按各自伤害基准的 90% 结算。",
           "passives": [
             "jiujie.passive.mobile.law.7.2"
           ]
@@ -583,7 +583,7 @@
           "name": "霹雳真君",
           "layer": 7,
           "slot": 3,
-          "description": "自动增加 floor(0.20×L) 物攻。",
+          "description": "物攻提高角色等级的 20%，向下取整。",
           "automatic": true,
           "panel": [
             {
@@ -633,7 +633,7 @@
           "name": "乱流",
           "layer": 1,
           "slot": 3,
-          "description": "连续使用万钧雷狱的第二次基础法力减少 15，50 级起从 105 降到 90。",
+          "description": "连续施放万钧雷狱时，第二次的基础法力消耗减少 15 点。",
           "passives": [
             "jiujie.passive.mobile.thunder.1.3"
           ]
@@ -653,7 +653,7 @@
           "name": "轰鸣",
           "layer": 2,
           "slot": 2,
-          "description": "永久提高 floor(0.25×L) 法攻。",
+          "description": "法攻提高角色等级的 25%，向下取整。",
           "panel": [
             {
               "attr": "magicAtk",
@@ -668,7 +668,7 @@
           "name": "驭意",
           "layer": 2,
           "slot": 3,
-          "description": "提高 floor(0.30×L) 速度，降低 floor(0.60×L) 法防。",
+          "description": "速度提高角色等级的 30%，法防降低角色等级的 60%，分别向下取整。",
           "panel": [
             {
               "attr": "speed",
@@ -689,7 +689,7 @@
           "name": "电掣",
           "layer": 3,
           "slot": 1,
-          "description": "万钧雷狱对敌方出战灵兽额外增加 floor(0.35×L) 法术伤害结果。",
+          "description": "万钧雷狱对敌方出战灵兽额外造成角色等级 35% 的法术伤害，向下取整。",
           "passives": [
             "jiujie.passive.mobile.thunder.3.1"
           ]
@@ -699,7 +699,7 @@
           "name": "牵机",
           "layer": 3,
           "slot": 2,
-          "description": "五雷天罚额外削目标当前魔法的 5%，上限 floor(0.50×S)。只在本次五雷确实造成气血损失后结算一次。",
+          "description": "五雷天罚扣除目标气血时，额外削减目标当前法力的 5%，最多为五雷天罚等级的 50%，每次施放结算一次。",
           "passives": [
             "jiujie.passive.mobile.thunder.3.2"
           ]
@@ -709,7 +709,7 @@
           "name": "伏魔",
           "layer": 3,
           "slot": 3,
-          "description": "提高天罡护体法术盾量 2S。S 取天罡护体等级。",
+          "description": "天罡护体的护盾额外增加该技能等级的 200%。",
           "passives": [
             "jiujie.passive.mobile.thunder.3.3"
           ]
@@ -759,7 +759,7 @@
           "name": "赤殛",
           "layer": 5,
           "slot": 2,
-          "description": "风雷韵动收印时，本次结果档由 1.12 提高至 1.18，沿用同一种电芒。",
+          "description": "风雷韵动收印时，本次伤害提高至基础值的 118%。",
           "passives": [
             "jiujie.passive.mobile.thunder.5.2"
           ]
@@ -784,7 +784,7 @@
           "name": "洞察",
           "layer": 6,
           "slot": 1,
-          "description": "永久提高 floor(0.40×L) 法防。",
+          "description": "法防提高角色等级的 40%，向下取整。",
           "panel": [
             {
               "attr": "magicDef",
@@ -819,7 +819,7 @@
           "name": "额外能力",
           "layer": 7,
           "slot": 1,
-          "description": "自动增加 2×L 最大气血。",
+          "description": "角色每级提高 2 点最大气血。",
           "automatic": true,
           "panel": [
             {
@@ -835,7 +835,7 @@
           "name": "风雷韵动",
           "layer": 7,
           "slot": 2,
-          "description": "唯一终点。消耗电芒并击倒主目标后，给至多两名还没有自己电芒的存活敌人附印，优先当前气血最低者。",
+          "description": "风雷韵动收印并击倒主目标后，给至多 2 名存活敌人附上电芒。优先当前气血最低且身上还没有你的电芒的敌人。",
           "passives": [
             "jiujie.passive.mobile.thunder.7.2"
           ]
@@ -845,7 +845,7 @@
           "name": "踏雷天尊",
           "layer": 7,
           "slot": 3,
-          "description": "自动增加 floor(0.20×L) 法攻。",
+          "description": "法攻提高角色等级的 20%，向下取整。",
           "automatic": true,
           "panel": [
             {

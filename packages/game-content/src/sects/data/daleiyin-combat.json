@@ -15,7 +15,7 @@
     {
       "id": "daleiyin.skill.rain_heal",
       "name": "地涌金泉",
-      "description": "金泉自脚下涌出，回复友方气血。目标越多，每名目标回复越少。优先补足伤势允许恢复的气血，心法60级和90级时扩展目标数。",
+      "description": "回复多名友方可恢复的气血。目标越多，每名目标回复越少，心法 60 级和 90 级时可治疗更多目标。",
       "school": "daleiyin",
       "effects": [
         {
@@ -69,7 +69,7 @@
     {
       "id": "daleiyin.skill.bell_strike",
       "name": "寂灭雷音",
-      "description": "一声雷音扫过数名敌人。首目标实际失去气血且仍存活时，本回合的直接物理伤害降低8%。",
+      "description": "以法术攻击多名敌人。首目标损失气血且存活时，本回合造成的直接物理伤害降低 8%。",
       "school": "daleiyin",
       "effects": [
         {
@@ -156,7 +156,7 @@
     {
       "id": "daleiyin.skill.relight",
       "name": "三世往生",
-      "description": "以自身气息接回一名倒地的友方人物。本回合施法者存活时，该队友承受每段敌方主动直接伤害的50%，施法者代受30%。",
+      "description": "复活一名友方人物。本回合施法者存活时，该队友承受每段敌方主动直接伤害的 50%，施法者代受 30%。",
       "school": "daleiyin",
       "effects": [
         {
@@ -205,7 +205,7 @@
     {
       "id": "daleiyin.skill.cloud_step",
       "name": "九龙驭风",
-      "description": "提高最多两名友方人物的速度。副目标优先高速且没有驭风的队友。从下回合起影响五次排速。",
+      "description": "提高至多两名友方人物的速度，从下回合起影响 5 次排速。副目标优先选择速度较高且未受驭风的队友。",
       "school": "daleiyin",
       "effects": [
         {
@@ -235,7 +235,7 @@
     {
       "id": "daleiyin.skill.wake",
       "name": "二十诸天",
-      "description": "以诸天法音为一名友方人物解除一项敌方负面，优先解除普通封印。解除后目标失去少量气血，至少保留1点。",
+      "description": "为一名友方人物解除一项敌方施加的负面状态，优先普通封印。解除后扣除少量气血，至少保留 1 点。",
       "school": "daleiyin",
       "effects": [
         {
@@ -283,7 +283,7 @@
     {
       "id": "daleiyin.skill.last_lamp",
       "name": "返本归源",
-      "description": "引一名其他友方人物的气息归于本源，恢复其可恢复气血，也可复活倒地人物。恢复受伤势与战斗倍率影响。目标获得战意，施法者下一回合调息。",
+      "description": "为另一名友方人物恢复可恢复的气血，可复活倒地目标。目标获得战意，自身下一回合调息。",
       "school": "daleiyin",
       "effects": [
         {
@@ -343,7 +343,7 @@
     {
       "id": "daleiyin.skill.dharma_rain",
       "name": "天降莲花",
-      "description": "莲花自天而落，回复所有气血尚可补足的存活友方。按自身最大气血20%计算，受目标等级上限影响，灵兽获得75%的回复。冷却8回合。",
+      "description": "回复所有可治疗的存活友方，基础回复为自身最大气血的 20%，受目标等级上限限制。灵兽获得 75% 的回复。冷却 8 回合。",
       "school": "daleiyin",
       "effects": [
         {
@@ -391,7 +391,7 @@
     {
       "id": "daleiyin.skill.take_burdens",
       "name": "我入地狱",
-      "description": "从另一名友方人物身上承接最多三项可迁移的负面，可对倒地队友使用。保留原来源、层数与剩余时长。冷却8回合。",
+      "description": "从另一名友方人物身上承接至多 3 项可迁移的负面状态，可选倒地队友。承接时保留状态的来源、层数和剩余时长。冷却 8 回合。",
       "school": "daleiyin",
       "effects": [
         {

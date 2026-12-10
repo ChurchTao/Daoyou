@@ -16,7 +16,7 @@
       "id": "jiujie.skill.thunder_slash",
       "name": "天雷斩",
       "school": "jiujie",
-      "description": "单次物理重击，忽视目标 6% 物防。霹雳真君额外忽视 4 个百分点物防。",
+      "description": "重击一名敌人，忽视目标 6% 物防。霹雳真君额外忽视 4% 物防。",
       "tags": [
         "physical"
       ],
@@ -99,7 +99,7 @@
       "id": "jiujie.skill.sweep_1",
       "name": "飞霆",
       "school": "jiujie",
-      "description": "最多打三人，主目标由玩家选择，副目标按常规群攻规则补位。若首击击倒原选主目标，两个副目标按相同倍率结算。出手后下一回合照常行动。",
+      "description": "物理攻击至多 3 名敌人，副目标伤害依次衰减。若首击击倒主目标，两名副目标使用相同的伤害比例。",
       "tags": [
         "physical"
       ],
@@ -165,7 +165,7 @@
       "id": "jiujie.skill.thunderstorm",
       "name": "万钧雷狱",
       "school": "jiujie",
-      "description": "最多攻击三人，命中后各附一枚自身电芒。电芒持续至施放后的第二回合末，同来源刷新，独立于其他天宫的电芒。重复群攻保持覆盖。",
+      "description": "法术攻击至多 3 名敌人，命中后为存活目标施加电芒，持续至施放后的第二回合末。",
       "tags": [
         "spell"
       ],
@@ -260,7 +260,7 @@
       "id": "jiujie.skill.absorb",
       "name": "风雷韵动",
       "school": "jiujie",
-      "description": "常规单体法术。确认命中时，若目标带有自己的电芒，消耗该印并先驱散一项普通可驱散增益，再结算本次强化伤害。多项合法增益时优先移除剩余时间最长的一项，同期限取最早施加。无印时正常造成基础伤害。",
+      "description": "法术攻击一名敌人。命中带有自己电芒的目标时，消耗电芒提高本击伤害，并先驱散一项普通增益，优先剩余时间最长的一项，同期限取最早施加的一项。",
       "tags": [
         "spell"
       ],
@@ -348,7 +348,7 @@
       "id": "jiujie.skill.divine_guardian",
       "name": "天罡护体",
       "school": "jiujie",
-      "description": "给自身施加法术护盾。盾可抵挡法术伤害，也可在施放绝技时整层消耗以抵去渡劫自损。施放前显示本次绝技会耗护体还是耗血。",
+      "description": "为自己施加法术护盾，可消耗整层护盾支付渡劫天雷的代价。",
       "tags": [
         "support"
       ],
@@ -391,7 +391,7 @@
       "id": "jiujie.skill.five_thunder",
       "name": "五雷天罚",
       "school": "jiujie",
-      "description": "对单体造成固定伤害，取目标当前气血的 10%，上限为技能等级的 15 倍，最低留 1 点气血。同一规则适用于人物和首领。技能等级提高伤害上限。",
+      "description": "对一名敌人造成其当前气血 10% 的固定伤害，至少为目标保留 1 点气血。伤害上限随技能等级每级提高 15 点。",
       "tags": [
         "spell"
       ],
@@ -424,7 +424,7 @@
       "id": "jiujie.skill.tribulation",
       "name": "渡劫天雷",
       "school": "jiujie",
-      "description": "先结算渡劫代价，再攻击指定主目标与最多两名副目标。霹雳真君使用物理伤害，踏雷天尊使用法术伤害，主目标是重击，副目标较轻。有天罡护体时，整层消耗剩余护盾，免去自损。没有护体时，固定支付 10% 最大气血。两种支付方式得到相同的基础绝技效果。",
+      "description": "攻击指定主目标和至多两名副目标，首击伤害最高。霹雳真君造成物理伤害，踏雷天尊造成法术伤害。代价为整层天罡护体护盾或自身最大气血的 10%。",
       "tags": [
         "physical"
       ],
@@ -545,7 +545,7 @@
       "name": "电芒",
       "kind": "jiujie.status.electric",
       "category": "debuff",
-      "description": "自身施加的电芒可供风雷韵动收印。同来源刷新，独立于其他施法者。",
+      "description": "可供施加者的风雷韵动收印。同一施加者重施时刷新，各施加者的电芒独立存在。",
       "dispellable": true,
       "sourceBound": true,
       "expireSameRound": true,
@@ -558,7 +558,7 @@
       "name": "天罡护体",
       "kind": "jiujie.status.ward",
       "category": "buff",
-      "description": "吸收法术伤害。施放渡劫天雷时可消耗整层护盾。",
+      "description": "为自己施加法术护盾，可消耗整层护盾支付渡劫天雷的代价。",
       "dispellable": true,
       "extendable": false,
       "expireSameRound": true,

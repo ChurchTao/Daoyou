@@ -202,27 +202,27 @@ describe('天衍手游构筑', () => {
       [
         [
           "5777f991ac3d225c4dbcd4939433eda1d39da4d0cd6e3a18035306538c74af0a",
-          "29253036754f9395e7004018dbf7018e85c2c092dd5010ed2ac08e00049664af",
+          "c21df63f80fca7012cbeeeb33ee15ad723a568dbbee5539877b691fe9bb12012",
           12,
         ],
         [
           "becf87ff2c381dd312d8505bb46c48f8218c95d0403c40af6e2989b10ce3c1dd",
-          "56ab67779e0fb41378bc0b6a1c79319bd7a2ed750dded08e0cfc5a157d21981c",
+          "79df401e107b7179e4e72829c5f3bbba701e79a15b8ecf9f950fb2103c5024d8",
           12,
         ],
         [
           "f25d04c92ba44eff03c1d961535eed837df0649ba07dd40c3237adb1f9174f17",
-          "b3ac1a9f073126a8b89ad9fce9609af8d3db1f6880b0b1acf6667ec8c7ad4a23",
+          "d01495903c82443a57be72652f4e72038d00249515383950071dd3e3abda1682",
           12,
         ],
         [
           "9feb2c9017fe5eab8db098be851cd56b2f4988032ee115f18bb74628cdaac584",
-          "78600d5eec20c4a60884650ed2a45772b66debf056fc7d58d35f2208d213f733",
+          "359ed456a29220dae5f22727e06a386bf08da4a6851599d3424bc8cf2484e264",
           12,
         ],
         [
           "cb94847a6d88ec14f86961a940803be8547583bffc1b8a80c96c97e70171b70c",
-          "c0dfb141899ce7aa61f34390b5bba2f16168825e5180fba35f7a8007156f7083",
+          "dbf06efbf4abca90ced736da5310a0a7ae3a2d1a061fb81123ba45dfa2122cbd",
           1831565825,
         ],
       ]
@@ -257,7 +257,7 @@ describe('天衍手游构筑', () => {
     expect([hash(b.log()), hash(timeline), b.snapshot().rngState]).toMatchInlineSnapshot(`
       [
         "5d6d7b303b779d194e20312068abc0e64ad0db70e34c9fa7c18ab39ba7ac8bba",
-        "eaeaec673de1fde4d3e26a74441260398b4c478e26779e743a82d8bcb2dce58c",
+        "63e1d3ab409270fdb1527ff84aa38f56f14fde9ee3ce6f258962eaaa6b7907d2",
         12,
       ]
     `);
@@ -1178,7 +1178,7 @@ describe('天衍手游构筑', () => {
             ],
           ],
           "a205cf82afc10a0cd51373c2c2746c0e9c33323d3a85098f721be0ecfe270ecb",
-          "9d620c10f8ad00c6bfea59468776c92251978f4cdd23761fd582ed48829fbe5e",
+          "90a87d239fd43cc87383c09a85f920a6257a160232762110f235ae418b2d5b0a",
           75,
         ],
         [
@@ -1186,7 +1186,7 @@ describe('天衍手游构筑', () => {
           null,
           [],
           "a55fcd7833f99aab02138ebe3c7c254df89b888114d3befe90aa1389bc76a969",
-          "50deefd92d48f5abcbfdd1f95ad6078a9402cc0cff3f9d99d3b7989e40da9bee",
+          "bcb5a2082aee019b7910fe42d925031f8e2858a6f4efa6ec1ad79e9e83e59f66",
           76,
         ],
       ]

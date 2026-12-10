@@ -16,7 +16,7 @@
       "id": "bailu.skill.shihun",
       "name": "失魂！",
       "school": "bailu",
-      "description": "封禁首目标技能，基础4回合。命中时降低物理防御，心法越高降幅越大。消耗80法力。",
+      "description": "封印首目标的技能，基础持续 4 回合。命中时降低物防，降幅随心法等级提高。消耗 80 点法力。",
       "tags": [
         "spell",
         "seal"
@@ -93,7 +93,7 @@
       "id": "bailu.skill.dingshen",
       "name": "定身！",
       "school": "bailu",
-      "description": "封禁首目标普攻和技能，基础3回合。施放后下回合封印命中降低。消耗80法力。",
+      "description": "封印首目标的普攻和技能，基础持续 3 回合。施放者下回合封印命中率降低，基础降幅为 20%。消耗 80 点法力。",
       "tags": [
         "spell",
         "seal"
@@ -130,7 +130,7 @@
       "id": "bailu.skill.luanshen",
       "name": "乱神！",
       "school": "bailu",
-      "description": "令首目标随机普攻，可能击中友方，持续2回合。药品无法解除。命中同一目标后，后续对其施放时命中降低。消耗80法力。",
+      "description": "使首目标随机普攻，敌我双方均可成为目标，持续 2 回合。重复对已命中的目标施放时，封印命中率降低。消耗 80 点法力。",
       "tags": [
         "spell",
         "seal"
@@ -169,7 +169,7 @@
       "id": "bailu.skill.shiyi",
       "name": "失念！",
       "school": "bailu",
-      "description": "扰乱首目标技能与器诀的选靶，持续3回合，可与常规封印共存。出手后自身封印命中提高10个百分点，持续5回合。消耗80法力。",
+      "description": "使首目标主动技能与器诀的选靶变为随机，持续 3 回合。自身封印命中率加 10%，持续 5 回合。消耗 80 点法力。",
       "tags": [
         "spell",
         "seal"
@@ -219,7 +219,7 @@
       "id": "bailu.skill.zhuxie",
       "name": "诛邪！",
       "school": "bailu",
-      "description": "对最多3名敌人造成法术伤害。心法达60／70／90级时上限增至4／5／6名。玩家施放时，首目标有10%概率附加失魂。每名实际目标消耗30法力。",
+      "description": "法术攻击至多 3 名敌人，心法 60／70／90 级起分别增加至 4／5／6 名。修士施放时，首目标有 10% 概率被附加失魂。每名目标消耗 30 点法力。",
       "tags": [
         "spell"
       ],
@@ -378,7 +378,7 @@
       "id": "bailu.skill.jinsheng",
       "name": "噤声！",
       "school": "bailu",
-      "description": "对最多5名敌人分别施加一种随机符咒。首目标必中，副目标按另一倍率判定。施放后休息1回合。基础消耗130战意。",
+      "description": "为至多 5 名敌人分别施加一种随机符咒，首目标必中。施放后休息 1 回合。基础消耗 130 点战意。",
       "tags": [
         "spell",
         "seal"
@@ -416,7 +416,7 @@
       "id": "bailu.skill.qingxin",
       "name": "清心！",
       "school": "bailu",
-      "description": "解除自身可驱散的异常，获得4回合抗封和5回合护盾。护盾为角色等级的15倍。冷却8回合，基础消耗60战意。",
+      "description": "解除自身可驱散的异常，获得 4 回合抗封和 5 回合护盾。护盾每级增加 15 点。冷却 8 回合，基础消耗 60 点战意。",
       "tags": [
         "spell"
       ],
@@ -486,7 +486,7 @@
     {
       "id": "bailu.status.confusion",
       "name": "乱神",
-      "description": "每次行动强制随机普攻，可能攻击友方。药品无法解除。",
+      "description": "强制随机普攻，敌我双方均可成为目标。药品无法解除。",
       "school": "bailu",
       "kind": "bailu.seal",
       "category": "control",
@@ -507,7 +507,7 @@
     {
       "id": "bailu.status.focus",
       "name": "凝意",
-      "description": "封印命中提高10个百分点。",
+      "description": "封印命中率加 10%。",
       "school": "bailu",
       "kind": "bailu.focus",
       "category": "buff",
@@ -530,7 +530,7 @@
     {
       "id": "bailu.status.clarity",
       "name": "清心抗封",
-      "description": "被封概率降低35个百分点。",
+      "description": "被封概率减 35%。",
       "school": "bailu",
       "kind": "bailu.clarity",
       "category": "buff",
@@ -543,7 +543,7 @@
     {
       "id": "bailu.status.moon",
       "name": "幻月",
-      "description": "每层提高2个百分点封印命中，最多5层。",
+      "description": "每层提高2%封印命中，最多5层。",
       "school": "bailu",
       "kind": "bailu.moon",
       "category": "buff",
@@ -558,7 +558,7 @@
     {
       "id": "bailu.status.shade",
       "name": "轻影",
-      "description": "每层降低3个百分点被封概率，最多5层。",
+      "description": "每层降低3%被封概率，最多5层。",
       "school": "bailu",
       "kind": "bailu.shade",
       "category": "buff",

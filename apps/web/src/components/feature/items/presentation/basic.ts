@@ -24,6 +24,7 @@ import {
   BEAST_LURE_SEARCHES,
 } from '@daoyou/game-rules/combat/wild';
 import { manualEffectLines } from '@daoyou/game-rules/manuals/presentation';
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 import { isAdvancedManual } from '@daoyou/game-rules/manuals/projection';
 import {
   getSpiritGardenSpecies,
@@ -296,7 +297,7 @@ export const beastLureAdapter: ItemAdapter = (item) => ({
         title: '效果',
         tone: 'positive',
         entries: lines(
-          `接下来${BEAST_LURE_SEARCHES}次寻觅，稀有与变异概率各变为${BEAST_LURE_RATE_MULTIPLIER}倍。`,
+          `接下来 ${BEAST_LURE_SEARCHES} 次寻觅，稀有与变异概率均为原来的 ${formatRatioPercent(BEAST_LURE_RATE_MULTIPLIER)}。`,
         ),
       },
       {

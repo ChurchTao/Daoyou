@@ -661,7 +661,7 @@
           "name": "破势",
           "layer": 2,
           "slot": 3,
-          "description": "临渊每个副目标的伤害系数提高 0.07，最高为 1。",
+          "description": "临渊的副目标伤害系数加 7%，上限 100%。",
           "passives": [
             "lingxiao.passive.zhanchen.breach"
           ]
@@ -691,7 +691,7 @@
           "name": "凌尘",
           "layer": 3,
           "slot": 3,
-          "description": "断尘对敌方灵兽造成致死伤害时，该次神佑概率降低 15 个百分点。",
+          "description": "断尘对敌方灵兽造成致死伤害时，该次神佑概率降低 15%。",
           "passives": [
             "lingxiao.passive.zhanchen.suppress_revival"
           ]
@@ -701,7 +701,7 @@
           "name": "引锋",
           "layer": 4,
           "slot": 1,
-          "description": "惊鸿格挡概率提高 5 个百分点。",
+          "description": "惊鸿格挡概率加 5%。",
           "passives": [
             "lingxiao.passive.zhanchen.guide_blade"
           ]
@@ -731,7 +731,7 @@
           "name": "惊锋",
           "layer": 5,
           "slot": 1,
-          "description": "每回合首次主动直接物理击倒获得一层，每层物暴增加 2 个百分点，最多 3 层。倒地清空。",
+          "description": "每回合首次以主动直接物理攻击击倒敌人时获得 1 层惊锋。每层物理暴击率加 2%，最多 3 层，倒地清空。",
           "passives": [
             "lingxiao.passive.zhanchen.keen_edge"
           ]
@@ -882,7 +882,7 @@
           "name": "护身",
           "layer": 2,
           "slot": 1,
-          "description": "惊雷护盾有效时，未被格挡的直接物理伤害降低 5%。",
+          "description": "惊雷护盾生效时，格挡以外的直接物理伤害降低 5%。",
           "passives": [
             "lingxiao.passive.guiyi.shield_body"
           ]
@@ -892,7 +892,7 @@
           "name": "破阵",
           "layer": 2,
           "slot": 2,
-          "description": "临渊每个副目标的伤害系数提高 0.05，最高为 1。",
+          "description": "临渊的副目标伤害系数加 5%，上限 100%。",
           "passives": [
             "lingxiao.passive.guiyi.break_formation"
           ]
@@ -922,7 +922,7 @@
           "name": "蓄势",
           "layer": 3,
           "slot": 2,
-          "description": "低于半血且自身惊雷护盾有效时，可消耗护盾发动断尘，仍耗气血并进入剑息。",
+          "description": "气血低于 50%且自身惊雷护盾有效时，可同时支付护盾和气血发动断尘，下回合剑息。",
           "passives": [
             "lingxiao.passive.guiyi.build_momentum"
           ]
@@ -942,7 +942,7 @@
           "name": "持守",
           "layer": 4,
           "slot": 1,
-          "description": "惊雷护盾被击破后的增伤延长 1 回合。",
+          "description": "惊雷护盾被击破后，物攻加成延长 1 回合。",
           "passives": [
             "lingxiao.passive.guiyi.hold_guard"
           ]
@@ -1020,7 +1020,7 @@
           "name": "守拙",
           "layer": 6,
           "slot": 2,
-          "description": "惊雷护盾有效且出手前低于半血，长驱直入伤害提高 12%。",
+          "description": "惊雷护盾有效且出手前气血低于 50%，长驱直入伤害提高 12%。",
           "passives": [
             "lingxiao.passive.guiyi.turn_tide"
           ]

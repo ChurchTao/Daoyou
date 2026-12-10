@@ -28,4 +28,17 @@ describe('combat skill previews', () => {
       description: '满足条件时：造成物理伤害；施放成功后：恢复法力',
     });
   });
+
+  it('shows trigger probability and damage as percentages without an empty outcome', () => {
+    const targeting = { side: TargetSide.Enemy };
+    const details = combatV6SkillDetails([
+      { id: 'beast.golden-strike', name: '招财进宝', tags: [], targeting, effects: [] },
+      { id: 'proc', name: '触发', tags: [], targeting, effects: [
+        { type: EffectType.RandomBranch, branchId: 'proc', chance: 0.13,
+          successEffects: [{ type: EffectType.RestoreMp, power: 1 }], failureEffects: [] },
+      ] },
+    ], [], { includeBeastFlavor: false });
+    expect(details['beast.golden-strike']?.description).toContain('8% 概率打出普通非暴击伤害的 400%');
+    expect(details.proc?.description).toBe('13% 概率恢复法力');
+  });
 });

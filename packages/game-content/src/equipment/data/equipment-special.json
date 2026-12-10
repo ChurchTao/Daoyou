@@ -143,7 +143,7 @@
     {
       "id": "dao_equipment.essence.huichun",
       "name": "回春",
-      "description": "器中生机温养道身，每回合结束恢复境界映射等级×{levelRatio}的气血，向下取整；倒地无效，同名不叠加。",
+      "description": "在场且存活时，每回合末回复自身等级 {levelRatioPercent}% 的气血，向下取整。同名效果生效一次。",
       "stackPolicy": "unique",
       "effect": {
         "type": "regeneration",
@@ -312,7 +312,7 @@
         "type": "heal",
         "ratio": 0.2
       },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%，受减疗与可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.yangyuan",
@@ -324,7 +324,7 @@
         "type": "heal",
         "ratio": 0.3
       },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%，受减疗与可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.xuming",
@@ -336,7 +336,7 @@
         "type": "heal",
         "ratio": 0.4
       },
-      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为己方单体恢复最大气血的{ratioPercent}%，受减疗与可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.baoyuan",
@@ -348,7 +348,7 @@
         "type": "heal",
         "ratio": 0.4
       },
-      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%，受减疗与可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.guizhen",
@@ -360,7 +360,7 @@
         "type": "heal",
         "ratio": 0.6
       },
-      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%；受减疗与伤势上限约束，不修复伤势。"
+      "description": "法宝温养生机，为自身恢复最大气血的{ratioPercent}%，受减疗与可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.huanhun",
@@ -392,7 +392,7 @@
         ],
         "healRatio": 0
       },
-      "description": "澄明灵台，解除己方单体的可解除控制，不解除反噬休息、毒、减益或禁复活。"
+      "description": "为一名友方解除可驱散的控制。"
     },
     {
       "id": "dao_equipment.art.dichen",
@@ -412,7 +412,7 @@
         ],
         "healRatio": 0.25
       },
-      "description": "澄明灵台，解除己方单体的可解除控制，不解除反噬休息、毒、减益或禁复活。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
+      "description": "为一名友方解除可驱散的控制。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
     },
     {
       "id": "dao_equipment.art.taiqing",
@@ -432,7 +432,7 @@
         ],
         "healRatio": 0
       },
-      "description": "澄明灵台，解除己方全体在场单位的可解除控制，不解除反噬休息、毒、减益或禁复活。"
+      "description": "为己方全体在场单位解除可驱散的控制。"
     },
     {
       "id": "dao_equipment.art.chengtian",
@@ -452,7 +452,7 @@
         ],
         "healRatio": 0.15
       },
-      "description": "澄明灵台，解除己方全体在场单位的可解除控制，不解除反噬休息、毒、减益或禁复活。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
+      "description": "为己方全体在场单位解除可驱散的控制。随后恢复最大气血的{healRatioPercent}%，受减疗与伤势上限约束。"
     },
     {
       "id": "dao_equipment.art.cuozhi",
@@ -480,7 +480,7 @@
         "ratio": 0.15,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方单体造成的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方单体造成的物理伤害结果提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.hanyueyin",
@@ -496,7 +496,7 @@
         "ratio": 0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方全体在场单位造成的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方全体在场单位造成的物理伤害结果提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.huti",
@@ -512,7 +512,7 @@
         "ratio": -0.12,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方单体受到的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方单体受到的物理伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.hutiyin",
@@ -528,7 +528,7 @@
         "ratio": -0.08,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方全体在场单位受到的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方全体在场单位受到的物理伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.lianfeng",
@@ -544,7 +544,7 @@
         "ratio": -0.15,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方单体造成的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方单体造成的物理伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.lianfengyin",
@@ -560,7 +560,7 @@
         "ratio": -0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方全体在场单位造成的物理伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方全体在场单位造成的物理伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.liejia",
@@ -576,7 +576,7 @@
         "ratio": 0.12,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方单体受到的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方单体受到的物理伤害结果提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.liejiayin",
@@ -592,7 +592,7 @@
         "ratio": 0.08,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方全体在场单位受到的物理伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方全体在场单位受到的物理伤害结果提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.xuanling",
@@ -608,7 +608,7 @@
         "ratio": -0.5,
         "duration": 5
       },
-      "description": "法宝结印，使己方单体受到的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方单体受到的法术伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.xuantian",
@@ -624,7 +624,7 @@
         "ratio": -0.5,
         "duration": 3
       },
-      "description": "法宝结印，使己方全体在场单位受到的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方全体在场单位受到的法术伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.fuying",
@@ -640,7 +640,7 @@
         "ratio": -0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方单体速度降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方单体速度降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.fuyingyin",
@@ -656,7 +656,7 @@
         "ratio": -0.05,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方全体在场单位速度降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方全体在场单位速度降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.yufeng",
@@ -672,7 +672,7 @@
         "ratio": 0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方单体速度提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方单体速度提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.yufengyin",
@@ -688,7 +688,7 @@
         "ratio": 0.05,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方全体在场单位速度提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方全体在场单位速度提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.lingyan",
@@ -704,7 +704,7 @@
         "ratio": 0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使己方单体造成的法术伤害结果提高{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使己方单体造成的法术伤害结果提高{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.jifa",
@@ -720,7 +720,7 @@
         "ratio": -0.1,
         "duration": "battle"
       },
-      "description": "法宝结印，使敌方单体造成的法术伤害结果降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方单体造成的法术伤害结果降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.kurong",
@@ -736,7 +736,7 @@
         "ratio": -0.5,
         "duration": 3
       },
-      "description": "法宝结印，使敌方全体在场单位受到的治疗降低{ratioPercent}%，{term}。同类取强，不叠加。"
+      "description": "法宝结印，使敌方全体在场单位受到的治疗降低{ratioPercent}%，{term}。同类效果只取最强。"
     },
     {
       "id": "dao_equipment.art.diefeng",
@@ -752,7 +752,7 @@
           1
         ]
       },
-      "description": "器锋叠起，对敌方单体连续{hits}次物理攻击，每段伤害结果依次为{segments}；目标倒地则停止，不转移目标。"
+      "description": "器锋叠起，对敌方单体连续{hits}次物理攻击，每段伤害结果依次为{segments}，目标倒地时停止攻击。"
     },
     {
       "id": "dao_equipment.art.sandie",
@@ -769,7 +769,7 @@
           1
         ]
       },
-      "description": "法宝鸣动三叠仙音，对敌方单体连续{hits}次法术攻击，每段伤害结果依次为{segments}；目标倒地则停止，不转移目标。"
+      "description": "法宝鸣动三叠仙音，对敌方单体连续{hits}次法术攻击，每段伤害结果依次为{segments}，目标倒地时停止攻击。"
     },
     {
       "id": "dao_equipment.art.juling",
@@ -809,7 +809,7 @@
         "ratio": 0.25,
         "capPerLevel": 12
       },
-      "description": "生机泽被己方全体在场单位，每位恢复最大气血的{ratioPercent}%，基础回复不超过目标境界映射等级×{capPerLevel}；受减疗、禁止回复与伤势上限约束，不修复伤势。"
+      "description": "生机泽被己方全体在场单位，每位恢复最大气血的{ratioPercent}%，基础回复不超过目标境界映射等级×{capPerLevel}，受减疗、禁止回复和可恢复气血上限限制。"
     },
     {
       "id": "dao_equipment.art.niming",
@@ -836,7 +836,7 @@
         "remainingHpRatio": 0.1,
         "remainingMpRatio": 0
       },
-      "description": "复活己方全部在场倒地单位，按最大气血的{hpRatioPercent}%恢复，受减疗与伤势上限约束；跳过禁复活或禁止回复者，不治疗存活队友。自身气血须高于上限的{remainingHpRatioPercent}%，发动后降至该比例，法力降至上限的{remainingMpRatioPercent}%。无可复活目标时不发动，不扣战意或自损。"
+      "description": "复活己方全部在场倒地单位，按最大气血的{hpRatioPercent}%恢复，受减疗与伤势上限约束。可复活且可接受回复的倒地队友生效。自身气血须高于上限的{remainingHpRatioPercent}%，发动后降至该比例，法力降至上限的{remainingMpRatioPercent}%。无可复活目标时不发动，不扣战意或自损。"
     },
     {
       "id": "dao_equipment.art.dongxu",
@@ -852,7 +852,7 @@
         ],
         "defenseIgnore": 0.3
       },
-      "description": "洞穿护体，对敌方单体进行{hits}次物理攻击，忽视目标{defenseIgnorePercent}%物防。不附加重伤。"
+      "description": "洞穿护体，对敌方单体进行{hits}次物理攻击，忽视目标{defenseIgnorePercent}%物防。"
     },
     {
       "id": "dao_equipment.art.cuiling",
@@ -868,7 +868,7 @@
         ],
         "mpDamageRatio": 1
       },
-      "description": "器锋摧灵，对敌方单体进行{hits}次物理攻击，并按本次实际气血损失的{mpDamageRatioPercent}%削减其法力；护盾吸收与溢出伤害不计，法力最低降至0。"
+      "description": "器锋摧灵，对敌方单体进行{hits}次物理攻击，并按本次实际气血损失的{mpDamageRatioPercent}%削减其法力，法力最低降至 0。"
     },
     {
       "id": "dao_equipment.art.dangchen",
@@ -881,7 +881,7 @@
         "chance": 0.8,
         "artChance": 0.2
       },
-      "description": "涤荡敌方全体在场单位的可驱散增益，每条独立判定：普通增益{chancePercent}%概率、器诀增益{artChancePercent}%概率移除。不影响被动与不可驱散状态。"
+      "description": "涤荡敌方全体在场单位的可驱散增益，每条独立判定：普通增益{chancePercent}%概率、器诀增益{artChancePercent}%概率移除。"
     }
   ],
   "rageResource": {

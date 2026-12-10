@@ -6,7 +6,7 @@
     {
       "id": "tianyan.passive.mobile.wood_open",
       "name": "引木",
-      "description": "开战持木印。第一回合即可用焚天流火打出燎原。",
+      "description": "开战获得木印。",
       "hooks": [
         {
           "on": "onRoundStart", "order": 20, "aim": "self",
@@ -18,7 +18,7 @@
     {
       "id": "tianyan.passive.mobile.fire_open",
       "name": "承火",
-      "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。",
+      "description": "开战获得火印。",
       "hooks": [
         {
           "on": "onRoundStart", "order": 20, "aim": "self",
@@ -30,7 +30,7 @@
     {
       "id": "tianyan.passive.mobile.water_open",
       "name": "听水",
-      "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。",
+      "description": "开战获得水印。",
       "hooks": [
         {
           "on": "onRoundStart", "order": 20, "aim": "self",
@@ -42,12 +42,12 @@
     {
       "id": "tianyan.passive.mobile.flare",
       "name": "飞燎",
-      "description": "燎原首个新增席使用正常副位系数 0.73，其余新增席仍用 0.48。各席按原价付费。"
+      "description": "燎原第 1 名额外目标的法术伤害系数为 73%，其余额外目标为 48%。"
     },
     {
       "id": "tianyan.passive.mobile.concentrate",
       "name": "并垒",
-      "description": "烬垒选中的友方气血低于 50% 时，将自盾和友盾合并，都给这名友方。其他情形照常分盾。"
+      "description": "烬垒选中的友方气血低于 50% 时，将自身与友方的护盾合为一面，施加给该友方。"
     },
     {
       "id": "tianyan.passive.mobile.divided",
@@ -67,12 +67,12 @@
     {
       "id": "tianyan.passive.mobile.clean_pair",
       "name": "涤尘",
-      "description": "澄灵诀对另一名友方可同时清除一项持续伤害和一项普通减益。只有一类时按通常规则清除一项。"
+      "description": "澄灵诀可为另一名友方同时解除一项持续伤害和一项普通减益。"
     },
     {
       "id": "tianyan.passive.mobile.field",
       "name": "余烬",
-      "description": "燎原用不到新增席、实际攻击至少两人时，将原本首目标 +18% 换成全部目标直伤 +12%。"
+      "description": "燎原未增加目标且实际攻击至少两人时，改为使所有目标受到的直接伤害提高 12%。"
     },
     {
       "id": "tianyan.passive.mobile.shield_cleanse",
@@ -87,12 +87,12 @@
     {
       "id": "tianyan.passive.mobile.split",
       "name": "淬华",
-      "description": "淬锋可额外打一个副目标。副位公式内系数 0.52，照常享受淬锋穿透，额外法力 30。"
+      "description": "淬锋额外攻击 1 名副目标，法术伤害系数为 52%，并享受淬锋的法防穿透。额外消耗 30 点法力。"
     },
     {
       "id": "tianyan.passive.mobile.extend_shield",
       "name": "相续",
-      "description": "施放烬垒的下一回合，再次普通相生命中时，本人上次烬垒仍有剩余值的盾延长 一回合，每面盾至多延长一次。"
+      "description": "施放烬垒后的下一回合，普通相生命中会使上次烬垒仍生效的护盾延长 1 回合。每面护盾最多延长一次。"
     },
     {
       "id": "tianyan.passive.mobile.transfer_tick",
@@ -102,7 +102,7 @@
     {
       "id": "tianyan.passive.mobile.wind",
       "name": "乘风",
-      "description": "上一回合普通相生有效命中，本回合再出燎原时，第一个新增目标免 26 法力。其余席位照常计费。"
+      "description": "上回合普通相生有效命中时，本回合燎原的第 1 名额外目标少消耗 26 点法力。"
     },
     {
       "id": "tianyan.passive.mobile.guard",
@@ -112,17 +112,17 @@
     {
       "id": "tianyan.passive.mobile.regrow_extra",
       "name": "并生",
-      "description": "连生打出滋荣时，如果还有另一名伤员，也给其挂上滋荣，每跳取原基础的 60%。"
+      "description": "连续触发相生并施放滋荣时，为另一名伤员附加滋荣，每次回复量为原基础值的 60%。"
     },
     {
       "id": "tianyan.passive.mobile.heaven",
       "name": "天人",
-      "description": "连生时，向仍存活的首目标追加一段法术伤害。"
+      "description": "连续触发相生时，向仍存活的首目标追加一段法术伤害。"
     },
     {
       "id": "tianyan.passive.mobile.break_wall",
       "name": "破壁",
-      "description": "天锋额外盾消耗由本击吸盾量的 30% 提至 50%。"
+      "description": "天锋额外损毁的盾量为本击吸收伤害的 50%。"
     },
     {
       "id": "tianyan.passive.mobile.formation",
@@ -132,7 +132,7 @@
     {
       "id": "tianyan.passive.mobile.slow",
       "name": "夺先",
-      "description": "森罗缚首目标减速由 8% 提至 16%，从下一回合排序生效。"
+      "description": "森罗缚使首目标速度降低 16%，从下一回合排速时生效。"
     },
     {
       "id": "tianyan.passive.mobile.strip_hard",
@@ -147,7 +147,7 @@
     {
       "id": "tianyan.passive.mobile.melt_focus",
       "name": "熄锋",
-      "description": "熔锋只削弱首目标，使其物攻和法攻各降低 16%。副目标只承受火法伤害。"
+      "description": "熔锋使首目标的物攻和法攻各降低 16%。"
     },
     {
       "id": "tianyan.passive.mobile.seal_slow",
@@ -157,7 +157,7 @@
     {
       "id": "tianyan.passive.mobile.heavy_weaken",
       "name": "止戈",
-      "description": "截流改为对首目标施加一次 24% 物法压伤，替代该次封技与普通压伤，至下一回合末。"
+      "description": "截流改为压低首目标下一次直接物理或法术伤害，降幅 24%，持续至下一回合末。"
     },
     {
       "id": "tianyan.passive.mobile.rescue",
@@ -167,17 +167,17 @@
     {
       "id": "tianyan.passive.mobile.strip_shield",
       "name": "摧坚",
-      "description": "断枝确认首目标没有可驱散的普通增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。"
+      "description": "断枝命中没有可驱散普通增益的首目标时，伤害结算后额外损毁天锋一线等级 140% 的盾量，向下取整。"
     },
     {
       "id": "tianyan.passive.mobile.extend_crack",
       "name": "延隙",
-      "description": "裂土延至施放后第二回合末，给队伍多一回合的破防窗口。"
+      "description": "裂土持续至施放后第二回合末。"
     },
     {
       "id": "tianyan.passive.mobile.retain",
       "name": "回印",
-      "description": "每场第一次持印用普通相克直接击倒首目标时，保留原印。下一回合可用相同变式转攻别人。"
+      "description": "每场首次持印以普通相克直接击倒首目标时，保留原法印。"
     },
     {
       "id": "tianyan.passive.mobile.exposed",
@@ -187,7 +187,7 @@
     {
       "id": "tianyan.passive.mobile.hold_defense",
       "name": "凝阵",
-      "description": "用山河倾覆命中带有本人熔锋的首目标时，若本次为烬垒，首目标一次压伤由 12% 改为 22%，同时照常施盾。"
+      "description": "以烬垒命中带有自己施加的熔锋的首目标时，首目标的压伤幅度提高至 22%。"
     },
     {
       "id": "tianyan.passive.mobile.late_speed",
@@ -202,7 +202,7 @@
     {
       "id": "tianyan.passive.mobile.focus",
       "name": "定波",
-      "description": "只改火印接沧海横流的蒸腾。把它变为单体重击，固定付 100 法力，公式内系数 1.15，照常有蒸腾的 +18% 直接伤害。"
+      "description": "持火印施放沧海横流时，蒸腾改为单体法术，伤害系数为 115%，直接伤害提高 18%，消耗 100 点法力。"
     },
     {
       "id": "tianyan.passive.mobile.take_rage",
@@ -225,7 +225,7 @@
         {
           "id": "tianyan.node.mobile.hetu.wood_open",
           "name": "引木",
-          "description": "开战持木印。第一回合即可用焚天流火打出燎原。",
+          "description": "开战获得木印。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -235,7 +235,7 @@
         {
           "id": "tianyan.node.mobile.hetu.fire_open",
           "name": "承火",
-          "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。",
+          "description": "开战获得火印。",
           "layer": 1,
           "slot": 2,
           "passives": [
@@ -245,7 +245,7 @@
         {
           "id": "tianyan.node.mobile.hetu.water_open",
           "name": "听水",
-          "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。",
+          "description": "开战获得水印。",
           "layer": 1,
           "slot": 3,
           "passives": [
@@ -255,7 +255,7 @@
         {
           "id": "tianyan.node.mobile.hetu.flare",
           "name": "飞燎",
-          "description": "燎原首个新增席使用正常副位系数 0.73，其余新增席仍用 0.48。各席按原价付费。",
+          "description": "燎原第 1 名额外目标的法术伤害系数为 73%，其余额外目标为 48%。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -265,7 +265,7 @@
         {
           "id": "tianyan.node.mobile.hetu.concentrate",
           "name": "并垒",
-          "description": "烬垒选中的友方气血低于 50% 时，将自盾和友盾合并，都给这名友方。其他情形照常分盾。",
+          "description": "烬垒选中的友方气血低于 50% 时，将自身与友方的护盾合为一面，施加给该友方。",
           "layer": 2,
           "slot": 2,
           "passives": [
@@ -305,7 +305,7 @@
         {
           "id": "tianyan.node.mobile.hetu.clean_pair",
           "name": "涤尘",
-          "description": "澄灵诀对另一名友方可同时清除一项持续伤害和一项普通减益。只有一类时按通常规则清除一项。",
+          "description": "澄灵诀可为另一名友方同时解除一项持续伤害和一项普通减益。",
           "layer": 3,
           "slot": 3,
           "passives": [
@@ -315,7 +315,7 @@
         {
           "id": "tianyan.node.mobile.hetu.field",
           "name": "余烬",
-          "description": "燎原用不到新增席、实际攻击至少两人时，将原本首目标 +18% 换成全部目标直伤 +12%。",
+          "description": "燎原未增加目标且实际攻击至少两人时，改为使所有目标受到的直接伤害提高 12%。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -345,7 +345,7 @@
         {
           "id": "tianyan.node.mobile.hetu.split",
           "name": "淬华",
-          "description": "淬锋可额外打一个副目标。副位公式内系数 0.52，照常享受淬锋穿透，额外法力 30。",
+          "description": "淬锋额外攻击 1 名副目标，法术伤害系数为 52%，并享受淬锋的法防穿透。额外消耗 30 点法力。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -355,7 +355,7 @@
         {
           "id": "tianyan.node.mobile.hetu.extend_shield",
           "name": "相续",
-          "description": "施放烬垒的下一回合，再次普通相生命中时，本人上次烬垒仍有剩余值的盾延长 一回合，每面盾至多延长一次。",
+          "description": "施放烬垒后的下一回合，普通相生命中会使上次烬垒仍生效的护盾延长 1 回合。每面护盾最多延长一次。",
           "layer": 5,
           "slot": 2,
           "passives": [
@@ -375,7 +375,7 @@
         {
           "id": "tianyan.node.mobile.hetu.wind",
           "name": "乘风",
-          "description": "上一回合普通相生有效命中，本回合再出燎原时，第一个新增目标免 26 法力。其余席位照常计费。",
+          "description": "上回合普通相生有效命中时，本回合燎原的第 1 名额外目标少消耗 26 点法力。",
           "layer": 6,
           "slot": 1,
           "passives": [
@@ -395,7 +395,7 @@
         {
           "id": "tianyan.node.mobile.hetu.regrow_extra",
           "name": "并生",
-          "description": "连生打出滋荣时，如果还有另一名伤员，也给其挂上滋荣，每跳取原基础的 60%。",
+          "description": "连续触发相生并施放滋荣时，为另一名伤员附加滋荣，每次回复量为原基础值的 60%。",
           "layer": 6,
           "slot": 3,
           "passives": [
@@ -405,7 +405,7 @@
         {
           "id": "tianyan.node.mobile.hetu.hp",
           "name": "养元",
-          "description": "自动，最大气血 +240。",
+          "description": "最大气血提高 240 点。",
           "layer": 7,
           "slot": 1,
           "passives": [],
@@ -421,7 +421,7 @@
         {
           "id": "tianyan.node.mobile.hetu.heaven",
           "name": "天人",
-          "description": "连生时，向仍存活的首目标追加一段法术伤害。",
+          "description": "连续触发相生时，向仍存活的首目标追加一段法术伤害。",
           "layer": 7,
           "slot": 2,
           "passives": [
@@ -431,7 +431,7 @@
         {
           "id": "tianyan.node.mobile.hetu.atk",
           "name": "凝神",
-          "description": "自动，法攻 +25。",
+          "description": "法攻提高 25 点。",
           "layer": 7,
           "slot": 3,
           "passives": [],
@@ -455,7 +455,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.break_wall",
           "name": "破壁",
-          "description": "天锋额外盾消耗由本击吸盾量的 30% 提至 50%。",
+          "description": "天锋额外损毁的盾量为本击吸收伤害的 50%。",
           "layer": 1,
           "slot": 1,
           "passives": [
@@ -475,7 +475,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.slow",
           "name": "夺先",
-          "description": "森罗缚首目标减速由 8% 提至 16%，从下一回合排序生效。",
+          "description": "森罗缚使首目标速度降低 16%，从下一回合排速时生效。",
           "layer": 1,
           "slot": 3,
           "passives": [
@@ -505,7 +505,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.melt_focus",
           "name": "熄锋",
-          "description": "熔锋只削弱首目标，使其物攻和法攻各降低 16%。副目标只承受火法伤害。",
+          "description": "熔锋使首目标的物攻和法攻各降低 16%。",
           "layer": 2,
           "slot": 3,
           "passives": [
@@ -525,7 +525,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.heavy_weaken",
           "name": "止戈",
-          "description": "截流改为对首目标施加一次 24% 物法压伤，替代该次封技与普通压伤，至下一回合末。",
+          "description": "截流改为压低首目标下一次直接物理或法术伤害，降幅 24%，持续至下一回合末。",
           "layer": 3,
           "slot": 2,
           "passives": [
@@ -545,7 +545,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.strip_shield",
           "name": "摧坚",
-          "description": "断枝确认首目标没有可驱散的普通增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。",
+          "description": "断枝命中没有可驱散普通增益的首目标时，伤害结算后额外损毁天锋一线等级 140% 的盾量，向下取整。",
           "layer": 4,
           "slot": 1,
           "passives": [
@@ -555,7 +555,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.extend_crack",
           "name": "延隙",
-          "description": "裂土延至施放后第二回合末，给队伍多一回合的破防窗口。",
+          "description": "裂土持续至施放后第二回合末。",
           "layer": 4,
           "slot": 2,
           "passives": [
@@ -565,7 +565,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.retain",
           "name": "回印",
-          "description": "每场第一次持印用普通相克直接击倒首目标时，保留原印。下一回合可用相同变式转攻别人。",
+          "description": "每场首次持印以普通相克直接击倒首目标时，保留原法印。",
           "layer": 4,
           "slot": 3,
           "passives": [
@@ -585,7 +585,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.hold_defense",
           "name": "凝阵",
-          "description": "用山河倾覆命中带有本人熔锋的首目标时，若本次为烬垒，首目标一次压伤由 12% 改为 22%，同时照常施盾。",
+          "description": "以烬垒命中带有自己施加的熔锋的首目标时，首目标的压伤幅度提高至 22%。",
           "layer": 5,
           "slot": 2,
           "passives": [
@@ -615,7 +615,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.focus",
           "name": "定波",
-          "description": "只改火印接沧海横流的蒸腾。把它变为单体重击，固定付 100 法力，公式内系数 1.15，照常有蒸腾的 +18% 直接伤害。",
+          "description": "持火印施放沧海横流时，蒸腾改为单体法术，伤害系数为 115%，直接伤害提高 18%，消耗 100 点法力。",
           "layer": 6,
           "slot": 2,
           "passives": [
@@ -635,7 +635,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.speed",
           "name": "御风",
-          "description": "自动，速度 +20。",
+          "description": "速度提高 20 点。",
           "layer": 7,
           "slot": 1,
           "passives": [],
@@ -661,7 +661,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.seal_resist",
           "name": "执静",
-          "description": "自动，抗封 +15。",
+          "description": "封抗提高 15 点。",
           "layer": 7,
           "slot": 3,
           "passives": [],

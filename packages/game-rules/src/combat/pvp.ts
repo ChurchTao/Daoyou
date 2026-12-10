@@ -1,5 +1,6 @@
 import type { BattleState, CombatV6VersionStamp, LineupUnit } from '@daoyou/combat-core/types';
 import { PVP_FATIGUE } from '@daoyou/game-content/combat/tuning';
+import { formatPercentValue, formatRatioPercent } from '../presentation/numbers.js';
 
 /** Frozen into new PvP snapshots; earlier rulesets retain their original recovery. */
 export const PVP_FATIGUE_RULESET_VERSION = 'daoyou_rules_v14_pvp';
@@ -20,8 +21,9 @@ export function pvpRecoveryMultiplier(state: {
 
 export function pvpFatigueNotice(round: number, versions: BattleState['versions']): string | undefined {
   if (versions.rulesetVersion !== PVP_FATIGUE_RULESET_VERSION) return undefined;
-  const percent = Math.round(pvpRecoveryMultiplier({ round, versions }) * 100);
-  return percent === 100
-    ? '久战衰减：第31回合起，气血恢复每回合降低2个百分点，最低保留40%；包括吸血、被动回血与复活气血。'
-    : `久战衰减：气血恢复保留${percent}%，包括吸血、被动回血与复活气血；最低保留40%。`;
+  const recovery = pvpRecoveryMultiplier({ round, versions });
+  const minimum = formatPercentValue(100 - PVP_FATIGUE.maxReductionPercent);
+  return recovery === 1
+    ? `久战衰减：第 ${PVP_FATIGUE.fullRecoveryRounds + 1} 回合起，每回合少恢复原气血回复量的 ${formatPercentValue(PVP_FATIGUE.reductionPerRoundPercent)}，最低保留 ${minimum}。`
+    : `久战衰减：气血回复量为原来的 ${formatRatioPercent(recovery)}，最低保留 ${minimum}。`;
 }

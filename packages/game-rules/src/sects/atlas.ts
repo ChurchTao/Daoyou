@@ -172,18 +172,17 @@ function variableLabel(name: string): string {
 }
 const functionLabels: Record<string, string> = { floor: '向下取整', min: '较小值', max: '较大值', if: '条件选择' };
 const ratioFields = new Set(('chance extraChance recoverySkipChance sealChanceCeil damageBonus damageTakenBonus allDamageTakenBonus defenseIgnore defenseIgnoreAdd protectedDamageBonus barrierDamageBonus barrierDrainBonus ratioOfMaxHp ratioOfMaxMp hpRatio mpShieldRatio requireHpRatio requireHpAboveRatio requireHpBelowRatio perTarget sourceHpRatioBelow sourceHpRatioAbove targetHpRatioBelow targetHpRatioAbove sourceInitialHpRatioMin sourceInitialHpRatioBelow sourceMpRatioBelow sourceMpRatioAbove').split(' '));
-const probabilityDeltaFields = new Set(['critChanceAdd', 'physicalFuryChanceAdd', 'sealChanceAdd', 'sealChanceCeilAdd', 'sealChanceCeilTakenAdd']);
-const multiplierFields = new Set(('factor chanceFactor coeff resultFactors damageResultFactor critMultiplierAdd damageTakenPhysical damageTakenSpell damageDealtPhysical damageDealtSpell healTaken healDealt sealChanceFactor sealHitTakenFactor floor').split(' '));
+const ratioDeltaFields = new Set(['critChanceAdd', 'critMultiplierAdd', 'physicalFuryChanceAdd', 'sealChanceAdd', 'sealChanceCeilAdd', 'sealChanceCeilTakenAdd']);
+const multiplierFields = new Set(('factor chanceFactor coeff resultFactors damageResultFactor damageTakenPhysical damageTakenSpell damageDealtPhysical damageDealtSpell healTaken healDealt sealChanceFactor sealHitTakenFactor floor').split(' '));
 function displayValue(value: number | string, key: string): string {
   const number = (value: number) => String(Number(value.toFixed(6)));
   const expression = typeof value === 'number' ? number(value) : value.replace(/[A-Za-z_][A-Za-z0-9_.]*/g, token => functionLabels[token] ?? variableLabel(token));
-  const probabilityDelta = probabilityDeltaFields.has(key);
-  if (ratioFields.has(key) || probabilityDelta)
+  const ratioDelta = ratioDeltaFields.has(key);
+  if (ratioFields.has(key) || ratioDelta || multiplierFields.has(key))
     return typeof value === 'number'
-      ? `${probabilityDelta && value > 0 ? '+' : ''}${formatRatioPercent(value, 6)}`
+      ? `${ratioDelta && value > 0 ? '+' : ''}${formatRatioPercent(value, 6)}`
       : `(${expression}) × 100%`;
   if (key === 'sealBase') return `${expression}%`;
-  if (multiplierFields.has(key)) return `${expression}倍`;
   if (['duration', 'durationAdd', 'cooldownRounds', 'initialCooldownRounds', 'immunityRounds', 'minDuration', 'maxDuration'].includes(key)) return `${expression}回合`;
   if (['count', 'targetCount', 'targetCountAdd', 'aimCount'].includes(key)) return `${expression}个目标`;
   if (key === 'hits') return `${expression}段`;

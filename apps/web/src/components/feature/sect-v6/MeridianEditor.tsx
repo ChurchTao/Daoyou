@@ -475,7 +475,6 @@ function NodeDetails({
   const relatedSkills = [
     ...new Set([
       ...(node.grantSkills ?? []).map((skill) => skill.definition.id),
-      ...(node.passives ?? []).map((skill) => skill.definition.id),
       ...(node.patches ?? []).map((patch) => patch.skillId),
     ]),
   ].flatMap((id) => {
@@ -523,7 +522,7 @@ function NodeDetails({
               <p key={index}>
                 {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
                 {panel.mode === 'multiply'
-                  ? `×${formatRatioPercent(panel.value)}`
+                  ? `${panel.value >= 1 ? '+' : ''}${formatRatioPercent(panel.value - 1)}`
                   : `${panel.value >= 0 ? '+' : ''}${panel.value}`}
               </p>
             ))}
