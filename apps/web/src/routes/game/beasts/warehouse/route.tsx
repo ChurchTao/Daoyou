@@ -1,10 +1,11 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
-import { Button, ButtonLink } from '@app/components/design-system/button';
-import { BeastRestDialog } from '@app/components/feature/beasts/BeastRestButton';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
+import { BeastRestDialog } from '@app/components/feature/beasts/BeastRestButton';
 import { BeastRosterEntry } from '@app/components/feature/beasts/BeastRosterEntry';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
@@ -231,12 +232,22 @@ export default function BeastWarehousePage() {
       <GameSceneFrame variant="workflow">
         {!list.data ? (
           <div className="flex items-center justify-between gap-3">
-            <p className="text-ink-secondary text-sm">
-              {list.error ? '灵兽仓库读取失败' : '正在查看灵兽仓库……'}
-            </p>
             {list.error ? (
-              <Button onClick={() => list.reload()}>重新加载</Button>
-            ) : null}
+              <div className="w-full">
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button onClick={() => list.reload()}>重新加载</Button>
+                  }
+                >
+                  灵兽仓库读取失败
+                </ContentState>
+              </div>
+            ) : (
+              <p className="text-ink-secondary text-sm">
+                {'正在查看灵兽仓库……'}
+              </p>
+            )}
           </div>
         ) : fusion && ownerId ? (
           <FusionWorkspace
@@ -382,9 +393,9 @@ export default function BeastWarehousePage() {
                 ) : null}
               </div>
             ) : (
-              <p className="text-ink-secondary py-8 text-center text-sm">
+              <ContentState kind="empty">
                 仓库尚空。暂不出行的灵兽，可以寄存在这里。
-              </p>
+              </ContentState>
             )}
           </>
         )}
@@ -433,12 +444,21 @@ export default function BeastWarehousePage() {
                     </li>
                   ))}
                 </ul>
+              ) : bag.loading ? (
+                <p className="text-ink-secondary text-sm">正在读取灵兽袋……</p>
+              ) : bag.error ? (
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button onClick={() => void bag.reload()}>重新读取</Button>
+                  }
+                >
+                  {bag.error}
+                </ContentState>
               ) : (
-                <p className="text-ink-secondary text-sm">
-                  {bag.loading
-                    ? '正在读取灵兽袋……'
-                    : '灵兽袋尚空，没有可存入的灵兽。'}
-                </p>
+                <ContentState kind="empty">
+                  灵兽袋尚空，没有可存入的灵兽。
+                </ContentState>
               )}
             </Drawer.Surface>
           </Drawer.Root>

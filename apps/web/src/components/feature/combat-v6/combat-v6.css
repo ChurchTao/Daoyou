@@ -62,11 +62,6 @@
 .cv6-header .cv6-info-tooltip.is-active {
   color: var(--color-crimson);
 }
-.cv6-error {
-  padding: 0.5rem;
-  color: var(--color-crimson);
-  background: var(--color-paper);
-}
 .cv6-battle {
   --cv6-battle-width: 78rem;
   display: flex;

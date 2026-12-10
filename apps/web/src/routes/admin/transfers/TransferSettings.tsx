@@ -1,9 +1,13 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Toast } from '@app/components/design-system/toast';
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Toast } from '@app/components/design-system/toast';
 
 import { useRef, useState } from 'react';
 import {
@@ -130,9 +134,9 @@ export function TransferSettings({
           签名公钥后登记。停用会阻止该服提交新申请和通过待审核申请。
         </p>
         {trusted.error && (
-          <p className="text-crimson mt-3 text-sm" role="alert">
+          <ContentState kind="error">
             白名单读取失败。{trusted.error}
-          </p>
+          </ContentState>
         )}
         {trusted.loading && !trusted.data && (
           <p className="text-ink-secondary mt-3 text-sm" role="status">
@@ -249,9 +253,7 @@ export function TransferSettings({
           </ul>
         ) : (
           trusted.data && (
-            <p className="text-ink-secondary text-sm">
-              暂无已登记的来源服务器。
-            </p>
+            <ContentState kind="empty">暂无已登记的来源服务器。</ContentState>
           )
         )}
       </section>
@@ -265,9 +267,9 @@ export function TransferSettings({
         )}
         {identity.error && (
           <div className="space-y-1">
-            <p className="text-crimson text-sm" role="alert">
+            <ContentState kind="error">
               签名身份读取失败。{identity.error}
-            </p>
+            </ContentState>
             <Button
               variant="secondary"
               loading={identity.loading}

@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -261,7 +262,10 @@ export function WorldChatRedPacketDialog({
 }) {
   const { refreshRedPacket } = useWorldChatFeedModel();
   const [detail, setDetail] = useState<RedPacketDetail>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    message: string;
+    source: 'read' | 'action';
+  }>();
   const [pending, setPending] = useState(false);
   const [revision, setRevision] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -278,13 +282,14 @@ export function WorldChatRedPacketDialog({
       .then((data) => {
         if (!abort.signal.aborted) {
           setDetail(data);
-          setError('');
+          setError(undefined);
           refreshRedPacket(data.packet);
           if (data.myClaim) onClaimedRef.current(packetId);
         }
       })
       .catch((cause: unknown) => {
-        if (!abort.signal.aborted) setError(failure(cause));
+        if (!abort.signal.aborted)
+          setError({ message: failure(cause), source: 'read' });
       });
     return () => abort.abort();
   }, [packetId, revision, refreshRedPacket]);
@@ -302,7 +307,7 @@ export function WorldChatRedPacketDialog({
   async function act(refund: boolean) {
     if (pending) return;
     setPending(true);
-    setError('');
+    setError(undefined);
     try {
       const result = await mutatePacket<{ packet: RedPacketSummary }>(
         `${packetPath}/${packetId}/${refund ? 'refund' : 'claim'}`,
@@ -310,7 +315,7 @@ export function WorldChatRedPacketDialog({
       refreshRedPacket(result.packet);
       setRevision((value) => value + 1);
     } catch (cause) {
-      setError(failure(cause));
+      setError({ message: failure(cause), source: 'action' });
       setRevision((value) => value + 1);
     } finally {
       setPending(false);
@@ -361,9 +366,20 @@ export function WorldChatRedPacketDialog({
           ) : undefined
         }
       >
-        {error ? (
+        {error?.source === 'read' ? (
+          <ContentState
+            kind="error"
+            action={
+              <Button onClick={() => setRevision((value) => value + 1)}>
+                重试
+              </Button>
+            }
+          >
+            {error.message}
+          </ContentState>
+        ) : error ? (
           <Notice tone="warning">
-            {error}{' '}
+            {error.message}{' '}
             <Button onClick={() => setRevision((value) => value + 1)}>
               重试
             </Button>
@@ -431,7 +447,7 @@ export function WorldChatRedPacketDialog({
                 </div>
               ))}
               {!detail.claims.length ? (
-                <p className="text-ink-secondary py-3 text-sm">尚无道友领取</p>
+                <ContentState kind="empty">尚无道友领取</ContentState>
               ) : null}
             </div>
           </div>
@@ -444,7 +460,10 @@ export function WorldChatRedPacketDialog({
 export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
   const { refreshRedPacket } = useWorldChatFeedModel();
   const [packets, setPackets] = useState<RedPacketSummary[]>();
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    message: string;
+    source: 'read' | 'action';
+  }>();
   const [pending, setPending] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -456,18 +475,19 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
       .then((data) => {
         if (!abort.signal.aborted) {
           setPackets(data);
-          setError('');
+          setError(undefined);
         }
       })
       .catch((cause: unknown) => {
-        if (!abort.signal.aborted) setError(failure(cause));
+        if (!abort.signal.aborted)
+          setError({ message: failure(cause), source: 'read' });
       });
     return () => abort.abort();
   }, [revision]);
   async function refund(id: string) {
     if (pending) return;
     setPending(id);
-    setError('');
+    setError(undefined);
     try {
       const result = await mutatePacket<{ packet: RedPacketSummary }>(
         `${packetPath}/${id}/refund`,
@@ -475,7 +495,7 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
       refreshRedPacket(result.packet);
       setPackets((current) => current?.filter((packet) => packet.id !== id));
     } catch (cause) {
-      setError(failure(cause));
+      setError({ message: failure(cause), source: 'action' });
     } finally {
       setPending(null);
     }
@@ -492,9 +512,20 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
         title="红包待退款"
         description="未退回的余款保留在账号中，可领取到当前活跃角色。"
       >
-        {error ? (
+        {error?.source === 'read' ? (
+          <ContentState
+            kind="error"
+            action={
+              <Button onClick={() => setRevision((value) => value + 1)}>
+                重试
+              </Button>
+            }
+          >
+            {error.message}
+          </ContentState>
+        ) : error ? (
           <Notice tone="warning">
-            {error}{' '}
+            {error.message}{' '}
             <Button onClick={() => setRevision((value) => value + 1)}>
               重试
             </Button>
@@ -524,7 +555,7 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
             ))}
           </div>
         ) : (
-          <p className="text-ink-secondary">暂无待退款</p>
+          <ContentState kind="empty">暂无待退款</ContentState>
         )}
       </Drawer.Surface>
     </Drawer.Root>

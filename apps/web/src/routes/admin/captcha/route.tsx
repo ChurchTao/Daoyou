@@ -1,5 +1,6 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -253,7 +254,7 @@ export default function AdminCaptchaPage() {
       {overview ? (
         <CaptchaSummary overview={overview} />
       ) : (
-        <Notice tone="warning">无法读取验证概况，请刷新重试。</Notice>
+        <ContentState kind="error">无法读取验证概况，请刷新重试。</ContentState>
       )}
 
       <section
@@ -393,11 +394,11 @@ export default function AdminCaptchaPage() {
                 </table>
               </div>
             ) : (
-              <p className="border-ink/15 text-ink-secondary border px-4 py-6 text-sm">
+              <ContentState kind="no-results">
                 {atLatest
                   ? '这个时间范围内没有匹配的验证记录。'
                   : '这一页已无记录，可回到最新查看。'}
-              </p>
+              </ContentState>
             )}
             {(events.newerCursor || events.olderCursor) && (
               <Pagination.Root
@@ -432,7 +433,9 @@ export default function AdminCaptchaPage() {
             )}
           </>
         ) : (
-          <Notice tone="warning">无法读取验证明细，请刷新重试。</Notice>
+          <ContentState kind="error">
+            无法读取验证明细，请刷新重试。
+          </ContentState>
         )}
         <p role="status" className="sr-only">
           {busy

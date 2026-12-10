@@ -1,6 +1,7 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Collapsible } from '@app/components/design-system/disclosure';
 import { Input } from '@app/components/design-system/input';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@app/components/feature/room';
 import { GameSceneFrame } from '@app/components/game-shell';
 
+import { useParty } from '@app/components/feature/party/useParty';
 import { apiFetch } from '@app/lib/api/fetch';
 import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -25,7 +27,6 @@ import {
   hasBothArenaTeams,
   isArenaRoomActive,
 } from '@daoyou/contracts/arena';
-import { useParty } from '@app/components/feature/party/useParty';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -500,7 +501,7 @@ function ArenaRoomWorkspace({
               </span>
             ))
           ) : (
-            <span className="text-ink-secondary">暂无观战者</span>
+            <ContentState kind="empty">暂无观战者</ContentState>
           )}
         </div>
       </section>
@@ -642,9 +643,7 @@ function ArenaTeamPanel({
             </div>
           ))
         ) : (
-          <p className="text-ink-secondary py-6 text-center text-sm">
-            暂无参战者
-          </p>
+          <ContentState kind="empty">暂无参战者</ContentState>
         )}
       </div>
     </section>

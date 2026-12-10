@@ -1,4 +1,4 @@
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { useCultivatorIdentity } from '@app/lib/resources/player';
 import { getElementInfo } from '@daoyou/game-content/presentation/concepts';
@@ -6,7 +6,8 @@ import { getElementInfo } from '@daoyou/game-content/presentation/concepts';
 export function MarrowWashPanel() {
   const profile = useCultivatorIdentity();
   const identity = profile.data?.cultivator;
-  if (!identity) return <Notice>尚无洗髓资料。</Notice>;
+  if (!identity)
+    return <ContentState kind="empty">尚无洗髓资料。</ContentState>;
   return (
     <div>
       <dl>

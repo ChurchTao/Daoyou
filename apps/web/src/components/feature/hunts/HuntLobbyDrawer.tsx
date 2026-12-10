@@ -1,7 +1,11 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
 import { useParty } from '@app/components/feature/party/useParty';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
@@ -44,12 +48,16 @@ export function HuntLobbyDrawer({
         size="md"
       >
         {error && (
-          <Notice tone="warning">
-            {error}{' '}
-            <Button variant="secondary" onClick={refresh}>
-              重试
-            </Button>
-          </Notice>
+          <ContentState
+            kind="error"
+            action={
+              <Button variant="secondary" onClick={refresh}>
+                重试
+              </Button>
+            }
+          >
+            {error}
+          </ContentState>
         )}
         {data && boss ? (
           <div className="space-y-5 text-sm">
@@ -78,9 +86,7 @@ export function HuntLobbyDrawer({
               </ButtonLink>
             ) : data.open ? (
               <>
-                {actionError && (
-                  <Notice tone="warning">{actionError}</Notice>
-                )}
+                {actionError && <Notice tone="warning">{actionError}</Notice>}
                 {team && teamUrl ? (
                   <HuntBattleActions
                     team={team}

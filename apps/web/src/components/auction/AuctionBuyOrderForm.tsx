@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -280,7 +281,9 @@ export function AuctionBuyOrderForm({
           </Button>
         }
       />
-      {bagQuery.error ? <Notice tone="warning">{bagQuery.error}</Notice> : null}
+      {bagQuery.error ? (
+        <ContentState kind="error">{bagQuery.error}</ContentState>
+      ) : null}
       <InventoryItems
         quickTouchHint
         items={bag?.items ?? []}

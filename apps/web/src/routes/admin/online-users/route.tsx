@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -116,12 +117,12 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
         </form>
       </div>
       {result?.error ? (
-        <Notice tone="warning">
+        <ContentState kind="error">
           角色明细刷新失败。
           {snapshot
             ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
             : ` ${result.error}`}
-        </Notice>
+        </ContentState>
       ) : null}
       {snapshot?.source === 'memory' ? (
         <Notice tone="warning">明细仅覆盖当前 API 实例。</Notice>
@@ -173,13 +174,13 @@ function OnlineCharacters({ refresh }: { refresh: number }) {
               </table>
             </div>
           ) : (
-            <p className="text-ink-secondary py-4 text-sm">
+            <ContentState kind={search || page > 1 ? 'no-results' : 'empty'}>
               {page > 1
                 ? '当前页暂无在线角色。'
                 : search
                   ? '没有找到匹配的在线角色。'
                   : '当前暂无在线角色。'}
-            </p>
+            </ContentState>
           )}
           {page > 1 || snapshot.hasNext ? (
             <Pagination.Root aria-label="在线角色分页" className="justify-end">
@@ -252,12 +253,12 @@ export default function AdminOnlineUsersPage() {
       />
       <section aria-label="在线摘要" className="space-y-3">
         {summary?.error ? (
-          <Notice tone="warning">
+          <ContentState kind="error">
             在线摘要刷新失败。
             {snapshot
               ? ` 上次成功读取 ${formatTime(snapshot.generatedAt)}。`
               : ` ${summary.error}`}
-          </Notice>
+          </ContentState>
         ) : !summary ? (
           <p role="status" className="text-ink-secondary text-sm">
             正在读取在线人数……
@@ -335,12 +336,12 @@ export default function AdminOnlineUsersPage() {
           <span>每分钟采样 · 北京时间</span>
         </div>
         {trend?.error ? (
-          <Notice tone="warning">
+          <ContentState kind="error">
             {trend.error}
             {trend.data
               ? `，图中为 ${formatTime(trend.data.to)} 前的采样。`
               : '。'}
-          </Notice>
+          </ContentState>
         ) : null}
         {!trend ? (
           <p role="status" className="text-ink-secondary py-8 text-sm">

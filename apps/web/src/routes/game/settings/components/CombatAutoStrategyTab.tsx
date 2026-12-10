@@ -1,5 +1,6 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureButton,
@@ -253,7 +254,11 @@ export function CombatAutoStrategyTab() {
   };
 
   if (!view || !draft)
-    return <SettingsMessage>{message ?? '正在读取自动战术…'}</SettingsMessage>;
+    return message ? (
+      <ContentState kind="error">{message}</ContentState>
+    ) : (
+      <SettingsMessage>正在读取自动战术…</SettingsMessage>
+    );
 
   const selectedSaved = view.slots[selectedSlot] !== null;
   const selectedActive = view.activeSlot === selectedSlot;
@@ -439,9 +444,9 @@ export function CombatAutoStrategyTab() {
               })}
             </ol>
           ) : (
-            <p className="text-ink-secondary border-ink/15 border-y px-3 py-4 text-sm sm:px-4">
+            <ContentState kind="empty">
               还没有出招规则，每回合会采用下方的兜底行动。
-            </p>
+            </ContentState>
           )}
         </section>
 

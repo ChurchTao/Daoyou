@@ -1,8 +1,8 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
 } from '@app/components/design-system/disclosure';
-import { Notice } from '@app/components/design-system/notice';
 import { Progress } from '@app/components/design-system/progress';
 import { PillQuickbar } from '@app/components/feature/items/PillQuickbar';
 import { GameSceneLoading } from '@app/components/game-shell/GameSceneFrame';
@@ -149,10 +149,15 @@ export function BodyCultivationDetailPanel() {
   >('body.skin');
   const [pending, setPending] = useState(false);
   if (profile.error || condition.error)
-    return <Notice>{profile.error || condition.error}</Notice>;
+    return (
+      <ContentState kind="error">
+        {profile.error || condition.error}
+      </ContentState>
+    );
   if ((!identity || !condition.data) && (profile.loading || condition.loading))
     return <GameSceneLoading message="正在读取修炼进度……" />;
-  if (!identity || !condition.data) return <Notice>尚无角色资料。</Notice>;
+  if (!identity || !condition.data)
+    return <ContentState kind="empty">尚无角色资料。</ContentState>;
   const summary = getBodyCultivationSummary(condition.data, {
     cultivatorRealm: identity.realm,
   });

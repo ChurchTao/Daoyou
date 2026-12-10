@@ -1,5 +1,6 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { VaultWithdrawalList } from '@app/components/feature/forging/VaultWithdrawal';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -30,10 +31,12 @@ function VaultBag() {
         }
       />
       {bag.error ? (
-        <p role="alert">
-          物品栏读取失败{' '}
-          <Button onClick={() => bag.invalidate()}>重新读取</Button>
-        </p>
+        <ContentState
+          kind="error"
+          action={<Button onClick={() => bag.invalidate()}>重新读取</Button>}
+        >
+          物品栏读取失败
+        </ContentState>
       ) : null}
       {!bag.data && !bag.error ? <p role="status">正在读取储物袋……</p> : null}
       {bag.data ? (

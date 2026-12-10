@@ -1,12 +1,13 @@
-import { Checkbox } from '@app/components/design-system/choices';
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
 import { TextareaField } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { Toast } from '@app/components/design-system/toast';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { mergeWorldChatMessages } from '@app/components/feature/world-chat/worldChatFeedHelpers';
 
@@ -315,12 +316,16 @@ export default function AdminWorldChatPage() {
           </p>
         )}
         {error ? (
-          <div role="alert" className="text-crimson px-4 py-2 text-sm">
-            {error}{' '}
-            <Button disabled={loading} onClick={() => void read('latest')}>
-              重试
-            </Button>
-          </div>
+          <ContentState
+            kind="error"
+            action={
+              <Button disabled={loading} onClick={() => void read('latest')}>
+                重试
+              </Button>
+            }
+          >
+            {error}
+          </ContentState>
         ) : null}
         <div
           ref={listRef}
@@ -352,9 +357,7 @@ export default function AdminWorldChatPage() {
             </Button>
           </div>
           {!loading && !messages.length ? (
-            <p className="text-ink-secondary py-10 text-center text-sm">
-              世界频道暂无记录
-            </p>
+            <ContentState kind="empty">世界频道暂无记录</ContentState>
           ) : null}
           {chronological.map((message, index) => {
             const previous = chronological[index - 1];
@@ -738,12 +741,16 @@ function ModerationDialog({
             <p className="text-sm">当前未禁言</p>
           )}
           {error ? (
-            <div role="alert" className="text-crimson text-sm">
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => setAttempt((value) => value + 1)}>
+                  重新读取
+                </Button>
+              }
+            >
               {error}
-              <Button onClick={() => setAttempt((value) => value + 1)}>
-                重新读取
-              </Button>
-            </div>
+            </ContentState>
           ) : null}
           <MuteFields
             duration={duration}

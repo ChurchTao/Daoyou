@@ -1,5 +1,5 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
@@ -34,21 +34,26 @@ function RecentBattleList() {
 
   if (error)
     return (
-      <div role="alert">
-        <Notice>近期战绩加载失败：{error}</Notice>
-        <Button
-          onClick={() => {
-            setError('');
-            setAttempt((n) => n + 1);
-          }}
-        >
-          重试
-        </Button>
-      </div>
+      <ContentState
+        kind="error"
+        action={
+          <Button
+            onClick={() => {
+              setError('');
+              setAttempt((n) => n + 1);
+            }}
+          >
+            重试
+          </Button>
+        }
+      >
+        近期战绩加载失败：{error}
+      </ContentState>
     );
   if (!data)
     return <GameLoadingState message="近期战绩加载中……" variant="inline" />;
-  if (!data.items.length) return <Notice>暂无战斗记录。</Notice>;
+  if (!data.items.length)
+    return <ContentState kind="empty">暂无战斗记录。</ContentState>;
   return (
     <>
       <CombatV6HistoryList items={data.items.slice(0, 3)} compact />

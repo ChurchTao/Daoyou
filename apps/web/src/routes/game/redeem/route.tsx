@@ -1,13 +1,14 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
-import { InputField } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
 import {
   GameLoadingState,
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
+import { apiFetch } from '@app/lib/api/fetch';
 
 import { InkIdentifyCelebration } from '@app/components/ui/InkIdentifyCelebration';
 
@@ -90,9 +91,9 @@ export default function RedeemCodePage() {
         profile.loading ? (
           <GameLoadingState message="正在确认境界……" variant="inline" />
         ) : (
-          <Notice tone="warning">
+          <ContentState kind="error">
             {profile.error || '角色信息读取失败'}
-          </Notice>
+          </ContentState>
         )
       ) : canRedeem ? (
         <div className="space-y-4">

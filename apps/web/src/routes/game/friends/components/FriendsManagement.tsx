@@ -1,7 +1,7 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
-import { Notice } from '@app/components/design-system/notice';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
@@ -218,17 +218,21 @@ export function FriendsManagement({
             />
             <Tabs.Panel value={tab}>
               {error ? (
-                <Notice tone="warning">
-                  {error}{' '}
-                  <Button
-                    onClick={() => {
-                      void requests.reload();
-                      void blocks.reload();
-                    }}
-                  >
-                    重试
-                  </Button>
-                </Notice>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button
+                      onClick={() => {
+                        void requests.reload();
+                        void blocks.reload();
+                      }}
+                    >
+                      重试
+                    </Button>
+                  }
+                >
+                  {error}
+                </ContentState>
               ) : null}
               {tab === 'find' ? (
                 <div className="space-y-4 pt-3">
@@ -282,7 +286,9 @@ export function FriendsManagement({
                           </div>
                         ))
                       ) : (
-                        <Notice>没有找到这个道号，试试分享结缘链接。</Notice>
+                        <ContentState kind="no-results">
+                          没有找到这个道号，试试分享结缘链接。
+                        </ContentState>
                       )}
                     </section>
                   ) : null}
@@ -311,7 +317,7 @@ export function FriendsManagement({
                     {incoming.length ? (
                       requestRows(incoming, true)
                     ) : (
-                      <Notice>暂无待处理申请。</Notice>
+                      <ContentState kind="empty">暂无待处理申请。</ContentState>
                     )}
                   </section>
                   <section>
@@ -319,9 +325,9 @@ export function FriendsManagement({
                     {outgoing.length ? (
                       requestRows(outgoing, false)
                     ) : (
-                      <p className="text-ink-secondary text-sm">
+                      <ContentState kind="empty">
                         暂无等待回复的申请。
-                      </p>
+                      </ContentState>
                     )}
                   </section>
                 </div>
@@ -337,7 +343,7 @@ export function FriendsManagement({
                     />
                   ) : null}
                   {blocks.data?.blocks.length === 0 ? (
-                    <Notice>暂无屏蔽记录。</Notice>
+                    <ContentState kind="empty">暂无屏蔽记录。</ContentState>
                   ) : null}
                   {blocks.data?.blocks.map((block) => (
                     <div

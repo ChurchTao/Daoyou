@@ -1,5 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { baixiaoPost, requestBaixiao } from '@app/lib/api/baixiao';
 import {
   BAIXIAO_IMPORT_BATCH_SIZE,
@@ -25,7 +26,10 @@ export default function BaixiaoAdminRoute() {
   const [revision, setRevision] = useState(0);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    message: string;
+    source: 'read' | 'action';
+  }>();
   const reading = useRef<AbortController>(null);
 
   useEffect(() => {
@@ -37,7 +41,10 @@ export default function BaixiaoAdminRoute() {
       })
       .catch((cause: unknown) => {
         if (!request.signal.aborted)
-          setError(cause instanceof Error ? cause.message : '题库读取失败。');
+          setError({
+            message: cause instanceof Error ? cause.message : '题库读取失败。',
+            source: 'read',
+          });
       });
     return () => {
       request.abort();
@@ -46,7 +53,7 @@ export default function BaixiaoAdminRoute() {
   }, [revision]);
 
   function refresh() {
-    setError('');
+    setError(undefined);
     setRevision((value) => value + 1);
   }
 
@@ -93,14 +100,17 @@ export default function BaixiaoAdminRoute() {
     reading.current?.abort();
     setPending(true);
     setNotice('');
-    setError('');
+    setError(undefined);
     try {
       await requestBaixiao(`${endpoint}/status`, baixiaoPost({ ids, status }));
       refresh();
       setNotice(`已${statusLabels[status]} ${ids.length} 题。`);
       return true;
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '题目状态更新失败。');
+      setError({
+        message: cause instanceof Error ? cause.message : '题目状态更新失败。',
+        source: 'action',
+      });
       return false;
     } finally {
       setPending(false);
@@ -132,13 +142,20 @@ export default function BaixiaoAdminRoute() {
           </>
         }
       />
-      {error && (
+      {error?.source === 'read' ? (
+        <ContentState
+          kind="error"
+          action={<Button onClick={refresh}>刷新题库</Button>}
+        >
+          {error.message}
+        </ContentState>
+      ) : error ? (
         <div role="alert">
           <Notice tone="warning">
-            {error} <Button onClick={refresh}>刷新题库</Button>
+            {error.message} <Button onClick={refresh}>刷新题库</Button>
           </Notice>
         </div>
-      )}
+      ) : null}
       {notice && (
         <p role="status" className="text-teal text-sm">
           {notice}

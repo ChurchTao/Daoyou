@@ -1,5 +1,6 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
 
 import { useInventoryBag } from '@app/lib/resources/bag';
 import {
@@ -133,9 +134,12 @@ export function PillQuickbar({
         {title}
       </h2>
       {bag.error ? (
-        <div role="alert" className="text-crimson text-sm">
-          {bag.error} <Button onClick={() => void bag.reload()}>重试</Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={() => void bag.reload()}>重试</Button>}
+        >
+          {bag.error}
+        </ContentState>
       ) : !bag.data ? (
         <p role="status" className="text-ink-secondary text-sm">
           正在读取……
@@ -177,13 +181,13 @@ export function PillQuickbar({
           />
         </div>
       ) : (
-        <p className="text-ink-secondary py-2 text-sm">
+        <ContentState kind="empty">
           {resources
             ? '储物袋中没有可服用的丹药或灵果。'
             : trainingTrack
               ? '暂无可用丹药'
               : '暂无丹药'}
-        </p>
+        </ContentState>
       )}
     </section>
   );

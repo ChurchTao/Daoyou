@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
 import { GameLoadingState } from '@app/components/game-shell';
 
@@ -91,14 +92,16 @@ export function MentorDirectory({
       </div>
 
       {error ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p role="alert" className="text-crimson text-sm leading-6">
-            {error}
-          </p>
-          <Button onClick={onRetry} loading={loading} className="min-h-11">
-            重新寻访
-          </Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={onRetry} loading={loading}>
+              重新寻访
+            </Button>
+          }
+        >
+          {error}
+        </ContentState>
       ) : null}
       {loading && !mentors ? (
         <GameLoadingState message="正在寻访收徒的师父……" variant="inline" />
@@ -175,30 +178,28 @@ export function MentorDirectory({
           })}
         </div>
       ) : visible?.length === 0 ? (
-        <div className="space-y-3 py-8 text-center">
-          <p className="text-sm leading-7">
-            {query ? '没有找到符合条件的师父。' : '暂未寻到开放收徒的师父。'}
-          </p>
-          <p className="text-ink-secondary text-sm leading-6">
-            {query ? '换个道号、宗门或方向试试。' : '可稍后再访。'}
-          </p>
-          <Button
-            onClick={query ? () => onSearch('') : onRetry}
-            disabled={loading}
-            className="min-h-11"
-          >
-            {query ? '清除搜索' : '重新寻访'}
-          </Button>
-        </div>
+        <ContentState
+          kind={query ? 'no-results' : 'empty'}
+          action={
+            <Button
+              onClick={query ? () => onSearch('') : onRetry}
+              disabled={loading}
+            >
+              {query ? '清除搜索' : '重新寻访'}
+            </Button>
+          }
+        >
+          {query
+            ? '没有找到符合条件的师父。换个道号、宗门或方向试试。'
+            : '暂未寻到开放收徒的师父。可稍后再访。'}
+        </ContentState>
       ) : !loading && !error ? (
-        <div className="space-y-3 py-8 text-center">
-          <p className="text-ink-secondary text-sm">
-            名录尚未读取，请再试一次。
-          </p>
-          <Button onClick={onRetry} className="min-h-11">
-            重新寻访
-          </Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={onRetry}>重新寻访</Button>}
+        >
+          名录尚未读取，请再试一次。
+        </ContentState>
       ) : null}
     </section>
   );

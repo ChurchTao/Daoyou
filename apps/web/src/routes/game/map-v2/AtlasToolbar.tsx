@@ -1,5 +1,6 @@
 import { Checkbox } from '@app/components/design-system/choices';
 import { Combobox } from '@app/components/design-system/combobox';
+import { ContentState } from '@app/components/design-system/content-state';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -17,8 +18,8 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from 'react';
-import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
 import { AtlasCategoryFilters } from './AtlasCategoryFilters';
+import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
 import { AtlasMobileToolbar } from './AtlasMobileToolbar';
 
 const control =
@@ -300,9 +301,9 @@ export function AtlasToolbar(props: AtlasToolbarProps) {
                     ))}
                   </Combobox.List>
                   {!results.length ? (
-                    <p className="text-ink-secondary px-2 py-4 text-sm">
+                    <ContentState kind="no-results">
                       没有找到符合条件的地点。
-                    </p>
+                    </ContentState>
                   ) : null}
                   <label className="border-ink/10 mt-1 flex min-h-11 cursor-pointer items-center gap-2 border-t px-2 text-xs">
                     <Checkbox

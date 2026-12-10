@@ -1,8 +1,8 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
 import { ItemExchangeShelf } from '@app/components/feature/item-shop/ItemExchangeShelf';
 import {
   canonicalExchangeLines,
@@ -17,6 +17,7 @@ import {
   type SectNpcConversationRendererProps,
 } from '@app/components/feature/sect/room';
 import { useSectShopQuery } from '@app/components/feature/sect/sectResources';
+import { apiFetch } from '@app/lib/api/fetch';
 
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type { SectShopCartBuyResponse } from '@daoyou/contracts/shops/sect';
@@ -236,9 +237,7 @@ function TreasuryShelfWorkspace({
           loadingText="宝库执事正在核验封签……"
           emptyText="宝库暂未陈列可兑换之物。"
         />
-        {error ? (
-          <p className="text-crimson mt-4 text-sm leading-7">{error}</p>
-        ) : null}
+        {error ? <ContentState kind="error">{error}</ContentState> : null}
       </div>
     </div>
   );

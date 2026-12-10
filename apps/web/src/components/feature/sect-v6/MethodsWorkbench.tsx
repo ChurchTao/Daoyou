@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
@@ -118,10 +119,10 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
         ) : null}
         <p className="text-ink-secondary mt-2 text-sm leading-7">
           {panels.length
-            ? `研习提升${panels.map(panel => SECT_PANEL_LABELS[panel.attr] ?? panel.attr).join('、')}，并精进关联神通。`
+            ? `研习提升${panels.map((panel) => SECT_PANEL_LABELS[panel.attr] ?? panel.attr).join('、')}，并精进关联神通。`
             : '研习精进此卷关联的宗门神通。'}
         </p>
-        {panels.map(panel => (
+        {panels.map((panel) => (
           <div
             key={panel.attr}
             className="mt-4 flex items-center gap-6 py-4 md:gap-8 [&_strong]:mt-1 [&_strong]:block [&_strong]:font-mono [&_strong]:text-2xl [&_strong]:font-normal"
@@ -190,9 +191,7 @@ export function MethodsWorkbench({ view, pending, act }: SectWorkspaceProps) {
               </p>
             </section>
           ) : (
-            <p className="text-ink-secondary text-xs leading-relaxed">
-              此卷暂无关联神通。
-            </p>
+            <ContentState kind="empty">此卷暂无关联神通。</ContentState>
           )}
         </div>
         <footer className="border-ink/10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">

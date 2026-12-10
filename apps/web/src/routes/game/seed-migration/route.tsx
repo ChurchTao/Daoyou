@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Input } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -184,9 +185,9 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
           ) : null}
           <div className="divide-ink/15 divide-y">
             {!pending.length ? (
-              <p className="text-ink-secondary py-6 text-sm">
+              <ContentState kind="empty">
                 没有待转化的旧灵种。新种子可在百草集购买。
-              </p>
+              </ContentState>
             ) : null}
             {pending
               .slice(currentPage * 20, currentPage * 20 + 20)

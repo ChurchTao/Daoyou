@@ -1,4 +1,5 @@
 import { Badge } from '@app/components/design-system/badge';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
@@ -196,12 +197,11 @@ export function AtlasArea({
   const missingPlace = placeId && !selectedPlace && !node;
   const storyPlace = content?.places.find(({ id }) => id === storyPlaceId);
   const status = missingPlace ? (
-    <p
-      role="status"
-      className="bg-paper/95 text-ink mx-auto mb-2 w-fit rounded-sm px-3 py-2 text-sm leading-6"
-    >
-      未找到该地点，请从地点名录选择。
-    </p>
+    <div className="bg-paper/95 mx-auto mb-2 w-fit">
+      <ContentState kind="no-results">
+        未找到该地点，请从地点名录选择。
+      </ContentState>
+    </div>
   ) : storyPlace ? (
     <GameTaskIndicator />
   ) : null;
@@ -247,7 +247,7 @@ export function AtlasArea({
       ))}
     </ul>
   ) : (
-    <p className="text-ink-secondary text-sm">此地尚无可到访的地点。</p>
+    <ContentState kind="empty">此地尚无可到访的地点。</ContentState>
   );
   const canvasArtwork = mapMode === 'atlas' ? artwork : undefined;
   const mapTitle = source ? (artwork?.title ?? area.name) : area.name;

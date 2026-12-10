@@ -1,5 +1,6 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
 
@@ -323,7 +324,7 @@ export function OrdersPanel({
                   </p>
                 ))
               ) : (
-                <p className="text-ink-secondary mt-1">没有认领码</p>
+                <ContentState kind="empty">没有认领码</ContentState>
               )}
             </div>
             <div>
@@ -337,7 +338,7 @@ export function OrdersPanel({
                   </p>
                 ))
               ) : (
-                <p className="text-ink-secondary mt-1">还没有功德记录</p>
+                <ContentState kind="empty">还没有功德记录</ContentState>
               )}
             </div>
             <div>

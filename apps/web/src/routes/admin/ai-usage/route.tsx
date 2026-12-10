@@ -1,9 +1,10 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { InputField } from '@app/components/design-system/input';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import type { AdminAiUsageSnapshot } from '@daoyou/contracts/admin/ai-usage';
@@ -327,15 +328,19 @@ export default function AdminAiUsagePage() {
           </p>
         ) : null}
         {error ? (
-          <div role="alert" className="border-crimson/25 border p-5">
-            <p className="text-crimson text-sm">{error}</p>
-            <Button
-              className="mt-2"
-              onClick={() => setRefresh((value) => value + 1)}
-            >
-              重新加载
-            </Button>
-          </div>
+          <ContentState
+            kind="error"
+            action={
+              <Button
+                className="mt-2"
+                onClick={() => setRefresh((value) => value + 1)}
+              >
+                重新加载
+              </Button>
+            }
+          >
+            {error}
+          </ContentState>
         ) : null}
         {snapshot ? (
           <div className="space-y-8">
@@ -351,9 +356,9 @@ export default function AdminAiUsagePage() {
             </p>
             <UsageOverview totals={snapshot.overview} />
             {snapshot.overview.steps === 0 ? (
-              <p className="border-ink/10 text-ink-secondary border-y py-6 text-center text-sm">
+              <ContentState kind="no-results">
                 所选日期和筛选条件暂无已完成步骤。可调整条件或稍后刷新。
-              </p>
+              </ContentState>
             ) : null}
             <SceneUsageTable scenes={snapshot.scenes} />
             <DailyUsageTrend daily={snapshot.daily} />

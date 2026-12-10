@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -122,12 +123,12 @@ export function QiLogsTab() {
       }
     >
       <div className="grid gap-4">
-        {error ? <SettingsMessage type="error">{error}</SettingsMessage> : null}
+        {error ? <ContentState kind="error">{error}</ContentState> : null}
         {isLoading && logs.length === 0 ? (
           <GameLoadingState message="正在读取天地灵气记录……" variant="inline" />
         ) : null}
         {!isLoading && !error && logs.length === 0 ? (
-          <SettingsMessage>暂无天地灵气记录。</SettingsMessage>
+          <ContentState kind="empty">暂无天地灵气记录。</ContentState>
         ) : null}
 
         {logs.length > 0 ? (

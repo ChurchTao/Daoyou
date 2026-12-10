@@ -1,12 +1,15 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { InputField, TextareaField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { InputField, TextareaField } from '@app/components/design-system/input';
-
 
 import { apiFetch } from '@app/lib/api/fetch';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -207,17 +210,21 @@ export default function EnemySimulatorRoute() {
         description="检查模板的面板上下界、技能池和行动优先级，或查看指定境界与波次的古魔敌阵。"
       />
       {catalogError ? (
-        <div role="alert">
-          <Notice tone="danger">{catalogError}</Notice>
-          <Button
-            onClick={() => {
-              setCatalogError('');
-              setReload((value) => value + 1);
-            }}
-          >
-            重试加载
-          </Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={
+            <Button
+              onClick={() => {
+                setCatalogError('');
+                setReload((value) => value + 1);
+              }}
+            >
+              重试加载
+            </Button>
+          }
+        >
+          {catalogError}
+        </ContentState>
       ) : catalog ? (
         <form
           onSubmit={(event) => void run(event)}

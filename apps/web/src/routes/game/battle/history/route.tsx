@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { CombatV6HistoryList } from '@app/components/feature/combat-v6/CombatV6HistoryList';
@@ -77,28 +77,32 @@ function HistoryPage({
   }, [source, page, attempt]);
   if (error)
     return (
-      <div role="alert">
-        <Notice>{error}</Notice>
-        <Button
-          onClick={() => {
-            setError('');
-            setAttempt((n) => n + 1);
-          }}
-        >
-          重试
-        </Button>
-      </div>
+      <ContentState
+        kind="error"
+        action={
+          <Button
+            onClick={() => {
+              setError('');
+              setAttempt((n) => n + 1);
+            }}
+          >
+            重试
+          </Button>
+        }
+      >
+        战绩读取失败。{error}
+      </ContentState>
     );
   if (!data)
     return <GameLoadingState message="正在翻阅战绩……" variant="inline" />;
   return (
     <>
       {!data.items.length ? (
-        <Notice>
+        <ContentState kind={source ? 'no-results' : 'empty'}>
           {source
             ? '此类玩法尚无战绩，试试其他分类。'
             : '尚无战绩，结束斗法后可在此翻阅。'}
-        </Notice>
+        </ContentState>
       ) : (
         <CombatV6HistoryList items={data.items} />
       )}

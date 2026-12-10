@@ -293,15 +293,6 @@
   height: 5rem;
 }
 
-.weekly-rank-wait h3 {
-  font: 400 1.4rem / 1.2 var(--font-heading);
-}
-
-.weekly-rank-wait p {
-  color: var(--color-ink-secondary);
-  font-size: 0.9rem;
-}
-
 @container weekly-champion (width < 36rem) {
   .weekly-rank-seat[data-place='champion'] {
     grid-template-columns: minmax(2.6rem, auto) minmax(0, 1fr) max-content;

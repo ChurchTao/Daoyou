@@ -1,5 +1,6 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -174,7 +175,7 @@ export function RedeemCodesTable() {
       {loading ? (
         <Notice>加载中…</Notice>
       ) : !filtered.length ? (
-        <Notice>没有匹配的兑换码</Notice>
+        <ContentState kind="no-results">没有匹配的兑换码</ContentState>
       ) : (
         <div>
           <div className="border-ink/15 text-ink-secondary hidden grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-6 border-b py-2 text-xs md:grid">

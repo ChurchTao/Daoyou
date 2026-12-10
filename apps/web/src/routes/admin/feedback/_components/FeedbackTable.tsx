@@ -4,6 +4,7 @@ import {
   type BadgeTone,
 } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Input, Textarea } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -259,7 +260,7 @@ export function FeedbackTable() {
             ) : items.length === 0 ? (
               <tr>
                 <td className="text-ink-secondary px-3 py-4" colSpan={5}>
-                  暂无反馈
+                  <ContentState kind="empty">暂无反馈</ContentState>
                 </td>
               </tr>
             ) : (

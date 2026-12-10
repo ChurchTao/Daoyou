@@ -1,5 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -94,12 +95,9 @@ function LoadError({
   onRetry: () => void;
 }) {
   return (
-    <p role="alert" className="text-crimson text-sm leading-6">
-      {message}{' '}
-      <button type="button" className="underline" onClick={onRetry}>
-        重试
-      </button>
-    </p>
+    <ContentState kind="error" action={<Button onClick={onRetry}>重试</Button>}>
+      {message}
+    </ContentState>
   );
 }
 
@@ -428,7 +426,9 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                 <Notice>正在清点你的灵兽。</Notice>
               ) : null}
               {!beastFeed.error && beastFeed.data && beasts.length === 0 ? (
-                <Notice>你没有可交给他的变异灵兽。</Notice>
+                <ContentState kind="empty">
+                  你没有可交给他的变异灵兽。
+                </ContentState>
               ) : null}
               <ul className="space-y-2">
                 {beasts.map((beast) => {

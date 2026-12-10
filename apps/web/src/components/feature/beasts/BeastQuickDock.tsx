@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Meter } from '@app/components/design-system/progress';
@@ -318,13 +319,12 @@ export function BeastQuickDock({
             className="space-y-5 outline-none"
           >
             {readError ? (
-              <div
-                className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                role="status"
+              <ContentState
+                kind="error"
+                action={<Button onClick={() => void reload()}>重试</Button>}
               >
-                <span className="text-ink-secondary">灵兽状态读取失败。</span>
-                <Button onClick={() => void reload()}>重试</Button>
-              </div>
+                灵兽状态读取失败。
+              </ContentState>
             ) : !view ? (
               <p role="status" className="text-ink-secondary text-sm">
                 正在读取灵兽……
@@ -358,9 +358,9 @@ export function BeastQuickDock({
               </section>
             ) : view ? (
               <div className="flex flex-wrap items-center justify-between gap-x-2">
-                <p className="text-ink-secondary text-sm">
+                <ContentState kind="empty">
                   {beasts.length ? '尚未设置首发灵兽。' : '灵兽袋为空。'}
-                </p>
+                </ContentState>
                 {showPicker ? (
                   <Button
                     variant="primary"
@@ -382,12 +382,16 @@ export function BeastQuickDock({
               >
                 <h3 className="text-sm font-semibold">恢复与延寿药果</h3>
                 {inventory.error ? (
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <p className="text-ink-secondary">储物袋读取失败。</p>
-                    <Button onClick={() => void inventory.reload()}>
-                      重试
-                    </Button>
-                  </div>
+                  <ContentState
+                    kind="error"
+                    action={
+                      <Button onClick={() => void inventory.reload()}>
+                        重试
+                      </Button>
+                    }
+                  >
+                    储物袋读取失败。
+                  </ContentState>
                 ) : inventory.loading ? (
                   <p className="text-ink-secondary text-sm">正在读取储物袋……</p>
                 ) : (

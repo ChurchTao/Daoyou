@@ -1,14 +1,13 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import type { ReactNode } from 'react';
 import { Drawer } from '@app/components/design-system/drawer';
 import { OptionStrip } from '@app/components/design-system/tabs';
-import { apiFetch } from '@app/lib/api/fetch';
 import { InventoryHeader } from '@app/components/feature/items/InventoryHeader';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
 import {
@@ -17,6 +16,8 @@ import {
 } from '@app/components/feature/items/ItemSlot';
 import { GameSceneFrame } from '@app/components/game-shell';
 import { GameIcon } from '@app/components/ui/GameIcon';
+import { apiFetch } from '@app/lib/api/fetch';
+import type { ReactNode } from 'react';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { useInventoryBag } from '@app/lib/resources/bag';
@@ -29,11 +30,14 @@ import type {
   MarketBuyInput,
   MarketPurchaseResult,
 } from '@daoyou/contracts/market';
+import type {
+  MarketAccessState,
+  MarketListing,
+} from '@daoyou/game-domain/market';
 import {
   getMarketNodeSwitchOptions,
   resolveMarketSwitchLayer,
 } from '@daoyou/game-rules/world/market';
-import type { MarketAccessState, MarketListing } from '@daoyou/game-domain/market';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 
@@ -258,11 +262,7 @@ function MarketWorkspace({
           </Button>
         }
       />
-      {bagError ? (
-        <p role="alert" className="text-crimson text-sm">
-          {bagError}
-        </p>
-      ) : null}
+      {bagError ? <ContentState kind="error">{bagError}</ContentState> : null}
       <InventoryItems
         items={bag?.items ?? []}
         slotProps={(item) => ({ disabled: !item })}
@@ -344,16 +344,20 @@ function MarketWorkspace({
             </p>
           ) : null}
           {shelfError ? (
-            <p role="alert" className="text-crimson text-sm">
+            <ContentState
+              kind="error"
+              action={
+                <Button
+                  className="ml-3"
+                  disabled={pending}
+                  onClick={refreshShelf}
+                >
+                  重试
+                </Button>
+              }
+            >
               {shelfError}
-              <Button
-                className="ml-3"
-                disabled={pending}
-                onClick={refreshShelf}
-              >
-                重试
-              </Button>
-            </p>
+            </ContentState>
           ) : null}
           {!snapshot && !shelfError ? (
             <p role="status">掌柜正在盘货……</p>

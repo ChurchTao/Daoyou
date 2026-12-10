@@ -1,14 +1,15 @@
-import { Switch } from '@app/components/design-system/choices';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
-import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { Toast } from '@app/components/design-system/toast';
-import { InputField } from '@app/components/design-system/input';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 import {
   buildEmailOtpTarget,
   toErrorMessage,
   validatePasswordConfirmation,
 } from '@app/components/auth';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { Switch } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { InputField } from '@app/components/design-system/input';
+import { Toast } from '@app/components/design-system/toast';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import {
@@ -432,9 +433,7 @@ export function AccountSettingsTab() {
           </div>
 
           {accountsError ? (
-            <SettingsMessage type="error" className="mt-3 block">
-              {accountsError}
-            </SettingsMessage>
+            <ContentState kind="error">{accountsError}</ContentState>
           ) : null}
           {githubMessage ? (
             <SettingsMessage type={githubMessage.type} className="mt-3 block">

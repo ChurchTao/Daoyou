@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import {
   Disclosure,
@@ -581,9 +582,7 @@ export default function MarketRecyclePage() {
                 </p>
               ) : null}
               {quoteError ? (
-                <p role="alert" className="text-crimson text-sm">
-                  {quoteError}
-                </p>
+                <ContentState kind="error">{quoteError}</ContentState>
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {currentQuote ? (
@@ -674,9 +673,7 @@ export default function MarketRecyclePage() {
             </div>
           </div>
           {location === 'bag' && readError ? (
-            <p role="alert" className="text-crimson text-sm">
-              {readError}
-            </p>
+            <ContentState kind="error">{readError}</ContentState>
           ) : null}
           {location === 'storage' && storageLoading ? (
             <p role="status" className="text-ink-secondary text-sm">
@@ -684,9 +681,7 @@ export default function MarketRecyclePage() {
             </p>
           ) : null}
           {location === 'storage' && storageError ? (
-            <p role="alert" className="text-crimson text-sm">
-              {storageError}
-            </p>
+            <ContentState kind="error">{storageError}</ContentState>
           ) : null}
           <InventoryItems
             location={location}

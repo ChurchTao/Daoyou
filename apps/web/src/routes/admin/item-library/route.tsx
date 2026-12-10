@@ -1,5 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -453,7 +454,11 @@ export default function ItemLibraryAdminPage() {
         <Notice>加载中…</Notice>
       ) : (
         <>
-          {!available.length && <Notice>当前条件下没有可用材料</Notice>}
+          {!available.length && (
+            <ContentState kind="no-results">
+              当前条件下没有可用材料
+            </ContentState>
+          )}
           <InventoryGrid className="grid-cols-3 sm:grid-cols-6 lg:grid-cols-8">
             {available.map(({ entry, item }) => (
               <ItemSlot key={entry.id} item={item} quantityLabel="库存">

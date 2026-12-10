@@ -1,8 +1,8 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
-import { Button, ButtonLink } from '@app/components/design-system/button';
-import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 import {
   BeastRestButton,
   BeastRestDialog,
@@ -13,14 +13,15 @@ import {
   mutationBody,
 } from '@app/components/feature/combat-v6/request';
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
+import { realtimeClient } from '@app/lib/realtime/realtimeClient';
 
 import {
-  useCultivatorIdentity,
   useCultivatorCondition,
+  useCultivatorIdentity,
 } from '@app/lib/resources/player';
 import { useStory } from '@app/lib/story/useStory';
-import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import type { BeastManagementView } from '@daoyou/contracts/beasts';
+import { storySceneOpen } from '@daoyou/game-domain/story/gates';
 import {
   BEAST_BAG_CAPACITY,
   BEAST_WAREHOUSE_CAPACITY,
@@ -200,12 +201,22 @@ export default function BeastsPage() {
       <GameSceneFrame variant="workflow">
         {!view ? (
           <div className="flex items-center justify-between gap-3">
-            <p className="text-ink-secondary text-sm">
-              {failed ? '灵兽袋读取失败' : '正在查看灵兽袋……'}
-            </p>
             {failed ? (
-              <Button onClick={() => window.location.reload()}>重新加载</Button>
-            ) : null}
+              <div className="w-full">
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button onClick={() => window.location.reload()}>
+                      重新加载
+                    </Button>
+                  }
+                >
+                  灵兽袋读取失败
+                </ContentState>
+              </div>
+            ) : (
+              <p className="text-ink-secondary text-sm">{'正在查看灵兽袋……'}</p>
+            )}
           </div>
         ) : fusion && ownerId ? (
           <FusionWorkspace
@@ -399,14 +410,13 @@ export default function BeastsPage() {
                   />
                 </div>
               ) : (
-                <p
-                  data-guide="beast.detail"
-                  className="text-ink-secondary py-8 text-center text-sm"
-                >
-                  {warehouseCount
-                    ? '灵兽袋尚空，可从仓库取出，或在野外捕捉。'
-                    : '灵兽袋尚空，可在野外捕捉灵兽。'}
-                </p>
+                <div data-guide="beast.detail">
+                  <ContentState kind="empty">
+                    {warehouseCount
+                      ? '灵兽袋尚空，可从仓库取出，或在野外捕捉。'
+                      : '灵兽袋尚空，可在野外捕捉灵兽。'}
+                  </ContentState>
+                </div>
               )}
             </div>
           </>

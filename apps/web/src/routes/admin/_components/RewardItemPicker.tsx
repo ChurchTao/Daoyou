@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -364,12 +365,19 @@ export function RewardItemPicker({
                 </InventoryGrid>
               )}
               {!pending && !items.length && (
-                <div className="text-ink-secondary py-10 text-center text-sm">
+                <ContentState
+                  kind={
+                    isGenerator &&
+                    !generated.some((entry) => entry.kind === kind)
+                      ? 'empty'
+                      : 'no-results'
+                  }
+                >
                   {isGenerator &&
                   !generated.some((entry) => entry.kind === kind)
                     ? `尚未生成${kinds[kind]}，生成后将在这里预览与选择。`
                     : '没有匹配的道具'}
-                </div>
+                </ContentState>
               )}
               {totalPages > 1 && (
                 <Pagination.Root className="border-ink/10 border-t pt-3">

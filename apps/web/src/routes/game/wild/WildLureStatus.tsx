@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import { ConsumableUseActions } from '@app/components/feature/items/ConsumableUseActions';
 import { consumeInventoryItem } from '@app/components/feature/items/consumeInventoryItem';
 import { BagInventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -119,9 +120,12 @@ function LureBag({
 }) {
   if (error) {
     return (
-      <p role="alert" className="text-crimson text-sm">
-        {error} <Button onClick={onRetry}>重新读取</Button>
-      </p>
+      <ContentState
+        kind="error"
+        action={<Button onClick={onRetry}>重新读取</Button>}
+      >
+        {error}
+      </ContentState>
     );
   }
   if (!ready) {
@@ -132,7 +136,7 @@ function LureBag({
     );
   }
   if (!items.length) {
-    return <p className="text-ink-secondary text-sm">储物袋里还没有引妖香。</p>;
+    return <ContentState kind="empty">储物袋里还没有引妖香。</ContentState>;
   }
   return (
     <BagInventoryItems

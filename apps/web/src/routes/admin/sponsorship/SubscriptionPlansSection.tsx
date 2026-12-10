@@ -1,7 +1,8 @@
-import { DisclosureButton } from '@app/components/design-system/disclosure';
-import { Checkbox } from '@app/components/design-system/choices';
-import { Input } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
+import { Input } from '@app/components/design-system/input';
 import { RewardSelectionEditor } from '@app/routes/admin/_components/RewardSelectionEditor';
 
 import { useState } from 'react';
@@ -156,7 +157,7 @@ export function SubscriptionPlansSection({
         );
       })}
       {plans.length === 0 && (
-        <p className="text-ink-secondary text-sm">尚未配置订阅方案。</p>
+        <ContentState kind="empty">尚未配置订阅方案。</ContentState>
       )}
     </div>
   );

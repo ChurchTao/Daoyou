@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Tabs,
   TabStrip,
@@ -271,7 +272,7 @@ function CharacterPreview({ preview }: { preview: Preview }) {
             ))}
           </ul>
         ) : (
-          <p className="text-ink-secondary text-sm">无先天命格记录</p>
+          <ContentState kind="empty">无先天命格记录</ContentState>
         )}
       </Section>
       <Section title="肉身与剧情">

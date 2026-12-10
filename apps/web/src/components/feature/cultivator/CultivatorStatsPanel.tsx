@@ -1,4 +1,5 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   Dialog,
@@ -7,19 +8,18 @@ import {
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorProgress } from '@app/lib/resources/player';
-import { ATTRIBUTE_RESET_TALISMAN_NAME } from '@daoyou/game-content/consumables';
 import type { AttributePreviewData } from '@daoyou/contracts/character/attributes';
-import type { CharacterPanelV1 } from '@daoyou/game-domain/combat';
+import { ATTRIBUTE_RESET_TALISMAN_NAME } from '@daoyou/game-content/consumables';
+import type { Attributes } from '@daoyou/game-domain/character';
 import { CHARACTER_ATTRIBUTE_LABELS } from '@daoyou/game-domain/character';
+import type { CharacterPanelV1 } from '@daoyou/game-domain/combat';
 import {
   CHARACTER_PANEL_LABELS,
   formatCharacterAttributeValue,
 } from '@daoyou/game-rules/character/display';
-import type { Attributes } from '@daoyou/game-domain/character';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -28,9 +28,9 @@ import {
   sumAttributeDraft,
   updateAttributeDraftPoints,
 } from './attributeAllocationControlLogic';
-import { CharacterSheetRow } from './CharacterSheetRow';
 import { AttributePlansDrawer } from './AttributePlansDrawer';
 import { AttributePointInput } from './AttributePointInput';
+import { CharacterSheetRow } from './CharacterSheetRow';
 import type { CultivatorDisplayProjection } from './useCultivatorDisplayProjection';
 
 const primaryKeys = Object.keys(
@@ -471,7 +471,7 @@ export function CultivatorStatsPanel({
           </section>
         </div>
         {progress.error ? (
-          <Notice>{progress.error}</Notice>
+          <ContentState kind="error">{progress.error}</ContentState>
         ) : progress.data ? (
           <div className="pt-2 text-sm">
             <div className="mb-2 flex justify-between gap-3">

@@ -1,6 +1,6 @@
 import { CountBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Toast } from '@app/components/design-system/toast';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { useChatViewport } from '@app/components/feature/chat/useChatViewport';
@@ -408,18 +408,22 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               aria-label="好友与最近会话"
             >
               {error ? (
-                <Notice tone="warning">
-                  {error}{' '}
-                  <Button
-                    onClick={() => {
-                      void friends.reload();
-                      void conversations.reload();
-                      void requests.reload();
-                    }}
-                  >
-                    重试
-                  </Button>
-                </Notice>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button
+                      onClick={() => {
+                        void friends.reload();
+                        void conversations.reload();
+                        void requests.reload();
+                      }}
+                    >
+                      重试
+                    </Button>
+                  }
+                >
+                  {error}
+                </ContentState>
               ) : null}
               {friends.loading && !friends.data ? (
                 <GameLoadingState
@@ -438,11 +442,12 @@ function FriendsWorkspace({ identity }: { identity: string }) {
               ) : null}
               {!friends.loading &&
               !conversations.loading &&
+              !error &&
               contacts.length === 0 &&
               history.length === 0 ? (
-                <p className="text-ink-secondary px-2 py-8 text-center text-sm">
+                <ContentState kind="empty">
                   还未结识道友，试试上方结缘。
-                </p>
+                </ContentState>
               ) : null}
               {nextCursor ? (
                 <div className="py-2 text-center">

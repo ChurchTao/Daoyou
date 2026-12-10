@@ -1,6 +1,7 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
 import { Toast } from '@app/components/design-system/toast';
-import { Button } from '@app/components/design-system/button';
 import { FriendTargetModal } from '@app/components/feature/friends';
 import { WorldChatMessageItem } from '@app/components/feature/world-chat/WorldChatMessageItem';
 import { WorldChatTextComposer } from '@app/components/feature/world-chat/WorldChatTextComposer';
@@ -333,12 +334,16 @@ export function PartyChat({
       >
         <div>
           {loadError ? (
-            <Notice tone="warning">
-              {loadError}{' '}
-              <Button onClick={() => setReloadKey((value) => value + 1)}>
-                重试
-              </Button>
-            </Notice>
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => setReloadKey((value) => value + 1)}>
+                  重试
+                </Button>
+              }
+            >
+              {loadError}
+            </ContentState>
           ) : null}
           {!loaded && !loadError ? (
             <p className="text-ink-secondary py-8 text-center text-sm">
@@ -346,9 +351,7 @@ export function PartyChat({
             </p>
           ) : null}
           {loaded && displayMessages.length === 0 ? (
-            <p className="text-ink-secondary py-8 text-center">
-              暂无传音，向道友问声好吧
-            </p>
+            <ContentState kind="empty">暂无传音，向道友问声好吧</ContentState>
           ) : null}
           {displayMessages.map((message, index) => {
             const previous = displayMessages[index - 1];

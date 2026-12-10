@@ -1,9 +1,13 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 import { huntTargetLabel } from '@app/components/feature/hunts/huntTeamView';
 import { useHuntActions } from '@app/components/feature/hunts/useHuntActions';
 import { useHuntBattleNavigation } from '@app/components/feature/hunts/useHuntBattleNavigation';
@@ -86,11 +90,11 @@ export default function HuntTeamPage() {
 
   return (
     <GameSceneFrame variant="workflow">
-      {(actionError || error || feed.error) && (
-        <GameSceneNote tone="danger">
-          {actionError || error || feed.error}
-        </GameSceneNote>
-      )}
+      {actionError ? (
+        <GameSceneNote tone="danger">{actionError}</GameSceneNote>
+      ) : error || feed.error ? (
+        <ContentState kind="error">{error || feed.error}</ContentState>
+      ) : null}
       {team?.battleId && team.status === 'in_battle' && (
         <ButtonLink
           variant="primary"
@@ -103,7 +107,7 @@ export default function HuntTeamPage() {
       {!feed.data ? (
         !feed.error && <GameSceneLoading message="正在探听妖兽行踪……" />
       ) : !feed.data.events.length ? (
-        <p className="text-ink-secondary text-sm">暂无可讨伐的目标。</p>
+        <ContentState kind="empty">暂无可讨伐的目标。</ContentState>
       ) : (
         <ul className="divide-ink-border divide-y" aria-label="当前讨伐目标">
           {feed.data.events.map((event) => (

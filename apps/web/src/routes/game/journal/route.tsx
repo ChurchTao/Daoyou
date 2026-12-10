@@ -1,6 +1,6 @@
-import { OptionStrip } from '@app/components/design-system/tabs';
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { JournalEventContent } from '@app/components/feature/journal/JournalEventContent';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { fetchJsonCached } from '@app/lib/client/requestCache';
@@ -117,23 +117,27 @@ function JournalList({
         <GameLoadingState message="正在翻阅修仙日志……" variant="inline" />
       ) : null}
       {error ? (
-        <div role="alert">
-          <Notice>{error}</Notice>
-          <Button
-            onClick={() => {
-              setError('');
-              setLoading(true);
-              setAttempt((value) => value + 1);
-            }}
-          >
-            重试
-          </Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={
+            <Button
+              onClick={() => {
+                setError('');
+                setLoading(true);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              重试
+            </Button>
+          }
+        >
+          {error}
+        </ContentState>
       ) : null}
       {!loading && !error && !items.length ? (
-        <Notice>
+        <ContentState kind="empty">
           尚无记录。道具、修为、感悟与各类货币的得失，会记在这里。
-        </Notice>
+        </ContentState>
       ) : null}
       {!loading && !error && nextCursor ? (
         <Button

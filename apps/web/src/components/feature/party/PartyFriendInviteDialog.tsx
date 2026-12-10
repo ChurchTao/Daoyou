@@ -1,8 +1,8 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
-import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import {
@@ -207,18 +207,21 @@ export function PartyFriendInviteDialog({
             </div>
           )}
           {error && (
-            <Notice tone="warning">
-              {error} <Button onClick={() => void reload()}>重试</Button>
-            </Notice>
+            <ContentState
+              kind="error"
+              action={<Button onClick={() => void reload()}>重试</Button>}
+            >
+              {error}
+            </ContentState>
           )}
           {!data && loading && <p role="status">正在读取好友……</p>}
           {data && !data.friends.length && (
-            <p className="py-4 text-sm">暂无好友可邀请。</p>
+            <ContentState kind="empty">暂无好友可邀请。</ContentState>
           )}
           {!!data?.friends.length && !matches.length && (
-            <p className="text-ink-secondary py-4 text-sm" role="status">
+            <ContentState kind={term ? 'no-results' : 'empty'}>
               {term ? '没有匹配的好友' : '暂无在线好友'}
-            </p>
+            </ContentState>
           )}
           <ul
             key={`${currentPage}:${term}:${onlineOnly}`}

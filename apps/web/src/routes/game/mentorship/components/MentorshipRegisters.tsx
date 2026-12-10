@@ -1,5 +1,6 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -123,7 +124,7 @@ export function MentorshipRequests({
         {incoming.length ? (
           <ul>{incoming.map(row)}</ul>
         ) : (
-          <p className="text-ink-secondary py-6 text-sm">暂无待处理的拜帖。</p>
+          <ContentState kind="empty">暂无待处理的拜帖。</ContentState>
         )}
       </section>
       {outgoing.length ? (
@@ -297,12 +298,9 @@ export function MentorshipRecords({
             })}
           </ol>
         ) : (
-          <div className="border-ink/15 border-y py-10">
-            <p className="font-semibold">桃李待成</p>
-            <p className="text-ink-secondary mt-2 text-sm leading-7">
-              这里将留下正式出师的姓名与日期。平日交流可直接与师父、弟子私聊。
-            </p>
-          </div>
+          <ContentState kind="empty">
+            这里将留下正式出师的姓名与日期。平日交流可直接与师父、弟子私聊。
+          </ContentState>
         )}
       </section>
     </div>

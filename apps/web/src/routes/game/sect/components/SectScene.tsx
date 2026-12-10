@@ -1,5 +1,6 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
 import { NpcConversationPresentationProvider } from '@app/components/feature/room';
 import { apiFetch } from '@app/lib/api/fetch';
 /* eslint-disable react-refresh/only-export-components -- scene components and their tightly coupled hooks share one private module */
@@ -116,8 +117,12 @@ export function SectQueryError({
       description="传讯玉符未能接通宗门执事，可重新尝试读取。"
       backAction={{ label: '返回', href: backHref }}
     >
-      <GameSceneNote tone="danger">{error}</GameSceneNote>
-      <Button onClick={retry}>重新读取</Button>
+      <ContentState
+        kind="error"
+        action={<Button onClick={retry}>重新读取</Button>}
+      >
+        {error}
+      </ContentState>
     </SectImmersiveFrame>
   );
 }
@@ -217,7 +222,7 @@ export function SectScene({
         onBack: () => navigate('/game/sect', { state: { sectMapSpotId } }),
       }}
     >
-      {error ? <GameSceneNote tone="danger">{error}</GameSceneNote> : null}
+      {error ? <ContentState kind="error">{error}</ContentState> : null}
       <NpcConversationPresentationProvider presentation="immersive">
         {children}
       </NpcConversationPresentationProvider>

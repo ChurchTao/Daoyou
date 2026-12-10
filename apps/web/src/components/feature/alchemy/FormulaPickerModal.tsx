@@ -1,8 +1,8 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Combobox } from '@app/components/design-system/combobox';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Notice } from '@app/components/design-system/notice';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
   SelectField,
@@ -101,7 +101,7 @@ export function FormulaPickerModal({
               </div>
 
               {library.error ? (
-                <Notice tone="warning">{library.error}</Notice>
+                <ContentState kind="error">{library.error}</ContentState>
               ) : null}
 
               {library.loading && library.formulas.length === 0 ? (
@@ -173,7 +173,9 @@ export function FormulaPickerModal({
                   })}
                 </Combobox.List>
               ) : !library.loading ? (
-                <Notice>暂无符合条件的丹方。</Notice>
+                <ContentState kind="no-results">
+                  暂无符合条件的丹方。
+                </ContentState>
               ) : null}
             </Combobox.Root>
             <Pagination.Root>

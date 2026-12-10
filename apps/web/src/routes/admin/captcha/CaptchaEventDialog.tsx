@@ -1,5 +1,5 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 
 import type {
   AdminCaptchaEventDetail,
@@ -70,7 +70,7 @@ export function CaptchaEventDialog({
       <div className="space-y-4">
         {event === undefined && <p role="status">正在读取详情…</p>}
         {event === null && (
-          <Notice tone="warning">读取失败或这条记录已过期。</Notice>
+          <ContentState kind="error">读取失败或这条记录已过期。</ContentState>
         )}
         {event && (
           <>

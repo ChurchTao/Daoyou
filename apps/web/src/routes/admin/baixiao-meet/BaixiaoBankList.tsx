@@ -1,6 +1,7 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -298,16 +299,19 @@ export function BaixiaoBankList({
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !loaded ? (
         <p
-          role={loaded?.error ? 'alert' : 'status'}
+          role="status"
           className="border-ink/15 text-ink-secondary border-y py-5 text-center text-sm"
         >
-          {loaded
-            ? (loaded.error ??
-              (filtered ? '没有符合当前筛选的题目。' : '题库暂无题目。'))
-            : '正在读取题目…'}
+          正在读取题目…
         </p>
+      ) : loaded.error ? (
+        <ContentState kind="error">{loaded.error}</ContentState>
+      ) : (
+        <ContentState kind={filtered ? 'no-results' : 'empty'}>
+          {filtered ? '没有符合当前筛选的题目。' : '题库暂无题目。'}
+        </ContentState>
       )}
       {pageCount > 1 && (
         <Pagination.Root aria-label="题库分页" className="justify-end">

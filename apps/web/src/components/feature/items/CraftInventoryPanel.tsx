@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
@@ -70,7 +71,7 @@ export function CraftInventoryPanel({
         kindDisabled={kindDisabled}
       />
       {error ? (
-        <p role="alert">{error}</p>
+        <ContentState kind="error">{error}</ContentState>
       ) : !view ? (
         <p role="status">正在读取{source === 'bag' ? '储物袋' : '储藏室'}……</p>
       ) : null}

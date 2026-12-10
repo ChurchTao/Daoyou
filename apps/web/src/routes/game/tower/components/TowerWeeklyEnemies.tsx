@@ -1,4 +1,5 @@
 import { Badge, StatusLabel } from '@app/components/design-system/badge';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -30,11 +31,7 @@ export function TowerWeeklyEnemies({ view }: { view: TowerView }) {
   );
   const enemy = enemies.find((enemy) => enemy.floor === selected) ?? enemies[0];
   if (!enemy)
-    return (
-      <p className="text-ink-secondary py-8 text-center text-sm">
-        本周强敌尚未显现。
-      </p>
-    );
+    return <ContentState kind="empty">本周强敌尚未显现。</ContentState>;
   const companions = enemy.members.filter((member) => member.role !== 'leader');
   return (
     <div className="space-y-7">

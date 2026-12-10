@@ -1,5 +1,6 @@
-import { InputField } from '@app/components/design-system/input';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField } from '@app/components/design-system/input';
 import { PerformancePlayer } from '@app/components/feature/performance/PerformancePlayer';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
@@ -11,7 +12,10 @@ import {
   fillStoryScript,
   storyPerformanceContext,
 } from '@app/lib/story/performanceContext';
-import { listPerformanceScripts, getPerformanceScript } from '@daoyou/game-content/performance/catalog';
+import {
+  getPerformanceScript,
+  listPerformanceScripts,
+} from '@daoyou/game-content/performance/catalog';
 import type { PerformanceContext } from '@daoyou/game-domain/performance';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -38,13 +42,7 @@ function watchContext(
   return context;
 }
 
-function PreviewShelf({
-  scriptId,
-  note,
-}: {
-  scriptId: string;
-  note?: string;
-}) {
+function PreviewShelf({ scriptId, note }: { scriptId: string; note?: string }) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState(scriptId);
   const scripts = listPerformanceScripts();
@@ -58,8 +56,12 @@ function PreviewShelf({
   return (
     <div className="app-safe-area-page mx-auto flex min-h-dvh w-full max-w-xl flex-col bg-paper px-6 py-8 text-ink">
       <h1 className="font-heading text-4xl">看演出</h1>
-      <p className="mt-3 text-sm leading-7 text-ink-secondary">只看这一遍，不记进度。</p>
-      {note ? <p className="mt-4 text-sm leading-7 text-crimson">{note}</p> : null}
+      <p className="text-ink-secondary mt-3 text-sm leading-7">
+        只看这一遍，不记进度。
+      </p>
+      {note ? (
+        <p className="text-crimson mt-4 text-sm leading-7">{note}</p>
+      ) : null}
       <form
         className="mt-8 flex items-end gap-4"
         onSubmit={(event) => {
@@ -81,7 +83,9 @@ function PreviewShelf({
       </form>
       <ul className="mt-8 space-y-4">
         {scripts.length === 0 ? (
-          <li className="text-sm leading-7 text-ink-secondary">还没有可看的演出。</li>
+          <li className="text-ink-secondary text-sm leading-7">
+            <ContentState kind="empty">还没有可看的演出。</ContentState>
+          </li>
         ) : (
           scripts.map((script) => (
             <li key={script.id}>
@@ -127,9 +131,7 @@ export default function StoryPreviewRoute() {
 
   const cultivator = profile.data?.cultivator;
   if (profile.error || player.error || !cultivator) {
-    return (
-      <PreviewShelf scriptId={scriptId} note="演出暂时没能加载。" />
-    );
+    return <PreviewShelf scriptId={scriptId} note="演出暂时没能加载。" />;
   }
 
   let filled: ReturnType<typeof fillStoryScript>;

@@ -1,7 +1,8 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import type {
@@ -173,12 +174,16 @@ export function AttributePlansDrawer({
         {mutationError ? <Notice>{mutationError}</Notice> : null}
         {!list ? <Notice>正在读取加点方案……</Notice> : null}
         {list && 'error' in list ? (
-          <div className="space-y-2">
-            <Notice>{list.error}</Notice>
-            <Button onClick={() => setRefresh((value) => value + 1)}>
-              重新读取
-            </Button>
-          </div>
+          <ContentState
+            kind="error"
+            action={
+              <Button onClick={() => setRefresh((value) => value + 1)}>
+                重新读取
+              </Button>
+            }
+          >
+            {list.error}
+          </ContentState>
         ) : null}
 
         {plans && !creating && selectedSlot === undefined ? (
@@ -293,7 +298,7 @@ export function AttributePlansDrawer({
           <section className="space-y-4">
             {!preview ? <Notice>正在读取方案属性……</Notice> : null}
             {preview && 'error' in preview ? (
-              <Notice>{preview.error}</Notice>
+              <ContentState kind="error">{preview.error}</ContentState>
             ) : null}
             {target ? (
               <>

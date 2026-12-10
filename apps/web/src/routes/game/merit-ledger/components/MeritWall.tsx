@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import { MeritStamp } from '@app/components/feature/merit/MeritStamp';
 import { SPONSORSHIP_TIER_IDS, SPONSORSHIP_TIER_META, type SponsorshipTierId } from '@daoyou/game-domain/sponsorship';
 
@@ -20,11 +21,7 @@ export function MeritWall({ rows }: { rows: MeritPublicRow[] }) {
   })).filter((group) => group.members.length > 0);
 
   if (groups.length === 0) {
-    return (
-      <p className="text-ink-secondary py-10 text-center text-sm">
-        此间尚无公开留名。
-      </p>
-    );
+    return <ContentState kind="empty">此间尚无公开留名。</ContentState>;
   }
 
   return (

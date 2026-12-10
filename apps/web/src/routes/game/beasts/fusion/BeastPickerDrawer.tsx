@@ -1,5 +1,6 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { useBeastPicker } from '@app/components/feature/beasts/useBeastPicker';
@@ -43,10 +44,12 @@ export function BeastPickerDrawer({
         size="md"
       >
         {picker.error ? (
-          <div role="alert" className="space-y-3 py-6 text-center">
-            <p className="text-crimson text-sm">{picker.error}</p>
-            <Button onClick={picker.reload}>重新加载</Button>
-          </div>
+          <ContentState
+            kind="error"
+            action={<Button onClick={picker.reload}>重新加载</Button>}
+          >
+            {picker.error}
+          </ContentState>
         ) : !page ? (
           <p className="text-ink-secondary py-8 text-center text-sm">
             正在读取灵兽……
@@ -105,9 +108,7 @@ export function BeastPickerDrawer({
               );
             })}
             {!page.total ? (
-              <p className="text-ink-secondary py-8 text-center text-sm">
-                尚未拥有灵兽
-              </p>
+              <ContentState kind="empty">尚未拥有灵兽</ContentState>
             ) : null}
             <BeastPickerPager
               page={page.page}

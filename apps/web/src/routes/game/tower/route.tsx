@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -54,7 +55,7 @@ function TowerBoard() {
   }, [realm]);
   return (
     <>
-      {error ? <p role="alert">{error}</p> : null}
+      {error ? <ContentState kind="error">{error}</ContentState> : null}
       <TowerLeaderboard
         activeRealm={realm}
         entries={entries}

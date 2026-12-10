@@ -1,5 +1,6 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -203,7 +204,14 @@ export function TradeInboxDialog({
                   />
                 </Pagination.Root>
               )}
-              {status && (
+              {loadError && !error ? (
+                <ContentState
+                  kind="error"
+                  action={<Button onClick={() => void reload()}>重试</Button>}
+                >
+                  {loadError}
+                </ContentState>
+              ) : status ? (
                 <p
                   role={error || loadError ? 'alert' : 'status'}
                   className="mb-2 text-sm"
@@ -213,7 +221,7 @@ export function TradeInboxDialog({
                     <Button onClick={() => void reload()}>重试</Button>
                   )}
                 </p>
-              )}
+              ) : null}
               {pending.length > 0 && (
                 <div className="bg-paper-dark border-ink/35 flex min-h-14 items-center justify-between gap-2 border-l-2 px-2 sm:px-3">
                   <div className="min-w-0">
@@ -370,12 +378,9 @@ export function TradeInboxDialog({
               </RadioGroup>
             </>
           ) : !active || showSearch ? (
-            <p
-              role="status"
-              className="text-ink-secondary py-7 text-center text-sm"
-            >
+            <ContentState kind={pending.length ? 'no-results' : 'empty'}>
               {pending.length ? '没有匹配的道友' : '暂无待处理的交易申请'}
-            </p>
+            </ContentState>
           ) : null}
         </div>
       </Dialog.Surface>

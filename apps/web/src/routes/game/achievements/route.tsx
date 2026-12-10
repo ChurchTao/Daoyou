@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Progress } from '@app/components/design-system/progress';
 import { Options } from '@app/components/design-system/tabs';
 import { achievementCategoryIcon } from '@app/components/feature/achievements/achievementIcons';
@@ -117,19 +118,16 @@ function AchievementsWorkspace() {
         <GameLoadingState message="正在翻阅成就簿……" variant="inline" />
       ) : null}
       {query.error ? (
-        <div
-          role="alert"
-          className="border-crimson/25 space-y-2 border-l-2 pl-4"
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void query.reload()} loading={query.loading}>
+              重新读取成就
+            </Button>
+          }
         >
-          <p className="text-crimson text-sm leading-7">{query.error}</p>
-          <Button
-            onClick={() => void query.reload()}
-            loading={query.loading}
-            className="min-h-11"
-          >
-            重新读取成就
-          </Button>
-        </div>
+          {query.error}
+        </ContentState>
       ) : null}
       {query.data ? (
         <>
@@ -283,9 +281,7 @@ function AchievementsWorkspace() {
               </div>
             </div>
           ) : (
-            <p className="text-ink-secondary py-8 text-sm">
-              成就簿暂未收录成就。
-            </p>
+            <ContentState kind="empty">成就簿暂未收录成就。</ContentState>
           )}
         </>
       ) : null}

@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
 import { OptionStrip } from '@app/components/design-system/tabs';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
@@ -96,7 +97,7 @@ export function AuctionSellInventory({
       </div>
       {full && <Notice>寄售位已满，可先从摊位下架货品。</Notice>}
       {error ? (
-        <Notice tone="warning">{error}</Notice>
+        <ContentState kind="error">{error}</ContentState>
       ) : loading ? (
         <GameLoadingState variant="inline" message="正在读取可寄售资产……" />
       ) : source === 'item' ? (
@@ -129,7 +130,7 @@ export function AuctionSellInventory({
             })}
           />
         ) : (
-          <Notice>随身背包中暂无可寄售的物品。</Notice>
+          <ContentState kind="empty">随身背包中暂无可寄售的物品。</ContentState>
         )
       ) : (
         <div className="space-y-2">
@@ -158,7 +159,9 @@ export function AuctionSellInventory({
             })}
           </div>
           {!beasts.length && (
-            <Notice>灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。</Notice>
+            <ContentState kind="empty">
+              灵兽仓中暂无灵兽。随身灵兽须先存入仓库才能寄售。
+            </ContentState>
           )}
           {picker.data && (
             <BeastPickerPager

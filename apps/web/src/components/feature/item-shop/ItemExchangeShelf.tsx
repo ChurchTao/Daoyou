@@ -1,22 +1,22 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button } from '@app/components/design-system/button';
-import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   InventoryGrid,
   ItemSlot,
 } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState } from '@app/components/game-shell';
+import { findItemDefinition } from '@daoyou/game-content/items';
+import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import {
   ITEM_EXCHANGE_CART_MAX_LINES,
   type ItemExchangeShopItemView,
 } from '@daoyou/game-domain/shops/exchange';
-import { findItemDefinition } from '@daoyou/game-content/items';
-import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import { useState } from 'react';
 import {
   affordableExchangeCount,
@@ -74,7 +74,8 @@ export function ItemExchangeShelf({
   const currency = getGameConceptInfo(currencyConcept);
   if (loading && items.length === 0)
     return <GameLoadingState message={loadingText} variant="inline" />;
-  if (!items.length) return <Notice>{emptyText}</Notice>;
+  if (!items.length)
+    return <ContentState kind="empty">{emptyText}</ContentState>;
   const visible = items.filter(
     (shop) =>
       shop.item &&
@@ -96,7 +97,9 @@ export function ItemExchangeShelf({
           ))}
         </SelectField>
       </div>
-      {!visible.length && <Notice>没有匹配的商品</Notice>}
+      {!visible.length && (
+        <ContentState kind="no-results">没有匹配的商品</ContentState>
+      )}
       <InventoryGrid>
         {visible.map((shop) => {
           const count = cart.counts[shop.id];

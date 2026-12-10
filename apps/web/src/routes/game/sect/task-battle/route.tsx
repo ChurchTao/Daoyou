@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { combatV6Request } from '@app/components/feature/combat-v6/request';
@@ -78,16 +79,20 @@ function SectTaskBattleBody() {
   return (
     <CombatV6Page title="宗门挑战" active>
       {error ? (
-        <p role="alert">
-          {error}{' '}
-          <Button
-            onClick={() =>
-              startError ? navigate(0) : void combat.refresh(true)
-            }
-          >
-            刷新战局
-          </Button>
-        </p>
+        <ContentState
+          kind="error"
+          action={
+            <Button
+              onClick={() =>
+                startError ? navigate(0) : void combat.refresh(true)
+              }
+            >
+              刷新战局
+            </Button>
+          }
+        >
+          {error}
+        </ContentState>
       ) : null}
       {session?.settlement === 'pending' ? (
         <Button loading={combat.pending} onClick={() => void combat.resolve()}>

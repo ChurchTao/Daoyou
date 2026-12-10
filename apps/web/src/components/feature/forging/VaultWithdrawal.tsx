@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Input } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
@@ -162,22 +163,26 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
         </div>
       </div>
       {error ? (
-        <p role="alert" className="text-crimson">
-          {error}{' '}
-          <Button
-            disabled={pending}
-            onClick={() => {
-              setView(undefined);
-              setRefresh((n) => n + 1);
-            }}
-          >
-            重新读取
-          </Button>
-        </p>
+        <ContentState
+          kind="error"
+          action={
+            <Button
+              disabled={pending}
+              onClick={() => {
+                setView(undefined);
+                setRefresh((n) => n + 1);
+              }}
+            >
+              重新读取
+            </Button>
+          }
+        >
+          {error}
+        </ContentState>
       ) : null}
       {!view && !error ? <p role="status">正在读取宝库……</p> : null}
       {view?.total === 0 ? (
-        <p className="text-ink-secondary">暂无物品。</p>
+        <ContentState kind="empty">暂无物品。</ContentState>
       ) : null}
       {view && view.items.some((item) => !item.unavailableReason) ? (
         <Button

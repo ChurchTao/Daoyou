@@ -1,6 +1,6 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Notice } from '@app/components/design-system/notice';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { GameLoadingState } from '@app/components/game-shell';
@@ -156,14 +156,18 @@ export function PartyWorkspace({
             data-party-tab={chat ? 'chat' : 'party'}
           >
             {error && (
-              <Notice tone="warning">
+              <ContentState
+                kind="error"
+                action={
+                  !value && (
+                    <Button variant="secondary" onClick={refresh}>
+                      重试
+                    </Button>
+                  )
+                }
+              >
                 {error}
-                {!value && (
-                  <Button variant="secondary" onClick={refresh}>
-                    重试
-                  </Button>
-                )}
-              </Notice>
+              </ContentState>
             )}
             {!value ? (
               !error && (

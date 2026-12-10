@@ -1,6 +1,7 @@
-import { Checkbox } from '@app/components/design-system/choices';
-import { InputField, TextareaField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
+import { Checkbox } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import { InputField, TextareaField } from '@app/components/design-system/input';
 
 import {
   MentorshipProfileSchema,
@@ -228,9 +229,7 @@ export function RecruitmentEditor({
             </Button>
           ) : null}
           {readError ? (
-            <p role="alert" className="text-crimson text-sm leading-6">
-              {readError}
-            </p>
+            <ContentState kind="error">{readError}</ContentState>
           ) : null}
           {latest && !adopted ? (
             <div className="space-y-3">

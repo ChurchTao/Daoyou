@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Options } from '@app/components/design-system/tabs';
 import { Toast } from '@app/components/design-system/toast';
 import { FriendTargetModal } from '@app/components/feature/friends';
@@ -617,18 +617,22 @@ function WorldChatChannelBody({
                 <GameLoadingState message="正在接引传音……" variant="inline" />
               ) : null}
               {feed.loadError ? (
-                <Notice tone="warning">
-                  {feed.loadError}{' '}
-                  <Button
-                    onClick={() =>
-                      void (feed.messages.length
-                        ? older()
-                        : feed.returnToLatest())
-                    }
-                  >
-                    重试
-                  </Button>
-                </Notice>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button
+                      onClick={() =>
+                        void (feed.messages.length
+                          ? older()
+                          : feed.returnToLatest())
+                      }
+                    >
+                      重试
+                    </Button>
+                  }
+                >
+                  {feed.loadError}
+                </ContentState>
               ) : null}
               {reachedClearMarker ? null : feed.hasMore ? (
                 <div className="flex min-h-11 justify-center">
@@ -646,14 +650,18 @@ function WorldChatChannelBody({
                   已到历史起点 · 可查看近 30 天消息
                 </p>
               ) : null}
-              {!feed.loading && !feed.messages.length ? (
-                <p className="text-ink-secondary py-8 text-center">
-                  {feed.activeChannel === 'sect' && !feed.hasSect
-                    ? '尚未拜入宗门'
-                    : feed.activeChannel === 'system'
+              {!feed.loading && !feed.loadError && !feed.messages.length ? (
+                feed.activeChannel === 'sect' && !feed.hasSect ? (
+                  <p className="text-ink-secondary py-8 text-center">
+                    尚未拜入宗门
+                  </p>
+                ) : (
+                  <ContentState kind="empty">
+                    {feed.activeChannel === 'system'
                       ? '暂无修仙界见闻'
                       : '暂无传音，向道友问声好吧'}
-                </p>
+                  </ContentState>
+                )
               ) : null}
               {displayMessages.map((message, index) => {
                 const previous = displayMessages[index - 1];

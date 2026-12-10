@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import Link from '@app/components/router/AppLink';
@@ -41,10 +41,12 @@ function HistoryList({
   );
   if (error)
     return (
-      <div role="alert">
-        <Notice tone="danger">{error}</Notice>
-        <Button onClick={retry}>重新翻阅</Button>
-      </div>
+      <ContentState
+        kind="error"
+        action={<Button onClick={retry}>重新翻阅</Button>}
+      >
+        {error}
+      </ContentState>
     );
   if (!data)
     return <GameLoadingState message="正在翻阅札记……" variant="inline" />;
@@ -54,11 +56,11 @@ function HistoryList({
         共 <span className="font-mono">{data.pagination.total}</span> 次探险
       </p>
       {!data.records.length ? (
-        <Notice>
+        <ContentState kind={page > 1 ? 'no-results' : 'empty'}>
           {page > 1
             ? '这一页没有札记，请翻回前页。'
             : '尚无探险记录，结束探索后可在此回顾。'}
-        </Notice>
+        </ContentState>
       ) : (
         <ol className="divide-ink/15 divide-y divide-dashed">
           {data.records.map((record) => (

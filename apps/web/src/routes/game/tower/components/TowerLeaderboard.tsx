@@ -1,13 +1,14 @@
-import { OptionStrip } from '@app/components/design-system/tabs';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
+import { OptionStrip } from '@app/components/design-system/tabs';
 import { GameLoadingState } from '@app/components/game-shell';
 
-import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
-import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
 import type { RealmType } from '@daoyou/constants/realms';
+import type { TowerLeaderboardEntry } from '@daoyou/game-domain/tower';
+import { TOWER_ELIGIBLE_REALMS } from '@daoyou/game-rules/tower';
 
 interface TowerLeaderboardProps {
   activeRealm: RealmType;
@@ -50,9 +51,7 @@ export function TowerLeaderboard({
       {loading ? (
         <GameLoadingState message="正在校准榜位……" variant="inline" />
       ) : entries.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-center text-sm">
-          本周此境尚无人留名。
-        </p>
+        <ContentState kind="empty">本周此境尚无人留名。</ContentState>
       ) : (
         <div className="space-y-4">
           {entries.map((entry) => (

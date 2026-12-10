@@ -1,3 +1,4 @@
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureButton,
@@ -175,9 +176,7 @@ export function SceneUsageTable({
     <section className="space-y-3">
       <h3 className="font-heading text-xl">按场景汇总</h3>
       {scenes.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-sm">
-          所选范围暂无场景记录。
-        </p>
+        <ContentState kind="no-results">所选范围暂无场景记录。</ContentState>
       ) : (
         <div className="border-ink/15 overflow-x-auto border">
           <table className="w-full min-w-[720px] text-sm">
@@ -456,9 +455,9 @@ export function DailyUsageTrend({
           <DailyChart key={currency} daily={daily} currency={currency} />
         ))
       ) : (
-        <p className="text-ink-secondary text-sm">
+        <ContentState kind="no-results">
           所选范围暂无已计价记录，费用趋势暂不可用。
-        </p>
+        </ContentState>
       )}
       <Disclosure className="border-ink/10 border-t pt-3">
         <DisclosureSummary>
@@ -578,9 +577,7 @@ export function UsageEventTable({
         </p>
       </div>
       {events.length === 0 ? (
-        <p className="text-ink-secondary py-6 text-sm">
-          所选条件暂无已完成步骤。
-        </p>
+        <ContentState kind="no-results">所选条件暂无已完成步骤。</ContentState>
       ) : (
         <div className="border-ink/15 overflow-x-auto border">
           <table className="w-full min-w-[780px] text-sm">

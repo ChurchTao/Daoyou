@@ -3,6 +3,7 @@ import {
   tierColorMap,
   type Tier,
 } from '@app/components/design-system/badge-colors';
+import { ContentState } from '@app/components/design-system/content-state';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { ELEMENT_VALUES, type ElementType } from '@daoyou/constants/elements';
 import { REALM_VALUES, type RealmType } from '@daoyou/constants/realms';
@@ -317,7 +318,7 @@ export function PreviewCard({
                 })}
               </dl>
             ) : (
-              <p className="text-ink-secondary">暂无灵根记录。</p>
+              <ContentState kind="empty">暂无灵根记录。</ContentState>
             )}
           </PreviewSection>
           <PreviewSection title="先天命格">
@@ -353,7 +354,7 @@ export function PreviewCard({
                 })}
               </ul>
             ) : (
-              <p className="text-ink-secondary">暂无先天命格记录。</p>
+              <ContentState kind="empty">暂无先天命格记录。</ContentState>
             )}
           </PreviewSection>
           <PreviewSection title="肉身修炼">
@@ -500,7 +501,7 @@ export function PreviewCard({
                 ) : null}
               </div>
             ) : (
-              <p className="text-ink-secondary">无已学功法。</p>
+              <ContentState kind="empty">无已学功法。</ContentState>
             )}
           </PreviewSection>
           <PreviewSection title={`可携带物品 · ${items.length} 格`}>
@@ -510,7 +511,7 @@ export function PreviewCard({
                 <ItemGroup title="背包" items={packed} />
               </div>
             ) : (
-              <p className="text-ink-secondary">无可携带物品。</p>
+              <ContentState kind="empty">无可携带物品。</ContentState>
             )}
           </PreviewSection>
           <PreviewSection title={`随行灵兽 · ${preview.beasts.length} / 3 只`}>
@@ -547,7 +548,7 @@ export function PreviewCard({
                 })}
               </ul>
             ) : (
-              <p className="text-ink-secondary">无可携带灵兽。</p>
+              <ContentState kind="empty">无可携带灵兽。</ContentState>
             )}
             <p className="text-ink-secondary text-xs">
               剧情记录 {preview.storyReceiptCount ?? 0} 条也会随角色迁移。

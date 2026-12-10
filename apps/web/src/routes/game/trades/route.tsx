@@ -1,6 +1,7 @@
-import { Input } from '@app/components/design-system/input';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Input } from '@app/components/design-system/input';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { actOnTrade, editOffer } from '@app/components/feature/trades/tradeApi';
 import { GameLoadingState } from '@app/components/game-shell';
@@ -137,9 +138,12 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
   }, [trade, reload]);
   if (!trade)
     return query.error ? (
-      <p role="alert">
-        {query.error} <ButtonLink href="/game/friends">返回道友</ButtonLink>
-      </p>
+      <ContentState
+        kind="error"
+        action={<ButtonLink href="/game/friends">返回道友</ButtonLink>}
+      >
+        {query.error}
+      </ContentState>
     ) : (
       <GameLoadingState variant="scene" message="读取交易……" />
     );

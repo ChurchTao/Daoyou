@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import { Toast } from '@app/components/design-system/toast';
@@ -140,17 +141,15 @@ export default function AdminSystemMailPage() {
           刷新
         </Button>
       </form>
-      {error && (
-        <p role="alert" className="text-crimson text-sm">
-          {error}
-        </p>
-      )}
+      {error && <ContentState kind="error">{error}</ContentState>}
       {loading ? (
         <p className="text-ink-secondary py-8 text-center">加载中…</p>
       ) : (
         <div className="border-ink/10 divide-ink/10 divide-y border-y">
-          {items.length === 0 && (
-            <p className="text-ink-secondary py-10 text-center">暂无系统邮件</p>
+          {!error && items.length === 0 && (
+            <ContentState kind={search ? 'no-results' : 'empty'}>
+              {search ? '没有匹配的系统邮件。' : '暂无系统邮件。'}
+            </ContentState>
           )}
           {items.map((item) => (
             <article

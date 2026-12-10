@@ -1,5 +1,6 @@
 import { StatusLabel, TierBadge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   Disclosure,
   DisclosureSummary,
@@ -149,10 +150,9 @@ export function GardenCollection({
               className="mb-3 w-24 opacity-35"
             />
           ) : null}
-          <p className="text-base">暂无暂存的灵植</p>
-          <p className="text-ink-secondary mt-2 max-w-64 text-sm leading-6">
-            在灵植详情中选择「暂存灵植」，腾出田地后就能种下新的灵植。
-          </p>
+          <ContentState kind="empty">
+            暂无暂存的灵植。在灵植详情中选择「暂存灵植」，腾出田地后就能种下新的灵植。
+          </ContentState>
         </div>
       ) : (
         <>

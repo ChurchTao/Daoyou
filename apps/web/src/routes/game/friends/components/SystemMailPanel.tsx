@@ -1,5 +1,6 @@
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState } from '@app/components/game-shell';
 import type { Mail } from '@app/components/mail/types';
 
@@ -514,22 +515,25 @@ export function SystemMailPanel({
         </div>
       </div>
       {loadError ? (
-        <div
-          role="alert"
-          className="flex shrink-0 items-center gap-2 py-2 text-sm"
-        >
-          <span className="text-crimson flex-1">{loadError}</span>
-          <Button
-            onClick={() =>
-              void fetchMails(
-                failedPageRef.current.page,
-                failedPageRef.current.older,
-                mailSummary.version,
-              )
+        <div className="shrink-0">
+          <ContentState
+            kind="error"
+            action={
+              <Button
+                onClick={() =>
+                  void fetchMails(
+                    failedPageRef.current.page,
+                    failedPageRef.current.older,
+                    mailSummary.version,
+                  )
+                }
+              >
+                重试读取
+              </Button>
             }
           >
-            重试读取
-          </Button>
+            {loadError}
+          </ContentState>
         </div>
       ) : null}
       {selectedMail ? (
@@ -627,9 +631,7 @@ export function SystemMailPanel({
             <GameLoadingState message="正在翻阅传音……" variant="inline" />
           ) : null}
           {!loading && !mails.length && !loadError ? (
-            <p className="text-ink-secondary py-10 text-center text-sm">
-              暂无系统传音
-            </p>
+            <ContentState kind="empty">暂无系统传音</ContentState>
           ) : null}
           <SystemMailDirectory
             mails={mails}

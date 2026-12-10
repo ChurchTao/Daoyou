@@ -1,6 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
@@ -19,9 +20,9 @@ import {
 } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import { useState } from 'react';
+import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
-import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 import { usePartyVitals } from './usePartyVitals';
 
@@ -227,7 +228,7 @@ export function PartyRoster({
               </p>
             )}
             {incoming.length === 0 ? (
-              <p className="text-ink-secondary text-sm">暂无待审申请。</p>
+              <ContentState kind="empty">暂无待审申请。</ContentState>
             ) : (
               <ul className="divide-ink-border divide-y">
                 {incoming.map((entry) => (

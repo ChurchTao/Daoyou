@@ -1,6 +1,10 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -128,7 +132,10 @@ export default function AlchemyContestAdminPage() {
   const [data, setData] = useState<AdminAlchemyContest | null>(null);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    message: string;
+    source: 'read' | 'action';
+  }>();
   const [result, setResult] = useState('');
   const [pending, setPending] = useState<string | null>(null);
 
@@ -140,8 +147,12 @@ export default function AlchemyContestAdminPage() {
         if (!controller.signal.aborted) setData(status);
       })
       .catch((cause: unknown) => {
-        if (!controller.signal.aborted)
-          setError(cause instanceof Error ? cause.message : '无法读取赛期。');
+        if (!controller.signal.aborted) {
+          setError({
+            message: cause instanceof Error ? cause.message : '无法读取赛期。',
+            source: 'read',
+          });
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -157,7 +168,7 @@ export default function AlchemyContestAdminPage() {
   async function prepare(week: string) {
     if (pending) return;
     setPending(week);
-    setError('');
+    setError(undefined);
     setResult('');
     try {
       const response = await apiFetch(endpoint + '/prepare', {
@@ -173,14 +184,18 @@ export default function AlchemyContestAdminPage() {
         status === 'generation-disabled' ||
         status === 'generation-failed'
       ) {
-        setError(outcomes[status]);
+        setError({ message: outcomes[status], source: 'action' });
       } else {
         setResult(outcomes[status]);
       }
     } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : '补跑未返回结果，请刷新查看。',
-      );
+      setError({
+        message:
+          cause instanceof Error
+            ? cause.message
+            : '补跑未返回结果，请刷新查看。',
+        source: 'action',
+      });
     } finally {
       setPending(null);
       refresh();
@@ -197,7 +212,7 @@ export default function AlchemyContestAdminPage() {
             variant="secondary"
             disabled={loading || pending !== null}
             onClick={() => {
-              setError('');
+              setError(undefined);
               setResult('');
               refresh();
             }}
@@ -206,7 +221,11 @@ export default function AlchemyContestAdminPage() {
           </Button>
         }
       />
-      {error && <Notice tone="warning">{error}</Notice>}
+      {error?.source === 'read' ? (
+        <ContentState kind="error">{error.message}</ContentState>
+      ) : error ? (
+        <Notice tone="warning">{error.message}</Notice>
+      ) : null}
       {result && (
         <p role="status" className="text-teal text-sm">
           {result}

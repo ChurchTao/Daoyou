@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   Dialog,
@@ -536,9 +537,19 @@ export default function InventoryV6() {
               )}
             </div>
             {bagQuery.error ? (
-              <p role="alert" className="text-crimson text-sm">
-                {bagQuery.error}
-              </p>
+              <ContentState kind="error">{bagQuery.error}</ContentState>
+            ) : null}
+            {location === 'storage' && readFailed ? (
+              <ContentState
+                kind="error"
+                action={
+                  <Button onClick={() => setRefresh((value) => value + 1)}>
+                    重新读取
+                  </Button>
+                }
+              >
+                仓库读取失败。
+              </ContentState>
             ) : null}
             {!visibleData ? (
               readFailed ? null : (
@@ -593,10 +604,11 @@ export default function InventoryV6() {
             )}
             {visibleData &&
             visibleItems.length === 0 &&
+            !(location === 'storage' ? readFailed : bagQuery.error) &&
             (location === 'storage' || filtered || !!sort) ? (
-              <p className="text-ink-secondary text-sm">
+              <ContentState kind={filtered ? 'no-results' : 'empty'}>
                 {filtered ? '暂无符合筛选条件的物品' : '暂无物品'}
-              </p>
+              </ContentState>
             ) : null}
             {location === 'storage' && data ? (
               <Pagination.Root>

@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   SelectField,
   SelectOption,
@@ -198,7 +198,7 @@ export function PartyRecruitmentBoard({
               </p>
             )}
             {current?.error ? (
-              <Notice tone="warning">{current.error}</Notice>
+              <ContentState kind="error">{current.error}</ContentState>
             ) : !current ? (
               <GameLoadingState variant="inline" message="正在查看招募……" />
             ) : current.items?.length ? (
@@ -257,9 +257,9 @@ export function PartyRecruitmentBoard({
                 ))}
               </ul>
             ) : (
-              <p className="text-ink-secondary py-6 text-sm">
+              <ContentState kind="empty">
                 当前暂无招募，可先创建队伍。
-              </p>
+              </ContentState>
             )}
           </>
         )}

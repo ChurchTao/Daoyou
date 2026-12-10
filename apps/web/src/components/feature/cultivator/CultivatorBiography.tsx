@@ -1,5 +1,6 @@
 import { TierBadge } from '@app/components/design-system/badge';
 import { tierColorMap } from '@app/components/design-system/badge-colors';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
 import { FateDetailModal } from '@app/components/feature/fates/FateDetailModal';
 import { GameIcon } from '@app/components/ui/GameIcon';
@@ -16,7 +17,8 @@ export function CultivatorBiography() {
   const [detailFate, setDetailFate] = useState<
     Cultivator['pre_heaven_fates'][number] | null
   >(null);
-  if (profile.error) return <Notice>{profile.error}</Notice>;
+  if (profile.error)
+    return <ContentState kind="error">{profile.error}</ContentState>;
   if (!cultivator) return <Notice>正在读取先天设定……</Notice>;
 
   return (
@@ -57,7 +59,7 @@ export function CultivatorBiography() {
             ))}
           </dl>
         ) : (
-          <p className="text-ink-secondary">暂无灵根记录。</p>
+          <ContentState kind="empty">暂无灵根记录。</ContentState>
         )}
       </section>
       <section aria-labelledby="innate-fates-heading">
@@ -104,7 +106,7 @@ export function CultivatorBiography() {
             })}
           </div>
         ) : (
-          <p className="text-ink-secondary">暂无先天命格记录。</p>
+          <ContentState kind="empty">暂无先天命格记录。</ContentState>
         )}
       </section>
       <section aria-labelledby="innate-biography-heading">

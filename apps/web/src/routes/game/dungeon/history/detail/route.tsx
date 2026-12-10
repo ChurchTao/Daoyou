@@ -1,13 +1,17 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
-import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Notice } from '@app/components/design-system/notice';
 import { DungeonMysteryResult } from '@app/components/feature/dungeon/DungeonMysteryResult';
 import { MysteryLogLine } from '@app/components/feature/dungeon/MysteryLogLine';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
 import { GameLoadingState, GameSceneFrame } from '@app/components/game-shell';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type { DungeonHistoryDetail } from '@daoyou/contracts/dungeon/history';
+import { EXORCISM_BOSSES } from '@daoyou/game-content/dungeon/exorcism';
 import { getResourceTypeLabel } from '@daoyou/game-content/presentation/concepts';
 import type { MysteryLogEntry } from '@daoyou/game-domain/dungeon/mystery';
 import { dungeonRewardItemName } from '@daoyou/game-rules/rewards/dungeon';
@@ -74,10 +78,12 @@ function HistoryDetail({
       }
     >
       {error ? (
-        <div role="alert">
-          <Notice tone="danger">{error}</Notice>
-          <Button onClick={retry}>重新翻阅</Button>
-        </div>
+        <ContentState
+          kind="error"
+          action={<Button onClick={retry}>重新翻阅</Button>}
+        >
+          {error}
+        </ContentState>
       ) : !data ? (
         <GameLoadingState message="正在展开这卷札记……" variant="inline" />
       ) : (
@@ -93,7 +99,9 @@ function HistoryDetail({
           {mystery?.result ? (
             <DungeonMysteryResult result={mystery.result} />
           ) : mystery ? (
-            <Notice>此行未完成推理结案，未留下评分与答案解析。</Notice>
+            <ContentState kind="empty">
+              此行未完成推理结案，未留下评分与答案解析。
+            </ContentState>
           ) : null}
           <HistoryRewards record={data} />
           {mystery ? (
@@ -180,7 +188,7 @@ function HistoryRewards({ record }: { record: DungeonHistoryDetail }) {
         </div>
       ) : null}
       {!items.length && !record.realGains?.length ? (
-        <p className="text-ink-secondary text-sm">此行未获物品或修为。</p>
+        <ContentState kind="empty">此行未获物品或修为。</ContentState>
       ) : null}
     </section>
   );
@@ -211,7 +219,9 @@ function InvestigationLog({ entries }: { entries: MysteryLogEntry[] }) {
           ))}
         </section>
       ))}
-      {!entries.length ? <Notice>此行未留下调查经过。</Notice> : null}
+      {!entries.length ? (
+        <ContentState kind="empty">此行未留下调查经过。</ContentState>
+      ) : null}
     </div>
   );
 }
@@ -249,10 +259,10 @@ function LegacyLog({ log }: { log: string }) {
             ) : null}
           </div>
         ))
+      ) : log ? (
+        <p className="text-sm leading-7 whitespace-pre-line">{log}</p>
       ) : (
-        <p className="text-sm leading-7 whitespace-pre-line">
-          {log || '暂无详细记录。'}
-        </p>
+        <ContentState kind="empty">暂无详细记录。</ContentState>
       )}
     </section>
   );

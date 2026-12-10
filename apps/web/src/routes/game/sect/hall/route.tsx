@@ -1,6 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
   NpcConversation,
@@ -294,7 +294,7 @@ function ContributionRankingWorkspace({
         </div>
       </div>
       {ranking.entries.length === 0 ? (
-        <Notice className="mt-5">暂无贡献记录。</Notice>
+        <ContentState kind="empty">暂无贡献记录。</ContentState>
       ) : (
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-sm">

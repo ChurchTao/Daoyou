@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import {
@@ -38,10 +39,14 @@ export default function TowerBattleRoute() {
   return (
     <CombatV6Page title="蜃楼幻境" active>
       {combat.error ? (
-        <p role="alert">
-          {combat.error}{' '}
-          <Button onClick={() => void combat.refresh(true)}>重试</Button>
-        </p>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void combat.refresh(true)}>重试</Button>
+          }
+        >
+          {combat.error}
+        </ContentState>
       ) : null}
       {combat.session?.settlement === 'pending' ? (
         <Button loading={combat.pending} onClick={() => void combat.resolve()}>

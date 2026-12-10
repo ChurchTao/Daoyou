@@ -1,9 +1,13 @@
-import { Notice } from '@app/components/design-system/notice';
-import { ChoiceButton } from '@app/components/design-system/choices';
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ChoiceButton } from '@app/components/design-system/choices';
+import { ContentState } from '@app/components/design-system/content-state';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
+import { Toast } from '@app/components/design-system/toast';
 import { VaultWithdrawalList } from '@app/components/feature/forging/VaultWithdrawal';
 import { CraftInventoryPanel } from '@app/components/feature/items/CraftInventoryPanel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -438,7 +442,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
   if (!snapshot)
     return (
       <GameSceneFrame>
-        <Notice tone="warning">{garden.readError}</Notice>
+        <ContentState kind="error">{garden.readError}</ContentState>
         <Button onClick={() => void garden.refresh()}>重新查看</Button>
       </GameSceneFrame>
     );
@@ -571,9 +575,9 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
             matchesInventoryFilters(item, filter) &&
             canChoose(panel.target, item),
         ) ? (
-          <Notice>
+          <ContentState kind="no-results">
             当前列表没有符合要求的灵种。可调整筛选或查看储藏室，也可在出售灵种的坊市补充。
-          </Notice>
+          </ContentState>
         ) : null}
         {panel.target.purpose === 'evolve' && inventoryPlant ? (
           <p className="text-ink-secondary mb-4 text-sm leading-6">
@@ -703,10 +707,14 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
       description="种下草木，收取药材与灵果，逐步培育出自己的灵圃。"
     >
       {garden.readError ? (
-        <Notice tone="warning">
-          {garden.readError}{' '}
-          <Button onClick={() => void garden.refresh()}>重新读取</Button>
-        </Notice>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void garden.refresh()}>重新读取</Button>
+          }
+        >
+          {garden.readError}
+        </ContentState>
       ) : null}
       {!panel ? notice : null}
       <GardenCanvas
@@ -1562,9 +1570,7 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
                     </Button>
                   </>
                 ) : (
-                  <Notice>
-                    这株灵植已经变化，请关闭后重新查看灵田。
-                  </Notice>
+                  <Notice>这株灵植已经变化，请关闭后重新查看灵田。</Notice>
                 )}
               </div>
             ) : null}

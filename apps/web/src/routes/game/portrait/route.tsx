@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Textarea } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { OptionStrip } from '@app/components/design-system/tabs';
@@ -81,10 +82,14 @@ export default function PortraitStudioRoute() {
             {back.label}
           </ButtonLink>
           {profile.error ? (
-            <Notice tone="warning">
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => void profile.reload()}>重试</Button>
+              }
+            >
               暂时无法读取角色。
-              <Button onClick={() => void profile.reload()}>重试</Button>
-            </Notice>
+            </ContentState>
           ) : (
             <GameLoadingState variant="inline" message="正在准备画案……" />
           )}
@@ -220,10 +225,12 @@ function PortraitStudio({
       </header>
       {!collection.view ? (
         collection.error ? (
-          <Notice tone="warning">
+          <ContentState
+            kind="error"
+            action={<Button onClick={collection.reload}>重试</Button>}
+          >
             {collection.error}
-            <Button onClick={collection.reload}>重试</Button>
-          </Notice>
+          </ContentState>
         ) : (
           <GameLoadingState variant="inline" message="正在准备画案……" />
         )
@@ -407,10 +414,14 @@ function PortraitStudio({
                   {!collection.view.generationEnabled ? (
                     '绘制暂未开放。'
                   ) : bag.error ? (
-                    <>
-                      <span>暂时无法读取储物袋。</span>
-                      <Button onClick={() => void bag.reload()}>重试</Button>
-                    </>
+                    <ContentState
+                      kind="error"
+                      action={
+                        <Button onClick={() => void bag.reload()}>重试</Button>
+                      }
+                    >
+                      暂时无法读取储物袋。
+                    </ContentState>
                   ) : bag.loading && !bag.data ? (
                     '正在读取写影符……'
                   ) : pausedForRefund ? (

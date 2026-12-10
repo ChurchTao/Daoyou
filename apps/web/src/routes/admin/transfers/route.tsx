@@ -1,5 +1,6 @@
 import { CountBadge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import {
   Disclosure,
@@ -203,13 +204,10 @@ export default function AdminTransfersPage() {
               </p>
             )}
             {queue.error && (
-              <p
-                role="alert"
-                className="border-crimson/25 bg-crimson/5 text-crimson rounded-md border px-3 py-2 text-sm"
-              >
+              <ContentState kind="error">
                 申请列表读取失败。{queue.error}
                 {queue.data ? ' 当前显示上次读取的申请。' : ''}
-              </p>
+              </ContentState>
             )}
             <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
               <section
@@ -280,18 +278,28 @@ export default function AdminTransfersPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p
-                    className="text-ink-secondary px-3 py-6 text-center text-sm"
-                    role="status"
-                  >
-                    {queue.data === undefined
-                      ? queue.loading
-                        ? '正在读取申请…'
-                        : '请刷新以重新读取申请。'
-                      : term && queue.data.length
-                        ? '没有符合搜索条件的申请。'
-                        : '暂无待审核申请。'}
-                  </p>
+                  <div className="px-3 py-2">
+                    {queue.data === undefined ? (
+                      queue.loading ? (
+                        <p
+                          className="text-ink-secondary py-4 text-center text-sm"
+                          role="status"
+                        >
+                          正在读取申请…
+                        </p>
+                      ) : (
+                        <ContentState kind="error">
+                          请刷新以重新读取申请。
+                        </ContentState>
+                      )
+                    ) : term && queue.data.length ? (
+                      <ContentState kind="no-results">
+                        没有符合搜索条件的申请。
+                      </ContentState>
+                    ) : (
+                      <ContentState kind="empty">暂无待审核申请。</ContentState>
+                    )}
+                  </div>
                 )}
               </section>
 

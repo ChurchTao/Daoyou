@@ -1,5 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { GameImage } from '@app/components/ui/GameImage';
 
 import { cn } from '@app/lib/cn';
@@ -45,19 +46,22 @@ export function SectMethodCodex() {
   }, [refresh]);
   if (error) {
     return (
-      <Notice>
+      <ContentState
+        kind="error"
+        action={
+          <Button
+            onClick={() => {
+              setError('');
+              setView(undefined);
+              setRefresh((value) => value + 1);
+            }}
+          >
+            重新读取
+          </Button>
+        }
+      >
         {error}
-        <Button
-          className="ml-2"
-          onClick={() => {
-            setError('');
-            setView(undefined);
-            setRefresh((value) => value + 1);
-          }}
-        >
-          重新读取
-        </Button>
-      </Notice>
+      </ContentState>
     );
   }
   if (!view) return <p className="text-ink-secondary">正在翻阅心法……</p>;
@@ -173,9 +177,12 @@ function Codex({
         </header>
         {group.method.additionalPanels?.length && group.method.panel ? (
           <p className="text-ink-secondary mb-3 text-xs">
-            {[group.method.panel, ...group.method.additionalPanels].map(panel =>
-              `${SECT_PANEL_LABELS[panel.attr] ?? panel.attr} +${levelPanelValue(panel.attr, panel.value, group.level)}`,
-            ).join(' · ')}
+            {[group.method.panel, ...group.method.additionalPanels]
+              .map(
+                (panel) =>
+                  `${SECT_PANEL_LABELS[panel.attr] ?? panel.attr} +${levelPanelValue(panel.attr, panel.value, group.level)}`,
+              )
+              .join(' · ')}
           </p>
         ) : null}
         {group.skills.length ? (
@@ -209,9 +216,7 @@ function Codex({
             })}
           </div>
         ) : (
-          <p className="text-ink-secondary border-ink/10 border-y py-12 text-center">
-            此心法没有可查阅的神通。
-          </p>
+          <ContentState kind="empty">此心法没有可查阅的神通。</ContentState>
         )}
         {selected ? (
           <div className="border-ink/15 mt-4 border-t pt-4">

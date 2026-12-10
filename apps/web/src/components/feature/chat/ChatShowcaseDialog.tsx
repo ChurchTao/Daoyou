@@ -1,8 +1,9 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { TextareaField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastPickerPager } from '@app/components/feature/beasts/beastPicker';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
@@ -257,7 +258,7 @@ export function ChatShowcaseDialog({
             ) : (
               <div className="max-h-[65vh] space-y-2 overflow-y-auto">
                 {beastPicker.error ? (
-                  <Notice tone="warning">{beastPicker.error}</Notice>
+                  <ContentState kind="error">{beastPicker.error}</ContentState>
                 ) : null}
                 {!beastPicker.data && beastPicker.loading ? (
                   <p className="text-ink-secondary text-sm">正在读取灵兽……</p>
@@ -274,7 +275,7 @@ export function ChatShowcaseDialog({
                   </button>
                 ))}
                 {beastPicker.data && !beastPicker.data.total ? (
-                  <p className="text-ink-secondary text-sm">尚未拥有灵兽</p>
+                  <ContentState kind="empty">尚未拥有灵兽</ContentState>
                 ) : null}
                 {beastPicker.data ? (
                   <BeastPickerPager

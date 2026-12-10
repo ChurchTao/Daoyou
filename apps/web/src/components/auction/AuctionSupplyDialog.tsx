@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
@@ -272,11 +273,11 @@ export function AuctionSupplyDialog({
             <p className="text-ink-secondary text-sm">{order.itemName}</p>
           )}
           {!stockError && stock?.items.length === 0 ? (
-            <p role="status" className="text-ink-secondary">
+            <ContentState kind="no-results">
               {order.targetMode === 'condition'
                 ? '背包暂无符合条件的材料。'
                 : '背包暂无同款物品。'}
-            </p>
+            </ContentState>
           ) : stockError || (!loading && !item) ? (
             <div className="flex flex-wrap items-center gap-2">
               <p

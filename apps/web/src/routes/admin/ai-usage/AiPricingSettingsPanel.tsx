@@ -1,7 +1,6 @@
 import { Button } from '@app/components/design-system/button';
-import {
-  Collapsible,
-} from '@app/components/design-system/disclosure';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Collapsible } from '@app/components/design-system/disclosure';
 import { Form } from '@app/components/design-system/form';
 import { InputField } from '@app/components/design-system/input';
 
@@ -345,9 +344,9 @@ export function AiPricingSettingsPanel() {
                 </datalist>
               </div>
             ) : (
-              <p className="text-ink-secondary text-sm leading-6">
+              <ContentState kind="empty">
                 暂无模型规则。可添加规则覆盖默认估算价。
-              </p>
+              </ContentState>
             )
           ) : null}
         </Form>

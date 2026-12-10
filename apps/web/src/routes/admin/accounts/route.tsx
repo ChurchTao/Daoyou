@@ -1,5 +1,6 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   DialogActions,
@@ -557,9 +558,7 @@ export default function AdminAccountsPage() {
           </form>
 
           {loadError ? (
-            <div className="border-crimson/30 bg-crimson/5 text-crimson border border-dashed p-4 text-sm leading-7">
-              {loadError}
-            </div>
+            <ContentState kind="error">{loadError}</ContentState>
           ) : null}
 
           <div className="border-ink/15 bg-paper overflow-x-auto border border-dashed">
@@ -586,7 +585,9 @@ export default function AdminAccountsPage() {
                 ) : accounts.length === 0 ? (
                   <tr>
                     <td className="text-ink-secondary px-3 py-6" colSpan={8}>
-                      暂无符合条件的账号
+                      <ContentState kind="no-results">
+                        暂无符合条件的账号
+                      </ContentState>
                     </td>
                   </tr>
                 ) : (

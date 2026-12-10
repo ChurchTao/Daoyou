@@ -1,4 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
@@ -396,12 +397,16 @@ function MentorshipWorkspace() {
             <GameLoadingState message="正在翻阅师承名录……" variant="inline" />
           ) : null}
           {overview.error ? (
-            <div role="alert" className="space-y-2">
-              <Notice tone="warning">{overview.error}</Notice>
-              <Button onClick={() => void overview.reload()}>
-                重新读取师承
-              </Button>
-            </div>
+            <ContentState
+              kind="error"
+              action={
+                <Button onClick={() => void overview.reload()}>
+                  重新读取师承
+                </Button>
+              }
+            >
+              {overview.error}
+            </ContentState>
           ) : null}
           {actionError && !drawerOpen ? (
             <div
@@ -775,10 +780,14 @@ function MentorshipWorkspace() {
                 />
               ) : null}
               {target.error ? (
-                <div role="alert">
-                  <Notice tone="warning">{target.error}</Notice>
-                  <Button onClick={() => void target.reload()}>重试</Button>
-                </div>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button onClick={() => void target.reload()}>重试</Button>
+                  }
+                >
+                  {target.error}
+                </ContentState>
               ) : null}
               {target.data && data ? (
                 <div className="space-y-5">

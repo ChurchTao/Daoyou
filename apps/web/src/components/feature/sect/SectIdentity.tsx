@@ -1,12 +1,13 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
+import { cn } from '@app/lib/cn';
 import type {
   SectContextData,
   SectPromotionEvaluationData,
 } from '@daoyou/contracts/sect';
 import { SECT_RANK_LABELS } from '@daoyou/game-rules/sect-organization';
-import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
 import { getSectIdentityLabels } from './sectIdentityDisplay';
 import {
@@ -133,10 +134,12 @@ export function SectIdentityDialogContent() {
   }
   if (context.error) {
     return (
-      <Notice>
+      <ContentState
+        kind="error"
+        action={<Button onClick={() => void context.retry()}>重新核验</Button>}
+      >
         <p>{context.error}</p>
-        <Button onClick={() => void context.retry()}>重新核验</Button>
-      </Notice>
+      </ContentState>
     );
   }
   if (!context.data) {

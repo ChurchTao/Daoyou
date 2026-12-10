@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { GameIcon } from '@app/components/ui/GameIcon';
 
 import { cn } from '@app/lib/cn';
@@ -182,9 +183,9 @@ export function AchievementPicker({
           ))}
         </div>
       ) : (
-        <p role="status" className="text-ink-secondary py-4 text-sm leading-7">
+        <ContentState kind="empty">
           尚无可展示的成就，获得后会出现在这里。
-        </p>
+        </ContentState>
       )}
     </div>
   );

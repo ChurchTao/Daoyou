@@ -1,6 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Toast } from '@app/components/design-system/toast';
 import { GameLoadingState } from '@app/components/game-shell';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import { apiFetch } from '@app/lib/api/fetch';
@@ -89,7 +89,7 @@ export function AuctionMyBuyOrders({
         {!result ? (
           <GameLoadingState message="正在读取收购单……" variant="inline" />
         ) : result.error ? (
-          <Notice tone="warning">{result.error}</Notice>
+          <ContentState kind="error">{result.error}</ContentState>
         ) : result.data?.orders.length ? (
           <div className="max-h-[45dvh] overflow-y-auto md:max-h-[55dvh]">
             <AuctionBuyOrders
@@ -119,7 +119,7 @@ export function AuctionMyBuyOrders({
             />
           </div>
         ) : (
-          <Notice>暂无进行中的收购单。</Notice>
+          <ContentState kind="empty">暂无进行中的收购单。</ContentState>
         )}
       </section>
       <div className="border-ink/15 min-w-0 border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">

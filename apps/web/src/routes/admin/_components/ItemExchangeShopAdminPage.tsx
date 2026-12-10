@@ -1,21 +1,26 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Toast } from '@app/components/design-system/toast';
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { InputField } from '@app/components/design-system/input';
+import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { apiFetch } from '@app/lib/api/fetch';
+import { Toast } from '@app/components/design-system/toast';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
+import { apiFetch } from '@app/lib/api/fetch';
+import type { ItemGrant } from '@daoyou/game-domain/inventory';
+import {
+  ITEM_EXCHANGE_SHOP_MAX_PRICE,
+  type ItemExchangeShopItemMutation,
+  type ItemExchangeShopItemView,
+} from '@daoyou/game-domain/shops/exchange';
 import {
   RewardItemSchema,
   rewardDisplayItem,
 } from '@daoyou/game-rules/rewards/materials';
-import { ITEM_EXCHANGE_SHOP_MAX_PRICE, type ItemExchangeShopItemMutation, type ItemExchangeShopItemView } from '@daoyou/game-domain/shops/exchange';
 import { ItemExchangeShopItemMutationSchema } from '@daoyou/game-rules/shops/exchange';
-import type { ItemGrant } from '@daoyou/game-domain/inventory';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminDialog } from './AdminDialog';
 import { AdminPageHeader } from './AdminPage';
@@ -219,9 +224,9 @@ export function ItemExchangeShopAdminPage({
       {loading ? (
         <Notice>商品加载中…</Notice>
       ) : !visibleItems.length ? (
-        <Notice>
+        <ContentState kind={query || filter !== 'all' ? 'no-results' : 'empty'}>
           {query || filter !== 'all' ? '没有匹配的商品' : emptyText}
-        </Notice>
+        </ContentState>
       ) : (
         <div className="grid gap-x-8 md:grid-cols-2">
           {visibleItems.map((item) => (

@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import { useCombatV6Session } from '@app/components/feature/combat-v6/useCombatV6Session';
@@ -51,10 +52,14 @@ export function DungeonBattle({
   return (
     <CombatV6Page title={shownTitle} active>
       {combat.error ? (
-        <p role="alert">
-          {combat.error}{' '}
-          <Button onClick={() => void combat.refresh(true)}>重试</Button>
-        </p>
+        <ContentState
+          kind="error"
+          action={
+            <Button onClick={() => void combat.refresh(true)}>重试</Button>
+          }
+        >
+          {combat.error}
+        </ContentState>
       ) : null}
       {combat.session ? (
         <CombatV6Battle

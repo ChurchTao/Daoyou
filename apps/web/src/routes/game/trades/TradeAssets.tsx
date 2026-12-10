@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Pagination } from '@app/components/design-system/pagination';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
@@ -130,10 +131,12 @@ export function TradeAssets({
       />
       <Tabs.Panel value={tab}>
         {source.error && (
-          <p role="alert">
-            {source.error}{' '}
-            <Button onClick={() => void source.reload()}>重试</Button>
-          </p>
+          <ContentState
+            kind="error"
+            action={<Button onClick={() => void source.reload()}>重试</Button>}
+          >
+            {source.error}
+          </ContentState>
         )}
         {source.loading && !source.data && <p>读取中……</p>}
         <div
@@ -216,8 +219,12 @@ export function TradeAssets({
             </InventoryGrid>
           )}
         </div>
-        {tab === 'items' && bag.data?.items.length === 0 && <p>储物袋为空</p>}
-        {tab === 'beasts' && picker.data?.total === 0 && <p>灵兽袋为空</p>}
+        {tab === 'items' && bag.data?.items.length === 0 && (
+          <ContentState kind="empty">储物袋为空</ContentState>
+        )}
+        {tab === 'beasts' && picker.data?.total === 0 && (
+          <ContentState kind="empty">灵兽袋为空</ContentState>
+        )}
         {tab === 'beasts' &&
           picker.data &&
           picker.data.total > picker.data.pageSize && (

@@ -1,5 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Notice } from '@app/components/design-system/notice';
 import { CharacterCardTrigger } from '@app/components/feature/character-card/CharacterCardTrigger';
 import { ChatAvatar } from '@app/components/feature/chat/ChatAvatar';
 import { ChatMessageFrame } from '@app/components/feature/chat/ChatMessageFrame';
@@ -539,12 +540,13 @@ export function DirectChatPanel({
         ) : null}
       </div>
       {error ? (
-        <div
-          role="alert"
-          className="text-crimson flex shrink-0 items-center justify-between gap-2 py-2 text-sm"
-        >
-          <span>{error}</span>
-          <Button onClick={() => void sync()}>重试</Button>
+        <div className="shrink-0">
+          <ContentState
+            kind="error"
+            action={<Button onClick={() => void sync()}>重试</Button>}
+          >
+            {error}
+          </ContentState>
         </div>
       ) : null}
       <div
@@ -606,9 +608,7 @@ export function DirectChatPanel({
           </p>
         ) : null}
         {!loading && !messages.length && !error ? (
-          <p className="text-ink-secondary py-8 text-center text-sm">
-            尚无消息，向道友问声好吧
-          </p>
+          <ContentState kind="empty">尚无消息，向道友问声好吧</ContentState>
         ) : null}
         {messages.map((message, index) => {
           const previous = messages[index - 1];

@@ -9,6 +9,7 @@ import { AuctionSellInventory } from '@app/components/auction/AuctionSellInvento
 import { AuctionSupplyDialog } from '@app/components/auction/AuctionSupplyDialog';
 import { useAuctionResults } from '@app/components/auction/useAuctionResults';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   DialogActions,
@@ -406,7 +407,9 @@ export default function AuctionPage() {
         {profile.loading ? (
           <GameLoadingState message="正在确认境界……" variant="inline" />
         ) : (
-          <Notice tone="warning">{profile.error || '角色信息读取失败'}</Notice>
+          <ContentState kind="error">
+            {profile.error || '角色信息读取失败'}
+          </ContentState>
         )}
       </GameSceneFrame>
     );
@@ -464,19 +467,22 @@ export default function AuctionPage() {
     content = <GameLoadingState message="正在读取货架……" variant="inline" />;
   else if (result.error)
     content = (
-      <Notice tone="warning">
-        {result.error} <Button onClick={refreshShelf}>重试</Button>
-      </Notice>
+      <ContentState
+        kind="error"
+        action={<Button onClick={refreshShelf}>重试</Button>}
+      >
+        {result.error}
+      </ContentState>
     );
   else if (!pagination?.total)
     content = (
-      <Notice>
+      <ContentState kind={selling ? 'empty' : 'no-results'}>
         {selling
           ? '摊位暂无在售货品。'
           : orders
             ? '当前没有符合条件的收购单。'
             : '当前没有符合条件的货品。'}
-      </Notice>
+      </ContentState>
     );
   else content = orders ? buyOrders : listings;
   return (

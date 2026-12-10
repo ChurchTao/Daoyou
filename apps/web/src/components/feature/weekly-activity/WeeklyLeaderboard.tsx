@@ -1,5 +1,5 @@
-import { Notice } from '@app/components/design-system/notice';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   SelectField,
   SelectOption,
@@ -34,12 +34,16 @@ export function WeeklyBoardPending({
   onRetry: () => void;
 }) {
   return error ? (
-    <Notice tone="warning">
-      {error}{' '}
-      <Button variant="secondary" onClick={onRetry}>
-        重试
-      </Button>
-    </Notice>
+    <ContentState
+      kind="error"
+      action={
+        <Button variant="secondary" onClick={onRetry}>
+          重试
+        </Button>
+      }
+    >
+      {error}
+    </ContentState>
   ) : (
     <GameLoadingState variant="inline" message={`正在读取${name}…`} />
   );
@@ -110,8 +114,10 @@ export function WeeklyBoardEmpty({
         purpose="artwork"
         className="weekly-rank-furnace"
       />
-      <h3>{title}</h3>
-      {note && <p>{note}</p>}
+      <ContentState kind="empty">
+        {title}
+        {note && <div>{note}</div>}
+      </ContentState>
     </div>
   );
 }

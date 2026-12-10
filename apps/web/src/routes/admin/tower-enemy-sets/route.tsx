@@ -1,12 +1,12 @@
+import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Button } from '@app/components/design-system/button';
-import { apiFetch } from '@app/lib/api/fetch';
 import { GameIcon } from '@app/components/ui/GameIcon';
-
+import { apiFetch } from '@app/lib/api/fetch';
 
 import type { AdminTowerView } from '@daoyou/contracts/admin/tower';
 import {
@@ -251,7 +251,12 @@ export default function TowerEnemySetsRoute() {
           </div>
         </Notice>
       )}
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error &&
+        (data ? (
+          <Notice tone="danger">{error}</Notice>
+        ) : (
+          <ContentState kind="error">{error}</ContentState>
+        ))}
       {message && <Notice tone="info">{message}</Notice>}
       {loading && <p role="status">正在读取周配置…</p>}
       {!loading && data && (

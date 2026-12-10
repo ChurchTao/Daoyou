@@ -1,5 +1,6 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { HuntLobbyDrawer } from '@app/components/feature/hunts/HuntLobbyDrawer';
 import {
   HuntMapMarkers,
@@ -514,15 +515,14 @@ function AtlasMap() {
         />
       ) : null}
       {huntFeed.error ? (
-        <p
-          role="status"
-          className="bg-paper/95 absolute bottom-3 left-3 z-20 p-2 text-xs"
-        >
-          讨伐消息暂不可用{' '}
-          <button onClick={huntFeed.refresh} className="underline">
-            重试
-          </button>
-        </p>
+        <div className="bg-paper/95 absolute bottom-3 left-3 z-20 max-w-[calc(100%_-_1.5rem)]">
+          <ContentState
+            kind="error"
+            action={<Button onClick={huntFeed.refresh}>重试</Button>}
+          >
+            讨伐消息暂不可用
+          </ContentState>
+        </div>
       ) : null}
       {isAtlas && loading && !error ? (
         <p
@@ -604,12 +604,15 @@ function AtlasMap() {
       ) : null}
 
       {isAtlas && availableRegion && !visibleLocations.length ? (
-        <div
-          role="status"
-          className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 p-3 text-sm"
-        >
-          当前区域没有符合类型的地点。
-          <Button onClick={() => updateCategories([])}>显示全部</Button>
+        <div className="bg-paper/95 absolute top-[var(--atlas-toolbar-bottom)] left-3 z-20 max-w-[calc(100%_-_1.5rem)]">
+          <ContentState
+            kind="no-results"
+            action={
+              <Button onClick={() => updateCategories([])}>显示全部</Button>
+            }
+          >
+            当前区域没有符合类型的地点。
+          </ContentState>
         </div>
       ) : null}
       {isAtlas && revealingFilteredNode ? (

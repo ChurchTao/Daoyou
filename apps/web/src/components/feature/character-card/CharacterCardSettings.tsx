@@ -1,9 +1,9 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Dialog } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
+import { Toast } from '@app/components/design-system/toast';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { RoundCultivatorAvatar } from '@app/components/feature/cultivator/CultivatorAvatar';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
@@ -408,12 +408,20 @@ function CharacterCardSettingsEditor({
   if (!view)
     return (
       <div className="space-y-3 text-sm">
-        <p role={error ? 'alert' : 'status'}>{error || '正在读取名片……'}</p>
         {error ? (
-          <Button onClick={reloadLatest} loading={loading}>
-            重新载入
-          </Button>
-        ) : null}
+          <ContentState
+            kind="error"
+            action={
+              <Button onClick={reloadLatest} loading={loading}>
+                重新载入
+              </Button>
+            }
+          >
+            {error}
+          </ContentState>
+        ) : (
+          <p role="status">正在读取名片……</p>
+        )}
       </div>
     );
   const settings = view.settings;
@@ -742,12 +750,16 @@ function CharacterCardSettingsEditor({
           {drawer === 'achievements' ? (
             <>
               {achievementsQuery.error ? (
-                <Notice tone="warning">
-                  {achievementsQuery.error}{' '}
-                  <Button onClick={() => void achievementsQuery.reload()}>
-                    重试
-                  </Button>
-                </Notice>
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button onClick={() => void achievementsQuery.reload()}>
+                      重试
+                    </Button>
+                  }
+                >
+                  {achievementsQuery.error}
+                </ContentState>
               ) : null}
               <AchievementPicker
                 achievements={achievementCatalog}
@@ -798,10 +810,12 @@ function CharacterCardSettingsEditor({
           ) : drawer === 'beasts' ? (
             <div className="space-y-3">
               {beasts.error ? (
-                <p role="alert" className="text-crimson text-sm">
+                <ContentState
+                  kind="error"
+                  action={<Button onClick={beasts.reload}>重试</Button>}
+                >
                   {beasts.error}
-                  <Button onClick={beasts.reload}>重试</Button>
-                </p>
+                </ContentState>
               ) : null}
               {beasts.loading && !beasts.data ? (
                 <p role="status" className="text-ink-secondary text-sm">
@@ -839,7 +853,7 @@ function CharacterCardSettingsEditor({
                     onPage={beasts.setPage}
                   />
                   {!beasts.data.total ? (
-                    <p className="text-ink-secondary text-sm">尚未拥有灵兽。</p>
+                    <ContentState kind="empty">尚未拥有灵兽。</ContentState>
                   ) : null}
                 </>
               ) : null}

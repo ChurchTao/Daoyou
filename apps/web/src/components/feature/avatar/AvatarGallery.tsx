@@ -1,12 +1,12 @@
-import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
+import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Notice } from '@app/components/design-system/notice';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
@@ -318,12 +318,12 @@ export function AvatarGallery({
                     />
                   ) : null}
                   {collection.error ? (
-                    <Notice tone="warning">
+                    <ContentState
+                      kind="error"
+                      action={<Button onClick={collection.reload}>重试</Button>}
+                    >
                       {collection.error}
-                      <Button className="min-h-11" onClick={collection.reload}>
-                        重试
-                      </Button>
-                    </Notice>
+                    </ContentState>
                   ) : null}
                   {collection.nextCursor ? (
                     <Button

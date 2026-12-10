@@ -1,5 +1,6 @@
 import { Checkbox } from '@app/components/design-system/choices';
 import { Combobox } from '@app/components/design-system/combobox';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Menu } from '@app/components/design-system/menu';
 import { Tooltip } from '@app/components/design-system/popover';
@@ -222,9 +223,9 @@ export function AtlasMobileToolbar({
               })}
             </Combobox.List>
             {!results.length ? (
-              <p role="status" className="text-ink-secondary py-4 text-sm">
+              <ContentState kind="no-results">
                 没有找到符合条件的地点，试试其他名称或类型。
-              </p>
+              </ContentState>
             ) : null}
           </Combobox.Root>
         </Drawer.Surface>

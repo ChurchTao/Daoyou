@@ -1,7 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
 import { usePlayerSession } from '@app/lib/resources/player';
 import type {
@@ -105,7 +105,7 @@ export function FriendTargetModal({
           </p>
         ) : null}
         {target.error ? (
-          <Notice tone="warning">{target.error}</Notice>
+          <ContentState kind="error">{target.error}</ContentState>
         ) : null}
         {target.data ? (
           <div className="space-y-4">

@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Dialog } from '@app/components/design-system/dialog';
 import { Pagination } from '@app/components/design-system/pagination';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
@@ -175,9 +176,9 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
           )}
           <div className="divide-ink/15 divide-y">
             {!pending.length && (
-              <p className="text-ink-secondary py-6 text-sm">
+              <ContentState kind="empty">
                 没有待兑换的旧功法。已领取的玉简可在背包或仓库查看。
-              </p>
+              </ContentState>
             )}
             {pending
               .slice(currentPage * 20, currentPage * 20 + 20)

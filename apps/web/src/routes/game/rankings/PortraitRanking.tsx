@@ -1,5 +1,5 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
-import { Notice } from '@app/components/design-system/notice';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Pagination } from '@app/components/design-system/pagination';
 import { AvatarGallery } from '@app/components/feature/avatar/AvatarGallery';
 import { AvatarLikeControl } from '@app/components/feature/avatar/AvatarLikeControl';
@@ -202,12 +202,12 @@ export function PortraitRanking() {
         {entries.length > 0 && <p>以墨像获赞数取前 100 幅。</p>}
       </header>
       {error && (
-        <Notice tone="warning">
-          {error}{' '}
-          <Button className="min-h-11" onClick={retry}>
-            重试
-          </Button>
-        </Notice>
+        <ContentState
+          kind="error"
+          action={<Button onClick={retry}>重试</Button>}
+        >
+          {error}
+        </ContentState>
       )}
       {notice && (
         <p role="status" className="text-ink-secondary text-sm">
@@ -222,10 +222,9 @@ export function PortraitRanking() {
           {entries.slice(0, 3).map(seat)}
         </ol>
       ) : result ? (
-        <div className="portrait-ranking-empty">
-          <h3>此卷尚无墨像</h3>
-          <p>启用墨像后，从道友名片获得第一赞即可参榜。</p>
-        </div>
+        <ContentState kind="empty">
+          此卷尚无墨像。启用墨像后，从道友名片获得第一赞即可参榜。
+        </ContentState>
       ) : null}
 
       {mine && (

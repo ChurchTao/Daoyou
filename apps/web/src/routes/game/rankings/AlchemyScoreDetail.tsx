@@ -1,6 +1,6 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
+import { Drawer } from '@app/components/design-system/drawer';
 import { GameLoadingState } from '@app/components/game-shell';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
@@ -181,18 +181,22 @@ export function AlchemyScoreDetail({
         className="alchemy-score-drawer"
       >
         {error ? (
-          <Notice tone="warning">
+          <ContentState
+            kind="error"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError('');
+                  setRetry((count) => count + 1);
+                }}
+              >
+                重试
+              </Button>
+            }
+          >
             {error}
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setError('');
-                setRetry((count) => count + 1);
-              }}
-            >
-              重试
-            </Button>
-          </Notice>
+          </ContentState>
         ) : detail ? (
           <ScoreSheet detail={detail} />
         ) : (

@@ -1,10 +1,11 @@
+import { Button, ButtonLink } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
   Dialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { Button, ButtonLink } from '@app/components/design-system/button';
 import { CombatV6Battle } from '@app/components/feature/combat-v6/CombatV6Battle';
 import { CombatV6Page } from '@app/components/feature/combat-v6/CombatV6Page';
 import {
@@ -321,18 +322,21 @@ function WildRegion({ nodeId }: { nodeId: string }) {
               </ButtonLink>
             </nav>
             {(error || build.error || qi.error || identity.error) && (
-              <div
-                className="text-crimson mx-auto max-w-2xl px-6 py-3 text-sm"
-                role="alert"
-              >
-                {error || build.error || qi.error || identity.error}
-                <Button
-                  onClick={() =>
-                    void Promise.all([refresh(true), reloadRegion()])
+              <div className="mx-auto max-w-2xl px-6 py-3">
+                <ContentState
+                  kind="error"
+                  action={
+                    <Button
+                      onClick={() =>
+                        void Promise.all([refresh(true), reloadRegion()])
+                      }
+                    >
+                      重新载入
+                    </Button>
                   }
                 >
-                  重新载入
-                </Button>
+                  {error || build.error || qi.error || identity.error}
+                </ContentState>
               </div>
             )}
             {(combat.loading || !region) && !error ? (

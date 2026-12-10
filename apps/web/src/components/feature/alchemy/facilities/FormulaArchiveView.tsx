@@ -1,5 +1,6 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Input } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -71,7 +72,7 @@ export function FormulaArchiveView({
           </div>
 
           {library.error ? (
-            <Notice tone="warning">{library.error}</Notice>
+            <ContentState kind="error">{library.error}</ContentState>
           ) : null}
 
           {library.formulas.length ? (

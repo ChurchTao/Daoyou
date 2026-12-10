@@ -1,4 +1,5 @@
 import { Button } from '@app/components/design-system/button';
+import { ContentState } from '@app/components/design-system/content-state';
 import { Notice } from '@app/components/design-system/notice';
 import {
   OptionStrip,
@@ -164,14 +165,9 @@ function RankingEmptyState({
 }) {
   if (canDirectEntry) {
     return (
-      <div className="border-crimson/20 bg-crimson/6 border px-4 py-5 text-center">
-        <p className="text-ink text-base font-semibold">
-          {activeRealm}天骄榜尚无席位
-        </p>
-        <p className="text-ink-secondary mt-2 text-sm leading-6">
-          此境金榜初开，可直接登榜留名。
-        </p>
-        <div className="mt-4">
+      <ContentState
+        kind="empty"
+        action={
           <Button
             onClick={onDirectEntry}
             variant="primary"
@@ -180,17 +176,19 @@ function RankingEmptyState({
           >
             登榜留名
           </Button>
-        </div>
-      </div>
+        }
+      >
+        {activeRealm}天骄榜尚无席位，此境金榜初开，可直接登榜留名。
+      </ContentState>
     );
   }
 
   return (
-    <Notice>
+    <ContentState kind="empty">
       {activeTab === 'battle'
         ? `${activeRealm}天骄榜暂无记录。需有本境修士留名后才能切磋，越境挑战不能直接上榜。`
         : '财富榜暂无记录。'}
-    </Notice>
+    </ContentState>
   );
 }
 
@@ -454,9 +452,11 @@ export default function RankingsPage() {
                   isLoadingChallenges={isLoadingChallenges}
                 />
               ) : null}
-              {note || error ? (
-                <GameSceneNote tone={error ? 'danger' : 'default'}>
-                  <p className="text-sm leading-7">{note || error}</p>
+              {error ? (
+                <ContentState kind="error">{error}</ContentState>
+              ) : note ? (
+                <GameSceneNote>
+                  <p className="text-sm leading-7">{note}</p>
                 </GameSceneNote>
               ) : null}
             </div>
@@ -566,7 +566,7 @@ export default function RankingsPage() {
               <Notice>请先觉醒角色再来挑战万界金榜。</Notice>
             ) : loadingRankings ? (
               <GameLoadingState message="正在推演金榜天机……" variant="inline" />
-            ) : isEmpty ? (
+            ) : error ? null : isEmpty ? (
               <RankingEmptyState
                 activeTab={activeTab}
                 activeRealm={activeRealm}
