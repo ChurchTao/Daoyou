@@ -1154,6 +1154,9 @@ export type Ruleset = {
   /** Re-evaluate a server-selected automatic policy in the actor’s action window. */
   reselectCommand?(ctx: import("./context.js").BattleContext, unit: Unit, policy: string): Command | undefined;
   selectProtector?(ctx: import("./context.js").BattleContext, target: Unit): Unit | undefined;
+  /** Adjust a new barrier after its ordinary calculation, before it enters the target's state. */
+  newBarrierAmount?(ctx: import("./context.js").BattleContext, target: Unit, amount: number,
+    barrier: Pick<BarrierState, 'absorbsHealing' | 'damageKinds'>): number;
   bindBattleRules?(ctx: import("./context.js").BattleContext): void;
   applyRuleEffect?(ctx: import("./context.js").BattleContext, key: string, source: Unit, skill: SkillDef, targets: Unit[]): void;
   /** Final HP recovery multiplier; covers healing, exact recovery and revival. Defaults to 1. */

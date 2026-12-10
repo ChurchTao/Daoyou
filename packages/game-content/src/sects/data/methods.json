@@ -204,9 +204,9 @@
         "name": "《五气朝元》",
         "isPrimary": true,
         "panel": {
-          "attr": "maxMp",
+          "attr": "magicAtk",
           "mode": "add",
-          "value": 2
+          "value": 1.2
         }
       },
       {
@@ -217,7 +217,7 @@
         "panel": {
           "attr": "maxHp",
           "mode": "add",
-          "value": 2
+          "value": 2.1
         }
       },
       {
@@ -226,9 +226,9 @@
         "name": "《星火燎原》",
         "isPrimary": false,
         "panel": {
-          "attr": "magicAtk",
+          "attr": "maxMp",
           "mode": "add",
-          "value": 0.5
+          "value": 1.75
         }
       },
       {
@@ -239,7 +239,7 @@
         "panel": {
           "attr": "physicalDef",
           "mode": "add",
-          "value": 0.4
+          "value": 0.55
         }
       },
       {
@@ -250,7 +250,7 @@
         "panel": {
           "attr": "magicDef",
           "mode": "add",
-          "value": 0.4
+          "value": 0.55
         }
       },
       {
@@ -261,7 +261,7 @@
         "panel": {
           "attr": "speed",
           "mode": "add",
-          "value": 0.15
+          "value": 0.35
         }
       }
     ],

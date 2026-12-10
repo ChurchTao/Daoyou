@@ -32,6 +32,8 @@ import { chooseDaleiyinDefault, daleiyinDefaultPolicy } from './auto-daleiyin.js
 import { daleiyinTransferCandidates } from './daoyou/daleiyin.js';
 import { DALEIYIN_PATH_ID } from '@daoyou/game-content/sects/daleiyin';
 import { YOUDU_PATH_ID } from '@daoyou/game-content/sects/youdu';
+import { TIANYAN_PATH_ID } from '@daoyou/game-content/sects/tianyan';
+import { chooseTianyanDefault, tianyanDefaultPolicy } from './auto-tianyan.js';
 
 
 export { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -76,6 +78,8 @@ export function reselectSectDefaultCommand(ctx: BattleContext, source: Unit, pol
       ctx.events.findLast(event => event.type === 'turnOrder')?.unitIds);
   if (policy === YOUDU_PATH_ID.SoulJudge || policy === YOUDU_PATH_ID.PoisonMaster)
     return chooseYouduDefault(ctx.state, source, policy, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
+  if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
+    return chooseTianyanDefault(ctx.state, source, actionCommandOptions(ctx, source.id), ctx.skills, ctx.statusDefs);
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
   const strategy = defaultAutoStrategy(policy, source.passives.includes(XIAOYUE_GATHER_PASSIVE_ID));
   const skills = [...ctx.skills.values()];
@@ -137,6 +141,13 @@ export function automaticCommands(
         new Map(skills.map(skill => [skill.id, skill])),
         new Map((options.statusDefs ?? []).map(status => [status.id, status])));
       return { unitId: unit.id, command: { ...command, reselectPolicy: youduPolicy } };
+    }
+    const tianyanPolicy = tianyanDefaultPolicy(unit, strategy);
+    if (tianyanPolicy) {
+      const command = chooseTianyanDefault(state, unit, commandOptions,
+        new Map(skills.map(skill => [skill.id, skill])),
+        new Map((options.statusDefs ?? []).map(status => [status.id, status])));
+      return { unitId: unit.id, command: { ...command, reselectPolicy: tianyanPolicy } };
     }
     const candidates = rankAutoActions(
       observation,

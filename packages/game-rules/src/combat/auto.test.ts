@@ -181,32 +181,18 @@ function conditionedDefend(
     ],
   };
 }
-function lowHpTianyan(pathIndex: 0 | 1, mark?: string | null, woundedAlly = false) {
+function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
   const player = towerReferenceBuild('tianyan', '金丹', '中期', pathIndex);
   const opponent = towerReferenceBuild('jiujie', '金丹');
   opponent.cultivator.id = '00000000-0000-4000-8000-000000000003';
   player.beasts = undefined;
   opponent.beasts = undefined;
   const input = compileRankingBattle([player, opponent], 42);
-  if (mark === null) {
-    const owner = input.units.find(unit => unit.id === player.cultivator.id)!;
-    owner.passives = owner.passives?.filter(id => id !== 'tianyan.passive.opening_mark');
-  }
-  if (woundedAlly) {
-    input.units.push({
-      ...structuredClone(input.units[0]),
-      id: 'wounded-ally',
-      slot: 1,
-      skills: [],
-      passives: [],
-      attrs: { ...input.units[0].attrs, hp: 1000, maxHp: 10000 },
-    });
-  }
   const battle = createBattle({ ...input, ruleset: daoyouRulesetV6 });
   const ownerId = player.cultivator.id;
   Object.assign(battle.unit(ownerId).attrs, { hp: 3000, maxHp: 10000, mp: 10000, maxMp: 10000 });
   Object.assign(battle.unit(opponent.cultivator.id).attrs, { hp: 100000, maxHp: 100000 });
-  if (mark) battle.applyStatus(ownerId, `tianyan.status.mark.${mark}`, 1);
+  battle.applyStatus(ownerId, `tianyan.status.mark.${mark}`, 1);
   const strategy = DEFAULT_AUTO_STRATEGIES[player.sect!.activePathId!];
   const select = (withStrategy = true) => automaticCommands(
     battle.snapshot(), ownerId, input.skills ?? [], id => battle.queryCommands(id),
@@ -270,56 +256,16 @@ describe('当前场次托管', () => {
     expect(AutoStrategySchema.safeParse(strategy(12)).success).toBe(true);
     expect(AutoStrategySchema.safeParse(strategy(13)).success).toBe(false);
   });
-  it('天衍默认流派在四成气血切换恢复策略', () => {
-    for (const { pathIndex, mark } of [
-      { path: '衍法', pathIndex: 0 as const, mark: 'fire' },
-      { path: '执衡', pathIndex: 1 as const, mark: 'metal' },
-    ]) {
-      const { battle, ownerId, select } = lowHpTianyan(pathIndex, mark);
-      const actor = battle.unit(ownerId);
-      // Make the ordinary estimate distinct from the authored water rotation.
-      actor.attrs.physicalAtk = 100000;
-      actor.attrs.hp = actor.attrs.maxHp * 0.4 - 1;
-      expect(select()).toEqual(select(false));
-      expect(select()).toMatchObject({ type: 'attack' });
-      actor.attrs.hp += 1;
-      expect(select()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.water',
-      });
-    }
-  });
-  it('天衍为受伤队友铺金并用水法凝露', () => {
-    for (const { pathIndex, kind } of [
-      { pathIndex: 0 as const, kind: 'player' as const },
-      { pathIndex: 1 as const, kind: 'npc' as const },
-    ]) {
-      const { battle, ownerId, select, resolve } = lowHpTianyan(
-        pathIndex,
-        'water',
-        true,
-      );
-      const actor = battle.unit(ownerId);
-      actor.attrs.hp = actor.attrs.maxHp;
-      const ally = battle.unit('wounded-ally');
-      ally.kind = kind;
-      const before = ally.attrs.hp;
-
-      expect(resolve()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.metal',
-      });
-      expect(
-        actor.statuses.some(
-          (status) => status.id === 'tianyan.status.mark.metal',
-        ),
-      ).toBe(true);
-      expect(select()).toMatchObject({
-        type: 'skill',
-        skillId: 'tianyan.skill.water',
-      });
+  it('天衍默认战术按当前法印估值，执行时仍只指定一个主目标', () => {
+    for (const pathIndex of [0, 1] as const) {
+      const { battle, ownerId, select, resolve } = tianyanAutoFixture(pathIndex, 'wood');
+      const command = select();
+      expect(command).toMatchObject({ type: 'skill', reselectPolicy: pathIndex === 0 ? 'tianyan.path.hetu' : 'tianyan.path.luoshu' });
+      if (command.type !== 'skill') throw new Error('缺少天衍神通');
+      expect(command.targets).toHaveLength(1);
+      const before = battle.unit(ownerId).attrs.mp;
       resolve();
-      expect(battle.unit('wounded-ally').attrs.hp).toBeGreaterThan(before);
+      expect(battle.unit(ownerId).attrs.mp).toBeLessThan(before);
     }
   });
   it('自身状态规则可接续招式，施法失败不预先推进状态', () => {
@@ -512,6 +458,8 @@ describe('当前场次托管', () => {
             : [],
         );
         const expectedUnlearned: Record<string, string[]> = {
+          'tianyan.path.hetu': ['tianyan.skill.five_qi'],
+          'tianyan.path.luoshu': ['tianyan.skill.five_qi'],
           'bailu.path.edict': ['bailu.skill.qingxin', 'bailu.skill.hushen', 'bailu.skill.jinsheng', 'bailu.skill.shiyi'],
           'jiujie.path.law': ['jiujie.skill.tribulation'],
           'jiujie.path.thunder': ['jiujie.skill.tribulation', 'jiujie.skill.absorb'],

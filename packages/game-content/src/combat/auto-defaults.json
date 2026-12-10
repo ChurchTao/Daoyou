@@ -551,105 +551,140 @@
       "rules": [
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40 },
             {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
+              "type": "enemyCountAtLeast",
+              "count": 4
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
             }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.five_qi"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.fire",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.water",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
               "statusId": "tianyan.status.mark.wood",
               "present": true
             },
-            { "type": "enemyCountAtLeast", "count": 2 }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.fire" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
-              "present": false
+              "statusId": "tianyan.status.mark.metal",
+              "present": true
             },
-            { "type": "enemyCountAtLeast", "count": 2 }
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.fire" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.water"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "enemyHpBelow", "percent": 45 }
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.water",
+              "present": true
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.wood"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.fire",
+              "present": true
+            },
+            {
+              "type": "allyHpBelow",
+              "percent": 50
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.earth"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.earth",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": false
         }
       ]
     },
@@ -658,7 +693,52 @@
       "rules": [
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40 },
+            {
+              "type": "enemyHpBelow",
+              "percent": 30
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.five_qi"
+          },
+          "target": "lowestHpEnemy",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.fire",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.water"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "tianyan.status.mark",
+              "statusId": "tianyan.status.mark.wood",
+              "present": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
@@ -666,52 +746,15 @@
               "present": true
             }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.earth"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "allyHpBelow", "percent": 40, "recoverySkillId": "tianyan.skill.water" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": false
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.metal",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.water" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            {
-              "type": "selfStatus",
-              "kind": "tianyan.status.mark",
-              "statusId": "tianyan.status.mark.water",
-              "present": true
-            }
-          ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.earth" },
-          "target": "best"
-        },
-        {
-          "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
@@ -719,28 +762,51 @@
               "present": true
             }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.wood" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.wood"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
             {
               "type": "selfStatus",
               "kind": "tianyan.status.mark",
-              "present": false
+              "statusId": "tianyan.status.mark.metal",
+              "present": true
             }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "best"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
         },
         {
           "conditions": [
-            { "type": "selfHpBelow", "percent": 40, "comparison": "gte" },
-            { "type": "enemyHpBelow", "percent": 45 }
+            {
+              "type": "enemyCountAtLeast",
+              "count": 2
+            }
           ],
-          "action": { "type": "skill", "skillId": "tianyan.skill.metal" },
-          "target": "lowestHpEnemy"
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.fire"
+          },
+          "target": "best",
+          "onlyWhenMatched": true
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "tianyan.skill.metal"
+          },
+          "target": "best",
+          "onlyWhenMatched": false
         }
       ]
     },

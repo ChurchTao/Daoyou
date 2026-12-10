@@ -13,9 +13,6 @@ export type {
   SectPathDefV6,
   SectSkillDefV6,
   SkillPatchV6,
-  TianyanElementV1,
-  TianyanReactionDefV1,
-  TianyanReactionKindV1,
 } from '../sects/index.js';
 export { SECT_PROGRESSION, methodLevelCap } from '../sects/progression-pack.js';
 export type { SectProgressionPack } from '../sects/progression-pack.js';

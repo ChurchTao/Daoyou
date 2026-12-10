@@ -8,6 +8,7 @@ import { applyWuxiangRule, bindWuxiangBattleRules } from './wuxiang.js';
 import { applyBailuRule, bindBailuBattleRules } from './bailu.js';
 import { applyDaleiyinRule, bindDaleiyinBattleRules, daleiyinTargetEligible, daleiyinTargetNote } from './daleiyin.js';
 import { applyJiujieRule, bindJiujieBattleRules } from './jiujie.js';
+import { applyTianyanRule, bindTianyanBattleRules, tianyanNewBarrierAmount, tianyanTargetEligible } from './tianyan.js';
 import { applyYouduRule, bindYouduBattleRules } from './youdu.js';
 import { applyXiaoyueRule, bindXiaoyueBattleRules, xiaoyuePassiveHooks, xiaoyueProtector } from './xiaoyue.js';
 import {
@@ -82,8 +83,10 @@ export const daoyouRulesetV6: Ruleset = {
   reservePassiveHooks: xiaoyuePassiveHooks,
   selectProtector: xiaoyueProtector,
   reselectCommand: reselectSectDefaultCommand,
-  filterSkillTarget: daleiyinTargetEligible,
+  filterSkillTarget: (ctx, source, target, skill) =>
+    daleiyinTargetEligible(ctx, source, target, skill) && tianyanTargetEligible(ctx, source, target, skill),
   skillTargetNote: daleiyinTargetNote,
+  newBarrierAmount: tianyanNewBarrierAmount,
   bindBattleRules(ctx) {
     bindWuxiangBattleRules(ctx);
     bindBailuBattleRules(ctx);
@@ -92,6 +95,7 @@ export const daoyouRulesetV6: Ruleset = {
     bindYouduBattleRules(ctx);
     bindJiujieBattleRules(ctx);
     bindDaleiyinBattleRules(ctx);
+    bindTianyanBattleRules(ctx);
   },
   applyRuleEffect(ctx, key, source, skill, targets) {
     if (key.startsWith('bailu.')) applyBailuRule(ctx, key, source, skill, targets);
@@ -100,6 +104,7 @@ export const daoyouRulesetV6: Ruleset = {
     if (key.startsWith('xiaoyue.')) applyXiaoyueRule(ctx, key, source, skill, targets);
     if (key.startsWith('daleiyin.')) applyDaleiyinRule(ctx, key, source, skill, targets);
     if (key.startsWith('jiujie.')) applyJiujieRule(ctx, key, source, skill, targets);
+    if (key.startsWith('tianyan.')) applyTianyanRule(ctx, key, source, skill, targets);
     if (key.startsWith('youdu.')) applyYouduRule(ctx, key, source, skill, targets);
   },
 }

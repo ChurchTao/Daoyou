@@ -89,16 +89,9 @@ export {
   TIANYAN_MARK_KIND,
   TIANYAN_METHOD_ID,
   TIANYAN_PATH_ID,
-  TIANYAN_REACTIONS_V1,
   TIANYAN_SKILL_ID,
   TIANYAN_V6_DEFINITION,
   TIANYAN_V6_ID,
-} from '@daoyou/game-content/sects/tianyan';
-
-export type {
-  TianyanElementV1,
-  TianyanReactionDefV1,
-  TianyanReactionKindV1,
 } from '@daoyou/game-content/sects/tianyan';
 
 export {

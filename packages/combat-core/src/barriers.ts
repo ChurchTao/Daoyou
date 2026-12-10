@@ -57,6 +57,8 @@ export function applyBarrier(
     });
     return;
   }
+  const adjusted = Math.max(0, Math.floor(ctx.rules.newBarrierAmount?.(ctx, target, amount, spec) ?? amount));
+  if (!adjusted) return;
   const instance = target.barrierSequence = (target.barrierSequence ?? 0) + 1;
   target.barriers.push({
     instance,
@@ -64,7 +66,7 @@ export function applyBarrier(
     id: spec.id,
     kind: spec.kind,
     name: spec.name,
-    current: amount,
+    current: adjusted,
     remainingRounds: duration,
     ...(spec.untilBattleEnd ? { untilBattleEnd: true } : {}),
     ...(spec.decayPerRound !== undefined ? { decayPerRound: spec.decayPerRound } : {}),
@@ -81,7 +83,7 @@ export function applyBarrier(
     unitId: target.id,
     barrierId: spec.id,
     before: 0,
-    after: amount,
+    after: adjusted,
     reason: 'applied',
   });
 }

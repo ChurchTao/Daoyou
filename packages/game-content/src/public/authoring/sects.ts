@@ -52,12 +52,6 @@ export {
   loadSectSkillLearning,
   sectSkillLearning,
 } from '../../sects/skill-learning.js';
-export { TIANYAN_REACTIONS_V1 } from '../../sects/tianyan-foundation.js';
-export type {
-  TianyanElementV1,
-  TianyanReactionDefV1,
-  TianyanReactionKindV1,
-} from '../../sects/tianyan-foundation.js';
 export { default as SECTS_TIANYAN_PATHS_DATA } from '../../sects/data/tianyan-paths.json' with { type: 'json' };
 export { default as SECTS_TIANYAN_PATHS_SCHEMA } from '../../sects/data/tianyan-paths.schema.json' with { type: 'json' };
 export {

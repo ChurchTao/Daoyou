@@ -29,101 +29,6 @@
           "description": {
             "type": "string",
             "minLength": 1
-          },
-          "modifiers": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "type": "object",
-                  "properties": {
-                    "expression": {
-                      "$ref": "#/$defs/__schema1"
-                    },
-                    "requireStatusIds": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema0"
-                      }
-                    },
-                    "sourceInitialStatusIds": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema0"
-                      }
-                    },
-                    "skillIds": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema0"
-                      }
-                    },
-                    "requireKind": {
-                      "type": "string",
-                      "enum": [
-                        "physical",
-                        "spell",
-                        "fixed"
-                      ]
-                    },
-                    "damageOrigins": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "enum": [
-                          "action-direct",
-                          "hook-derived",
-                          "status"
-                        ]
-                      }
-                    },
-                    "targetSlot": {
-                      "type": "string",
-                      "enum": [
-                        "primary",
-                        "secondary"
-                      ]
-                    },
-                    "sourceHasBarrier": {
-                      "type": "boolean"
-                    },
-                    "targetHasBarrier": {
-                      "type": "boolean"
-                    },
-                    "sourceHpRatioBelow": {
-                      "type": "number"
-                    },
-                    "targetHpRatioAbove": {
-                      "type": "number"
-                    },
-                    "targetStatusIds": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/__schema0"
-                      }
-                    }
-                  },
-                  "additionalProperties": false
-                },
-                "damageBonus": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "defenseIgnoreAdd": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "barrierDamageBonus": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "damageTakenBonus": {
-                  "$ref": "#/$defs/__schema1"
-                },
-                "sealChanceAdd": {
-                  "$ref": "#/$defs/__schema1"
-                }
-              },
-              "additionalProperties": false
-            }
           }
         },
         "required": [
@@ -139,7 +44,7 @@
       "maxItems": 2,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema2"
+        "$ref": "#/$defs/__schema1"
       }
     }
   },
@@ -156,18 +61,6 @@
       "pattern": "^tianyan\\.[a-z][a-z0-9_.]*$"
     },
     "__schema1": {
-      "anyOf": [
-        {
-          "type": "number"
-        },
-        {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 4000
-        }
-      ]
-    },
-    "__schema2": {
       "type": "object",
       "properties": {
         "id": {
@@ -185,18 +78,12 @@
           "type": "boolean",
           "const": true
         },
-        "foundationPassives": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema0"
-          }
-        },
         "nodes": {
           "minItems": 21,
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema3"
+            "$ref": "#/$defs/__schema2"
           }
         }
       },
@@ -205,12 +92,11 @@
         "name",
         "description",
         "requiresConnectedNodes",
-        "foundationPassives",
         "nodes"
       ],
       "additionalProperties": false
     },
-    "__schema3": {
+    "__schema2": {
       "type": "object",
       "properties": {
         "id": {
@@ -291,38 +177,6 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/__schema0"
-          }
-        },
-        "grantSkills": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/__schema0"
-          }
-        },
-        "patches": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "skillId": {
-                "$ref": "#/$defs/__schema0"
-              },
-              "operation": {
-                "type": "string",
-                "const": "setCooldownRounds"
-              },
-              "value": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              }
-            },
-            "required": [
-              "skillId",
-              "operation",
-              "value"
-            ],
-            "additionalProperties": false
           }
         }
       },

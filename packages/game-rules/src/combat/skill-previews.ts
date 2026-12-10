@@ -1,40 +1,26 @@
-import { describeSeal } from './seal-description.js';
 import {
   effectiveAttrs,
-  injuredAllyTargets,
-  isStanding,
-  selectableAllyTargets,
   skillOf,
 } from '@daoyou/combat-core';
-import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
+import { skillLevelOf } from '@daoyou/combat-core/expr';
 import type {
   BattleState,
   CombatV6CommandOptions,
   CombatV6SkillCommandOption,
-  EffectWhen,
-  Expr,
-  ExprEnv,
   SkillDef,
-  SkillEffect,
   StatusDef,
   Unit,
 } from '@daoyou/combat-core/types';
-import { matchesWhen } from '@daoyou/combat-core/when';
 import {
-  TIANYAN_CHAOS_READY,
-  TIANYAN_DOUBLE_READY_ROUND,
-  TIANYAN_HARMONY,
-  TIANYAN_MARK_KIND,
-  tianyanLitMarkIds,
-  TIANYAN_V6_ID,
+  TIANYAN_FACT, TIANYAN_SKILL_ID, TIANYAN_V6_ID,
+  tianyanElementOf, tianyanMarkId, tianyanMarkOf, tianyanReactionOf, tianyanUltimateForm,
 } from '@daoyou/game-content/sects/tianyan';
 import type {
   CombatV6CommandOptionsView,
   CombatV6SkillPreview,
 } from '@daoyou/game-domain/combat';
-import { formatRatioPercent } from '../presentation/numbers.js';
+import { tianyanUltimateHeal } from './daoyou/tianyan.js';
 import { observeAutoBattle } from './auto-observation.js';
-import { pvpRecoveryMultiplier } from './pvp.js';
 import { WUXIANG_RESOURCE_ID, WUXIANG_SKILL_ID } from '@daoyou/game-content/sects/wuxiang';
 import { wuxiangExtraThoughtChance, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
@@ -84,74 +70,6 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
 }
 
 const percent = (ratio: number) => Math.round(ratio * 1000) / 10;
-
-function statusDescription(status: StatusDef, env: ExprEnv): string {
-  const changes = [];
-  if (status.sealScope) changes.push(describeSeal(status.sealScope));
-  for (const [label, physical, spell] of [
-    [
-      status.consumeAfterDamagingAction ? '下一次造成的' : '造成的',
-      status.damageDealtPhysical ?? 1,
-      status.damageDealtSpell ?? 1,
-    ],
-    ['受到的', status.damageTakenPhysical ?? 1, status.damageTakenSpell ?? 1],
-  ] as const) {
-    const describe = (kind: string, factor: number) =>
-      `${label}${kind}伤害${factor < 1 ? '降低' : '提高'} ${percent(Math.abs(factor - 1))}%`;
-    if (physical === spell && physical !== 1)
-      changes.push(describe('物理和法术', physical));
-    else {
-      if (physical !== 1) changes.push(describe('物理', physical));
-      if (spell !== 1) changes.push(describe('法术', spell));
-    }
-  }
-  // These effects scale an attribute by a ratio. Read the coefficient without
-  // reading the chosen enemy's actual panel.
-  for (const [attr, label, expression] of [
-    ['speed', '速度', status.speedMod],
-    ['magicDef', '法术防御', status.attrMods?.magicDef],
-    ['physicalAtk', '物理攻击', status.attrMods?.physicalAtk],
-    ['magicAtk', '法术攻击', status.attrMods?.magicAtk],
-  ] as const) {
-    if (typeof expression !== 'string') continue;
-    const factor = new RegExp(`^(-?)target\\.${attr}\\*(.+)$`).exec(expression);
-    if (!factor) continue;
-    const ratio = evalExpr(factor[2], env) * (factor[1] ? -1 : 1);
-    if (ratio)
-      changes.push(
-        `${label}${ratio < 0 ? '降低' : '提高'} ${percent(Math.abs(ratio))}%`,
-      );
-  }
-  return changes.join('、') || status.description?.replace(/。$/, '') || '';
-}
-
-function targetLabel(effect: SkillEffect, count: number) {
-  if (effect.targeting?.side === 'self' || (effect.type === 'applyStatus' && effect.self))
-    return '自身';
-  if (effect.when?.targetSlot === 'primary') return '主目标';
-  return count > 1 ? '每个目标' : '目标';
-}
-
-function describeStatus(
-  status: StatusDef,
-  effect: Extract<SkillEffect, { type: 'applyStatus' }>,
-  duration: number,
-  count: number,
-  env: ExprEnv,
-) {
-  if (status.healingPerRound !== undefined)
-    return `为至多 ${count} 名最低血线友方施加${status.name}，每回合末基础恢复 ${Math.floor(evalExpr(status.healingPerRound, env))} 点气血，共 ${duration} 次。`;
-  if (status.onTick?.ratioOfMaxHp !== undefined) {
-    const cap =
-      status.onTick.hpCap === undefined
-        ? ''
-        : `，单次基础上限 ${Math.floor(evalExpr(status.onTick.hpCap, env))} 点`;
-    return `对至多 ${count} 名副目标附加${status.name}，每回合末损失 ${percent(status.onTick.ratioOfMaxHp)}% 最大气血${cap}，共 ${duration} 次。`;
-  }
-  const description = statusDescription(status, env);
-  const application = effect.hit === 'seal' ? '尝试施加' : '施加';
-  return `对${targetLabel(effect, count)}${application}${status.name}，持续 ${duration} 回合。${description ? `${description}。` : ''}`;
-}
 
 function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
   const still = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Still)?.current ?? 0;
@@ -251,237 +169,44 @@ function previewWanqiao(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
   }
 }
 
-function previewSkill(
-  actor: Unit,
-  skill: SkillDef,
-  option: CombatV6SkillCommandOption,
-  state: BattleState,
-  skills: Map<string, SkillDef>,
-  statusDefs: Map<string, StatusDef>,
-): CombatV6SkillPreview {
-  const source = { ...actor, combatFacts: { ...actor.combatFacts } };
-  const currentMark = source.statuses
-    .map((status) => statusDefs.get(status.id))
-    .find((status) => status?.kind === TIANYAN_MARK_KIND)?.name;
-  const targets = option.selectableTargetIds
-    .flatMap((id) => {
-      const unit = state.units.find((entry) => entry.id === id);
-      return unit && isStanding(unit) ? [unit] : [];
-    })
-    .slice(0, option.targetCount);
-  const actionTargetIds = targets.map((target) => target.id);
-  const action = {
-    sourceId: source.id,
-    skillId: skill.id,
-    primaryTargetId: actionTargetIds[0],
-    targetIds: actionTargetIds,
-    initialSourceStatusIds: source.statuses.map((status) => status.id),
-    initialStatusIdsByTarget: {},
-    initialStatusKindsByTarget: {},
-    resourceGains: {},
-    hpRestoreGains: {},
-    impactDamageByTarget: {},
-    failed: false,
-  };
-  const context = { state, currentAction: action, skills, statusDefs };
-  const env = {
-    state,
-    source,
-    skillLevel: skillLevelOf(source, skill.id),
-    targets: targets.length,
-    actionTargetIds,
-    skills,
-    statusDefs,
-  };
-  const value = (expr: Expr | undefined) => evalExpr(expr, env);
-  const matches = (when?: EffectWhen, target?: Unit) =>
-    matchesWhen(context, when, {
-      source,
-      target,
-      skill,
-      skillId: skill.id,
-      kind: 'spell',
-      origin: 'action-direct',
-    });
-  const preview: CombatV6SkillPreview = { currentMark, effects: [] };
-  if (skill.requirement !== undefined && !value(skill.requirement))
-    return preview;
+const tianyanReactionDetails: Record<string, string> = {
+  燎原: '增加攻击席位，补不到额外目标时提高首目标伤害。',
+  烬垒: '有效命中后，给自身和气血比例最低的一名其他友方施加物法护盾。',
+  淬锋: '本次天锋忽视目标 12% 法防。',
+  凝露: '有效命中后，立即为气血比例最低的伤员回血。',
+  滋荣: '有效命中后，为气血比例最低的可治疗友方附上两次回血。',
+  断枝: '首目标命中后，先驱散其一项常规增益，再结算本击。',
+  裂土: '首目标命中且存活时，法防降低 10%。',
+  截流: '首目标命中且存活时，尝试施加技能封印。',
+  蒸腾: '本次攻击的直接伤害提高 18%。',
+  熔锋: '对命中且存活的目标降低物攻和法攻。',
+};
 
-  const changesMark = (effect: SkillEffect) =>
-    effect.type === 'applyStatus' &&
-    statusDefs.get(effect.statusId)?.kind === TIANYAN_MARK_KIND;
-  const nextMark = (skill.successEffects ?? []).flatMap((effect) => {
-    if (effect.type !== 'applyStatus' || !matches(effect.when, source))
-      return [];
-    const status = statusDefs.get(effect.statusId);
-    return status?.kind === TIANYAN_MARK_KIND ? [status.name] : [];
-  })[0];
-  if (nextMark && nextMark !== currentMark) preview.nextMark = nextMark;
-  if (!targets.length) return preview;
-
-  const effects = preview.effects;
-  const modifiers = [
-    ...(skill.modifiers ?? []),
-    ...source.passives.flatMap((id) => {
-      const passive = skillOf(skills, source, id);
-      return id.startsWith('tianyan.passive.')
-        ? (passive?.modifiers ?? [])
-        : [];
-    }),
-  ];
-  const sum = (
-    key:
-      | 'damageBonus'
-      | 'defenseIgnoreAdd'
-      | 'barrierDamageBonus'
-      | 'sealChanceAdd',
-    primaryOnly = false,
-  ) =>
-    modifiers.reduce((total, modifier) => {
-      if ((modifier.when?.targetSlot === 'primary') !== primaryOnly) return total;
-      const expr = modifier[key];
-      // A chosen target can add further modifiers. Do not report a guessed
-      // target-dependent value as a guaranteed result before target selection.
-      if (typeof expr === 'string' && /\btarget(?:\.|[A-Z])/.test(expr))
-        return total;
-      return total + (matches(modifier.when, primaryOnly ? targets[0] : undefined) ? value(expr) : 0);
-    }, 0);
-  const bonus = sum('damageBonus');
-  const ignore = sum('defenseIgnoreAdd');
-  const barrier = sum('barrierDamageBonus');
-  const seal = sum('sealChanceAdd') + sum('sealChanceAdd', true);
-  const primaryBonus = sum('damageBonus', true);
-  for (const effect of [
-    ...skill.effects,
-    ...(skill.successEffects ?? []).filter((effect) => !changesMark(effect)),
-  ]) {
-    let recipients = targets;
-    if (
-      effect.targeting?.side === 'self' ||
-      (effect.type === 'applyStatus' && effect.self)
-    )
-      recipients = [source];
-    if (
-      effect.targeting?.side === 'ally' &&
-      effect.targeting.mode === 'lowestHp'
-    ) {
-      const allies = selectableAllyTargets(
-        source,
-        state.units,
-        skills,
-        statusDefs,
-      );
-      const injured = effect.targeting.preferInjured
-        ? injuredAllyTargets(source, allies, skills, statusDefs)
-        : [];
-      recipients = (injured.length ? injured : allies)
-        .sort(
-          (a, b) =>
-            a.attrs.hp / a.attrs.maxHp - b.attrs.hp / b.attrs.maxHp ||
-            a.slot - b.slot,
-        )
-        .slice(0, Math.max(1, Math.floor(value(effect.targeting.count ?? 1))));
-    }
-    const matched = recipients.filter((target) => matches(effect.when, target));
-    if (!matched.length) continue;
-    switch (effect.type) {
-      case 'emitMechanic':
-        preview.reactionName = [preview.reactionName, effect.name].filter(Boolean).join('＋');
-        break;
-      case 'modifyFact':
-        source.combatFacts[effect.key] = value(effect.value);
-        break;
-      case 'spellHit':
-        effects.push(
-          `对${matched.length > 1 ? `至多 ${matched.length} 名` : '一名'}敌人造成法术伤害。`,
-        );
-        break;
-      case 'applyStatus': {
-        const status = statusDefs.get(effect.statusId);
-        if (status)
-          effects.push(
-            describeStatus(
-              status,
-              effect,
-              Math.max(1, Math.floor(value(effect.duration))),
-              matched.length,
-              env,
-            ),
-          );
-        break;
-      }
-      case 'applyBarrier':
-        effects.push(
-          `获得或刷新${effect.name}护盾，基础值 ${Math.floor(value(effect.power))} 点，持续 ${Math.floor(value(effect.duration))} 回合。`,
-        );
-        break;
-      case 'heal': {
-        const amount = Math.floor(
-          value(effect.power) +
-            (effect.includeHealPower === false
-              ? 0
-              : effectiveAttrs(source).healPower),
-        );
-        const scope =
-          effect.targeting?.mode === 'lowestHp'
-            ? `至多 ${matched.length} 名最低血线友方`
-            : skill.targeting.side === 'self'
-              ? '自身'
-              : '选定友方';
-        const full =
-          effect.targeting?.mode === 'lowestHp' &&
-          injuredAllyTargets(source, matched, skills, statusDefs).length === 0;
-        effects.push(
-          `治疗${scope}，基础 ${amount} 点气血${full ? '，当前没有可恢复气血' : ''}。`,
-        );
-        break;
-      }
-      case 'restoreMp':
-        effects.push(
-          `自身最多恢复 ${Math.floor(value(effect.power))} 点法力。`,
-        );
-        break;
-      case 'dispel': {
-        const scope = targetLabel(effect, matched.length);
-        const categories = effect.categories?.includes('buff')
-          ? '可驱散增益'
-          : '可驱散的持续伤害或普通减益';
-        effects.push(
-          `尝试驱散${scope}至多 ${Math.floor(value(effect.maxCount ?? 1))} 个${categories}。`,
-        );
-        break;
-      }
-    }
+function previewTianyan(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption,
+  round: number, statusDefs: Map<string, StatusDef>): CombatV6SkillPreview {
+  const mark = tianyanMarkOf(actor);
+  const currentMark = mark && statusDefs.get(tianyanMarkId(mark))?.name;
+  const effects: string[] = [];
+  const element = tianyanElementOf(skill.id);
+  if (skill.id === TIANYAN_SKILL_ID.Ultimate) {
+    const form = tianyanUltimateForm(actor, round);
+    if (form === 'generate') {
+      const base = tianyanUltimateHeal(skillLevelOf(actor, skill.id), effectiveAttrs(actor).magicAtk);
+      effects.push(`生式：最多 ${option.targetCount} 名敌人，命中后立即治疗至多两名伤员，每人基础恢复 ${base} 点气血。`);
+    } else if (form === 'overcome') effects.push('克式：只攻击首目标，忽视40%法防并额外损毁护盾。');
+    else effects.push('上回合须以普通五行神通成功相生或相克。');
+    if (form) effects.push('施放后休息一回合。');
+    return { currentMark, effects };
   }
-
-  if (bonus)
-    effects.push(
-      `按当前状态，本次法术直接伤害修正 ${bonus > 0 ? '+' : '−'}${percent(Math.abs(bonus))}%。`,
-    );
-  if (primaryBonus)
-    effects.push(`对主目标的本次法术直接伤害加成额外提高 ${percent(primaryBonus)} 个百分点。`);
-  if (actor.passives.includes(TIANYAN_HARMONY) &&
-      skill.successEffects?.some(e => e.type === 'modifyFact' && e.key === TIANYAN_CHAOS_READY)) {
-    const lights = tianyanLitMarkIds(actor.combatFacts)
-      .map(id => statusDefs.get(id)?.name.replace('行法印', '')).join('、');
-    const next = tianyanLitMarkIds(source.combatFacts).length;
-    if (actor.combatFacts?.[TIANYAN_CHAOS_READY])
-      effects.push('本次消耗余下的混沌，随后从本次法术的一行重新积累。');
-    else if (source.combatFacts[TIANYAN_CHAOS_READY])
-      effects.push('本次集齐五行，下一道五行法术也获得混沌。');
-    else
-      effects.push(`天人已点亮 ${lights || '无'}，本次施放后为 ${next}/5 行。`);
-  }
-  const nextDoubleRound = actor.combatFacts?.[TIANYAN_DOUBLE_READY_ROUND];
-  if (nextDoubleRound && nextDoubleRound > state.round)
-    effects.push(`镇世双克冷却中，第 ${nextDoubleRound} 回合可再次触发。`);
-  if (ignore) effects.push(`本次额外忽视 ${percent(ignore)}% 法术防御。`);
-  if (barrier) effects.push(`对护盾额外造成 ${percent(barrier)}% 伤害。`);
-  if (seal)
-    effects.push(`本次封印命中率 ${seal > 0 ? '+' : ''}${formatRatioPercent(seal, 1)}。`);
-  const recovery = pvpRecoveryMultiplier(state);
-  if (recovery < 1) effects.push(`久战衰减：上述基础气血恢复结算时仅保留${percent(recovery)}%。`);
-  return preview;
+  if (!element) return { currentMark, effects };
+  const reaction = tianyanReactionOf(actor, element);
+  if (reaction) effects.push(tianyanReactionDetails[reaction.name]);
+  if (element === 'fire' && reaction?.kind === 'generate' && option.targetCount >= 3)
+    effects.push('下回合若战意充足，可用五气归元攻击至多五敌并立即治疗伤员，随后休息一回合。');
+  if (reaction?.kind === 'generate' && actor.combatFacts?.[TIANYAN_FACT.Generate] === round - 1)
+    effects.push('有效命中可完成连生。');
+  const nextMark = statusDefs.get(tianyanMarkId(element))?.name;
+  return { currentMark, nextMark, reactionName: reaction?.name, effects };
 }
 
 /** Used only for command options already authorized for the requesting actor. */
@@ -529,7 +254,7 @@ export function withCombatV6SkillPreviews(
       return [
         [
           skill.id,
-          previewSkill(actor, skill, option, previewState, skills, statusDefs),
+          previewTianyan(actor, skill, option, state.round, statusDefs),
         ],
       ];
     }),

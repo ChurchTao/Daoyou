@@ -1,135 +1,147 @@
-import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
-import { z } from 'zod';
-import { type StatusDef } from '@daoyou/combat-core/types';
-import { validateSectExpressions } from './authoring-expressions.js';
-import raw from './data/tianyan-foundation.json' with { type: 'json' };
-import {
-  tyEffect,
-  tyElement,
-  tyId,
-  tyModifier,
-  tyStatus,
-} from './tianyan-shapes.js';
+import type { StatusDef, Unit } from '@daoyou/combat-core/types';
 
-export const TianyanFoundationShape = z.strictObject({
-  $schema: z.string().optional(),
-  formatVersion: z.literal(1),
-  contentRevision: z.number().int().positive(),
-  elements: z
-    .array(z.strictObject({ element: tyElement, markId: tyId, skillId: tyId }))
-    .length(5),
-  statuses: z.array(tyStatus).min(5),
-  reactions: z
-    .array(
-      z.strictObject({
-        id: tyId,
-        name: z.string().min(1),
-        kind: z.enum(['generate', 'overcome']),
-        oldElement: tyElement,
-        newElement: tyElement,
-        effects: z.array(tyEffect),
-        modifiers: z.array(tyModifier).optional(),
-      }),
-    )
-    .length(10),
+export const TIANYAN_MARK_KIND = 'tianyan.status.mark';
+export const TIANYAN_STATUS_ID = {
+  Bind: 'tianyan.status.bind',
+  Weaken: 'tianyan.status.weaken',
+  Seal: 'tianyan.status.seal',
+  Crack: 'tianyan.status.foundation_break',
+  Melt: 'tianyan.status.melt',
+  Regrowth: 'tianyan.status.regrowth',
+  Refuse: 'tianyan.status.refuse',
+  Haste: 'tianyan.status.haste',
+  Rest: 'tianyan.status.rest',
+} as const;
+export const TIANYAN_ELEMENTS = [
+  'wood',
+  'fire',
+  'earth',
+  'metal',
+  'water',
+] as const;
+export type TianyanElement = (typeof TIANYAN_ELEMENTS)[number];
+type Reaction = {
+  name: string;
+  mark: TianyanElement;
+  kind: 'generate' | 'overcome';
+};
+export const TIANYAN_REACTIONS = {
+  wood: [
+    { name: '滋荣', mark: 'water', kind: 'generate' },
+    { name: '裂土', mark: 'earth', kind: 'overcome' },
+  ],
+  fire: [
+    { name: '燎原', mark: 'wood', kind: 'generate' },
+    { name: '熔锋', mark: 'metal', kind: 'overcome' },
+  ],
+  earth: [
+    { name: '烬垒', mark: 'fire', kind: 'generate' },
+    { name: '截流', mark: 'water', kind: 'overcome' },
+  ],
+  metal: [
+    { name: '淬锋', mark: 'earth', kind: 'generate' },
+    { name: '断枝', mark: 'wood', kind: 'overcome' },
+  ],
+  water: [
+    { name: '凝露', mark: 'metal', kind: 'generate' },
+    { name: '蒸腾', mark: 'fire', kind: 'overcome' },
+  ],
+} as const satisfies Record<TianyanElement, readonly Reaction[]>;
+export const TIANYAN_FACT = {
+  Started: 'tianyan_started',
+  Generate: 'tianyan_generate_round',
+  Overcome: 'tianyan_overcome_round',
+  ControlReady: 'tianyan_control_ready',
+  Heaven: 'tianyan_heaven_round',
+} as const;
+export const tianyanMarkId = (element: TianyanElement) =>
+  TIANYAN_MARK_KIND + '.' + element;
+export const tianyanNodePassive = (node: string) =>
+  'tianyan.passive.mobile.' + node;
+export const tianyanElementOf = (id: string) =>
+  TIANYAN_ELEMENTS.find((element) => id === 'tianyan.skill.' + element);
+export const tianyanMarkOf = (unit: Unit) =>
+  TIANYAN_ELEMENTS.find((element) =>
+    unit.statuses.some((status) => status.id === tianyanMarkId(element)),
+  );
+export function tianyanReactionOf(unit: Unit, element: TianyanElement) {
+  const mark = tianyanMarkOf(unit);
+  return TIANYAN_REACTIONS[element].find((reaction) => reaction.mark === mark);
+}
+export function tianyanUltimateForm(unit: Unit, round: number) {
+  if (round < 2) return undefined;
+  if (unit.combatFacts?.[TIANYAN_FACT.Generate] === round - 1)
+    return 'generate';
+  if (unit.combatFacts?.[TIANYAN_FACT.Overcome] === round - 1)
+    return 'overcome';
+}
+
+const names = ['木', '火', '土', '金', '水'];
+const status = (
+  id: string,
+  name: string,
+  options: Partial<StatusDef> = {},
+): StatusDef => ({
+  id,
+  kind: id,
+  name,
+  school: 'tianyan',
+  category: 'debuff',
+  ...options,
 });
-export type TianyanElementV1 = z.infer<typeof tyElement>;
-export type TianyanReactionDefV1 = z.infer<
-  typeof TianyanFoundationShape
->['reactions'][number];
-export type TianyanReactionKindV1 = TianyanReactionDefV1['kind'];
-const generates: Record<TianyanElementV1, TianyanElementV1> = {
-  wood: 'fire',
-  fire: 'earth',
-  earth: 'metal',
-  metal: 'water',
-  water: 'wood',
-};
-const overcomes: Record<TianyanElementV1, TianyanElementV1> = {
-  wood: 'earth',
-  earth: 'water',
-  water: 'fire',
-  fire: 'metal',
-  metal: 'wood',
-};
-export function validateTianyanReferences(
-  value: unknown,
-  ids: Set<string>,
-  issue: (path: (string | number)[], message: string) => void,
-  path: (string | number)[] = [],
-) {
-  if (Array.isArray(value)) {
-    value.forEach((v, i) =>
-      validateTianyanReferences(v, ids, issue, [...path, i]),
-    );
-    return;
-  }
-  if (!value || typeof value !== 'object') return;
-  for (const [key, child] of Object.entries(value)) {
-    if (['statusId', 'markId'].includes(key) && !ids.has(String(child)))
-      issue([...path, key], '状态引用不存在：' + child);
-    if (
-      [
-        'requireStatusIds',
-        'sourceInitialStatusIds',
-        'targetStatusIds',
-      ].includes(key)
-    )
-      for (const id of child as string[])
-        if (!ids.has(id)) issue([...path, key], '状态引用不存在：' + id);
-    validateTianyanReferences(child, ids, issue, [...path, key]);
-  }
-}
-export function loadTianyanFoundation(data: unknown) {
-  const result = TianyanFoundationShape.superRefine((pack, ctx) => {
-    const issue = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: 'custom', path, message });
-    const ids = [...pack.statuses, ...pack.reactions].map((s) => s.id);
-    if (new Set(ids).size !== ids.length) issue([], '重复 ID');
-    for (const key of ['element', 'markId', 'skillId'] as const)
-      if (new Set(pack.elements.map((e) => e[key])).size !== 5)
-        issue(['elements'], '五行映射必须唯一');
-    const pairs = pack.reactions.map((r) => `${r.oldElement}:${r.newElement}`);
-    if (new Set(pairs).size !== 10) issue(['reactions'], '反应有序组合重复');
-    pack.reactions.forEach((r, i) => {
-      if (
-        r.kind === 'generate'
-          ? generates[r.oldElement] !== r.newElement
-          : overcomes[r.newElement] !== r.oldElement
-      )
-        issue(['reactions', i], '生克方向错误');
-    });
-    if (pack.reactions.filter((r) => r.kind === 'generate').length !== 5)
-      issue(['reactions'], '必须各有五种相生与相克');
-    for (const e of pack.elements) {
-      const s = pack.statuses.find((s) => s.id === e.markId);
-      if (
-        !s ||
-        s.kind !== 'tianyan.status.mark' ||
-        s.category !== 'buff' ||
-        !s.untilBattleEnd ||
-        !s.persistWhenDowned ||
-        s.dispellable !== false
-      )
-        issue(['elements', e.element], '法印必须是持久且不可驱散的自身状态');
-    }
-    validateTianyanReferences(
-      pack,
-      new Set(pack.statuses.map((s) => s.id)),
-      issue,
-    );
-    validateSectExpressions(pack, issue);
-  }).safeParse(data);
-  if (!result.success)
-    throw new Error(
-      formatContentPackErrors(
-        'content/data/tianyan-foundation.json',
-        data,
-        result.error.issues,
-      ),
-    );
-  return result.data;
-}
-export const TIANYAN_FOUNDATION = loadTianyanFoundation(raw);
-export const TIANYAN_STATUSES: StatusDef[] = TIANYAN_FOUNDATION.statuses;
-export const TIANYAN_REACTIONS_V1 = TIANYAN_FOUNDATION.reactions;
+
+export const TIANYAN_STATUSES: StatusDef[] = [
+  ...TIANYAN_ELEMENTS.map((element, i) =>
+    status(tianyanMarkId(element), names[i] + '行法印', {
+      kind: TIANYAN_MARK_KIND,
+      category: 'buff',
+      untilBattleEnd: true,
+      persistWhenDowned: true,
+      dispellable: false,
+      extendable: false,
+      description: '由普通五行神通留下，决定下一道五行神通的生克。',
+    }),
+  ),
+  status(TIANYAN_STATUS_ID.Bind, '森罗缚', {
+    priority: 'targetFact.tianyan_slow',
+    speedMod: '-targetFact.tianyan_slow',
+    description: '降低速度，影响下一回合出手顺序。',
+  }),
+  status(TIANYAN_STATUS_ID.Weaken, '山河压伤', {
+    description: '压低下一次符合条件的直接物法伤害。',
+  }),
+  status(TIANYAN_STATUS_ID.Seal, '截流', {
+    category: 'control',
+    isSeal: true,
+    sealScope: 'skills',
+    description: '封印技能，仍可普攻或使用主动器诀。',
+  }),
+  status(TIANYAN_STATUS_ID.Crack, '裂土', {
+    attrMods: {
+      magicDef: '-targetFact.tianyan_spell_break',
+      physicalDef: '-targetFact.tianyan_phys_break',
+    },
+    priority: 'targetFact.tianyan_spell_break+targetFact.tianyan_phys_break',
+  }),
+  status(TIANYAN_STATUS_ID.Melt, '熔锋', {
+    attrMods: {
+      physicalAtk: '-targetFact.tianyan_phys_melt',
+      magicAtk: '-targetFact.tianyan_spell_melt',
+    },
+    priority: 'targetFact.tianyan_phys_melt+targetFact.tianyan_spell_melt',
+  }),
+  status(TIANYAN_STATUS_ID.Regrowth, '滋荣', {
+    category: 'buff',
+    extendable: false,
+    description: '在指定回合恢复气血。',
+  }),
+  status(TIANYAN_STATUS_ID.Refuse, '拒护', {
+    description: '降低下一面新施加的普通物法护盾。',
+  }),
+  status(TIANYAN_STATUS_ID.Haste, '后着', { category: 'buff', speedMod: 25 }),
+  status(TIANYAN_STATUS_ID.Rest, '归元调息', {
+    category: 'control',
+    dispellable: false,
+    selfRestriction: 'rest',
+  }),
+];

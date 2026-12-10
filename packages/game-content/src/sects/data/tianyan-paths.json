@@ -1,718 +1,416 @@
 {
   "$schema": "./tianyan-paths.schema.json",
   "formatVersion": 1,
-  "contentRevision": 10,
+  "contentRevision": 2,
   "passives": [
     {
-      "id": "tianyan.passive.yan_root",
-      "name": "衍法",
-      "description": "五行法术触发相生或相克时，直接伤害提高12%。",
-      "modifiers": [
-        {
-          "damageBonus": "0.12*(hasStatus.tianyan.status.mark.water+hasStatus.tianyan.status.mark.earth)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.wood"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.12*(hasStatus.tianyan.status.mark.wood+hasStatus.tianyan.status.mark.metal)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.fire"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.12*(hasStatus.tianyan.status.mark.fire+hasStatus.tianyan.status.mark.water)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.12*(hasStatus.tianyan.status.mark.earth+hasStatus.tianyan.status.mark.wood)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.metal"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.12*(hasStatus.tianyan.status.mark.metal+hasStatus.tianyan.status.mark.fire)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.wood_open",
+      "name": "引木",
+      "description": "开战持木印。第一回合即可用焚天流火打出燎原。"
     },
     {
-      "id": "tianyan.passive.heng_root",
-      "name": "执衡",
-      "description": "森罗缚、山河倾覆、天锋一线的法力消耗降低10%；五行法术触发相生或相克时，直接伤害提高6%。",
-      "modifiers": [
-        {
-          "damageBonus": "0.06*(hasStatus.tianyan.status.mark.water+hasStatus.tianyan.status.mark.earth)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.wood"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.06*(hasStatus.tianyan.status.mark.wood+hasStatus.tianyan.status.mark.metal)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.fire"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.06*(hasStatus.tianyan.status.mark.fire+hasStatus.tianyan.status.mark.water)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.06*(hasStatus.tianyan.status.mark.earth+hasStatus.tianyan.status.mark.wood)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.metal"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        },
-        {
-          "damageBonus": "0.06*(hasStatus.tianyan.status.mark.metal+hasStatus.tianyan.status.mark.fire)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.fire_open",
+      "name": "承火",
+      "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。"
     },
     {
-      "id": "tianyan.passive.scarlet",
-      "name": "朱焰",
-      "description": "焚天流火伤害提高8%，法力消耗提高10%。",
-      "modifiers": [
-        {
-          "damageBonus": 0.08,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.fire"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.water_open",
+      "name": "听水",
+      "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。"
     },
     {
-      "id": "tianyan.passive.stream",
-      "name": "涓流",
-      "description": "沧海横流法力消耗降低20%。"
+      "id": "tianyan.passive.mobile.flare",
+      "name": "飞燎",
+      "description": "燎原首个新增席使用正常副位系数 0.73，其余新增席仍用 0.48。各席按原价付费。"
     },
     {
-      "id": "tianyan.passive.edge",
-      "name": "锋芒",
-      "description": "天锋一线的直接伤害提高10%，对护盾的额外伤害由50%降至25%。",
-      "modifiers": [
-        {
-          "damageBonus": 0.1,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.metal"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.concentrate",
+      "name": "并垒",
+      "description": "烬垒选中的友方气血低于 50% 时，将自盾和友盾合并，都给这名友方。其他情形照常分盾。"
     },
     {
-      "id": "tianyan.passive.ember",
-      "name": "余火",
-      "description": "持有木行法印时施放焚天流火，触发「燎原」，并给本次攻击中主目标以外的前两名敌人附加[[tianyan.status.ember]]。每回合末结算一次，共2次。选择「燎野」后最多可附加给三名额外目标。"
+      "id": "tianyan.passive.mobile.divided",
+      "name": "双泉",
+      "description": "凝露有两名合格伤员时，改给最缺血的两名各 75% 基础回复；只有一名时该人得全额。"
     },
     {
-      "id": "tianyan.passive.split",
-      "name": "分锋",
-      "description": "持有土行法印时施放天锋一线，触发「淬锋」，可额外攻击一名敌人。"
+      "id": "tianyan.passive.mobile.kill_mana",
+      "name": "乘焰",
+      "description": "普通相生直接击倒敌人时，返实际法力的 20%，最多 30 法力，每次施法一次。"
     },
     {
-      "id": "tianyan.passive.rain",
-      "name": "润物",
-      "description": "持有金行法印施放沧海横流可触发「凝露」，持有水行法印施放森罗缚可触发[[tianyan.status.regrowth]]。\n优先选气血比例最低、仍能恢复气血的两名友方，每人恢复量降低30%。仅有一名伤员时，按原本的单人恢复量治疗。无人受伤时，滋荣仍可先施加给最多两名友方，之后每次按降低30%的恢复量治疗。"
+      "id": "tianyan.passive.mobile.self_cleanse",
+      "name": "镇心",
+      "description": "每场一次，单独受到可驱散的技能封印时，可花 76 法力用澄灵诀给自己解除一项技能封印。占用行动，按常规进入冷却。"
     },
     {
-      "id": "tianyan.passive.borrow",
-      "name": "借势",
-      "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。"
+      "id": "tianyan.passive.mobile.clean_pair",
+      "name": "涤尘",
+      "description": "澄灵诀对另一名友方可同时清除一项持续伤害和一项普通减益。只有一类时按通常规则清除一项。"
     },
     {
-      "id": "tianyan.passive.plain",
-      "name": "守拙",
-      "description": "玄元守一减伤提高至30%，持续降至1回合，冷却降至4回合。"
+      "id": "tianyan.passive.mobile.field",
+      "name": "余烬",
+      "description": "燎原用不到新增席、实际攻击至少两人时，将原本首目标 +18% 换成全部目标直伤 +12%。"
     },
     {
-      "id": "tianyan.passive.clear",
-      "name": "澄明",
-      "description": "澄灵诀可额外移除一个可驱散的持续伤害或普通减益，法力消耗提高50%。"
+      "id": "tianyan.passive.mobile.shield_cleanse",
+      "name": "护周",
+      "description": "烬垒成功给他人施盾时，给同一人解除一项可驱散的持续伤害。"
     },
     {
-      "id": "tianyan.passive.wild",
-      "name": "燎野",
-      "description": "「燎原」实际攻击4人时，本次法术直接伤害提高15%；实际攻击1至3人时提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。"
+      "id": "tianyan.passive.mobile.first_tick",
+      "name": "春临",
+      "description": "滋荣第一跳在施放后立即结算，第二跳在下一回合末。"
     },
     {
-      "id": "tianyan.passive.dew",
-      "name": "温泽",
-      "description": "持有金行法印时施放沧海横流，触发「凝露」，治疗量提高35%。"
+      "id": "tianyan.passive.mobile.split",
+      "name": "淬华",
+      "description": "淬锋可额外打一个副目标。副位公式内系数 0.52，照常享受淬锋穿透，额外法力 30。"
     },
     {
-      "id": "tianyan.passive.spring",
-      "name": "长春",
-      "description": "持有水行法印时施放森罗缚，触发[[tianyan.status.regrowth]]。恢复次数由2次增至3次，每次恢复量降低20%。"
+      "id": "tianyan.passive.mobile.extend_shield",
+      "name": "相续",
+      "description": "施放烬垒的下一回合，再次普通相生命中时，本人上次烬垒仍有剩余值的盾延长 一回合，每面盾至多延长一次。"
     },
     {
-      "id": "tianyan.passive.solitary",
-      "name": "独照",
-      "description": "场上存活敌人不足三人时，每少一人，焚天流火、沧海横流伤害提高6%。",
-      "modifiers": [
-        {
-          "damageBonus": "max(0,3-enemyCount)*0.06",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.fire",
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.transfer_tick",
+      "name": "转润",
+      "description": "滋荣第二跳到期时，原受术者仍存活且已达到可恢复上限，则把这一跳给当时最缺血的另一名存活友方。"
     },
     {
-      "id": "tianyan.passive.reflection",
-      "name": "映霞",
-      "description": "自身气血低于40%时，受到的物理伤害和法术伤害降低8%。",
-      "modifiers": [
-        {
-          "damageTakenBonus": -0.08,
-          "when": {
-            "sourceHpRatioBelow": 0.4,
-            "requireKind": "physical"
-          }
-        },
-        {
-          "damageTakenBonus": -0.08,
-          "when": {
-            "sourceHpRatioBelow": 0.4,
-            "requireKind": "spell"
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.wind",
+      "name": "乘风",
+      "description": "上一回合普通相生有效命中，本回合再出燎原时，第一个新增目标免 26 法力。其余席位照常计费。"
     },
     {
-      "id": "tianyan.passive.springwater",
-      "name": "清泉",
-      "description": "澄灵诀为所选友方恢复少量气血，法力消耗提高20%。"
+      "id": "tianyan.passive.mobile.guard",
+      "name": "守序",
+      "description": "连生打出的烬垒，山河倾覆的第二个目标也获得基础 12% 一次压伤，需要该目标实际命中且存活。"
     },
     {
-      "id": "tianyan.passive.return",
-      "name": "归流",
-      "description": "当前法印与施放的五行法术触发相生或相克时，该次法术的法力消耗降低25%。"
+      "id": "tianyan.passive.mobile.regrow_extra",
+      "name": "并生",
+      "description": "连生打出滋荣时，如果还有另一名伤员，也给其挂上滋荣，每跳取原基础的 60%。"
     },
     {
-      "id": "tianyan.passive.breath",
-      "name": "生息",
-      "description": "当前法印与施放的五行法术触发相生时，自身恢复10点法力，每次施法恢复一次。"
-    },
-    {
-      "id": "tianyan.passive.adapt",
-      "name": "御变",
-      "description": "当前法印与施放的五行法术触发相克时，自身获得[[tianyan.status.adapt]]，法术防御提高10%，持续2回合。"
-    },
-    {
-      "id": "tianyan.passive.harmony",
+      "id": "tianyan.passive.mobile.heaven",
       "name": "天人",
-      "description": "开场法印点亮一行。五行法术触发相生时，点亮旧印与本次法术的两行，重复点亮只计一次。集齐五行时，本次及下一次成功施放的五行法术直接伤害均忽视40%法术防御，护盾照常吸收。第二次施放后，以该法术的一行重新开始积累。"
+      "description": "连生时，向仍存活的首目标追加一段法术伤害。"
     },
     {
-      "id": "tianyan.passive.wall",
-      "name": "摧垣",
-      "description": "天锋一线对护盾的额外伤害由50%提高至125%。"
+      "id": "tianyan.passive.mobile.break_wall",
+      "name": "破壁",
+      "description": "天锋额外盾消耗由本击吸盾量的 30% 提至 50%。"
     },
     {
-      "id": "tianyan.passive.roots",
-      "name": "盘根",
-      "description": "森罗缚减速提高至25%。"
+      "id": "tianyan.passive.mobile.formation",
+      "name": "稳阵",
+      "description": "山河的基础压伤改为 20%，只对该敌人随后锁定我方至少两名合法目标的直接物法攻击生效一次，持续至下一回合末。"
     },
     {
-      "id": "tianyan.passive.mountain",
-      "name": "镇岳",
-      "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该神通法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。"
+      "id": "tianyan.passive.mobile.slow",
+      "name": "夺先",
+      "description": "森罗缚首目标减速由 8% 提至 16%，从下一回合排序生效。"
     },
     {
-      "id": "tianyan.passive.prune",
-      "name": "斩蔓",
-      "description": "触发「断枝」时，可再移除目标一个可驱散的增益。"
+      "id": "tianyan.passive.mobile.strip_hard",
+      "name": "解甲",
+      "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项常规增益。"
     },
     {
-      "id": "tianyan.passive.corrode",
-      "name": "蚀基",
-      "description": "「裂土」附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。"
+      "id": "tianyan.passive.mobile.fracture",
+      "name": "撼地",
+      "description": "裂土对同一首目标额外降低 8% 物防，与法防减益同期限，同类取强。"
     },
     {
-      "id": "tianyan.passive.blunt",
-      "name": "钝兵",
-      "description": "「熔锋」附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。"
+      "id": "tianyan.passive.mobile.melt_focus",
+      "name": "熄锋",
+      "description": "熔锋只削弱首目标，使其物攻和法攻各降低 16%。副目标只承受火法伤害。"
     },
     {
-      "id": "tianyan.passive.truce",
+      "id": "tianyan.passive.mobile.seal_slow",
+      "name": "截脉",
+      "description": "截流施加技能封印成功时，同时令首目标下一次轮序计算的速度降低 12%。"
+    },
+    {
+      "id": "tianyan.passive.mobile.heavy_weaken",
       "name": "止戈",
-      "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。"
+      "description": "截流改为对首目标施加一次 24% 物法压伤，替代该次封技与普通压伤，至下一回合末。"
     },
     {
-      "id": "tianyan.passive.gap",
-      "name": "留隙",
-      "description": "「截流」的封印效果改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
-      "modifiers": [
-        {
-          "damageBonus": -0.08,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireStatusIds": [
-              "tianyan.status.mark.water"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.rescue",
+      "name": "解围",
+      "description": "每场一次，澄灵可给尚未行动的另一名友方优先解除一项可驱散的单封技能状态。"
     },
     {
-      "id": "tianyan.passive.mirror",
-      "name": "明镜",
-      "description": "澄灵诀可额外移除一个可驱散的持续伤害或普通减益，法力消耗提高50%。"
+      "id": "tianyan.passive.mobile.strip_shield",
+      "name": "摧坚",
+      "description": "断枝确认首目标没有可驱散增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。"
     },
     {
-      "id": "tianyan.passive.breach",
-      "name": "破障",
-      "description": "天锋一线攻击有护盾的目标时额外忽视10%法防。",
-      "modifiers": [
-        {
-          "defenseIgnoreAdd": 0.1,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.metal"
-            ],
-            "targetHasBarrier": true
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.extend_crack",
+      "name": "延隙",
+      "description": "裂土延至施放后第二回合末，给队伍多一回合的破防窗口。"
     },
     {
-      "id": "tianyan.passive.coldflame",
-      "name": "冷焰",
-      "description": "水法触发「蒸腾」时，额外移除主目标一个可驱散增益。土法通过「镇世」追加蒸腾时，每个攻击目标各移除一个。"
+      "id": "tianyan.passive.mobile.retain",
+      "name": "回印",
+      "description": "每场第一次持印用普通相克直接击倒首目标时，保留原印。下一回合可用相同变式转攻别人。"
     },
     {
-      "id": "tianyan.passive.ban",
-      "name": "禁流",
-      "description": "「截流」的封印命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
-      "modifiers": [
-        {
-          "damageBonus": -0.1,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.earth"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "requireStatusIds": [
-              "tianyan.status.mark.water"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.exposed",
+      "name": "破隙",
+      "description": "断枝先拆除一项普通防御增益成功时，本击对首目标的直接伤害提高 10%。"
     },
     {
-      "id": "tianyan.passive.exploit",
-      "name": "乘虚",
-      "description": "五行法术命中处于[[tianyan.status.foundation_break]]状态的敌人时，直接伤害提高8%。",
-      "modifiers": [
-        {
-          "damageBonus": 0.08,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.wood",
-              "tianyan.skill.fire",
-              "tianyan.skill.earth",
-              "tianyan.skill.metal",
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "targetStatusIds": [
-              "tianyan.status.foundation_break"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.hold_defense",
+      "name": "凝阵",
+      "description": "用山河倾覆命中带有本人熔锋的首目标时，若本次为烬垒，首目标一次压伤由 12% 改为 22%，同时照常施盾。"
     },
     {
-      "id": "tianyan.passive.pressure",
-      "name": "挫锐",
-      "description": "五行法术对气血高于80%的目标伤害提高8%，对其他目标伤害降低4%。",
-      "modifiers": [
-        {
-          "damageBonus": "if(target.hp>target.maxHp*0.8,0.08,-0.04)",
-          "when": {
-            "skillIds": [
-              "tianyan.skill.wood",
-              "tianyan.skill.fire",
-              "tianyan.skill.earth",
-              "tianyan.skill.metal",
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.late_speed",
+      "name": "后着",
+      "description": "普通相克命中已行动的首目标时，自身下回合速度 +25，至下一回合末，重复刷新。"
     },
     {
-      "id": "tianyan.passive.firm",
-      "name": "固本",
-      "description": "施放玄元守一时额外为自己恢复少量气血。"
+      "id": "tianyan.passive.mobile.refuse",
+      "name": "拒护",
+      "description": "普通相克命中首目标后，目标在下一回合末前获得的第一面新普通物法盾量降低 35%，最多扣 240 点。盾量降低一次后消耗。"
     },
     {
-      "id": "tianyan.passive.sheathe",
-      "name": "缄锋",
-      "description": "触发「断枝」时，为自己附加持续2回合的护盾。每次施法只获得一次护盾。"
-    },
-    {
-      "id": "tianyan.passive.calm",
+      "id": "tianyan.passive.mobile.focus",
       "name": "定波",
-      "description": "沧海横流法力消耗降低10%。"
+      "description": "只改火印接沧海横流的蒸腾。把它变为单体重击，固定付 100 法力，公式内系数 1.15，照常有蒸腾的 +18% 直接伤害。"
     },
     {
-      "id": "tianyan.passive.restraint",
-      "name": "敛芒",
-      "description": "自己受到的物理伤害和法术伤害降低6%，五行法术的直接伤害降低8%。",
-      "modifiers": [
-        {
-          "damageTakenBonus": -0.06,
-          "when": {
-            "requireKind": "physical"
-          }
-        },
-        {
-          "damageTakenBonus": -0.06,
-          "when": {
-            "requireKind": "spell"
-          }
-        },
-        {
-          "damageBonus": -0.08,
-          "when": {
-            "skillIds": [
-              "tianyan.skill.wood",
-              "tianyan.skill.fire",
-              "tianyan.skill.earth",
-              "tianyan.skill.metal",
-              "tianyan.skill.water"
-            ],
-            "damageOrigins": [
-              "action-direct"
-            ]
-          }
-        }
-      ]
+      "id": "tianyan.passive.mobile.take_rage",
+      "name": "抢势",
+      "description": "每场一次，普通相克命中仍未行动、且本击结算后战意至少 120 的敌方人物，令其当即失去 20 战意。首目标须存活。"
     },
     {
-      "id": "tianyan.passive.severance",
+      "id": "tianyan.passive.mobile.control",
       "name": "镇世",
-      "description": "五行法术触发相克时，旧印追加一次完整相克反应。施放木法或土法时，追加反应覆盖本次全部攻击目标；施放金、水、火法时，追加反应作用于主目标。两种反应均受相应经脉修正，截流照常判定封印命中。双克每3回合最多触发一次，冷却期间仍可正常触发首个反应。"
+      "description": "相克命中仍存活的首目标时保留旧印，每三回合至多一次。"
     }
   ],
   "paths": [
     {
       "id": "tianyan.path.hetu",
       "name": "衍法天师",
-      "description": "侧重五行法术伤害，也能恢复气血和获得护盾。每次成功施放五行法术，都会在自己身上留下该法术对应的法印。用当前法印搭配下一招可触发相生或相克，例如持有木行法印时施放焚天流火，可增加攻击目标。",
+      "description": "相生轮转，兼顾扩面、护持与治疗。",
       "requiresConnectedNodes": true,
-      "foundationPassives": [
-        "tianyan.passive.yan_root"
-      ],
       "nodes": [
         {
-          "id": "tianyan.node.hetu.1.1",
-          "name": "朱焰",
-          "description": "焚天流火伤害提高8%，法力消耗提高10%。",
+          "id": "tianyan.node.mobile.hetu.wood_open",
+          "name": "引木",
+          "description": "开战持木印。第一回合即可用焚天流火打出燎原。",
           "layer": 1,
           "slot": 1,
           "passives": [
-            "tianyan.passive.scarlet"
+            "tianyan.passive.mobile.wood_open"
           ]
         },
         {
-          "id": "tianyan.node.hetu.1.2",
-          "name": "涓流",
-          "description": "沧海横流法力消耗降低20%。",
+          "id": "tianyan.node.mobile.hetu.fire_open",
+          "name": "承火",
+          "description": "开战持火印。第一回合即可用山河倾覆打出烬垒。",
           "layer": 1,
           "slot": 2,
           "passives": [
-            "tianyan.passive.stream"
+            "tianyan.passive.mobile.fire_open"
           ]
         },
         {
-          "id": "tianyan.node.hetu.1.3",
-          "name": "锋芒",
-          "description": "天锋一线的直接伤害提高10%，对护盾的额外伤害由50%降至25%。",
+          "id": "tianyan.node.mobile.hetu.water_open",
+          "name": "听水",
+          "description": "开战持水印。第一回合即可用森罗缚减速并预挂滋荣。",
           "layer": 1,
           "slot": 3,
           "passives": [
-            "tianyan.passive.edge"
+            "tianyan.passive.mobile.water_open"
           ]
         },
         {
-          "id": "tianyan.node.hetu.2.1",
-          "name": "余火",
-          "description": "持有木行法印时施放焚天流火，触发「燎原」，并给本次攻击中主目标以外的前两名敌人附加[[tianyan.status.ember]]。每回合末结算一次，共2次。选择「燎野」后最多可附加给三名额外目标。",
+          "id": "tianyan.node.mobile.hetu.flare",
+          "name": "飞燎",
+          "description": "燎原首个新增席使用正常副位系数 0.73，其余新增席仍用 0.48。各席按原价付费。",
           "layer": 2,
           "slot": 1,
           "passives": [
-            "tianyan.passive.ember"
+            "tianyan.passive.mobile.flare"
           ]
         },
         {
-          "id": "tianyan.node.hetu.2.2",
-          "name": "分锋",
-          "description": "持有土行法印时施放天锋一线，触发「淬锋」，可额外攻击一名敌人。",
+          "id": "tianyan.node.mobile.hetu.concentrate",
+          "name": "并垒",
+          "description": "烬垒选中的友方气血低于 50% 时，将自盾和友盾合并，都给这名友方。其他情形照常分盾。",
           "layer": 2,
           "slot": 2,
           "passives": [
-            "tianyan.passive.split"
+            "tianyan.passive.mobile.concentrate"
           ]
         },
         {
-          "id": "tianyan.node.hetu.2.3",
-          "name": "润物",
-          "description": "持有金行法印施放沧海横流可触发「凝露」，持有水行法印施放森罗缚可触发[[tianyan.status.regrowth]]。\n优先选气血比例最低、仍能恢复气血的两名友方，每人恢复量降低30%。仅有一名伤员时，按原本的单人恢复量治疗。无人受伤时，滋荣仍可先施加给最多两名友方，之后每次按降低30%的恢复量治疗。",
+          "id": "tianyan.node.mobile.hetu.divided",
+          "name": "双泉",
+          "description": "凝露有两名合格伤员时，改给最缺血的两名各 75% 基础回复；只有一名时该人得全额。",
           "layer": 2,
           "slot": 3,
           "passives": [
-            "tianyan.passive.rain"
+            "tianyan.passive.mobile.divided"
           ]
         },
         {
-          "id": "tianyan.node.hetu.3.1",
-          "name": "借势",
-          "description": "领悟「借势」。持有法印时可用，对一名敌人造成法术伤害，自己获得持续2回合的护盾，并按「木 → 火 → 土 → 金 → 水 → 木」换成下一种法印。冷却3回合。",
+          "id": "tianyan.node.mobile.hetu.kill_mana",
+          "name": "乘焰",
+          "description": "普通相生直接击倒敌人时，返实际法力的 20%，最多 30 法力，每次施法一次。",
           "layer": 3,
           "slot": 1,
           "passives": [
-            "tianyan.passive.borrow"
-          ],
-          "grantSkills": [
-            "tianyan.skill.borrow"
+            "tianyan.passive.mobile.kill_mana"
           ]
         },
         {
-          "id": "tianyan.node.hetu.3.2",
-          "name": "守拙",
-          "description": "玄元守一减伤提高至30%，持续降至1回合，冷却降至4回合。",
+          "id": "tianyan.node.mobile.hetu.self_cleanse",
+          "name": "镇心",
+          "description": "每场一次，单独受到可驱散的技能封印时，可花 76 法力用澄灵诀给自己解除一项技能封印。占用行动，按常规进入冷却。",
           "layer": 3,
           "slot": 2,
           "passives": [
-            "tianyan.passive.plain"
-          ],
-          "patches": [
-            {
-              "skillId": "tianyan.skill.ward",
-              "operation": "setCooldownRounds",
-              "value": 4
-            }
+            "tianyan.passive.mobile.self_cleanse"
           ]
         },
         {
-          "id": "tianyan.node.hetu.3.3",
-          "name": "澄明",
-          "description": "澄灵诀可额外移除一个可驱散的持续伤害或普通减益，法力消耗提高50%。",
+          "id": "tianyan.node.mobile.hetu.clean_pair",
+          "name": "涤尘",
+          "description": "澄灵诀对另一名友方可同时清除一项持续伤害和一项普通减益。只有一类时按通常规则清除一项。",
           "layer": 3,
           "slot": 3,
           "passives": [
-            "tianyan.passive.clear"
+            "tianyan.passive.mobile.clean_pair"
           ]
         },
         {
-          "id": "tianyan.node.hetu.4.1",
-          "name": "燎野",
-          "description": "「燎原」实际攻击4人时，本次法术直接伤害提高15%；实际攻击1至3人时提高30%。若已选择「余火」，最多可为三名主目标以外的敌人附加余火。",
+          "id": "tianyan.node.mobile.hetu.field",
+          "name": "余烬",
+          "description": "燎原用不到新增席、实际攻击至少两人时，将原本首目标 +18% 换成全部目标直伤 +12%。",
           "layer": 4,
           "slot": 1,
           "passives": [
-            "tianyan.passive.wild"
+            "tianyan.passive.mobile.field"
           ]
         },
         {
-          "id": "tianyan.node.hetu.4.2",
-          "name": "温泽",
-          "description": "持有金行法印时施放沧海横流，触发「凝露」，治疗量提高35%。",
+          "id": "tianyan.node.mobile.hetu.shield_cleanse",
+          "name": "护周",
+          "description": "烬垒成功给他人施盾时，给同一人解除一项可驱散的持续伤害。",
           "layer": 4,
           "slot": 2,
           "passives": [
-            "tianyan.passive.dew"
+            "tianyan.passive.mobile.shield_cleanse"
           ]
         },
         {
-          "id": "tianyan.node.hetu.4.3",
-          "name": "长春",
-          "description": "持有水行法印时施放森罗缚，触发[[tianyan.status.regrowth]]。恢复次数由2次增至3次，每次恢复量降低20%。",
+          "id": "tianyan.node.mobile.hetu.first_tick",
+          "name": "春临",
+          "description": "滋荣第一跳在施放后立即结算，第二跳在下一回合末。",
           "layer": 4,
           "slot": 3,
           "passives": [
-            "tianyan.passive.spring"
+            "tianyan.passive.mobile.first_tick"
           ]
         },
         {
-          "id": "tianyan.node.hetu.5.1",
-          "name": "独照",
-          "description": "场上存活敌人不足三人时，每少一人，焚天流火、沧海横流伤害提高6%。",
+          "id": "tianyan.node.mobile.hetu.split",
+          "name": "淬华",
+          "description": "淬锋可额外打一个副目标。副位公式内系数 0.52，照常享受淬锋穿透，额外法力 30。",
           "layer": 5,
           "slot": 1,
           "passives": [
-            "tianyan.passive.solitary"
+            "tianyan.passive.mobile.split"
           ]
         },
         {
-          "id": "tianyan.node.hetu.5.2",
-          "name": "映霞",
-          "description": "自身气血低于40%时，受到的物理伤害和法术伤害降低8%。",
+          "id": "tianyan.node.mobile.hetu.extend_shield",
+          "name": "相续",
+          "description": "施放烬垒的下一回合，再次普通相生命中时，本人上次烬垒仍有剩余值的盾延长 一回合，每面盾至多延长一次。",
           "layer": 5,
           "slot": 2,
           "passives": [
-            "tianyan.passive.reflection"
+            "tianyan.passive.mobile.extend_shield"
           ]
         },
         {
-          "id": "tianyan.node.hetu.5.3",
-          "name": "清泉",
-          "description": "澄灵诀为所选友方恢复少量气血，法力消耗提高20%。",
+          "id": "tianyan.node.mobile.hetu.transfer_tick",
+          "name": "转润",
+          "description": "滋荣第二跳到期时，原受术者仍存活且已达到可恢复上限，则把这一跳给当时最缺血的另一名存活友方。",
           "layer": 5,
           "slot": 3,
           "passives": [
-            "tianyan.passive.springwater"
+            "tianyan.passive.mobile.transfer_tick"
           ]
         },
         {
-          "id": "tianyan.node.hetu.6.1",
-          "name": "归流",
-          "description": "当前法印与施放的五行法术触发相生或相克时，该次法术的法力消耗降低25%。",
+          "id": "tianyan.node.mobile.hetu.wind",
+          "name": "乘风",
+          "description": "上一回合普通相生有效命中，本回合再出燎原时，第一个新增目标免 26 法力。其余席位照常计费。",
           "layer": 6,
           "slot": 1,
           "passives": [
-            "tianyan.passive.return"
+            "tianyan.passive.mobile.wind"
           ]
         },
         {
-          "id": "tianyan.node.hetu.6.2",
-          "name": "生息",
-          "description": "当前法印与施放的五行法术触发相生时，自身恢复10点法力，每次施法恢复一次。",
+          "id": "tianyan.node.mobile.hetu.guard",
+          "name": "守序",
+          "description": "连生打出的烬垒，山河倾覆的第二个目标也获得基础 12% 一次压伤，需要该目标实际命中且存活。",
           "layer": 6,
           "slot": 2,
           "passives": [
-            "tianyan.passive.breath"
+            "tianyan.passive.mobile.guard"
           ]
         },
         {
-          "id": "tianyan.node.hetu.6.3",
-          "name": "御变",
-          "description": "当前法印与施放的五行法术触发相克时，自身获得[[tianyan.status.adapt]]，法术防御提高10%，持续2回合。",
+          "id": "tianyan.node.mobile.hetu.regrow_extra",
+          "name": "并生",
+          "description": "连生打出滋荣时，如果还有另一名伤员，也给其挂上滋荣，每跳取原基础的 60%。",
           "layer": 6,
           "slot": 3,
           "passives": [
-            "tianyan.passive.adapt"
+            "tianyan.passive.mobile.regrow_extra"
           ]
         },
         {
-          "id": "tianyan.node.hetu.7.1",
-          "name": "额外能力",
-          "description": "第七层解锁时自动获得：法术攻击提高40点。",
+          "id": "tianyan.node.mobile.hetu.hp",
+          "name": "养元",
+          "description": "自动，最大气血 +240。",
           "layer": 7,
           "slot": 1,
           "passives": [],
           "automatic": true,
           "panel": [
             {
-              "attr": "magicAtk",
+              "attr": "maxHp",
               "mode": "add",
-              "value": 40
+              "value": 240
             }
           ]
         },
         {
-          "id": "tianyan.node.hetu.7.2",
+          "id": "tianyan.node.mobile.hetu.heaven",
           "name": "天人",
-          "description": "开场法印点亮一行。五行法术触发相生时，点亮旧印与本次法术的两行，重复点亮只计一次。集齐五行时，本次及下一次成功施放的五行法术直接伤害均忽视40%法术防御，护盾照常吸收。第二次施放后，以该法术的一行重新开始积累。",
+          "description": "连生时，向仍存活的首目标追加一段法术伤害。",
           "layer": 7,
           "slot": 2,
           "passives": [
-            "tianyan.passive.harmony"
+            "tianyan.passive.mobile.heaven"
           ]
         },
         {
-          "id": "tianyan.node.hetu.7.3",
-          "name": "衍法天师",
-          "description": "第七层解锁时自动获得：法术攻击提高40点。",
+          "id": "tianyan.node.mobile.hetu.atk",
+          "name": "凝神",
+          "description": "自动，法攻 +25。",
           "layer": 7,
           "slot": 3,
           "passives": [],
@@ -721,7 +419,7 @@
             {
               "attr": "magicAtk",
               "mode": "add",
-              "value": 40
+              "value": 25
             }
           ]
         }
@@ -730,234 +428,228 @@
     {
       "id": "tianyan.path.luoshu",
       "name": "执衡真君",
-      "description": "侧重削弱与控制。每次成功施放五行法术，都会在自己身上留下该法术对应的法印。用当前法印搭配下一招可触发相生或相克，例如持有木行法印时施放天锋一线，可移除敌人的增益。",
+      "description": "利用相克拆防、削弱并找到反制窗口。",
       "requiresConnectedNodes": true,
-      "foundationPassives": [
-        "tianyan.passive.heng_root"
-      ],
       "nodes": [
         {
-          "id": "tianyan.node.luoshu.1.1",
-          "name": "摧垣",
-          "description": "天锋一线对护盾的额外伤害由50%提高至125%。",
+          "id": "tianyan.node.mobile.luoshu.break_wall",
+          "name": "破壁",
+          "description": "天锋额外盾消耗由本击吸盾量的 30% 提至 50%。",
           "layer": 1,
           "slot": 1,
           "passives": [
-            "tianyan.passive.wall"
+            "tianyan.passive.mobile.break_wall"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.1.2",
-          "name": "盘根",
-          "description": "森罗缚减速提高至25%。",
+          "id": "tianyan.node.mobile.luoshu.formation",
+          "name": "稳阵",
+          "description": "山河的基础压伤改为 20%，只对该敌人随后锁定我方至少两名合法目标的直接物法攻击生效一次，持续至下一回合末。",
           "layer": 1,
           "slot": 2,
           "passives": [
-            "tianyan.passive.roots"
+            "tianyan.passive.mobile.formation"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.1.3",
-          "name": "镇岳",
-          "description": "山河倾覆施加[[tianyan.status.weaken_deep]]，使目标下一次行动造成的物理或法术伤害降低25%，该神通法力消耗提高20%。同时选择「镇世」时，山河倾覆的法力消耗改为降低10%。",
+          "id": "tianyan.node.mobile.luoshu.slow",
+          "name": "夺先",
+          "description": "森罗缚首目标减速由 8% 提至 16%，从下一回合排序生效。",
           "layer": 1,
           "slot": 3,
           "passives": [
-            "tianyan.passive.mountain"
+            "tianyan.passive.mobile.slow"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.2.1",
-          "name": "斩蔓",
-          "description": "触发「断枝」时，可再移除目标一个可驱散的增益。",
+          "id": "tianyan.node.mobile.luoshu.strip_hard",
+          "name": "解甲",
+          "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项常规增益。",
           "layer": 2,
           "slot": 1,
           "passives": [
-            "tianyan.passive.prune"
+            "tianyan.passive.mobile.strip_hard"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.2.2",
-          "name": "蚀基",
-          "description": "「裂土」附加的[[tianyan.status.foundation_break]]使目标的法术防御降低25%，持续2回合。",
+          "id": "tianyan.node.mobile.luoshu.fracture",
+          "name": "撼地",
+          "description": "裂土对同一首目标额外降低 8% 物防，与法防减益同期限，同类取强。",
           "layer": 2,
           "slot": 2,
           "passives": [
-            "tianyan.passive.corrode"
+            "tianyan.passive.mobile.fracture"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.2.3",
-          "name": "钝兵",
-          "description": "「熔锋」附加的[[tianyan.status.melt]]使目标的物理攻击和法术攻击各降低20%。",
+          "id": "tianyan.node.mobile.luoshu.melt_focus",
+          "name": "熄锋",
+          "description": "熔锋只削弱首目标，使其物攻和法攻各降低 16%。副目标只承受火法伤害。",
           "layer": 2,
           "slot": 3,
           "passives": [
-            "tianyan.passive.blunt"
+            "tianyan.passive.mobile.melt_focus"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.3.1",
+          "id": "tianyan.node.mobile.luoshu.seal_slow",
+          "name": "截脉",
+          "description": "截流施加技能封印成功时，同时令首目标下一次轮序计算的速度降低 12%。",
+          "layer": 3,
+          "slot": 1,
+          "passives": [
+            "tianyan.passive.mobile.seal_slow"
+          ]
+        },
+        {
+          "id": "tianyan.node.mobile.luoshu.heavy_weaken",
           "name": "止戈",
-          "description": "领悟「止戈」。对一名敌人造成法术伤害并施加[[tianyan.status.truce]]，使其下一次行动造成的物理或法术伤害降低35%，效果在2回合内有效。冷却3回合。",
-          "layer": 3,
-          "slot": 1,
-          "passives": [
-            "tianyan.passive.truce"
-          ],
-          "grantSkills": [
-            "tianyan.skill.truce"
-          ]
-        },
-        {
-          "id": "tianyan.node.luoshu.3.2",
-          "name": "留隙",
-          "description": "「截流」的封印效果改为[[tianyan.status.spell_dull]]，使目标造成的法术伤害降低25%，持续2回合。持有水行法印施放山河倾覆时，本次直接伤害降低8%。",
+          "description": "截流改为对首目标施加一次 24% 物法压伤，替代该次封技与普通压伤，至下一回合末。",
           "layer": 3,
           "slot": 2,
           "passives": [
-            "tianyan.passive.gap"
+            "tianyan.passive.mobile.heavy_weaken"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.3.3",
-          "name": "明镜",
-          "description": "澄灵诀可额外移除一个可驱散的持续伤害或普通减益，法力消耗提高50%。",
+          "id": "tianyan.node.mobile.luoshu.rescue",
+          "name": "解围",
+          "description": "每场一次，澄灵可给尚未行动的另一名友方优先解除一项可驱散的单封技能状态。",
           "layer": 3,
           "slot": 3,
           "passives": [
-            "tianyan.passive.mirror"
+            "tianyan.passive.mobile.rescue"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.4.1",
-          "name": "破障",
-          "description": "天锋一线攻击有护盾的目标时额外忽视10%法防。",
+          "id": "tianyan.node.mobile.luoshu.strip_shield",
+          "name": "摧坚",
+          "description": "断枝确认首目标没有可驱散增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。",
           "layer": 4,
           "slot": 1,
           "passives": [
-            "tianyan.passive.breach"
+            "tianyan.passive.mobile.strip_shield"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.4.2",
-          "name": "冷焰",
-          "description": "水法触发「蒸腾」时，额外移除主目标一个可驱散增益。土法通过「镇世」追加蒸腾时，每个攻击目标各移除一个。",
+          "id": "tianyan.node.mobile.luoshu.extend_crack",
+          "name": "延隙",
+          "description": "裂土延至施放后第二回合末，给队伍多一回合的破防窗口。",
           "layer": 4,
           "slot": 2,
           "passives": [
-            "tianyan.passive.coldflame"
+            "tianyan.passive.mobile.extend_crack"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.4.3",
-          "name": "禁流",
-          "description": "「截流」的封印命中率提高10个百分点。若已选择「留隙」，则改为将目标造成的法术伤害降幅提高至35%。持有水行法印施放山河倾覆时，本次直接伤害降低10%。",
+          "id": "tianyan.node.mobile.luoshu.retain",
+          "name": "回印",
+          "description": "每场第一次持印用普通相克直接击倒首目标时，保留原印。下一回合可用相同变式转攻别人。",
           "layer": 4,
           "slot": 3,
           "passives": [
-            "tianyan.passive.ban"
+            "tianyan.passive.mobile.retain"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.5.1",
-          "name": "乘虚",
-          "description": "五行法术命中处于[[tianyan.status.foundation_break]]状态的敌人时，直接伤害提高8%。",
+          "id": "tianyan.node.mobile.luoshu.exposed",
+          "name": "破隙",
+          "description": "断枝先拆除一项普通防御增益成功时，本击对首目标的直接伤害提高 10%。",
           "layer": 5,
           "slot": 1,
           "passives": [
-            "tianyan.passive.exploit"
+            "tianyan.passive.mobile.exposed"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.5.2",
-          "name": "挫锐",
-          "description": "五行法术对气血高于80%的目标伤害提高8%，对其他目标伤害降低4%。",
+          "id": "tianyan.node.mobile.luoshu.hold_defense",
+          "name": "凝阵",
+          "description": "用山河倾覆命中带有本人熔锋的首目标时，若本次为烬垒，首目标一次压伤由 12% 改为 22%，同时照常施盾。",
           "layer": 5,
           "slot": 2,
           "passives": [
-            "tianyan.passive.pressure"
+            "tianyan.passive.mobile.hold_defense"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.5.3",
-          "name": "固本",
-          "description": "施放玄元守一时额外为自己恢复少量气血。",
+          "id": "tianyan.node.mobile.luoshu.late_speed",
+          "name": "后着",
+          "description": "普通相克命中已行动的首目标时，自身下回合速度 +25，至下一回合末，重复刷新。",
           "layer": 5,
           "slot": 3,
           "passives": [
-            "tianyan.passive.firm"
+            "tianyan.passive.mobile.late_speed"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.6.1",
-          "name": "缄锋",
-          "description": "触发「断枝」时，为自己附加持续2回合的护盾。每次施法只获得一次护盾。",
+          "id": "tianyan.node.mobile.luoshu.refuse",
+          "name": "拒护",
+          "description": "普通相克命中首目标后，目标在下一回合末前获得的第一面新普通物法盾量降低 35%，最多扣 240 点。盾量降低一次后消耗。",
           "layer": 6,
           "slot": 1,
           "passives": [
-            "tianyan.passive.sheathe"
+            "tianyan.passive.mobile.refuse"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.6.2",
+          "id": "tianyan.node.mobile.luoshu.focus",
           "name": "定波",
-          "description": "沧海横流法力消耗降低10%。",
+          "description": "只改火印接沧海横流的蒸腾。把它变为单体重击，固定付 100 法力，公式内系数 1.15，照常有蒸腾的 +18% 直接伤害。",
           "layer": 6,
           "slot": 2,
           "passives": [
-            "tianyan.passive.calm"
+            "tianyan.passive.mobile.focus"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.6.3",
-          "name": "敛芒",
-          "description": "自己受到的物理伤害和法术伤害降低6%，五行法术的直接伤害降低8%。",
+          "id": "tianyan.node.mobile.luoshu.take_rage",
+          "name": "抢势",
+          "description": "每场一次，普通相克命中仍未行动、且本击结算后战意至少 120 的敌方人物，令其当即失去 20 战意。首目标须存活。",
           "layer": 6,
           "slot": 3,
           "passives": [
-            "tianyan.passive.restraint"
+            "tianyan.passive.mobile.take_rage"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.7.1",
-          "name": "额外能力",
-          "description": "第七层解锁时自动获得：法术攻击提高40点。",
+          "id": "tianyan.node.mobile.luoshu.speed",
+          "name": "御风",
+          "description": "自动，速度 +20。",
           "layer": 7,
           "slot": 1,
           "passives": [],
           "automatic": true,
           "panel": [
             {
-              "attr": "magicAtk",
+              "attr": "speed",
               "mode": "add",
-              "value": 40
+              "value": 20
             }
           ]
         },
         {
-          "id": "tianyan.node.luoshu.7.2",
+          "id": "tianyan.node.mobile.luoshu.control",
           "name": "镇世",
-          "description": "五行法术触发相克时，旧印追加一次完整相克反应。施放木法或土法时，追加反应覆盖本次全部攻击目标；施放金、水、火法时，追加反应作用于主目标。两种反应均受相应经脉修正，截流照常判定封印命中。双克每3回合最多触发一次，冷却期间仍可正常触发首个反应。",
+          "description": "相克命中仍存活的首目标时保留旧印，每三回合至多一次。",
           "layer": 7,
           "slot": 2,
           "passives": [
-            "tianyan.passive.severance"
+            "tianyan.passive.mobile.control"
           ]
         },
         {
-          "id": "tianyan.node.luoshu.7.3",
-          "name": "执衡真君",
-          "description": "第七层解锁时自动获得：法术攻击提高40点。",
+          "id": "tianyan.node.mobile.luoshu.seal_resist",
+          "name": "执静",
+          "description": "自动，抗封 +15。",
           "layer": 7,
           "slot": 3,
           "passives": [],
           "automatic": true,
           "panel": [
             {
-              "attr": "magicAtk",
+              "attr": "sealResist",
               "mode": "add",
-              "value": 40
+              "value": 15
             }
           ]
         }

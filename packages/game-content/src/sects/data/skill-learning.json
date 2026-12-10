@@ -651,185 +651,165 @@
       "sourceMethodId": "tianyan.method.water",
       "unlockMethodLevel": 1
     },
-    "tianyan.skill.ward": {
-      "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 30
-    },
     "tianyan.skill.clarity": {
       "sourceMethodId": "tianyan.method.canon",
       "unlockMethodLevel": 30
     },
-    "tianyan.skill.borrow": {
+    "tianyan.skill.five_qi": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 60
     },
-    "tianyan.skill.truce": {
+    "tianyan.passive.mobile.wood_open": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.opening_mark": {
+    "tianyan.passive.mobile.fire_open": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.yan_root": {
+    "tianyan.passive.mobile.water_open": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.heng_root": {
+    "tianyan.passive.mobile.flare": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.scarlet": {
+    "tianyan.passive.mobile.concentrate": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.stream": {
+    "tianyan.passive.mobile.divided": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.edge": {
+    "tianyan.passive.mobile.kill_mana": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.ember": {
+    "tianyan.passive.mobile.self_cleanse": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.split": {
+    "tianyan.passive.mobile.clean_pair": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.rain": {
+    "tianyan.passive.mobile.field": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.borrow": {
+    "tianyan.passive.mobile.shield_cleanse": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.plain": {
+    "tianyan.passive.mobile.first_tick": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.clear": {
+    "tianyan.passive.mobile.split": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.wild": {
+    "tianyan.passive.mobile.extend_shield": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.dew": {
+    "tianyan.passive.mobile.transfer_tick": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.spring": {
+    "tianyan.passive.mobile.wind": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.solitary": {
+    "tianyan.passive.mobile.guard": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.reflection": {
+    "tianyan.passive.mobile.regrow_extra": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.springwater": {
+    "tianyan.passive.mobile.heaven": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.return": {
+    "tianyan.passive.mobile.break_wall": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.breath": {
+    "tianyan.passive.mobile.formation": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.adapt": {
+    "tianyan.passive.mobile.slow": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.harmony": {
+    "tianyan.passive.mobile.strip_hard": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.wall": {
+    "tianyan.passive.mobile.fracture": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.roots": {
+    "tianyan.passive.mobile.melt_focus": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.mountain": {
+    "tianyan.passive.mobile.seal_slow": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.prune": {
+    "tianyan.passive.mobile.heavy_weaken": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.corrode": {
+    "tianyan.passive.mobile.rescue": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.blunt": {
+    "tianyan.passive.mobile.strip_shield": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.truce": {
+    "tianyan.passive.mobile.extend_crack": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.gap": {
+    "tianyan.passive.mobile.retain": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.mirror": {
+    "tianyan.passive.mobile.exposed": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.breach": {
+    "tianyan.passive.mobile.hold_defense": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.coldflame": {
+    "tianyan.passive.mobile.late_speed": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.ban": {
+    "tianyan.passive.mobile.refuse": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.exploit": {
+    "tianyan.passive.mobile.focus": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.pressure": {
+    "tianyan.passive.mobile.take_rage": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
-    "tianyan.passive.firm": {
+    "tianyan.passive.mobile.control": {
       "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "tianyan.passive.sheathe": {
-      "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "tianyan.passive.calm": {
-      "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "tianyan.passive.restraint": {
-      "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "tianyan.passive.severance": {
-      "sourceMethodId": "tianyan.method.canon",
-      "unlockMethodLevel": 1
+      "unlockMethodLevel": 0
     },
     "bailu.skill.shihun": {
       "sourceMethodId": "bailu.method.canon",

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import bailu from './data/bailu-combat.json' with { type: 'json' };
 import jiujie from './data/jiujie-combat.json' with { type: 'json' };
 import lingxiao from './data/lingxiao-combat.json' with { type: 'json' };
-import tianyan from './data/tianyan-skills.json' with { type: 'json' };
+import { TIANYAN_SKILLS } from './tianyan-skill-pack.js';
 import wanqiao from './data/wanqiao-combat.json' with { type: 'json' };
 import wuxiang from './data/wuxiang-combat.json' with { type: 'json' };
 import xiaoyue from './data/xiaoyue-combat.json' with { type: 'json' };
@@ -10,11 +10,8 @@ import youdu from './data/youdu-combat.json' with { type: 'json' };
 import { COMBAT_V6_SECT_DEFINITIONS, sectStatusDetails } from './registry.js';
 
 const token = /\[\[([a-z0-9_.]+)\]\]/g;
-const descriptions = [bailu, jiujie, lingxiao, wanqiao, wuxiang, xiaoyue, youdu, tianyan]
-  .flatMap((pack) => [
-    ...(pack.skills ?? []),
-    ...('elemental' in pack ? pack.elemental.map((entry) => entry.skill) : []),
-  ])
+const descriptions = [...([bailu, jiujie, lingxiao, wanqiao, wuxiang, xiaoyue, youdu].flatMap(pack => pack.skills)),
+  ...TIANYAN_SKILLS.map(entry => entry.definition)]
   .map((skill) => skill.description ?? '');
 
 describe('宗门状态说明引用', () => {

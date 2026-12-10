@@ -1,150 +1,170 @@
-import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
-import { z } from 'zod';
-import { SkillTag } from '@daoyou/combat-core/enums';
-import { type SkillDef } from '@daoyou/combat-core/types';
-import { validateSectExpressions } from './authoring-expressions.js';
-import raw from './data/tianyan-skills.json' with { type: 'json' };
+import type { SkillDef, SkillEffect } from '@daoyou/combat-core/types';
+import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
+import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { sectSkillLearning } from './skill-learning.js';
 import {
-  TIANYAN_FOUNDATION,
-  validateTianyanReferences,
+  TIANYAN_FACT,
+  tianyanMarkId,
+  tianyanNodePassive,
+  type TianyanElement,
 } from './tianyan-foundation.js';
-import { compileTianyanReactions } from './tianyan-reactions.js';
-import {
-  tyEffect,
-  tyElement,
-  tyExpr,
-  tyId,
-  tyModifier,
-  tyTarget,
-} from './tianyan-shapes.js';
-import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
-const skill = z.strictObject({
-  id: tyId,
-  name: z.string().min(1),
-  description: z.string().min(1),
-  school: z.literal('tianyan'),
-  costMp: tyExpr,
-  cooldownRounds: z.number().int().nonnegative().optional(),
-  requirement: tyExpr.optional(),
-  tags: z.array(z.enum(SkillTag)),
-  formula: z.literal('spell').optional(),
-  sealBase: z.number().optional(),
-  targeting: tyTarget,
-  effects: z.array(tyEffect),
-  successEffects: z.array(tyEffect).optional(),
-  modifiers: z.array(tyModifier).optional(),
+
+export const TIANYAN_SKILL_ID = {
+  Wood: 'tianyan.skill.wood',
+  Fire: 'tianyan.skill.fire',
+  Earth: 'tianyan.skill.earth',
+  Metal: 'tianyan.skill.metal',
+  Water: 'tianyan.skill.water',
+  Clarity: 'tianyan.skill.clarity',
+  Ultimate: 'tianyan.skill.five_qi',
+} as const;
+
+export const TIANYAN_ORDINARY = {
+  wood: { coeff: 0.9, secondary: 0.7, power: 0.9 },
+  fire: { coeff: 0.9, secondary: 0.73, power: 0.8 },
+  earth: { coeff: 0.88, secondary: 0.65, power: 0.95 },
+  metal: { coeff: 0.98, secondary: 0.52, power: 1.45 },
+  water: { coeff: 0.86, secondary: 0.68, power: 0.65 },
+} as const;
+const mark = (element: TianyanElement) => 'hasStatus.' + tianyanMarkId(element);
+const known = (node: string) => 'known.' + tianyanNodePassive(node);
+const prior = (key: string) => `(round>=2)*(fact.${key}==round-1)`;
+const generated = prior(TIANYAN_FACT.Generate);
+const overcome = prior(TIANYAN_FACT.Overcome);
+const noMark =
+  '(1-' +
+  Object.keys(TIANYAN_ORDINARY)
+    .map((element) => mark(element as TianyanElement))
+    .join('-') +
+  ')';
+const normalCount = '2+(skillLevel>=35)';
+const extraFire = `max(0,targets-(${normalCount}))`;
+const focusedWater = `(${mark('fire')}*${known('focus')})`;
+const skillRule = (rule: string, dealsDirectDamage = true): SkillEffect => ({
+  type: 'rule',
+  rule: 'tianyan.' + rule,
+  ...(dealsDirectDamage && { dealsDirectDamage: true }),
 });
-export const TianyanSkillsShape = z.strictObject({
-  $schema: z.string().optional(),
-  formatVersion: z.literal(1),
-  contentRevision: z.number().int().positive(),
-  openingMarkPassive: z.strictObject({
-    id: tyId,
-    name: z.string().min(1),
-    description: z.string().min(1),
-  }),
-  baseSkillIds: z.array(tyId).length(7),
-  elemental: z.array(z.strictObject({ element: tyElement, skill })).length(5),
-  skills: z.array(skill),
-});
-export function loadTianyanSkills(data: unknown) {
-  const result = TianyanSkillsShape.superRefine((pack, ctx) => {
-    const issue = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: 'custom', path, message });
-    if (new Set(pack.elemental.map((e) => e.element)).size !== 5)
-      issue(['elemental'], '五行必须各出现一次');
-    const ids = [
-      ...pack.elemental.map((e) => e.skill.id),
-      ...pack.skills.map((s) => s.id),
-    ];
-    const allIds = [...ids, pack.openingMarkPassive.id];
-    if (new Set(allIds).size !== allIds.length) issue(['skills'], '重复 ID');
-    pack.elemental.forEach((e) => {
-      if (
-        TIANYAN_FOUNDATION.elements.find((m) => m.element === e.element)
-          ?.skillId !== e.skill.id
-      )
-        issue(['elemental', e.element], '技能映射错误');
-    });
-    for (const id of allIds) {
-      try {
-        sectSkillLearning(id);
-      } catch {
-        issue(['skills', id], '缺少学习关系');
-      }
-    }
-    if (
-      new Set(pack.baseSkillIds).size !== 7 ||
-      pack.baseSkillIds.some((id) => !ids.includes(id))
-    )
-      issue(['baseSkillIds'], '基础技能引用不存在或重复');
-    validateTianyanReferences(
-      pack,
-      new Set(TIANYAN_FOUNDATION.statuses.map((s) => s.id)),
-      issue,
-    );
-    validateSectExpressions(pack, issue);
-  }).safeParse(data);
-  if (!result.success)
-    throw new Error(
-      formatContentPackErrors(
-        'content/data/tianyan-skills.json',
-        data,
-        result.error.issues,
-      ),
-    );
-  return result.data;
-}
-export function compileTianyanSkills(
-  pack: ReturnType<typeof loadTianyanSkills>,
-) {
-  const elemental: SkillDef[] = pack.elemental.map(({ element, skill }) => {
-    const reactions = compileTianyanReactions(element);
-    return {
-      ...structuredClone(skill),
-      modifiers: [...(skill.modifiers ?? []), ...reactions.modifiers],
-      effects: [...skill.effects, ...reactions.effects],
-      successEffects: [
-        ...reactions.successEffects,
-        {
-          type: 'applyStatus',
-          statusId: TIANYAN_FOUNDATION.elements.find(e => e.element === element)!.markId,
-          duration: 1,
-          targeting: { side: 'self' },
-        },
-      ],
-    };
-  });
-  const skills: SectSkillDefV6[] = [...elemental, ...pack.skills].map(
-    (definition) => ({
-      ...sectSkillLearning(definition.id),
-      kind: 'active',
-      definition,
-    }),
-  );
-  const skill = (id: string) => {
-    const found = skills.find((s) => s.definition.id === id);
-    if (!found) throw new Error('未知天衍技能：' + id);
-    return found;
-  };
-  const openingMark: SectSkillDefV6 = {
-    ...sectSkillLearning(pack.openingMarkPassive.id),
-    kind: 'passive',
-    definition: {
-      ...pack.openingMarkPassive,
-      school: 'tianyan',
-      tags: ['passive'],
-      targeting: { side: 'self' },
-      effects: [],
-      innate: {
-        entryStatus: {
-          randomStatusIds: TIANYAN_FOUNDATION.elements.map((e) => e.markId),
-          duration: 1,
-        },
-      },
+
+function elemental(
+  element: TianyanElement,
+  name: string,
+  description: string,
+  count: SkillDef['targeting']['count'],
+  cost: string,
+): SkillDef {
+  const turn = `(1-0.15*${noMark}*(1-fact.${TIANYAN_FACT.Started}))`;
+  return {
+    id: 'tianyan.skill.' + element,
+    school: 'tianyan',
+    name,
+    description,
+    tags: ['spell'],
+    formula: 'spell',
+    costMp: `ceil((${cost})*${turn})`,
+    targeting: {
+      side: 'enemy',
+      mode: 'fill',
+      count,
+      maxSelected: 1,
+      requireSelectedPrimary: true,
     },
+    sealBase: element === 'earth' ? 36 : undefined,
+    modifiers:
+      element === 'metal'
+        ? [
+            {
+              barrierDrainBonus: '0.30+0.20*' + known('break_wall'),
+              when: { damageOrigins: ['action-direct'] },
+            },
+          ]
+        : undefined,
+    effects: [skillRule('elemental')],
   };
-  return { skills, skill, baseSkills: [...pack.baseSkillIds.map(skill), openingMark] };
 }
-export const TIANYAN_SKILLS = compileTianyanSkills(loadTianyanSkills(raw));
+
+const definitions: SkillDef[] = [
+  elemental(
+    'wood',
+    '森罗缚',
+    '攻击敌人并施加[[tianyan.status.bind]]。持水印触发滋荣，持土印触发裂土。',
+    '1+(skillLevel>=90)',
+    '70+25*max(0,targets-1)',
+  ),
+  elemental(
+    'fire',
+    '焚天流火',
+    '群体法术。持木印触发扩大覆盖的燎原，持金印触发降低敌方攻势的熔锋。',
+    `${normalCount}+${mark('wood')}*(1+(skillLevel>=60))`,
+    `38*min(targets,${normalCount})+26*${extraFire}-26*(${extraFire}>0)*${known('wind')}*${generated}`,
+  ),
+  elemental(
+    'earth',
+    '山河倾覆',
+    '攻击敌人，对首目标施加[[tianyan.status.weaken]]。持火印触发烬垒，持水印触发[[tianyan.status.seal]]。',
+    '1+(skillLevel>=90)',
+    '75+26*max(0,targets-1)',
+  ),
+  elemental(
+    'metal',
+    '天锋一线',
+    '攻击一名敌人，额外损毁护盾。持土印触发淬锋，持木印触发断枝。',
+    `1+${mark('earth')}*${known('split')}`,
+    '90+30*max(0,targets-1)',
+  ),
+  elemental(
+    'water',
+    '沧海横流',
+    '省法力的群法。持金印触发凝露，持火印触发蒸腾。',
+    `(${normalCount})*(1-${focusedWater})+${focusedWater}`,
+    `34*targets*(1-${focusedWater})+100*${focusedWater}`,
+  ),
+  {
+    id: TIANYAN_SKILL_ID.Clarity,
+    school: 'tianyan',
+    name: '澄灵诀',
+    description:
+      '净化一名存活友方的持续伤害或普通减益，优先持续伤害。保留法印。',
+    tags: ['spell'],
+    costMp: 76,
+    cooldownRounds: 2,
+    failWithoutFallback: true,
+    targeting: {
+      side: 'ally',
+      mode: 'explicit',
+      maxSelected: 1,
+      requireSelectedPrimary: true,
+    },
+    effects: [skillRule('clarity', false)],
+  },
+  {
+    id: TIANYAN_SKILL_ID.Ultimate,
+    school: 'tianyan',
+    name: '五气归元',
+    description:
+      '上回合有效相生后，攻击至多五名敌人，命中后立即给气血比例最低的至多两名伤员回血。上回合有效相克后，只攻击首目标，忽视40%法防并额外损毁护盾。施放后休息一回合。',
+    tags: ['spell'],
+    formula: 'spell',
+    costMp: 0,
+    failWithoutFallback: true,
+    resourceCosts: [{ resourceId: DAO_RAGE_RESOURCE_ID, amount: 130 }],
+    requirement: generated + '+' + overcome,
+    targeting: {
+      side: 'enemy',
+      mode: 'fill',
+      count: `1+4*${generated}`,
+      maxSelected: 1,
+      requireSelectedPrimary: true,
+    },
+    modifiers: [{ barrierDrainBonus: 0.75, when: { expression: overcome } }],
+    effects: [skillRule('ultimate', false)],
+  },
+];
+
+export const TIANYAN_SKILLS: SectSkillDefV6[] = definitions.map(
+  (definition) => ({
+    ...sectSkillLearning(definition.id),
+    kind: 'active',
+    definition,
+  }),
+);

@@ -8,6 +8,8 @@ import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { bailuGroupFactor } from './daoyou/bailu.js';
 import { wuxiangFireMarkFactor, wuxiangIceBasePercent, wuxiangUltimateAllocation, wuxiangWardValues } from './daoyou/wuxiang.js';
 import { estimateJiujieAttack } from './auto-jiujie.js';
+import { tianyanElementStrike, tianyanUltimateHeal, tianyanUltimateStrike } from './daoyou/tianyan.js';
+import { TIANYAN_SKILL_ID, tianyanElementOf, tianyanNodePassive, tianyanReactionOf, tianyanUltimateForm } from '@daoyou/game-content/sects/tianyan';
 import { jiujieWardAmount } from './daoyou/jiujie.js';
 import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { youduPoisonBudget } from './daoyou/youdu.js';
@@ -264,6 +266,46 @@ export function rankAutoActions(
                 intentions.push({ targetId: hit.target.id, damage: hit.hpDamage * probability, healing: 0, statuses: [], revive: false });
               }
             }
+          } else if (effect.rule === 'tianyan.elemental' || effect.rule === 'tianyan.ultimate') {
+            const level = skillLevelOf(source, skill.id);
+            const element = tianyanElementOf(skill.id);
+            const reaction = element && tianyanReactionOf(source, element);
+            const form = skill.id === TIANYAN_SKILL_ID.Ultimate && tianyanUltimateForm(source, observation.round);
+            const drain = form === 'overcome' ? 0.75 : element === 'metal'
+              ? source.passives.includes(tianyanNodePassive('break_wall')) ? 0.50 : 0.30 : 0;
+            const recoveryRound = form ? 1 / 1.75 : 1;
+            for (const [index, recipient] of targets.entries()) {
+              const hit = form ? tianyanUltimateStrike(form, level, index)
+                : element && tianyanElementStrike(source, element, reaction?.kind, level, index, targets.length);
+              if (!hit) continue;
+              const damage = visibleOutgoingDamage({ source, family: 'spell', coeff: hit.coeff, power: hit.power,
+                targetCount: 1, skillLevel: level }) * (hit.result ?? 1) * taken(recipient, 'damageTakenSpell');
+              const shield = recipient.barriers.reduce((sum, entry) => sum + entry.current, 0);
+              const absorbed = Math.min(shield, damage);
+              const hpDamage = damage - absorbed;
+              benefits.offense += (damageValue(recipient, hpDamage) +
+                Math.min(shield, absorbed * (1 + drain)) / Math.max(1, source.attrs.maxHp) * 45) * probability * recoveryRound;
+              wakingPenalties.set(recipient.id, Math.max(wakingPenalties.get(recipient.id) ?? 0,
+                wakePenalty(recipient, hpDamage) * probability));
+              intentions.push({ targetId: recipient.id, damage: hpDamage * probability, healing: 0, statuses: [], revive: false });
+            }
+            if (element === 'earth' && !target.statuses.some(status => status.id === 'tianyan.status.weaken')) {
+              benefits.survival += 2 * probability;
+              if (reaction?.kind === 'generate') benefits.survival += 4 * probability;
+            }
+            if (reaction?.kind === 'overcome' && element === 'wood') benefits.control += 3 * probability;
+            if (form === 'generate' || (element === 'water' && reaction?.kind === 'generate')) {
+              const allies = injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
+                .sort((a, b) => ratio(a) - ratio(b) || stable(a, b)).slice(0, form === 'generate' ? 2 : 1);
+              const amount = form === 'generate' ? tianyanUltimateHeal(level, source.attrs.magicAtk) : 1.60 * level + 0.16 * source.attrs.magicAtk;
+              for (const ally of allies) {
+                const healing = Math.min(ally.attrs.maxHp - ally.attrs.hp, amount * recoveryFactor);
+                benefits.survival += healing / Math.max(1, ally.attrs.maxHp) * 100 * probability * recoveryRound;
+                intentions.push({ targetId: ally.id, damage: 0, healing: healing * probability, statuses: [], revive: false });
+              }
+            }
+          } else if (effect.rule === 'tianyan.clarity') {
+            benefits.control += (target.statuses.some(status => definitions.get(status.id)?.sealScope) ? 12 : 4) * probability;
           } else if (effect.rule === 'bailu.zhuxie') {
             for (const recipient of targets) {
               const damage = visibleOutgoingDamage({ source, family: 'spell',
