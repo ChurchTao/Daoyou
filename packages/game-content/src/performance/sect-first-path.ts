@@ -3,6 +3,7 @@ import {
   type PerformanceCue,
 } from '@daoyou/game-domain/performance';
 import type { SectCombatPathView } from '@daoyou/game-domain/sects';
+import { DALEIYIN_MAP_IMAGE } from '../sect-organization/daleiyin/definition.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
 const lessons: Record<string, string> = {
@@ -33,8 +34,10 @@ const lessons: Record<string, string> = {
     '天籁起手用万壑生潮，先压住一片。窍息越足，潮声越重。等潮起得够高，再找那个站不稳的。',
   'wanqiao.path.subtlety':
     '入微先把声收成一线。裂云打得准，窍息也就攒下了。满息时挑个气血见底的，鲲翻沧海击倒他，余势才传得到旁人。',
-  'daleiyin.path.mercy': '刚才横杆扫倒了好几面盾。练慈航的先让金泉涌出来，稳住众人的气息。等修到天降莲花，连隔着木人的同伴也能照顾到。',
-  'daleiyin.path.vigil': '木拳只冲桥上那人去，你就先给他结印。金刚承厄练到深处，若同伴被封住手脚，你能把那道封缚接到自己身上。',
+  'daleiyin.path.mercy':
+    '几个人一同受伤，就先让金泉涌出来，稳住众人的气息。这是慈航普济。修到天降莲花时，只要还有同伴需要救治，一场法雨就能照应全队。',
+  'daleiyin.path.vigil':
+    '看准谁会挨下一击，在他受伤前结印，这一路叫金刚承厄。修到深处，若同伴被封住手脚，你还能把能承接的封缚移到自己身上。',
   'xiaoyue.path.blood':
     '百相化形以鹏击压住敌阵。再往深处练，合息能暂借你出战灵兽的本领。',
   'xiaoyue.path.bond':
@@ -50,16 +53,19 @@ export function createSectFirstPath(
   const teacher = afterMorningDemo ? 'instructor' : 'path_teacher';
   const conversation: PerformanceCue[] = afterMorningDemo
     ? [
-      {
-        type: 'line',
-        speaker: 'teacher',
-        text: '看好了就挑一路先练。想换路时，再来找我。',
-      },
-      {
-        type: 'letter',
-        text: '换流派不花灵石，心法照用。两路分别修炼经脉，换回来可以接着练。',
-      },
-    ]
+        {
+          type: 'line',
+          speaker: 'teacher',
+          text:
+            sectId === 'daleiyin'
+              ? '一边是救伤，一边是赶在木拳前护人。选一路先练。往后换路，到金顶东边的心禅院找老侞莱。'
+              : '看好了就挑一路先练。想换路时，再来找我。',
+        },
+        {
+          type: 'letter',
+          text: '换流派不花灵石，心法照用。两路分别修炼经脉，换回来可以接着练。',
+        },
+      ]
     : [
         {
           type: 'line',
@@ -83,7 +89,14 @@ export function createSectFirstPath(
         },
       ];
   const cues: PerformanceCue[] = [
-    { type: 'scene', alt: place, src: getMountainGateBackdrop(sectId) },
+    {
+      type: 'scene',
+      alt: place,
+      src:
+        sectId === 'daleiyin'
+          ? DALEIYIN_MAP_IMAGE
+          : getMountainGateBackdrop(sectId),
+    },
     { type: 'title', kicker: place, text: '先从哪一路学' },
     ...conversation,
     {

@@ -96,7 +96,7 @@ export function SectFirstPath() {
       sectId,
       place,
       build.paths,
-      story.story?.chapterId === 'mine-lesson',
+      fromStory && checkpoint?.chapterId === 'mine-lesson',
     ),
     context,
     sectId,

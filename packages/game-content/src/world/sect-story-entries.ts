@@ -2,7 +2,7 @@ type SectStoryEntry = {
   kind: 'npc' | 'facility';
   id: string;
   name: string;
-  cast?: 'receptionist' | 'instructor';
+  cast?: 'receptionist' | 'instructor' | 'alchemy_teacher';
 };
 
 const entries: Readonly<Record<string, readonly SectStoryEntry[]>> = {
@@ -22,7 +22,12 @@ const entries: Readonly<Record<string, readonly SectStoryEntry[]>> = {
   ],
   archive: [{ kind: 'npc', id: 'keeper', name: '守阁长老' }],
   alchemy: [
-    { kind: 'npc', id: 'dispensary-steward', name: '丹房值事' },
+    {
+      kind: 'npc',
+      id: 'dispensary-steward',
+      name: '丹房值事',
+      cast: 'alchemy_teacher',
+    },
     { kind: 'facility', id: 'furnace', name: '宗门丹炉' },
   ],
   refinery: [{ kind: 'npc', id: 'keeper', name: '器坊执事' }],

@@ -103,17 +103,33 @@ describe('主线的宗门问路和到访', () => {
     }
   });
 
-  it('keeps the Daleiyin main-story visit and admission decision connected', () => {
+  it('keeps both Daleiyin visits and their admission decisions connected', () => {
     const study = getMineGateStudy('daleiyin');
     expect(study.id).toBe('mine-gate-study-daleiyin');
-    const context = { receptionist: '掌籍僧' };
-    for (const admission of ['join', 'visit'] as const) {
+    const context = {
+      receptionist: '苦尊者',
+      gate_guide: '明心',
+      alchemy_teacher: '白衣菩萨',
+    };
+    for (const [admission, mainStory] of [
+      ['join', true],
+      ['join', false],
+      ['visit', false],
+      ['member', true],
+    ] as const) {
       const arrival = fillPerformanceScript(
-        createMountainGateArrival('daleiyin', admission, '回山门舆图', {
-          study,
-        }),
+        createMountainGateArrival(
+          'daleiyin',
+          admission,
+          '回山门舆图',
+          mainStory ? { study } : undefined,
+        ),
         context,
       );
+      expect(arrival.id).toBe(mainStory ? study.id : 'mountain-gate-daleiyin');
+      expect(arrival.cast.guide?.name).toBe('明心');
+      expect(arrival.cast.healer?.name).toBe('白衣菩萨');
+      expect(arrival.cast.clerk?.name).toBe('苦尊者');
       let state = createPerformanceState(arrival, context);
       for (
         let step = 0;
@@ -125,9 +141,14 @@ describe('主线的宗门问路和到访', () => {
       }
       const choice = currentPerformanceCue(arrival, state);
       expect(
+        state.log
+          .filter(({ kind }) => kind === 'line')
+          .map(({ speaker }) => speaker),
+      ).toEqual(expect.arrayContaining(['明心', '白衣菩萨', '苦尊者']));
+      expect(
         choice?.type === 'choice' &&
           choice.options.map(({ outcome }) => outcome),
-      ).toEqual(admission === 'join' ? ['enter', 'back'] : ['back']);
+      ).toEqual(admission === 'visit' ? ['back'] : ['enter', 'back']);
     }
   });
 });

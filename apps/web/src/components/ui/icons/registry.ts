@@ -15,6 +15,21 @@ export const iconRegistry: ReadonlyMap<string, string> = new Map([
   ['baixiao-fortune', '/assets/icons/baixiao-fortune.webp'],
   ['baixiao-challenge', '/assets/icons/baixiao-challenge.webp'],
   ['portrait-abbot', '/assets/icons/portrait-abbot.webp'],
+  ['portrait-daleiyin-baiyi', '/assets/icons/portrait-daleiyin-baiyi.webp'],
+  ['portrait-daleiyin-fuxin', '/assets/icons/portrait-daleiyin-fuxin.webp'],
+  [
+    'portrait-daleiyin-jingming',
+    '/assets/icons/portrait-daleiyin-jingming.webp',
+  ],
+  [
+    'portrait-daleiyin-ku-zunzhe',
+    '/assets/icons/portrait-daleiyin-ku-zunzhe.webp',
+  ],
+  [
+    'portrait-daleiyin-lao-rulai',
+    '/assets/icons/portrait-daleiyin-lao-rulai.webp',
+  ],
+  ['portrait-daleiyin-mingxin', '/assets/icons/portrait-daleiyin-mingxin.webp'],
   ['portrait-disciple-f', '/assets/icons/portrait-disciple-f.webp'],
   ['portrait-disciple-m', '/assets/icons/portrait-disciple-m.webp'],
   ['portrait-elder-f', '/assets/icons/portrait-elder-f.webp'],

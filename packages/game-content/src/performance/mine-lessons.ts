@@ -3,6 +3,7 @@ import {
   type PerformanceCue,
 } from '@daoyou/game-domain/performance';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
+import { DALEIYIN_MAP_IMAGE } from '../sect-organization/daleiyin/definition.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
 export const describe = (text: string) => ({ type: 'narration', text } as const);
@@ -140,13 +141,18 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
     method: '《侞莱大乘经》',
     moves: '地涌金泉、如来印',
     demo: [
-      describe('木人的横杆刚扫过去，三个举盾的弟子退到线外。有一人捂着肋下，另两人的手臂也在抖。'),
-      say('teacher', '三个人的气息都乱了，你看他们脚下。金泉一出，三人便能借这一口气坐稳。'),
-      describe('领头的木人掉了个头，举起木拳，朝独自站在桥板上的弟子走去。'),
-      say('teacher', '看它的脚，下一击只冲桥上那人。趁拳还没落下，先给他结一道如来印。'),
+      describe('天龙院里，镜明把咪咪抱到红线外，才压下闸柄。木人横杆一扫，三面盾同时撞上举盾人的肩。三人都退了半步，有一人捂住肋下。'),
+      say('teacher', '三个人都乱了气息。看右边的师姐。'),
+      describe('师姐双掌往下一按，金泉沿着三人脚边涌出来。捂肋下的弟子松开手，借这口气站稳，另外两人也重新举起了盾。'),
+      describe('镜明收起横杆，让一名弟子站到窄桥板上。木人掉过头，脚尖转向桥板，木拳也抬了起来。'),
+      say('teacher', '这一拳只冲桥上那人。如来印得赶在拳落下前。'),
+      describe('师姐向桥上结了一印。木拳撞在盾面，弟子脚下一沉，仍踩在桥板上。镜明扳回闸柄，木拳停在半空。'),
+      say('teacher', '刚才三个人都受了伤，先学金泉的走慈航普济。要练赶在重击前护住一人，就走金刚承厄。两样法术都能学。'),
     ],
     practice: [
-      describe('你把手按上盾沿。等自己的气息平下来，你才抬手，送出一缕气息。'),
+      describe('你把手按上盾沿。镜明才推了一下闸柄，你就急着结印，气息在掌心散了。'),
+      say('teacher', '等它前脚踩实。看清它冲谁去，手再抬起来。'),
+      describe('这回你等到木人转向桥板。印光贴上盾沿时，木拳还在往下落。'),
     ],
     note: '受伤的人多时先看几个人需要照顾。木拳落下来之前，先护住站在最前面的人。',
     request: '下回我站桥边，你帮我看看木人的脚是朝哪边跨的。',
@@ -181,8 +187,10 @@ export function mineLessonScripts(sectId?: CombatV6SectId) {
   const lesson = sectId ? morningLessons[sectId] : undefined;
   const scene = {
     type: 'scene',
-    alt: '山门 · 练功院',
-    src: sectId ? getMountainGateBackdrop(sectId) : undefined,
+    alt: sectId === 'daleiyin' ? '雷音岭 · 天龙院' : '山门 · 练功院',
+    src: sectId === 'daleiyin'
+      ? DALEIYIN_MAP_IMAGE
+      : sectId ? getMountainGateBackdrop(sectId) : undefined,
   } as const;
   const morning = parsePerformanceScript({
     id: 'mine-lesson-morning',
@@ -208,7 +216,9 @@ export function mineLessonScripts(sectId?: CombatV6SectId) {
       { type: 'title', kicker: '早课', text: '去读本门心法' },
       say(
         'teacher',
-        `御风也得先学会运气。去{archive_name}找{archive_keeper}，先拿${lesson?.method ?? '主心法'}。`,
+        sectId === 'daleiyin'
+          ? '用金泉或结印，都得先把自己的气息定住。下两段石阶，往左去{archive_name}找{archive_keeper}，先跟他读《侞莱大乘经》。'
+          : `御风也得先学会运气。去{archive_name}找{archive_keeper}，先拿${lesson?.method ?? '主心法'}。`,
       ),
       describe('教习交代你先把本门六卷心法各练到十级，再回来试招。'),
       { type: 'end', outcome: 'done' },
@@ -224,7 +234,9 @@ export function mineLessonScripts(sectId?: CombatV6SectId) {
       { type: 'title', text: '试试起手' },
       ...(lesson
         ? [
-            say('teacher', '来，照你在阁里练的法子运气。等要出手了再用这口气。'),
+            say('teacher', sectId === 'daleiyin'
+              ? '在诸天院读过运气的法子了？来，到桥板这边试一次。'
+              : '来，照你在阁里练的法子运气。等要出手了再用这口气。'),
             ...lesson.practice,
             { type: 'letter', title: lesson.moves, text: lesson.note },
           ]

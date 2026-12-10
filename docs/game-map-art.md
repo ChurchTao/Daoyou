@@ -30,7 +30,7 @@
 | 用途 | 文件 | 静态 URL | 尺寸 | 大小 | 接入状态 |
 | --- | --- | --- | --- | ---: | --- |
 | 白鹿书院宗门／访宗底画 | [bailu-academy-v1.webp](../apps/web/public/assets/maps/bailu-academy-v1.webp) | `/assets/maps/bailu-academy-v1.webp` | 1536×1024 | 683,964 bytes | 已接入，15个设施热点由交互层叠加 |
-| 雷音岭宗门／访宗底画 | [daleiyin-leiyin-ridge-v1.webp](../apps/web/public/assets/maps/daleiyin-leiyin-ridge-v1.webp) | `/assets/maps/daleiyin-leiyin-ridge-v1.webp` | 1672×941 | 434,018 bytes | 已接入，14 处设施及 1 处远观阵坛 |
-| 听钟院入宗场景 | [daleiyin-v1.webp](../apps/web/public/assets/sect/onboarding/daleiyin-v1.webp) | `/assets/sect/onboarding/daleiyin-v1.webp` | 1672×941 | 602,544 bytes | 已接入世界访宗和主线接引演出 |
+| 雷音岭·须弥山宗门／访宗底画 | [daleiyin-leiyin-ridge-v2.webp](../apps/web/public/assets/maps/daleiyin-leiyin-ridge-v2.webp) | `/assets/maps/daleiyin-leiyin-ridge-v2.webp` | 1672×941 | 590,682 bytes | 14 处设施及 1 处远观千佛塔，兼作天龙院早课和首次选派演出背景 |
+| 听钟院入宗场景 | [daleiyin-v2.webp](../apps/web/public/assets/sect/onboarding/daleiyin-v2.webp) | `/assets/sect/onboarding/daleiyin-v2.webp` | 1672×941 | 577,604 bytes | 世界访宗和主线接引演出共用 |
 
 白鹿入宗演出另使用`/assets/sect/onboarding/bailu-v1.webp`（1536×1024，633,636 bytes）。验收与接入记录见[白鹿方案第14节](combat-v6-bailu-fangcun-sect-design.md#14-专属美术接入2026-10-27)。

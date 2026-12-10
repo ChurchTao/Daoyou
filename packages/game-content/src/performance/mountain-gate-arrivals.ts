@@ -4,6 +4,10 @@ import {
   type PerformanceScript,
 } from '@daoyou/game-domain/performance';
 import { getSectOrganizationDefinition } from '../sect-organization/definitions.js';
+import {
+  createDaleiyinGateStudy,
+  DALEIYIN_GATE_BACKDROP,
+} from './daleiyin-gate.js';
 import highWater from './data/mountain-high-water.json' with { type: 'json' };
 
 type GateLine = [speaker: 'player' | 'clerk', text: string];
@@ -124,19 +128,8 @@ const introductions: Record<string, { backdrop?: string; lines: GateLine[] }> = 
     ],
   },
   daleiyin: {
-    backdrop: 'daleiyin-v1.webp',
-    lines: [
-      ['player', '刚才那位师兄先扶人过桥，回来才拆药布。这里也教人治伤？'],
-      [
-        'clerk',
-        '教。桥面还滑，先得叫人站稳。伤者多的时候，还要一口气稳住几个人。你拜入以后，到诸天阁先读《侞莱大乘经》。',
-      ],
-      ['player', '那护人过桥的本事呢？'],
-      [
-        'clerk',
-        '也从这卷学起。往后到观心台，你可以先学为一队人疗伤，也可以先学替一人挡住重击。',
-      ],
-    ],
+    backdrop: DALEIYIN_GATE_BACKDROP,
+    lines: [],
   },
   xiaoyue: {
     backdrop: 'xiaoyue.webp',
@@ -206,13 +199,6 @@ const arrivals: Record<
     reply:
       '我给你领路。踩中间那两块石头，鞋就湿不了。要是抱着猫过不来，我拿板子给你搭一搭。',
   },
-  daleiyin: {
-    title: '两声钟',
-    arrival:
-      '你沿白水走到石桥边。岭上一声钟响，对岸的弟子抬手让你等。等他扶着跛脚的行人过桥，在廊下坐稳，才折回来又敲了一声，招手让你过去。',
-    reply:
-      '雨后桥面滑，第一声叫人候着。来问师的话，沿回廊走到底，掌籍就在案前。',
-  },
   xiaoyue: {
     title: '等鹿过去',
     arrival:
@@ -237,8 +223,13 @@ export function createMountainGateArrival(
   };
   const alt = name + ' · 山门';
   const src = getMountainGateBackdrop(sectId);
+  const isDaleiyin = sectId === 'daleiyin';
+  const daleiyinGate = isDaleiyin && !study ? createDaleiyinGateStudy() : undefined;
   const gate =
-    sectId === 'lingxiao' && !study ? parsePerformanceScript(highWater) : null;
+    daleiyinGate ??
+    (sectId === 'lingxiao' && !study
+      ? parsePerformanceScript(highWater)
+      : undefined);
   const introduction: GateLine[] = introductions[sectId]?.lines ?? [
     ['player', '想在这儿学艺，该去问谁？'],
     ['clerk', '门里有教习带新弟子。你若想留下，我给你指路。'],
@@ -273,7 +264,12 @@ export function createMountainGateArrival(
   return parsePerformanceScript({
     id: study ? 'mine-gate-study-' + sectId : 'mountain-gate-' + sectId,
     title: study?.title ?? gate?.title ?? entry.title,
-    requires: ['receptionist', ...(study?.requires ?? [])],
+    requires: [
+      ...new Set([
+        'receptionist',
+        ...(study?.requires ?? daleiyinGate?.requires ?? []),
+      ]),
+    ],
     cast: {
       player: { name: '你' },
       guide: { name: entry.speaker ?? '山门弟子' },
@@ -283,8 +279,8 @@ export function createMountainGateArrival(
     },
     cues: [
       ...arrivalCues,
-      { type: 'scene', alt: name + ' · 名册前', src },
-      ...(study
+      ...(!isDaleiyin ? [{ type: 'scene' as const, alt: name + ' · 名册前', src }] : []),
+      ...(study || daleiyinGate
         ? []
         : ([
             {

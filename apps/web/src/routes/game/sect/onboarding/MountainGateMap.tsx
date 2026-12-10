@@ -1,5 +1,6 @@
 import { ButtonLink } from '@app/components/design-system/button';
 import { MapLocationDrawer } from '@app/components/feature/map/MapLocationDrawer';
+import { getSectRoomPortrait } from '@app/components/feature/sect/room/sectRoomPortrait';
 import { SectMap } from '@app/components/feature/sect/SectMap';
 import { ImmersiveGameFrame } from '@app/components/game-shell/ImmersiveGameFrame';
 
@@ -22,6 +23,10 @@ export function MountainGateMap({
 }) {
   const navigate = useNavigate();
   const { map, rooms, scenes } = getSectPresentation(sectId);
+  const guide =
+    sectId === 'daleiyin'
+      ? rooms.gate?.actors.find(({ roleKey }) => roleKey === 'keeper')
+      : undefined;
   const title = sectName + ' · 山门到访';
 
   return (
@@ -51,9 +56,12 @@ export function MountainGateMap({
                 onClose={onClose}
                 actors={[
                   {
-                    id: 'gate-guide',
-                    name: '山门接引弟子',
-                    sigil: '人',
+                    id: guide?.id ?? 'gate-guide',
+                    name: guide?.name ?? '山门接引弟子',
+                    sigil: guide?.sigil ?? '人',
+                    portrait: guide
+                      ? getSectRoomPortrait('gate', guide)
+                      : undefined,
                     identity: '出示路帖，看看这家山门',
                     responsibility: '',
                   },

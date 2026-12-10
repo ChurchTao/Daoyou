@@ -4,6 +4,7 @@ import {
   type PerformanceScript,
 } from '@daoyou/game-domain/performance';
 import { BREAKTHROUGH_PERFORMANCES } from './breakthrough.js';
+import { createDaleiyinGateStudy } from './daleiyin-gate.js';
 import arrivalCreek from './data/arrival-creek.json' with { type: 'json' };
 import arrivalEmber from './data/arrival-ember.json' with { type: 'json' };
 import arrivalFall from './data/arrival-fall.json' with { type: 'json' };
@@ -97,6 +98,7 @@ const scripts = new Map<string, PerformanceScript>([
     parsePerformanceScript(entry),
   ]),
   [MINE_ROAD_SCRIPT, createMineRoadChoice()],
+  ['mine-gate-study-daleiyin', createDaleiyinGateStudy(true)],
   ...[
     ...mineShift,
     ...mineCrossing,
