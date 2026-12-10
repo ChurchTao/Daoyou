@@ -108,7 +108,7 @@ export function applyStatus(
   statusId: StatusId,
   duration: number,
   sourceId: UnitId,
-  options: { storedTargetId?: UnitId; env?: ExprEnv; resolution?: StatusResolutionOptions } = {},
+  options: { storedTargetId?: UnitId; env?: ExprEnv; resolution?: StatusResolutionOptions; refreshEqualPriority?: boolean } = {},
 ): StatusApplyResult {
   const def = statusDef(ctx, statusId)
   if (!def) {
@@ -153,9 +153,11 @@ export function applyStatus(
     // must not prevent a new effect from being queued for the following round.
     const hasPendingTick = previous?.ticks !== StatusTick.RoundStart ||
       (existing?.remainingRounds ?? 0) > 1 || existing?.appliedRound === ctx.state.round
+    const refreshEqual = options.refreshEqualPriority && existing?.appliedRound !== ctx.state.round &&
+      existing?.remainingRounds === duration;
     if (existing && hasPendingTick && previousPriority !== undefined &&
       (previousPriority > priority || (previousPriority === priority &&
-        (previous?.untilBattleEnd || (!def.untilBattleEnd && existing.remainingRounds >= duration))))) {
+        (previous?.untilBattleEnd || (!def.untilBattleEnd && existing.remainingRounds >= duration && !refreshEqual))))) {
       if (def.keepLongestDuration && duration > existing.remainingRounds) {
         existing.remainingRounds = duration
         return reportStatusResult(ctx, unit, existing.id, sourceId, 'applied', { ...options.resolution, duration })
@@ -403,7 +405,10 @@ export function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, s
   return !def.blocksRevive && def.dispellable !== false && passives.some(s => {
     if (source && combatModifiers(ctx, source).some(m => m.bypassImmunity?.statusKinds.includes(def.kind) && m.bypassImmunity.passiveIds.includes(s.id))) return false
     const innate = s.innate
-    return innate?.immuneStatusKinds?.includes(def.kind) || Boolean(def.category && innate?.immuneStatusCategories?.includes(def.category))
+    const immuneCategories = innate?.immuneStatusCategories
+    return innate?.immuneStatusKinds?.includes(def.kind) ||
+      Boolean(def.category && immuneCategories?.includes(def.category)) ||
+      Boolean(def.isSeal && immuneCategories?.includes(StatusCategory.Control))
   })
 }
 

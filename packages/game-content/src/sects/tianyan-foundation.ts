@@ -111,10 +111,11 @@ export const TIANYAN_STATUSES: StatusDef[] = [
     description: '压低下一次符合条件的直接物法伤害。',
   }),
   status(TIANYAN_STATUS_ID.Seal, '截流', {
-    category: 'control',
+    dispelClass: 'seal',
     isSeal: true,
     sealScope: 'skills',
-    description: '封印技能，仍可普攻或使用主动器诀。',
+    expireSameRound: true,
+    description: '至施加回合末封印神通。期间仍可普攻或使用主动器诀。',
   }),
   status(TIANYAN_STATUS_ID.Crack, '裂土', {
     attrMods: {

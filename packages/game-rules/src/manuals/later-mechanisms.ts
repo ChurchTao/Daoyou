@@ -95,17 +95,20 @@ export function compileLaterManualSkill(manual: Manual, value: number): SkillDef
   switch (manual.mechanism.type) {
     case 'sealRecovery': {
       const when: EffectWhen = {
-        sourceStanding: true, removedStatusCategory: StatusCategory.Control,
+        sourceStanding: true,
         removedStatusDispellable: true,
         excludedRemovedStatusFlags: [StatusFlag.BlocksRevive], expression: `round >= fact.${next}`,
       };
       hooks = [
         { statusRemoveReason: StatusRemoveReason.Expired },
         { statusRemoveReason: StatusRemoveReason.Dispel, statusRemovedByAlly: true },
-      ].map((reason) => ({ on: HookName.OnStatusRemoved, targetIsSelf: true, sourceIsEnemy: true,
-        when: { ...when, ...reason }, aim: HookAim.Self,
+      ].flatMap((reason) => [
+        { removedStatusCategory: StatusCategory.Control },
+        { removedStatusCategory: StatusCategory.Debuff, removedStatusWasSeal: true },
+      ].map(status => ({ on: HookName.OnStatusRemoved, targetIsSelf: true, sourceIsEnemy: true,
+        when: { ...when, ...reason, ...status }, aim: HookAim.Self,
         effects: [fact(next, 'round + 1'), { type: EffectType.ApplyStatus, statusId: strengthStatusId(manual, 'respite', value), duration: 1 }],
-      }));
+      })));
       break;
     }
     case 'primaryDamage':

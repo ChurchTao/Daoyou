@@ -305,7 +305,7 @@ describe('later realm manual battle contracts', () => {
   it('炼神 recognizes friendly removal of ordinary seals, without rewarding hostile dispels or unremovable forced rest', () => {
     const cleanse: SkillDef = {
       id: 'test.cleanse', name: '解封', tags: ['support'],
-      effects: [{ type: EffectType.Dispel, categories: [StatusCategory.Control], maxCount: 1 }],
+      effects: [{ type: EffectType.Dispel, dispelClasses: ['seal'], maxCount: 1 }],
       targeting: { side: TargetSide.Ally, count: 1 },
     };
     const friendly = setup({ names: ['炼神术'], skills: [cleanse], ally: true }).battle;

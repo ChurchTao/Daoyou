@@ -30,6 +30,7 @@ import {
   StatusRemoveReason,
   UnitKind,
 } from '@daoyou/combat-core/enums';
+import { sealBlocks } from '@daoyou/combat-core/seal';
 import {
   TIANYAN_FACT as Fact,
   TIANYAN_SKILL_ID as Skill,
@@ -51,6 +52,9 @@ const has = (unit: Unit, name: string) =>
 const active = (unit: Unit, id: string) =>
   unit.statuses.find((status) => status.id === id);
 const shieldId = 'tianyan.barrier.rampart';
+// 滋荣在相邻两回合结算，交替记录当回合和上一回合原定的受术者。
+const regrowthRecipientKey = (round: number, targetId: string) =>
+  'tianyan_regrowth_recipient:' + (round % 2) + ':' + targetId;
 const health = (unit: Unit) => unit.attrs.hp / unit.attrs.maxHp;
 function event(
   ctx: BattleContext,
@@ -146,6 +150,7 @@ type StatusSelector = (
 ) => boolean;
 function dispel(
   ctx: BattleContext,
+  source: Unit,
   target: Unit,
   eligible: StatusSelector,
   limit: number,
@@ -167,6 +172,7 @@ function dispel(
       status.id,
       StatusRemoveReason.Dispel,
       status.sourceId,
+      source,
     );
   return picked.length > 0;
 }
@@ -194,8 +200,8 @@ export function tianyanTargetEligible(
   skill: SkillDef,
 ): boolean {
   if (skill.id !== Skill.Clarity) return true;
-  const restricted = unit.statuses.filter(
-    (status) => ctx.statusDefs.get(status.id)?.sealScope,
+  const restricted = unit.statuses.filter((status) =>
+    sealBlocks(ctx.statusDefs.get(status.id)?.sealScope, 'skill'),
   );
   if (
     restricted.length > 0 &&
@@ -221,6 +227,7 @@ function clarity(ctx: BattleContext, source: Unit, target: Unit) {
       seal.id,
       StatusRemoveReason.Dispel,
       seal.sourceId,
+      source,
     );
     facts(source)[
       source === target ? 'tianyan_self_cleanse' : 'tianyan_rescue'
@@ -233,10 +240,17 @@ function clarity(ctx: BattleContext, source: Unit, target: Unit) {
     ctx.statusDefs.get(status.id)?.category === 'dot';
   if (target !== source && has(source, 'clean_pair')) {
     for (const isDot of [true, false])
-      dispel(ctx, target, (s) => candidates.includes(s) && dot(s) === isDot, 1);
+      dispel(
+        ctx,
+        source,
+        target,
+        (s) => candidates.includes(s) && dot(s) === isDot,
+        1,
+      );
   } else
     dispel(
       ctx,
+      source,
       target,
       (s) => candidates.includes(s),
       1,
@@ -257,12 +271,18 @@ function snapshotStatus(
     Object.keys(values).map((key) => [key, state[key]]),
   );
   Object.assign(state, values);
-  if (applyStatus(ctx, target, id, duration, source.id) !== 'applied') {
-    for (const [key, value] of Object.entries(previous)) {
-      if (value === undefined) delete state[key];
-      else state[key] = value;
-    }
+  if (
+    applyStatus(ctx, target, id, duration, source.id, {
+      refreshEqualPriority: true,
+    }) === 'applied'
+  ) {
+    return true;
   }
+  for (const [key, value] of Object.entries(previous)) {
+    if (value === undefined) delete state[key];
+    else state[key] = value;
+  }
+  return false;
 }
 
 function slow(ctx: BattleContext, source: Unit, target: Unit, rate: number) {
@@ -348,16 +368,22 @@ function regrowth(
       ? orderedAllies(ctx, source, true, [first])
       : [];
   const startNow = has(source, 'first_tick');
-  for (const [i, target] of (second ? [first, second] : [first]).entries()) {
-    const amount = Math.floor((0.85 * level + 0.1 * attack) * (i ? 0.6 : 1));
+  const round = ctx.state.round;
+  const recipients = second ? [first, second] : [first];
+  const base = Math.floor((85 * level + 10 * attack) / 100);
+  for (const target of recipients) {
+    facts(source)[regrowthRecipientKey(round, target.id)] = round;
+  }
+  for (const [i, target] of recipients.entries()) {
+    const amount = i ? Math.floor((base * 60) / 100) : base;
     const old = active(target, Status.Regrowth);
     if (old && (target.combatFacts?.tianyan_regrowth ?? 0) > amount) continue;
-    snapshotStatus(ctx, source, target, Status.Regrowth, 2, {
+    const applied = snapshotStatus(ctx, source, target, Status.Regrowth, 2, {
       tianyan_regrowth: amount,
       tianyan_regrowth_first_now: Number(startNow),
       tianyan_regrowth_pass: Number(has(source, 'transfer_tick')),
     });
-    if (startNow) healing(ctx, source, target, amount);
+    if (startNow && applied) healing(ctx, source, target, amount);
   }
 }
 
@@ -379,6 +405,7 @@ function rampart(
   )
     dispel(
       ctx,
+      source,
       ally,
       (s) =>
         ctx.statusDefs.get(s.id)?.category === 'dot' &&
@@ -527,7 +554,22 @@ function applyElement(
           );
       const eligibleBuff = (status: Unit['statuses'][number]) => {
         const def = ctx.statusDefs.get(status.id);
-        return def?.category === 'buff' && def.dispellable !== false;
+        return (
+          def?.category === 'buff' &&
+          def.dispellable !== false &&
+          def.dispelClass !== 'art' &&
+          !def.id.startsWith('dao_equipment.') &&
+          !def.kind.startsWith('dao_equipment.') &&
+          !def.untilBattleEnd &&
+          !def.selfRestriction &&
+          !def.blocksRevive &&
+          !def.physicalGuard?.barrierId &&
+          !target.barriers.some(
+            (barrier) =>
+              barrier.linkedStatusId === status.id &&
+              barrier.sourceId === status.sourceId,
+          )
+        );
       };
       if (
         has(source, 'exposed') &&
@@ -541,6 +583,7 @@ function applyElement(
           !facts(source).tianyan_extra_strip && has(source, 'strip_hard');
         const stripped = dispel(
           ctx,
+          source,
           target,
           eligibleBuff,
           extra ? 2 : 1,
@@ -649,13 +692,10 @@ function applyElement(
         0,
         has(source, 'divided') ? 2 : 1,
       );
-      for (const ally of wounded)
-        healing(
-          ctx,
-          source,
-          ally,
-          (1.6 * level + 0.16 * attack) * (wounded.length === 2 ? 0.75 : 1),
-        );
+      const base = Math.floor((160 * level + 16 * attack) / 100);
+      const amount =
+        wounded.length === 2 ? Math.floor((base * 75) / 100) : base;
+      for (const ally of wounded) healing(ctx, source, ally, amount);
     }
     if (consecutive && has(source, 'extend_shield')) {
       for (const ally of ctx.state.units)
@@ -825,8 +865,9 @@ export function tianyanNewBarrierAmount(
     !active(target, Status.Refuse)
   )
     return amount;
-  const reduction = Math.min(240, Math.floor(amount * 0.35));
-  removeStatus(ctx, target, Status.Refuse, StatusRemoveReason.Consumed);
+  const reduction = Math.min(240, Math.floor((amount * 35) / 100));
+  if (reduction > 0)
+    removeStatus(ctx, target, Status.Refuse, StatusRemoveReason.Consumed);
   return amount - reduction;
 }
 
@@ -897,18 +938,16 @@ export function bindTianyanBattleRules(ctx: BattleContext) {
       if (status.appliedRound < round - 1) continue;
       const key = source.id + ':' + status.appliedRound;
       const used = healed.get(key) ?? [];
-      const exclude = scheduled
-        .filter(
-          (item) =>
-            item.status.sourceId === source.id &&
-            item.status.appliedRound === status.appliedRound,
-        )
-        .map((item) => item.target);
       const recipient =
         status.appliedRound === round - 1 &&
         state.tianyan_regrowth_pass &&
         target.attrs.hp >= recoverableHp(target)
-          ? orderedAllies(ctx, source, true, [...exclude, ...used])[0]
+          ? orderedAllies(ctx, source, true, used).find(
+              (ally) =>
+                source.combatFacts?.[
+                  regrowthRecipientKey(status.appliedRound, ally.id)
+                ] !== status.appliedRound,
+            )
           : target;
       if (recipient) {
         used.push(recipient);

@@ -116,7 +116,7 @@
     {
       "id": "tianyan.passive.mobile.strip_hard",
       "name": "解甲",
-      "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项常规增益。"
+      "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项普通增益。"
     },
     {
       "id": "tianyan.passive.mobile.fracture",
@@ -131,7 +131,7 @@
     {
       "id": "tianyan.passive.mobile.seal_slow",
       "name": "截脉",
-      "description": "截流施加技能封印成功时，同时令首目标下一次轮序计算的速度降低 12%。"
+      "description": "截流施加成功时，使首目标速度降低 12%，从下一回合排序生效，至下一回合末。"
     },
     {
       "id": "tianyan.passive.mobile.heavy_weaken",
@@ -146,7 +146,7 @@
     {
       "id": "tianyan.passive.mobile.strip_shield",
       "name": "摧坚",
-      "description": "断枝确认首目标没有可驱散增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。"
+      "description": "断枝确认首目标没有可驱散的普通增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。"
     },
     {
       "id": "tianyan.passive.mobile.extend_crack",
@@ -464,7 +464,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.strip_hard",
           "name": "解甲",
-          "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项常规增益。",
+          "description": "每场第一次断枝确实驱散时，可按同一优先顺序再拆一项普通增益。",
           "layer": 2,
           "slot": 1,
           "passives": [
@@ -494,7 +494,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.seal_slow",
           "name": "截脉",
-          "description": "截流施加技能封印成功时，同时令首目标下一次轮序计算的速度降低 12%。",
+          "description": "截流施加成功时，使首目标速度降低 12%，从下一回合排序生效，至下一回合末。",
           "layer": 3,
           "slot": 1,
           "passives": [
@@ -524,7 +524,7 @@
         {
           "id": "tianyan.node.mobile.luoshu.strip_shield",
           "name": "摧坚",
-          "description": "断枝确认首目标没有可驱散增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。",
+          "description": "断枝确认首目标没有可驱散的普通增益时，伤害结算后再损毁其适用盾值 `floor(1.40S)`，最低扣到盾为零。",
           "layer": 4,
           "slot": 1,
           "passives": [
