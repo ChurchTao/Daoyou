@@ -136,10 +136,7 @@ export function applyStatus(
         const env = options.env ?? { source: source ?? unit, target: unit, skillLevel: 0, targets: 1 };
         existing.appliedSkillLevel = options.applicationLevel === undefined ? env.skillLevel : evalExpr(options.applicationLevel, env);
       }
-      if (def.refreshInPlace.emit !== false) ctx.emit({
-        type: EventType.StatusApplied, unitId: unit.id, statusId, duration,
-        ...(def.sourceBound ? { sourceId } : {}),
-      });
+      if (def.refreshInPlace.emit !== false) emitStatusApplied(ctx, unit, def, duration, sourceId, false);
       return 'applied';
     }
   }
@@ -161,7 +158,9 @@ export function applyStatus(
     target: unit,
   }
   // 状态面板表达式按施放时有效属性快照；刷新同 kind 时排除旧层，避免自身滚雪球。
-  const withoutSameKind = { ...unit, statuses: unit.statuses.filter((status) => status.kind !== def.kind || (def.sourceBound && status.sourceId !== sourceId)) }
+  const groupSourceId = def.sourceBound ? sourceId : undefined;
+  const sameKind = statusGroup(unit, def.kind, groupSourceId);
+  const withoutSameKind = { ...unit, statuses: unit.statuses.filter(status => !sameKind.includes(status)) };
   const snapshotTarget = { ...unit, attrs: effectiveAttrs(withoutSameKind) }
   const env: ExprEnv = {
     ...baseEnv,
@@ -176,7 +175,7 @@ export function applyStatus(
   const periodicHeal = snapshotPeriodicHeal(ctx, def, source ?? unit, env)
   const priority = def.priority === undefined ? undefined : evalExpr(def.priority, env)
   if (priority !== undefined) {
-    const existing = unit.statuses.find(s => s.kind === def.kind && (!def.sourceBound || s.sourceId === sourceId))
+    const existing = sameKind[0];
     const previous = existing && statusDef(ctx, existing.id)
     const previousPriority = existing?.priority ?? (typeof previous?.priority === 'number' ? previous.priority : undefined)
     // The last round-start tick has already fired. Its remaining visual lifetime
@@ -229,7 +228,7 @@ export function applyStatus(
     if (periodicHeal?.immediate && source) healFromStatus(ctx, def, source, unit, periodicHeal.power);
     return result;
   };
-  const existing = maxStacks > 1 ? unit.statuses.find((s) => s.kind === def.kind && (!def.sourceBound || s.sourceId === sourceId)) : undefined
+  const existing = maxStacks > 1 ? sameKind[0] : undefined;
   if (existing) {
     const stacks = Math.min(maxStacks, existing.stacks + 1)
     existing.stacks = stacks
@@ -256,12 +255,9 @@ export function applyStatus(
   }
 
   // 同类法术：以后一次的持续和效果为准（不可叠层时）。
-  const replaced = unit.statuses.filter(s => s.kind === def.kind && (!def.sourceBound || s.sourceId === sourceId));
   applyStackAttrs(attrMods, 1)
-  const advancedTick = def.onTick?.preserveScheduleOnRefresh && replaced.some(status => status.advancedTickRound === ctx.state.round);
-  for (const inst of replaced) {
-    removeStatus(ctx, unit, inst.id, StatusRemoveReason.Replaced, def.sourceBound ? sourceId : undefined)
-  }
+  const advancedTick = def.onTick?.preserveScheduleOnRefresh && sameKind.some(status => status.advancedTickRound === ctx.state.round);
+  replaceStatusGroup(ctx, unit, sameKind, groupSourceId);
   attachStatus(ctx, unit, def, {
     ...(priority === undefined ? {} : { priority }),
     ...(def.directStrikeFactor ? { directStrikeFactor: {
@@ -302,9 +298,18 @@ function attachStatus(ctx: BattleContext, owner: Unit, def: StatusDef, instance:
   emitStatusApplied(ctx, owner, def, instance.remainingRounds, instance.sourceId);
 }
 
-function emitStatusApplied(ctx: BattleContext, owner: Unit, def: StatusDef, duration: number, sourceId: UnitId): void {
+function statusGroup(unit: Unit, kind: string, sourceId?: UnitId): StatusInstance[] {
+  return unit.statuses.filter(status => status.kind === kind && (sourceId === undefined || status.sourceId === sourceId));
+}
+
+function replaceStatusGroup(ctx: BattleContext, unit: Unit, group: readonly StatusInstance[], sourceId?: UnitId): void {
+  for (const status of group) removeStatus(ctx, unit, status.id, StatusRemoveReason.Replaced, sourceId);
+}
+
+function emitStatusApplied(ctx: BattleContext, owner: Unit, def: StatusDef, duration: number, sourceId: UnitId,
+  untilBattleEnd = def.untilBattleEnd): void {
   ctx.emit({ type: EventType.StatusApplied, unitId: owner.id, statusId: def.id, duration,
-    ...(def.untilBattleEnd ? { untilBattleEnd: true } : {}), ...(def.sourceBound ? { sourceId } : {}) });
+    ...(untilBattleEnd ? { untilBattleEnd: true } : {}), ...(def.sourceBound ? { sourceId } : {}) });
 }
 
 export function setStatusStacks(ctx: BattleContext, target: Unit, status: StatusInstance, count: number, reason: RemoveReason): void {
@@ -340,9 +345,8 @@ export function copyStatusInstance(
     });
     return;
   }
-  for (const current of [...target.statuses].filter((status) => status.kind === instance.kind && (!def.sourceBound || status.sourceId === source.id))) {
-    removeStatus(ctx, target, current.id, StatusRemoveReason.Replaced, def.sourceBound ? source.id : undefined)
-  }
+  const groupSourceId = def.sourceBound ? source.id : undefined;
+  replaceStatusGroup(ctx, target, statusGroup(target, instance.kind, groupSourceId), groupSourceId);
   const copy = {
     ...structuredClone(instance),
     sourceId: source.id,
@@ -360,13 +364,19 @@ export function copyStatusInstance(
   });
 }
 
-export function tickStatuses(ctx: BattleContext): void {
-  // 倒地单位也要走持续（锢魂必须在倒地期间仍占回合）。
-  for (const unit of [...standingUnits(ctx.state), ...ctx.state.units.filter((u) => u.flags.downed || (u.flags.dead && u.flags.reviveAtRound !== undefined))]) {
+export function advanceStatusClock(ctx: BattleContext, phase: StatusTick | 'afterRoundEnd'): void {
+  const { round, units } = ctx.state;
+  const early = phase === StatusTick.RoundEnd;
+  const late = phase === 'afterRoundEnd';
+  const standing = late ? units : standingUnits(ctx.state);
+  // Ordinary countdowns also run on downed units, after the standing roster.
+  const owners = early ? [...standing, ...units.filter(unit => unit.flags.downed ||
+    (unit.flags.dead && unit.flags.reviveAtRound !== undefined))] : standing;
+  for (const unit of owners) {
     for (const inst of [...unit.statuses]) {
       const def = statusDef(ctx, inst.id)
-      if (def?.upkeepMp && inst.appliedRound !== ctx.state.round && isStanding(unit)) {
-        const caster = ctx.state.units.find(candidate => candidate.id === inst.sourceId)
+      if (early && def?.upkeepMp && inst.appliedRound !== round && isStanding(unit)) {
+        const caster = units.find(candidate => candidate.id === inst.sourceId)
         const cost = caster?.id === unit.id ? def.upkeepMp.self : def.upkeepMp.other
         if (!caster || !isStanding(caster) || caster.attrs.mp < cost) {
           removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, inst.sourceId)
@@ -374,32 +384,18 @@ export function tickStatuses(ctx: BattleContext): void {
         }
         applyMpDamage(ctx, caster, caster, cost)
       }
-      if (def?.ticks === StatusTick.RoundEnd && inst.advancedTickRound !== ctx.state.round)
+      if (def?.ticks === phase && (early ? inst.advancedTickRound !== round : inst.appliedRound < round))
         applyStatusTick(ctx, unit, inst, def)
 
-      // Periodic healing uses the normal counter and removes its last round after the late pulse.
+      if (phase === StatusTick.RoundStart || def?.untilBattleEnd) continue;
       if (inst.periodicHeal && isStanding(unit)) {
-        if (!def?.untilBattleEnd && inst.appliedRound < ctx.state.round && inst.remainingRounds > 1)
-          tickStatusDuration(ctx, unit, inst, def)
-        continue
+        // The periodic pulse owns final removal at its position in the round-end hooks.
+        if (!early || !(inst.appliedRound < round && inst.remainingRounds > 1)) continue;
+      } else if (late !== Boolean(def?.expireSameRound) ||
+        (early && inst.appliedRound === round && def?.ticks !== StatusTick.RoundEnd)) {
+        continue;
       }
-      // 当回合结束过期的状态保留到所有跳伤和回合末钩子结算完成。
-      if (def?.expireSameRound) continue
-      // Dot 当回合就跳并扣持续；普通状态当回合不扣。
-      if (inst.appliedRound === ctx.state.round && (!def?.ticks || def.ticks === StatusTick.RoundStart)) continue
-      if (def?.untilBattleEnd) continue
       tickStatusDuration(ctx, unit, inst, def)
-    }
-  }
-}
-
-/** Round-start ticks wait until the next round; their duration still expires at round end. */
-export function tickRoundStartStatuses(ctx: BattleContext): void {
-  for (const unit of standingUnits(ctx.state)) {
-    for (const inst of [...unit.statuses]) {
-      const def = statusDef(ctx, inst.id)
-      if (def?.ticks === StatusTick.RoundStart && inst.appliedRound < ctx.state.round)
-        applyStatusTick(ctx, unit, inst, def)
     }
   }
 }
@@ -435,25 +431,13 @@ export function advanceRoundEndDot(ctx: BattleContext, unit: Unit, inst: StatusI
   return true
 }
 
-export function expireRoundEndStatuses(ctx: BattleContext): void {
-  for (const unit of ctx.state.units) {
-    for (const inst of [...unit.statuses]) {
-      const def = statusDef(ctx, inst.id)
-      if (def?.expireSameRound && !def.untilBattleEnd && !(inst.periodicHeal && isStanding(unit))) tickStatusDuration(ctx, unit, inst, def)
-    }
-  }
-}
-
 function tickStatusDuration(ctx: BattleContext, unit: Unit, inst: StatusInstance, def: StatusDef | undefined): void {
   // A preceding tick may have killed the unit and removed its statuses.
   if (!unit.statuses.includes(inst)) return
-  const next = inst.remainingRounds - 1
-  if (next > 0) { inst.remainingRounds = next; return }
-  expireStatus(ctx, unit, inst, def?.sourceBound ? inst.sourceId : undefined, def?.onExpire)
-}
-
-export function expireStatus(ctx: BattleContext, unit: Unit, inst: StatusInstance, sourceId?: string, next?: StatusDef['onExpire']): void {
-  removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, sourceId)
+  const remaining = inst.remainingRounds - 1;
+  if (remaining > 0) { inst.remainingRounds = remaining; return }
+  removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, def?.sourceBound ? inst.sourceId : undefined);
+  const next = def?.onExpire;
   if (next && !unit.flags.downed && !unit.flags.dead) {
     const source = ctx.state.units.find(candidate => candidate.id === inst.sourceId) ?? unit
     applyStatus(ctx, unit, next.statusId, next.duration, inst.sourceId, {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createBattle } from '@daoyou/combat-core/session';
+import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import { SeededRng } from '@daoyou/combat-core/rng';
-import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
+import { type CreateBattleInput, type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { createDaoyouRuleset } from './index.js';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 
@@ -23,23 +23,33 @@ describe('当回合状态到期时序', () => {
       hooks: [{ on: 'onRoundEnd', when: { requireStatusKinds: ['preparing'] }, aim: 'self',
         effects: [{ type: 'restoreHp', power: 100 }] }],
     };
-    const b = createBattle({ seed: 1, versions, ruleset: createDaoyouRuleset(), skills: [passive],
+    const input: CreateBattleInput = { seed: 1, versions, ruleset: createDaoyouRuleset(), skills: [passive],
       statusDefs: [
         { id: 'preparing', kind: 'preparing', name: '准备', expireSameRound: true, onExpire: { statusId: 'ready', duration: 1 } },
-        { id: 'ready', kind: 'ready', name: '就绪' },
+        { id: 'ready', kind: 'ready', name: '就绪', ticks: 'roundStart', onTick: { type: 'dot', hpPower: 25 } },
       ],
       units: [
         { id: 's', name: '施法者', side: 0, kind: 'player', attrs: { hp: 1000 }, passives: [passive.id] },
         { id: 't', name: '目标', side: 1, kind: 'player', attrs: { hp: 1000 } },
       ],
-    });
+    };
+    const b = createBattle(input);
     b.unit('s').attrs.hp = 500;
     b.applyStatus('s', 'preparing', 1);
+    const restored = restoreBattle(input, JSON.parse(JSON.stringify(b.snapshot())), b.log());
+    const checkpoint = b.log().length;
     for (const expected of [['ready'], []]) {
-      b.submit('s', { type: 'defend' }); b.submit('t', { type: 'defend' }); b.lockAndResolve();
-      expect(b.unit('s').attrs.hp).toBe(600);
+      for (const session of [b, restored]) {
+        session.submit('s', { type: 'defend' }); session.submit('t', { type: 'defend' }); session.lockAndResolve();
+      }
+      expect(b.unit('s').attrs.hp).toBe(575);
       expect(b.unit('s').statuses.map(s => s.id)).toEqual(expected);
+      expect(restored.snapshot()).toEqual(b.snapshot());
+      expect(restored.log()).toEqual(b.log());
     }
+    const timeline = b.log().slice(checkpoint).map(event => event.type);
+    expect(timeline.filter(type => ['roundEnd', 'heal', 'statusRemoved', 'statusApplied', 'roundStart', 'damage'].includes(type)))
+      .toEqual(['roundEnd', 'heal', 'statusRemoved', 'statusApplied', 'roundStart', 'damage', 'statusRemoved', 'roundEnd', 'roundStart']);
   });
 });
 describe('封印概率乘区', () => {

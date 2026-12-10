@@ -1,7 +1,8 @@
 import type { BattleContext } from './context.js';
 import { applyHeal } from './damage.js';
-import { DamageOrigin } from './enums.js';
+import { DamageOrigin, StatusRemoveReason } from './enums.js';
 import { evalExpr } from './expr.js';
+import { removeStatus } from './status-removal.js';
 import { compareLowestHp, injuredAllyTargets } from './targeting.js';
 import type { ExprEnv, StatusDef, StatusInstance, Unit } from './types.js';
 import { isStanding, recoverableHp } from './units.js';
@@ -33,7 +34,7 @@ export function healFromStatus(ctx: BattleContext, def: StatusDef, source: Unit,
 
 const groupKey = (sourceId: string, kind: string, appliedRound: number) => JSON.stringify([sourceId, kind, appliedRound]);
 
-export function settlePeriodicHealing(ctx: BattleContext, expire: (owner: Unit, status: StatusInstance) => void): void {
+export function settlePeriodicHealing(ctx: BattleContext): void {
   if (ctx.state.result) return;
   const { round, units } = ctx.state;
   const scheduled = units.filter(isStanding).flatMap(owner => owner.statuses.flatMap(status => {
@@ -63,7 +64,7 @@ export function settlePeriodicHealing(ctx: BattleContext, expire: (owner: Unit, 
       }
     }
     if (!def.untilBattleEnd && status.remainingRounds <= 1 && owner.statuses.includes(status))
-      expire(owner, status);
+      removeStatus(ctx, owner, status.id, StatusRemoveReason.Expired, status.sourceId);
   }
   const activeGroups = new Set(units.flatMap(unit => unit.statuses.flatMap(status => status.periodicHeal?.redirectOnFull
     ? [groupKey(status.sourceId, status.kind, status.appliedRound)] : [])));

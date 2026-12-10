@@ -3,7 +3,7 @@ import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext, FatalHit } from "./context.js"
-import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, StatusTick, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -14,7 +14,7 @@ import { SeededRng } from "./rng.js"
 import { bindDataHooks, bindStatusReactions } from "./passives.js"
 import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
-import { applyStatus, expireRoundEndStatuses, tickRoundStartStatuses, tickStatuses } from './status.js';
+import { advanceStatusClock, applyStatus } from './status.js';
 import { clearCombatStatuses } from './status-removal.js';
 import type {
   ActionDefeat,
@@ -192,13 +192,13 @@ export class BattleSession {
       : undefined)
 
     if (!this.ctx.state.result) {
-      tickStatuses(this.ctx)
+      advanceStatusClock(this.ctx, StatusTick.RoundEnd)
       tickBarriers(this.ctx)
     }
 
     this.ctx.emit({ type: EventType.RoundEnd, round: this.ctx.state.round })
     this.ctx.hooks.emit(HookName.OnRoundEnd)
-    expireRoundEndStatuses(this.ctx)
+    advanceStatusClock(this.ctx, 'afterRoundEnd')
     this.finishIfNeeded()
 
     if (this.ctx.state.result) {
@@ -222,7 +222,7 @@ export class BattleSession {
       }
     }
     this.ctx.hooks.emit(HookName.OnRoundStart)
-    tickRoundStartStatuses(this.ctx)
+    advanceStatusClock(this.ctx, StatusTick.RoundStart)
     this.finishIfNeeded()
     this.syncRng()
   }

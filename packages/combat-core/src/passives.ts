@@ -9,7 +9,7 @@ import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, Stat
 import { combatModifiers, modifierValue } from './modifiers.js'
 import { evalExpr, skillLevelOf } from "./expr.js"
 import type { HookContext } from "./hooks.js"
-import { commandRestrictions, expireStatus } from './status.js'
+import { commandRestrictions } from './status.js'
 import { settlePeriodicHealing } from './periodic-healing.js';
 import { removeStatusInstance } from './status-removal.js';
 import { skillOf } from "./skills.js"
@@ -220,7 +220,7 @@ export function bindStatusReactions(ctx: BattleContext): (owner: Unit) => void {
   ctx.hooks.on(HookName.OnRoundEnd, () => {
     for (const owner of ctx.state.units)
       if (isStanding(owner)) settle(HookName.OnRoundEnd, owner);
-    settlePeriodicHealing(ctx, (unit, status) => expireStatus(ctx, unit, status, status.sourceId));
+    settlePeriodicHealing(ctx);
   }, 20);
   return owner => settle(HookName.AfterDown, owner);
 }

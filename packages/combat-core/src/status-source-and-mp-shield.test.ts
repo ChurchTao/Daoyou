@@ -223,3 +223,52 @@ describe('MP-funded damage absorption', () => {
     expect([battle.unit('a').attrs.hp, battle.unit('a').attrs.mp]).toEqual([900, 300]);
   });
 });
+
+describe('barrier lifetime', () => {
+  it('refreshes the same linked shield and removes it once after its status expires', () => {
+    const timed: StatusDef = { id: 'timed', name: 'timed', kind: 'timed', sourceBound: true, expireSameRound: true };
+    const reduce: StatusDef = { id: 'reduce', name: 'reduce', kind: 'reduce', reduceNewBarrier: { percent: 50, consume: true } };
+    const ward = (id: string, power: number) => skill(id, [{ type: EffectType.ApplyBarrier, id,
+      name: id, kind: 'ward', duration: 4, power, decayPerRound: 0.5, linkedStatusId: timed.id }]);
+    const input = config([ward('first', 100), ward('refresh', 120)], [timed, reduce]);
+    const battle = createBattle(input);
+    battle.applyStatus('target', timed.id, 2, 'a');
+    cast(battle, 'first');
+    expect(battle.unit('target').barriers[0]).toMatchObject({ id: 'first', instance: 1, current: 100, remainingRounds: 1 });
+    battle.applyStatus('target', reduce.id, 2);
+    const restored = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    const checkpoint = battle.log().length;
+
+    for (const session of [battle, restored]) {
+      session.submit('a', { type: CommandType.Skill, skillId: 'refresh', targets: ['target'] });
+      let refreshed = false;
+      session.lockAndResolve(state => {
+        const barrier = state.units.find(unit => unit.id === 'target')?.barriers[0];
+        if (barrier?.current !== 120) return;
+        expect(barrier).toMatchObject({ id: 'first', instance: 1, linkedStatusId: timed.id });
+        refreshed = true;
+      });
+      expect(refreshed).toBe(true);
+      expect(session.unit('target').barriers).toEqual([]);
+      expect(session.unit('target').statuses.map(status => status.id)).toEqual([reduce.id]);
+    }
+    expect(battle.log().slice(checkpoint).flatMap(event => {
+      if (event.type === 'barrierChanged') return [[event.reason, event.barrierId, event.before, event.after]];
+      if (event.type === 'statusRemoved') return [[event.reason, event.statusId, event.sourceId]];
+      if (event.type === 'roundEnd') return [['roundEnd']];
+      return [];
+    })).toEqual([['refreshed', 'first', 100, 120], ['roundEnd'], ['expired', 'first', 120, 0], ['expired', timed.id, 'a']]);
+    expect(restored.log()).toEqual(battle.log());
+    expect(restored.snapshot()).toEqual(battle.snapshot());
+  });
+
+  it('records decay and natural expiry in order when both happen in the same clock step', () => {
+    const shield = skill('shield', [{ type: EffectType.ApplyBarrier, id: 'shield', kind: 'shield', name: 'shield',
+      power: 20, duration: 1, decayPerRound: 1, expireSameRound: true }]);
+    const battle = createBattle(config([shield]));
+    cast(battle, shield.id);
+    expect(battle.unit('target').barriers).toEqual([]);
+    expect(battle.log().filter(event => event.type === 'barrierChanged').map(event => [event.reason, event.before, event.after]))
+      .toEqual([['applied', 0, 20], ['decayed', 20, 0], ['expired', 0, 0]]);
+  });
+});
