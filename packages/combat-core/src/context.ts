@@ -1,6 +1,6 @@
 /** 一场战斗的可变上下文。不要把 Host（时钟、UI）塞进来。 */
-import { EventType } from "./enums.js"
-import type { HookBus } from "./hooks.js"
+import { DamageOrigin, EventType } from "./enums.js"
+import type { HookBus, HookContext } from "./hooks.js"
 import type { SeededRng } from "./rng.js"
 import type {
   ActionDefeat,
@@ -17,6 +17,9 @@ import type {
   UnitId,
 } from "./types.js"
 
+export type FatalHit = Pick<HookContext, 'source' | 'skillId' | 'kind' | 'origin' | 'directPhysical'>;
+type ReactionPolicy = { suppressHitHooks?: boolean; retaliation?: boolean };
+
 export type BattleContext = {
   state: BattleState
   rng: SeededRng
@@ -25,19 +28,15 @@ export type BattleContext = {
   statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
   emit: (event: BattleEvent) => void
-  applyHpZero: (unit: Unit, source?: Unit, skillId?: SkillId, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin) => ActionDefeat | undefined
+  applyHpZero: (unit: Unit, cause: FatalHit) => ActionDefeat | undefined
   checkEnd: (reason?: BattleResult["reason"]) => void
-  /** >0 时命中不再触发 afterHit/onBeHit，避免连击/反击/反震互爆 */
-  suppressHooks: number
-  reactions?: { definition: object; ownerId: UnitId }[]
-  retaliationDepth?: number
+  reactions?: ({ definition: object; ownerId: UnitId } & ReactionPolicy)[]
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
   invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
   invocations?: readonly ('skill' | 'attack-sequence')[]
   firstStandingPlayerId?: UnitId
   pendingActionIds?: Set<UnitId>
   turnOrderIds?: UnitId[]
-  directPhysicalTargetId?: UnitId
   /** One root command, including invoked child skills and native spell repeats. */
   hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
   /** 当前这次出手；OnHitCalc / when.skillIds 读这里。 */
@@ -58,7 +57,6 @@ export type BattleContext = {
     previousRoundIdle?: boolean
     defeats?: ActionDefeat[]
     physicalHitTargets?: UnitId[]
-    physicalGuardAttempts?: string[]
     physicalStrikeAttempts?: number
     marks?: Record<string, number | boolean>
     physicalSegments?: Array<import('./damage.js').StrikeInput>
@@ -96,15 +94,19 @@ export type BattleContext = {
 const MAX_REACTION_DEPTH = 32;
 
 /** A synchronous response may trigger other responses, up to a finite depth. */
-export function runReaction(ctx: BattleContext, definition: object, ownerId: UnitId, settle: () => void): void {
+export function runReaction(ctx: BattleContext, definition: object, ownerId: UnitId, settle: () => void, policy?: ReactionPolicy): void {
   const active = ctx.reactions ??= [];
   if (active.length >= MAX_REACTION_DEPTH || active.some(response => response.definition === definition && response.ownerId === ownerId)) return;
-  active.push({ definition, ownerId });
+  active.push({ definition, ownerId, ...policy });
   try {
     settle();
   } finally {
     active.pop();
   }
+}
+
+export function effectOrigin(ctx: BattleContext): DamageOrigin {
+  return ctx.reactions?.some(response => response.suppressHitHooks) ? DamageOrigin.HookDerived : DamageOrigin.ActionDirect;
 }
 
 /** Mark the action before projecting its failure to the battle log. */

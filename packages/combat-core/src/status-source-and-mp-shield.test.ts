@@ -170,6 +170,44 @@ describe('MP-funded damage absorption', () => {
     expect([battle.unit('target').attrs.mp, battle.unit('ally').attrs.mp]).toEqual([250, 250]);
   });
 
+  it.each([false, true])('settles the redirected portion first and preserves its reaction policy (%s)', activeHostileOnly => {
+    const redirect: StatusDef = { id: 'redirect', name: 'redirect', kind: 'redirect',
+      redirectTaken: { keep: 0.5, toCaster: 0.5, activeHostileOnly } };
+    const input = config([hit], [shield, redirect]);
+    const battle = createBattle(input);
+    for (const id of ['target', 'ally']) {
+      battle.applyStatus(id, shield.id, 4);
+      battle.unit(id).barriers.push(
+        { id: 'ordinary', kind: 'ordinary', name: 'ordinary', current: 10, remainingRounds: 3, appliedRound: 1 },
+        { id: 'control', kind: 'control', name: 'control', current: 8, remainingRounds: 3, appliedRound: 1, absorbsHealing: true },
+      );
+    }
+    battle.applyStatus('target', redirect.id, 4, 'ally');
+    const restored = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    const observe = (session: typeof battle) => {
+      const reactions: string[] = [];
+      for (const hook of [HookName.OnBeHit, HookName.OnDamageReceived, HookName.AfterDamage]) {
+        session.hooks.on(hook, event => reactions.push(`${hook}:${event.target?.id}`));
+      }
+      cast(session, hit.id);
+      return reactions;
+    };
+    const reactions = observe(battle);
+    expect(reactions).toEqual([
+      ...(!activeHostileOnly ? ['afterDamage:ally'] : []),
+      'onBeHit:target', 'onDamageReceived:target', 'afterDamage:target',
+    ]);
+    expect(battle.log().filter(event => event.type === 'damage').map(event => [event.targetId, event.amount])).toEqual([
+      ['ally', 20], ['target', 12],
+    ]);
+    expect(battle.unit('ally').barriers.map(barrier => [barrier.id, barrier.current])).toEqual([['control', 8]]);
+    expect(battle.unit('target').barriers).toEqual([]);
+    expect([battle.unit('ally').attrs.mp, battle.unit('target').attrs.mp]).toEqual([280, 280]);
+    expect(observe(restored)).toEqual(reactions);
+    expect(restored.log()).toEqual(battle.log());
+    expect(restored.snapshot()).toEqual(battle.snapshot());
+  });
+
   it('funds each critical/native repeat strike once and leaves paid HP costs unchanged', () => {
     const spell = skill('spell', [{ type: EffectType.SpellHit, power: 100 }]);
     spell.costHp = 100;

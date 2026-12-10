@@ -1,4 +1,4 @@
-import type { BattleContext } from './context.js';
+import { effectOrigin, type BattleContext } from './context.js';
 import { DamageKind, DamageOrigin, EventType, HookName } from './enums.js';
 import type { SkillId, Unit } from './types.js';
 import { isStanding } from './units.js';
@@ -14,7 +14,7 @@ export function interceptHostileAction(
   seal = false,
 ): boolean {
   if (source.side === target.side || !isStanding(target) ||
-      origin !== DamageOrigin.ActionDirect || ctx.suppressHooks > 0 ||
+      origin !== DamageOrigin.ActionDirect || effectOrigin(ctx) !== DamageOrigin.ActionDirect ||
       ctx.currentAction?.sourceId !== source.id) return false;
   const action = ctx.hostileAction ?? ctx.currentAction;
   if (action.sourceId !== source.id) return false;

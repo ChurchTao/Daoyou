@@ -121,33 +121,16 @@ export function absorbBarriers(
     );
   for (const barrier of ordered) {
     if (remaining <= 0) break;
-    const before = barrier.current;
-    const absorbed = Math.min(before, Math.floor(remaining * factor));
-    barrier.current -= absorbed;
+    const absorbed = debitBarrier(ctx, target, barrier, Math.floor(remaining * factor));
     remaining -= absorbed / factor;
     absorbedPoints += absorbed;
-    ctx.emit({
-      type: EventType.BarrierChanged,
-      sourceId: barrier.sourceId,
-      unitId: target.id,
-      barrierId: barrier.id,
-      before,
-      after: barrier.current,
-      reason: 'absorbed',
-    });
   }
   // Extra destruction spends only barrier points. It cannot enlarge the HP
   // remainder when an attack breaks a small shield, including multiple sources.
   let extra = Math.floor(absorbedPoints * (1 + Math.max(0, extraDrainBonus))) - absorbedPoints;
   for (const barrier of ordered) {
     if (extra <= 0) break;
-    const before = barrier.current;
-    const destroyed = Math.min(before, extra);
-    if (destroyed <= 0) continue;
-    barrier.current -= destroyed;
-    extra -= destroyed;
-    ctx.emit({ type: EventType.BarrierChanged, sourceId: barrier.sourceId,
-      unitId: target.id, barrierId: barrier.id, before, after: barrier.current, reason: 'absorbed' });
+    if (barrier.current > 0) extra -= debitBarrier(ctx, target, barrier, extra);
   }
   target.barriers = target.barriers.filter((barrier) => barrier.current > 0);
   for (const barrier of ordered) {
@@ -172,17 +155,21 @@ export function absorbControlBarrier(
   let remaining = amount;
   for (const barrier of target.barriers.filter(candidate => candidate.absorbsHealing)) {
     if (remaining <= 0) break;
-    const before = barrier.current;
-    const absorbed = Math.min(before, remaining);
-    barrier.current -= absorbed;
-    remaining -= absorbed;
-    ctx.emit({ type: EventType.BarrierChanged, sourceId: barrier.sourceId, unitId: target.id,
-      barrierId: barrier.id, before, after: barrier.current, reason: 'absorbed' });
+    remaining -= debitBarrier(ctx, target, barrier, remaining);
     if (barrier.current > 0) continue;
     target.barriers = target.barriers.filter(candidate => candidate !== barrier);
     if (barrier.linkedStatusId) removeStatus(ctx, target, barrier.linkedStatusId, reason, barrier.sourceId);
   }
   return remaining;
+}
+
+function debitBarrier(ctx: BattleContext, target: Unit, barrier: BarrierState, amount: number): number {
+  const before = barrier.current;
+  const spent = Math.min(before, amount);
+  barrier.current -= spent;
+  ctx.emit({ type: EventType.BarrierChanged, sourceId: barrier.sourceId, unitId: target.id,
+    barrierId: barrier.id, before, after: barrier.current, reason: 'absorbed' });
+  return spent;
 }
 
 export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: string, sourceId: string, statusReason: string): void {

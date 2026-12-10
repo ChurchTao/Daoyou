@@ -1,6 +1,6 @@
 /**
  * 把技能表里的 hooks 绑到 HookBus。连击/反击/反震走这里，不要在引擎里写传承灵印 id。
- * suppressHooks 期间的打击不再触发 afterHit/onBeHit，避免连击连环、反击反震互爆。
+ * 派生反应的打击不再触发 afterHit/onBeHit，防止连击、反击和反震互相递归。
  */
 import { runReaction, type BattleContext } from "./context.js"
 import { BUILTIN_SKILL_ID } from './constants.js';
@@ -142,7 +142,7 @@ export function bindDataHooks(ctx: BattleContext): void {
             targetStatusStacks: targetStatusStacks(ctx, hook.when, hctx.target),
           }
           if (hook.chance !== undefined) {
-            const reduction = hook.divineRevival && hctx.source && ctx.directPhysicalTargetId === unit.id
+            const reduction = hook.divineRevival && hctx.source && hctx.directPhysical && hctx.target?.id === unit.id
               ? modifierValue(combatModifiers(ctx, hctx.source, { target: unit, skill: actionSkill,
                 skillId, kind: hctx.kind, origin: hctx.origin }), 'divineRevivalChanceTakenAdd', hctx.source, unit, actionSkill, ctx)
               : 0;
@@ -154,18 +154,10 @@ export function bindDataHooks(ctx: BattleContext): void {
             ? { ...env, source: effectSource, skillLevel: skillLevelOf(effectSource, hook.effectSkill ? effectSkill.id : hctx.skillId ?? skill.id),
               primaryTarget: hook.timing === 'afterCommand' ? hctx.target : undefined }
             : env;
-          const suppress = hook.useCurrentAction ? 0 : 1;
-          ctx.suppressHooks += suppress;
-          if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 0) + 1
-          try {
-            executeEffects(ctx, effectSource, effectSkill, hook.effects, targets, effectEnv, {
-              event: { scope, hook, calculation: hctx },
-            });
-          } finally {
-            if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 1) - 1
-            ctx.suppressHooks -= suppress;
-          }
-        });
+          executeEffects(ctx, effectSource, effectSkill, hook.effects, targets, effectEnv, {
+            event: { scope, hook, calculation: hctx },
+          });
+        }, { suppressHitHooks: !hook.useCurrentAction, retaliation: hook.retaliation });
         ctx.hooks.on(hook.on, hook.timing === 'afterCommand' ? hctx => {
           if (!ctx.afterCommand || (hook.sourceIsSelf && hctx.source?.id !== unit.id) ||
               (hook.targetIsSelf && hctx.target?.id !== unit.id)) return;

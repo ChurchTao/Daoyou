@@ -46,14 +46,16 @@ describe('deferred fatal fixed retaliation', () => {
     const b = createBattle(setup);
     let afterAction = b.snapshot();
     b.submit('attacker', { type: 'skill', skillId: 'double', targets: ['foe'] });
+    const resumed = restoreBattle(setup, JSON.parse(JSON.stringify(b.snapshot())), b.log());
     b.lockAndResolve(state => { afterAction = state; });
+    resumed.lockAndResolve();
     expect(b.log().filter(event => event.type === 'damage' && event.sourceId === 'attacker')).toHaveLength(2);
     expect(b.unit('attacker').flags.downed).toBe(true);
     expect(b.unit('attacker').combatFacts?.reflectGain).toBe(4);
     expect(afterAction.units.find(unit => unit.id === 'attacker')?.pendingRetaliationFatal).toBeUndefined();
     expect(afterAction.units.find(unit => unit.id === 'attacker')?.flags.downed).toBe(true);
-    const restored = restoreBattle(setup, b.snapshot(), [...b.log()]);
-    expect(restored.snapshot()).toEqual(b.snapshot());
+    expect(resumed.log()).toEqual(b.log());
+    expect(resumed.snapshot()).toEqual(b.snapshot());
   });
 
   it('decides a simultaneous wipe after settling the delayed fatal hit', () => {
@@ -67,4 +69,24 @@ describe('deferred fatal fixed retaliation', () => {
     expect(events.indexOf('unitDead')).toBeLessThan(events.indexOf('unitDowned'));
     expect(events.indexOf('unitDowned')).toBeLessThan(events.indexOf('battleEnd'));
   });
+});
+
+it.each([false, true])('attributes direct physical fatality only to the original target (%s protected)', protectedTarget => {
+  const setup = input(80);
+  setup.skills!.push(
+    { id: 'rending', name: 'rending', tags: ['passive'], targeting: { side: 'self' }, effects: [],
+      modifiers: [{ divineRevivalChanceTakenAdd: -1 }] },
+    { id: 'revival', name: 'revival', tags: ['passive'], targeting: { side: 'self' }, effects: [], hooks: [
+      { on: 'onFatal', targetIsSelf: true, divineRevival: true, chance: 1, aim: 'self', effects: [{ type: 'revive', hpRatio: 0.5 }] },
+    ] },
+  );
+  setup.units[0].passives = ['rending'];
+  setup.units[1].passives = ['revival'];
+  if (protectedTarget) setup.units.push({ ...setup.units[1], id: 'protector' });
+  const battle = createBattle(setup);
+  if (protectedTarget) battle.submit('protector', { type: 'protect', target: 'foe' });
+  battle.submit('attacker', { type: 'attack', target: 'foe' });
+  battle.lockAndResolve();
+  expect(battle.unit('foe').attrs.hp).toBe(protectedTarget ? 80 : 0);
+  if (protectedTarget) expect(battle.unit('protector').attrs.hp).toBe(40);
 });

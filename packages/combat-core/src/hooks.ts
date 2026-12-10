@@ -63,6 +63,8 @@ export type HookContext = {
   chance?: number
   percentageDamage?: boolean
   retaliationDamage?: boolean
+  /** The original target reached zero from an eligible direct physical strike. */
+  directPhysical?: boolean
 }
 
 export type HookFn = (ctx: HookContext) => void

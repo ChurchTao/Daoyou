@@ -2,7 +2,7 @@ import { passiveSkills } from "./skills.js"
 import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
-import type { BattleContext } from "./context.js"
+import type { BattleContext, FatalHit } from "./context.js"
 import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
@@ -77,9 +77,8 @@ export class BattleSession {
             versions: { ...input.versions },
           },
       emit: (event) => { events.push(event) },
-      applyHpZero: (unit, source, skillId, kind, origin) => this.applyHpZero(unit, source, skillId, kind, origin),
+      applyHpZero: (unit, cause) => this.applyHpZero(unit, cause),
       checkEnd: (reason) => this.finishIfNeeded(reason),
-      suppressHooks: 0,
       invokeAttackSkills: (source, skill, targets) => invokeAttackSkills(ctx, source, skill, targets),
       invokeSkill: (source, skillId, targets) => invokeSkill(ctx, source, skillId, targets),
     }
@@ -245,19 +244,20 @@ export class BattleSession {
    * 先触发 onFatal（涅槃重生等可在此把气血拉回正），仍 <=0 才倒地/死亡。
    * 人物倒地可被复活；召唤兽/NPC 本场死亡，不能再召。
    */
-  private applyHpZero(unit: Unit, source?: Unit, skillId?: string, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin): ActionDefeat | undefined {
+  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): ActionDefeat | undefined {
     if (unit.flags.dead || unit.flags.downed) return
     const action = this.ctx.currentAction;
     const defeat: ActionDefeat = { targetId: unit.id, outcome: 'zero' };
     if (action && source?.id === action.sourceId) (action.defeats ??= []).push(defeat);
-    this.ctx.hooks.emit(HookName.OnFatal, { source, target: unit, skillId, kind, origin })
+    const event = { source, target: unit, skillId, kind, origin };
+    this.ctx.hooks.emit(HookName.OnFatal, { ...event, directPhysical });
     if (unit.attrs.hp > 0) return defeat
     const delay = passiveSkills(this.ctx.skills, unit).find(s => s.innate?.delayedRevivalRounds)?.innate?.delayedRevivalRounds
     const ban = source && passiveSkills(this.ctx.skills, source).some(s => s.innate?.preventDelayedRevival)
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
     else unit.flags.reviveAtRound = undefined
     const outcome = this.ctx.rules.hpZeroOutcome(unit)
-    this.ctx.hooks.emit(HookName.OnBeforeDown, { source, target: unit, skillId, kind, origin })
+    this.ctx.hooks.emit(HookName.OnBeforeDown, { ...event });
     unit.attrs.hp = 0
     if (outcome === HpZeroOutcome.Downed) {
       unit.flags.downed = true
@@ -267,11 +267,11 @@ export class BattleSession {
       this.ctx.emit({ type: EventType.UnitDead, unitId: unit.id })
     }
     defeat.outcome = 'defeated';
-    this.ctx.hooks.emit(HookName.OnDeath, { source, target: unit, skillId, kind, origin })
+    this.ctx.hooks.emit(HookName.OnDeath, { ...event });
     clearCombatStatuses(this.ctx, unit)
     clearBarriers(this.ctx, unit)
     if (unit.flags.downed) {
-      this.ctx.hooks.emit(HookName.AfterDown, { source, target: unit, skillId, kind, origin });
+      this.ctx.hooks.emit(HookName.AfterDown, { ...event });
       this.afterDown(unit);
     }
     this.finishIfNeeded(ResultReason.Wipe)

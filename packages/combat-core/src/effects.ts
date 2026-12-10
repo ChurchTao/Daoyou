@@ -3,7 +3,7 @@
  */
 import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.js';
 import { DEFAULT_HITS } from "./constants.js"
-import { failAction, runReaction, type BattleContext } from "./context.js"
+import { effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, applySplashDamage, canRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
@@ -229,7 +229,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       const base = evalExpr(effect.power, { ...env, target });
       const existing = effect.refreshIfNotWeaker && target.barriers.find(barrier => barrier.kind === effect.kind);
       const amount = effect.fixedBase ? base : ctx.hooks.emit("onBarrierCalc", {
-        origin: ctx.suppressHooks > 0 ? DamageOrigin.HookDerived : DamageOrigin.ActionDirect,
+        origin: effectOrigin(ctx),
         source,
         target,
         barrier: base + (effect.includeBarrierPower === false ? 0 : modifierValue(modifiers, 'barrierPowerAdd', source, target, skill, ctx)),
@@ -440,7 +440,7 @@ function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
     const power = evalExpr(effect.power, { ...env, target, healBase: base });
     const healing = applyHeal(ctx, source, target, power, effect);
     const action = ctx.currentAction;
-    if (healing.accepted && effect.recordActionTargets !== false && action?.sourceId === source.id && ctx.suppressHooks === 0 && !ctx.invocations?.includes('attack-sequence') && effect.origin !== DamageOrigin.HookDerived) {
+    if (healing.accepted && effect.recordActionTargets !== false && action?.sourceId === source.id && effectOrigin(ctx) === DamageOrigin.ActionDirect && !ctx.invocations?.includes('attack-sequence') && effect.origin !== DamageOrigin.HookDerived) {
       const healed = action.healedTargetIds ??= [];
       if (!healed.includes(target.id)) healed.push(target.id);
     }
@@ -999,19 +999,22 @@ function handleHit(
         beforeSpellImpact: spell?.beforeImpact,
       };
     };
-    const direct = kind === DamageKind.Physical && !physical?.healInstead && !ctx.suppressHooks &&
+    const direct = kind === DamageKind.Physical && !physical?.healInstead && effectOrigin(ctx) === DamageOrigin.ActionDirect &&
       (effect.origin === undefined || effect.origin === DamageOrigin.ActionDirect) &&
       !ctx.invocations?.length && ctx.currentAction?.sourceId === source.id &&
       ctx.currentAction.primaryTargetId === t.id
     if (direct && source.statuses.some(status => ctx.statusDefs.get(status.id)?.physicalKillFollowUp))
       (ctx.currentAction!.physicalSegments ??= []).push(...Array.from({ length: hits }, (_, i) => makeStrike(i)))
+    // Count the net result across all synchronous reactions, including healing.
+    const balance = () => t.barriers.reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), t.attrs.hp);
     let resolvedHits = 0;
     for (let i = 0; i < hits; i++) {
       if ((!completeAfterSourceDown && !isStanding(source)) || !isStanding(t) || ctx.state.result) break
       const strike = makeStrike(i)
       if (effect.type === EffectType.FixedHit && effect.targetHpFraction && strike.power <= 0) continue
-      const result = resolveStrike(ctx, strike, !!afterHits);
-      if (result.hpOrControlBarrierLost) resolvedHits++;
+      const before = afterHits ? balance() : 0;
+      const result = resolveStrike(ctx, strike);
+      if (afterHits && balance() < before) resolvedHits++;
       if (result.outcome !== 'hit') continue;
       const hpDamage = result.damage?.hpDamage ?? 0;
       const defeated = result.damage?.defeated ?? false;
