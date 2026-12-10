@@ -350,6 +350,10 @@ export type Unit = {
   lastTargetId?: UnitId;
 };
 
+/** One action-owned record from reaching zero HP through defeat and direct-hit credit. */
+export type ActionDefeat = { targetId: UnitId; outcome: 'zero' | 'defeated' | 'directPhysical' };
+export type ActionImpact = { amount: number; spellHits: number };
+
 /** 可序列化战局。rngState 必须一起存，否则录像对不上。 */
 export type BattleState = {
   round: number;
@@ -1243,6 +1247,15 @@ export type SkillDef = {
   };
 };
 
+/** An effect list attached to a status at a defined settlement phase. */
+export type StatusReaction = {
+  skillId?: SkillId;
+  oncePerRound?: boolean;
+  consume?: boolean;
+  when?: EffectWhen;
+  effects: SkillEffect[];
+};
+
 /** 状态模板。字段是能力开关，不要为某个门派加专用字段。 */
 export type StatusDef = {
   attrModsPerStack?: Partial<Record<Exclude<keyof Attrs, 'maxHp'>, Expr>>;
@@ -1657,7 +1670,7 @@ export type ExprEnv = {
   strikeCrit?: boolean;
   unprotectedDamage?: number;
   physicalStrikeAttempts?: number;
-  directPhysicalKills?: readonly UnitId[];
+  actionDefeats?: readonly ActionDefeat[];
   actionFacts?: Readonly<Record<string, number | boolean>>;
   targetBeforeRefresh?: Readonly<Attrs>;
   attackOutcome?: AttackOutcome;
@@ -1675,8 +1688,7 @@ export type ExprEnv = {
   firstStandingPlayerId?: UnitId;
   appliedStatusId?: StatusId;
   nativeSpell?: {
-    effectiveHits: Readonly<Record<UnitId, number>>;
-    impactDamage?: Readonly<Record<UnitId, number>>;
+    impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>;
   };
   targetPendingAction?: boolean;
   targetAlreadyActed?: boolean;
@@ -1705,7 +1717,6 @@ export type ExprEnv = {
   normalTargetIds?: string[];
   /** Frozen targets of the current action, independent of an attached effect's targets. */
   actionTargetIds?: readonly UnitId[];
-  killedTargetIds?: string[];
   state?: Pick<BattleState, 'round' | 'units'> &
     Partial<Pick<BattleState, 'result'>>;
   skillLevel: number;

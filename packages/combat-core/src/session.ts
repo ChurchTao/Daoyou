@@ -3,7 +3,7 @@ import { applyRevive } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext } from "./context.js"
-import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, SkillTag, StatusRemoveReason, TargetSide, Team } from "./enums.js"
+import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
 import { clearRoundFlags, invokeAttackSkills, invokeSkill, lockCommands } from './action.js';
@@ -11,13 +11,13 @@ import { resolveRoundActions } from './pipeline.js';
 import { commandOptions } from './query.js';
 import { teamFled, teamWiped, unitById } from './unit-query.js';
 import { SeededRng } from "./rng.js"
-import { bindDataHooks, bindStatusDamageReactions } from "./passives.js"
+import { bindDataHooks, bindStatusReactions } from "./passives.js"
 import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
-import { applyStatus, bindStatusClock, expireRoundEndStatuses, tickRoundStartStatuses, tickStatuses } from './status.js';
-import { clearCombatStatuses, removeStatus } from './status-removal.js';
-import { executeEffects } from './effects.js';
+import { applyStatus, expireRoundEndStatuses, tickRoundStartStatuses, tickStatuses } from './status.js';
+import { clearCombatStatuses } from './status-removal.js';
 import type {
+  ActionDefeat,
   BattleEvent,
   BattleResult,
   BattleState,
@@ -46,6 +46,7 @@ function freezeDefinition<T extends object>(definition: T): T {
  */
 export class BattleSession {
   private readonly ctx: BattleContext
+  private readonly afterDown: (owner: Unit) => void
   private readonly events: BattleEvent[]
   private cursor = 0
 
@@ -86,8 +87,7 @@ export class BattleSession {
     if (restored) rng.state = restored.state.rngState
     bindDataHooks(this.ctx)
     bindResultModifiers(this.ctx)
-    bindStatusClock(ctx)
-    bindStatusDamageReactions(ctx)
+    this.afterDown = bindStatusReactions(ctx)
 
     if (!restored) {
       this.ctx.emit({
@@ -245,12 +245,13 @@ export class BattleSession {
    * 先触发 onFatal（涅槃重生等可在此把气血拉回正），仍 <=0 才倒地/死亡。
    * 人物倒地可被复活；召唤兽/NPC 本场死亡，不能再召。
    */
-  private applyHpZero(unit: Unit, source?: Unit, skillId?: string, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin): void {
+  private applyHpZero(unit: Unit, source?: Unit, skillId?: string, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin): ActionDefeat | undefined {
     if (unit.flags.dead || unit.flags.downed) return
-    if (source && this.ctx.currentAction && source.id === this.ctx.currentAction.sourceId)
-      (this.ctx.currentAction.hpZeroTargetIds ??= []).push(unit.id)
+    const action = this.ctx.currentAction;
+    const defeat: ActionDefeat = { targetId: unit.id, outcome: 'zero' };
+    if (action && source?.id === action.sourceId) (action.defeats ??= []).push(defeat);
     this.ctx.hooks.emit(HookName.OnFatal, { source, target: unit, skillId, kind, origin })
-    if (unit.attrs.hp > 0) return
+    if (unit.attrs.hp > 0) return defeat
     const delay = passiveSkills(this.ctx.skills, unit).find(s => s.innate?.delayedRevivalRounds)?.innate?.delayedRevivalRounds
     const ban = source && passiveSkills(this.ctx.skills, source).some(s => s.innate?.preventDelayedRevival)
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
@@ -265,27 +266,16 @@ export class BattleSession {
       unit.flags.dead = true
       this.ctx.emit({ type: EventType.UnitDead, unitId: unit.id })
     }
-    if (source && this.ctx.currentAction && source.id === this.ctx.currentAction.sourceId) (this.ctx.currentAction.killedTargetIds ??= []).push(unit.id)
+    defeat.outcome = 'defeated';
     this.ctx.hooks.emit(HookName.OnDeath, { source, target: unit, skillId, kind, origin })
     clearCombatStatuses(this.ctx, unit)
     clearBarriers(this.ctx, unit)
     if (unit.flags.downed) {
       this.ctx.hooks.emit(HookName.AfterDown, { source, target: unit, skillId, kind, origin });
-      for (const status of [...unit.statuses]) {
-        if (!unit.flags.downed) break;
-        const definition = this.ctx.statusDefs.get(status.id);
-        const rule = definition?.onOwnerDowned;
-        if (!rule || !unit.statuses.includes(status)) continue;
-        if (rule.consume) removeStatus(this.ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
-        const applier = this.ctx.state.units.find(candidate => candidate.id === status.sourceId);
-        if (!applier) continue;
-        const effectSkill = { id: status.id, name: definition.name, tags: [SkillTag.Passive], targeting: { side: TargetSide.Ally }, effects: [] };
-        executeEffects(this.ctx, applier, effectSkill, rule.effects, [unit], {
-          source: applier, target: unit, targets: 1, skillLevel: status.appliedSkillLevel ?? 0,
-        });
-      }
+      this.afterDown(unit);
     }
     this.finishIfNeeded(ResultReason.Wipe)
+    return defeat
   }
 
   private finishIfNeeded(preferred?: BattleResult["reason"]): void {

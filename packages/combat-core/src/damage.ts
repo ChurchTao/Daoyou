@@ -13,7 +13,7 @@ import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookNam
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
-import { breakStatusesOnDamage, clearCombatStatuses, removeStatus } from "./status-removal.js"
+import { breakStatusesOnDamage, clearCombatStatuses, dispelStatuses, removeStatus } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
 import { commandRestrictions, envFor, ordinaryBuffsForDispel, statusProvidesDefense } from './status.js'
 import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
@@ -119,7 +119,7 @@ function settleStrike(ctx: BattleContext, input: StrikeInput): StrikeContact {
       if (bonus && candidates.some(status => statusProvidesDefense(ctx.statusDefs.get(status.id), status)))
         resultFactor = Math.min(impact.dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
       const statuses = candidates.slice(0, impactDispelLimit);
-      for (const status of statuses) removeStatus(ctx, target, status.id, StatusRemoveReason.Dispel, status.sourceId, source);
+      dispelStatuses(ctx, target, statuses, source, { matchReplacement: true });
       dispelledBeforeImpact = statuses.length;
     }
   }
@@ -395,7 +395,7 @@ function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
 
 export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, skill?: SkillDef): void {
   const action = ctx.currentAction;
-  if (!action?.primaryTargetId || !action.directPhysicalKills?.includes(action.primaryTargetId) ||
+  if (!action?.primaryTargetId || !action.defeats?.some(defeat => defeat.targetId === action.primaryTargetId && defeat.outcome === 'directPhysical') ||
       !action.physicalSegments?.length || ctx.state.result || !isStanding(source) ||
       skill?.excludeKillFollowUp || (skill && (skill.targeting.side !== TargetSide.Enemy ||
         skill.targeting.mode === TargetMode.Fill || skill.targeting.mode === TargetMode.All ||
@@ -600,11 +600,8 @@ function settleDamage(
   const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? kept : absorbBarriers(ctx, target, kept, barrierDestructionFactor, barrierDrainBonus, source, direct, kind)
   const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
   const enteringHp = absorbControlBarrier(ctx, target, afterMp, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage)
-  if (kind === DamageKind.Spell && direct && ctx.currentAction?.sourceId === source.id && !ctx.currentAction.spellRepeatFactor &&
-      (enteringHp > 0 || afterMp > enteringHp)) {
-    const counts = ctx.currentAction.effectiveSpellHits ??= {};
-    counts[target.id] = (counts[target.id] ?? 0) + 1;
-  }
+  const action = direct && ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
+  const spellHit = kind === DamageKind.Spell && !action?.spellRepeatFactor && (enteringHp > 0 || afterMp > enteringHp);
   const absorbedBeforeHp = kept - enteringHp
   const deferFatal = !cannotKill && kind === DamageKind.Fixed && origin === DamageOrigin.HookDerived &&
     (ctx.retaliationDepth ?? 0) > 0 && ctx.currentAction?.sourceId === target.id &&
@@ -615,17 +612,20 @@ function settleDamage(
     ? Math.min(enteringHp, Math.max(0, target.attrs.hp - MIN_HP))
     : enteringHp
   ctx.lastStrikeDamage = enteringHp
-  if (origin === DamageOrigin.ActionDirect && ctx.currentAction?.sourceId === source.id &&
-    kind !== DamageKind.Fixed && (absorbedBeforeHp > 0 || appliedToHp > 0)) {
-    ctx.currentAction.hasPhysicalOrSpellImpact = true
-  }
-  if (origin === DamageOrigin.ActionDirect && !ctx.invocations?.length &&
-      ctx.currentAction?.sourceId === source.id && source.side !== target.side && (absorbedBeforeHp > 0 || appliedToHp > 0))
-    (source.combatFacts ??= {}).lastDamagingActionRound = ctx.state.round;
   const hpAfter = Math.max(0, target.attrs.hp - appliedToHp);
   const impact = absorbedBeforeHp + target.attrs.hp - hpAfter;
-  if (impact > 0 && direct && ctx.currentAction?.sourceId === source.id)
-    ctx.currentAction.impactDamageByTarget[target.id] = (ctx.currentAction.impactDamageByTarget[target.id] ?? 0) + impact;
+  if (action) {
+    if (absorbedBeforeHp > 0 || appliedToHp > 0) {
+      if (kind !== DamageKind.Fixed) action.hasPhysicalOrSpellImpact = true;
+      if (!ctx.invocations?.length && source.side !== target.side)
+        (source.combatFacts ??= {}).lastDamagingActionRound = ctx.state.round;
+    }
+    if (impact > 0 || spellHit) {
+      const total = action.impacts[target.id] ??= { amount: 0, spellHits: 0 };
+      if (impact > 0) total.amount += impact;
+      if (spellHit) total.spellHits++;
+    }
+  }
   const absorption = {
     barrierAbsorbed: kept - afterBarriers, mpAbsorbed: afterBarriers - afterMp,
     controlAbsorbed: afterMp - enteringHp, redirected,
@@ -665,7 +665,6 @@ function settleDamage(
     breakStatusesOnDamage(ctx, target, hpDamage)
   }, { kind, origin, directPhysical: !!directPhysicalStrike });
   if (directPhysicalStrike && outcome.defeated) {
-    (ctx.currentAction!.directPhysicalKills ??= []).push(target.id);
     (source.combatFacts ??= {}).lastDirectPhysicalKillRound = ctx.state.round;
     ctx.hooks.emit(HookName.OnDirectPhysicalKill, { source, target, kind, origin, ...directPhysicalStrike });
   }
@@ -699,7 +698,9 @@ function commitHpDamage(
     const previous = ctx.directPhysicalTargetId;
     if (fatal?.directPhysical !== undefined) ctx.directPhysicalTargetId = fatal.directPhysical ? target.id : undefined;
     try {
-      ctx.applyHpZero(target, source, fatal && 'skillId' in fatal ? fatal.skillId : ctx.currentAction?.skillId, fatal?.kind, fatal?.origin);
+      const defeat = ctx.applyHpZero(target, source, fatal && 'skillId' in fatal ? fatal.skillId : ctx.currentAction?.skillId, fatal?.kind, fatal?.origin);
+      if (fatal?.directPhysical && defeat?.outcome === 'defeated' && (target.flags.downed || target.flags.dead))
+        defeat.outcome = 'directPhysical';
     } finally {
       ctx.directPhysicalTargetId = previous;
     }

@@ -216,37 +216,9 @@ export function resolveSkillTargets(
       skill.targeting.count === undefined ? pool : pool.slice(0, count);
     return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
   }
-  if (mode === TargetMode.Random)
-    return addExtra(ctx, source, skill, shuffleTake(ctx, pool, count), pool, normalTargetIds);
-  if (mode === TargetMode.LowestHp) {
-    return addExtra(
-      ctx,
-      source,
-      skill,
-      pool
-        .slice()
-        .sort((a, b) => compareLowestHp(a, b, skill.targeting.preferGreaterHpDeficit))
-        .slice(0, count),
-      pool,
-      normalTargetIds,
-    );
-  }
-  if (mode === TargetMode.LowestDef) {
-    return addExtra(
-      ctx,
-      source,
-      skill,
-      pool
-        .slice()
-        .sort(
-          (a, b) =>
-            a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot,
-        )
-        .slice(0, count),
-      pool,
-      normalTargetIds,
-    );
-  }
+  if (mode === TargetMode.Random || mode === TargetMode.LowestHp || mode === TargetMode.LowestDef)
+    return addExtra(ctx, source, skill,
+      selectAutomaticTargets(ctx, pool, mode, count, skill.targeting.preferGreaterHpDeficit), pool, normalTargetIds);
 
   const picked: Unit[] = [];
   const seen = new Set<string>();
@@ -344,13 +316,15 @@ function addExtra(
   return [...picked, ...more];
 }
 
+export function selectAutomaticTargets(ctx: BattleContext, pool: Unit[], mode: TargetMode, count: number,
+  preferGreaterHpDeficit?: boolean): Unit[] {
+  if (mode === TargetMode.LowestHp)
+    return pool.slice().sort((a, b) => compareLowestHp(a, b, preferGreaterHpDeficit)).slice(0, count);
+  if (mode === TargetMode.LowestDef)
+    return pool.slice().sort((a, b) => a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot).slice(0, count);
+  return shuffleTake(ctx, pool, count);
+}
+
 function shuffleTake(ctx: BattleContext, pool: Unit[], count: number): Unit[] {
-  const copy = pool.slice();
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(ctx.rng.next() * (i + 1));
-    const tmp = copy[i];
-    copy[i] = copy[j];
-    copy[j] = tmp;
-  }
-  return copy.slice(0, count);
+  return ctx.rng.shuffle(pool.slice()).slice(0, count);
 }

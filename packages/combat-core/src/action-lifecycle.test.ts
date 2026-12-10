@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CommandType, DamageKind, DamageOrigin, EffectType, HookName,
-  HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetSide, TickKind,
+  HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetMode, TargetSide, TickKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
 import { createBattle, restoreBattle } from './session.js';
@@ -46,6 +46,32 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
+  it('spends the same target limit across a cast, its selected children, and an action reaction', () => {
+    const when = { oncePerRoundTarget: true, limitKey: 'shared' };
+    const targeting = { side: TargetSide.Enemy };
+    const skill = active('place-marks', [
+      { type: EffectType.ModifyFact, key: 'cast', value: 1, affectTarget: true, when, targeting },
+      { type: EffectType.WithTargets, perTarget: true, effects: [
+        { type: EffectType.ModifyFact, key: 'child', value: 1, affectTarget: true, when },
+      ] },
+    ]);
+    skill.targeting.count = 2;
+    skill.hooks = [{ on: HookName.AfterAction, sourceIsSelf: true,
+      targeting: { ...targeting, mode: TargetMode.All }, effects: [
+        { type: EffectType.ModifyFact, key: 'reaction', value: 1, affectTarget: true, when },
+      ],
+    }];
+    const setup = input([skill]);
+    setup.units.push(...['c', 'd'].map(id => ({ ...setup.units[1], id })));
+    const battle = createBattle(setup);
+    battle.submit('a', { type: CommandType.Skill, skillId: skill.id, targets: ['b', 'c'] });
+    const restored = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    for (const session of [battle, restored]) session.lockAndResolve();
+    expect(['b', 'c', 'd'].map(id => battle.unit(id).combatFacts)).toEqual([{ cast: 1 }, { child: 1 }, { reaction: 1 }]);
+    expect(restored.log()).toEqual(battle.log());
+    expect(restored.snapshot()).toEqual(battle.snapshot());
+  });
+
   it('isolates admitted definitions, policy reads, and round checkpoints from external writes', () => {
     const base = active('strike', [{ type: EffectType.FixedHit, power: 40 }]);
     const override = active('strike', [
@@ -112,6 +138,27 @@ describe('generic action lifecycle and damage facts', () => {
       expect(windows).toEqual(['before', 'after']);
       expect(defenses).toBe(mode === 'defend' ? 1 : 0);
     }
+  });
+
+  it.each([
+    [false, false, 'rest'], [false, true, 'seal-all'], [true, true, 'rest'],
+  ])('consumes eligible statuses at a skipped turn after restore (%s forced, %s sealed)', (forced, sealed, reason) => {
+    const setup = input();
+    setup.statusDefs!.push({ id: 'rest', name: 'rest', kind: 'rest', selfRestriction: 'rest', consumeOnSkippedAction: true });
+    setup.statusDefs![0].consumeOnSkippedAction = true;
+    const battle = createBattle(setup);
+    battle.unit('a').flags.skipNextAction = forced;
+    battle.applyStatus('a', 'rest', 1);
+    if (sealed) battle.applyStatus('a', 'stun', 2, 'b');
+    battle.submit('a', { type: CommandType.Defend });
+    const resumed = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    for (const session of [battle, resumed]) session.lockAndResolve();
+    expect(battle.log().filter(event => event.type === 'actionSkip')).toEqual([{ type: 'actionSkip', unitId: 'a', reason }]);
+    expect(battle.unit('a').flags.skipNextAction).toBe(false);
+    expect(battle.unit('a').statuses).toEqual([]);
+    expect(battle.unit('a').combatFacts.lastRestRound).toBe(forced ? 1 : undefined);
+    expect(resumed.log()).toEqual(battle.log());
+    expect(resumed.snapshot()).toEqual(battle.snapshot());
   });
 
   it('sums native main-target actual HP loss without shield, percentage, derived or secondary damage', () => {
@@ -261,7 +308,10 @@ describe('generic action lifecycle and damage facts', () => {
     [undefined, ['guard', 'roll.buff', 'buff', 'linked', 'roll.linked']],
     [true, ['roll.buff', 'buff', 'linked', 'guard']],
   ])('settles grouped dispel with the configured checks %s', (resolvePerTarget, expected) => {
-    const dispel = active('dispel', [{ type: EffectType.Dispel, categories: [StatusCategory.Buff], chance: 1, resolvePerTarget }]);
+    const dispel = active('dispel', [{
+      type: EffectType.Dispel, categories: [StatusCategory.Buff], chance: 1, resolvePerTarget,
+      afterDispel: [{ type: EffectType.ModifyFact, key: 'dispelledDirectly', value: 'changedStatusCount' }],
+    }]);
     dispel.targeting = { side: TargetSide.Enemy, mode: 'all' };
     const setup = input([dispel]);
     setup.units.push({ ...setup.units[1], id: 'c' });
@@ -274,8 +324,11 @@ describe('generic action lifecycle and damage facts', () => {
     battle.applyStatus('b', 'buff', 3);
     battle.applyStatus('b', 'linked', 3);
     battle.applyStatus('c', 'guard', 3);
-    battle.submit('a', { type: CommandType.Skill, skillId: dispel.id, targets: ['b'] });
-    battle.lockAndResolve();
+    const resumed = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    for (const session of [battle, resumed]) {
+      session.submit('a', { type: CommandType.Skill, skillId: dispel.id, targets: ['b'] });
+      session.lockAndResolve();
+    }
     expect(battle.log().flatMap(event => {
       if (event.type === 'mechanicTriggered') return [event.mechanicId];
       if (event.type === 'statusRemoved') return [event.statusId];
@@ -284,5 +337,8 @@ describe('generic action lifecycle and damage facts', () => {
     })).toEqual(expected);
     expect(battle.unit('b').statuses).toHaveLength(0);
     expect(battle.unit('c').statuses.map(status => status.id)).toEqual(['guard']);
+    expect(battle.unit('a').combatFacts.dispelledDirectly).toBe(1);
+    expect(resumed.log()).toEqual(battle.log());
+    expect(JSON.parse(JSON.stringify(resumed.snapshot()))).toEqual(JSON.parse(JSON.stringify(battle.snapshot())));
   });
 });

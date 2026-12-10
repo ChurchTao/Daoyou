@@ -9,16 +9,17 @@ import { applyDotDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, 
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
-import { advanceRoundEndDot, applyStatus, chooseStatusChange, copyStatusInstance, dispelCandidates, envFor, isOrdinarySchoolSeal, isStatusImmune, setStatusStacks, transferStatuses } from './status.js';
+import { advanceRoundEndDot, applyStatus, chooseStatusChange, clearActionRest, copyStatusInstance, selectDispelTargets, envFor, isOrdinarySchoolSeal, isStatusImmune, setStatusStacks, transferStatuses } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
-import { removeStatus } from './status-removal.js';
+import type { HookContext } from './hooks.js';
+import { dispelStatuses, removeStatus } from './status-removal.js';
 import { expandTargetSelection, poolFor, resolveSkillTargets } from "./targeting.js"
 import { passiveSkills, skillOf } from './skills.js';
 import { borrowPassives, releaseBorrowedPassives } from './passive-borrowing.js';
 import { updateResourceQueue, writeResource } from './resources.js';
 import { resolveChance, spendRoundFact } from './chance.js';
-import type { ExprEnv, SkillDef, SkillEffect, StatusApplyResult, StatusInstance, Unit } from "./types.js"
+import type { ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, Unit } from "./types.js"
 import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
 import { claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
@@ -41,7 +42,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.Repeat]: (ctx, source, skill, effect, targets, env) => {
     const count = effect.min + Math.floor(ctx.rng.next() * (effect.max - effect.min + 1))
     for (let i = 0; i < count && isStanding(source) && !ctx.state.result; i++) {
-      executeEffects(ctx, source, skill, effect.effects, targets, env, { kind: 'nested', stopOnDeath: true })
+      executeEffects(ctx, source, skill, effect.effects, targets, env, { whileStanding: true })
     }
   },
   [EffectType.WithTargets]: (ctx, source, skill, effect, targets, env) => {
@@ -55,7 +56,8 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     ];
     const selected = effect.select === 'primary' ? (primary ? [primary] : []) :
       effect.select === 'groupPrimary' ? targets.slice(0, 1) :
-      effect.select === 'directPhysicalDefeats' ? (ctx.currentAction?.sourceId === source.id ? ctx.currentAction.directPhysicalKills ?? [] : [])
+      effect.select === 'directPhysicalDefeats' ? (ctx.currentAction?.sourceId === source.id
+        ? ctx.currentAction.defeats?.filter(defeat => defeat.outcome === 'directPhysical').map(defeat => defeat.targetId) ?? [] : [])
         .flatMap(id => ctx.state.units.find(unit => unit.id === id) ?? []) :
       effect.select ? select(effect.select, excluded) : targets.slice();
     if (selected.length && effect.additional) selected.push(...select(effect.additional, selected.map(target => target.id)));
@@ -270,12 +272,6 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.PhysicalHit]: handleHit,
   [EffectType.SpellHit]: handleHit,
   [EffectType.FixedHit]: handleHit,
-  [EffectType.ModifyStrike]: () => undefined,
-  [EffectType.ModifyDefenseIgnore]: () => undefined,
-  [EffectType.ModifyHeal]: () => undefined,
-  [EffectType.ModifyBarrier]: () => undefined,
-  [EffectType.ModifyWound]: () => undefined,
-  [EffectType.SetCrit]: () => undefined,
   [EffectType.ModifyResource]: handleModifyResource,
   [EffectType.ModifyResourceQueue]: (ctx, source, skill, effect, targets, env) => {
     const reaction = updateResourceQueue(ctx, source, effect, env);
@@ -289,10 +285,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       }
     });
   },
-  [EffectType.ModifyChance]: () => undefined,
-  [EffectType.ClearSkipNextAction]: (_ctx, source) => {
-    source.flags.skipNextAction = false
-  },
+  [EffectType.ClearSkipNextAction]: (ctx, source) => clearActionRest(ctx, source),
 }
 
 function handleRandomBranch(
@@ -323,17 +316,12 @@ export function selectEffectBranch(ctx: Parameters<typeof matchesWhen>[0], sourc
   return effect.choices.find(choice => matchesWhen(ctx, choice.when, effectScope(source, skill, target, env)));
 }
 
-type EffectExecution =
-  | { kind: 'nested'; stopOnDeath?: boolean }
-  | { kind: 'action'; targetIds: string[]; settling?: boolean }
-  | {
-      kind: 'reaction';
-      scope: WhenScope;
-      when?: SkillEffect['when'];
-      perTarget: boolean;
-      onFirstEffect: () => void;
-      apply: (effect: SkillEffect, targets: Unit[], env: ExprEnv) => void;
-    };
+type EffectListOptions = {
+  commandTargets?: string[];
+  settling?: boolean;
+  whileStanding?: boolean;
+  event?: { scope: WhenScope; hook: SkillHook; calculation: HookContext };
+};
 
 const terminalEffects = new Set<SkillEffect['type']>([
   EffectType.ModifyResource, EffectType.ModifyResourceQueue, EffectType.ModifyFact,
@@ -351,98 +339,93 @@ function canSettleAfterBattle(effect: SkillEffect, settling = false): boolean {
     ));
 }
 
-function needsHookTarget(effect: SkillEffect): boolean {
-  return (
-    effect.type !== EffectType.SkipNextAction &&
-    effect.type !== EffectType.ApplyStatus &&
-    effect.type !== EffectType.Dispel &&
-    effect.type !== EffectType.ModifyStrike &&
-    effect.type !== EffectType.ModifyDefenseIgnore &&
-    effect.type !== EffectType.ModifyHeal &&
-    effect.type !== EffectType.ModifyBarrier &&
-    effect.type !== EffectType.ModifyWound &&
-    effect.type !== EffectType.SetCrit &&
-    effect.type !== EffectType.ModifyResource &&
-    effect.type !== EffectType.ModifyResourceQueue &&
-    effect.type !== EffectType.ModifyFact &&
-    effect.type !== EffectType.ModifyChance &&
-    effect.type !== EffectType.ClearSkipNextAction
-  )
+const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' | 'reaction'>> = {
+  [EffectType.ApplyStatus]: 'always',
+  [EffectType.ClearSkipNextAction]: 'always',
+  [EffectType.Dispel]: 'always',
+  [EffectType.ModifyChance]: 'always',
+  [EffectType.ModifyDefenseIgnore]: 'always',
+  [EffectType.ModifyFact]: 'always',
+  [EffectType.ModifyHeal]: 'always',
+  [EffectType.ModifyResource]: 'always',
+  [EffectType.ModifyResourceQueue]: 'always',
+  [EffectType.ModifyStrike]: 'always',
+  [EffectType.SetCrit]: 'always',
+  [EffectType.SkipNextAction]: 'always',
+  [EffectType.ModifyBarrier]: 'reaction',
+  [EffectType.ModifyWound]: 'reaction',
+  [EffectType.ChooseEffects]: 'effect',
+  [EffectType.CopyStatus]: 'effect',
+  [EffectType.EmitMechanic]: 'effect',
+  [EffectType.InvokeAttackSkills]: 'effect',
+  [EffectType.RandomBranch]: 'effect',
+  [EffectType.RemoveStatus]: 'effect',
+  [EffectType.Repeat]: 'effect',
+  [EffectType.SampleCount]: 'effect',
+  [EffectType.SampleEffects]: 'effect',
+  [EffectType.WithTargets]: 'effect',
+};
+
+function acceptsNoTargets(effect: SkillEffect, phase: 'effect' | 'reaction'): boolean {
+  const rule = emptyTargetRules[effect.type];
+  return rule === 'always' || rule === phase;
 }
 
 /** One list executor for casts, continuations, and reactions. */
 export function executeEffects(
   ctx: BattleContext, source: Unit, skill: SkillDef, effects: readonly SkillEffect[],
-  targets: Unit[], env: ExprEnv, execution: EffectExecution = { kind: 'nested' },
+  targets: Unit[], env: ExprEnv, { commandTargets, settling, whileStanding, event }: EffectListOptions = {},
 ): void {
-  let applied = false;
+  let eventLimit = event?.hook.limitConsumption !== 'onAttempt' ? event?.hook.when : undefined;
   for (const [index, effect] of effects.entries()) {
-    if (execution.kind === 'nested' && execution.stopOnDeath && (!isStanding(source) || ctx.state.result)) break;
-    if (execution.kind === 'action' && ctx.state.result && !canSettleAfterBattle(effect, execution.settling)) continue;
+    if (ctx.state.result && commandTargets && !canSettleAfterBattle(effect, settling)) continue;
+    if (whileStanding && (!isStanding(source) || ctx.state.result)) break;
 
-    const healingGroup = execution.kind === 'action' && effect.type === EffectType.Heal && effect.targeting?.recoveryTarget === 'injured';
-    const expansion = execution.kind === 'nested' ? effect.expandTargets : undefined;
-    const resolved = expansion
-      ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env))
-      : effect.targeting
-        ? resolveSkillTargets(ctx, source, {
-            ...skill, targeting: effect.targeting, ...(execution.kind !== 'reaction' && { effects: [effect] }),
-          }, execution.kind === 'action' ? execution.targetIds : targets.map(target => target.id), undefined, undefined,
-          execution.kind === 'nested' || healingGroup ? { ...env, state: ctx.state } : undefined)
-        : targets;
-    const scope = execution.kind === 'reaction'
-      ? { ...execution.scope, markKey: `${execution.scope.markKey}:${index}` }
-      : execution.kind === 'action'
-        ? { source, skill, skillId: skill.id, target: env.target, markKey: `${skill.id}:effect` }
-        : effectScope(source, skill, env.target, env);
-    const perTarget = execution.kind === 'reaction'
-      ? execution.perTarget || !!effect.targeting
-      : execution.kind === 'action' && !!effect.targeting && !healingGroup;
+    const targeting = effect.targeting;
+    const expansion = effect.expandTargets;
+    const healingGroup = commandTargets && effect.type === EffectType.Heal && targeting?.recoveryTarget === 'injured';
+    const localCount = expansion || (!event && (!commandTargets || healingGroup));
+    const resolved = expansion ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env))
+      : targeting ? resolveSkillTargets(ctx, source, { ...skill, targeting, effects: event ? skill.effects : [effect] },
+        commandTargets ?? targets.map(target => target.id), undefined, undefined, localCount ? { ...env, state: ctx.state } : undefined)
+      : targets;
+    const perTarget = !expansion && (event?.hook.targeting || (targeting && (event || (commandTargets && !healingGroup))));
+    const useEventTarget = event && !perTarget && !expansion;
+    if (!resolved.length && (expansion || (localCount && targeting) ||
+        (event && (perTarget || !acceptsNoTargets(effect, 'reaction'))))) continue;
 
-    if (!resolved.length && (healingGroup || expansion ||
-      (execution.kind === 'nested' && effect.targeting) ||
-      (execution.kind === 'reaction' && (perTarget || needsHookTarget(effect))))) continue;
-
-    const dispatch = (recipients: Unit[], effectEnv: ExprEnv, whenTarget: Unit | undefined) => {
-      const childEnv = { ...effectEnv, targetStatusStacks: targetStatusStacks(ctx,
-        effect.when ?? (execution.kind === 'reaction' ? execution.when : undefined), whenTarget) };
-      if (execution.kind === 'reaction') {
-        if (!applied) execution.onFirstEffect();
-        applied = true;
-        execution.apply(effect, recipients, childEnv);
-      } else applyEffect(ctx, source, skill, effect, recipients, childEnv);
-    };
-
+    const scope = event ? { ...event.scope, markKey: `${event.scope.markKey}:${index}` }
+      : effectScope(source, skill, env.target, env);
+    // Quoted per-seat effects fix their eligible count before the first seat settles.
+    const eligible = perTarget && commandTargets && effect.when
+      ? resolved.filter(target => matchesWhen(ctx, effect.when, { ...scope, target })) : resolved;
+    const groups = perTarget ? eligible.map(target => [target]) : [eligible];
     let first: Unit | undefined;
-    if (perTarget) {
-      const eligible = execution.kind === 'action' && effect.when
-        ? resolved.filter(target => matchesWhen(ctx, effect.when, { ...scope, target }))
-        : resolved;
-      for (const target of eligible) {
-        if (!claimWhen(ctx, effect.when, { ...scope, target })) continue;
-        first ??= target;
-        dispatch([target], { ...(execution.kind === 'action' ? makeEnv(source, skill, eligible) : env), target }, target);
+    let settled = perTarget && !resolved.length;
+    for (const group of groups) {
+      const claimed = claimEffectGroup(ctx, effect.when, scope, useEventTarget ? [] : group);
+      if (!claimed) continue;
+      const recipients = useEventTarget ? group : claimed;
+      first ??= recipients[0];
+      settled = true;
+      if (event && eventLimit) {
+        consumeWhen(ctx, eventLimit, event.scope);
+        eventLimit = undefined;
       }
-      if (resolved.length && !first) continue;
-    } else if (execution.kind === 'reaction') {
-      if (!claimWhen(ctx, effect.when, scope)) continue;
-      dispatch(resolved, env, scope.target);
-    } else {
-      const matched = claimEffectGroup(ctx, effect.when, scope, resolved);
-      if (!matched) continue;
-      first = matched[0];
       if (expansion?.recordActionTargets && ctx.currentAction?.sourceId === source.id)
-        ctx.currentAction.targetIds = matched.map(target => target.id);
-      const target = first ?? env.target;
-      dispatch(matched, {
-        ...env, target,
-        targets: healingGroup || (execution.kind === 'nested' && (expansion || effect.targeting)) ? matched.length : env.targets,
-      }, target);
+        ctx.currentAction.targetIds = recipients.map(target => target.id);
+      const target = useEventTarget ? env.target : recipients[0] ?? env.target;
+      const baseEnv = perTarget && commandTargets ? makeEnv(source, skill, eligible) : env;
+      applyEffect(ctx, source, skill, effect, recipients, {
+        ...baseEnv, target,
+        targets: (localCount && (expansion || targeting)) ? recipients.length : baseEnv.targets,
+        targetStatusStacks: targetStatusStacks(ctx, effect.when ?? event?.hook.when, useEventTarget ? scope.target : target),
+      }, event?.calculation);
     }
-    if (execution.kind === 'action') {
+    if (commandTargets && settled) {
       env.damage = ctx.lastStrikeDamage;
       const target = first ?? env.target;
-      env.impactDamage = target ? (ctx.currentAction?.impactDamageByTarget[target.id] ?? 0) : 0;
+      env.impactDamage = target ? (ctx.currentAction?.impacts[target.id]?.amount ?? 0) : 0;
     }
   }
 }
@@ -513,15 +496,51 @@ function handleRestoreHp(
   }
 }
 
-export function applyEffect(
+const calculationValues = {
+  [EffectType.ModifyStrike]: 'damage', [EffectType.ModifyDefenseIgnore]: 'defenseIgnore',
+  [EffectType.ModifyHeal]: 'heal', [EffectType.ModifyBarrier]: 'barrier',
+  [EffectType.ModifyWound]: 'wound', [EffectType.ModifyChance]: 'chance',
+} as const;
+
+function applyEffect(
   ctx: BattleContext,
   source: Unit,
   skill: SkillDef,
   effect: SkillEffect,
   targets: Unit[],
   env: ExprEnv,
+  calculation?: HookContext,
 ): void {
-  // 休息、给自己上状态、驱散可以没有敌方目标。
+  if (!calculation || !(effect.type in calculationValues || effect.type === EffectType.SetCrit)) {
+    const hostile = effect.type === EffectType.DamageMp || effect.type === EffectType.Wound ||
+      (effect.type === EffectType.RemoveStatus && !effect.ownedOnly);
+    if (hostile && targets.length) {
+      targets = targets.filter(target => !interceptHostileAction(ctx, source, target, skill.id));
+      if (!targets.length) return;
+    }
+    if (!targets.length && !acceptsNoTargets(effect, 'effect')) {
+      failAction(ctx, source.id, FailReason.NoTarget);
+      return;
+    }
+  }
+  if (effect.roundFactKey && !spendRoundFact(ctx, source, effect.roundFactKey)) return;
+  if (calculation) switch (effect.type) {
+    case EffectType.ModifyStrike:
+    case EffectType.ModifyDefenseIgnore:
+    case EffectType.ModifyHeal:
+    case EffectType.ModifyBarrier:
+    case EffectType.ModifyWound:
+    case EffectType.ModifyChance: {
+      const key = calculationValues[effect.type];
+      calculation[key] = (calculation[key] ?? 0) * evalExpr(effect.factor ?? 1, env) + evalExpr(effect.add ?? 0, env);
+      if (effect.type === EffectType.ModifyStrike && effect.finalAdd !== undefined)
+        calculation.finalDamageAdd = (calculation.finalDamageAdd ?? 0) + evalExpr(effect.finalAdd, env);
+      return;
+    }
+    case EffectType.SetCrit:
+      calculation.crit = true;
+      return;
+  }
   const action = ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
   const primaryTarget = action?.primaryTargetId === undefined ? env.primaryTarget : ctx.state.units.find(unit => unit.id === action.primaryTargetId);
   env = { ...env, primaryTarget, actionFacts: action?.marks, initialSourceAttrs: env.initialSourceAttrs ?? action?.initialSourceAttrs,
@@ -530,45 +549,9 @@ export function applyEffect(
     requestedPrimaryId: action?.requestedPrimaryId,
     targetPendingAction: env.target && ctx.pendingActionIds?.has(env.target.id),
     targetAlreadyActed: env.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(env.target.id),
-    paidHpCost: action?.paidHpCost, paidMpCost: action?.paidMpCost, state: ctx.state, skills: ctx.skills, statusDefs: ctx.statusDefs, actionTargetIds: ctx.currentAction?.targetIds, allyPetSkillUnused: action?.allyPetSkillUnused ?? false, normalTargetIds: ctx.currentAction?.normalTargetIds, killedTargetIds: ctx.currentAction?.killedTargetIds, nativeSpell: env.nativeSpell ?? action?.beforeSpellRepeat, firstStandingPlayerId: ctx.firstStandingPlayerId }
-  const hostile = effect.type === EffectType.DamageMp || effect.type === EffectType.Wound ||
-    (effect.type === EffectType.RemoveStatus && !effect.ownedOnly);
-  if (hostile && targets.length) {
-    targets = targets.filter(target => !interceptHostileAction(ctx, source, target, skill.id));
-    if (!targets.length) return;
-  }
-  if (
-    effect.type !== EffectType.SkipNextAction &&
-    effect.type !== EffectType.RandomBranch &&
-    effect.type !== EffectType.Repeat &&
-    effect.type !== EffectType.WithTargets &&
-    effect.type !== EffectType.ChooseEffects &&
-    effect.type !== EffectType.SampleCount &&
-    effect.type !== EffectType.SampleEffects &&
-    effect.type !== EffectType.InvokeAttackSkills &&
-    effect.type !== EffectType.ApplyStatus &&
-    effect.type !== EffectType.RemoveStatus &&
-    effect.type !== EffectType.CopyStatus &&
-    effect.type !== EffectType.EmitMechanic &&
-    effect.type !== EffectType.Dispel &&
-    effect.type !== EffectType.ModifyStrike &&
-    effect.type !== EffectType.ModifyDefenseIgnore &&
-    effect.type !== EffectType.ModifyHeal &&
-    effect.type !== EffectType.SetCrit &&
-    effect.type !== EffectType.ModifyResource &&
-    effect.type !== EffectType.ModifyResourceQueue &&
-    effect.type !== EffectType.ModifyFact &&
-    effect.type !== EffectType.ModifyChance &&
-    effect.type !== EffectType.ClearSkipNextAction
-  ) {
-    if (targets.length === 0) {
-      failAction(ctx, source.id, FailReason.NoTarget)
-      return
-    }
-  }
-  if (effect.roundFactKey && !spendRoundFact(ctx, source, effect.roundFactKey)) return;
+    paidHpCost: action?.paidHpCost, paidMpCost: action?.paidMpCost, state: ctx.state, skills: ctx.skills, statusDefs: ctx.statusDefs, actionTargetIds: ctx.currentAction?.targetIds, allyPetSkillUnused: action?.allyPetSkillUnused ?? false, normalTargetIds: ctx.currentAction?.normalTargetIds, actionDefeats: ctx.currentAction?.defeats, nativeSpell: env.nativeSpell ?? action?.beforeSpellRepeat, firstStandingPlayerId: ctx.firstStandingPlayerId }
   const handler = handlers[effect.type] as EffectHandler
-  handler(ctx, source, skill, effect, targets, env)
+  handler?.(ctx, source, skill, effect, targets, env)
 }
 
 function handleChangeStatuses(ctx: BattleContext, source: Unit, skill: SkillDef,
@@ -577,16 +560,9 @@ function handleChangeStatuses(ctx: BattleContext, source: Unit, skill: SkillDef,
   for (const target of targets) {
     const { statuses: candidates, afterChanged } = chooseStatusChange(ctx, source, target, skill, effect);
     if (!candidates.length) continue;
-    let changed = candidates;
-    if (effect.operation === 'transferToSource') {
-      if (!transferStatuses(ctx, target, source, candidates)) continue;
-    } else {
-      changed = candidates.filter(status => {
-        if (!target.statuses.includes(status)) return false;
-        removeStatus(ctx, target, status.id, StatusRemoveReason.Dispel, status.sourceId, source);
-        return !target.statuses.includes(status);
-      });
-    }
+    const changed = effect.operation === 'transferToSource'
+      ? (transferStatuses(ctx, target, source, candidates) ? candidates : [])
+      : dispelStatuses(ctx, target, candidates, source);
     if (!changed.length || !afterChanged) continue;
     executeEffects(ctx, source, skill, afterChanged, [target], {
       ...env, target, changedStatuses: describeStatusChanges(ctx, changed),
@@ -863,50 +839,28 @@ function handleDispel(
   const eligible = perTarget ? dest : dest.filter(target => !interceptHostileAction(ctx, source, target, skill.id));
   const changed: StatusInstance[] = [];
   const byTarget = new Map<string, number>();
-  const priority = effect.categoryPriority ?? [StatusCategory.Control, StatusCategory.Debuff, StatusCategory.Dot, StatusCategory.Buff];
-  for (const t of eligible) {
-    if (perTarget && interceptHostileAction(ctx, source, t, skill.id)) continue;
-    const targetEnv = { ...env, target: t };
-    const maxCount = effect.maxCount === undefined
-      ? Number.POSITIVE_INFINITY
-      : Math.max(0, Math.floor(evalExpr(effect.maxCount, targetEnv)))
-    const candidates = dispelCandidates(ctx.statusDefs, t, effect, ctx.state.units);
-    if (effect.order === 'newest') candidates.reverse().sort((a, b) => b.appliedRound - a.appliedRound)
-    else if (effect.order === 'longest') candidates.sort((a, b) => b.remainingRounds - a.remainingRounds || a.appliedRound - b.appliedRound)
-    else if (effect.order !== 'application') candidates.sort((a, b) => {
-      const aCategory = ctx.statusDefs.get(a.id)?.category
-      const bCategory = ctx.statusDefs.get(b.id)?.category
-      const aPriority = aCategory === undefined ? priority.length : priority.indexOf(aCategory)
-      const bPriority = bCategory === undefined ? priority.length : priority.indexOf(bCategory)
-      return aPriority - bPriority || a.appliedRound - b.appliedRound || a.id.localeCompare(b.id)
-    })
-    const deprioritized = effect.deprioritizeStatusIds
-    if (deprioritized) candidates.sort((a, b) => Number(deprioritized.includes(a.id)) - Number(deprioritized.includes(b.id)))
-
-    if (effect.random) {
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(ctx.rng.next() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-    }
-    const initialCount = changed.length;
-    const branch = effect.chanceBranch;
-    for (const status of candidates.slice(0, maxCount)) {
-      const present = t.statuses.includes(status);
-      if (perTarget && !present) continue;
-      const cls = ctx.statusDefs.get(status.id)?.dispelClass;
-      const rate = (cls ? effect.chanceByClass?.[cls] : undefined) ?? effect.chance;
-      if (rate !== undefined) {
+  const remover = effect.attributeToCaster === false ? undefined : source;
+  const immunityRounds = effect.preventReapplyThisRound || effect.immunityRounds ? effect.immunityRounds ?? 0 : undefined;
+  for (const target of eligible) {
+    if (perTarget && interceptHostileAction(ctx, source, target, skill.id)) continue;
+    const targetEnv = { ...env, target };
+    const candidates = selectDispelTargets(ctx, target, effect, targetEnv);
+    const removed = dispelStatuses(ctx, target, candidates, remover, {
+      matchReplacement: !perTarget, immunityRounds,
+      succeeds(status) {
+        const category = ctx.statusDefs.get(status.id)?.dispelClass;
+        const rate = (category ? effect.chanceByClass?.[category] : undefined) ?? effect.chance;
+        if (rate === undefined) return true;
+        const branch = effect.chanceBranch;
         const branchId = branch && 'branchId' in branch ? branch.branchId :
           (branch?.branchIdPrefix ?? `${skill.id}.dispel.`) + status.id;
-        if (!resolveChance(ctx, branchId, source, evalExpr(rate, targetEnv), branch?.omitTarget ? undefined : t)) continue;
-      }
-      const remover = effect.attributeToCaster === false ? undefined : source
-      removeStatus(ctx, t, status.id, StatusRemoveReason.Dispel, status.sourceId, remover)
-      if (effect.afterDispel && present) changed.push(status);
-      if (effect.preventReapplyThisRound || effect.immunityRounds) (t.flags.statusImmunityThroughRound ??= {})[status.kind] = ctx.state.round + (effect.immunityRounds ?? 0)
+        return resolveChance(ctx, branchId, source, evalExpr(rate, targetEnv), branch?.omitTarget ? undefined : target);
+      },
+    });
+    if (removed.length) {
+      changed.push(...removed);
+      byTarget.set(target.id, removed.length);
     }
-    if (changed.length > initialCount) byTarget.set(t.id, changed.length - initialCount);
   }
   if (effect.afterDispel)
     executeEffects(ctx, source, skill, effect.afterDispel, dest, {

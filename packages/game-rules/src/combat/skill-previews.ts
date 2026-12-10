@@ -99,7 +99,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
   const hits = Math.max(1, Math.floor(evalExpr(spell?.type === 'spellHit' ? spell.hits ?? 1 : 1, env)));
   const seal = skill.resolutionEffects?.find(effect => effect.type === 'applyStatus' && effect.hit === 'seal');
   const iceChance = evalExpr(seal?.type === 'applyStatus' ? seal.sealBase : undefined, {
-    ...env, target: actor, nativeSpell: { effectiveHits: { [actor.id]: hits } },
+    ...env, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: hits, amount: 0 } } },
   });
   const effects: string[] = [];
   switch (skill.id) {
@@ -119,7 +119,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
       effects.push(`消耗 ${still} 枚寂念，法术攻击至多 ${option.targetCount} 名敌人。`);
       const branch = skill.resolutionEffects?.find(effect => effect.type === 'randomBranch' &&
         effect.successEffects.some(child => child.type === 'applyStatus' && child.statusId === 'wuxiang.status.fire_mark'));
-      const impact = { ...env, target: actor, nativeSpell: { effectiveHits: {}, impactDamage: { [actor.id]: 1 } } };
+      const impact = { ...env, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: 0, amount: 1 } } } };
       if (branch?.type === 'randomBranch' && evalExpr(branch.when?.expression ?? 1, impact))
         effects.push(`首目标受到有效伤害且存活时，有 ${percent(evalExpr(branch.chance, impact))}% 概率留下火纹。`);
       break;

@@ -19,7 +19,6 @@ export function interceptHostileAction(
   const action = ctx.hostileAction ?? ctx.currentAction;
   if (action.sourceId !== source.id) return false;
   const intercepted = action.interceptedTargetIds ??= [];
-  ctx.currentAction.interceptedTargetIds = intercepted;
   if (intercepted.includes(target.id)) {
     const selective = target.statuses.some(instance => ctx.statusDefs.get(instance.id)?.interceptDamageAndSealsOnly);
     return !selective || kind === undefined;

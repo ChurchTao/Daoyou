@@ -1,5 +1,5 @@
 import { combatSkillLabel } from './seal-description.js';
-import type { CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
+import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
 import { acceptsHpRecovery, compareLowestHp, dispelCandidates, effectTargetCount as configuredTargetCount, expandTargetSelection, injuredAllyTargets, isActiveAttackSkill,
   isInvokableAttackSkill, isStanding, isUntargetableBy, ordinaryBuffsForDispel, rankTargets, selectEffectBranch, selectableAllyTargets } from '@daoyou/combat-core';
@@ -121,16 +121,15 @@ export function rankAutoActions(
     const actor = observation.units.find(unit => unit.id === sourceId)!;
     const source = { ...actor, combatFacts: { ...actor.combatFacts } };
     const nativeSpell = {
-      effectiveHits: {} as Record<string, number>, impactDamage: {} as Record<string, number>,
+      impacts: {} as Record<string, ActionImpact>,
       defeatedIds: [], resourceBalances: {},
     };
     let resolvingAction = false;
     const action = {
       sourceId: source.id, skillId: skill.id, primaryTargetId: selected[0]?.id,
       targetIds: selected.map(target => target.id),
-      resourceGains: {}, hpRestoreGains: {}, impactDamageByTarget: {},
-      initialStatusIdsByTarget: {},
-      initialStatusKindsByTarget: Object.fromEntries(selected.map(target => [target.id, target.statuses.map(status => status.kind)])),
+      resourceGains: {}, hpRestoreGains: {}, impacts: {},
+      initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, target.statuses.map(({ kind }) => ({ kind }))])),
       beforeSpellRepeat: nativeSpell,
       marks: {} as Record<string, number | boolean>,
       failed: false,
@@ -579,8 +578,9 @@ export function rankAutoActions(
               if (enteringHp >= 1) effectiveSpellHits++;
             }
             if (!resolvingAction && effect.type === 'spellHit' && (!effect.origin || effect.origin === 'action-direct')) {
-              nativeSpell.effectiveHits[target.id] = (nativeSpell.effectiveHits[target.id] ?? 0) + effectiveSpellHits * probability;
-              nativeSpell.impactDamage[target.id] = (nativeSpell.impactDamage[target.id] ?? 0) + (hpDamage + removedBarrier) * probability;
+              const impact = nativeSpell.impacts[target.id] ??= { amount: 0, spellHits: 0 };
+              impact.spellHits += effectiveSpellHits * probability;
+              impact.amount += (hpDamage + removedBarrier) * probability;
             }
             const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
             offense = (friendly ? -1 : 1) * (damageValue(target, hpDamage, effect.cannotKill) + removedBarrier / Math.max(1, pool) * 60);

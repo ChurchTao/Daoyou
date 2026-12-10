@@ -32,6 +32,16 @@ export class SeededRng {
     return this.next() < p
   }
 
+  shuffle<T>(items: T[]): T[] {
+    for (let index = items.length - 1; index > 0; index--) {
+      const other = Math.floor(this.next() * (index + 1))
+      const item = items[index]
+      items[index] = items[other]
+      items[other] = item
+    }
+    return items
+  }
+
   range(min: number, max: number): number {
     if (min === max) return min
     return min + this.next() * (max - min)

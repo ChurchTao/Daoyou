@@ -119,7 +119,7 @@ function markName(scope: WhenScope, round: number, when: EffectWhen): string | u
 
 function actionTargetMark(when: EffectWhen, scope: WhenScope): string | undefined {
   const key = when.limitKey ?? scope.markKey;
-  return key && scope.target ? `${scope.source.id}:${key}:${scope.target.id}` : undefined;
+  return key && scope.target ? `action-target:${scope.source.id}:${key}:${scope.target.id}` : undefined;
 }
 
 export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAction'> & Partial<Pick<BattleContext, 'skills' | 'invocations' | 'pendingActionIds' | 'firstStandingPlayerId'>> & { state: Pick<BattleContext['state'], 'round'> & Partial<Pick<BattleContext['state'], 'units' | 'result'>> }, when: EffectWhen | undefined, scope: WhenScope): boolean {
@@ -165,7 +165,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
       requestedPrimaryId: ownAction?.requestedPrimaryId,
       initialOwnedStatusKindsByTarget: ownAction?.initialOwnedStatusKindsByTarget,
       actionFacts: ownAction?.marks,
-      directPhysicalKills: ownAction?.directPhysicalKills, physicalStrikeAttempts: ownAction?.physicalStrikeAttempts,
+      actionDefeats: ownAction?.defeats, physicalStrikeAttempts: ownAction?.physicalStrikeAttempts,
       strikeCrit: scope.strikeCrit, unprotectedDamage: scope.unprotectedDamage,
       nativeDefeatedIds: action?.beforeSpellRepeat?.defeatedIds, nativeResourceBalances: action?.beforeSpellRepeat?.resourceBalances,
       nativeSpell: ownAction?.beforeSpellRepeat,
@@ -211,7 +211,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.enemyStatusCount && units.filter(u => u.side !== scope.source.side && isStanding(u) && u.statuses.some(s => s.kind === when.enemyStatusCount!.kind)).length < when.enemyStatusCount.min) return false
   if (when.oncePerActionTarget) {
     const key = actionTargetMark(when, scope);
-    if (!key || !ctx.currentAction || ctx.currentAction.triggeredTargets?.includes(key)) return false;
+    if (!key || !ctx.currentAction || ctx.currentAction.marks?.[key]) return false;
   }
   if (when.pvp !== undefined && units.some(u => u.side !== scope.source.side && u.kind === 'player') !== when.pvp) return false
   if (when.teamUniqueTag && units.filter(u => u.side === scope.source.side && u.kind === 'player' && u.tags.includes(when.teamUniqueTag!)).length !== 1) return false
@@ -230,15 +230,15 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.actionSucceeded && (!ctx.currentAction || ctx.currentAction.failed)) return false
   if (when.actionHealedTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.healedTargetIds?.includes(scope.target.id)) !== when.actionHealedTarget)) return false
   if (when.actionDirectPhysicalKill !== undefined &&
-      Boolean(scope.target && ctx.currentAction?.directPhysicalKills?.includes(scope.target.id)) !== when.actionDirectPhysicalKill) return false
+      Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id && defeat.outcome === 'directPhysical')) !== when.actionDirectPhysicalKill) return false
   if (when.actionPhysicalHit !== undefined &&
       Boolean(scope.target && ctx.currentAction?.physicalHitTargets?.includes(scope.target.id)) !== when.actionPhysicalHit) return false
   const previousIdle = ctx.currentAction?.sourceId === scope.source.id ? ctx.currentAction.previousRoundIdle : undefined
   if (when.afterIdleRound && !(previousIdle ?? previousRoundIdle(scope.source, ctx.state.round))) return false
   if (when.sourceBarrierId && !scope.source.barriers.some(barrier => barrier.id === when.sourceBarrierId &&
       barrier.current > 0 && barrier.sourceId === scope.source.id)) return false
-  if (when.actionKilledTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.killedTargetIds?.includes(scope.target.id)) !== when.actionKilledTarget)) return false
-  if (when.actionReducedTargetToZero !== undefined && (Boolean(scope.target && ctx.currentAction?.hpZeroTargetIds?.includes(scope.target.id)) !== when.actionReducedTargetToZero)) return false
+  if (when.actionKilledTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id && defeat.outcome !== 'zero')) !== when.actionKilledTarget)) return false
+  if (when.actionReducedTargetToZero !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id)) !== when.actionReducedTargetToZero)) return false
   const initialHpRatio = ctx.currentAction?.initialHpRatio ?? hpRatio(scope.source)
   if (when.sourceInitialHpRatioMin !== undefined && initialHpRatio < when.sourceInitialHpRatioMin) return false
   if (when.sourceInitialHpRatioBelow !== undefined && initialHpRatio >= when.sourceInitialHpRatioBelow) return false
@@ -322,17 +322,12 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
     if (when.targetStatusStack.max !== undefined && stacks > when.targetStatusStack.max) return false
   }
   if (when.sourceInitialStatusIds && !when.sourceInitialStatusIds.some(id => ctx.currentAction?.initialSourceStatusIds?.includes(id))) return false
-  if (when.initialTargetStatusKinds && !when.initialTargetStatusKinds.some(kind => scope.target && ctx.currentAction?.initialStatusKindsByTarget[scope.target.id]?.includes(kind))) return false
-  if (foe && when.initialTargetAbsentStatusKinds?.some(kind => ctx.currentAction?.initialStatusKindsByTarget[foe.id]?.includes(kind))) return false
+  if (when.initialTargetStatusKinds && (!scope.target || !ctx.currentAction?.initialTargetStatuses[scope.target.id]?.some(status => when.initialTargetStatusKinds!.includes(status.kind)))) return false
+  if (foe && ctx.currentAction?.initialTargetStatuses[foe.id]?.some(status => when.initialTargetAbsentStatusKinds?.includes(status.kind))) return false
   const primaryId = ctx.currentAction?.primaryTargetId
-  if (when.primaryTargetStatusIds?.length) {
-    const ids = primaryId ? ctx.currentAction?.initialStatusIdsByTarget[primaryId] ?? [] : []
-    if (!when.primaryTargetStatusIds.some((id) => ids.includes(id))) return false
-  }
-  if (when.primaryTargetStatusKinds?.length) {
-    const kinds = primaryId ? ctx.currentAction?.initialStatusKindsByTarget[primaryId] ?? [] : []
-    if (!when.primaryTargetStatusKinds.some((kind) => kinds.includes(kind))) return false
-  }
+  const primaryStatuses = primaryId ? ctx.currentAction?.initialTargetStatuses[primaryId] : undefined;
+  if (when.primaryTargetStatusIds?.length && !primaryStatuses?.some(status => status.id && when.primaryTargetStatusIds!.includes(status.id))) return false
+  if (when.primaryTargetStatusKinds?.length && !primaryStatuses?.some(status => when.primaryTargetStatusKinds!.includes(status.kind))) return false
   if (when.foeTags?.length) {
     if (!foe || !when.foeTags.every((tag) => foe.tags.includes(tag))) return false
   }
@@ -353,7 +348,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
 export function consumeWhen(ctx: BattleContext, when: EffectWhen | undefined, scope: WhenScope): void {
   if (!when) return
   const actionKey = when.oncePerActionTarget && actionTargetMark(when, scope);
-  if (actionKey && ctx.currentAction) (ctx.currentAction.triggeredTargets ??= []).push(actionKey);
+  if (actionKey && ctx.currentAction) (ctx.currentAction.marks ??= {})[actionKey] = true;
   const key = markName(scope, ctx.state.round, when)
   if (key && !scope.source.marks.includes(key)) scope.source.marks.push(key)
 }

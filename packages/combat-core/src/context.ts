@@ -3,6 +3,8 @@ import { EventType } from "./enums.js"
 import type { HookBus } from "./hooks.js"
 import type { SeededRng } from "./rng.js"
 import type {
+  ActionDefeat,
+  ActionImpact,
   BattleEvent,
   BattleResult,
   BattleState,
@@ -23,7 +25,7 @@ export type BattleContext = {
   statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
   emit: (event: BattleEvent) => void
-  applyHpZero: (unit: Unit, source?: Unit, skillId?: SkillId, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin) => void
+  applyHpZero: (unit: Unit, source?: Unit, skillId?: SkillId, kind?: import("./enums.js").DamageKind, origin?: import("./enums.js").DamageOrigin) => ActionDefeat | undefined
   checkEnd: (reason?: BattleResult["reason"]) => void
   /** >0 时命中不再触发 afterHit/onBeHit，避免连击/反击/反震互爆 */
   suppressHooks: number
@@ -43,7 +45,6 @@ export type BattleContext = {
   currentAction?: {
     interceptedTargetIds?: UnitId[]
     allyPetSkillUnused?: boolean
-    triggeredTargets?: string[]
     normalTargetIds?: UnitId[]
     initialOwnedStatusKindsByTarget?: Record<UnitId, string[]>
     splashTargetIds?: Record<string, UnitId[]>
@@ -55,14 +56,12 @@ export type BattleContext = {
     paidBarrierId?: string
     paidMpCost?: number
     previousRoundIdle?: boolean
-    killedTargetIds?: UnitId[]
-    directPhysicalKills?: UnitId[]
+    defeats?: ActionDefeat[]
     physicalHitTargets?: UnitId[]
     physicalGuardAttempts?: string[]
     physicalStrikeAttempts?: number
     marks?: Record<string, number | boolean>
     physicalSegments?: Array<import('./damage.js').StrikeInput>
-    hpZeroTargetIds?: UnitId[]
     skillId: SkillId
     sourceId: UnitId
     primaryTargetId?: UnitId
@@ -74,11 +73,9 @@ export type BattleContext = {
     hpRestoreGains: Record<string, number>
     /** Valid direct healing effects, including healing an already full target. */
     healedTargetIds?: UnitId[]
-    impactDamageByTarget: Record<UnitId, number>
-    effectiveSpellHits?: Record<UnitId, number>
+    impacts: Record<UnitId, ActionImpact>
     beforeSpellRepeat?: {
-      effectiveHits: Record<UnitId, number>
-      impactDamage: Record<UnitId, number>
+      impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>
       defeatedIds: UnitId[]
       resourceBalances: Record<string, number>
     }
@@ -87,8 +84,7 @@ export type BattleContext = {
     incomingAttackTargetIds?: UnitId[]
     hasPhysicalOrSpellImpact?: boolean
     damageFactorStatusesUsed?: Set<import('./types.js').StatusInstance>
-    initialStatusIdsByTarget: Record<UnitId, string[]>
-    initialStatusKindsByTarget: Record<UnitId, string[]>
+    initialTargetStatuses: Record<UnitId, readonly { id?: StatusId; kind: string }[]>
     /** 主效果产生 ActionFailed 后禁止 successEffects。 */
     spellRepeatFactor?: number
     failed: boolean

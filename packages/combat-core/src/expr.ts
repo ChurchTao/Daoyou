@@ -241,9 +241,9 @@ class Parser {
     if (name === ExprVar.StrikeCrit) return Number(Boolean(this.env.strikeCrit));
     if (name === ExprVar.UnprotectedDamage) return this.env.unprotectedDamage ?? 0;
     if (name === ExprVar.PhysicalStrikeAttempts) return this.env.physicalStrikeAttempts ?? 0;
-    if (name === ExprVar.DirectPhysicalDefeatCount) return this.env.directPhysicalKills?.length ?? 0;
+    if (name === ExprVar.DirectPhysicalDefeatCount) return this.env.actionDefeats?.filter(defeat => defeat.outcome === 'directPhysical').length ?? 0;
     if (name === ExprVar.DirectPhysicalDefeatedTarget)
-      return Number(Boolean(this.env.target && this.env.directPhysicalKills?.includes(this.env.target.id)));
+      return Number(Boolean(this.env.target && this.env.actionDefeats?.some(defeat => defeat.targetId === this.env.target?.id && defeat.outcome === 'directPhysical')));
     if (name === ExprVar.SkippingAction) return Number(Boolean(this.env.source.flags.skipNextAction));
     if (name.startsWith('borrowedPassiveCount.')) {
       const id = name.slice('borrowedPassiveCount.'.length);
@@ -310,7 +310,7 @@ class Parser {
       const pet = this.env.state?.units.find(u => u.kind === 'pet' && u.ownerId === this.env.source.id && isStanding(u))
       return pet ? pet.attrs[name === 'ownPetHp' ? 'hp' : 'maxHp'] : 0
     }
-    if (name === 'actionKillsTarget') return this.env.target && this.env.killedTargetIds?.includes(this.env.target.id) ? 1 : 0
+    if (name === 'actionKillsTarget') return this.env.target && this.env.actionDefeats?.some(defeat => defeat.targetId === this.env.target?.id && defeat.outcome !== 'zero') ? 1 : 0
     if (name === 'normalTarget') return this.env.target && this.env.normalTargetIds?.includes(this.env.target.id) ? 1 : 0
     if (name === 'enemyPlayers') return this.env.state?.units.filter(u => u.side !== this.env.source.side && u.kind === 'player').length ?? 0
     if (name === 'targetIsPet') return this.env.target?.kind === 'pet' ? 1 : 0
@@ -390,8 +390,8 @@ class Parser {
     if (name === ExprVar.PaidMpCost) return this.env.paidMpCost ?? 0
     if (name === ExprVar.NativeDefeatCount) return this.env.nativeDefeatedIds?.length ?? 0
     if (name === ExprVar.NativePrimaryDefeated) return this.env.primaryTargetId && this.env.nativeDefeatedIds?.includes(this.env.primaryTargetId) ? 1 : 0
-    if (name === ExprVar.NativeSpellHits) return this.env.target ? this.env.nativeSpell?.effectiveHits[this.env.target.id] ?? 0 : 0
-    if (name === ExprVar.NativeImpactDamage) return this.env.target ? this.env.nativeSpell?.impactDamage?.[this.env.target.id] ?? 0 : 0
+    if (name === ExprVar.NativeSpellHits) return this.env.target ? this.env.nativeSpell?.impacts[this.env.target.id]?.spellHits ?? 0 : 0
+    if (name === ExprVar.NativeImpactDamage) return this.env.target ? this.env.nativeSpell?.impacts[this.env.target.id]?.amount ?? 0 : 0
     if (name === ExprVar.ChangedStatusCount) return this.env.changedStatuses?.count ?? 0
     if (name === ExprVar.TargetChangedStatusCount) return this.env.target ? this.env.changedStatuses?.byTarget?.get(this.env.target.id) ?? 0 : 0
     if (name === ExprVar.ChangedOrdinarySealCount) return this.env.changedStatuses?.ordinarySealCount ?? 0

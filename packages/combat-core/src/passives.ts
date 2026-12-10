@@ -4,17 +4,19 @@
  */
 import { runReaction, type BattleContext } from "./context.js"
 import { BUILTIN_SKILL_ID } from './constants.js';
-import { executeEffects, applyEffect, makeEnv } from "./effects.js"
-import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, TargetMode, TargetSide } from "./enums.js"
+import { executeEffects, makeEnv } from "./effects.js"
+import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
 import { combatModifiers, modifierValue } from './modifiers.js'
 import { evalExpr, skillLevelOf } from "./expr.js"
 import type { HookContext } from "./hooks.js"
-import { commandRestrictions } from './status.js'
+import { commandRestrictions, expireStatus } from './status.js'
+import { settlePeriodicHealing } from './periodic-healing.js';
+import { removeStatusInstance } from './status-removal.js';
 import { skillOf } from "./skills.js"
 import { enemiesOf } from './unit-query.js';
-import { isUntargetableBy, poolFor, resolveSkillTargets } from "./targeting.js"
+import { isUntargetableBy, poolFor, resolveSkillTargets, selectAutomaticTargets } from "./targeting.js"
 import type { HookAim as HookAimType } from './enums.js';
-import type { SkillDef, SkillEffect, SkillHook, Unit } from './types.js';
+import type { SkillDef, SkillHook, StatusReaction, Unit } from './types.js';
 import { claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 import { isStanding } from "./units.js"
 
@@ -99,41 +101,26 @@ export function bindDataHooks(ctx: BattleContext): void {
             .map(cost => ({ resourceId: cost.resourceId, amount: evalExpr(cost.amount, costEnv!) }));
           const originalResourceCost = originalResourceCosts.reduce((sum, cost) => sum + cost.amount, 0);
           const resourceCost = (actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
-          const scope: WhenScope = {
-            statusId: hctx.statusId,
-            statusKind: hctx.statusKind,
-            statusHit: hctx.statusHit,
-            statusResult: hctx.statusResult,
-            statusChance: hctx.statusChance,
-            statusDuration: hctx.statusDuration,
-            removedStatusKind: hctx.removedStatusKind,
-            removedStatusId: hctx.removedStatusId,
+          const reactionValues = {
             removedStatusRounds: hctx.removedStatusRounds,
             removedStatusSkillLevel: hctx.removedStatusSkillLevel,
-            removedStatusCategory: hctx.removedStatusCategory,
-            removedStatusDispellable: hctx.removedStatusDispellable,
-            removedStatusWasSeal: hctx.removedStatusWasSeal,
-            removedStatusFlags: hctx.removedStatusFlags,
-            statusRemovedByAlly: hctx.statusRemovedByAlly,
-            dotStatusId: hctx.dotStatusId,
-            statusRemoveReason: hctx.statusRemoveReason,
-            originalResourceCost,
-            originalResourceCosts,
-            petEntryKind: hctx.petEntryKind,
-            source: unit,
-            target: hctx.target,
-            skill: actionSkill,
-            skillId,
-            kind: hctx.kind ?? hook.requireKind,
-            origin: hctx.origin,
-            isPrimary: hctx.isPrimary,
-            percentageDamage: hctx.percentageDamage,
-            retaliationDamage: hctx.retaliationDamage,
+            statusChance: hctx.statusChance,
+            statusDuration: hctx.statusDuration,
             damage: hctx.damage,
             hpDamage: hctx.hpDamage,
             strikeCrit: hctx.crit,
             unprotectedDamage: hctx.unprotectedDamage,
             heal: hctx.heal,
+            originalResourceCost,
+            originalResourceCosts,
+          };
+          const scope: WhenScope = {
+            ...hctx,
+            ...reactionValues,
+            source: unit,
+            skill: actionSkill,
+            skillId,
+            kind: hctx.kind ?? hook.requireKind,
             markKey: `${skill.id}:${hookIndex}`,
           }
           if (!matchesWhen(ctx, hook.when, scope)) return
@@ -141,26 +128,16 @@ export function bindDataHooks(ctx: BattleContext): void {
           if (hook.limitConsumption === "onAttempt") consumeWhen(ctx, hook.when, scope)
 
           const env = {
-            removedStatusRounds: hctx.removedStatusRounds,
-            removedStatusSkillLevel: hctx.removedStatusSkillLevel,
-            statusChance: hctx.statusChance,
-            statusDuration: hctx.statusDuration,
+            ...reactionValues,
+            ...makeEnv(unit, skill, hctx.target ? [hctx.target] : []),
             statusDefs: ctx.statusDefs,
             skills: ctx.skills,
             allyPetSkillUnused: ctx.currentAction?.sourceId === unit.id ? ctx.currentAction.allyPetSkillUnused : false,
-            ...makeEnv(unit, skill, hctx.target ? [hctx.target] : []),
             state: ctx.state,
             normalTargetIds: ctx.currentAction?.normalTargetIds,
             actionTargetIds: ctx.currentAction?.targetIds,
-            damage: hctx.damage,
-            hpDamage: hctx.hpDamage,
-            strikeCrit: hctx.crit,
-            unprotectedDamage: hctx.unprotectedDamage,
             hitResourceFactor: hctx.hitResourceFactor,
-            heal: hctx.heal,
             healBase: hctx.healBase,
-            originalResourceCost,
-            originalResourceCosts,
             resourceCost,
             targetStatusStacks: targetStatusStacks(ctx, hook.when, hctx.target),
           }
@@ -182,14 +159,7 @@ export function bindDataHooks(ctx: BattleContext): void {
           if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 0) + 1
           try {
             executeEffects(ctx, effectSource, effectSkill, hook.effects, targets, effectEnv, {
-              kind: 'reaction',
-              scope,
-              when: hook.when,
-              perTarget: !!hook.targeting,
-              onFirstEffect: () => {
-                if (hook.limitConsumption !== 'onAttempt') consumeWhen(ctx, hook.when, scope);
-              },
-              apply: (effect, recipients, childEnv) => applyHookEffect(ctx, effectSource, effectSkill, effect, recipients, childEnv, hctx),
+              event: { scope, hook, calculation: hctx },
             });
           } finally {
             if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 1) - 1
@@ -208,77 +178,59 @@ export function bindDataHooks(ctx: BattleContext): void {
   }
 }
 
-export function bindStatusDamageReactions(ctx: BattleContext): void {
-  if (![...ctx.statusDefs.values()].some(definition => definition.afterOwnerDamaged)) return;
-  ctx.hooks.on(HookName.AfterDamage, ({ source, target, origin, hpDamage }) => {
-    if (!source || !target || source.side === target.side || origin !== DamageOrigin.ActionDirect ||
-        !hpDamage || target.attrs.hp <= 0 || !isStanding(target)) return;
-    for (const status of [...target.statuses]) {
-      const rule = ctx.statusDefs.get(status.id)?.afterOwnerDamaged;
-      if (!rule || !target.statuses.includes(status) || (rule.oncePerRound && status.lastDamageReactionRound === ctx.state.round)) continue;
-      const applier = ctx.state.units.find(unit => unit.id === status.sourceId);
-      const skill = applier && skillOf(ctx.skills, applier, rule.skillId);
-      if (!applier || !skill) continue;
-      runReaction(ctx, rule, applier.id, () => {
-        if (!claimWhen(ctx, rule.when, { source: applier, target, skill, skillId: skill.id, hpDamage, markKey: status.id })) return;
-        if (rule.oncePerRound) status.lastDamageReactionRound = ctx.state.round;
-        executeEffects(ctx, applier, skill, rule.effects, [target], { ...makeEnv(applier, skill, [target]), hpDamage });
+const statusPhases = {
+  [HookName.AfterDamage]: 'afterOwnerDamaged',
+  [HookName.AfterDown]: 'onOwnerDowned',
+  [HookName.OnRoundEnd]: 'roundEndEffects',
+} as const;
+
+/** Resolve the existing JSON fields into phase declarations once per battle. */
+export function bindStatusReactions(ctx: BattleContext): (owner: Unit) => void {
+  type Phase = keyof typeof statusPhases;
+  const phases = [HookName.AfterDamage, HookName.AfterDown, HookName.OnRoundEnd] as const;
+  const byPhase = new Map(phases.map(phase => [phase, new Map<string, StatusReaction>()]));
+  for (const definition of ctx.statusDefs.values()) {
+    for (const phase of phases) {
+      const reaction = definition[statusPhases[phase]];
+      if (reaction) byPhase.get(phase)!.set(definition.id, reaction);
+    }
+  }
+  function settle(phase: Phase, owner: Unit, hpDamage?: number): void {
+    const reactions = byPhase.get(phase)!;
+    if (!reactions.size) return;
+    for (const status of [...owner.statuses]) {
+      if (phase === HookName.AfterDown && !owner.flags.downed) break;
+      const reaction = reactions.get(status.id);
+      if (!reaction || !owner.statuses.includes(status) ||
+          (reaction.oncePerRound && status.lastDamageReactionRound === ctx.state.round)) continue;
+      if (reaction.consume) removeStatusInstance(ctx, owner, status, StatusRemoveReason.Consumed);
+      const source = ctx.state.units.find(unit => unit.id === status.sourceId);
+      if (!source) continue;
+      const skill = reaction.skillId ? skillOf(ctx.skills, source, reaction.skillId) : {
+        ...ordinaryAttack, id: status.id, name: ctx.statusDefs.get(status.id)!.name,
+        tags: [SkillTag.Passive], targeting: { side: TargetSide.Ally },
+      };
+      if (!skill) continue;
+      runReaction(ctx, reaction, source.id, () => {
+        const env = makeEnv(source, skill, [owner]);
+        if (phase !== HookName.AfterDamage) env.skillLevel = status.appliedSkillLevel ?? 0;
+        if (!claimWhen(ctx, reaction.when, { source, target: owner, skill, skillId: skill.id, hpDamage, markKey: status.id })) return;
+        if (reaction.oncePerRound) status.lastDamageReactionRound = ctx.state.round;
+        executeEffects(ctx, source, skill, reaction.effects, [owner], { ...env, hpDamage });
       });
     }
-  });
-}
+  }
 
-function applyHookEffect(
-  ctx: BattleContext,
-  unit: Unit,
-  skill: SkillDef,
-  effect: SkillEffect,
-  targets: Unit[],
-  env: ReturnType<typeof makeEnv> & { damage?: number; hpDamage?: number },
-  hctx: HookContext,
-): void {
-  if (effect.type === EffectType.ModifyStrike) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.damage = (hctx.damage ?? 0) * factor + add
-    if (effect.finalAdd !== undefined) hctx.finalDamageAdd = (hctx.finalDamageAdd ?? 0) + evalExpr(effect.finalAdd, env)
-    return
-  }
-  if (effect.type === EffectType.ModifyDefenseIgnore) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.defenseIgnore = (hctx.defenseIgnore ?? 0) * factor + add
-    return
-  }
-  if (effect.type === EffectType.ModifyHeal) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.heal = (hctx.heal ?? 0) * factor + add
-    return
-  }
-  if (effect.type === EffectType.ModifyBarrier) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.barrier = (hctx.barrier ?? 0) * factor + add
-    return
-  }
-  if (effect.type === EffectType.ModifyWound) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.wound = (hctx.wound ?? 0) * factor + add
-    return
-  }
-  if (effect.type === EffectType.SetCrit) {
-    hctx.crit = true
-    return
-  }
-  if (effect.type === EffectType.ModifyChance) {
-    const factor = evalExpr(effect.factor ?? 1, env)
-    const add = evalExpr(effect.add ?? 0, env)
-    hctx.chance = (hctx.chance ?? 0) * factor + add
-    return
-  }
-  applyEffect(ctx, unit, skill, effect, targets, env)
+  if (byPhase.get(HookName.AfterDamage)!.size) ctx.hooks.on(HookName.AfterDamage, ({ source, target, origin, hpDamage }) => {
+    if (source && target && source.side !== target.side && origin === DamageOrigin.ActionDirect &&
+        hpDamage && target.attrs.hp > 0 && isStanding(target)) settle(HookName.AfterDamage, target, hpDamage);
+  });
+  ctx.hooks.on(HookName.OnRoundEnd, () => {
+    for (const owner of ctx.state.units)
+      if (isStanding(owner)) settle(HookName.OnRoundEnd, owner);
+    settlePeriodicHealing(ctx, (unit, status) => expireStatus(ctx, unit, status, status.sourceId));
+  }, 20);
+  return owner => settle(HookName.AfterDown, owner);
 }
 
 function resolveHookTargets(
@@ -298,27 +250,8 @@ function resolveHookTargets(
     const exclude = new Set<string>([unit.id, hctx.target?.id].filter((id): id is string => Boolean(id)))
     const pool = enemiesOf(ctx.state, unit).filter((u) => isStanding(u) && !exclude.has(u.id) && !isUntargetableBy(ctx, unit, u))
     const count = Math.max(1, Math.floor(evalExpr(hook.aimCount ?? 1, { skillLevel: 0, targets: pool.length, source: unit })))
-    return pickByMode(ctx, pool, hook.aimMode ?? TargetMode.Random, count)
+    return selectAutomaticTargets(ctx, pool, hook.aimMode ?? TargetMode.Random, count)
   }
   if (hctx.target) return [hctx.target]
   return [unit]
-}
-
-function pickByMode(ctx: BattleContext, pool: Unit[], mode: string, count: number): Unit[] {
-  const copy = pool.slice()
-  if (mode === TargetMode.LowestHp) {
-    copy.sort((a, b) => a.attrs.hp / Math.max(1, a.attrs.maxHp) - b.attrs.hp / Math.max(1, b.attrs.maxHp) || a.slot - b.slot)
-    return copy.slice(0, count)
-  }
-  if (mode === TargetMode.LowestDef) {
-    copy.sort((a, b) => a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot)
-    return copy.slice(0, count)
-  }
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(ctx.rng.next() * (i + 1))
-    const tmp = copy[i]
-    copy[i] = copy[j]
-    copy[j] = tmp
-  }
-  return copy.slice(0, count)
 }
