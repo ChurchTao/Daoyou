@@ -365,6 +365,11 @@ export const resourceQueueDefinition = z.strictObject({
   })).optional(),
 });
 
+export const combatResourceDefinition = z.strictObject({
+  id: z.string().min(1), name: z.string().min(1),
+  current: z.number().int().nonnegative(), max: z.number().int().positive(),
+});
+
 export const resourceQueueHook = z.strictObject({
   on: z.enum([HookName.OnRoundStart, HookName.OnBeforeDown, HookName.OnStatusRemoved, HookName.OnStatusResolved]),
   aim: z.literal(HookAim.Self),
@@ -553,6 +558,7 @@ export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
   synchronizeState: z.literal(true).optional(),
   requireSelectableTarget: z.literal(true).optional(),
   when: condition.extend({
+    resolvedStatusIds: z.array(z.string().min(1)).min(1).optional(),
     removedStatusIds: z.array(z.string().min(1)).min(1).optional(),
     statusRemoveReason: z.enum(StatusRemoveReason).optional(),
     sourceQueueHasSpace: z.string().min(1).optional(),

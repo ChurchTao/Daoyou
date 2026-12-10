@@ -1,6 +1,7 @@
 import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
 import { levelPanelValue } from '../combat/panel-contribution.js';
 import { EffectType } from '@daoyou/combat-core/enums';
+import { resolveSectStatusDependencies } from '@daoyou/game-content/sects';
 import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
 import type {
   CombatV6ProjectionDiagnostic,
@@ -275,6 +276,13 @@ function patchConflictKey(patch: SkillPatchV6): string {
     : `${patch.skillId}:${patch.operation}`
 }
 
+function replaceStatusApplication(value: unknown, from: string, to: string): void {
+  if (!value || typeof value !== 'object') return;
+  if ('type' in value && value.type === EffectType.ApplyStatus && 'statusId' in value && value.statusId === from)
+    value.statusId = to;
+  for (const child of Object.values(value)) replaceStatusApplication(child, from, to);
+}
+
 function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
   const next = cloneSkill(skill)
   switch (patch.operation) {
@@ -291,10 +299,7 @@ function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
       next.targeting.count = patch.value
       break
     case "replaceStatusId":
-      next.effects = next.effects.map(effect =>
-        effect.type === EffectType.ApplyStatus && effect.statusId === patch.from
-          ? { ...effect, statusId: patch.to }
-          : effect)
+      replaceStatusApplication(next, patch.from, patch.to)
       break
   }
   return next
@@ -380,7 +385,9 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     ok: true,
     projection: {
       skills: [...byId.values()],
-      statusDefs: input.definition.statuses.map((status) => ({ ...structuredClone(status), school: input.definition.id })),
+      statusDefs: resolveSectStatusDependencies(
+        input.definition.statuses.map(status => ({ ...status, school: input.definition.id })), byId.values(),
+      ).map(status => structuredClone(status)),
       activeSkillIds: [...new Set(activeSkillIds)],
       passiveSkillIds: [...new Set(passiveSkillIds)],
       skillLevels,

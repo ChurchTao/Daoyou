@@ -21,7 +21,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema381"
+            "$ref": "./combat-shared.schema.json#/$defs/schema388"
           },
           "name": {
             "type": "string",
@@ -38,10 +38,10 @@
             }
           },
           "resultModifiers": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema324"
+            "$ref": "./combat-shared.schema.json#/$defs/schema325"
           },
           "ownedPetProtection": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema326"
+            "$ref": "./combat-shared.schema.json#/$defs/schema327"
           }
         },
         "required": [
@@ -57,7 +57,7 @@
       "maxItems": 2,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema382"
+        "$ref": "./combat-shared.schema.json#/$defs/schema389"
       }
     }
   },

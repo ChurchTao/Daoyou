@@ -2,18 +2,42 @@ import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { createUnit } from '@daoyou/combat-core/units';
 import { evalExpr } from '@daoyou/combat-core/expr';
 import { ExprFn, ExprVar } from '@daoyou/combat-core/enums';
+import { combatSymbols, validateCombatReferences, validateStatusReactionCycles } from './authoring-symbols.js';
 import { SECT_SKILL_LEARNING } from './skill-learning.js';
 
-const formulaFields = new Set(['applicationLevel', 'chanceFactor', 'sealBaseAdd', 'resultFactorMultiplier', 'forceSeal', 'sealLevelFallback', 'baseAdjustment', 'directAdjustment', 'postSplashPower', 'lateCritMultiplierAdd', 'sealBase', 'trials', 'defenseIgnore', 'defensiveResultAdd', 'capacity', 'rate', 'targetCondition', 'selfCleanseWhen', 'basePower', 'standingHeal', 'hp', 'maxCount', 'minTargets', 'cap', 'coeff', 'priority', 'sealHitAdd', 'sealChanceCeilAdd', 'damageResultFactor', 'resultFactor', 'finalDamageAdd', 'barrierDamageBonus', 'immediateWhen', 'redirectOnFullWhen', 'sealChanceFactor', 'allDamageTakenBonus', 'hitAdd', 'expression', 'requirement', 'extraCount', 'extraChance', 'hpRatio', 'hpCap', 'hpPower', 'mpCap', 'costMp', 'costHp', 'attackAdd', 'targetCount', 'count', 'power', 'duration', 'speedMod', 'priority', 'value', 'factor', 'maxGainPerAction', 'followPower', 'healingPower', 'sealChanceAdd', 'damageTakenAdd', 'damageTakenBonus', 'physicalFuryChanceAdd', 'sealResistanceAdd', 'damageBonus', 'damageAdd', 'physicalAttackAdd', 'barrierPowerAdd', 'hits', 'physicalDefenseAdd', 'magicDefenseAdd', 'critChanceAdd', 'critMultiplierAdd', 'defenseIgnoreAdd', 'protectedDamageBonus', 'recoverySkipChance', 'targetCountAdd', 'chance', 'amount', 'aimCount', 'finalAdd', 'ownedPetHpCostRatio', 'maxGainPerRound']);
+const formulaFields = new Set(['applicationLevel', 'chanceFactor', 'sealBaseAdd', 'resultFactorMultiplier', 'forceSeal', 'sealLevelFallback', 'baseAdjustment', 'directAdjustment', 'postSplashPower', 'lateCritMultiplierAdd', 'sealBase', 'trials', 'defenseIgnore', 'defensiveResultAdd', 'capacity', 'rate', 'targetCondition', 'selfCleanseWhen', 'basePower', 'standingHeal', 'hp', 'maxCount', 'minTargets', 'cap', 'coeff', 'priority', 'sealHitAdd', 'sealChanceCeilAdd', 'damageResultFactor', 'resultFactor', 'finalDamageAdd', 'barrierDamageBonus', 'immediateWhen', 'redirectOnFullWhen', 'sealChanceFactor', 'allDamageTakenBonus', 'hitAdd', 'expression', 'requirement', 'extraCount', 'extraChance', 'hpRatio', 'hpCap', 'hpPower', 'mpCap', 'costMp', 'costHp', 'attackAdd', 'targetCount', 'count', 'power', 'duration', 'speedMod', 'priority', 'value', 'factor', 'maxGainPerAction', 'followPower', 'healingPower', 'sealChanceAdd', 'damageTakenAdd', 'damageTakenBonus', 'physicalFuryChanceAdd', 'sealResistanceAdd', 'damageBonus', 'damageAdd', 'physicalAttackAdd', 'barrierPowerAdd', 'hits', 'physicalDefenseAdd', 'magicDefenseAdd', 'critChanceAdd', 'critMultiplierAdd', 'defenseIgnoreAdd', 'protectedDamageBonus', 'recoverySkipChance', 'targetCountAdd', 'chance', 'amount', 'aimCount', 'finalAdd', 'maxGainPerRound']);
 const allowedVariables = new Set<string>([
-  'fact.youdu_emptiness', 'targetIsNpc', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable', 'hasStatus.youdu.status.stealth', 'targetFact.isBeast',
-  'fact.youdu_poison_tick', 'fact.youdu_poison_finisher', 'fact.youdu_rage_heal',
+  'targetIsNpc', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable',
   ...ATTR_NAMES, ...Object.values(ExprVar), ...Object.values(ExprFn), 'resource.combat.resource.rage', 'targetResource.combat.resource.rage', 'allyStandingPlayers', 'allyStandingPets', 'ownStandingPet', 'ownPetHp', 'ownPetMaxHp', 'heal', 'healBase', 'actionTargetCount', 'actionTargetIndex', 'injuredAllyCount',
   ...ATTR_NAMES.flatMap(attr => ['source.' + attr, 'target.' + attr, 'primaryTarget.' + attr, 'initialSource.' + attr]), 'enemyCount', 'source.level', 'target.level', 'originalResourceCost', 'round', 'roundHpDamage', 'enemyDownedPlayers', 'allyDownedPlayers', 'allyMaxMagicAtk', 'actionKillsTarget', 'targetDeployedPets', 'enemyPlayers', 'targetIsPet', 'targetIsPlayer', 'targetIsSelf', 'target.wound', 'normalTarget', 'enemyPlayerCount', 'guardUsedThisRound', 'targetGuardUsedThisRound', 'combatEnded', 'reviveBlocked', 'targetDelayedRevival', 'targetSpellAttackedBySourceThisRound', 'targetSpellHitBySourceThisRound', 'wound', 'statusDuration', 'removedStatusRounds', 'removedStatusSkillLevel', 'lastDirectPhysicalKillRound', 'actionInitialSpeed',
 ]);
 const expressionUnit = createUnit({ id: 'config-validation', name: '配置校验', kind: 'npc', side: 0, slot: 0, level: 180, attrs: { hp: 1000, maxHp: 1000, speed: 10, physicalAtk: 10, physicalDef: 10 } }, 0);
+
+const strikeResult = [ExprVar.StrikeDispelCount, ExprVar.StrikeDispelLimit, ExprVar.StrikeOverkill, ExprVar.StrikeDefeated, ExprVar.HpDamage];
+const hitEvent = [ExprVar.StrikeCrit, ExprVar.UnprotectedDamage, ExprVar.HpDamage];
+const attackResult = [ExprVar.AttackHitCount, ExprVar.AttackDefeatCount, ExprVar.AttackPrimaryHit,
+  ExprVar.AttackPrimaryDefeated, ExprVar.AttackPrimaryHpDamage];
+const actionResult = [ExprVar.PhysicalStrikeAttempts, ExprVar.DirectPhysicalDefeatCount, ExprVar.DirectPhysicalDefeatedTarget];
+const statusChanges = [ExprVar.ChangedStatusCount, ExprVar.TargetChangedStatusCount, ExprVar.ChangedOrdinarySealCount, ExprVar.ChangedCurrentRoundSealCount];
+const healingResult = [ExprVar.RestoredCount, ExprVar.RestoredPlayerCount];
+const phaseFields = new Set<string>([...strikeResult, ...hitEvent, ...attackResult, ...actionResult, ...statusChanges, ...healingResult,
+  'statusDuration', 'heal', ExprVar.ResolvedHits, ExprVar.ResourceOverflow, ExprVar.NativeDefeatCount, ExprVar.NativePrimaryDefeated, ExprVar.NativeSpellHits, ExprVar.NativeImpactDamage]);
+const phaseChildren: Record<string, readonly string[]> = {
+  afterStrike: strikeResult, afterImpact: strikeResult,
+  afterAttack: attackResult, afterAttempt: attackResult, beforeReactionEffects: attackResult, afterReactionEffects: attackResult, overcome: attackResult,
+  afterChanged: statusChanges, afterDispel: statusChanges, afterHealing: healingResult, afterHealed: ['heal'],
+  afterApplied: ['statusDuration'], afterOwnerDamaged: [ExprVar.HpDamage],
+  afterHits: [ExprVar.ResolvedHits], resourceGainReactions: [ExprVar.ResourceOverflow],
+  resolutionEffects: [ExprVar.NativeDefeatCount, ExprVar.NativePrimaryDefeated, ExprVar.NativeSpellHits, ExprVar.NativeImpactDamage],
+};
+const phaseHooks: Record<string, readonly string[]> = {
+  afterStrike: hitEvent, afterHit: hitEvent, afterAction: actionResult, onStatusResolved: ['statusDuration'],
+  afterDamage: [ExprVar.HpDamage], onHpDamage: [ExprVar.HpDamage], afterHeal: ['heal'], onHealCalc: ['heal'],
+};
+
 export function validateSectExpressions(pack: unknown, issue: (path: (string | number)[], message: string) => void, learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>) {
-  function walk(value: unknown, path: (string | number)[], formula = false, sampleNames?: ReadonlySet<string>, afterHits = false, targetGroupNames?: ReadonlySet<string>) {
+  const symbols = combatSymbols(pack, learning, statusIds);
+  function walk(value: unknown, path: (string | number)[], formula = false, sampleNames?: ReadonlySet<string>, available: ReadonlySet<string> = new Set(), targetGroupNames?: ReadonlySet<string>) {
     if (typeof value === 'string' && formula) {
       try {
         for (const name of value.match(/[A-Za-z_][A-Za-z0-9_.]*/g) ?? []) {
@@ -33,40 +57,54 @@ export function validateSectExpressions(pack: unknown, issue: (path: (string | n
             if (!targetGroupNames?.has(name.slice('targetGroupValue.'.length))) throw new Error('未知目标组快照引用：' + name);
             continue;
           }
-          if (name === ExprVar.ResolvedHits && !afterHits) throw new Error('有效打击段数只能在该段结算后读取：' + name);
-          if (/^initialFact\.[a-z][a-z0-9_]*$/.test(name)) continue;
-          if (/^actionFact\.[a-z][a-z0-9_]*$/.test(name)) continue;
-          if (/^borrowedPassive\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$/.test(name)) continue;
-          if (/^(?:initialOwnedTargetStatus|targetStatusTickLevel|paidBarrier|targetFact|targetFactFromSource|sourceTag|originalResourceCost|allySchoolCount)\.[a-z][a-z0-9_.]*$/.test(name)) continue;
-          const ref = /^(?:known|knownSkillLevel|sourceSkillLevel|targetKnown|allyStandingPassiveCount|borrowedPassiveCount)\.([a-z]+\.(?:skill|passive)\.[a-z0-9_.]+)$/.exec(name);
-          if (ref) {
-            if (!Object.hasOwn(learning.skills, ref[1])) throw new Error('未知表达式引用：' + name);
+          if (phaseFields.has(name) && !available.has(name)) {
+            if (name === ExprVar.ResolvedHits) throw new Error('有效打击段数只能在该段结算后读取：' + name);
+            throw new Error('当前阶段无法读取 ' + name);
+          }
+          const fact = /^(actionFact|fact|initialFact|targetFact|targetFactFromSource)\.(.+)$/.exec(name);
+          if (fact) {
+            if (!(fact[1] === 'actionFact' ? symbols.actions : symbols.persistent).has(fact[2]))
+              throw new Error('未声明的战斗事实：' + name);
             continue;
           }
-          const statusRef = /^(?:hasStatus|statusStacks|statusRounds|ownedTargetStatus|initialOwnedTargetStatus)\.(.+)$/.exec(name);
+          if (/^borrowedPassive\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$/.test(name)) continue;
+          if (/^(?:paidBarrier|sourceTag|allySchoolCount|allyTagCount)\.[a-z][a-z0-9_.]*$/.test(name)) continue;
+          const ref = /^(?:known|knownSkillLevel|sourceSkillLevel|targetKnown|allyStandingPassiveCount|borrowedPassiveCount|uses)\.(.+)$/.exec(name);
+          if (ref) {
+            if (!symbols.skills.has(ref[1])) throw new Error('未知表达式引用：' + name);
+            continue;
+          }
+          const resource = /^(resource|resourceMax|nativeResource|targetResource|originalResourceCost)\.(.+)$/.exec(name);
+          if (resource) {
+            if (!symbols.resources.has(resource[2])) throw new Error('未知资源引用：' + name);
+            if (resource[1] === 'nativeResource' && !available.has(ExprVar.NativeSpellHits)) throw new Error('当前阶段无法读取 ' + name);
+            continue;
+          }
+          const statusRef = /^(?:hasStatus|statusStacks|statusRounds|statusAge|targetStatusAge|targetStatusRounds|ownedTargetStatus|initialOwnedTargetStatus|ownedTargetStatusStacks|ownedTargetStatusRounds|ownedTargetStatusSkillLevel|ownedEnemyStatusCount|allyStatus|enemyStatus|targetStatusTickLevel)\.(.+)$/.exec(name);
           if (name.startsWith('targetBeforeRefresh.')) {
             if ((path.at(-1) !== 'applicationLevel' && !path.includes('appliedSnapshot')) || !ATTR_NAMES.some(attr => name === 'targetBeforeRefresh.' + attr))
               throw new Error('仅能在状态施加等级中读取刷新前属性：' + name);
             continue;
           }
-          if (statusIds && statusRef) {
-            if (!statusIds.has(statusRef[1])) throw new Error('未知状态引用：' + name);
+          if (statusRef) {
+            if (!symbols.statuses.has(statusRef[1]) && !symbols.kinds.has(statusRef[1])) throw new Error('未知状态引用：' + name);
             continue;
           }
-          if (!allowedVariables.has(name) && !/^targetFact\.tianyan_(slow|take_rage_round|(?:spell|phys)_(?:break|melt))$/.test(name) && !/^(?:fact\.lingxiao_[a-z_]+|statusRounds\.lingxiao\.[a-z0-9_.]+|effective\.speed|targetEffective\.speed)$/.test(name) && !/^(?:(?:known|knownSkillLevel)\.bailu\.(?:skill|passive)\.[a-z0-9_.]+|fact\.bailu_[a-z0-9_]+|(?:statusRounds|statusStacks|targetStatusRounds|ownedTargetStatus|ownedEnemyStatusCount|targetStatusAge)\.bailu\.[a-z0-9_.]+)$/.test(name) && !/^(known\.tianyan\.(skill|passive)\.[a-z0-9_.]+|hasStatus\.tianyan\.status\.[a-z0-9_.]+|fact\.tianyan_[a-z0-9_]+)$/.test(name) && !/^(known\.jiujie\.(skill|passive)\.[a-z0-9_.]+|resource\.jiujie\.resource\.[a-z_]+|fact\.(jiujie_[a-z0-9_]+|spiritPoints|lingyaoMagicAtk|metalWindThunderEquipmentCount|thunderMethodLevel)|(?:statusRounds|targetStatusRounds|ownedTargetStatus|initialOwnedTargetStatus|enemyStatus)\.jiujie\.[a-z0-9_.]+|effective\.[a-zA-Z]+|targetEffective\.[a-zA-Z]+)$/.test(name) && !/^((?:known|targetKnown)\.wuxiang\.(skill|passive)\.[a-z0-9_.]+|(?:resource|resourceMax|nativeResource)\.wuxiang\.resource\.[a-z_]+|fact\.(wuxiang_[a-z0-9_]+|beltMaxHp|beltPhysicalDef)|(?:statusRounds|statusStacks|targetStatusRounds|ownedTargetStatus)\.(?:wuxiang|youdu)\.[a-z0-9_.]+|effective\.(?:healPower|physicalAtk|physicalDef)|allyTagCount\.[a-z_.]+)$/.test(name) && !/^(enemyStatus|allyStatus)\.youdu\.[a-z_]+$/.test(name) && !/^(resource\.lingxiao\.resource\.[a-z_]+|uses\.(?:lingxiao|youdu)\.skill\.[a-z_]+|fact\.(weaponDamage|weaponXuanfengLevel|weaponXuanfengAttack|metalFireWindEquipmentCount))$/.test(name) && !/^(?:(?:known|knownSkillLevel)\.wanqiao\.(?:skill|passive)\.[a-z0-9_.]+|resource(?:Max)?\.wanqiao\.resource\.[a-z_]+|fact\.(?:wanqiao_[a-z0-9_]+|woodEquipmentCount|fireEquipmentCount|changshengMaxHp)|(?:statusRounds|targetStatusRounds|ownedTargetStatus|ownedTargetStatusStacks|ownedTargetStatusRounds|ownedTargetStatusSkillLevel|ownedEnemyStatusCount|targetStatusAge|hasStatus)\.wanqiao\.[a-z0-9_.]+)$/.test(name) && !/^(?:(?:known|knownSkillLevel)\.xiaoyue\.(?:skill|passive)\.[a-z0-9_.]+|fact\.xiaoyue_[a-z0-9_]+|(?:ownedTargetStatusStacks|hasStatus|statusStacks|statusRounds|statusAge|targetStatusRounds)\.xiaoyue\.[a-z0-9_.]+)$/.test(name)) throw new Error('未知表达式标识：' + name);
+          if (/^(?:effective|targetEffective)\./.test(name) && ATTR_NAMES.some(attr => name.endsWith('.' + attr))) continue;
+          if (!allowedVariables.has(name)) throw new Error('未知表达式标识：' + name);
         }
         evalExpr(value, { source: expressionUnit, target: expressionUnit, skillLevel: 180, targets: 5 });
       } catch (error) { issue(path, String(error)); }
-    } else if (Array.isArray(value)) value.forEach((child, i) => walk(child, [...path, i], false, sampleNames, afterHits, targetGroupNames));
+    } else if (Array.isArray(value)) value.forEach((child, i) => walk(child, [...path, i], false, sampleNames, available, targetGroupNames));
     else if (value && typeof value === 'object') {
+      validateCombatReferences(value as Record<string, unknown>, path, symbols, issue);
+      const hookFacts = 'on' in value && typeof value.on === 'string' ? phaseHooks[value.on] : undefined;
       const sampling = 'type' in value && value.type === 'sampleCount';
       const grouping = 'type' in value && value.type === 'withTargets';
       const snapshots = new Set(Object.keys('snapshots' in value ? value.snapshots ?? {} : {}));
       const memberSnapshots = Object.keys('memberSnapshots' in value ? value.memberSnapshots ?? {} : {});
       for (const [key, child] of Object.entries(value)) {
         const parentKey = String(path.at(-1));
-        if (key === 'applierPassive' && typeof child === 'string' && !Object.hasOwn(learning.skills, child))
-          issue([...path, key], '施加者被动引用不存在：' + child);
         const formula = key === 'value' && 'operation' in value && value.operation === 'setDescription' ? false :
           formulaFields.has(key) || ['formulaTargets', 'rankBy', 'resultPercent', 'magicAttackAdd'].includes(key) ||
           (key === 'stacks' && 'type' in value && value.type === 'modifyStatusStacks') ||
@@ -75,10 +113,13 @@ export function validateSectExpressions(pack: unknown, issue: (path: (string | n
           sampling && key === 'snapshots' ? new Set<string>() : sampleNames;
         const groupNames = grouping && (key === 'effects' || key === 'beforeEffects') ? new Set([...targetGroupNames ?? [], ...snapshots, ...memberSnapshots]) :
           grouping && key === 'memberSnapshots' ? new Set([...targetGroupNames ?? [], ...snapshots]) : targetGroupNames;
-        walk(child, [...path, key], formula, names, afterHits || key === 'afterHits', groupNames);
+        const facts = phaseChildren[key];
+        const childFacts = hookFacts || facts ? new Set([...available, ...hookFacts ?? [], ...facts ?? []]) : available;
+        walk(child, [...path, key], formula, names, childFacts, groupNames);
       }
     }
   }
 
   walk(pack, []);
+  validateStatusReactionCycles(pack, issue);
 }

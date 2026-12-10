@@ -80,6 +80,101 @@ function battleWith(skillDef = skill()) {
 }
 
 describe("combat-v6 phase 3 generic primitives", () => {
+  it('stops a status reaction cycle and settles later independent applications after restore', () => {
+    const reaction = skill({ tags: ['passive'], effects: [], hooks: [
+      { on: 'onStatusResolved', aim: 'self', targetIsSelf: true, when: { resolvedStatusIds: ['first'] },
+        effects: [{ type: 'applyStatus', statusId: 'second', duration: 2 }] },
+      { on: 'onStatusResolved', aim: 'self', targetIsSelf: true, when: { resolvedStatusIds: ['second'] },
+        effects: [{ type: 'applyStatus', statusId: 'first', duration: 2 }] },
+    ] });
+    const input: CreateBattleInput = {
+      seed: 26, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset, skills: [reaction],
+      statusDefs: ['first', 'second'].map(id => ({ id, kind: id, name: id })),
+      units: [
+        { id: 'a', side: 0, kind: 'player', name: '甲', passives: [reaction.id], attrs: { hp: 100 } },
+        { id: 'b', side: 1, kind: 'npc', name: '乙', attrs: { hp: 100 } },
+      ],
+    };
+    const battle = createBattle(input);
+    const applications = () => battle.log().flatMap(event => event.type === 'statusApplied' ? [event.statusId] : []);
+    battle.applyStatus('a', 'first', 3);
+    expect(applications()).toEqual(['first', 'second', 'first']);
+    const resumed = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+    for (const session of [battle, resumed]) session.applyStatus('a', 'first', 3);
+    expect(applications()).toEqual(['first', 'second', 'first', 'first', 'second', 'first']);
+    expect(resumed.snapshot()).toEqual(battle.snapshot());
+    expect(resumed.log()).toEqual(battle.log());
+  });
+
+  it('shares an effect budget across the main list, a branch and a passive response', () => {
+    const budget = { oncePerRound: true, limitKey: 'shared' };
+    const notice = (mechanicId: string): SkillDef['effects'][number] => ({
+      type: 'emitMechanic', mechanicId, name: mechanicId, when: budget,
+    });
+    const active = skill({ effects: [
+      { type: 'chooseEffects', choices: [{ effects: [notice('nested'), notice('duplicate')] }] },
+      notice('direct'),
+    ], hooks: [{ on: 'afterAction', sourceIsSelf: true, effects: [notice('hook')] }] });
+    const battle = battleWith(active);
+    for (let round = 0; round < 2; round++) {
+      battle.submit('source', { type: 'skill', skillId: active.id, targets: ['target'] });
+      battle.submit('target', { type: 'defend' });
+      battle.lockAndResolve();
+    }
+    expect(battle.log().flatMap(event => event.type === 'mechanicTriggered' ? [event.mechanicId] : []))
+      .toEqual(['nested', 'nested']);
+  });
+
+  it('reserves a passive trigger before a nested listener tries to use its budget', () => {
+    const when = { oncePerRound: true, limitKey: 'shared' };
+    const active = skill({ effects: [{ type: 'applyStatus', statusId: 'first', duration: 2, self: true }], hooks: [
+      { on: 'onStatusResolved', targetIsSelf: true, aim: 'self', when: { ...when, resolvedStatusIds: ['first'] },
+        effects: [{ type: 'applyStatus', statusId: 'second', duration: 2 }] },
+      { on: 'onStatusResolved', targetIsSelf: true, aim: 'self', when: { ...when, resolvedStatusIds: ['second'] },
+        effects: [{ type: 'applyStatus', statusId: 'third', duration: 2 }] },
+    ] });
+    const battle = createBattle({
+      seed: 30, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset, skills: [active],
+      statusDefs: ['first', 'second', 'third'].map(id => ({ id, kind: id, name: id })),
+      units: [
+        { id: 'a', side: 0, kind: 'player', name: '甲', skills: [active.id], attrs: { hp: 100 } },
+        { id: 'b', side: 1, kind: 'npc', name: '乙', attrs: { hp: 100 } },
+      ],
+    });
+    battle.applyStatus('a', 'first', 3);
+    expect(battle.unit('a').statuses.map(status => status.id)).toEqual(['first', 'second']);
+  });
+
+  it('bounds recursive resource overflow and exposes the result for effect conditions', () => {
+    const gain = { type: 'modifyResource', resourceId: 'sword_intent', amount: 3 } as const;
+    const active = skill({ effects: [gain] });
+    const reaction = skill({ id: 'overflow', tags: ['passive'], effects: [], resourceGainReactions: [{
+      resourceId: gain.resourceId, on: 'overflow', when: { expression: 'resourceOverflow > 0' },
+      effects: [gain, { type: 'emitMechanic', mechanicId: 'overflow', name: '溢出', when: { expression: 'resourceOverflow > 0' } }],
+    }] });
+    const input: CreateBattleInput = {
+      seed: 91, versions: COMBAT_V6_BASE_PROJECTION_VERSIONS, ruleset, skills: [active, reaction],
+      units: [
+        { id: 'a', side: 0, kind: 'player', name: '甲', skills: [active.id], passives: [reaction.id], attrs: { hp: 100 },
+          resources: [{ id: gain.resourceId, name: '剑意', current: 1, max: 1 }] },
+        { id: 'b', side: 1, kind: 'npc', name: '乙', attrs: { hp: 100 } },
+      ],
+    };
+    const battle = createBattle(input);
+    const play = (session: ReturnType<typeof createBattle>) => {
+      session.submit('a', { type: 'skill', skillId: active.id, targets: ['b'] });
+      session.submit('b', { type: 'defend' });
+      session.lockAndResolve();
+    };
+    play(battle);
+    const restored = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+    play(battle);
+    play(restored);
+    expect(battle.log().filter(event => event.type === 'mechanicTriggered')).toHaveLength(2);
+    expect(restored.snapshot()).toEqual(battle.snapshot());
+    expect(restored.log()).toEqual(battle.log());
+  });
+
   it('updates a changed stack count from the applied attribute snapshot after restoration', () => {
     const statusId = 'test.stacking';
     const reduce = skill({ tags: ['support'], targeting: { side: 'self' },

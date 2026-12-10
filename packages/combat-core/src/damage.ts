@@ -607,16 +607,7 @@ function settleDamage(
     ctx.currentAction.impactDamageByTarget[target.id] =
       (ctx.currentAction.impactDamageByTarget[target.id] ?? 0) + hpDamage
   }
-  target.attrs.hp = hp
-  recordHpDamage(ctx, target, hpDamage, source)
-  ctx.emit({
-    type: EventType.Damage,
-    sourceId: source.id,
-    targetId: target.id,
-    amount: enteringHp,
-    hpAfter: hp,
-    kind,
-  })
+  writeDamage(ctx, source, target, hp, enteringHp, kind)
   if (!silent || notifyDamageReceived) {
     const receivedHit = {
       source,
@@ -673,10 +664,16 @@ export function settleDeferredRetaliationFatal(ctx: BattleContext, target: Unit)
   if (target.flags.dead || target.flags.downed || target.flags.escaped || target.attrs.hp <= 0) return
   const source = ctx.state.units.find(unit => unit.id === pending.sourceId)
   const lost = target.attrs.hp
-  target.attrs.hp = 0
-  recordHpDamage(ctx, target, lost, source)
-  if (source) ctx.emit({ type: EventType.Damage, sourceId: source.id, targetId: target.id, amount: lost, hpAfter: 0, kind: DamageKind.Fixed })
+  writeDamage(ctx, source, target, 0, lost, DamageKind.Fixed)
   ctx.applyHpZero(target, source, pending.skillId, DamageKind.Fixed, DamageOrigin.HookDerived)
+}
+
+function writeDamage(ctx: BattleContext, source: Unit | undefined, target: Unit, hpAfter: number, amount: number, kind: DamageKindType): number {
+  const hpDamage = target.attrs.hp - hpAfter;
+  target.attrs.hp = hpAfter;
+  recordHpDamage(ctx, target, hpDamage, source);
+  if (source) ctx.emit({ type: EventType.Damage, sourceId: source.id, targetId: target.id, amount, hpAfter, kind });
+  return hpDamage;
 }
 
 function recordHpDamage(ctx: BattleContext, target: Unit, amount: number, source?: Unit): void {
@@ -712,17 +709,7 @@ function redirectOverflow(
     const enteringHp = absorbDamageWithMp(ctx, caster, afterBarriers)
     if (enteringHp <= 0) return kept
     const hp = atLeast(0, caster.attrs.hp - enteringHp)
-    const hpDamage = caster.attrs.hp - hp
-    caster.attrs.hp = hp
-    recordHpDamage(ctx, caster, hpDamage, source)
-    ctx.emit({
-      type: EventType.Damage,
-      sourceId: source.id,
-      targetId: caster.id,
-      amount: enteringHp,
-      hpAfter: hp,
-      kind,
-    })
+    const hpDamage = writeDamage(ctx, source, caster, hp, enteringHp, kind)
     if (!spec.activeHostileOnly)
       ctx.hooks.emit(HookName.AfterDamage, { source, target: caster, damage: enteringHp, hpDamage, kind, origin, skillId: ctx.currentAction?.skillId })
     if (hp <= 0) ctx.applyHpZero(caster, source, ctx.currentAction?.skillId)
@@ -796,24 +783,6 @@ export function applyRevive(ctx: BattleContext, source: Unit, target: Unit, hp: 
   ctx.emit({ type: EventType.UnitRevived, unitId: target.id, hp: restored })
   ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter: restored })
   return true
-}
-
-/** Revive only after a standing owned pet can pay the full HP cost. */
-export function applyReviveWithOwnedPetHpCost(ctx: BattleContext, source: Unit, target: Unit, hp: number, ratio: number): boolean {
-  if (ratio <= 0 || ratio >= 1 || target.flags.escaped || !(target.flags.downed || target.flags.dead || target.attrs.hp <= 0)) return false
-  if (passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery)) return false
-  if (isReviveBlocked(ctx, target)) {
-    ctx.emit({ type: EventType.ActionFailed, unitId: source.id, reason: FailReason.ReviveBlocked })
-    return false
-  }
-  const pet = ctx.state.units.find(u => u.kind === 'pet' && u.ownerId === target.id && isStanding(u))
-  if (!pet) return false
-  const cost = Math.ceil(pet.attrs.maxHp * ratio)
-  if (pet.attrs.hp <= cost) return false
-  pet.attrs.hp -= cost
-  recordHpLoss(ctx, pet, cost)
-  ctx.emit({ type: EventType.HpCost, unitId: pet.id, amount: cost, hpAfter: pet.attrs.hp })
-  return applyRevive(ctx, source, target, hp)
 }
 
 /** 精确恢复气血：不读取 healPower 与施疗/受疗倍率，仍受规则级恢复倍率影响。 */

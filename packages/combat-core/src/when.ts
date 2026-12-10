@@ -23,6 +23,7 @@ export type WhenScope = {
   targetGroupMemberValues?: import('./types.js').ExprEnv['targetGroupMemberValues']
   targetGroupIds?: import('./types.js').ExprEnv['targetGroupIds']
   resolvedHits?: number
+  resourceOverflow?: number
   statusImproved?: boolean
   healingOutcome?: HealingOutcome
   changedStatuses?: ChangedStatuses
@@ -116,6 +117,11 @@ function markName(scope: WhenScope, round: number, when: EffectWhen): string | u
   return undefined
 }
 
+function actionTargetMark(when: EffectWhen, scope: WhenScope): string | undefined {
+  const key = when.limitKey ?? scope.markKey;
+  return key && scope.target ? `${scope.source.id}:${key}:${scope.target.id}` : undefined;
+}
+
 export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAction'> & Partial<Pick<BattleContext, 'skills' | 'invokingAttackSkills' | 'invokedSkillDepth' | 'pendingActionIds' | 'firstStandingPlayerId'>> & { state: Pick<BattleContext['state'], 'round'> & Partial<Pick<BattleContext['state'], 'units' | 'result'>> }, when: EffectWhen | undefined, scope: WhenScope): boolean {
   if (!when) return true
   if (when.currentActionSource !== undefined && (ctx.currentAction?.sourceId === scope.source.id) !== when.currentActionSource) return false
@@ -174,7 +180,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
       strikeOverkill: scope.strikeOverkill, strikeDefeated: scope.strikeDefeated,
       targetPendingAction: scope.target && ctx.pendingActionIds?.has(scope.target.id),
       targetAlreadyActed: scope.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(scope.target.id),
-      resolvedHits: scope.resolvedHits,
+      resolvedHits: scope.resolvedHits, resourceOverflow: scope.resourceOverflow,
       healingOutcome: scope.healingOutcome, changedStatuses: scope.changedStatuses,
       statusDuration: scope.statusDuration, statusChance: scope.statusChance, removedStatusRounds: scope.removedStatusRounds,
       originalResourceCost: scope.originalResourceCost, originalResourceCosts: scope.originalResourceCosts,
@@ -203,7 +209,10 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.excludeFoeKinds && (!scope.target || when.excludeFoeKinds.includes(scope.target.kind))) return false
   if (when.targetOwnedStatus && !scope.target?.statuses.some(s => s.kind === when.targetOwnedStatus!.kind && s.sourceId === scope.source.id && (!when.targetOwnedStatus!.appliedThisRound || s.appliedRound === ctx.state.round))) return false
   if (when.enemyStatusCount && units.filter(u => u.side !== scope.source.side && isStanding(u) && u.statuses.some(s => s.kind === when.enemyStatusCount!.kind)).length < when.enemyStatusCount.min) return false
-  if (when.oncePerActionTarget && (!ctx.currentAction || ctx.currentAction.triggeredTargets?.includes(`${scope.markKey}:${scope.target?.id}`))) return false
+  if (when.oncePerActionTarget) {
+    const key = actionTargetMark(when, scope);
+    if (!key || !ctx.currentAction || ctx.currentAction.triggeredTargets?.includes(key)) return false;
+  }
   if (when.pvp !== undefined && units.some(u => u.side !== scope.source.side && u.kind === 'player') !== when.pvp) return false
   if (when.teamUniqueTag && units.filter(u => u.side === scope.source.side && u.kind === 'player' && u.tags.includes(when.teamUniqueTag!)).length !== 1) return false
   if (when.targetEnemy && (!scope.target || scope.target.side === scope.source.side)) return false
@@ -335,16 +344,35 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   }
 
   const key = markName(scope, ctx.state.round, when)
+  if ((when.oncePerBattle || when.oncePerRound || when.oncePerRoundTarget) && !key) return false;
   if (key && scope.source.marks.includes(key)) return false
   return true
 }
 
-/** 条件通过并真正结算后调用，消耗 oncePerBattle / oncePerRound。 */
+/** Consume the limit at the settlement point selected by the caller. */
 export function consumeWhen(ctx: BattleContext, when: EffectWhen | undefined, scope: WhenScope): void {
   if (!when) return
-  if (when.oncePerActionTarget && ctx.currentAction) (ctx.currentAction.triggeredTargets ??= []).push(`${scope.markKey}:${scope.target?.id}`)
+  const actionKey = when.oncePerActionTarget && actionTargetMark(when, scope);
+  if (actionKey && ctx.currentAction) (ctx.currentAction.triggeredTargets ??= []).push(actionKey);
   const key = markName(scope, ctx.state.round, when)
   if (key && !scope.source.marks.includes(key)) scope.source.marks.push(key)
+}
+
+/** Admit an effect before it can synchronously create another effect. */
+export function claimWhen(ctx: BattleContext, when: EffectWhen | undefined, scope: WhenScope): boolean {
+  if (!matchesWhen(ctx, when, scope)) return false;
+  consumeWhen(ctx, when, scope);
+  return true;
+}
+
+/** A group is one attempt, while target-scoped limits cover each participating target. */
+export function claimEffectGroup(ctx: BattleContext, when: EffectWhen | undefined, scope: WhenScope, targets: Unit[]): Unit[] | undefined {
+  if (!when) return targets;
+  if (!targets.length) return claimWhen(ctx, when, scope) ? targets : undefined;
+  const matched = targets.filter(target => matchesWhen(ctx, when, { ...scope, target }));
+  if (!matched.length) return undefined;
+  for (const target of matched) consumeWhen(ctx, when, { ...scope, target });
+  return matched;
 }
 
 export function previousRoundIdle(source: Unit, round: number): boolean {

@@ -27,6 +27,7 @@ export type BattleContext = {
   checkEnd: (reason?: BattleResult["reason"]) => void
   /** >0 时命中不再触发 afterHit/onBeHit，避免连击/反击/反震互爆 */
   suppressHooks: number
+  reactions?: { definition: object; ownerId: UnitId }[]
   retaliationDepth?: number
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
   invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
@@ -94,4 +95,18 @@ export type BattleContext = {
   }
   /** 最近一次打击扣血，给后续「按伤害扣蓝」用。 */
   lastStrikeDamage?: number
+}
+
+const MAX_REACTION_DEPTH = 32;
+
+/** A synchronous response may trigger other responses, up to a finite depth. */
+export function runReaction(ctx: BattleContext, definition: object, ownerId: UnitId, settle: () => void): void {
+  const active = ctx.reactions ??= [];
+  if (active.length >= MAX_REACTION_DEPTH || active.some(response => response.definition === definition && response.ownerId === ownerId)) return;
+  active.push({ definition, ownerId });
+  try {
+    settle();
+  } finally {
+    active.pop();
+  }
 }

@@ -434,17 +434,14 @@ export type LineupUnit = {
 };
 
 export type SkillTargeting = {
-  secondaryOwnedStatusKind?: string;
-  fillPriority?: 'speed' | 'delayedRevivalThenSpeed' | 'recoverableHp' | 'playerThenRecoverableHp';
+  fillPriority?: 'speed' | 'recoverableHp' | 'playerThenRecoverableHp';
   /** Fill available slots on targets that lack this status before refreshing it. */
   fillWithoutStatusKind?: string;
   excludeFillStatusKinds?: string[];
-  fillPriorityPassives?: string[][];
   /** Prefer the higher evaluated score when filling or taking the first eligible targets. */
   rankBy?: Expr;
   order?: 'lineup';
   includeUntargetable?: boolean;
-  reserveExtraCost?: boolean;
   extraWhenAffordable?: boolean;
   /** Maximum manually selected targets; fill chooses the remainder. */
   maxSelected?: number;
@@ -779,8 +776,6 @@ type EffectCore =
       afterRevived?: SkillEffect[];
       standingHeal?: Expr;
       afterRecovery?: SkillEffect[];
-      /** Pay exact HP from the revived player's standing pet before revival. */
-      ownedPetHpCostRatio?: Expr;
     }
   | {
       type: typeof EffectType.ApplyStatus;

@@ -15,24 +15,59 @@
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991
     },
+    "baseSkillIds": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema338"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema338"
+          },
+          "name": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema339"
+          },
+          "current": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema340"
+          },
+          "max": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema341"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "current",
+          "max"
+        ],
+        "additionalProperties": false
+      }
+    },
     "skills": {
       "minItems": 7,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema337"
+        "$ref": "./combat-shared.schema.json#/$defs/schema342"
       }
     },
     "statuses": {
       "minItems": 2,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema341"
+        "$ref": "./combat-shared.schema.json#/$defs/schema348"
       }
     }
   },
   "required": [
     "formatVersion",
     "contentRevision",
+    "baseSkillIds",
     "skills",
     "statuses"
   ],

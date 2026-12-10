@@ -29,6 +29,7 @@
 - `afterStrike` 在一个命中的打击结算后执行，以该段的目标和实际扣血 `hpDamage` 供条件与公式读取。未命中或被拦截的段无后续效果。全盾吸收时仍可命中，要区分时填写 `hpDamage > 0`。寂灭雷音用这个条件加首目标与仍存活筛选来施加压制。
 - `spellHit.beforeAttack` 在第一段打击前执行一次，`afterAttack` 在本组所有目标的打击完成后执行一次，至少有一段接触才触发。击破最后一名敌人后仍会结清该组的治疗。`completeAfterSourceDown` 让已发动的打击在施术者倒地后继续，战斗结束时停止继续打击。`formulaTargets` 可为伤害公式单独指定分灵人数，实际目标仍来自选靶结果。
 - `chooseEffects` 按声明顺序选第一个满足条件的分支。`invokedSkill` 区分派生施放与正常指令，`skillTags` 匹配经脉补丁生效后的神通标签。五行反应在选定分支内用 `strikeOverrides` 按席位调整公式，裂魂咒用标签选择法术或物理打击。
+- 同一施术者的多个效果可以用相同的 `when.limitKey` 和限额作用域共享一次额度。主效果、分支和被动附效都在实际进入结算前消费额度。钩子默认等到首个符合条件的附效才消费，`limitConsumption: "onAttempt"` 在尝试时消费。`oncePerActionTarget` 和 `oncePerRoundTarget` 按实际目标计数。
 - `sampleEffects` 均匀抽取一组附效，`perTarget` 让每个目标依次独立抽取。噤声先为当前目标抽取符咒，再结算该目标的判封。`applyStatus.statusSkill` 可沿用被引用技能的判封参数和等级，抽取与附效都在原指令内结算。
 - 判封可用 `sealBaseAdd` 调整基础百分点，`chanceFactor` 乘已算出的命中率，`forceSeal` 跳过概率掷骰。`checkImmunityBeforeRoll` 让免疫先于概率判定。`afterResolved` 用 `statusResults` 区分命中、未命中、免疫和拦截。失魂用 `appliedSnapshot` 保存判封前的物防基数，审言只响应概率掷骰未中的结果。
 - `afterAttempt` 在整个打击组尝试结束后执行一次，涵盖全拦截。`attackHitCount`、`attackDefeatCount`、`attackPrimaryHit` 和 `attackPrimaryDefeated` 读取当前组本身的结果。`withTargets.select: "primary"` 读取原首目标，击倒后仍可据此结算。后着和抢势的条件用 `targetAlreadyActed` 与 `targetPendingAction` 区分目标在行动队列中的位置。
@@ -36,7 +37,7 @@
 - `afterStrike` 还可读本段的 `strikeDefeated` 和 `strikeOverkill`。`splashDamage` 将已算出的伤害按每名接收者自己的减伤与护盾结算。万窍余潮在首目标最终击倒且有正溢伤时选靶，按出手前冻结的速度排序。裂云用第一次追击的实际击倒决定是否再追。
 - `beforeImpact.dispel` 可限定首目标，并在拆除增益前根据候选中是否有防御增益调整伤害结果。`afterStrike` 可读本段的 `strikeDispelCount` 和 `strikeDispelLimit`。`damageBarrier` 只结算护盾损耗，`extendBarrier` 可按护盾类别、来源和施加回合延长持续时间。
 - `withTargets.excludeHitTargets` 重选时跳过本组已确认命中的目标，全额被护盾吸收也算命中。`excludeOwnedStatusKinds` 只排除带有本施术者指定状态的目标。`initialOwnedTargetStatus.<状态类别>` 读取出手前的同源状态。万钧雷狱借这些选项区分原目标、实际接触目标和剩余可铺印目标。
-- `applyStatus.delivery: "attached"` 用于已经确认接触后的附效，状态自身的免疫规则仍然生效。`refreshInPlace` 只更新同来源的现有状态期限，可用 `updateLevel` 同步施加等级，或用 `emit: false` 静默刷新。天罡护体每次附状态后都结算连结护盾。
+- `applyStatus.delivery: "attached"` 用于已经确认接触后的附效，状态自身的免疫规则仍然生效。`refreshInPlace` 只更新同来源的现有状态期限，可用 `updateLevel` 同步施加等级，或用 `emit: false` 静默刷新。天罡护体在 `afterApplied` 用 `statusDuration` 读取实际状态时长，护盾、指令预览和托管估值共用这一声明。
 - `refreshInPlace.preserveAppliedRound` 保留原施加回合，`maxDuration` 限制施加和刷新时长。状态移除时，`removeLinkedStatuses` 同步移除同一持有者的关联状态。兽形据此续期，并在解除时卸除裂甲狂身。裂甲狂身施加时读取扣除旧状态后冻结的物防。
 - `roundEndEffects` 使用状态施加者与施加等级，在回合结束事件后按单位顺序执行。`expireSameRound` 让状态在最后一跳结算后扣时和移除。养息用普通回复法力与调整资源附效实现每跳收益。
 - `targetMatchesRequestedPrimary` 校验实际目标是否为指令原选首目标，无指定目标时以实际首目标为准。`paidBarrier.<护盾 ID>` 检查本次行动实际消耗的护盾。`modifyFact.scope: "targetFromSource"` 在目标身上分来源保存记录，通过 `targetFactFromSource.<名称>` 读取。
@@ -55,6 +56,7 @@
 - 状态的 `attrModsPerStack` 随实际层数更新属性，百响通过它增加法攻。被动的 `synchronizeState` 可在轮首、倒地或行动窗口结束时同步状态，包括行动取消和持有者离场。正音据此检查在场同门人数。
 - 状态的 `periodicHeal` 在施加时冻结治疗基数、首跳时点与转疗资格。`immediateWhen` 成立时首跳在施加后即时结算，其余跳次在回合结束事件后结算。`redirectOnFullWhen` 成立时，后续跳次遇到气血已到可恢复上限的持有者，会转给另一名伤员。原定受术者和同组本轮已经选中的受疗者会被跳过，包含中途驱散的原定受术者。最后一跳结算后移除状态。
 - 有序资源由被动的 `resourceQueues` 声明成员资源、容量公式和挤出效果。`modifyResourceQueue` 可入队、按成员消耗、丢弃队首或重算容量。`resolutionEffects` 在本体和原生法连结束后按声明顺序执行。无相用这一阶段先结算本体附效，再处理产念和耗念。
+- 九劫可沿用同一队列。把资源和持有队列的被动定义放进战斗包，在经脉方案的 `resources` 列出资源 ID，再给被动登记学习关系。经脉节点可通过 `passives` 授予队列被动，随心法直接解锁的技能列入 `baseSkillIds`。三色容量、补位追击和消念均由配置声明。有序资源以队列顺序为准，容量上限为 16。 [跨宗队列验收](../packages/game-rules/src/sects/jiujie-meridians.test.ts)
 - `resolutionEffects` 中的 `nativeSpellHits` 和 `nativeImpactDamage` 读取当前目标在原生法连前的有效法术段数及实际影响量。`initialTargetAbsentStatusKinds` 检查出手前的状态，`targetAbsentStatusKinds` 检查结算当下。无相按这两个时点决定是否重新冰封，并用 `applyStatus.sealBase` 计算本次封印的基础概率。状态施加成功后，`applyBarrier.linkToAppliedStatus` 将护盾关联到本次施加的状态，`absorbsHealing` 声明该盾可被治疗消磨。周期伤害的 `onTick.damageMechanic` 在伤害修正后且量大于零时记录战报事件。
 - `sampleCount` 最多独立抽样 20 次。分支内可读 `sampleCount`、`sampleTotal` 和本次抽样后冻结的 `sampleValue.<名称>`。命中的 `expandTargets` 保留已选席位，按原神通的合法目标池补足目标。指定 `recordActionTargets` 后，这批目标进入行动内命中和追击的目标记录，原指令的付款与手选目标沿用原报价。魔临无间读取同一配置抽样、展示概率和分配攻击，托管用最接近期望值的整数分配估算。
 - 状态移除响应可用 `timing: "afterCommand"` 延到当前指令结束。条件在该时点检查，队列余量从 `sourceQueueHasSpace` 读实际容量。指令尾的响应在本次队列内结算一次，响应期间产生的移除不会继续排入同一队列。破冰追击用 `afterHits` 在整组打击完成后读取 `resolvedHits`。一次打击使目标当前气血与可被治疗消磨的盾量之和下降，才计入这组有效段数。
@@ -74,6 +76,8 @@
 - 五行反应默认在普通 `afterStrike` 效果之后按声明顺序结算。反应行可用 `replaceOrdinaryAfterStrike` 接管命中效果。烬垒和截流用替换后的效果列表声明山河压伤的目标、强度及封印时序。
 - `heal.afterHealed` 逐人响应实际恢复，`heal.afterHealing` 使用本次实际回过气血的单位数和人物数。若返蓝由某个受术者触发，先用 `targetIsSelf` 检查该受术者，再用 `restoreMp.self` 把法力记给施术者。
 - 九宗的战斗包与经脉包都可以声明共用效果。新增神通时登记 `skill-learning.json`，需要经脉授权或触发时，将新增技能或被动绑定到相应节点。配置回归会把同一组新增 JSON 输入各宗正式加载器，并用各宗注册出来的技能、状态和经脉被动完成一轮战斗。
+- 编写引用和公式时，使用内容表中已登记的状态、技能、资源和事实。跨宗引用的状态会随构筑带入。`strikeOverkill`、`hpDamage`、`statusDuration` 等结果只在有对应结果的阶段可读。加载器指出错误所在字段，并拒绝无门槛的静态状态响应环。运行时同时约束同一拥有者的同步重入和整条响应链的深度。
+- `replaceStatusId` 在被覆盖技能的嵌套效果中替换 `applyStatus` 的施加 ID。条件、选择器和其他状态引用仍按各自声明执行。跟随本次施加状态的护盾可用 `linkToAppliedStatus` 复用施加结果。
 - 大雷音的基础神通、授予神通与状态在 [战斗包](../packages/game-content/src/sects/data/daleiyin-combat.json)，经脉在 [经脉包](../packages/game-content/src/sects/data/daleiyin-paths.json)。配置新增神通或被动时补齐学习关系。经脉节点可授权神通及引用带 `hooks` 的被动。天衍的基础神通、状态与五行反应数据在 [天衍战斗包](../packages/game-content/src/sects/data/tianyan-combat.json)。现行经脉补丁支持法力、人数、标签、描述和替换状态。
 
 ## V6 行动封印

@@ -120,7 +120,10 @@ describe('owned pet combat primitives', () => {
   it('pays exact owned pet HP only when revival can succeed', () => {
     const rescue: SkillDef = {
       id: 'rescue', name: 'rescue', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-      hooks: [{ on: 'onRoundEnd', aim: 'self', when: { sourceHasStandingPet: true, expression: 'ownPetHp > floor((ownPetMaxHp * 3 + 9) / 10)', oncePerBattle: true }, effects: [{ type: 'revive', hpRatio: 0.1, ownedPetHpCostRatio: 0.3 }] }],
+      hooks: [{ on: 'onRoundEnd', aim: 'self', when: { sourceHasStandingPet: true, expression: 'ownPetHp > ceil(0.3 * ownPetMaxHp)' }, effects: [{
+        type: 'revive', hpRatio: 0.1, when: { oncePerBattle: true, expression: 'source.hp <= 0' },
+        afterRevived: [{ type: 'spendHp', power: 'ceil(0.3 * target.maxHp)', targeting: { side: 'ally', mode: 'all', requireOwnedPet: true } }],
+      }] }],
     };
     const b = battle([rescue], ['rescue']);
     b.unit('owner').attrs.hp = 0;

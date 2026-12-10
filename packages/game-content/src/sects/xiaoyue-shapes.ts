@@ -57,7 +57,6 @@ export const xyEffect: z.ZodType<SkillEffect> = z.lazy(() => z.discriminatedUnio
   z.strictObject({ ...common, type: z.literal(EffectType.RandomBranch), branchId: ref, chance: xyExpr, successEffects: z.array(xyEffect), failureEffects: z.array(xyEffect) }),
   z.strictObject({ ...common, type: z.literal(EffectType.RestoreHp), power: xyExpr, allowFatal: z.boolean().optional(), maxGainPerRound: xyExpr.optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.RestoreMp), power: xyExpr }),
-  z.strictObject({ ...common, type: z.literal(EffectType.Revive), hpRatio: xyExpr, ownedPetHpCostRatio: xyExpr }),
   z.strictObject({ ...common, type: z.literal(EffectType.ApplyBarrier), id: xyId, kind: ref, name: ref, power: xyExpr, duration: xyExpr, maxPower: xyExpr.optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.ModifyStrike), factor: xyExpr.optional(), finalAdd: xyExpr.optional() }),
   z.strictObject({ ...common, type: z.literal(EffectType.LoseHp), power: xyExpr }),

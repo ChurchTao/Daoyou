@@ -19,7 +19,7 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema384"
+        "$ref": "./combat-shared.schema.json#/$defs/schema391"
       }
     },
     "strikeFlow": {
@@ -85,21 +85,21 @@
       "maxItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema385"
+        "$ref": "./combat-shared.schema.json#/$defs/schema392"
       }
     },
     "skills": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema386"
+        "$ref": "./combat-shared.schema.json#/$defs/schema393"
       }
     },
     "statuses": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema395"
+        "$ref": "./combat-shared.schema.json#/$defs/schema402"
       }
     }
   },

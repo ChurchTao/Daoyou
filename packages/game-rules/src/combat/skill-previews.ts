@@ -23,7 +23,8 @@ import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
 import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
-import { jiujieSlashIgnorePercent, jiujieWardAmount } from './jiujie-estimates.js';
+import { jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
+import { selfSpellWardProfile } from './barrier-estimates.js';
 
 function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
@@ -33,8 +34,8 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       effects.push(`忽视 ${jiujieSlashIgnorePercent(actor, skill)}% 物防，心法附伤 +${level}。`);
       break;
     case JIUJIE_SKILL_ID.Sweep: {
-      const breakthrough = actor.passives.includes('jiujie.passive.mobile.law.6.1') ? '85%' : '75%';
-      effects.push(`按各自物理基准的 100%／75%／50% 结算。若首击击倒原选主目标，两个副目标均按 ${breakthrough} 结算。每个目标的心法附伤 +${level}。`);
+      const factors = jiujieSweepFactors(actor, skill);
+      if (factors) effects.push(`按各自物理基准的 ${percent(factors.main)}%／${percent(factors.second)}%／${percent(factors.third)}% 结算。若首击击倒原选主目标，两个副目标均按 ${percent(factors.afterDefeat)}% 结算。每个目标的心法附伤 +${level}。`);
       break;
     }
     case JIUJIE_SKILL_ID.Thunderstorm:
@@ -45,9 +46,6 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       effects.push(`心法附伤 +${level * 18 / 10}。收印先驱散一项普通增益，本击伤害提高 ${increase}。`);
       break;
     }
-    case JIUJIE_SKILL_ID.DivineGuardian:
-      effects.push(`获得持续 3 回合的 ${jiujieWardAmount(actor, level, skill)} 点法术护盾。`);
-      break;
     case JIUJIE_SKILL_ID.Tribulation:
       effects.push(option.costs.barrier
         ? '施放时消耗整层天罡护体。若下令时锁定的护盾失效，渡劫取消。'
@@ -273,10 +271,11 @@ export function withCombatV6SkillPreviews(
     const skill = skillOf(skills, actor, option.skillId);
     return skill ? [{ skill, option }] : [];
   });
-  if (!definitions.some(({ skill }) =>
+  const statusDefs = new Map(statuses.map((status) => [status.id, status]));
+  const wards = new Map(definitions.map(({ skill }) => [skill.id, selfSpellWardProfile(actor, skill, statusDefs)]));
+  if (!definitions.some(({ skill }) => wards.get(skill.id) ||
     [TIANYAN_V6_ID, 'wuxiang', BAILU_V6_ID, WANQIAO_V6_ID, JIUJIE_V6_ID].some(school => school === skill.school) ||
     skill.effects.some(effect => effect.type === 'fixedHit' && effect.targetHpFraction))) return options;
-  const statusDefs = new Map(statuses.map((status) => [status.id, status]));
   // Recoverable ally HP determines the current healing share. Opponent
   // expressions only get the same redacted observation used by auto commands.
   const observation = observeAutoBattle(state, actor.id, statuses);
@@ -291,6 +290,8 @@ export function withCombatV6SkillPreviews(
     definitions.flatMap(({ skill, option }): [string, CombatV6SkillPreview][] => {
       const fixed = fixedDamagePreview(actor, skill);
       if (fixed) return [[skill.id, fixed]];
+      const ward = wards.get(skill.id);
+      if (ward) return [[skill.id, { effects: [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`] }]];
       if (skill?.school === JIUJIE_V6_ID) return [[skill.id, previewJiujie(actor, skill, option)]];
       if (skill?.school === 'wuxiang') return [[skill.id, previewWuxiang(actor, skill, option, statusDefs)]];
       if (skill?.school === BAILU_V6_ID) {

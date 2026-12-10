@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { validateSectExpressions } from './authoring-expressions.js';
-import { countsAsAttack, resourceQueueDefinition, resourceQueueHook, strikeModifier } from './combat-effect-shapes.js';
+import { combatResourceDefinition, countsAsAttack, resourceQueueDefinition, resourceQueueHook, strikeModifier } from './combat-effect-shapes.js';
 import raw from './data/wuxiang-combat.json' with { type: 'json' };
 import { sectSkillLearning } from './skill-learning.js';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
@@ -63,14 +63,7 @@ export const WuxiangCombatPackShape: z.ZodType<WuxiangCombatPack> = z.strictObje
     .min(1),
   statuses: z.array(z.union([wxStatus, combatStatusShape.extend({ id: wxId, kind: wxId })])).min(1),
   resources: z
-    .array(
-      z.strictObject({
-        id: wxId,
-        name: z.string().min(1),
-        current: z.number().int().nonnegative(),
-        max: z.number().int().positive(),
-      }),
-    )
+    .array(combatResourceDefinition.extend({ id: wxId }))
     .min(1),
 });
 export function loadWuxiangCombatPack(data: unknown) {

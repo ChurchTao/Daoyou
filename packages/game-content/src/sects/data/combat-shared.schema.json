@@ -4561,28 +4561,12 @@
         "extraChance": {
           "$ref": "./combat-shared.schema.json#/$defs/schema1"
         },
-        "secondaryOwnedStatusKind": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema239"
-        },
         "fillPriority": {
           "type": "string",
-          "enum": [
-            "speed",
-            "delayedRevivalThenSpeed"
-          ]
+          "const": "speed"
         },
-        "reserveExtraCost": {
-          "type": "boolean"
-        },
-        "fillPriorityPassives": {
-          "type": "array",
-          "items": {
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema239"
-            }
-          }
+        "rankBy": {
+          "$ref": "./combat-shared.schema.json#/$defs/schema1"
         },
         "requireKind": {
           "type": "string",
@@ -6608,10 +6592,10 @@
           }
         },
         "resultModifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          "$ref": "./combat-shared.schema.json#/$defs/schema325"
         },
         "ownedPetProtection": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          "$ref": "./combat-shared.schema.json#/$defs/schema327"
         }
       },
       "required": [
@@ -6673,7 +6657,7 @@
           "$ref": "./combat-shared.schema.json#/$defs/schema319"
         },
         "effects": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema322"
+          "$ref": "./combat-shared.schema.json#/$defs/schema323"
         }
       },
       "required": [
@@ -6872,11 +6856,18 @@
         "damageKinds": {
           "$ref": "./combat-shared.schema.json#/$defs/schema47"
         },
-        "removedStatusIds": {
+        "resolvedStatusIds": {
           "minItems": 1,
           "type": "array",
           "items": {
             "$ref": "./combat-shared.schema.json#/$defs/schema320"
+          }
+        },
+        "removedStatusIds": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema321"
           }
         },
         "statusRemoveReason": {
@@ -6901,7 +6892,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema321"
+            "$ref": "./combat-shared.schema.json#/$defs/schema322"
           }
         }
       },
@@ -6913,20 +6904,24 @@
     },
     "schema321": {
       "type": "string",
+      "minLength": 1
+    },
+    "schema322": {
+      "type": "string",
       "enum": [
         "action-direct",
         "hook-derived",
         "status"
       ]
     },
-    "schema322": {
+    "schema323": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema323"
+        "$ref": "./combat-shared.schema.json#/$defs/schema324"
       }
     },
-    "schema323": {
+    "schema324": {
       "anyOf": [
         {
           "$ref": "./combat-shared.schema.json#/$defs/schema2"
@@ -6939,14 +6934,14 @@
         }
       ]
     },
-    "schema324": {
+    "schema325": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema325"
+        "$ref": "./combat-shared.schema.json#/$defs/schema326"
       }
     },
-    "schema325": {
+    "schema326": {
       "type": "object",
       "properties": {
         "phase": {
@@ -6978,10 +6973,10 @@
       ],
       "additionalProperties": false
     },
-    "schema326": {
+    "schema327": {
       "$ref": "./combat-shared.schema.json#/$defs/schema259"
     },
-    "schema327": {
+    "schema328": {
       "type": "object",
       "properties": {
         "id": {
@@ -7016,7 +7011,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema328"
+            "$ref": "./combat-shared.schema.json#/$defs/schema329"
           }
         }
       },
@@ -7031,7 +7026,7 @@
       ],
       "additionalProperties": false
     },
-    "schema328": {
+    "schema329": {
       "type": "object",
       "properties": {
         "id": {
@@ -7134,15 +7129,15 @@
       ],
       "additionalProperties": false
     },
-    "schema329": {
+    "schema330": {
       "type": "string",
       "pattern": "^daleiyin\\.[a-z][a-z0-9_.]*$"
     },
-    "schema330": {
+    "schema331": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema329"
+          "$ref": "./combat-shared.schema.json#/$defs/schema330"
         },
         "name": {
           "type": "string",
@@ -7163,7 +7158,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema331"
+            "$ref": "./combat-shared.schema.json#/$defs/schema332"
           }
         },
         "targeting": {
@@ -7231,7 +7226,7 @@
             "excludeFillStatusKinds": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema329"
+                "$ref": "./combat-shared.schema.json#/$defs/schema330"
               }
             },
             "fillPriority": {
@@ -7298,7 +7293,7 @@
       ],
       "additionalProperties": false
     },
-    "schema331": {
+    "schema332": {
       "type": "string",
       "enum": [
         "physical",
@@ -7309,14 +7304,14 @@
         "art"
       ]
     },
-    "schema332": {
+    "schema333": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema329"
+          "$ref": "./combat-shared.schema.json#/$defs/schema330"
         },
         "kind": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema329"
+          "$ref": "./combat-shared.schema.json#/$defs/schema330"
         },
         "name": {
           "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -7443,10 +7438,10 @@
           "type": "object",
           "properties": {
             "keep": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema333"
+              "$ref": "./combat-shared.schema.json#/$defs/schema334"
             },
             "toCaster": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema333"
+              "$ref": "./combat-shared.schema.json#/$defs/schema334"
             },
             "activeHostileOnly": {
               "type": "boolean"
@@ -7467,20 +7462,20 @@
       ],
       "additionalProperties": false
     },
-    "schema333": {
+    "schema334": {
       "type": "number",
       "minimum": 0,
       "maximum": 1
     },
-    "schema334": {
+    "schema335": {
       "type": "string",
       "pattern": "^daleiyin\\.[a-z][a-z0-9_.]*$"
     },
-    "schema335": {
+    "schema336": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema334"
+          "$ref": "./combat-shared.schema.json#/$defs/schema335"
         },
         "name": {
           "type": "string",
@@ -7499,7 +7494,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema336"
+            "$ref": "./combat-shared.schema.json#/$defs/schema337"
           }
         }
       },
@@ -7512,11 +7507,11 @@
       ],
       "additionalProperties": false
     },
-    "schema336": {
+    "schema337": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema334"
+          "$ref": "./combat-shared.schema.json#/$defs/schema335"
         },
         "name": {
           "type": "string",
@@ -7634,7 +7629,7 @@
             "type": "object",
             "properties": {
               "skillId": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema334"
+                "$ref": "./combat-shared.schema.json#/$defs/schema335"
               },
               "operation": {
                 "type": "string",
@@ -7658,13 +7653,13 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema334"
+            "$ref": "./combat-shared.schema.json#/$defs/schema335"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema334"
+            "$ref": "./combat-shared.schema.json#/$defs/schema335"
           }
         }
       },
@@ -7677,7 +7672,25 @@
       ],
       "additionalProperties": false
     },
-    "schema337": {
+    "schema338": {
+      "type": "string",
+      "pattern": "^jiujie\\.[a-z][a-z0-9_.]*$"
+    },
+    "schema339": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema340": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "schema341": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "schema342": {
       "type": "object",
       "properties": {
         "id": {
@@ -7696,10 +7709,10 @@
           "minLength": 1
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema339"
+          "$ref": "./combat-shared.schema.json#/$defs/schema343"
         },
         "costHp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema339"
+          "$ref": "./combat-shared.schema.json#/$defs/schema343"
         },
         "barrierAlternativeCost": {
           "$ref": "./combat-shared.schema.json#/$defs/schema338"
@@ -7726,7 +7739,7 @@
                 "minLength": 1
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema339"
+                "$ref": "./combat-shared.schema.json#/$defs/schema343"
               }
             },
             "required": [
@@ -7743,7 +7756,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema340"
+            "$ref": "./combat-shared.schema.json#/$defs/schema344"
           }
         },
         "targeting": {
@@ -7786,10 +7799,23 @@
           "additionalProperties": false
         },
         "effects": {
-          "minItems": 1,
           "type": "array",
           "items": {
             "$ref": "./combat-shared.schema.json#/$defs/schema2"
+          }
+        },
+        "resourceQueues": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema345"
+          }
+        },
+        "hooks": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema303"
           }
         }
       },
@@ -7805,11 +7831,7 @@
       ],
       "additionalProperties": false
     },
-    "schema338": {
-      "type": "string",
-      "pattern": "^jiujie\\.[a-z][a-z0-9_.]*$"
-    },
-    "schema339": {
+    "schema343": {
       "anyOf": [
         {
           "type": "number"
@@ -7820,15 +7842,108 @@
         }
       ]
     },
-    "schema340": {
+    "schema344": {
       "type": "string",
       "enum": [
         "physical",
         "spell",
-        "support"
+        "support",
+        "passive"
       ]
     },
-    "schema341": {
+    "schema345": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resourceIds": {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          }
+        },
+        "capacity": {
+          "$ref": "./combat-shared.schema.json#/$defs/schema28"
+        },
+        "onEject": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resourceId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "firstUnselected",
+                  "primary"
+                ]
+              },
+              "effects": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                }
+              }
+            },
+            "required": [
+              "resourceId",
+              "target",
+              "effects"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "resourceIds",
+        "capacity"
+      ],
+      "additionalProperties": false
+    },
+    "schema346": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema347": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "emitMechanic"
+            },
+            "mechanicId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "type",
+            "mechanicId",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "$ref": "./combat-shared.schema.json#/$defs/schema211"
+        }
+      ]
+    },
+    "schema348": {
       "type": "object",
       "properties": {
         "id": {
@@ -7966,7 +8081,7 @@
       ],
       "additionalProperties": false
     },
-    "schema342": {
+    "schema349": {
       "type": "object",
       "properties": {
         "id": {
@@ -7991,6 +8106,12 @@
           }
         },
         "foundationPassives": {
+          "type": "array",
+          "items": {
+            "$ref": "./combat-shared.schema.json#/$defs/schema338"
+          }
+        },
+        "resources": {
           "type": "array",
           "items": {
             "$ref": "./combat-shared.schema.json#/$defs/schema338"
@@ -8036,7 +8157,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema343"
+            "$ref": "./combat-shared.schema.json#/$defs/schema350"
           }
         }
       },
@@ -8050,7 +8171,7 @@
       ],
       "additionalProperties": false
     },
-    "schema343": {
+    "schema350": {
       "type": "object",
       "properties": {
         "id": {
@@ -8151,34 +8272,34 @@
       ],
       "additionalProperties": false
     },
-    "schema344": {
+    "schema351": {
       "type": "string",
       "pattern": "^lingxiao\\.[a-z][a-z0-9_.]*$"
     },
-    "schema345": {
+    "schema352": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "school": {
           "type": "string",
           "const": "lingxiao"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "recoveryStatusId": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema347"
+          "$ref": "./combat-shared.schema.json#/$defs/schema354"
         },
         "requireHpRatio": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema348"
+          "$ref": "./combat-shared.schema.json#/$defs/schema355"
         },
         "randomHpCost": {
           "type": "object",
@@ -8187,13 +8308,13 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 100,
-              "$ref": "./combat-shared.schema.json#/$defs/schema349"
+              "$ref": "./combat-shared.schema.json#/$defs/schema356"
             },
             "maxPercent": {
               "type": "integer",
               "minimum": 0,
               "maximum": 100,
-              "$ref": "./combat-shared.schema.json#/$defs/schema349"
+              "$ref": "./combat-shared.schema.json#/$defs/schema356"
             },
             "basis": {
               "type": "string",
@@ -8211,7 +8332,7 @@
           "additionalProperties": false
         },
         "requirement": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema347"
+          "$ref": "./combat-shared.schema.json#/$defs/schema354"
         },
         "failWithoutFallback": {
           "type": "boolean"
@@ -8222,10 +8343,10 @@
             "type": "object",
             "properties": {
               "resourceId": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema350"
+                "$ref": "./combat-shared.schema.json#/$defs/schema357"
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
               }
             },
             "required": [
@@ -8248,7 +8369,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema351"
+            "$ref": "./combat-shared.schema.json#/$defs/schema358"
           }
         },
         "targeting": {
@@ -8275,7 +8396,7 @@
               ]
             },
             "count": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             }
           },
           "required": [
@@ -8287,7 +8408,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema352"
+            "$ref": "./combat-shared.schema.json#/$defs/schema359"
           }
         }
       },
@@ -8302,12 +8423,12 @@
       ],
       "additionalProperties": false
     },
-    "schema346": {
+    "schema353": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500
     },
-    "schema347": {
+    "schema354": {
       "anyOf": [
         {
           "type": "number"
@@ -8319,19 +8440,19 @@
         }
       ]
     },
-    "schema348": {
+    "schema355": {
       "maximum": 1,
-      "$ref": "./combat-shared.schema.json#/$defs/schema349"
+      "$ref": "./combat-shared.schema.json#/$defs/schema356"
     },
-    "schema349": {
+    "schema356": {
       "type": "number",
       "minimum": 0
     },
-    "schema350": {
+    "schema357": {
       "type": "string",
       "const": "combat.resource.rage"
     },
-    "schema351": {
+    "schema358": {
       "type": "string",
       "enum": [
         "physical",
@@ -8342,17 +8463,17 @@
         "art"
       ]
     },
-    "schema352": {
+    "schema359": {
       "anyOf": [
         {
-          "$ref": "./combat-shared.schema.json#/$defs/schema353"
+          "$ref": "./combat-shared.schema.json#/$defs/schema360"
         },
         {
           "$ref": "./combat-shared.schema.json#/$defs/schema2"
         }
       ]
     },
-    "schema353": {
+    "schema360": {
       "oneOf": [
         {
           "type": "object",
@@ -8362,27 +8483,27 @@
               "const": "physicalHit"
             },
             "hits": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "coeff": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema349"
+              "$ref": "./combat-shared.schema.json#/$defs/schema356"
             },
             "attackFactors": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema354"
+              "$ref": "./combat-shared.schema.json#/$defs/schema361"
             },
             "targetResultFactors": {
               "minItems": 1,
               "maxItems": 4,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema355"
+                "$ref": "./combat-shared.schema.json#/$defs/schema362"
               }
             },
             "resultFactor": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema355"
+              "$ref": "./combat-shared.schema.json#/$defs/schema362"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "checkHit": {
               "type": "boolean"
@@ -8401,10 +8522,10 @@
               "const": "applyStatus"
             },
             "statusId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "duration": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "self": {
               "type": "boolean"
@@ -8413,7 +8534,7 @@
               "type": "boolean"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema356"
+              "$ref": "./combat-shared.schema.json#/$defs/schema363"
             }
           },
           "required": [
@@ -8431,13 +8552,13 @@
               "const": "modifyResource"
             },
             "resourceId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema350"
+              "$ref": "./combat-shared.schema.json#/$defs/schema357"
             },
             "amount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema356"
+              "$ref": "./combat-shared.schema.json#/$defs/schema363"
             }
           },
           "required": [
@@ -8468,7 +8589,7 @@
               "const": "heal"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "fixedBase": {
               "type": "boolean"
@@ -8477,7 +8598,7 @@
               "type": "boolean"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema356"
+              "$ref": "./combat-shared.schema.json#/$defs/schema363"
             },
             "self": {
               "type": "boolean"
@@ -8497,19 +8618,19 @@
               "const": "applyBarrier"
             },
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "name": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema346"
+              "$ref": "./combat-shared.schema.json#/$defs/schema353"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "duration": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "expireSameRound": {
               "type": "boolean"
@@ -8518,13 +8639,13 @@
               "type": "object",
               "properties": {
                 "id": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema351"
                 },
                 "duration": {
                   "type": "integer",
                   "minimum": 1,
                   "maximum": 9007199254740991,
-                  "$ref": "./combat-shared.schema.json#/$defs/schema349"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema356"
                 }
               },
               "required": [
@@ -8556,7 +8677,7 @@
               "pattern": "^lingxiao_[a-z_]+$"
             },
             "value": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             }
           },
           "required": [
@@ -8574,19 +8695,19 @@
               "const": "modifyStatusDuration"
             },
             "amount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "kinds": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
               }
             },
             "maxRemaining": {
               "type": "integer",
               "minimum": 1,
               "maximum": 9007199254740991,
-              "$ref": "./combat-shared.schema.json#/$defs/schema349"
+              "$ref": "./combat-shared.schema.json#/$defs/schema356"
             }
           },
           "required": [
@@ -8612,30 +8733,30 @@
         }
       ]
     },
-    "schema354": {
+    "schema361": {
       "minItems": 1,
       "maxItems": 9,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema349"
+        "$ref": "./combat-shared.schema.json#/$defs/schema356"
       }
     },
-    "schema355": {
+    "schema362": {
       "maximum": 1,
-      "$ref": "./combat-shared.schema.json#/$defs/schema349"
+      "$ref": "./combat-shared.schema.json#/$defs/schema356"
     },
-    "schema356": {
+    "schema363": {
       "type": "object",
       "properties": {
         "expression": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema347"
+          "$ref": "./combat-shared.schema.json#/$defs/schema354"
         },
         "skillIds": {
           "type": "array",
           "items": {
             "anyOf": [
               {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
               },
               {
                 "type": "string",
@@ -8679,14 +8800,14 @@
         "requireStatusIds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema344"
+            "$ref": "./combat-shared.schema.json#/$defs/schema351"
           }
         },
         "sourceBarrierId": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "sourceInitialHpRatioBelow": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema355"
+          "$ref": "./combat-shared.schema.json#/$defs/schema362"
         },
         "sourceStanding": {
           "type": "boolean"
@@ -8703,7 +8824,7 @@
           ]
         },
         "sourceHpRatioBelow": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema355"
+          "$ref": "./combat-shared.schema.json#/$defs/schema362"
         },
         "actionDirectPhysicalKill": {
           "type": "boolean"
@@ -8737,22 +8858,22 @@
       },
       "additionalProperties": false
     },
-    "schema357": {
+    "schema364": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "name": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema346"
+              "$ref": "./combat-shared.schema.json#/$defs/schema353"
             },
             "description": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema346"
+              "$ref": "./combat-shared.schema.json#/$defs/schema353"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "category": {
               "type": "string",
@@ -8792,17 +8913,17 @@
                 ]
               },
               "additionalProperties": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
               }
             },
             "speedMod": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "healTaken": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema348"
+              "$ref": "./combat-shared.schema.json#/$defs/schema355"
             },
             "priority": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema347"
+              "$ref": "./combat-shared.schema.json#/$defs/schema354"
             },
             "persistWhenDowned": {
               "type": "boolean"
@@ -8830,13 +8951,13 @@
               "type": "object",
               "properties": {
                 "barrierId": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema351"
                 },
                 "chance": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema348"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema355"
                 },
                 "slowerChance": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema348"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema355"
                 }
               },
               "required": [
@@ -8845,7 +8966,7 @@
               "additionalProperties": false
             },
             "physicalKillFollowUp": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema348"
+              "$ref": "./combat-shared.schema.json#/$defs/schema355"
             },
             "ticks": {
               "type": "string",
@@ -8862,7 +8983,7 @@
                   "const": "dot"
                 },
                 "hpPower": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema354"
                 }
               },
               "required": [
@@ -8885,10 +9006,10 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema344"
+              "$ref": "./combat-shared.schema.json#/$defs/schema351"
             },
             "name": {
               "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -9021,17 +9142,17 @@
         }
       ]
     },
-    "schema358": {
+    "schema365": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "hooks": {
           "type": "array",
@@ -9098,16 +9219,16 @@
                     ]
                   },
                   "when": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema356"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema363"
                   },
                   "chance": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema354"
                   },
                   "effects": {
                     "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "./combat-shared.schema.json#/$defs/schema353"
+                      "$ref": "./combat-shared.schema.json#/$defs/schema360"
                     }
                   }
                 },
@@ -9129,40 +9250,40 @@
             "type": "object",
             "properties": {
               "when": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema356"
+                "$ref": "./combat-shared.schema.json#/$defs/schema363"
               },
               "damageResultFactor": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
-              },
-              "physicalAttackAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
-              },
-              "critChanceAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
-              },
-              "defenseIgnoreAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
-              },
-              "damageTakenBonus": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
-              },
-              "recoverySkipChance": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema355"
-              },
-              "lowHpBarrierId": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
-              },
-              "physicalAttackFactors": {
                 "$ref": "./combat-shared.schema.json#/$defs/schema354"
               },
+              "physicalAttackAdd": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
+              },
+              "critChanceAdd": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
+              },
+              "defenseIgnoreAdd": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
+              },
+              "damageTakenBonus": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
+              },
+              "recoverySkipChance": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema362"
+              },
+              "lowHpBarrierId": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
+              },
+              "physicalAttackFactors": {
+                "$ref": "./combat-shared.schema.json#/$defs/schema361"
+              },
               "secondaryResultFactorAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema355"
+                "$ref": "./combat-shared.schema.json#/$defs/schema362"
               },
               "physicalGuardChanceAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema355"
+                "$ref": "./combat-shared.schema.json#/$defs/schema362"
               },
               "physicalGuardCounterAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema355"
+                "$ref": "./combat-shared.schema.json#/$defs/schema362"
               },
               "divineRevivalChanceTakenAdd": {
                 "type": "number",
@@ -9170,18 +9291,18 @@
                 "maximum": 1
               },
               "barrierPowerAdd": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema347"
+                "$ref": "./combat-shared.schema.json#/$defs/schema354"
               },
               "resourceGain": {
                 "type": "object",
                 "properties": {
                   "resourceId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema350"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema357"
                   },
                   "amount": {
                     "type": "integer",
                     "maximum": 9007199254740991,
-                    "$ref": "./combat-shared.schema.json#/$defs/schema349"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema356"
                   }
                 },
                 "required": [
@@ -9194,12 +9315,12 @@
                 "type": "object",
                 "properties": {
                   "statusId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema351"
                   },
                   "amount": {
                     "type": "integer",
                     "maximum": 9007199254740991,
-                    "$ref": "./combat-shared.schema.json#/$defs/schema349"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema356"
                   }
                 },
                 "required": [
@@ -9213,10 +9334,10 @@
           }
         },
         "resultModifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          "$ref": "./combat-shared.schema.json#/$defs/schema325"
         },
         "ownedPetProtection": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          "$ref": "./combat-shared.schema.json#/$defs/schema327"
         }
       },
       "required": [
@@ -9225,17 +9346,17 @@
       ],
       "additionalProperties": false
     },
-    "schema359": {
+    "schema366": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "requiresConnectedNodes": {
           "type": "boolean",
@@ -9246,7 +9367,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema360"
+            "$ref": "./combat-shared.schema.json#/$defs/schema367"
           }
         }
       },
@@ -9259,14 +9380,14 @@
       ],
       "additionalProperties": false
     },
-    "schema360": {
+    "schema367": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema344"
+          "$ref": "./combat-shared.schema.json#/$defs/schema351"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "layer": {
           "anyOf": [
@@ -9317,7 +9438,7 @@
           ]
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema346"
+          "$ref": "./combat-shared.schema.json#/$defs/schema353"
         },
         "automatic": {
           "type": "boolean",
@@ -9362,7 +9483,7 @@
                 ]
               },
               "value": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema349"
+                "$ref": "./combat-shared.schema.json#/$defs/schema356"
               }
             },
             "required": [
@@ -9379,17 +9500,17 @@
             "type": "object",
             "properties": {
               "skillId": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
               },
               "operation": {
                 "type": "string",
                 "const": "replaceStatusId"
               },
               "from": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
               },
               "to": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema344"
+                "$ref": "./combat-shared.schema.json#/$defs/schema351"
               }
             },
             "required": [
@@ -9404,7 +9525,7 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema344"
+            "$ref": "./combat-shared.schema.json#/$defs/schema351"
           }
         }
       },
@@ -9417,59 +9538,59 @@
       ],
       "additionalProperties": false
     },
-    "schema361": {
+    "schema368": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema362"
+          "$ref": "./combat-shared.schema.json#/$defs/schema369"
         },
         "school": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema363"
+          "$ref": "./combat-shared.schema.json#/$defs/schema370"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema364"
+          "$ref": "./combat-shared.schema.json#/$defs/schema371"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema365"
+          "$ref": "./combat-shared.schema.json#/$defs/schema372"
         },
         "tags": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema366"
+          "$ref": "./combat-shared.schema.json#/$defs/schema373"
         },
         "formula": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema368"
+          "$ref": "./combat-shared.schema.json#/$defs/schema375"
         },
         "costMp": {
           "$ref": "./combat-shared.schema.json#/$defs/schema28"
         },
         "cooldownRounds": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema369"
+          "$ref": "./combat-shared.schema.json#/$defs/schema376"
         },
         "failWithoutFallback": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema370"
+          "$ref": "./combat-shared.schema.json#/$defs/schema377"
         },
         "countsAsAttack": {
           "$ref": "./combat-shared.schema.json#/$defs/schema236"
         },
         "resourceCosts": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema371"
+          "$ref": "./combat-shared.schema.json#/$defs/schema378"
         },
         "requirement": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema372"
+          "$ref": "./combat-shared.schema.json#/$defs/schema379"
         },
         "sealBase": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema373"
+          "$ref": "./combat-shared.schema.json#/$defs/schema380"
         },
         "targeting": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema374"
+          "$ref": "./combat-shared.schema.json#/$defs/schema381"
         },
         "modifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema375"
+          "$ref": "./combat-shared.schema.json#/$defs/schema382"
         },
         "element": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema376"
+          "$ref": "./combat-shared.schema.json#/$defs/schema383"
         },
         "effects": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema378"
+          "$ref": "./combat-shared.schema.json#/$defs/schema385"
         }
       },
       "required": [
@@ -9483,30 +9604,30 @@
       ],
       "additionalProperties": false
     },
-    "schema362": {
+    "schema369": {
       "type": "string",
       "pattern": "^tianyan\\.[a-z][a-z0-9_.]*$"
     },
-    "schema363": {
+    "schema370": {
       "type": "string",
       "const": "tianyan"
     },
-    "schema364": {
+    "schema371": {
       "type": "string",
       "minLength": 1
     },
-    "schema365": {
+    "schema372": {
       "type": "string",
       "minLength": 1
     },
-    "schema366": {
+    "schema373": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema367"
+        "$ref": "./combat-shared.schema.json#/$defs/schema374"
       }
     },
-    "schema367": {
+    "schema374": {
       "type": "string",
       "enum": [
         "physical",
@@ -9517,7 +9638,7 @@
         "art"
       ]
     },
-    "schema368": {
+    "schema375": {
       "type": "string",
       "enum": [
         "guardBreak",
@@ -9529,15 +9650,15 @@
         "fixed"
       ]
     },
-    "schema369": {
+    "schema376": {
       "type": "integer",
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991
     },
-    "schema370": {
+    "schema377": {
       "type": "boolean"
     },
-    "schema371": {
+    "schema378": {
       "type": "array",
       "items": {
         "type": "object",
@@ -9557,15 +9678,15 @@
         "additionalProperties": false
       }
     },
-    "schema372": {
+    "schema379": {
       "$ref": "./combat-shared.schema.json#/$defs/schema28"
     },
-    "schema373": {
+    "schema380": {
       "type": "number",
       "minimum": 0,
       "maximum": 100
     },
-    "schema374": {
+    "schema381": {
       "type": "object",
       "properties": {
         "side": {
@@ -9605,7 +9726,7 @@
       ],
       "additionalProperties": false
     },
-    "schema375": {
+    "schema382": {
       "type": "array",
       "items": {
         "type": "object",
@@ -9640,10 +9761,10 @@
         "additionalProperties": false
       }
     },
-    "schema376": {
-      "$ref": "./combat-shared.schema.json#/$defs/schema377"
+    "schema383": {
+      "$ref": "./combat-shared.schema.json#/$defs/schema384"
     },
-    "schema377": {
+    "schema384": {
       "type": "string",
       "enum": [
         "wood",
@@ -9653,21 +9774,21 @@
         "water"
       ]
     },
-    "schema378": {
+    "schema385": {
       "minItems": 1,
       "type": "array",
       "items": {
         "$ref": "./combat-shared.schema.json#/$defs/schema2"
       }
     },
-    "schema379": {
+    "schema386": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema362"
+          "$ref": "./combat-shared.schema.json#/$defs/schema369"
         },
         "kind": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema362"
+          "$ref": "./combat-shared.schema.json#/$defs/schema369"
         },
         "name": {
           "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -9800,7 +9921,7 @@
       ],
       "additionalProperties": false
     },
-    "schema380": {
+    "schema387": {
       "type": "object",
       "properties": {
         "name": {
@@ -9808,7 +9929,7 @@
           "minLength": 1
         },
         "mark": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema377"
+          "$ref": "./combat-shared.schema.json#/$defs/schema384"
         },
         "kind": {
           "type": "string",
@@ -9848,15 +9969,15 @@
       ],
       "additionalProperties": false
     },
-    "schema381": {
+    "schema388": {
       "type": "string",
       "pattern": "^tianyan\\.[a-z][a-z0-9_.]*$"
     },
-    "schema382": {
+    "schema389": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema381"
+          "$ref": "./combat-shared.schema.json#/$defs/schema388"
         },
         "name": {
           "type": "string",
@@ -9875,7 +9996,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema383"
+            "$ref": "./combat-shared.schema.json#/$defs/schema390"
           }
         }
       },
@@ -9888,11 +10009,11 @@
       ],
       "additionalProperties": false
     },
-    "schema383": {
+    "schema390": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema381"
+          "$ref": "./combat-shared.schema.json#/$defs/schema388"
         },
         "name": {
           "type": "string",
@@ -9968,7 +10089,7 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema381"
+            "$ref": "./combat-shared.schema.json#/$defs/schema388"
           }
         }
       },
@@ -9982,29 +10103,24 @@
       ],
       "additionalProperties": false
     },
-    "schema384": {
+    "schema391": {
       "type": "string",
       "pattern": "^wanqiao\\.[a-z][a-z0-9_.]*$"
     },
-    "schema385": {
+    "schema392": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema384"
+          "$ref": "./combat-shared.schema.json#/$defs/schema391"
         },
         "name": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "./combat-shared.schema.json#/$defs/schema339"
         },
         "current": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "$ref": "./combat-shared.schema.json#/$defs/schema340"
         },
         "max": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "$ref": "./combat-shared.schema.json#/$defs/schema341"
         }
       },
       "required": [
@@ -10015,11 +10131,11 @@
       ],
       "additionalProperties": false
     },
-    "schema386": {
+    "schema393": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema384"
+          "$ref": "./combat-shared.schema.json#/$defs/schema391"
         },
         "name": {
           "type": "string",
@@ -10040,7 +10156,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema387"
+            "$ref": "./combat-shared.schema.json#/$defs/schema394"
           }
         },
         "targeting": {
@@ -10084,7 +10200,7 @@
               "const": 1
             },
             "extraChance": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema388"
+              "$ref": "./combat-shared.schema.json#/$defs/schema395"
             },
             "extraWhenAffordable": {
               "type": "boolean",
@@ -10109,7 +10225,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema389"
+            "$ref": "./combat-shared.schema.json#/$defs/schema396"
           }
         },
         "hooks": {
@@ -10120,7 +10236,7 @@
           }
         },
         "requirement": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema388"
+          "$ref": "./combat-shared.schema.json#/$defs/schema395"
         },
         "requirementReason": {
           "type": "string",
@@ -10130,10 +10246,10 @@
           ]
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema394"
+          "$ref": "./combat-shared.schema.json#/$defs/schema401"
         },
         "costHp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema394"
+          "$ref": "./combat-shared.schema.json#/$defs/schema401"
         },
         "requireFullHpCost": {
           "type": "boolean",
@@ -10149,7 +10265,7 @@
                 "minLength": 1
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema394"
+                "$ref": "./combat-shared.schema.json#/$defs/schema401"
               }
             },
             "required": [
@@ -10187,7 +10303,7 @@
       ],
       "additionalProperties": false
     },
-    "schema387": {
+    "schema394": {
       "type": "string",
       "enum": [
         "physical",
@@ -10198,7 +10314,7 @@
         "art"
       ]
     },
-    "schema388": {
+    "schema395": {
       "anyOf": [
         {
           "type": "number"
@@ -10210,19 +10326,19 @@
         }
       ]
     },
-    "schema389": {
+    "schema396": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "resourceId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema390"
+              "$ref": "./combat-shared.schema.json#/$defs/schema397"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema391"
+              "$ref": "./combat-shared.schema.json#/$defs/schema398"
             },
             "effects": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema392"
+              "$ref": "./combat-shared.schema.json#/$defs/schema399"
             },
             "on": {
               "type": "string",
@@ -10240,13 +10356,13 @@
           "type": "object",
           "properties": {
             "resourceId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema390"
+              "$ref": "./combat-shared.schema.json#/$defs/schema397"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema391"
+              "$ref": "./combat-shared.schema.json#/$defs/schema398"
             },
             "effects": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema392"
+              "$ref": "./combat-shared.schema.json#/$defs/schema399"
             },
             "on": {
               "type": "string",
@@ -10267,21 +10383,21 @@
         }
       ]
     },
-    "schema390": {
+    "schema397": {
       "type": "string",
       "minLength": 1
     },
-    "schema391": {
+    "schema398": {
       "$ref": "./combat-shared.schema.json#/$defs/schema10"
     },
-    "schema392": {
+    "schema399": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema393"
+        "$ref": "./combat-shared.schema.json#/$defs/schema400"
       }
     },
-    "schema393": {
+    "schema400": {
       "anyOf": [
         {
           "$ref": "./combat-shared.schema.json#/$defs/schema79"
@@ -10331,7 +10447,7 @@
         }
       ]
     },
-    "schema394": {
+    "schema401": {
       "anyOf": [
         {
           "type": "number",
@@ -10344,16 +10460,16 @@
         }
       ]
     },
-    "schema395": {
+    "schema402": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema384"
+              "$ref": "./combat-shared.schema.json#/$defs/schema391"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema384"
+              "$ref": "./combat-shared.schema.json#/$defs/schema391"
             },
             "name": {
               "type": "string",
@@ -10456,10 +10572,10 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema384"
+              "$ref": "./combat-shared.schema.json#/$defs/schema391"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema384"
+              "$ref": "./combat-shared.schema.json#/$defs/schema391"
             },
             "name": {
               "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -10592,11 +10708,11 @@
         }
       ]
     },
-    "schema396": {
+    "schema403": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema384"
+          "$ref": "./combat-shared.schema.json#/$defs/schema391"
         },
         "name": {
           "type": "string",
@@ -10613,10 +10729,10 @@
           }
         },
         "resultModifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          "$ref": "./combat-shared.schema.json#/$defs/schema325"
         },
         "ownedPetProtection": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          "$ref": "./combat-shared.schema.json#/$defs/schema327"
         },
         "modifiers": {
           "minItems": 1,
@@ -10633,11 +10749,11 @@
       ],
       "additionalProperties": false
     },
-    "schema397": {
+    "schema404": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema384"
+          "$ref": "./combat-shared.schema.json#/$defs/schema391"
         },
         "name": {
           "type": "string",
@@ -10654,25 +10770,25 @@
         "foundationPassives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "revokeSkillIds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "resources": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "nodes": {
@@ -10680,7 +10796,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema398"
+            "$ref": "./combat-shared.schema.json#/$defs/schema405"
           }
         }
       },
@@ -10697,11 +10813,11 @@
       ],
       "additionalProperties": false
     },
-    "schema398": {
+    "schema405": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema384"
+          "$ref": "./combat-shared.schema.json#/$defs/schema391"
         },
         "name": {
           "type": "string",
@@ -10727,13 +10843,13 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema384"
+            "$ref": "./combat-shared.schema.json#/$defs/schema391"
           }
         },
         "panel": {
@@ -10800,15 +10916,15 @@
       ],
       "additionalProperties": false
     },
-    "schema399": {
+    "schema406": {
       "type": "string",
       "pattern": "^wuxiang\\.[a-z0-9_.]+$"
     },
-    "schema400": {
+    "schema407": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema399"
+          "$ref": "./combat-shared.schema.json#/$defs/schema406"
         },
         "name": {
           "type": "string",
@@ -10823,10 +10939,10 @@
           "minLength": 1
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema401"
+          "$ref": "./combat-shared.schema.json#/$defs/schema408"
         },
         "requirement": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema401"
+          "$ref": "./combat-shared.schema.json#/$defs/schema408"
         },
         "resourceCosts": {
           "type": "array",
@@ -10838,7 +10954,7 @@
                 "minLength": 1
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema401"
+                "$ref": "./combat-shared.schema.json#/$defs/schema408"
               }
             },
             "required": [
@@ -10865,7 +10981,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema402"
+            "$ref": "./combat-shared.schema.json#/$defs/schema409"
           }
         },
         "formula": {
@@ -10899,7 +11015,7 @@
               ]
             },
             "count": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema401"
+              "$ref": "./combat-shared.schema.json#/$defs/schema408"
             },
             "maxSelected": {
               "type": "number",
@@ -10917,11 +11033,11 @@
             "effects": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema403"
+                "$ref": "./combat-shared.schema.json#/$defs/schema410"
               }
             },
             "targetCount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema401"
+              "$ref": "./combat-shared.schema.json#/$defs/schema408"
             }
           },
           "required": [
@@ -10933,41 +11049,41 @@
         "effects": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema403"
+            "$ref": "./combat-shared.schema.json#/$defs/schema410"
           }
         },
         "successEffects": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema403"
+            "$ref": "./combat-shared.schema.json#/$defs/schema410"
           }
         },
         "resolutionEffects": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema403"
+            "$ref": "./combat-shared.schema.json#/$defs/schema410"
           }
         },
         "modifiers": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema404"
+            "$ref": "./combat-shared.schema.json#/$defs/schema411"
           }
         },
         "resourceQueues": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema408"
+            "$ref": "./combat-shared.schema.json#/$defs/schema345"
           }
         },
         "hooks": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema411"
+            "$ref": "./combat-shared.schema.json#/$defs/schema415"
           }
         }
       },
@@ -10982,7 +11098,7 @@
       ],
       "additionalProperties": false
     },
-    "schema401": {
+    "schema408": {
       "anyOf": [
         {
           "type": "number"
@@ -10993,7 +11109,7 @@
         }
       ]
     },
-    "schema402": {
+    "schema409": {
       "type": "string",
       "enum": [
         "physical",
@@ -11004,7 +11120,7 @@
         "art"
       ]
     },
-    "schema403": {
+    "schema410": {
       "anyOf": [
         {
           "$ref": "./combat-shared.schema.json#/$defs/schema226"
@@ -11060,7 +11176,7 @@
         }
       ]
     },
-    "schema404": {
+    "schema411": {
       "type": "object",
       "properties": {
         "when": {
@@ -11078,21 +11194,21 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema405"
+                "$ref": "./combat-shared.schema.json#/$defs/schema412"
               }
             },
             "skillIds": {
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema406"
+                "$ref": "./combat-shared.schema.json#/$defs/schema413"
               }
             },
             "excludeSkillIds": {
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema407"
+                "$ref": "./combat-shared.schema.json#/$defs/schema414"
               }
             },
             "expression": {
@@ -11134,7 +11250,7 @@
       },
       "additionalProperties": false
     },
-    "schema405": {
+    "schema412": {
       "type": "string",
       "enum": [
         "action-direct",
@@ -11142,107 +11258,15 @@
         "status"
       ]
     },
-    "schema406": {
+    "schema413": {
       "type": "string",
       "minLength": 1
     },
-    "schema407": {
+    "schema414": {
       "type": "string",
       "minLength": 1
     },
-    "schema408": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "resourceIds": {
-          "minItems": 1,
-          "maxItems": 16,
-          "type": "array",
-          "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema409"
-          }
-        },
-        "capacity": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema28"
-        },
-        "onEject": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "resourceId": {
-                "type": "string",
-                "minLength": 1
-              },
-              "target": {
-                "type": "string",
-                "enum": [
-                  "firstUnselected",
-                  "primary"
-                ]
-              },
-              "effects": {
-                "minItems": 1,
-                "type": "array",
-                "items": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema410"
-                }
-              }
-            },
-            "required": [
-              "resourceId",
-              "target",
-              "effects"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "required": [
-        "id",
-        "resourceIds",
-        "capacity"
-      ],
-      "additionalProperties": false
-    },
-    "schema409": {
-      "type": "string",
-      "minLength": 1
-    },
-    "schema410": {
-      "anyOf": [
-        {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "const": "emitMechanic"
-            },
-            "mechanicId": {
-              "type": "string",
-              "minLength": 1
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "required": [
-            "type",
-            "mechanicId",
-            "name"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "$ref": "./combat-shared.schema.json#/$defs/schema211"
-        }
-      ]
-    },
-    "schema411": {
+    "schema415": {
       "type": "object",
       "properties": {
         "on": {
@@ -11337,7 +11361,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema412"
+                "$ref": "./combat-shared.schema.json#/$defs/schema416"
               }
             },
             "resolvedStatusWasSeal": {
@@ -11353,7 +11377,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema413"
+                "$ref": "./combat-shared.schema.json#/$defs/schema417"
               }
             },
             "removedStatusKind": {
@@ -11364,7 +11388,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema414"
+                "$ref": "./combat-shared.schema.json#/$defs/schema418"
               }
             }
           },
@@ -11385,15 +11409,15 @@
       ],
       "additionalProperties": false
     },
-    "schema412": {
+    "schema416": {
       "type": "string",
       "const": "applied"
     },
-    "schema413": {
+    "schema417": {
       "type": "string",
       "minLength": 1
     },
-    "schema414": {
+    "schema418": {
       "type": "string",
       "enum": [
         "expired",
@@ -11407,16 +11431,16 @@
         "recalled"
       ]
     },
-    "schema415": {
+    "schema419": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema399"
+              "$ref": "./combat-shared.schema.json#/$defs/schema406"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema399"
+              "$ref": "./combat-shared.schema.json#/$defs/schema406"
             },
             "name": {
               "type": "string",
@@ -11485,10 +11509,10 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema399"
+              "$ref": "./combat-shared.schema.json#/$defs/schema406"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema399"
+              "$ref": "./combat-shared.schema.json#/$defs/schema406"
             },
             "name": {
               "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -11621,25 +11645,20 @@
         }
       ]
     },
-    "schema416": {
+    "schema420": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema399"
+          "$ref": "./combat-shared.schema.json#/$defs/schema406"
         },
         "name": {
-          "type": "string",
-          "minLength": 1
+          "$ref": "./combat-shared.schema.json#/$defs/schema339"
         },
         "current": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "$ref": "./combat-shared.schema.json#/$defs/schema340"
         },
         "max": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "$ref": "./combat-shared.schema.json#/$defs/schema341"
         }
       },
       "required": [
@@ -11650,11 +11669,11 @@
       ],
       "additionalProperties": false
     },
-    "schema417": {
+    "schema421": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema399"
+          "$ref": "./combat-shared.schema.json#/$defs/schema406"
         },
         "name": {
           "type": "string",
@@ -11677,19 +11696,19 @@
         "foundationPassives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "resources": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "nodes": {
@@ -11697,7 +11716,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema418"
+            "$ref": "./combat-shared.schema.json#/$defs/schema422"
           }
         }
       },
@@ -11713,11 +11732,11 @@
       ],
       "additionalProperties": false
     },
-    "schema418": {
+    "schema422": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema399"
+          "$ref": "./combat-shared.schema.json#/$defs/schema406"
         },
         "name": {
           "type": "string",
@@ -11743,19 +11762,19 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "revokeSkillIds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema399"
+            "$ref": "./combat-shared.schema.json#/$defs/schema406"
           }
         },
         "panel": {
@@ -11818,15 +11837,15 @@
       ],
       "additionalProperties": false
     },
-    "schema419": {
+    "schema423": {
       "type": "string",
       "pattern": "^xiaoyue\\.[a-z][a-z0-9_.]*$"
     },
-    "schema420": {
+    "schema424": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema419"
+          "$ref": "./combat-shared.schema.json#/$defs/schema423"
         },
         "name": {
           "type": "string",
@@ -11847,18 +11866,18 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema421"
+            "$ref": "./combat-shared.schema.json#/$defs/schema425"
           }
         },
         "targeting": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema422"
+          "$ref": "./combat-shared.schema.json#/$defs/schema426"
         },
         "effects": {
           "type": "array",
           "items": {
             "anyOf": [
               {
-                "$ref": "./combat-shared.schema.json#/$defs/schema424"
+                "$ref": "./combat-shared.schema.json#/$defs/schema428"
               },
               {
                 "$ref": "./combat-shared.schema.json#/$defs/schema2"
@@ -11870,19 +11889,19 @@
           "type": "object",
           "properties": {
             "candidates": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema429"
+              "$ref": "./combat-shared.schema.json#/$defs/schema433"
             },
             "requiresAny": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema432"
+              "$ref": "./combat-shared.schema.json#/$defs/schema436"
             },
             "maxCount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema434"
+              "$ref": "./combat-shared.schema.json#/$defs/schema438"
             },
             "factKey": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema435"
+              "$ref": "./combat-shared.schema.json#/$defs/schema439"
             },
             "eventNames": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema436"
+              "$ref": "./combat-shared.schema.json#/$defs/schema440"
             }
           },
           "required": [
@@ -11898,10 +11917,10 @@
           "type": "object",
           "properties": {
             "skillId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             }
           },
           "required": [
@@ -11923,7 +11942,7 @@
                 "const": "combat.resource.rage"
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema423"
+                "$ref": "./combat-shared.schema.json#/$defs/schema427"
               }
             },
             "required": [
@@ -11934,13 +11953,13 @@
           }
         },
         "requirement": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "costHp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "cooldownRounds": {
           "type": "integer",
@@ -11953,7 +11972,7 @@
           "maximum": 9007199254740991
         },
         "recoveryStatusId": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema419"
+          "$ref": "./combat-shared.schema.json#/$defs/schema423"
         },
         "forbidRevivedRound": {
           "type": "boolean"
@@ -11966,7 +11985,7 @@
         "modifiers": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema437"
+            "$ref": "./combat-shared.schema.json#/$defs/schema441"
           }
         },
         "hooks": {
@@ -11974,7 +11993,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "./combat-shared.schema.json#/$defs/schema438"
+                "$ref": "./combat-shared.schema.json#/$defs/schema442"
               },
               {
                 "$ref": "./combat-shared.schema.json#/$defs/schema303"
@@ -11994,7 +12013,7 @@
       ],
       "additionalProperties": false
     },
-    "schema421": {
+    "schema425": {
       "type": "string",
       "enum": [
         "physical",
@@ -12005,7 +12024,7 @@
         "art"
       ]
     },
-    "schema422": {
+    "schema426": {
       "type": "object",
       "properties": {
         "side": {
@@ -12029,13 +12048,13 @@
           ]
         },
         "count": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "extraCount": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "extraChance": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "maxSelected": {
           "type": "integer",
@@ -12076,7 +12095,7 @@
       ],
       "additionalProperties": false
     },
-    "schema423": {
+    "schema427": {
       "anyOf": [
         {
           "type": "number"
@@ -12088,23 +12107,23 @@
         }
       ]
     },
-    "schema424": {
+    "schema428": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "physicalHit"
             },
             "hits": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "coeff": {
               "anyOf": [
@@ -12120,10 +12139,10 @@
               ]
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "attackAdd": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "attackFactors": {
               "type": "array",
@@ -12132,7 +12151,7 @@
               }
             },
             "finalDamageAdd": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "checkHit": {
               "type": "boolean"
@@ -12165,10 +12184,10 @@
               "$ref": "./combat-shared.schema.json#/$defs/schema55"
             },
             "statusId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "duration": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "durationBonus": {
               "$ref": "./combat-shared.schema.json#/$defs/schema57"
@@ -12222,10 +12241,10 @@
               "$ref": "./combat-shared.schema.json#/$defs/schema75"
             },
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             }
           },
           "required": [
@@ -12239,10 +12258,10 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
@@ -12251,7 +12270,7 @@
             "statusIds": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema419"
+                "$ref": "./combat-shared.schema.json#/$defs/schema423"
               }
             },
             "ownedOnly": {
@@ -12268,10 +12287,10 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
@@ -12287,10 +12306,10 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
@@ -12301,7 +12320,7 @@
               "pattern": "^xiaoyue_[a-z0-9_]+$"
             },
             "value": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12315,10 +12334,10 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
@@ -12327,11 +12346,11 @@
             "kinds": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema419"
+                "$ref": "./combat-shared.schema.json#/$defs/schema423"
               }
             },
             "amount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12345,31 +12364,31 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "randomBranch"
             },
             "branchId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "chance": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "successEffects": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema424"
+                "$ref": "./combat-shared.schema.json#/$defs/schema428"
               }
             },
             "failureEffects": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema424"
+                "$ref": "./combat-shared.schema.json#/$defs/schema428"
               }
             }
           },
@@ -12386,23 +12405,23 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "restoreHp"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "allowFatal": {
               "type": "boolean"
             },
             "maxGainPerRound": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12415,17 +12434,17 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "restoreMp"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12438,59 +12457,32 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
-            },
-            "type": {
-              "type": "string",
-              "const": "revive"
-            },
-            "hpRatio": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
-            },
-            "ownedPetHpCostRatio": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
-            }
-          },
-          "required": [
-            "type",
-            "hpRatio",
-            "ownedPetHpCostRatio"
-          ],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
-            "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
-            },
-            "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "applyBarrier"
             },
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "name": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "duration": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "maxPower": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12507,20 +12499,20 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "modifyStrike"
             },
             "factor": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             },
             "finalAdd": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12532,17 +12524,17 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "loseHp"
             },
             "power": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12555,20 +12547,20 @@
           "type": "object",
           "properties": {
             "when": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema425"
+              "$ref": "./combat-shared.schema.json#/$defs/schema429"
             },
             "targeting": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema428"
+              "$ref": "./combat-shared.schema.json#/$defs/schema432"
             },
             "type": {
               "type": "string",
               "const": "emitMechanic"
             },
             "mechanicId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "name": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             }
           },
           "required": [
@@ -12580,19 +12572,19 @@
         }
       ]
     },
-    "schema425": {
-      "$ref": "./combat-shared.schema.json#/$defs/schema426"
+    "schema429": {
+      "$ref": "./combat-shared.schema.json#/$defs/schema430"
     },
-    "schema426": {
+    "schema430": {
       "type": "object",
       "properties": {
         "expression": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "skillIds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "requireKind": {
@@ -12648,19 +12640,19 @@
         "sourceOwnedPetStatusKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "targetOwnerStatusKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "targetStatusFromSourceOwnerKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "targetHasSeal": {
@@ -12673,7 +12665,7 @@
           "type": "object",
           "properties": {
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "appliedThisRound": {
               "type": "boolean"
@@ -12687,7 +12679,7 @@
         "targetAbsentStatusKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "targetSlot": {
@@ -12707,7 +12699,7 @@
         "requireStatusKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "oncePerBattle": {
@@ -12726,7 +12718,7 @@
           "type": "boolean"
         },
         "teamUniqueTag": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema427"
+          "$ref": "./combat-shared.schema.json#/$defs/schema431"
         },
         "petEntryKind": {
           "type": "string",
@@ -12739,10 +12731,10 @@
           "type": "boolean"
         },
         "statusRemoveReason": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema427"
+          "$ref": "./combat-shared.schema.json#/$defs/schema431"
         },
         "removedStatusKind": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema427"
+          "$ref": "./combat-shared.schema.json#/$defs/schema431"
         },
         "statusRemovedByAlly": {
           "type": "boolean"
@@ -12769,7 +12761,7 @@
         "resolvedStatusKinds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema427"
+            "$ref": "./combat-shared.schema.json#/$defs/schema431"
           }
         },
         "statusResults": {
@@ -12799,22 +12791,22 @@
       },
       "additionalProperties": false
     },
-    "schema427": {
+    "schema431": {
       "type": "string",
       "minLength": 1
     },
-    "schema428": {
-      "$ref": "./combat-shared.schema.json#/$defs/schema422"
+    "schema432": {
+      "$ref": "./combat-shared.schema.json#/$defs/schema426"
     },
-    "schema429": {
+    "schema433": {
       "minItems": 1,
       "maxItems": 32,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema430"
+        "$ref": "./combat-shared.schema.json#/$defs/schema434"
       }
     },
-    "schema430": {
+    "schema434": {
       "type": "object",
       "properties": {
         "skillId": {
@@ -12825,7 +12817,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema431"
+            "$ref": "./combat-shared.schema.json#/$defs/schema435"
           }
         }
       },
@@ -12834,31 +12826,31 @@
       ],
       "additionalProperties": false
     },
-    "schema431": {
-      "type": "string",
-      "minLength": 1
-    },
-    "schema432": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema433"
-      }
-    },
-    "schema433": {
-      "type": "string",
-      "minLength": 1
-    },
-    "schema434": {
-      "type": "integer",
-      "exclusiveMinimum": 0,
-      "maximum": 16
-    },
     "schema435": {
       "type": "string",
       "minLength": 1
     },
     "schema436": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "./combat-shared.schema.json#/$defs/schema437"
+      }
+    },
+    "schema437": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema438": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 16
+    },
+    "schema439": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schema440": {
       "type": "object",
       "properties": {
         "grantPrefix": {
@@ -12874,56 +12866,56 @@
       ],
       "additionalProperties": false
     },
-    "schema437": {
+    "schema441": {
       "type": "object",
       "properties": {
         "when": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema426"
+          "$ref": "./combat-shared.schema.json#/$defs/schema430"
         },
         "teamAura": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema427"
+          "$ref": "./combat-shared.schema.json#/$defs/schema431"
         },
         "ownedPetAura": {
           "type": "boolean"
         },
         "defenseIgnoreAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "damageBonus": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "damageResultFactor": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "allDamageTakenBonus": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "physicalAttackAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "physicalDefenseAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "magicDefenseAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "hitAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "critChanceAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "targetCountAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "recoverySkipChance": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "sealChanceAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "sealChanceCeilTakenAdd": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "ignoreProtection": {
           "type": "boolean"
@@ -12932,10 +12924,10 @@
           "type": "object",
           "properties": {
             "statusId": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "amount": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema423"
+              "$ref": "./combat-shared.schema.json#/$defs/schema427"
             }
           },
           "required": [
@@ -12950,7 +12942,7 @@
       },
       "additionalProperties": false
     },
-    "schema438": {
+    "schema442": {
       "type": "object",
       "properties": {
         "on": {
@@ -12995,7 +12987,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema424"
+            "$ref": "./combat-shared.schema.json#/$defs/schema428"
           }
         },
         "sourceIsSelf": {
@@ -13028,7 +13020,7 @@
           ]
         },
         "chance": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema423"
+          "$ref": "./combat-shared.schema.json#/$defs/schema427"
         },
         "requireKind": {
           "type": "string",
@@ -13049,7 +13041,7 @@
           ]
         },
         "when": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema426"
+          "$ref": "./combat-shared.schema.json#/$defs/schema430"
         }
       },
       "required": [
@@ -13058,19 +13050,19 @@
       ],
       "additionalProperties": false
     },
-    "schema439": {
+    "schema443": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "name": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "school": {
               "type": "string",
@@ -13086,7 +13078,7 @@
               ]
             },
             "description": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema427"
+              "$ref": "./combat-shared.schema.json#/$defs/schema431"
             },
             "extendable": {
               "type": "boolean"
@@ -13129,7 +13121,7 @@
               "type": "object",
               "properties": {
                 "statusId": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema419"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema423"
                 },
                 "duration": {
                   "type": "integer",
@@ -13172,13 +13164,13 @@
                 ]
               },
               "additionalProperties": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema423"
+                "$ref": "./combat-shared.schema.json#/$defs/schema427"
               }
             },
             "modifiers": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema437"
+                "$ref": "./combat-shared.schema.json#/$defs/schema441"
               }
             },
             "persistWhenBenched": {
@@ -13205,10 +13197,10 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema419"
+              "$ref": "./combat-shared.schema.json#/$defs/schema423"
             },
             "name": {
               "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -13285,7 +13277,7 @@
             "modifiers": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema437"
+                "$ref": "./combat-shared.schema.json#/$defs/schema441"
               }
             },
             "onOwnerDowned": {
@@ -13344,11 +13336,11 @@
         }
       ]
     },
-    "schema440": {
+    "schema444": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema419"
+          "$ref": "./combat-shared.schema.json#/$defs/schema423"
         },
         "name": {
           "type": "string",
@@ -13363,7 +13355,7 @@
           "items": {
             "anyOf": [
               {
-                "$ref": "./combat-shared.schema.json#/$defs/schema438"
+                "$ref": "./combat-shared.schema.json#/$defs/schema442"
               },
               {
                 "$ref": "./combat-shared.schema.json#/$defs/schema303"
@@ -13374,14 +13366,14 @@
         "modifiers": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema437"
+            "$ref": "./combat-shared.schema.json#/$defs/schema441"
           }
         },
         "resultModifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          "$ref": "./combat-shared.schema.json#/$defs/schema325"
         },
         "ownedPetProtection": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          "$ref": "./combat-shared.schema.json#/$defs/schema327"
         }
       },
       "required": [
@@ -13391,11 +13383,11 @@
       ],
       "additionalProperties": false
     },
-    "schema441": {
+    "schema445": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema419"
+          "$ref": "./combat-shared.schema.json#/$defs/schema423"
         },
         "name": {
           "type": "string",
@@ -13412,25 +13404,25 @@
         "foundationPassives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "revokeSkillIds": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "resources": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "nodes": {
@@ -13438,7 +13430,7 @@
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema442"
+            "$ref": "./combat-shared.schema.json#/$defs/schema446"
           }
         }
       },
@@ -13455,11 +13447,11 @@
       ],
       "additionalProperties": false
     },
-    "schema442": {
+    "schema446": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema419"
+          "$ref": "./combat-shared.schema.json#/$defs/schema423"
         },
         "name": {
           "type": "string",
@@ -13485,13 +13477,13 @@
         "passives": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "grantSkills": {
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema419"
+            "$ref": "./combat-shared.schema.json#/$defs/schema423"
           }
         },
         "panel": {
@@ -13558,15 +13550,15 @@
       ],
       "additionalProperties": false
     },
-    "schema443": {
+    "schema447": {
       "type": "string",
       "pattern": "^youdu\\.[a-z][a-z0-9_.]*$"
     },
-    "schema444": {
+    "schema448": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema443"
+          "$ref": "./combat-shared.schema.json#/$defs/schema447"
         },
         "name": {
           "type": "string",
@@ -13581,10 +13573,10 @@
           "minLength": 1
         },
         "costMp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema445"
+          "$ref": "./combat-shared.schema.json#/$defs/schema449"
         },
         "costHp": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema445"
+          "$ref": "./combat-shared.schema.json#/$defs/schema449"
         },
         "requireFullHpCost": {
           "type": "boolean",
@@ -13595,7 +13587,7 @@
           "const": true
         },
         "recoveryStatusId": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema443"
+          "$ref": "./combat-shared.schema.json#/$defs/schema447"
         },
         "resourceCosts": {
           "type": "array",
@@ -13607,7 +13599,7 @@
                 "const": "combat.resource.rage"
               },
               "amount": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                "$ref": "./combat-shared.schema.json#/$defs/schema449"
               }
             },
             "required": [
@@ -13629,7 +13621,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema446"
+            "$ref": "./combat-shared.schema.json#/$defs/schema450"
           }
         },
         "targeting": {
@@ -13656,7 +13648,7 @@
               ]
             },
             "count": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema445"
+              "$ref": "./combat-shared.schema.json#/$defs/schema449"
             },
             "maxSelected": {
               "type": "number",
@@ -13667,7 +13659,7 @@
               "const": "speed"
             },
             "fillWithoutStatusKind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema443"
+              "$ref": "./combat-shared.schema.json#/$defs/schema447"
             },
             "requireKind": {
               "type": "string",
@@ -13684,7 +13676,7 @@
             "excludeStatusKinds": {
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema443"
+                "$ref": "./combat-shared.schema.json#/$defs/schema447"
               }
             }
           },
@@ -13712,7 +13704,7 @@
       ],
       "additionalProperties": false
     },
-    "schema445": {
+    "schema449": {
       "anyOf": [
         {
           "type": "number"
@@ -13724,7 +13716,7 @@
         }
       ]
     },
-    "schema446": {
+    "schema450": {
       "type": "string",
       "enum": [
         "physical",
@@ -13735,20 +13727,20 @@
         "art"
       ]
     },
-    "schema447": {
+    "schema451": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema443"
+              "$ref": "./combat-shared.schema.json#/$defs/schema447"
             },
             "name": {
               "type": "string",
               "minLength": 1
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema443"
+              "$ref": "./combat-shared.schema.json#/$defs/schema447"
             },
             "category": {
               "type": "string",
@@ -13798,7 +13790,7 @@
               "const": true
             },
             "priority": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema445"
+              "$ref": "./combat-shared.schema.json#/$defs/schema449"
             },
             "dispellable": {
               "type": "boolean",
@@ -13828,7 +13820,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema448"
+                "$ref": "./combat-shared.schema.json#/$defs/schema452"
               }
             },
             "snapshotModifiers": {
@@ -13841,7 +13833,7 @@
                 "type": "object",
                 "properties": {
                   "sealResistanceAdd": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema449"
                   }
                 },
                 "required": [
@@ -13879,7 +13871,7 @@
                 ]
               },
               "additionalProperties": {
-                "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                "$ref": "./combat-shared.schema.json#/$defs/schema449"
               }
             },
             "maxStacks": {
@@ -13910,10 +13902,10 @@
                   "const": "dot"
                 },
                 "hpPower": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema449"
                 },
                 "mpPower": {
-                  "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                  "$ref": "./combat-shared.schema.json#/$defs/schema449"
                 },
                 "snapshot": {
                   "type": "boolean",
@@ -13947,10 +13939,10 @@
           "type": "object",
           "properties": {
             "id": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema443"
+              "$ref": "./combat-shared.schema.json#/$defs/schema447"
             },
             "kind": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema443"
+              "$ref": "./combat-shared.schema.json#/$defs/schema447"
             },
             "name": {
               "$ref": "./combat-shared.schema.json#/$defs/schema248"
@@ -14083,7 +14075,7 @@
         }
       ]
     },
-    "schema448": {
+    "schema452": {
       "type": "string",
       "enum": [
         "physical",
@@ -14094,17 +14086,17 @@
         "art"
       ]
     },
-    "schema449": {
+    "schema453": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema450"
+          "$ref": "./combat-shared.schema.json#/$defs/schema454"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "hooks": {
           "type": "array",
@@ -14113,10 +14105,10 @@
           }
         },
         "resultModifiers": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema324"
+          "$ref": "./combat-shared.schema.json#/$defs/schema325"
         },
         "ownedPetProtection": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema326"
+          "$ref": "./combat-shared.schema.json#/$defs/schema327"
         }
       },
       "required": [
@@ -14125,26 +14117,26 @@
       ],
       "additionalProperties": false
     },
-    "schema450": {
+    "schema454": {
       "type": "string",
       "pattern": "^youdu\\.[a-z][a-z0-9_.]*$"
     },
-    "schema451": {
+    "schema455": {
       "type": "string",
       "minLength": 1,
       "maxLength": 500
     },
-    "schema452": {
+    "schema456": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema450"
+          "$ref": "./combat-shared.schema.json#/$defs/schema454"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "requiresConnectedNodes": {
           "type": "boolean"
@@ -14154,17 +14146,17 @@
           "const": true
         },
         "foundationPassives": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema453"
+          "$ref": "./combat-shared.schema.json#/$defs/schema457"
         },
         "grantSkills": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema453"
+          "$ref": "./combat-shared.schema.json#/$defs/schema457"
         },
         "nodes": {
           "minItems": 21,
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema454"
+            "$ref": "./combat-shared.schema.json#/$defs/schema458"
           }
         }
       },
@@ -14179,20 +14171,20 @@
       ],
       "additionalProperties": false
     },
-    "schema453": {
+    "schema457": {
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema450"
+        "$ref": "./combat-shared.schema.json#/$defs/schema454"
       }
     },
-    "schema454": {
+    "schema458": {
       "type": "object",
       "properties": {
         "id": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema450"
+          "$ref": "./combat-shared.schema.json#/$defs/schema454"
         },
         "name": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "layer": {
           "anyOf": [
@@ -14243,7 +14235,7 @@
           ]
         },
         "description": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema451"
+          "$ref": "./combat-shared.schema.json#/$defs/schema455"
         },
         "automatic": {
           "type": "boolean"
@@ -14305,14 +14297,14 @@
                 "type": "object",
                 "properties": {
                   "skillId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema443"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema447"
                   },
                   "operation": {
                     "type": "string",
                     "const": "setTargetCount"
                   },
                   "value": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema449"
                   }
                 },
                 "required": [
@@ -14326,14 +14318,14 @@
                 "type": "object",
                 "properties": {
                   "skillId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema443"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema447"
                   },
                   "operation": {
                     "type": "string",
                     "const": "setCostMp"
                   },
                   "value": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema445"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema449"
                   }
                 },
                 "required": [
@@ -14347,7 +14339,7 @@
                 "type": "object",
                 "properties": {
                   "skillId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema443"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema447"
                   },
                   "operation": {
                     "type": "string",
@@ -14357,7 +14349,7 @@
                     "minItems": 1,
                     "type": "array",
                     "items": {
-                      "$ref": "./combat-shared.schema.json#/$defs/schema455"
+                      "$ref": "./combat-shared.schema.json#/$defs/schema459"
                     }
                   }
                 },
@@ -14372,7 +14364,7 @@
                 "type": "object",
                 "properties": {
                   "skillId": {
-                    "$ref": "./combat-shared.schema.json#/$defs/schema443"
+                    "$ref": "./combat-shared.schema.json#/$defs/schema447"
                   },
                   "operation": {
                     "type": "string",
@@ -14395,10 +14387,10 @@
           }
         },
         "passives": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema453"
+          "$ref": "./combat-shared.schema.json#/$defs/schema457"
         },
         "grantSkills": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema453"
+          "$ref": "./combat-shared.schema.json#/$defs/schema457"
         }
       },
       "required": [
@@ -14410,7 +14402,7 @@
       ],
       "additionalProperties": false
     },
-    "schema455": {
+    "schema459": {
       "type": "string",
       "enum": [
         "physical",

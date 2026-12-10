@@ -5,9 +5,13 @@ import type { Command, CreateBattleInput, SkillDef, Unit } from '@daoyou/combat-
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { compileJiujieCombat, compileJiujiePaths, loadJiujieCombat, loadJiujiePaths, loadSectSkillLearning,
+  SECTS_JIUJIE_COMBAT_DATA, SECTS_JIUJIE_PATHS_DATA, SECTS_SKILL_LEARNING_DATA, SECTS_WUXIANG_COMBAT_DATA,
+} from '@daoyou/game-content/authoring/sects';
 import { JIUJIE_V6_DEFINITION as definition, JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status } from '@daoyou/game-content/sects/jiujie';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
 import { automaticCommands } from '../combat/auto.js';
+import { estimateJiujieAttack } from '../combat/auto-jiujie.js';
 import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay-timeline.js';
 import { withCombatV6SkillPreviews } from '../combat/skill-previews.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
@@ -41,16 +45,16 @@ const attrs = {
   critRate: 0, spellCritRate: 0, physicalFuryRate: 0,
 };
 
-function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, number> = {}) {
-  const path = definition.paths.find(path => path.id === pathId)!;
+function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, number> = {}, authored = definition) {
+  const path = authored.paths.find(path => path.id === pathId)!;
   const progress = createEmptySectCombatProgressV6('jiujie', path.id,
-    Object.fromEntries(definition.methods.map(method => [method.id, level])));
+    Object.fromEntries(authored.methods.map(method => [method.id, level])));
   const depth = Math.max(0, ...Object.keys(nodes).map(Number));
   progress.meridianDepth = depth;
   progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds =
     Array.from({ length: depth }, (_, index) => path.nodes.find(node =>
       node.layer === index + 1 && node.slot === (nodes[index + 1] ?? 2))!.id);
-  const compiled = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+  const compiled = compileSectDefinitionV6({ definition: authored, progress, characterLevel: 180 });
   if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
   const p = compiled.projection;
   const input: CreateBattleInput = {
@@ -73,7 +77,7 @@ function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, num
     units: [
       { id: 's', name: '九劫', side: 0, kind: 'player', level: 180, attrs, tags: p.unitTags,
         skills: [...p.activeSkillIds, art], passives: p.passiveSkillIds, skillLevels: p.skillLevels,
-        skillOverrides: p.skillOverrides, resources: [{ id: rage, name: '战意', current: 150, max: 150 }] },
+        skillOverrides: p.skillOverrides, resources: [...p.resources, { id: rage, name: '战意', current: 150, max: 150 }] },
       { id: 'a', name: '队友', side: 0, kind: 'player', attrs: { ...attrs, speed: 80 }, skills: [art] },
       ...Array.from({ length: 3 }, (_, index) => ({
         id: 't' + index, name: '木人' + index, side: 1 as const, kind: 'npc' as const, level: 180,
@@ -101,6 +105,7 @@ function recordReplay(input: CreateBattleInput, initial: Battle) {
   const start = battle.log().length;
   const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
   return {
+    get battle() { return battle; },
     play(commands: Record<string, Command>) {
       for (const [id, command] of Object.entries(commands)) battle.submit(id, command);
       const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
@@ -128,6 +133,124 @@ function recordReplay(input: CreateBattleInput, initial: Battle) {
 }
 
 describe('九劫天宫手游化', () => {
+  it('只改天罡护体时长和飞霆倍率，同步战斗、预览和托管', () => {
+    function configured(wardDuration: number, secondaryFactor: number) {
+      const raw = structuredClone(SECTS_JIUJIE_COMBAT_DATA);
+      const ward = raw.skills.find(skill => skill.id === Skill.DivineGuardian)!;
+      Reflect.set(ward.effects[0], 'duration', wardDuration);
+      const sweep = raw.skills.find(skill => skill.id === Skill.Sweep)!;
+      const group = sweep.effects[0];
+      if (!('snapshots' in group) || !group.snapshots) throw new Error('飞霆目标组缺少快照');
+      Reflect.set(group.snapshots, 'secondaryFactor', secondaryFactor);
+      const combat = compileJiujieCombat(loadJiujieCombat(raw));
+      return { ...definition, ...combat };
+    }
+    function run(authored: typeof definition) {
+      const { input, battle } = setup(Path.Law, 120, {}, authored);
+      const picked = [battle.unit('t0'), battle.unit('t1'), battle.unit('t2')];
+      const defs = new Map(input.statusDefs?.map(status => [status.id, status]));
+      const sweep = input.skills.find(skill => skill.id === Skill.Sweep)!;
+      const estimated = estimateJiujieAttack(battle.unit('s'), Skill.Sweep, picked, defs, false, sweep).map(hit => hit.hpDamage);
+      const previews = withCombatV6SkillPreviews(battle.state, input.skills, input.statusDefs!, battle.queryCommands('s')).skillPreviews;
+      const trace = recordReplay(input, battle);
+      trace.play({ s: cast(Skill.Sweep, 't0'), a: { type: 'defend' }, t0: { type: 'defend' }, t1: { type: 'defend' }, t2: { type: 'defend' } });
+      trace.play({ s: cast(Skill.DivineGuardian, 's') });
+
+      const wardState = createBattle({ ...input, units: input.units.filter(unit => unit.side === 0 || unit.id === 't0') });
+      wardState.state.round = 2;
+      const actor = wardState.unit('s');
+      actor.attrs.hp = 2500;
+      actor.attrs.physicalAtk = 1280;
+      actor.combatFacts = { ...actor.combatFacts, 'spellAttackedRound:t0': 1 };
+      const planned = automaticCommands(wardState.state, actor.id, input.skills, id => wardState.queryCommands(id),
+        { statusDefs: input.statusDefs, strategies: { [actor.id]: defaultAutoStrategy(Path.Law) } })[0].command;
+      return { battle: trace.battle, estimated, previews, planned, trace: trace.summary() };
+    }
+    const original = run(configured(3, 0.75));
+    const authored = configured(6, 0.42);
+    const changed = run(authored);
+    expect(original.previews?.[Skill.DivineGuardian].effects[0]).toContain('3 回合');
+    expect(changed.previews?.[Skill.DivineGuardian].effects[0]).toContain('6 回合');
+    expect(changed.previews?.[Skill.Sweep].effects[0]).toContain('100%／42%／50%');
+    expect(changed.estimated[1]).toBeLessThan(original.estimated[1]);
+    expect(damage(changed.battle)[1]).toBeLessThan(damage(original.battle)[1]);
+    expect(damage(changed.battle)[0]).toBe(damage(original.battle)[0]);
+    expect(damage(changed.battle)[2]).toBe(damage(original.battle)[2]);
+    expect(changed.battle.log()).toContainEqual(expect.objectContaining({ type: 'statusApplied', statusId: Status.Ward, duration: 6 }));
+    expect(changed.battle.unit('s').barriers.find(barrier => barrier.id === Status.Ward)?.remainingRounds)
+      .toBe((original.battle.unit('s').barriers.find(barrier => barrier.id === Status.Ward)?.remainingRounds ?? 0) + 3);
+    expect(original.planned).toMatchObject({ skillId: Skill.ThunderSlash });
+    expect(changed.planned).toMatchObject({ skillId: Skill.DivineGuardian });
+    expect(run(authored).trace).toEqual(changed.trace);
+  });
+
+  it('以 JSON 将无相队列装入九劫，逐轮核对三色队列、溢出战报与续载回放', () => {
+    const queueId = 'jiujie.queue.mind';
+    const passiveId = 'jiujie.passive.queue_practice';
+    const appendId = 'jiujie.skill.queue_practice';
+    const spendId = 'jiujie.skill.queue_release';
+    const skill = (id: string, targeting: SkillDef['targeting'], effects: unknown[]) =>
+      ({ id, school: 'jiujie', name: id, description: '队列配置验收', tags: ['support'], costMp: 0, targeting, effects });
+    const sourceQueue = SECTS_WUXIANG_COMBAT_DATA.skills.find(entry => entry.resourceQueues)?.resourceQueues?.[0];
+    const inherited = JSON.parse(JSON.stringify(sourceQueue)
+      .replaceAll('wuxiang.resource.', 'jiujie.resource.').replaceAll('wuxiang.overflow', 'jiujie.queue.overflow'));
+    const colors = ['still', 'fierce', 'spark'].map(color => 'jiujie.resource.' + color);
+    const resources = colors.map(id => ({ id, name: id, current: 0, max: 3 }));
+    const passive = { ...skill(passiveId, { side: 'self' }, []), tags: ['passive'],
+      resourceQueues: [{ ...inherited, id: queueId, capacity: 'if(round == 1, 3, 2)', resourceIds: colors }],
+      hooks: [{ on: 'onRoundStart', aim: 'self', effects: [{ type: 'modifyResourceQueue', queueId, operation: 'resize' }] }],
+    };
+    const append = skill(appendId, { side: 'enemy' }, [colors[0], colors[1], colors[2], colors[1]].map(resourceId =>
+      ({ type: 'modifyResourceQueue', queueId, operation: 'append', resourceId, overflow: 'ejectOldest' })));
+    const spend = skill(spendId, { side: 'self' }, [
+      { type: 'modifyResourceQueue', queueId, operation: 'consumeColor', resourceId: colors[1] },
+      { type: 'modifyResourceQueue', queueId, operation: 'dropOldest', chance: { branchId: 'jiujie.queue.drop', rate: 1 } },
+      { type: 'applyStatus', statusId: 'bailu.status.focus', duration: 2, delivery: 'attached' },
+    ]);
+    const learned = { sourceMethodId: definition.methods[0].id, unlockMethodLevel: 1 };
+    const learning = loadSectSkillLearning({ ...SECTS_SKILL_LEARNING_DATA,
+      skills: { ...SECTS_SKILL_LEARNING_DATA.skills, [passiveId]: learned, [appendId]: learned, [spendId]: learned } });
+    const raw = { ...SECTS_JIUJIE_COMBAT_DATA, resources, baseSkillIds: [...SECTS_JIUJIE_COMBAT_DATA.baseSkillIds, appendId, spendId],
+      skills: [...SECTS_JIUJIE_COMBAT_DATA.skills, passive, append, spend] };
+    const combat = compileJiujieCombat(loadJiujieCombat(raw, learning), learning);
+    const paths = compileJiujiePaths(loadJiujiePaths({ ...SECTS_JIUJIE_PATHS_DATA,
+      paths: SECTS_JIUJIE_PATHS_DATA.paths.map(path => ({ ...path, resources: colors,
+        nodes: path.nodes.map(node => node.layer === 1 && node.slot === 2 ? { ...node, passives: [...node.passives ?? [], passiveId] } : node) })),
+    }, combat), combat);
+    const authored = { ...definition, skills: combat.baseSkills, statuses: combat.statuses, paths };
+    expect(setup(Path.Law, 120, {}, authored).p.passiveSkillIds).not.toContain(passiveId);
+    const { input, p } = setup(Path.Law, 120, { 1: 2 }, authored);
+    expect(p.passiveSkillIds).toContain(passiveId);
+    expect(p.resources.map(resource => resource.id)).toEqual(colors);
+    expect(p.statusDefs.find(status => status.id === 'bailu.status.focus')?.school).toBe('bailu');
+    const run = (resume: boolean) => {
+      let battle = createBattle(input);
+      const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
+      for (const command of [cast(appendId, 't0'), cast(spendId, 's')]) {
+        for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 's' ? command : { type: 'defend' });
+        const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+        battle.lockAndResolve(trace.capture);
+        trace.finish(battle.snapshot(), battle.log().length - 1);
+        if (resume) battle = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+      }
+      const combatEvents = battle.log().flatMap(event => {
+        if (event.type === 'resourceChanged' && colors.includes(event.resourceId)) return [[event.resourceId, event.after]];
+        if (event.type === 'mechanicTriggered' && event.mechanicId === 'jiujie.queue.overflow') return [[event.mechanicId, event.targetId]];
+        if (event.type === 'damage' && event.sourceId === 's') return [[event.type, event.targetId]];
+        if (event.type === 'chanceResolved' && event.branchId === 'jiujie.queue.drop') return [[event.branchId, event.success]];
+        return [];
+      });
+      expect(combatEvents).toEqual([
+        [colors[0], 1], [colors[1], 1], [colors[2], 1], [colors[0], 0], [colors[1], 2],
+        ['jiujie.queue.overflow', 't1'], ['damage', 't1'], [colors[1], 1], [colors[1], 0],
+        ['jiujie.queue.drop', true], [colors[2], 0],
+      ]);
+      expect(battle.unit('s').statuses.some(status => status.id === 'bailu.status.focus')).toBe(true);
+      return { state: battle.snapshot(), events: battle.log(), frames: timeline.frames, replay: replaySeeker(timeline)(timeline.frames.length) };
+    };
+    expect(run(true)).toEqual(run(false));
+  });
+
   it('固定种子保留电芒刷新、收印驱散、铺印及护盾与渡劫代价的有序回放', () => {
     const scenarios = [
       { name: '独立电芒和刷新', skill: Skill.Thunderstorm, nodes: { 1: 2, 2: 1, 6: 3 } },

@@ -167,7 +167,7 @@ export function costTargets(
 ): Unit[] {
   const base = targetCount(source, skill, 1, ctx);
   const env = { state: ctx.state, skillLevel: skillLevelOf(source, skill.id), source, targets: Math.min(base, pool.length) };
-  const extra = (skill.targeting.reserveExtraCost || includeOptionalExtras) &&
+  const extra = includeOptionalExtras &&
     (skill.targeting.extraChance === undefined || evalExpr(skill.targeting.extraChance, env) > 0)
     ? Math.max(0, Math.floor(evalExpr(skill.targeting.extraCount, env)))
     : 0;
@@ -206,17 +206,8 @@ export function resolveSkillTargets(
     pool.sort((a, b) =>
       (fillPriority === 'playerThenRecoverableHp' ? Number(b.kind === UnitKind.Player) - Number(a.kind === UnitKind.Player) : 0) ||
       a.attrs.hp / recoverableHp(a) - b.attrs.hp / recoverableHp(b) || a.slot - b.slot);
-  } else if (fillPriority) {
-    const priority = (unit: Unit) => {
-      if (fillPriority === 'speed') return 0;
-      const groups = skill.targeting.fillPriorityPassives;
-      if (groups) {
-        const index = groups.findIndex(ids => ids.some(id => unit.passives.includes(id)));
-        return index < 0 ? groups.length : index;
-      }
-      return passiveSkills(ctx.skills, unit).some(def => def.innate?.delayedRevivalRounds) ? 0 : 1;
-    };
-    pool.sort((a, b) => priority(a) - priority(b) || effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot);
+  } else if (fillPriority === 'speed') {
+    pool.sort((a, b) => effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot);
   }
 
   if (mode === TargetMode.All) {
@@ -289,16 +280,6 @@ export function resolveSkillTargets(
   if (preferredMissingKind) {
     const covered = (unit: Unit) => Number(unit.statuses.some(status => status.kind === preferredMissingKind));
     remaining.sort((a, b) => covered(a) - covered(b));
-  }
-  if (skill.targeting.secondaryOwnedStatusKind && picked.length === 1 && count > 1) {
-    const index = remaining.findIndex(unit => unit.statuses.some(status =>
-      status.kind === skill.targeting.secondaryOwnedStatusKind && status.sourceId === source.id,
-    ));
-    if (index >= 0) {
-      const [secondary] = remaining.splice(index, 1);
-      picked.push(secondary);
-      seen.add(secondary.id);
-    }
   }
   const fill = skill.targeting.randomFill ? shuffleTake(ctx, remaining, Math.max(0, count - picked.length)) : remaining;
   for (const unit of fill) {

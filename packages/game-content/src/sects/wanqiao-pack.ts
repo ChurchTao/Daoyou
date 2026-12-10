@@ -5,7 +5,7 @@ import { FormulaFamily, SkillTag } from '@daoyou/combat-core/enums';
 import type { SkillDef, SkillEffect, StatusDef } from '@daoyou/combat-core/types';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { validateSectExpressions } from './authoring-expressions.js';
-import { countsAsAttack, configuredEffect, configuredHook, expressionMap, resourceGainReaction, spellDamage } from './combat-effect-shapes.js';
+import { combatResourceDefinition, countsAsAttack, configuredEffect, configuredHook, expressionMap, resourceGainReaction, spellDamage } from './combat-effect-shapes.js';
 import { SECT_SKILL_LEARNING, sectSkillLearning } from './skill-learning.js';
 import { wqExpr, wqId, wqStatus, wqTargeting } from './wanqiao-shapes.js';
 import raw from './data/wanqiao-combat.json' with { type: 'json' };
@@ -21,7 +21,7 @@ export const WanqiaoCombatPackShape = z.strictObject({
     profile: spellDamage.pick({ magicAttackAdd: true, critChanceAdd: true, resultPercent: true, resultFactor: true, finalDamageAdd: true }),
     beforeEffects: z.array(configuredEffect), afterStrike: z.array(configuredEffect), afterAttempt: z.array(configuredEffect),
   }),
-  resources: z.array(z.strictObject({ id: wqId, name: z.string().min(1), current: z.number().int().nonnegative(), max: z.number().int().positive() })).length(1),
+  resources: z.array(combatResourceDefinition.extend({ id: wqId })).length(1),
   skills: z.array(z.strictObject({
     id: wqId, name: z.string().min(1), school: z.literal('wanqiao'), description: z.string().min(1),
     countsAsAttack, tags: z.array(z.enum(SkillTag)).min(1), targeting: wqTargeting, effects: z.array(configuredEffect),

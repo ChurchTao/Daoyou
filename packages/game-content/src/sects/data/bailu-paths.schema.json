@@ -27,7 +27,7 @@
       "maxItems": 2,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema327"
+        "$ref": "./combat-shared.schema.json#/$defs/schema328"
       }
     }
   },

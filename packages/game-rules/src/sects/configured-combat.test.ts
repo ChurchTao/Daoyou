@@ -5,10 +5,14 @@ import {
   SECTS_DALEIYIN_PATHS_DATA, SECTS_SKILL_LEARNING_DATA,
 } from '@daoyou/game-content/authoring/sects';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
+import { BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { DALEIYIN_SKILL_ID, DALEIYIN_STATUS_ID } from '@daoyou/game-content/sects/daleiyin';
-import { JIUJIE_SKILL_ID } from '@daoyou/game-content/sects/jiujie';
+import { JIUJIE_SKILL_ID, JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
+import { LINGXIAO_SKILL_ID } from '@daoyou/game-content/sects/lingxiao';
+import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID } from '@daoyou/game-content/sects/wanqiao';
+import { WUXIANG_SKILL_ID, WUXIANG_STATUS_ID } from '@daoyou/game-content/sects/wuxiang';
 import { XIAOYUE_SKILL_ID, XIAOYUE_STATUS_ID } from '@daoyou/game-content/sects/xiaoyue';
-import { YOUDU_SKILL_ID } from '@daoyou/game-content/sects/youdu';
+import { YOUDU_SKILL_ID, YOUDU_STATUS_ID } from '@daoyou/game-content/sects/youdu';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
 import { daoyouRulesetV6 } from '../combat/daoyou/index.js';
@@ -20,6 +24,37 @@ import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
 
 const cast = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
+const interactionAttrs = { hp: 5000, maxHp: 5000, mp: 1000, maxMp: 1000, speed: 140, healPower: 200 };
+const waitingBarrier = 'lingxiao.barrier.waiting';
+
+function prepareWaiting(battle: ReturnType<typeof createBattle>) {
+  for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 'sword'
+    ? cast(LINGXIAO_SKILL_ID.Waiting, 'sword') : { type: 'defend' });
+  battle.lockAndResolve();
+}
+
+function mixedRound(input: CreateBattleInput, prepare: (battle: ReturnType<typeof createBattle>) => void, commands: Record<string, Command>) {
+  const run = (resume: boolean) => {
+    let battle = createBattle(input);
+    prepare(battle);
+    if (resume) battle = restoreBattle(input, structuredClone(battle.snapshot()), [...battle.log()]);
+    const start = battle.log().length;
+    const timeline = startReplayTimeline(battle.state, input.statusDefs, start - 1);
+    for (const unit of battle.state.units) {
+      if (unit.flags.downed || unit.flags.dead) continue;
+      battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
+    }
+    const trace = replayRound(timeline, battle.state, input.statusDefs, battle.log().length - 1);
+    battle.lockAndResolve(trace.capture);
+    const state = battle.snapshot();
+    trace.finish(state, battle.log().length - 1);
+    return { state, events: battle.log().slice(start), replay: replaySeeker(timeline)(timeline.frames.length), frames: timeline.frames };
+  };
+  const direct = run(false);
+  expect(run(true)).toEqual(direct);
+  expect(direct.replay.units).toEqual(combatV6Units(direct.state, input.statusDefs ?? []));
+  return direct;
+}
 const setup = () => {
   const { jiujie, youdu, xiaoyue } = COMBAT_V6_SECT_DEFINITIONS;
   const attrs = { maxHp: 5000, hp: 5000, maxMp: 500, mp: 500, physicalAtk: 600 };
@@ -48,6 +83,169 @@ const setup = () => {
 };
 
 describe('宗门效果配置迁移', () => {
+  it('无相冰封跳过行动后消耗，大雷音随后净化九劫电芒', () => {
+    const { daleiyin, jiujie, wuxiang } = COMBAT_V6_SECT_DEFINITIONS;
+    const { state, events } = mixedRound({
+      seed: 316, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: daleiyin.skills.map(skill => skill.definition),
+      statusDefs: [...daleiyin.statuses, ...jiujie.statuses, ...wuxiang.statuses],
+      units: [
+        { id: 'monk', kind: 'player', side: 0, name: '大雷音', attrs: interactionAttrs, skills: [DALEIYIN_SKILL_ID.Cleanse] },
+        { id: 'ally', kind: 'player', side: 0, name: '受术者', attrs: { ...interactionAttrs, speed: 100 } },
+        { id: 'thunder', kind: 'player', side: 1, name: '九劫', attrs: interactionAttrs },
+        { id: 'ice', kind: 'player', side: 1, name: '无相', attrs: interactionAttrs },
+      ],
+    }, battle => {
+      battle.applyStatus('ally', JIUJIE_STATUS_ID.Electric, 3, 'thunder');
+      battle.applyStatus('ally', WUXIANG_STATUS_ID.Ice, 3, 'ice');
+    }, { monk: cast(DALEIYIN_SKILL_ID.Cleanse, 'ally') });
+    expect(events.flatMap(event => {
+      if (event.type === 'statusRemoved' && event.unitId === 'ally') return [[event.statusId, event.reason]];
+      if (event.type === 'actionSkip' && event.unitId === 'ally') return [[event.type, event.reason]];
+      return [];
+    })).toEqual([[WUXIANG_STATUS_ID.Ice, 'consumed'], ['actionSkip', 'seal-all'], [JIUJIE_STATUS_ID.Electric, 'dispel']]);
+    expect(state.units.find(unit => unit.id === 'ally')?.statuses).toEqual([]);
+  });
+
+  it('三世往生尊重幽都禁复活，解禁后先复活再挂分伤', () => {
+    const { daleiyin, youdu } = COMBAT_V6_SECT_DEFINITIONS;
+    const input: CreateBattleInput = {
+      seed: 510, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: daleiyin.skills.map(skill => skill.definition), statusDefs: [...daleiyin.statuses, ...youdu.statuses],
+      units: [
+        { id: 'monk', kind: 'player', side: 0, name: '大雷音', attrs: interactionAttrs, skills: [DALEIYIN_SKILL_ID.Revive] },
+        { id: 'ally', kind: 'player', side: 0, slot: 1, name: '受术者', attrs: interactionAttrs },
+        { id: 'judge', kind: 'player', side: 1, name: '幽都', attrs: interactionAttrs },
+      ],
+    };
+    const resolve = (sealed: boolean) => mixedRound(input, battle => {
+      if (sealed) battle.applyStatus('ally', YOUDU_STATUS_ID.SoulSeal, 3, 'judge');
+      const target = battle.unit('ally');
+      target.flags.downed = true;
+      target.attrs.hp = 0;
+    }, { monk: cast(DALEIYIN_SKILL_ID.Revive, 'ally') });
+    const blocked = resolve(true);
+    expect(blocked.state.units.find(unit => unit.id === 'ally')?.flags.downed).toBe(true);
+    expect(blocked.events.map(event => event.type)).not.toContain('unitRevived');
+    const open = resolve(false);
+    expect(open.state.units.find(unit => unit.id === 'ally')?.flags.downed).toBe(false);
+    const revival = open.events.findIndex(event => event.type === 'unitRevived');
+    const share = open.events.findIndex(event => event.type === 'statusApplied' && event.statusId === DALEIYIN_STATUS_ID.Revive);
+    expect(revival).toBeGreaterThanOrEqual(0);
+    expect(share).toBeGreaterThan(revival);
+  });
+
+  it('幽都魂毒先影响共享治疗，随后按轮末节奏扣血', () => {
+    const { daleiyin, youdu } = COMBAT_V6_SECT_DEFINITIONS;
+    const poisonWound = youdu.paths.flatMap(path => path.nodes).flatMap(node => node.passives ?? [])
+      .find(passive => passive.definition.id === 'youdu.passive.poison_master.poison_wound')!.definition;
+    const input: CreateBattleInput = {
+      seed: 678, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: [...daleiyin.skills.map(skill => skill.definition), poisonWound], statusDefs: [...daleiyin.statuses, ...youdu.statuses],
+      units: [
+        { id: 'monk', kind: 'player', side: 0, level: 120, name: '大雷音', attrs: interactionAttrs, skills: [DALEIYIN_SKILL_ID.Heal] },
+        { id: 'ally', kind: 'player', side: 0, slot: 1, name: '受术者', attrs: { ...interactionAttrs, hp: 3000 } },
+        { id: 'judge', kind: 'player', side: 1, level: 120, name: '幽都', attrs: interactionAttrs, passives: [poisonWound.id] },
+      ],
+    };
+    const resolve = (poisoned: boolean) => mixedRound(input, battle => {
+      battle.unit('ally').wound = 1000;
+      if (poisoned) {
+        battle.applyStatus('ally', YOUDU_STATUS_ID.Poison, 3, 'judge');
+        battle.unit('ally').statuses.find(status => status.id === YOUDU_STATUS_ID.Poison)!.tickSkillLevel = 120;
+      }
+    }, { monk: cast(DALEIYIN_SKILL_ID.Heal, 'ally') });
+    const healing = (events: ReturnType<typeof mixedRound>['events']) => events.filter(event => event.type === 'heal').find(event => event.targetId === 'ally');
+    const normal = healing(resolve(false).events);
+    const poisoned = resolve(true);
+    const reduced = healing(poisoned.events);
+    expect(normal?.amount).toBeGreaterThan(0);
+    expect(reduced?.amount).toBe(Math.floor((normal?.amount ?? 0) * 0.9));
+    const tick = poisoned.events.findIndex(event => event.type === 'damage' && event.sourceId === 'judge' && event.targetId === 'ally' && event.amount === 360);
+    expect(poisoned.events.indexOf(reduced!)).toBeLessThan(tick);
+    expect(poisoned.state.units.find(unit => unit.id === 'ally')?.wound).toBe(1000);
+  });
+
+  it('天衍拒护以同样顺序结算九劫法术护盾和无相护盾', () => {
+    const { jiujie, wuxiang, tianyan } = COMBAT_V6_SECT_DEFINITIONS;
+    const skills = [JIUJIE_SKILL_ID.DivineGuardian, WUXIANG_SKILL_ID.Ward];
+    const input: CreateBattleInput = {
+      seed: 832, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: [...jiujie.skills, ...wuxiang.skills].map(skill => skill.definition),
+      statusDefs: [...jiujie.statuses, ...wuxiang.statuses, ...tianyan.statuses],
+      units: [
+        { id: 'ward', kind: 'player', side: 0, level: 120, name: '施盾者', attrs: interactionAttrs, skills },
+        { id: 'refuse', kind: 'player', side: 1, name: '天衍', attrs: interactionAttrs },
+      ],
+    };
+    for (const skillId of skills) {
+      const commands = { ward: cast(skillId, 'ward') };
+      const normal = mixedRound(input, () => {}, commands);
+      const marked = mixedRound(input, battle => battle.applyStatus('ward', 'tianyan.status.refuse', 2, 'refuse'), commands);
+      const barrier = normal.events.find(event => event.type === 'barrierChanged');
+      expect(barrier?.type).toBe('barrierChanged');
+      if (barrier?.type !== 'barrierChanged') continue;
+      const order = marked.events.flatMap(event => {
+        if (event.type === 'barrierChanged') return [[event.barrierId, event.after]];
+        if (event.type === 'statusRemoved' && event.statusId === 'tianyan.status.refuse') return [[event.statusId, event.reason]];
+        return [];
+      });
+      expect(order).toEqual([
+        ['tianyan.status.refuse', 'consumed'],
+        [barrier.barrierId, barrier.after - Math.min(240, Math.floor(barrier.after * 0.35))],
+      ]);
+    }
+  });
+
+  it('红尘惊雷反击先结算，白鹿护身留给后续直接攻击', () => {
+    const { lingxiao, bailu } = COMBAT_V6_SECT_DEFINITIONS;
+    const { events } = mixedRound({
+      seed: 165, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: lingxiao.skills.map(skill => skill.definition), statusDefs: [...lingxiao.statuses, ...bailu.statuses],
+      units: [
+        { id: 'sword', kind: 'player', side: 0, name: '红尘', level: 120, attrs: { ...interactionAttrs, physicalAtk: 650 }, skills: [LINGXIAO_SKILL_ID.Waiting] },
+        { id: 'book', kind: 'player', side: 1, name: '白鹿', level: 120, attrs: { ...interactionAttrs, speed: 250, physicalAtk: 650 } },
+      ],
+    }, battle => {
+      prepareWaiting(battle);
+      battle.applyStatus('book', BAILU_STATUS_ID.Guard, 3);
+    }, { book: { type: 'attack', target: 'sword' }, sword: { type: 'attack', target: 'book' } });
+    expect(events.flatMap(event => {
+      if (event.type === 'mechanicTriggered') return [[event.mechanicId]];
+      if (event.type === 'damage') return [[event.sourceId, event.targetId]];
+      return [];
+    })).toEqual([['lingxiao.status.waiting'], ['sword', 'book'], [BAILU_STATUS_ID.Guard]]);
+  });
+
+  it('万窍溢伤先扣红尘护盾，保护指令不分摊派生段', () => {
+    const { wanqiao, lingxiao } = COMBAT_V6_SECT_DEFINITIONS;
+    const { state, events } = mixedRound({
+      seed: 978, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
+      skills: [...wanqiao.skills, ...lingxiao.skills].map(skill => skill.definition), statusDefs: [...wanqiao.statuses, ...lingxiao.statuses],
+      units: [
+        { id: 'song', kind: 'player', side: 0, name: '万窍', level: 120, attrs: { ...interactionAttrs, magicAtk: 650 },
+          skills: [WANQIAO_SKILL_ID.Resonate], resources: [{ id: WANQIAO_RESOURCE_ID.Chime, name: '窍息', current: 7, max: 7 }] },
+        { id: 'primary', kind: 'player', side: 1, slot: 0, name: '原目标', attrs: interactionAttrs },
+        { id: 'sword', kind: 'player', side: 1, slot: 1, name: '红尘', level: 120, attrs: { ...interactionAttrs, speed: 240 }, skills: [LINGXIAO_SKILL_ID.Waiting] },
+        { id: 'protector', kind: 'player', side: 1, slot: 2, name: '保护者', attrs: interactionAttrs },
+      ],
+    }, battle => {
+      prepareWaiting(battle);
+      battle.unit('primary').attrs.hp = 1;
+    }, { song: cast(WANQIAO_SKILL_ID.Resonate, 'primary'), protector: { type: 'protect', target: 'sword' } });
+    const order = events.flatMap(event => {
+      if (event.type === 'mechanicTriggered' && event.mechanicId === 'wanqiao.overflow_damage') return [[event.type, event.targetId]];
+      if (event.type === 'barrierChanged' && event.barrierId === waitingBarrier) return [[event.type, event.unitId]];
+      if (event.type === 'damage') return [[event.type, event.targetId]];
+      return [];
+    });
+    expect(order).toEqual([
+      ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'],
+      ['mechanicTriggered', 'protector'], ['damage', 'protector'],
+    ]);
+    expect(state.units.find(unit => unit.id === 'sword')?.barriers[0]?.current).toBeLessThan(2400);
+  });
+
   it('保留固定伤、状态施加与百兽自身降速的固定种子战报及回放', () => {
     const { battle, input, statusDefs } = setup();
     const timeline = startReplayTimeline(battle.state, statusDefs, battle.log().length - 1);

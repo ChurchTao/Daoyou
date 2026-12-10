@@ -38,7 +38,7 @@ export const JIUJIE_V6_DEFINITION: SectDefinitionV6 = {
   id: JIUJIE_V6_ID,
   name: "九劫天宫",
   methods: SECT_METHODS.jiujie,
-  skills: JIUJIE_COMBAT.skills,
+  skills: JIUJIE_COMBAT.baseSkills,
   statuses: JIUJIE_COMBAT.statuses,
   paths: JIUJIE_PATHS,
 }

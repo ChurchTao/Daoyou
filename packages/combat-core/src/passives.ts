@@ -2,7 +2,7 @@
  * 把技能表里的 hooks 绑到 HookBus。连击/反击/反震走这里，不要在引擎里写传承灵印 id。
  * suppressHooks 期间的打击不再触发 afterHit/onBeHit，避免连击连环、反击反震互爆。
  */
-import type { BattleContext } from "./context.js"
+import { runReaction, type BattleContext } from "./context.js"
 import { BUILTIN_SKILL_ID } from './constants.js';
 import { applyBranchEffects, applyEffect, makeEnv } from "./effects.js"
 import { DamageKind, DamageOrigin, EffectType, HookAim, HookName, SkillTag, TargetMode, TargetSide } from "./enums.js"
@@ -15,7 +15,7 @@ import { enemiesOf } from './unit-query.js';
 import { isUntargetableBy, poolFor, resolveSkillTargets } from "./targeting.js"
 import type { HookAim as HookAimType } from './enums.js';
 import type { SkillDef, SkillEffect, SkillHook, Unit } from './types.js';
-import { consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
+import { claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 import { isStanding } from "./units.js"
 
 const ordinaryAttack: SkillDef = {
@@ -39,9 +39,7 @@ export function bindDataHooks(ctx: BattleContext): void {
       skill.hooks.forEach((hook, hookIndex) => {
         const invoked = hook.effects.find(effect => effect.type === EffectType.InvokeSkill);
         const followUp = hook.followUpCommand;
-        let settlingCurrentAction = false;
-        const trigger = (hctx: HookContext) => {
-          if (settlingCurrentAction) return;
+        const trigger = (hctx: HookContext) => runReaction(ctx, hook, unit.id, () => {
           if (!unit.passives.includes(id) && !unit.skills.includes(id)) return
           if (reserved.has(id) && unit.flags.downed && hook.on !== HookName.OnFatal) return
           if (skill.conflicts?.some(other => unit.passives.includes(other) || unit.skills.includes(other))) return
@@ -180,8 +178,13 @@ export function bindDataHooks(ctx: BattleContext): void {
               primaryTarget: hook.timing === 'afterCommand' ? hctx.target : undefined }
             : env;
           let applied = false
+          const claimChild = (effect: SkillEffect, childScope: WhenScope) => {
+            if (!claimWhen(ctx, effect.when, childScope)) return false;
+            if (!applied && hook.limitConsumption !== 'onAttempt') consumeWhen(ctx, hook.when, scope);
+            applied = true;
+            return true;
+          };
           const suppress = hook.useCurrentAction ? 0 : 1;
-          settlingCurrentAction = Boolean(hook.useCurrentAction);
           ctx.suppressHooks += suppress;
           if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 0) + 1
           try {
@@ -194,26 +197,20 @@ export function bindDataHooks(ctx: BattleContext): void {
                   : targets
                 for (const target of resolved) {
                   const selectedScope = { ...effectScope, target }
-                  if (!matchesWhen(ctx, effect.when, selectedScope)) continue
+                  if (!claimChild(effect, selectedScope)) continue
                   applyHookEffect(ctx, effectSource, effectSkill, effect, [target], { ...effectEnv, target, targetStatusStacks: targetStatusStacks(ctx, effect.when ?? hook.when, target) }, hctx)
-                  consumeWhen(ctx, effect.when, selectedScope)
-                  applied = true
                 }
               } else {
-                if (!matchesWhen(ctx, effect.when, effectScope)) continue
                 if (!targets.length && needsHookTarget(effect)) continue
+                if (!claimChild(effect, effectScope)) continue
                 applyHookEffect(ctx, effectSource, effectSkill, effect, targets, { ...effectEnv, targetStatusStacks: targetStatusStacks(ctx, effect.when ?? hook.when, hctx.target) }, hctx)
-                consumeWhen(ctx, effect.when, effectScope)
-                applied = true
               }
             }
           } finally {
-            settlingCurrentAction = false;
             if (hook.retaliation) ctx.retaliationDepth = (ctx.retaliationDepth ?? 1) - 1
             ctx.suppressHooks -= suppress;
           }
-          if (applied && hook.limitConsumption !== "onAttempt") consumeWhen(ctx, hook.when, scope)
-        };
+        });
         ctx.hooks.on(hook.on, hook.timing === 'afterCommand' ? hctx => {
           if (!ctx.afterCommand || (hook.sourceIsSelf && hctx.source?.id !== unit.id) ||
               (hook.targetIsSelf && hctx.target?.id !== unit.id)) return;
@@ -236,10 +233,12 @@ export function bindStatusDamageReactions(ctx: BattleContext): void {
       if (!rule || !target.statuses.includes(status) || (rule.oncePerRound && status.lastDamageReactionRound === ctx.state.round)) continue;
       const applier = ctx.state.units.find(unit => unit.id === status.sourceId);
       const skill = applier && skillOf(ctx.skills, applier, rule.skillId);
-      if (!applier || !skill || !matchesWhen(ctx, rule.when, { source: applier, target, skill, skillId: skill.id, hpDamage })) continue;
-      if (rule.oncePerRound) status.lastDamageReactionRound = ctx.state.round;
-      for (const effect of rule.effects)
-        applyEffect(ctx, applier, skill, effect, [target], { ...makeEnv(applier, skill, [target]), hpDamage });
+      if (!applier || !skill) continue;
+      runReaction(ctx, rule, applier.id, () => {
+        if (!claimWhen(ctx, rule.when, { source: applier, target, skill, skillId: skill.id, hpDamage, markKey: status.id })) return;
+        if (rule.oncePerRound) status.lastDamageReactionRound = ctx.state.round;
+        applyBranchEffects(ctx, applier, skill, rule.effects, [target], { ...makeEnv(applier, skill, [target]), hpDamage });
+      });
     }
   });
 }

@@ -19,28 +19,28 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema399"
+        "$ref": "./combat-shared.schema.json#/$defs/schema406"
       }
     },
     "skills": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema400"
+        "$ref": "./combat-shared.schema.json#/$defs/schema407"
       }
     },
     "statuses": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema415"
+        "$ref": "./combat-shared.schema.json#/$defs/schema419"
       }
     },
     "resources": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema416"
+        "$ref": "./combat-shared.schema.json#/$defs/schema420"
       }
     }
   },

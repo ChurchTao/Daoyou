@@ -5,6 +5,14 @@ import { loadBailuCombatPack } from './bailu-pack.js';
 import { loadBailuPathsPack } from './bailu-path-pack.js';
 
 describe('白鹿内容契约', () => {
+  it('拒绝无需条件即可形成循环的状态响应', () => {
+    const paths = structuredClone(rawPaths);
+    Reflect.set(paths.passives[0], 'hooks', [{
+      on: 'onStatusResolved', aim: 'self', targetIsSelf: true, when: { statusResults: ['applied'] },
+      effects: [{ type: 'applyStatus', statusId: 'bailu.status.focus', duration: 2, delivery: 'attached' }],
+    }]);
+    expect(() => loadBailuPathsPack(paths)).toThrow('状态响应循环');
+  });
   it('拒绝未知字段、越宗引用、无效表达式和重复经脉槽位', () => {
     const unknown = structuredClone(rawCombat);
     Reflect.set(unknown.skills[0], 'uncheckedDamage', 9999);

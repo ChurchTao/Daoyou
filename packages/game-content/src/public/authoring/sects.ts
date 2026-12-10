@@ -23,11 +23,14 @@ export {
   compileYouduCombatPack,
   loadYouduCombatPack,
 } from '../../sects/youdu-pack.js';
-export { JIUJIE_COMBAT } from '../../sects/jiujie-pack.js';
+export { JIUJIE_COMBAT, JiujieCombatShape, compileJiujieCombat, loadJiujieCombat } from '../../sects/jiujie-pack.js';
+export { default as SECTS_JIUJIE_COMBAT_DATA } from '../../sects/data/jiujie-combat.json' with { type: 'json' };
+export { default as SECTS_WUXIANG_COMBAT_DATA } from '../../sects/data/wuxiang-combat.json' with { type: 'json' };
 export { default as SECTS_JIUJIE_PATHS_DATA } from '../../sects/data/jiujie-paths.json' with { type: 'json' };
 export { default as SECTS_JIUJIE_PATHS_SCHEMA } from '../../sects/data/jiujie-paths.schema.json' with { type: 'json' };
 export {
   JiujiePathsShape,
+  compileJiujiePaths,
   loadJiujiePaths,
 } from '../../sects/jiujie-path-pack.js';
 export { default as SECTS_LINGXIAO_COMBAT_DATA } from '../../sects/data/lingxiao-combat.json' with { type: 'json' };

@@ -43,7 +43,7 @@ import { skillDomain } from './seal.js';
 import { commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
 import { commandBlockReason, commandPolicyOf, actionSkipReason, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { costTargets, isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
+import { isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
@@ -53,7 +53,7 @@ import {
   isStanding,
   resourceOf,
 } from './units.js';
-import { consumeWhen, matchesWhen, previousRoundIdle, targetStatusStacks } from './when.js';
+import { claimEffectGroup, claimWhen, matchesWhen, previousRoundIdle, targetStatusStacks } from './when.js';
 
 /** 防御/保护在锁指令时立刻生效，不必等该单位出手（保护者比被保护者慢时仍能拦刀）。 */
 function applyRoundFlags(unit: Unit, command: Command): void {
@@ -728,10 +728,6 @@ function resolveSkillAction(
     return;
   }
 
-  if (skill.targeting.reserveExtraCost && unit.attrs.mp < checkSkillRequirements(ctx, unit, skill, costTargets(ctx, unit, skill)).mpCost) {
-    fallbackToAttack(ctx, unit, targetIds, FailReason.InsufficientMp);
-    return;
-  }
   const normalTargetIds: string[] = resolved?.normalTargetIds ?? [];
   const targets = resolved?.targets ?? resolveSkillTargets(
     ctx,
@@ -1154,29 +1150,28 @@ function applyDeclaredEffects(
           healingGroup ? { ...env, state: ctx.state } : undefined,
         )
       : targets;
-    const effectTargets = effect.when
-      ? resolvedTargets.filter((target) =>
-          matchesWhen(ctx, effect.when, {
-            source: unit,
-            target,
-            skill,
-            skillId: skill.id,
-            markKey: `${skill.id}:effect`,
-          }),
-        )
-      : resolvedTargets;
-    if ((resolvedTargets.length > 0 || healingGroup) && effectTargets.length === 0) {
-      continue;
-    }
+    if (!resolvedTargets.length && healingGroup) continue;
+    const scope = { source: unit, skill, skillId: skill.id, markKey: `${skill.id}:effect` };
+    let effectTargets: Unit[];
     if (effect.targeting && !healingGroup) {
-      for (const target of effectTargets) {
+      const eligible = effect.when
+        ? resolvedTargets.filter(target => matchesWhen(ctx, effect.when, { ...scope, target }))
+        : resolvedTargets;
+      effectTargets = [];
+      for (const target of eligible) {
+        if (!claimWhen(ctx, effect.when, { ...scope, target })) continue;
+        effectTargets.push(target);
         applyEffect(ctx, unit, skill, effect, [target], {
-          ...makeEnv(unit, skill, effectTargets),
+          ...makeEnv(unit, skill, eligible),
           target,
           targetStatusStacks: targetStatusStacks(ctx, effect.when, target),
         });
       }
+      if (resolvedTargets.length && !effectTargets.length) continue;
     } else {
+      const matched = claimEffectGroup(ctx, effect.when, { ...scope, target: env.target }, resolvedTargets);
+      if (!matched) continue;
+      effectTargets = matched;
       const target = effectTargets[0] ?? env.target;
       applyEffect(ctx, unit, skill, effect, effectTargets, {
         ...env,
@@ -1190,13 +1185,6 @@ function applyDeclaredEffects(
     env.impactDamage = envTarget
       ? (ctx.currentAction?.impactDamageByTarget[envTarget.id] ?? 0)
       : 0;
-    consumeWhen(ctx, effect.when, {
-      source: unit,
-      target: effectTargets[0],
-      skill,
-      skillId: skill.id,
-      markKey: `${skill.id}:effect`,
-    });
   }
 }
 

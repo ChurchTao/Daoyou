@@ -3,9 +3,9 @@
  */
 import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.js';
 import { DEFAULT_HITS } from "./constants.js"
-import type { BattleContext } from "./context.js"
+import { runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
-import { applyDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, applyReviveWithOwnedPetHpCost, applySplashDamage, applyWound, canRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
+import { applyDamage, applyHeal, applyHpRestore, applyMpDamage, applyRevive, applySplashDamage, applyWound, canRevive, changeWound, resolveStrike, spendNonlethalHp } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureTargetGroup, evalExpr, fixedHitPower, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
@@ -20,7 +20,7 @@ import { updateResourceQueue, writeResource } from './resources.js';
 import { resolveChance, spendRoundFact } from './chance.js';
 import type { ExprEnv, SkillDef, SkillEffect, StatusApplyResult, StatusInstance, Unit } from "./types.js"
 import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
-import { consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
+import { claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
 type EffectHandler<T extends SkillEffect = SkillEffect> = (
   ctx: BattleContext,
@@ -69,7 +69,9 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   },
   [EffectType.ChooseEffects]: (ctx, source, skill, effect, targets, env) => {
     const choice = selectEffectBranch(ctx, source, skill, effect, targets[0], env);
-    if (choice) applyBranchEffects(ctx, source, skill, choice.effects, targets, env);
+    if (!choice) return;
+    consumeWhen(ctx, choice.when, effectScope(source, skill, targets[0], env));
+    applyBranchEffects(ctx, source, skill, choice.effects, targets, env);
   },
   [EffectType.SampleCount]: (ctx, source, skill, effect, targets, env) => {
     const { total, chance } = sampleCountParameters(effect, env)
@@ -278,12 +280,14 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.ModifyResourceQueue]: (ctx, source, skill, effect, targets, env) => {
     const reaction = updateResourceQueue(ctx, source, effect, env);
     if (!reaction) return;
-    const eligible = poolFor(ctx, source, skill);
-    const selected = reaction.target === 'firstUnselected' ? eligible.find(target => !targets.includes(target)) : targets[0];
-    for (const response of reaction.effects) {
-      if (response.type === EffectType.EmitMechanic || (selected && eligible.includes(selected) && !ctx.state.result))
-        applyEffect(ctx, source, skill, response, selected ? [selected] : [], { ...env, target: selected, targets: 1 });
-    }
+    runReaction(ctx, reaction, source.id, () => {
+      const eligible = poolFor(ctx, source, skill);
+      const selected = reaction.target === 'firstUnselected' ? eligible.find(target => !targets.includes(target)) : targets[0];
+      for (const response of reaction.effects) {
+        if (response.type === EffectType.EmitMechanic || (selected && eligible.includes(selected) && !ctx.state.result))
+          applyBranchEffects(ctx, source, skill, [response], selected ? [selected] : [], { ...env, target: selected, targets: 1 });
+      }
+    });
   },
   [EffectType.ModifyChance]: () => undefined,
   [EffectType.ClearSkipNextAction]: (_ctx, source) => {
@@ -305,11 +309,11 @@ function handleRandomBranch(
 }
 
 function effectScope(source: Unit, skill: SkillDef, target: Unit | undefined, env: ExprEnv): WhenScope {
-  return { source, target, skill, skillId: skill.id, hpDamage: env.hpDamage, heal: env.heal,
+  return { source, target, skill, skillId: skill.id, markKey: `${skill.id}:effect`, hpDamage: env.hpDamage, heal: env.heal,
     strikeCrit: env.strikeCrit, unprotectedDamage: env.unprotectedDamage, changedStatuses: env.changedStatuses,
-    statusImproved: env.statusImproved, statusResult: env.statusResult, sample: env.sample, targetGroupValues: env.targetGroupValues,
+    statusImproved: env.statusImproved, statusResult: env.statusResult, statusDuration: env.statusDuration, sample: env.sample, targetGroupValues: env.targetGroupValues,
     targetGroupMemberValues: env.targetGroupMemberValues,
-    targetGroupIds: env.targetGroupIds, resolvedHits: env.resolvedHits, attackOutcome: env.attackOutcome,
+    targetGroupIds: env.targetGroupIds, resolvedHits: env.resolvedHits, resourceOverflow: env.resourceOverflow, attackOutcome: env.attackOutcome,
     strikeDispelCount: env.strikeDispelCount, strikeDispelLimit: env.strikeDispelLimit,
     strikeOverkill: env.strikeOverkill, strikeDefeated: env.strikeDefeated };
 }
@@ -329,10 +333,9 @@ export function applyBranchEffects(ctx: BattleContext, source: Unit, skill: Skil
     else if (child.targeting)
       resolved = resolveSkillTargets(ctx, source, { ...skill, targeting: child.targeting, effects: [child] }, targets.map(target => target.id), undefined, undefined,
         { ...env, state: ctx.state });
-    const matched = child.when
-      ? resolved.filter(target => matchesWhen(ctx, child.when, effectScope(source, skill, target, env)))
-      : resolved
-    if (!matched.length && (expansion || child.targeting || resolved.length > 0)) continue
+    if (!resolved.length && (expansion || child.targeting)) continue;
+    const matched = claimEffectGroup(ctx, child.when, effectScope(source, skill, env.target, env), resolved);
+    if (!matched) continue;
     if (expansion?.recordActionTargets && ctx.currentAction?.sourceId === source.id)
       ctx.currentAction.targetIds = matched.map(target => target.id)
     const childEnv = {
@@ -363,12 +366,11 @@ function handleHeal(ctx: BattleContext, source: Unit, skill: SkillDef,
     if (target.attrs.hp <= before) continue;
     healingOutcome.restoredCount++;
     if (target.kind === UnitKind.Player) healingOutcome.restoredPlayerCount++;
-    if (effect.afterHealed) applyBranchEffects(ctx, source, skill, effect.afterHealed, [target], { ...env, target });
+    if (effect.afterHealed) applyBranchEffects(ctx, source, skill, effect.afterHealed, [target], { ...env, target, heal: target.attrs.hp - before });
   }
   if (!effect.afterHealing || !healingOutcome.restoredCount) return;
   const scope = { source, target: recipientList[0], skill, skillId: skill.id, healingOutcome, markKey: skill.id + ':healed' };
-  if (matchesWhen(ctx, effect.afterHealing.when, scope)) {
-    consumeWhen(ctx, effect.afterHealing.when, scope);
+  if (claimWhen(ctx, effect.afterHealing.when, scope)) {
     applyBranchEffects(ctx, source, skill, effect.afterHealing.effects, recipientList.slice(0, 1), { ...env, healingOutcome });
   }
 }
@@ -580,20 +582,22 @@ function settleResourceGain(ctx: BattleContext, owner: Unit, resourceId: string,
   for (const passive of passiveSkills(ctx.skills, owner)) {
     for (const [index, reaction] of (passive.resourceGainReactions ?? []).entries()) {
       if (reaction.resourceId !== resourceId || (reaction.on === 'reachedMax' && !result.reachedMax) ||
-          (reaction.on === 'overflow' && !result.overflow) ||
-          !matchesWhen(ctx, reaction.when, { source: owner, target: owner, skill: passive, skillId: passive.id })) continue;
-      let overflow = result.overflow;
-      if (reaction.on === 'overflow' && reaction.maxUnitsPerRound !== undefined) {
-        const facts = owner.combatFacts ??= {};
+          (reaction.on === 'overflow' && !result.overflow)) continue;
+      runReaction(ctx, reaction, owner.id, () => {
         const key = `resourceGain:${passive.id}:${index}`;
-        const used = facts[key + ':round'] === ctx.state.round ? (facts[key] ?? 0) : 0;
-        overflow = Math.min(overflow, reaction.maxUnitsPerRound - used);
-        if (overflow <= 0) continue;
-        facts[key + ':round'] = ctx.state.round;
-        facts[key] = used + overflow;
-      }
-      applyBranchEffects(ctx, owner, passive, reaction.effects, [owner],
-        { ...makeEnv(owner, passive, [owner]), resourceOverflow: overflow });
+        let overflow = result.overflow;
+        const limit = reaction.on === 'overflow' ? reaction.maxUnitsPerRound : undefined;
+        const facts = owner.combatFacts;
+        const used = facts?.[key + ':round'] === ctx.state.round ? (facts[key] ?? 0) : 0;
+        if (limit !== undefined) {
+          overflow = Math.min(overflow, limit - used);
+          if (overflow <= 0) return;
+        }
+        const scope = { source: owner, target: owner, skill: passive, skillId: passive.id, markKey: key, resourceOverflow: overflow };
+        if (!claimWhen(ctx, reaction.when, scope)) return;
+        if (limit !== undefined) Object.assign(owner.combatFacts ??= {}, { [key + ':round']: ctx.state.round, [key]: used + overflow });
+        applyBranchEffects(ctx, owner, passive, reaction.effects, [owner], { ...makeEnv(owner, passive, [owner]), resourceOverflow: overflow });
+      });
     }
   }
 }
@@ -639,7 +643,9 @@ function handleApplyStatus(
     if (result === 'applied' && effect.afterApplied) {
       const current = statusBeforeEffect(ctx, target, effect.statusId, source.id);
       const statusImproved = !!current && (!prior || (current.priority ?? 0) > priorPriority || current.remainingRounds > priorDuration);
-      applyBranchEffects(ctx, source, skill, effect.afterApplied, [target], { ...resultEnv, statusImproved, appliedStatusId: effect.statusId });
+      applyBranchEffects(ctx, source, skill, effect.afterApplied, [target], {
+        ...resultEnv, statusImproved, appliedStatusId: effect.statusId, statusDuration: current?.remainingRounds,
+      });
     }
     if (effect.afterResolved) applyBranchEffects(ctx, source, skill, effect.afterResolved, [target], resultEnv);
   }
@@ -863,9 +869,7 @@ function handleRevive(
         ? t.attrs.maxHp * evalExpr(effect.hpRatio, { ...env, target: t })
         : evalExpr(effect.hp, { ...env, target: t })
     const restore = effect.respectHealTaken ? Math.floor(hp) * healTakenFactor(t) : hp
-    const revived = effect.ownedPetHpCostRatio !== undefined
-      ? applyReviveWithOwnedPetHpCost(ctx, source, t, restore, evalExpr(effect.ownedPetHpCostRatio, { ...env, target: t }))
-      : applyRevive(ctx, source, t, restore, effect.natural);
+    const revived = applyRevive(ctx, source, t, restore, effect.natural);
     if (revived && effect.afterRevived) applyBranchEffects(ctx, source, skill, effect.afterRevived, [t], { ...env, target: t });
     if (revived && effect.afterRecovery) applyBranchEffects(ctx, source, skill, effect.afterRecovery, [t], { ...env, target: t });
   }

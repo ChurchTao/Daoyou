@@ -1,6 +1,6 @@
 import { ordinaryBuffsForDispel } from '@daoyou/combat-core';
 import { EffectType } from '@daoyou/combat-core/enums';
-import { evalExpr } from '@daoyou/combat-core/expr';
+import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
 import type { StatusDef, Unit } from '@daoyou/combat-core/types';
 import { JIUJIE_SKILL_ID as Skill, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 
@@ -21,8 +21,14 @@ export function jiujieSlashIgnorePercent(source: Unit, skill = jiujieSkill(Skill
   return evalExpr(group?.snapshots?.baseIgnorePercent, { source, skillLevel: 0, targets: 1 });
 }
 
-export function jiujieWardAmount(source: Unit, level: number, skill = jiujieSkill(Skill.DivineGuardian)): number {
-  const status = skill?.effects.find(effect => effect.type === EffectType.ApplyStatus);
-  const shield = status?.afterApplied?.find(effect => effect.type === EffectType.ApplyBarrier);
-  return evalExpr(shield?.power, { source, target: source, skillLevel: level, targets: 1 });
+export function jiujieSweepFactors(source: Unit, skill = jiujieSkill(Skill.Sweep)) {
+  const declaration = skill?.effects.find(effect => effect.type === EffectType.WithTargets)?.snapshots;
+  if (!skill || !declaration || declaration.primaryFactor === undefined ||
+      declaration.secondaryFactor === undefined || declaration.thirdFactor === undefined) return undefined;
+  const env = { source, skillLevel: skillLevelOf(source, skill.id), targets: 3 };
+  const main = evalExpr(declaration.primaryFactor, env);
+  const second = evalExpr(declaration.secondaryFactor, env);
+  const third = evalExpr(declaration.thirdFactor, env);
+  const afterDefeat = evalExpr(declaration.defeatBonus, env) ? evalExpr(declaration.defeatFactor, env) : second;
+  return { main, second, third, afterDefeat };
 }

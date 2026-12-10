@@ -2,6 +2,15 @@
   "$schema": "./jiujie-combat.schema.json",
   "formatVersion": 1,
   "contentRevision": 13,
+  "baseSkillIds": [
+    "jiujie.skill.thunder_slash",
+    "jiujie.skill.sweep_1",
+    "jiujie.skill.thunderstorm",
+    "jiujie.skill.absorb",
+    "jiujie.skill.divine_guardian",
+    "jiujie.skill.five_thunder",
+    "jiujie.skill.tribulation"
+  ],
   "skills": [
     {
       "id": "jiujie.skill.thunder_slash",
@@ -90,7 +99,7 @@
       "id": "jiujie.skill.sweep_1",
       "name": "飞霆",
       "school": "jiujie",
-      "description": "最多打三人，主目标由玩家选择。副目标伤害依次按各自基准的 75%、50% 结算。若原选主目标被本次首击击倒，两名副目标都按 75% 结算。副目标按常规群攻规则补位，出手后下一回合照常行动。",
+      "description": "最多打三人，主目标由玩家选择，副目标按常规群攻规则补位。若首击击倒原选主目标，两个副目标按相同倍率结算。出手后下一回合照常行动。",
       "tags": [
         "physical"
       ],
@@ -105,7 +114,12 @@
         {
           "type": "withTargets",
           "snapshots": {
-            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)"
+            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)",
+            "primaryFactor": 1,
+            "secondaryFactor": 0.75,
+            "thirdFactor": 0.50,
+            "defeatFactor": 0.85,
+            "defeatBonus": "known.jiujie.passive.mobile.law.6.1"
           },
           "beforeEffects": [
             {
@@ -122,7 +136,7 @@
               "type": "physicalHit",
               "power": "skillLevel",
               "checkHit": true,
-              "resultFactor": "if((targetGroupIndex == 0), 1, if(actionFact.jiujie_broke_primary * known.jiujie.passive.mobile.law.6.1, 0.85, if(max(targetGroupIndex == 1, actionFact.jiujie_broke_primary), 0.75, 0.50))) * (1 + min(0.20, 0.08 * targetGroupValue.stored + 0.06 * known.jiujie.passive.mobile.law.1.1 * (effective.speed > targetEffective.speed) + 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.law.3.1 + 0.08 * targetIsPet * known.jiujie.passive.mobile.law.3.2))",
+              "resultFactor": "if(targetGroupIndex == 0, targetGroupValue.primaryFactor, if(actionFact.jiujie_broke_primary * targetGroupValue.defeatBonus, targetGroupValue.defeatFactor, if(max(targetGroupIndex == 1, actionFact.jiujie_broke_primary), targetGroupValue.secondaryFactor, targetGroupValue.thirdFactor))) * (1 + min(0.20, 0.08 * targetGroupValue.stored + 0.06 * known.jiujie.passive.mobile.law.1.1 * (effective.speed > targetEffective.speed) + 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.law.3.1 + 0.08 * targetIsPet * known.jiujie.passive.mobile.law.3.2))",
               "afterStrike": [
                 {
                   "type": "modifyFact",
@@ -334,7 +348,7 @@
       "id": "jiujie.skill.divine_guardian",
       "name": "天罡护体",
       "school": "jiujie",
-      "description": "给自身施加持续三回合的法术护盾。盾可抵挡法术伤害，也可在施放绝技时整层消耗以抵去渡劫自损。施放前显示本次绝技会耗护体还是耗血。",
+      "description": "给自身施加法术护盾。盾可抵挡法术伤害，也可在施放绝技时整层消耗以抵去渡劫自损。施放前显示本次绝技会耗护体还是耗血。",
       "tags": [
         "support"
       ],
@@ -357,9 +371,9 @@
               "kind": "jiujie.status.ward",
               "name": "天罡护体",
               "power": "(9 + 2 * max(known.jiujie.passive.mobile.law.4.1, known.jiujie.passive.mobile.thunder.3.3)) * skillLevel",
-              "duration": 3,
+              "duration": "statusDuration",
               "fixedBase": true,
-              "linkedStatusId": "jiujie.status.ward",
+              "linkToAppliedStatus": true,
               "damageKinds": [
                 "spell"
               ]

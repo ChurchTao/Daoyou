@@ -6,6 +6,7 @@ import { acceptsHpRecovery, compareLowestHp, dispelCandidates, effectTargetCount
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
+import { linkedBarrierEffect, linkedBarrierProfile } from './barrier-estimates.js';
 import { pvpRecoveryMultiplier } from './pvp.js';
 import type { AutoObservation } from './auto-observation.js';
 import {
@@ -672,10 +673,12 @@ export function rankAutoActions(
                 Math.max(1, target.attrs.maxHp)) *
               50;
           } else if (effect.type === 'applyStatus') {
-            const linkedBarrier = effect.afterApplied?.find(child => child.type === 'applyBarrier' && child.linkedStatusId === effect.statusId);
+            const linkedBarrier = linkedBarrierEffect(effect);
             if (friendly && linkedBarrier?.type === 'applyBarrier') {
               const prior = target.barriers.find(barrier => barrier.id === linkedBarrier.id)?.current ?? 0;
-              benefits.survival += Math.max(0, value(linkedBarrier.power) - prior) / Math.max(1, target.attrs.maxHp) * 90 * probability;
+              const { amount, duration } = linkedBarrierProfile(effect, linkedBarrier, definitions.get(effect.statusId), env);
+              const points = Math.max(0, amount - prior);
+              benefits.survival += points / Math.max(1, target.attrs.maxHp) * 90 * probability * duration / 3;
               continue;
             }
             const def = definitions.get(effect.statusId);
@@ -945,10 +948,6 @@ export function rankAutoActions(
     if (!pool.length) continue;
     const count = Math.min(pool.length, option.targetCount);
     const limitedFill = option.targetMode === 'fill' && skill.targeting.maxSelected !== undefined;
-    const marked = skill.targeting.secondaryOwnedStatusKind
-      ? pool.filter(target => target.statuses.some(status =>
-          status.kind === skill.targeting.secondaryOwnedStatusKind && status.sourceId === source.id))
-      : [];
     const ranked = pool
       .map((unit) => ({ unit, value: evaluate(skill, [unit]).benefits }))
       .sort(
@@ -961,9 +960,9 @@ export function rankAutoActions(
     // Engine-selected modes cannot be optimized by naming a different first target.
     const groups =
       limitedFill
-        ? pool.map(primary => [primary, ...marked.filter(target => target.id !== primary.id),
+        ? pool.map(primary => [primary,
             ...(skill.school === 'jiujie' ? pool : ranked.map(entry => entry.unit))
-              .filter(target => target.id !== primary.id && !marked.includes(target))].slice(0, count))
+              .filter(target => target.id !== primary.id)].slice(0, count))
         : option.targetMode === 'all'
         ? [pool]
         : option.targetMode === 'random' || option.targetMode === 'lowestDef'
@@ -981,7 +980,7 @@ export function rankAutoActions(
       const { benefits, notes, intentions } = evaluate(skill, targets);
       if (limitedFill && count > 1) {
         const primary = targets[0];
-        const known = new Set([primary.id, ...marked.filter(target => target.id !== primary.id).slice(0, count - 1).map(target => target.id)]);
+        const known = new Set([primary.id]);
         if (known.size < count) {
           const risk = pool.filter(target => !known.has(target.id)).reduce((worst, target) =>
             Math.min(worst, evaluate(skill, [target]).benefits.control), 0);

@@ -31,6 +31,7 @@ export const JiujiePathsShape = z.strictObject({
         requiresConnectedNodes: z.literal(true),
         unitTags: z.array(z.string()).optional(),
         foundationPassives: z.array(jjId),
+        resources: z.array(jjId).optional(),
         patches: z.array(z.strictObject({
           skillId: jjId,
           operation: z.literal('setTags'),
@@ -64,7 +65,7 @@ export const JiujiePathsShape = z.strictObject({
     )
     .length(2),
 });
-export function loadJiujiePaths(data: unknown) {
+export function loadJiujiePaths(data: unknown, combat = JIUJIE_COMBAT) {
   const result = JiujiePathsShape.superRefine((pack, ctx) => {
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: 'custom', path, message });
@@ -76,8 +77,8 @@ export function loadJiujiePaths(data: unknown) {
     if (new Set(own).size !== own.length) issue([], '重复 ID');
     const all = new Set([
       ...own,
-      ...JIUJIE_COMBAT.skills.map((s) => s.definition.id),
-      ...JIUJIE_COMBAT.statuses.map((s) => s.id),
+      ...combat.skills.map((s) => s.definition.id),
+      ...combat.statuses.map((s) => s.id),
     ]);
     validateJiujieReferences(pack, all, issue);
     const used = new Set(
@@ -86,6 +87,9 @@ export function loadJiujiePaths(data: unknown) {
         ...p.nodes.flatMap((n) => n.passives ?? []),
       ]),
     );
+    const passives = new Set([...pack.passives.map(p => p.id), ...combat.skills.filter(skill => skill.kind === 'passive').map(skill => skill.definition.id)]);
+    for (const id of used)
+      if (!passives.has(id)) issue(['paths', id], '被动引用不存在：' + id);
     for (const p of pack.passives) {
       if (!used.has(p.id)) issue(['passives', p.id], '被动未引用');
       try {
@@ -95,6 +99,9 @@ export function loadJiujiePaths(data: unknown) {
       }
     }
     for (const p of pack.paths) {
+      for (const id of p.resources ?? [])
+        if (!combat.resources.some(resource => resource.id === id)) issue(['paths', p.id, 'resources'], '资源引用不存在：' + id);
+      if (new Set(p.resources).size !== (p.resources?.length ?? 0)) issue(['paths', p.id, 'resources'], '重复资源');
       if (new Set(p.nodes.map((n) => n.layer + '.' + n.slot)).size !== 21)
         issue(['paths', p.id], '层级槽位重复');
       if (
@@ -119,8 +126,9 @@ export function loadJiujiePaths(data: unknown) {
 }
 export function compileJiujiePaths(
   pack: ReturnType<typeof loadJiujiePaths>,
+  combat = JIUJIE_COMBAT,
 ): [SectPathDefV6, SectPathDefV6] {
-  const passives = new Map(
+  const passives = new Map<string, SectSkillDefV6>(
     pack.passives.map((p) => [
       p.id,
       {
@@ -135,8 +143,11 @@ export function compileJiujiePaths(
       } satisfies SectSkillDefV6,
     ]),
   );
-  const paths = pack.paths.map((p) => ({
+  for (const skill of combat.skills)
+    if (skill.kind === 'passive') passives.set(skill.definition.id, skill);
+  const paths = pack.paths.map(({ resources, ...p }) => ({
     ...p,
+    ...(resources ? { resources: resources.map(id => combat.resources.find(resource => resource.id === id)!) } : {}),
     foundationPassives: p.foundationPassives.map((id) => passives.get(id)!),
     panel: [{ attr: 'sealResist' as const, mode: 'add' as const, value: 0.10, perCharacterLevel: true as const }],
     nodes: p.nodes.map((n) => ({

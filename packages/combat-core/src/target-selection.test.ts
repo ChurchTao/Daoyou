@@ -36,16 +36,20 @@ function fixture(skill = strike, mp = 150, enemies: Partial<LineupUnit>[] = []) 
 
 describe('source-bound secondary target selection', () => {
   it('never borrows another source mark or strikes the marked primary twice', () => {
-    const other = fixture({ ...strike, targeting: { ...strike.targeting, secondaryOwnedStatusKind: 'marker' } });
+    const marked = { ...strike, targeting: { ...strike.targeting, rankBy: 'ownedTargetStatus.marker' } };
+    const other = fixture(marked);
     other.mark(4, 'someone-else');
     expect(other.cast()).toEqual(['enemy0', 'enemy1']);
-    const primary = fixture({ ...strike, targeting: { ...strike.targeting, secondaryOwnedStatusKind: 'marker' } });
+    const primary = fixture(marked);
     primary.mark(0);
     expect(primary.cast()).toEqual(['enemy0', 'enemy1']);
+    const secondary = fixture(marked);
+    secondary.mark(4);
+    expect(secondary.cast()).toEqual(['enemy0', 'enemy4']);
   });
 
   it('fills by configured passive priority before effective speed without replacing the primary', () => {
-    const { cast } = fixture({ ...strike, targeting: { ...strike.targeting, count: 3, fillPriority: 'delayedRevivalThenSpeed', fillPriorityPassives: [['advanced'], ['normal']] } }, 150, [
+    const { cast } = fixture({ ...strike, targeting: { ...strike.targeting, count: 3, rankBy: '2 * targetKnown.advanced + targetKnown.normal + targetEffective.speed / (1 + targetEffective.speed)' } }, 150, [
       {}, { attrs: { hp: 1000, speed: 1000 } }, { passives: ['normal'] }, { passives: ['advanced'] }, {},
     ]);
     expect(cast()).toEqual(['enemy0', 'enemy2', 'enemy3']);
@@ -173,23 +177,22 @@ describe('frozen action target expressions', () => {
 });
 
 describe('probabilistic target-count cost preflight', () => {
-  const area: SkillDef = { ...strike, targeting: { ...strike.targeting, count: 3, extraChance: 0.00000001, extraCount: 2, reserveExtraCost: true } };
+  const area: SkillDef = { ...strike, targeting: { ...strike.targeting, count: 3, extraChance: 1, extraCount: 2, extraWhenAffordable: true } };
 
-  it('reserves the highest legal cost without consuming RNG and enforces it at execution', () => {
+  it('quotes the optional cost without consuming RNG and skips a bonus the unit cannot afford', () => {
     const { b, cast } = fixture(area, 149);
     const before = b.state.rngState;
     const option = b.queryCommands('source').skills[0];
-    expect(option.costs.mp).toBe(150);
-    expect(option.executionReasons).toContain('insufficient-mp');
+    expect(option.costs).toMatchObject({ mp: 90, mpRange: [90, 150] });
+    expect(option.executionReasons).not.toContain('insufficient-mp');
     expect(b.state.rngState).toBe(before);
-    cast();
-    expect(b.state.units[0].attrs.mp).toBe(149);
+    expect(cast()).toHaveLength(3);
+    expect(b.state.units[0].attrs.mp).toBe(59);
   });
 
-  it('charges only the actual targets when the bonus does not occur', () => {
+  it('includes and pays the extra targets at the exact cost', () => {
     const { b, cast } = fixture(area);
-    expect(b.queryCommands('source').skills[0].costs.mp).toBe(150);
-    expect(cast()).toHaveLength(3);
-    expect(b.state.units[0].attrs.mp).toBe(60);
+    expect(cast()).toHaveLength(5);
+    expect(b.state.units[0].attrs.mp).toBe(0);
   });
 });

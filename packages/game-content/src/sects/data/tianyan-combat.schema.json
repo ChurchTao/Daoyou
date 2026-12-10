@@ -19,20 +19,20 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema361"
+        "$ref": "./combat-shared.schema.json#/$defs/schema368"
       }
     },
     "statuses": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema379"
+        "$ref": "./combat-shared.schema.json#/$defs/schema386"
       }
     },
     "ordinary": {
       "type": "object",
       "propertyNames": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema377"
+        "$ref": "./combat-shared.schema.json#/$defs/schema384"
       },
       "additionalProperties": {
         "type": "object",
@@ -59,7 +59,7 @@
             "additionalProperties": false
           },
           "markStatusId": {
-            "$ref": "./combat-shared.schema.json#/$defs/schema362"
+            "$ref": "./combat-shared.schema.json#/$defs/schema369"
           },
           "afterStrike": {
             "minItems": 1,
@@ -86,14 +86,14 @@
     "reactions": {
       "type": "object",
       "propertyNames": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema377"
+        "$ref": "./combat-shared.schema.json#/$defs/schema384"
       },
       "additionalProperties": {
         "minItems": 2,
         "maxItems": 2,
         "type": "array",
         "items": {
-          "$ref": "./combat-shared.schema.json#/$defs/schema380"
+          "$ref": "./combat-shared.schema.json#/$defs/schema387"
         }
       },
       "required": [
@@ -114,10 +114,10 @@
           "type": "object",
           "properties": {
             "generate": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema362"
+              "$ref": "./combat-shared.schema.json#/$defs/schema369"
             },
             "overcome": {
-              "$ref": "./combat-shared.schema.json#/$defs/schema362"
+              "$ref": "./combat-shared.schema.json#/$defs/schema369"
             }
           },
           "required": [

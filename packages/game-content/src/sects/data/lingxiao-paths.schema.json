@@ -19,7 +19,7 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema358"
+        "$ref": "./combat-shared.schema.json#/$defs/schema365"
       }
     },
     "paths": {
@@ -27,7 +27,7 @@
       "maxItems": 2,
       "type": "array",
       "items": {
-        "$ref": "./combat-shared.schema.json#/$defs/schema359"
+        "$ref": "./combat-shared.schema.json#/$defs/schema366"
       }
     }
   },
