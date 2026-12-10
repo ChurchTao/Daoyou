@@ -273,7 +273,7 @@ export function CombatAutoStrategyTab() {
     <Tabs.Root
       value={selectedSlot}
       onValueChange={selectSlot}
-      className="text-ink mx-auto max-w-3xl min-w-0"
+      className="text-ink min-w-0"
     >
       <header className="space-y-3 pt-3 pb-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
