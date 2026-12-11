@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 22,
+  "contentRevision": 23,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -467,166 +467,41 @@
       "sourceMethodId": "wuxiang.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.skill.thunder_slash": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 1
-    },
-    "jiujie.skill.sweep_1": {
-      "sourceMethodId": "jiujie.method.cloud",
-      "unlockMethodLevel": 1
-    },
-    "jiujie.skill.thunderstorm": {
-      "sourceMethodId": "jiujie.method.thunder",
-      "unlockMethodLevel": 1
-    },
-    "jiujie.skill.absorb": {
-      "sourceMethodId": "jiujie.method.pride",
-      "unlockMethodLevel": 20
-    },
-    "jiujie.skill.divine_guardian": {
-      "sourceMethodId": "jiujie.method.guardian",
-      "unlockMethodLevel": 1
-    },
-    "jiujie.skill.five_thunder": {
-      "sourceMethodId": "jiujie.method.seal",
-      "unlockMethodLevel": 35
-    },
-    "jiujie.skill.tribulation": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 60
-    },
-    "jiujie.passive.mobile.innate": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.1.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.law.1.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.1.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.2.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.2.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.2.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.3.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.3.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.3.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.law.4.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.suxing": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.4.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.5.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.5.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.6.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.6.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.law.6.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.law.7.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.1.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.1.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.1.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.2.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.3.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.3.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.3.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.4.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.4.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.5.1": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.5.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.6.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.6.3": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
-    "jiujie.passive.mobile.thunder.7.2": {
-      "sourceMethodId": "jiujie.method.canon",
-      "unlockMethodLevel": 0
-    },
+    "jiujie.skill.thunder_prison": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.fivefold_judgment": {"sourceMethodId": "jiujie.method.seal", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.sky_rumble": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.clarity_rite": {"sourceMethodId": "jiujie.method.guardian", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.draw_lightning": {"sourceMethodId": "jiujie.method.pride", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.twin_thunder": {"sourceMethodId": "jiujie.method.cloud", "unlockMethodLevel": 1, "maxEffectiveLevel": 120},
+    "jiujie.skill.heavenly_tribulation": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 50, "maxEffectiveLevel": 120, "levelSource": "lowestMethod"},
+    "jiujie.skill.thunder_edict": {"sourceMethodId": "jiujie.method.thunder", "unlockMethodLevel": 1},
+    "jiujie.passive.thunder_rework.first_thunder": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.guard": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.alone": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.subdue": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.gather": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.focus": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.pursue": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.stack_repeats": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.stack_attack": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.ride": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.red": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.purify": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.double": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.intensify": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.inhibit": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.brace": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.clouds": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.clouds_repeat": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.vigor": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.control": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.speed": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.resonance": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.eye": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.dampen": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict_follow": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict_repeat": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
+    "jiujie.passive.thunder_rework.edict": {"sourceMethodId": "jiujie.method.canon", "unlockMethodLevel": 0},
     "tianyan.skill.wood": {
       "sourceMethodId": "tianyan.method.wood",
       "unlockMethodLevel": 1

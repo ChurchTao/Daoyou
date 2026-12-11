@@ -248,6 +248,15 @@ function applyPatch(skill: SkillDef, patch: SkillPatchV6): SkillDef {
   return next
 }
 
+export function effectiveSectSkillLevel(
+  skill: Pick<SectSkillDefV6, 'sourceMethodId' | 'levelSource' | 'maxEffectiveLevel'>,
+  methodLevels: Readonly<Record<string, number>>,
+): number {
+  const learnedLevel = skill.levelSource === 'lowestMethod'
+    ? Math.min(...Object.values(methodLevels)) : methodLevels[skill.sourceMethodId] ?? 0
+  return Math.min(skill.maxEffectiveLevel ?? Infinity, learnedLevel)
+}
+
 export function compileSectDefinitionV6(input: CompileSectCombatV6Input): CompileSectCombatV6Result {
   const diagnostics: CombatV6ProjectionDiagnostic[] = []
   validateDefinition(input, diagnostics)
@@ -263,7 +272,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     ...(activePath?.foundationPassives ?? []),
     ...(activePath?.grantSkills ?? []),
     ...selectedNodes.flatMap((node) => [...(node.passives ?? []), ...(node.grantSkills ?? [])]),
-  ].filter((skill) => (methodLevels[skill.sourceMethodId] ?? 0) >= skill.unlockMethodLevel)
+  ].filter(skill => effectiveSectSkillLevel(skill, methodLevels) >= skill.unlockMethodLevel)
   const definedSkillIds = new Set(allSkillDefs(input).map((skill) => skill.definition.id))
   const revokedIds = new Set([
     ...(activePath?.revokeSkillIds ?? []),
@@ -319,7 +328,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   const skillLevels: Record<string, number> = {}
   for (const authored of selectedSkills) {
     const id = authored.definition.id
-    skillLevels[id] = methodLevels[authored.sourceMethodId] ?? 0
+    skillLevels[id] = effectiveSectSkillLevel(authored, methodLevels)
     if (authored.kind === "active") activeSkillIds.push(id)
     else passiveSkillIds.push(id)
   }
@@ -346,7 +355,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
       panel: [
         ...input.definition.methods.flatMap((method) => {
-          const level = methodLevels[method.id] ?? 0
+          const level = Math.min(method.panelLevelCap ?? Infinity, methodLevels[method.id] ?? 0)
           const entries = [...(method.panel ? [method.panel] : []), ...(method.additionalPanels ?? [])]
           return entries.map(entry => ({ ...entry, value: levelPanelValue(entry.attr, entry.value, level) }))
         }),

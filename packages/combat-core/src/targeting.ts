@@ -36,6 +36,8 @@ export function canSelect(
   if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
   if (statusesOf(target).some(status => status.sourceId === source.id && skill.targeting.excludeOwnedStatusKinds?.includes(status.kind))) return false;
   if (skill.targeting.excludeSealed && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.isSeal)) return false;
+  if (skill.targeting.requireSealAppliedThisRound && !statusesOf(target).some(status =>
+    status.appliedRound === ctx.state.round && ctx.statusDefs.get(status.id)?.isSeal)) return false;
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;

@@ -6,7 +6,7 @@ import { HookName, UnitKind } from './enums.js';
 import { passiveIds, passiveSkills, skillOf } from './skills.js';
 import type { CombatModifier, ExprEnv, ResultModifier, RoundChance, SkillDef, Unit } from './types.js';
 import { isStanding } from './units.js';
-import { matchesWhen, type WhenScope } from './when.js';
+import { matchesWhen, targetStatusStacks, type WhenScope } from './when.js';
 
 export function bindResultModifiers(ctx: BattleContext): void {
   const hasModifiers = (definition: Pick<SkillDef, 'resultModifiers'>) => !!definition.resultModifiers?.length;
@@ -36,7 +36,9 @@ export function bindResultModifiers(ctx: BattleContext): void {
         if (!matchesWhen(ctx, modifier.when, scope)) continue;
         if (!matchesWhen(ctx, modifier.holderWhen, { ...scope, source: unit })) continue;
         if (modifier.actionRoll && !rollActionModifier(ctx, source, unit, modifier.actionRoll, env)) continue;
-        const factor = evalExpr(modifier.factor, env);
+        const factor = evalExpr(modifier.factor, modifier.when?.targetStatusStack
+          ? { ...env, targetStatusStacks: targetStatusStacks(ctx, modifier.when, target) }
+          : env);
         if (modifier.phase === 'strikeBase') event.damage = event.damage! * factor;
         else if (modifier.phase === 'strike') event.damageResultFactor = (event.damageResultFactor ?? 1) * factor;
         else event.heal = event.heal! * factor;
@@ -83,7 +85,7 @@ export function modifierValue(modifiers: CombatModifier[], key: keyof CombatModi
   return modifiers.reduce((sum, modifier) => {
     const value = modifier[key];
     return sum + (typeof value === 'number' || typeof value === 'string'
-      ? evalExpr(value, { actionTargetIds: ctx?.currentAction?.targetIds, skills: ctx?.skills, statusDefs: ctx?.statusDefs, allyPetSkillUnused: ctx?.currentAction?.sourceId === source.id ? ctx.currentAction.allyPetSkillUnused : false, state: ctx?.state, source, target, skillLevel: skill ? source.skillLevels[skill.id] ?? source.level : source.level, targets: 1 }) : 0);
+      ? evalExpr(value, { actionFacts: ctx?.currentAction?.sourceId === source.id ? ctx.currentAction.marks : undefined, actionTargetIds: ctx?.currentAction?.targetIds, skills: ctx?.skills, statusDefs: ctx?.statusDefs, allyPetSkillUnused: ctx?.currentAction?.sourceId === source.id ? ctx.currentAction.allyPetSkillUnused : false, state: ctx?.state, source, target, skillLevel: skill ? source.skillLevels[skill.id] ?? source.level : source.level, targets: 1 }) : 0);
   }, 0);
 }
 

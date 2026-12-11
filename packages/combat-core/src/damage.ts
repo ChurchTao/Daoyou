@@ -252,7 +252,7 @@ function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
   const physicalMitigation = kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
   const flatBeforeMitigation = flatResult * takenFactor * physicalMitigation;
   const received = incomingDamage(ctx, source, target, skill, defenseModifiers, result + flatBeforeMitigation);
-  const amount = floorAtLeast(MIN_DAMAGE, (received + (hooked.finalDamageAdd ?? 0)) * (hooked.damageResultFactor ?? 1));
+  const amount = floorAtLeast(MIN_DAMAGE, received * (hooked.damageResultFactor ?? 1) + (hooked.finalDamageAdd ?? 0));
   emitHit(ctx, source, target, kind, crit, fury)
 
   const damage = { kind, origin, silent, cannotKill: input.cannotKill, percentageDamage: input.percentageDamage };
@@ -607,7 +607,7 @@ function settleDamagePortion(
     if (isPrimary) action.primaryHpDamage = (action.primaryHpDamage ?? 0) + hpDamage;
     if (kind !== DamageKind.Fixed && hpDamage > 0) action.impacts[target.id].receivedDirectHpDamage = true;
   }
-  return { hpDamage, defeated, overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
+  return { amount, hpDamage, defeated, overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
 }
 
 /** Complete a previously deferred reflected fatal hit after the attacker's action. */

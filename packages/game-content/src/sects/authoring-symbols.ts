@@ -63,6 +63,8 @@ function queueMembers(queue: Section): ReadonlySet<string> {
 function collectFacts(data: Section, actions: Set<string>, persistent: Set<string>): void {
   if (data.type === EffectType.ModifyFact && data.mode !== 'clear' && typeof data.key === 'string')
     (data.scope === 'action' ? actions : persistent).add(data.key);
+  if (data.type === EffectType.InvokeSkill)
+    for (const key of Object.keys(section(data.initialActionFacts) ?? {})) actions.add(key);
   for (const key of ['roundFactKey', 'gainCounter'])
     if (typeof data[key] === 'string') persistent.add(data[key]);
 }

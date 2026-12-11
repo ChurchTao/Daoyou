@@ -67,7 +67,8 @@ function magicStrikeV3(input: StrikeFormulaInput): number {
   const src = input.source.attrs
   const dst = input.target.attrs
   const schoolPower = schoolTermValue(input.schoolTerm, input.skillLevel ?? 0) + input.power
-  const raw = (spellMargin(input.source, dst.magicDef) + schoolPower) * input.coeff
+  const margin = input.family === FormulaFamily.Dragon ? src.magicAtk - dst.magicDef : spellMargin(input.source, dst.magicDef)
+  const raw = (margin + schoolPower) * input.coeff
   return finish(applyCultivate(raw * splashFactor(input.splash, input.targetCount ?? 1) + (input.postSplashPower ?? 0), src.spellCultivate - dst.resistSpellCultivate))
 }
 
@@ -98,7 +99,7 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
     )
   },
   [FormulaFamily.Spell]: magicStrike,
-  [FormulaFamily.Dragon]: magicStrike,
+  [FormulaFamily.Dragon]: magicStrikeV3,
   [FormulaFamily.Judge]: (input) => finish(input.power),
   [FormulaFamily.Fixed]: (input) => finish(
     input.percentageDamage || (input.origin ?? DamageOrigin.ActionDirect) !== DamageOrigin.ActionDirect
@@ -186,7 +187,7 @@ export const daoyouFormulas: FormulaSet = {
 export const daoyouFormulasV3: FormulaSet = {
   ...daoyouFormulas,
   baseDamage(input) {
-    if (input.family === FormulaFamily.Spell || input.family === FormulaFamily.Dragon) {
+    if (input.family === FormulaFamily.Spell) {
       return magicStrikeV3(input)
     }
     return baseDamage(input)

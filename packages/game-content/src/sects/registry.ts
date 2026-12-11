@@ -1,7 +1,7 @@
 import type { SectDefinitionV6 } from '@daoyou/game-domain/combat';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { BAILU_V6_DEFINITION } from './bailu.js';
-import { JIUJIE_V6_DEFINITION, validateJiujieContentV1 } from './jiujie.js';
+import { JIUJIE_V6_DEFINITION } from './jiujie.js';
 import { LINGXIAO_V6_DEFINITION } from './lingxiao.js';
 import { validateSectSkillLearningContent } from './skill-learning.js';
 import { TIANYAN_V6_DEFINITION } from './tianyan.js';
@@ -119,7 +119,7 @@ export function validateCombatV6SectRegistry(
       else owner.set(id, key);
     }
   }
-  return [...diagnostics, ...validateJiujieContentV1()];
+  return diagnostics;
 }
 
 validateSectSkillLearningContent(Object.values(COMBAT_V6_SECT_DEFINITIONS));

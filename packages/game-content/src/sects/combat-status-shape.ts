@@ -53,6 +53,7 @@ export const combatStatusShape = z.strictObject({
   }).optional(),
   physicalKillFollowUp: ratio.optional(),
   healTaken: ratio.optional(),
+  healTakenPerStack: ratio.optional(),
   healDealt: z.number().nonnegative().optional(),
   damageTakenPhysical: z.number().nonnegative().optional(),
   damageTakenSpell: z.number().nonnegative().optional(),

@@ -1,3 +1,4 @@
+import { JIUJIE_SKILL_ID } from '../sects/jiujie.js';
 import { StoryBattleSchema, type StoryBattle } from '@daoyou/game-domain/story';
 import raw from './data/battles.json' with { type: 'json' };
 
@@ -49,10 +50,9 @@ export const MINE_SPARRING_MOVES = {
   wood: 'tianyan.skill.wood',
   fire: 'tianyan.skill.fire',
   siphon: 'youdu.skill.siphon',
-  thunder: 'jiujie.skill.thunder_slash',
-  guard: 'jiujie.skill.divine_guardian',
-  sweep: 'jiujie.skill.sweep_1',
-  storm: 'jiujie.skill.thunderstorm',
+  thunder: JIUJIE_SKILL_ID.FivefoldJudgment,
+  storm: JIUJIE_SKILL_ID.ThunderPrison,
+  rumble: JIUJIE_SKILL_ID.SkyRumble,
   zhuxie: 'bailu.skill.zhuxie',
   rift: 'wanqiao.skill.pierce',
   pounce: 'xiaoyue.skill.lion_strike',
@@ -64,8 +64,7 @@ export type MineSparringEffect =
   | 'wood-fire'
   | 'fire-both'
   | 'thunder-both'
-  | 'sweep-break'
-  | 'electric-mark'
+  | 'tribulation-mark'
   // Keep already earned story facts independent of the skill definition.
   | 'poxie'
   | 'poxie-both'

@@ -285,7 +285,7 @@ describe('MP-funded damage absorption', () => {
       trackTargetBalance: true });
     if (result.outcome !== 'hit') throw new Error(`Expected a confirmed hit, got ${result.outcome}`);
     expect(result.targetBalanceLoss).toBe(15);
-    expect(result.targetDamage).toEqual({ hpDamage: 5, defeated: true, overkill: 3 });
+    expect(result.targetDamage).toEqual({ amount: 45, hpDamage: 5, defeated: true, overkill: 3 });
     expect(damageEvents).toMatchObject([
       { type: EventType.ProtectTrigger, protectorId: 'ally', originalTargetId: 'target' },
       { type: EventType.Hit, sourceId: 'a', targetId: 'target' },

@@ -1,3 +1,4 @@
+import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { CommandType, EventType, UnitKind } from '@daoyou/combat-core/enums';
 import type { StoryBattleSnapshot } from '@daoyou/game-domain/combat/challenges';
 import {
@@ -24,8 +25,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
   let woodMark = false;
   let fireWithWood = false;
   let pouncedTarget: string | undefined;
-  let primary: string | undefined;
-  let lastHit: string | undefined;
 
   for (const event of events) {
     if (event.type === EventType.RoundStart) pouncedTarget = undefined;
@@ -35,8 +34,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         ? event.command.skillId
         : undefined;
       fireWithWood = skill === moves.fire && woodMark;
-      primary = event.command.type === CommandType.Skill ? event.command.targets[0] : undefined;
-      lastHit = undefined;
       hits.clear();
     }
     if (event.type === EventType.StatusApplied) {
@@ -44,8 +41,9 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         if (event.statusId === 'tianyan.status.mark.wood') woodMark = true;
       }
       if (enemies.has(event.unitId)) {
-        if (skill === moves.storm && event.statusId === 'jiujie.status.electric' && event.sourceId === playerId)
-          effects.add('electric-mark');
+        if ((skill === moves.storm || skill === moves.thunder) &&
+            event.statusId === JIUJIE_STATUS_ID.TribulationMark && event.sourceId === playerId)
+          effects.add('tribulation-mark');
         if (skill === moves.wood && event.statusId === 'tianyan.status.bind')
           effects.add('wood');
         if (
@@ -61,12 +59,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
       event.statusId === 'tianyan.status.mark.wood'
     )
       woodMark = false;
-    if (event.type === EventType.BarrierChanged && event.barrierId === 'jiujie.status.ward' &&
-        event.unitId === playerId && event.sourceId === playerId && event.after > 0 && skill === moves.guard)
-      effects.add('guard');
-    if ((event.type === EventType.UnitDead || event.type === EventType.UnitDowned) &&
-        skill === moves.sweep && event.unitId === primary && event.unitId === lastHit)
-      effects.add('sweep-break');
     if (
       event.type !== EventType.Damage ||
       event.sourceId !== actor ||
@@ -75,7 +67,6 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
     )
       continue;
 
-    lastHit = event.targetId;
     const count = (hits.get(event.targetId) ?? 0) + 1;
     hits.set(event.targetId, count);
     switch (skill) {
@@ -90,7 +81,7 @@ export function mineSparringEffects(snapshot: StoryBattleSnapshot): string[] {
         if (fireWithWood) effects.add('wood-fire');
         if (hits.size >= 2) effects.add('fire-both');
         break;
-      case moves.sweep:
+      case moves.rumble:
       case moves.storm:
       case moves.thunder:
         effects.add('thunder');

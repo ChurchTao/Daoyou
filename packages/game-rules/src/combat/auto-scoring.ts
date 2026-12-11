@@ -54,9 +54,10 @@ function ownPhysical(source: Unit, coeff: number, power: number): number {
   );
 }
 
-/** 人物保留自己的法攻放大。对方法防、抗性修为不进入估分。系数与现行 V6 法术族一致。 */
+/** 对方法防、抗性修为不进入估分。人物法攻是否放大取决于公式族。 */
 function ownSpell(
   source: Unit,
+  family: string,
   power: number,
   skillLevel: number,
   schoolTerm: SchoolTerm | undefined,
@@ -67,7 +68,7 @@ function ownSpell(
 ): number {
   const magicAtk = source.attrs.magicAtk;
   const margin =
-    source.kind === UnitKind.Player
+    family === FormulaFamily.Spell && source.kind === UnitKind.Player
       ? Math.max(0, magicAtk) * DaoyouRule.playerSpellAttackScale
       : magicAtk;
   const splashed =
@@ -110,7 +111,7 @@ export function visibleOutgoingDamage(input: {
   }
   if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
   if (family === FormulaFamily.Spell || family === FormulaFamily.Dragon)
-    return ownSpell(source, power, skillLevel, schoolTerm, splash, targetCount, coeff, input.postSplashPower);
+    return ownSpell(source, family, power, skillLevel, schoolTerm, splash, targetCount, coeff, input.postSplashPower);
   return ownPhysical(source, coeff, power);
 }
 

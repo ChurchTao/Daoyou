@@ -368,7 +368,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema233"
+            "$ref": "#/$defs/__schema236"
           }
         },
         "hooks": {
@@ -587,6 +587,9 @@
                 "factor": {
                   "type": "number",
                   "exclusiveMinimum": 0
+                },
+                "guaranteeStatusId": {
+                  "$ref": "#/$defs/__schema1"
                 }
               },
               "required": [
@@ -599,10 +602,10 @@
               "type": "object",
               "properties": {
                 "min": {
-                  "$ref": "#/$defs/__schema261"
+                  "$ref": "#/$defs/__schema264"
                 },
                 "max": {
-                  "$ref": "#/$defs/__schema262"
+                  "$ref": "#/$defs/__schema265"
                 }
               },
               "required": [
@@ -746,6 +749,10 @@
         },
         "excludeSealed": {
           "type": "boolean"
+        },
+        "requireSealAppliedThisRound": {
+          "type": "boolean",
+          "const": true
         },
         "fillWithoutStatusKind": {
           "$ref": "#/$defs/__schema7"
@@ -969,6 +976,9 @@
           "$ref": "#/$defs/combatExpression"
         },
         "recoverySkipChance": {
+          "$ref": "#/$defs/combatExpression"
+        },
+        "spellRepeatChanceAdd": {
           "$ref": "#/$defs/combatExpression"
         },
         "sealResistanceAdd": {
@@ -1195,8 +1205,7 @@
           "minLength": 1
         },
         "excludeSpellRepeat": {
-          "type": "boolean",
-          "const": true
+          "type": "boolean"
         },
         "statusResults": {
           "minItems": 1,
@@ -1905,53 +1914,56 @@
             "postSplashPower": {
               "$ref": "#/$defs/__schema58"
             },
-            "critChanceAdd": {
+            "continueAfterStrike": {
               "$ref": "#/$defs/__schema59"
             },
-            "finalDamageAdd": {
+            "critChanceAdd": {
               "$ref": "#/$defs/__schema60"
             },
-            "defenseIgnore": {
+            "finalDamageAdd": {
               "$ref": "#/$defs/__schema61"
             },
-            "origin": {
+            "defenseIgnore": {
               "$ref": "#/$defs/__schema62"
             },
-            "targeting": {
+            "origin": {
               "$ref": "#/$defs/__schema63"
             },
-            "expandTargets": {
+            "targeting": {
               "$ref": "#/$defs/__schema64"
             },
-            "completeAfterSourceDown": {
+            "expandTargets": {
               "$ref": "#/$defs/__schema65"
             },
-            "formulaTargets": {
+            "completeAfterSourceDown": {
               "$ref": "#/$defs/__schema66"
             },
-            "primaryInGroup": {
+            "formulaTargets": {
               "$ref": "#/$defs/__schema67"
             },
-            "beforeImpact": {
+            "primaryInGroup": {
               "$ref": "#/$defs/__schema68"
             },
-            "when": {
-              "$ref": "#/$defs/__schema102"
+            "beforeImpact": {
+              "$ref": "#/$defs/__schema69"
             },
-            "beforeAttack": {
+            "when": {
               "$ref": "#/$defs/__schema103"
             },
-            "afterStrike": {
-              "$ref": "#/$defs/__schema113"
+            "beforeAttack": {
+              "$ref": "#/$defs/__schema104"
             },
-            "afterHits": {
+            "afterStrike": {
               "$ref": "#/$defs/__schema114"
             },
-            "afterAttack": {
+            "afterHits": {
               "$ref": "#/$defs/__schema115"
             },
-            "afterAttempt": {
+            "afterAttack": {
               "$ref": "#/$defs/__schema116"
+            },
+            "afterAttempt": {
+              "$ref": "#/$defs/__schema117"
             }
           },
           "required": [
@@ -2010,6 +2022,9 @@
       "$ref": "#/$defs/combatExpression"
     },
     "__schema61": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema62": {
       "anyOf": [
         {
           "$ref": "#/$defs/__schema25"
@@ -2019,7 +2034,7 @@
         }
       ]
     },
-    "__schema62": {
+    "__schema63": {
       "type": "string",
       "enum": [
         "action-direct",
@@ -2027,10 +2042,10 @@
         "status"
       ]
     },
-    "__schema63": {
+    "__schema64": {
       "$ref": "#/$defs/__schema3"
     },
-    "__schema64": {
+    "__schema65": {
       "type": "object",
       "properties": {
         "count": {
@@ -2045,18 +2060,18 @@
       ],
       "additionalProperties": false
     },
-    "__schema65": {
+    "__schema66": {
       "type": "boolean",
       "const": true
-    },
-    "__schema66": {
-      "$ref": "#/$defs/combatExpression"
     },
     "__schema67": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema68": {
       "type": "boolean",
       "const": true
     },
-    "__schema68": {
+    "__schema69": {
       "$ref": "#/$defs/spellImpact"
     },
     "spellImpact": {
@@ -2071,7 +2086,7 @@
           "maxItems": 16,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema69"
+            "$ref": "#/$defs/__schema70"
           }
         }
       },
@@ -2080,29 +2095,29 @@
       ],
       "additionalProperties": false
     },
-    "__schema69": {
+    "__schema70": {
       "type": "object",
       "properties": {
         "selection": {
           "type": "object",
           "properties": {
             "match": {
-              "$ref": "#/$defs/__schema70"
+              "$ref": "#/$defs/__schema71"
             },
             "order": {
-              "$ref": "#/$defs/__schema91"
-            },
-            "deprioritizeStatusIds": {
               "$ref": "#/$defs/__schema92"
             },
-            "categoryPriority": {
+            "deprioritizeStatusIds": {
               "$ref": "#/$defs/__schema93"
             },
+            "categoryPriority": {
+              "$ref": "#/$defs/__schema94"
+            },
             "random": {
-              "$ref": "#/$defs/__schema95"
+              "$ref": "#/$defs/__schema96"
             },
             "maxCount": {
-              "$ref": "#/$defs/__schema96"
+              "$ref": "#/$defs/__schema97"
             }
           },
           "required": [
@@ -2114,19 +2129,19 @@
           "type": "object",
           "properties": {
             "operation": {
-              "$ref": "#/$defs/__schema97"
-            },
-            "reason": {
               "$ref": "#/$defs/__schema98"
             },
-            "matchReplacement": {
+            "reason": {
               "$ref": "#/$defs/__schema99"
             },
-            "attributeToCaster": {
+            "matchReplacement": {
               "$ref": "#/$defs/__schema100"
             },
-            "immunityRounds": {
+            "attributeToCaster": {
               "$ref": "#/$defs/__schema101"
+            },
+            "immunityRounds": {
+              "$ref": "#/$defs/__schema102"
             }
           },
           "required": [
@@ -2151,66 +2166,59 @@
       ],
       "additionalProperties": false
     },
-    "__schema70": {
+    "__schema71": {
       "type": "object",
       "properties": {
         "statusIds": {
-          "$ref": "#/$defs/__schema71"
-        },
-        "kinds": {
           "$ref": "#/$defs/__schema72"
         },
-        "categories": {
+        "kinds": {
           "$ref": "#/$defs/__schema73"
         },
-        "dispelClasses": {
-          "$ref": "#/$defs/__schema75"
+        "categories": {
+          "$ref": "#/$defs/__schema74"
         },
-        "excludeClasses": {
+        "dispelClasses": {
           "$ref": "#/$defs/__schema76"
         },
-        "excludePrefixes": {
+        "excludeClasses": {
           "$ref": "#/$defs/__schema77"
         },
-        "includeStatusFlags": {
+        "excludePrefixes": {
           "$ref": "#/$defs/__schema78"
         },
+        "includeStatusFlags": {
+          "$ref": "#/$defs/__schema79"
+        },
         "excludeStatusFlags": {
-          "$ref": "#/$defs/__schema80"
+          "$ref": "#/$defs/__schema81"
         },
         "dispellable": {
-          "$ref": "#/$defs/__schema82"
-        },
-        "schoolOnly": {
           "$ref": "#/$defs/__schema83"
         },
-        "source": {
+        "schoolOnly": {
           "$ref": "#/$defs/__schema84"
         },
-        "temporary": {
+        "source": {
           "$ref": "#/$defs/__schema85"
         },
-        "unlinked": {
+        "temporary": {
           "$ref": "#/$defs/__schema86"
         },
-        "sealScope": {
+        "unlinked": {
           "$ref": "#/$defs/__schema87"
         },
-        "seal": {
+        "sealScope": {
           "$ref": "#/$defs/__schema88"
         },
-        "anyOf": {
+        "seal": {
           "$ref": "#/$defs/__schema89"
+        },
+        "anyOf": {
+          "$ref": "#/$defs/__schema90"
         }
       },
       "additionalProperties": false
-    },
-    "__schema71": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema7"
-      }
     },
     "__schema72": {
       "minItems": 1,
@@ -2223,10 +2231,17 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema74"
+        "$ref": "#/$defs/__schema7"
       }
     },
     "__schema74": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema75"
+      }
+    },
+    "__schema75": {
       "type": "string",
       "enum": [
         "buff",
@@ -2234,13 +2249,6 @@
         "control",
         "dot"
       ]
-    },
-    "__schema75": {
-      "minItems": 1,
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/__schema7"
-      }
     },
     "__schema76": {
       "minItems": 1,
@@ -2260,30 +2268,17 @@
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema79"
+        "$ref": "#/$defs/__schema7"
       }
     },
     "__schema79": {
-      "type": "string",
-      "enum": [
-        "isSeal",
-        "sealScope",
-        "selfRestriction",
-        "blocksRevive",
-        "actFirst",
-        "untargetable",
-        "revealStealth",
-        "persistWhenDowned"
-      ]
-    },
-    "__schema80": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema81"
+        "$ref": "#/$defs/__schema80"
       }
     },
-    "__schema81": {
+    "__schema80": {
       "type": "string",
       "enum": [
         "isSeal",
@@ -2296,30 +2291,50 @@
         "persistWhenDowned"
       ]
     },
+    "__schema81": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema82"
+      }
+    },
     "__schema82": {
-      "type": "boolean",
-      "const": true
+      "type": "string",
+      "enum": [
+        "isSeal",
+        "sealScope",
+        "selfRestriction",
+        "blocksRevive",
+        "actFirst",
+        "untargetable",
+        "revealStealth",
+        "persistWhenDowned"
+      ]
     },
     "__schema83": {
       "type": "boolean",
       "const": true
     },
     "__schema84": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema85": {
       "type": "string",
       "enum": [
         "caster",
         "enemy"
       ]
     },
-    "__schema85": {
-      "type": "boolean",
-      "const": true
-    },
     "__schema86": {
       "type": "boolean",
       "const": true
     },
     "__schema87": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema88": {
       "type": "string",
       "enum": [
         "skills",
@@ -2329,25 +2344,25 @@
         "all"
       ]
     },
-    "__schema88": {
+    "__schema89": {
       "type": "string",
       "enum": [
         "ordinary",
         "transferable"
       ]
     },
-    "__schema89": {
+    "__schema90": {
       "minItems": 1,
       "maxItems": 16,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema90"
+        "$ref": "#/$defs/__schema91"
       }
     },
-    "__schema90": {
-      "$ref": "#/$defs/__schema70"
-    },
     "__schema91": {
+      "$ref": "#/$defs/__schema71"
+    },
+    "__schema92": {
       "type": "string",
       "enum": [
         "oldest",
@@ -2359,21 +2374,21 @@
         "defense"
       ]
     },
-    "__schema92": {
+    "__schema93": {
       "minItems": 1,
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema7"
       }
     },
-    "__schema93": {
+    "__schema94": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema94"
+        "$ref": "#/$defs/__schema95"
       }
     },
-    "__schema94": {
+    "__schema95": {
       "type": "string",
       "enum": [
         "buff",
@@ -2382,11 +2397,11 @@
         "dot"
       ]
     },
-    "__schema95": {
+    "__schema96": {
       "type": "boolean",
       "const": true
     },
-    "__schema96": {
+    "__schema97": {
       "anyOf": [
         {
           "type": "number",
@@ -2399,41 +2414,41 @@
         }
       ]
     },
-    "__schema97": {
+    "__schema98": {
       "type": "string",
       "const": "remove"
     },
-    "__schema98": {
+    "__schema99": {
       "type": "string",
       "const": "consumed"
     },
-    "__schema99": {
+    "__schema100": {
       "type": "boolean",
       "const": true
     },
-    "__schema100": {
+    "__schema101": {
       "type": "boolean",
       "const": false
     },
-    "__schema101": {
+    "__schema102": {
       "type": "integer",
       "minimum": 0,
       "maximum": 9007199254740991
     },
-    "__schema102": {
+    "__schema103": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema103": {
-      "$ref": "#/$defs/__schema104"
-    },
     "__schema104": {
+      "$ref": "#/$defs/__schema105"
+    },
+    "__schema105": {
       "minItems": 1,
       "maxItems": 24,
       "type": "array",
       "items": {
         "anyOf": [
           {
-            "$ref": "#/$defs/__schema105"
+            "$ref": "#/$defs/__schema106"
           },
           {
             "$ref": "#/$defs/effectBlockReference"
@@ -2441,7 +2456,7 @@
         ]
       }
     },
-    "__schema105": {
+    "__schema106": {
       "$ref": "#/$defs/combatEffect"
     },
     "combatEffect": {
@@ -2452,40 +2467,40 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "#/$defs/__schema106"
-                },
-                "kind": {
                   "$ref": "#/$defs/__schema107"
                 },
-                "formula": {
+                "kind": {
                   "$ref": "#/$defs/__schema108"
                 },
-                "origin": {
+                "formula": {
                   "$ref": "#/$defs/__schema109"
                 },
-                "completeAfterSourceDown": {
+                "origin": {
                   "$ref": "#/$defs/__schema110"
                 },
-                "cannotKill": {
+                "completeAfterSourceDown": {
                   "$ref": "#/$defs/__schema111"
                 },
-                "when": {
+                "cannotKill": {
                   "$ref": "#/$defs/__schema112"
                 },
-                "beforeAttack": {
-                  "$ref": "#/$defs/__schema103"
-                },
-                "afterStrike": {
+                "when": {
                   "$ref": "#/$defs/__schema113"
                 },
-                "afterHits": {
+                "beforeAttack": {
+                  "$ref": "#/$defs/__schema104"
+                },
+                "afterStrike": {
                   "$ref": "#/$defs/__schema114"
                 },
-                "afterAttack": {
+                "afterHits": {
                   "$ref": "#/$defs/__schema115"
                 },
-                "afterAttempt": {
+                "afterAttack": {
                   "$ref": "#/$defs/__schema116"
+                },
+                "afterAttempt": {
+                  "$ref": "#/$defs/__schema117"
                 },
                 "power": {
                   "$ref": "#/$defs/combatExpression"
@@ -2505,40 +2520,40 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "#/$defs/__schema106"
-                },
-                "kind": {
                   "$ref": "#/$defs/__schema107"
                 },
-                "formula": {
+                "kind": {
                   "$ref": "#/$defs/__schema108"
                 },
-                "origin": {
+                "formula": {
                   "$ref": "#/$defs/__schema109"
                 },
-                "completeAfterSourceDown": {
+                "origin": {
                   "$ref": "#/$defs/__schema110"
                 },
-                "cannotKill": {
+                "completeAfterSourceDown": {
                   "$ref": "#/$defs/__schema111"
                 },
-                "when": {
+                "cannotKill": {
                   "$ref": "#/$defs/__schema112"
                 },
-                "beforeAttack": {
-                  "$ref": "#/$defs/__schema103"
-                },
-                "afterStrike": {
+                "when": {
                   "$ref": "#/$defs/__schema113"
                 },
-                "afterHits": {
+                "beforeAttack": {
+                  "$ref": "#/$defs/__schema104"
+                },
+                "afterStrike": {
                   "$ref": "#/$defs/__schema114"
                 },
-                "afterAttack": {
+                "afterHits": {
                   "$ref": "#/$defs/__schema115"
                 },
-                "afterAttempt": {
+                "afterAttack": {
                   "$ref": "#/$defs/__schema116"
+                },
+                "afterAttempt": {
+                  "$ref": "#/$defs/__schema117"
                 },
                 "targetHpFraction": {
                   "type": "object",
@@ -2591,7 +2606,7 @@
                   "maxItems": 20,
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema117"
+                    "$ref": "#/$defs/__schema118"
                   }
                 }
               ]
@@ -2603,13 +2618,13 @@
               "$ref": "#/$defs/__schema53"
             },
             "finalDamageAdd": {
-              "$ref": "#/$defs/__schema60"
-            },
-            "defenseIgnore": {
               "$ref": "#/$defs/__schema61"
             },
+            "defenseIgnore": {
+              "$ref": "#/$defs/__schema62"
+            },
             "when": {
-              "$ref": "#/$defs/__schema102"
+              "$ref": "#/$defs/__schema103"
             },
             "type": {
               "type": "string",
@@ -2664,7 +2679,7 @@
               "maxItems": 20,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema118"
+                "$ref": "#/$defs/__schema119"
               }
             },
             "attackFactors": {
@@ -2672,26 +2687,26 @@
               "maxItems": 20,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema119"
+                "$ref": "#/$defs/__schema120"
               }
             },
             "lateCritMultiplierAdd": {
               "$ref": "#/$defs/combatExpression"
             },
             "beforeAttack": {
-              "$ref": "#/$defs/__schema103"
+              "$ref": "#/$defs/__schema104"
             },
             "afterStrike": {
-              "$ref": "#/$defs/__schema113"
-            },
-            "afterHits": {
               "$ref": "#/$defs/__schema114"
             },
-            "afterAttack": {
+            "afterHits": {
               "$ref": "#/$defs/__schema115"
             },
-            "afterAttempt": {
+            "afterAttack": {
               "$ref": "#/$defs/__schema116"
+            },
+            "afterAttempt": {
+              "$ref": "#/$defs/__schema117"
             }
           },
           "required": [
@@ -2733,60 +2748,63 @@
             "postSplashPower": {
               "$ref": "#/$defs/__schema58"
             },
-            "critChanceAdd": {
+            "continueAfterStrike": {
               "$ref": "#/$defs/__schema59"
             },
-            "finalDamageAdd": {
+            "critChanceAdd": {
               "$ref": "#/$defs/__schema60"
             },
-            "defenseIgnore": {
+            "finalDamageAdd": {
               "$ref": "#/$defs/__schema61"
             },
-            "origin": {
+            "defenseIgnore": {
               "$ref": "#/$defs/__schema62"
             },
-            "targeting": {
+            "origin": {
               "$ref": "#/$defs/__schema63"
             },
-            "expandTargets": {
+            "targeting": {
               "$ref": "#/$defs/__schema64"
             },
-            "completeAfterSourceDown": {
+            "expandTargets": {
               "$ref": "#/$defs/__schema65"
             },
-            "formulaTargets": {
+            "completeAfterSourceDown": {
               "$ref": "#/$defs/__schema66"
             },
-            "primaryInGroup": {
+            "formulaTargets": {
               "$ref": "#/$defs/__schema67"
             },
-            "beforeImpact": {
+            "primaryInGroup": {
               "$ref": "#/$defs/__schema68"
             },
-            "when": {
-              "$ref": "#/$defs/__schema102"
+            "beforeImpact": {
+              "$ref": "#/$defs/__schema69"
             },
-            "beforeAttack": {
+            "when": {
               "$ref": "#/$defs/__schema103"
             },
-            "afterStrike": {
-              "$ref": "#/$defs/__schema113"
+            "beforeAttack": {
+              "$ref": "#/$defs/__schema104"
             },
-            "afterHits": {
+            "afterStrike": {
               "$ref": "#/$defs/__schema114"
             },
-            "afterAttack": {
+            "afterHits": {
               "$ref": "#/$defs/__schema115"
             },
-            "afterAttempt": {
+            "afterAttack": {
               "$ref": "#/$defs/__schema116"
+            },
+            "afterAttempt": {
+              "$ref": "#/$defs/__schema117"
             },
             "strikeOverrides": {
               "minItems": 1,
               "maxItems": 16,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema120"
+                "$ref": "#/$defs/__schema121"
               }
             }
           },
@@ -2800,70 +2818,76 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema121"
-            },
-            "roundFactKey": {
               "$ref": "#/$defs/__schema122"
             },
-            "statusId": {
+            "roundFactKey": {
               "$ref": "#/$defs/__schema123"
+            },
+            "statusId": {
+              "$ref": "#/$defs/__schema124"
             },
             "duration": {
               "$ref": "#/$defs/combatExpression"
             },
-            "durationBonus": {
-              "$ref": "#/$defs/__schema124"
-            },
-            "applicationLevel": {
+            "stacks": {
               "$ref": "#/$defs/__schema125"
             },
-            "self": {
+            "stackLimit": {
               "$ref": "#/$defs/__schema126"
             },
-            "allowDowned": {
+            "durationBonus": {
               "$ref": "#/$defs/__schema127"
             },
-            "hit": {
+            "applicationLevel": {
               "$ref": "#/$defs/__schema128"
             },
-            "sealBase": {
+            "self": {
               "$ref": "#/$defs/__schema129"
             },
-            "sealBaseAdd": {
+            "allowDowned": {
               "$ref": "#/$defs/__schema130"
             },
-            "chanceFactor": {
+            "hit": {
               "$ref": "#/$defs/__schema131"
             },
-            "forceSeal": {
+            "sealBase": {
               "$ref": "#/$defs/__schema132"
             },
-            "sealLevelFallback": {
+            "sealBaseAdd": {
               "$ref": "#/$defs/__schema133"
             },
-            "checkImmunityBeforeRoll": {
+            "chanceFactor": {
               "$ref": "#/$defs/__schema134"
             },
-            "origin": {
+            "forceSeal": {
               "$ref": "#/$defs/__schema135"
             },
-            "statusSkill": {
+            "sealLevelFallback": {
               "$ref": "#/$defs/__schema136"
             },
-            "appliedSnapshot": {
+            "checkImmunityBeforeRoll": {
+              "$ref": "#/$defs/__schema137"
+            },
+            "origin": {
               "$ref": "#/$defs/__schema138"
             },
-            "skipIfImmune": {
-              "$ref": "#/$defs/__schema140"
+            "statusSkill": {
+              "$ref": "#/$defs/__schema139"
             },
-            "delivery": {
+            "appliedSnapshot": {
               "$ref": "#/$defs/__schema141"
             },
+            "skipIfImmune": {
+              "$ref": "#/$defs/__schema143"
+            },
+            "delivery": {
+              "$ref": "#/$defs/__schema144"
+            },
             "refreshEqualPriority": {
-              "$ref": "#/$defs/__schema142"
+              "$ref": "#/$defs/__schema145"
             },
             "when": {
-              "$ref": "#/$defs/__schema143"
+              "$ref": "#/$defs/__schema146"
             },
             "afterApplied": {
               "minItems": 1,
@@ -2872,7 +2896,7 @@
               "items": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/__schema144"
+                    "$ref": "#/$defs/__schema147"
                   },
                   {
                     "$ref": "#/$defs/effectBlockReference"
@@ -2881,7 +2905,7 @@
               }
             },
             "afterResolved": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             }
           },
           "required": [
@@ -2923,7 +2947,7 @@
               "$ref": "#/$defs/combatCondition"
             },
             "successEffects": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             },
             "failureEffects": {
               "maxItems": 24,
@@ -2931,7 +2955,7 @@
               "items": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/__schema166"
+                    "$ref": "#/$defs/__schema169"
                   },
                   {
                     "$ref": "#/$defs/effectBlockReference"
@@ -2950,43 +2974,43 @@
           "additionalProperties": false
         },
         {
-          "$ref": "#/$defs/__schema167"
+          "$ref": "#/$defs/__schema170"
         },
         {
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema178"
+              "$ref": "#/$defs/__schema181"
             },
             "selection": {
-              "$ref": "#/$defs/__schema179"
+              "$ref": "#/$defs/__schema182"
             },
             "change": {
-              "$ref": "#/$defs/__schema186"
-            },
-            "guard": {
-              "$ref": "#/$defs/__schema187"
-            },
-            "fallbackSelf": {
-              "$ref": "#/$defs/__schema188"
-            },
-            "requireCandidates": {
               "$ref": "#/$defs/__schema189"
             },
-            "selfCleanseWhen": {
+            "guard": {
               "$ref": "#/$defs/__schema190"
             },
-            "when": {
+            "fallbackSelf": {
               "$ref": "#/$defs/__schema191"
             },
-            "targeting": {
+            "requireCandidates": {
               "$ref": "#/$defs/__schema192"
             },
-            "afterChanged": {
+            "selfCleanseWhen": {
               "$ref": "#/$defs/__schema193"
             },
-            "afterStatusGroup": {
+            "when": {
               "$ref": "#/$defs/__schema194"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema195"
+            },
+            "afterChanged": {
+              "$ref": "#/$defs/__schema196"
+            },
+            "afterStatusGroup": {
+              "$ref": "#/$defs/__schema197"
             }
           },
           "required": [
@@ -3039,16 +3063,16 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "#/$defs/__schema195"
+                  "$ref": "#/$defs/__schema198"
                 },
                 "queueId": {
-                  "$ref": "#/$defs/__schema196"
+                  "$ref": "#/$defs/__schema199"
                 },
                 "when": {
-                  "$ref": "#/$defs/__schema197"
+                  "$ref": "#/$defs/__schema200"
                 },
                 "chance": {
-                  "$ref": "#/$defs/__schema198"
+                  "$ref": "#/$defs/__schema201"
                 },
                 "operation": {
                   "type": "string",
@@ -3069,16 +3093,16 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "#/$defs/__schema195"
+                  "$ref": "#/$defs/__schema198"
                 },
                 "queueId": {
-                  "$ref": "#/$defs/__schema196"
+                  "$ref": "#/$defs/__schema199"
                 },
                 "when": {
-                  "$ref": "#/$defs/__schema197"
+                  "$ref": "#/$defs/__schema200"
                 },
                 "chance": {
-                  "$ref": "#/$defs/__schema198"
+                  "$ref": "#/$defs/__schema201"
                 },
                 "operation": {
                   "type": "string",
@@ -3105,16 +3129,16 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "$ref": "#/$defs/__schema195"
+                  "$ref": "#/$defs/__schema198"
                 },
                 "queueId": {
-                  "$ref": "#/$defs/__schema196"
+                  "$ref": "#/$defs/__schema199"
                 },
                 "when": {
-                  "$ref": "#/$defs/__schema197"
+                  "$ref": "#/$defs/__schema200"
                 },
                 "chance": {
-                  "$ref": "#/$defs/__schema198"
+                  "$ref": "#/$defs/__schema201"
                 },
                 "operation": {
                   "type": "string",
@@ -3175,7 +3199,7 @@
               "$ref": "#/$defs/__schema3"
             },
             "afterHealed": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             },
             "afterHealing": {
               "type": "object",
@@ -3184,7 +3208,7 @@
                   "$ref": "#/$defs/combatCondition"
                 },
                 "effects": {
-                  "$ref": "#/$defs/__schema104"
+                  "$ref": "#/$defs/__schema105"
                 }
               },
               "required": [
@@ -3224,13 +3248,13 @@
               "$ref": "#/$defs/combatExpression"
             },
             "snapshots": {
-              "$ref": "#/$defs/__schema199"
+              "$ref": "#/$defs/__schema202"
             },
             "when": {
               "$ref": "#/$defs/combatCondition"
             },
             "effects": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             }
           },
           "required": [
@@ -3245,71 +3269,71 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema145"
-            },
-            "id": {
-              "$ref": "#/$defs/__schema146"
-            },
-            "kind": {
-              "$ref": "#/$defs/__schema147"
-            },
-            "name": {
               "$ref": "#/$defs/__schema148"
             },
-            "power": {
+            "id": {
               "$ref": "#/$defs/__schema149"
             },
-            "duration": {
+            "kind": {
               "$ref": "#/$defs/__schema150"
             },
-            "fixedBase": {
+            "name": {
               "$ref": "#/$defs/__schema151"
             },
-            "untilBattleEnd": {
+            "power": {
               "$ref": "#/$defs/__schema152"
             },
-            "stack": {
+            "duration": {
               "$ref": "#/$defs/__schema153"
             },
-            "maxPower": {
+            "fixedBase": {
               "$ref": "#/$defs/__schema154"
             },
-            "decayPerRound": {
+            "untilBattleEnd": {
               "$ref": "#/$defs/__schema155"
             },
-            "includeBarrierPower": {
+            "stack": {
               "$ref": "#/$defs/__schema156"
             },
-            "self": {
+            "maxPower": {
               "$ref": "#/$defs/__schema157"
             },
-            "refreshIfNotWeaker": {
+            "decayPerRound": {
               "$ref": "#/$defs/__schema158"
             },
-            "damageKinds": {
+            "includeBarrierPower": {
               "$ref": "#/$defs/__schema159"
+            },
+            "self": {
+              "$ref": "#/$defs/__schema160"
+            },
+            "refreshIfNotWeaker": {
+              "$ref": "#/$defs/__schema161"
+            },
+            "damageKinds": {
+              "$ref": "#/$defs/__schema162"
             },
             "linkedStatusId": {
               "type": "string",
               "minLength": 1
             },
             "absorbsHealing": {
-              "$ref": "#/$defs/__schema161"
-            },
-            "expireSameRound": {
-              "$ref": "#/$defs/__schema162"
-            },
-            "targeting": {
-              "$ref": "#/$defs/__schema163"
-            },
-            "breakStatus": {
               "$ref": "#/$defs/__schema164"
             },
-            "when": {
+            "expireSameRound": {
               "$ref": "#/$defs/__schema165"
             },
+            "targeting": {
+              "$ref": "#/$defs/__schema166"
+            },
+            "breakStatus": {
+              "$ref": "#/$defs/__schema167"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema168"
+            },
             "afterAccepted": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             }
           },
           "required": [
@@ -3326,40 +3350,40 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema200"
+              "$ref": "#/$defs/__schema203"
             },
             "select": {
-              "$ref": "#/$defs/__schema201"
+              "$ref": "#/$defs/__schema204"
             },
             "perTarget": {
-              "$ref": "#/$defs/__schema207"
-            },
-            "excludeInherited": {
-              "$ref": "#/$defs/__schema208"
-            },
-            "excludeHitTargets": {
-              "$ref": "#/$defs/__schema209"
-            },
-            "additional": {
               "$ref": "#/$defs/__schema210"
             },
-            "fallback": {
+            "excludeInherited": {
               "$ref": "#/$defs/__schema211"
             },
-            "snapshots": {
+            "excludeHitTargets": {
               "$ref": "#/$defs/__schema212"
             },
-            "memberSnapshots": {
+            "additional": {
               "$ref": "#/$defs/__schema213"
             },
-            "beforeEffects": {
+            "fallback": {
               "$ref": "#/$defs/__schema214"
             },
-            "effects": {
+            "snapshots": {
               "$ref": "#/$defs/__schema215"
             },
-            "when": {
+            "memberSnapshots": {
+              "$ref": "#/$defs/__schema216"
+            },
+            "beforeEffects": {
               "$ref": "#/$defs/__schema217"
+            },
+            "effects": {
+              "$ref": "#/$defs/__schema218"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema220"
             }
           },
           "required": [
@@ -3372,22 +3396,22 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema218"
-            },
-            "mechanicId": {
-              "$ref": "#/$defs/__schema219"
-            },
-            "name": {
-              "$ref": "#/$defs/__schema220"
-            },
-            "nameValues": {
               "$ref": "#/$defs/__schema221"
             },
-            "omitTarget": {
+            "mechanicId": {
               "$ref": "#/$defs/__schema222"
             },
-            "when": {
+            "name": {
               "$ref": "#/$defs/__schema223"
+            },
+            "nameValues": {
+              "$ref": "#/$defs/__schema224"
+            },
+            "omitTarget": {
+              "$ref": "#/$defs/__schema225"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema226"
             }
           },
           "required": [
@@ -3428,7 +3452,7 @@
               "maxItems": 16,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema224"
+                "$ref": "#/$defs/__schema227"
               }
             }
           },
@@ -3521,7 +3545,7 @@
               "const": true
             },
             "afterAdvanced": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             },
             "when": {
               "$ref": "#/$defs/combatCondition"
@@ -3537,28 +3561,28 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema225"
+              "$ref": "#/$defs/__schema228"
             },
             "key": {
-              "$ref": "#/$defs/__schema226"
+              "$ref": "#/$defs/__schema229"
             },
             "value": {
               "$ref": "#/$defs/combatExpression"
             },
             "affectTarget": {
-              "$ref": "#/$defs/__schema227"
-            },
-            "scope": {
-              "$ref": "#/$defs/__schema228"
-            },
-            "valueType": {
-              "$ref": "#/$defs/__schema229"
-            },
-            "lifetime": {
               "$ref": "#/$defs/__schema230"
             },
-            "when": {
+            "scope": {
               "$ref": "#/$defs/__schema231"
+            },
+            "valueType": {
+              "$ref": "#/$defs/__schema232"
+            },
+            "lifetime": {
+              "$ref": "#/$defs/__schema233"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema234"
             }
           },
           "required": [
@@ -3572,25 +3596,25 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema225"
-            },
-            "key": {
-              "$ref": "#/$defs/__schema226"
-            },
-            "affectTarget": {
-              "$ref": "#/$defs/__schema227"
-            },
-            "scope": {
               "$ref": "#/$defs/__schema228"
             },
-            "valueType": {
+            "key": {
               "$ref": "#/$defs/__schema229"
             },
-            "lifetime": {
+            "affectTarget": {
               "$ref": "#/$defs/__schema230"
             },
-            "when": {
+            "scope": {
               "$ref": "#/$defs/__schema231"
+            },
+            "valueType": {
+              "$ref": "#/$defs/__schema232"
+            },
+            "lifetime": {
+              "$ref": "#/$defs/__schema233"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema234"
             },
             "mode": {
               "type": "string",
@@ -3613,6 +3637,9 @@
             },
             "power": {
               "$ref": "#/$defs/combatExpression"
+            },
+            "allowDowned": {
+              "type": "boolean"
             },
             "when": {
               "$ref": "#/$defs/combatCondition"
@@ -3679,7 +3706,7 @@
               "$ref": "#/$defs/combatExpression"
             },
             "beforeDamage": {
-              "$ref": "#/$defs/__schema104"
+              "$ref": "#/$defs/__schema105"
             },
             "when": {
               "$ref": "#/$defs/combatCondition"
@@ -3703,7 +3730,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema232"
+                "$ref": "#/$defs/__schema235"
               }
             },
             "amount": {
@@ -3816,7 +3843,7 @@
               "maxItems": 24,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema104"
+                "$ref": "#/$defs/__schema105"
               }
             },
             "when": {
@@ -3922,6 +3949,13 @@
             },
             "skillId": {
               "$ref": "#/$defs/__schema7"
+            },
+            "waiveMpCost": {
+              "type": "boolean",
+              "const": true
+            },
+            "initialActionFacts": {
+              "$ref": "#/$defs/__schema202"
             },
             "when": {
               "$ref": "#/$defs/combatCondition"
@@ -4140,13 +4174,9 @@
         }
       ]
     },
-    "__schema106": {
-      "type": "string",
-      "const": "strike"
-    },
     "__schema107": {
       "type": "string",
-      "const": "fixed"
+      "const": "strike"
     },
     "__schema108": {
       "type": "string",
@@ -4154,45 +4184,49 @@
     },
     "__schema109": {
       "type": "string",
+      "const": "fixed"
+    },
+    "__schema110": {
+      "type": "string",
       "enum": [
         "action-direct",
         "hook-derived",
         "status"
       ]
     },
-    "__schema110": {
+    "__schema111": {
       "type": "boolean",
       "const": true
     },
-    "__schema111": {
+    "__schema112": {
       "type": "boolean"
     },
-    "__schema112": {
+    "__schema113": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema113": {
-      "$ref": "#/$defs/__schema104"
-    },
     "__schema114": {
-      "$ref": "#/$defs/__schema104"
+      "$ref": "#/$defs/__schema105"
     },
     "__schema115": {
-      "$ref": "#/$defs/__schema104"
+      "$ref": "#/$defs/__schema105"
     },
     "__schema116": {
-      "$ref": "#/$defs/__schema104"
+      "$ref": "#/$defs/__schema105"
     },
     "__schema117": {
-      "type": "number"
+      "$ref": "#/$defs/__schema105"
     },
     "__schema118": {
+      "type": "number"
+    },
+    "__schema119": {
       "type": "number",
       "minimum": 0
     },
-    "__schema119": {
+    "__schema120": {
       "type": "number"
     },
-    "__schema120": {
+    "__schema121": {
       "type": "object",
       "properties": {
         "coeff": {
@@ -4205,7 +4239,7 @@
           "$ref": "#/$defs/__schema53"
         },
         "defenseIgnore": {
-          "$ref": "#/$defs/__schema61"
+          "$ref": "#/$defs/__schema62"
         },
         "resultPercent": {
           "$ref": "#/$defs/__schema56"
@@ -4214,13 +4248,13 @@
           "$ref": "#/$defs/__schema57"
         },
         "critChanceAdd": {
-          "$ref": "#/$defs/__schema59"
+          "$ref": "#/$defs/__schema60"
         },
         "postSplashPower": {
           "$ref": "#/$defs/__schema58"
         },
         "when": {
-          "$ref": "#/$defs/__schema102"
+          "$ref": "#/$defs/__schema103"
         },
         "expression": {
           "$ref": "#/$defs/combatExpression"
@@ -4231,19 +4265,25 @@
       },
       "additionalProperties": false
     },
-    "__schema121": {
-      "type": "string",
-      "const": "applyStatus"
-    },
     "__schema122": {
       "type": "string",
-      "minLength": 1
+      "const": "applyStatus"
     },
     "__schema123": {
       "type": "string",
       "minLength": 1
     },
     "__schema124": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema125": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema126": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema127": {
       "type": "object",
       "properties": {
         "branchId": {
@@ -4264,30 +4304,21 @@
       ],
       "additionalProperties": false
     },
-    "__schema125": {
+    "__schema128": {
       "$ref": "#/$defs/combatExpression"
     },
-    "__schema126": {
+    "__schema129": {
       "type": "boolean"
     },
-    "__schema127": {
+    "__schema130": {
       "type": "boolean"
     },
-    "__schema128": {
+    "__schema131": {
       "type": "string",
       "enum": [
         "always",
         "seal"
       ]
-    },
-    "__schema129": {
-      "$ref": "#/$defs/combatExpression"
-    },
-    "__schema130": {
-      "$ref": "#/$defs/combatExpression"
-    },
-    "__schema131": {
-      "$ref": "#/$defs/combatExpression"
     },
     "__schema132": {
       "$ref": "#/$defs/combatExpression"
@@ -4296,10 +4327,19 @@
       "$ref": "#/$defs/combatExpression"
     },
     "__schema134": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema135": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema136": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema137": {
       "type": "boolean",
       "const": true
     },
-    "__schema135": {
+    "__schema138": {
       "type": "string",
       "enum": [
         "action-direct",
@@ -4307,7 +4347,7 @@
         "status"
       ]
     },
-    "__schema136": {
+    "__schema139": {
       "type": "object",
       "properties": {
         "id": {
@@ -4322,7 +4362,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema137"
+            "$ref": "#/$defs/__schema140"
           }
         },
         "sealBase": {
@@ -4341,7 +4381,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema137": {
+    "__schema140": {
       "type": "string",
       "enum": [
         "physical",
@@ -4352,7 +4392,7 @@
         "art"
       ]
     },
-    "__schema138": {
+    "__schema141": {
       "type": "object",
       "properties": {
         "attrMods": {
@@ -4390,7 +4430,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema139"
+            "$ref": "#/$defs/__schema142"
           }
         },
         "includePhysicalDefenseModifiers": {
@@ -4403,7 +4443,7 @@
       },
       "additionalProperties": false
     },
-    "__schema139": {
+    "__schema142": {
       "type": "object",
       "properties": {
         "sealResistanceAdd": {
@@ -4415,84 +4455,84 @@
       ],
       "additionalProperties": false
     },
-    "__schema140": {
+    "__schema143": {
       "type": "boolean",
       "const": true
     },
-    "__schema141": {
+    "__schema144": {
       "type": "string",
       "const": "attached"
     },
-    "__schema142": {
+    "__schema145": {
       "type": "boolean"
     },
-    "__schema143": {
+    "__schema146": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema144": {
+    "__schema147": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema145"
-            },
-            "id": {
-              "$ref": "#/$defs/__schema146"
-            },
-            "kind": {
-              "$ref": "#/$defs/__schema147"
-            },
-            "name": {
               "$ref": "#/$defs/__schema148"
             },
-            "power": {
+            "id": {
               "$ref": "#/$defs/__schema149"
             },
-            "duration": {
+            "kind": {
               "$ref": "#/$defs/__schema150"
             },
-            "fixedBase": {
+            "name": {
               "$ref": "#/$defs/__schema151"
             },
-            "untilBattleEnd": {
+            "power": {
               "$ref": "#/$defs/__schema152"
             },
-            "stack": {
+            "duration": {
               "$ref": "#/$defs/__schema153"
             },
-            "maxPower": {
+            "fixedBase": {
               "$ref": "#/$defs/__schema154"
             },
-            "decayPerRound": {
+            "untilBattleEnd": {
               "$ref": "#/$defs/__schema155"
             },
-            "includeBarrierPower": {
+            "stack": {
               "$ref": "#/$defs/__schema156"
             },
-            "self": {
+            "maxPower": {
               "$ref": "#/$defs/__schema157"
             },
-            "refreshIfNotWeaker": {
+            "decayPerRound": {
               "$ref": "#/$defs/__schema158"
             },
-            "damageKinds": {
+            "includeBarrierPower": {
               "$ref": "#/$defs/__schema159"
             },
-            "absorbsHealing": {
+            "self": {
+              "$ref": "#/$defs/__schema160"
+            },
+            "refreshIfNotWeaker": {
               "$ref": "#/$defs/__schema161"
             },
-            "expireSameRound": {
+            "damageKinds": {
               "$ref": "#/$defs/__schema162"
             },
-            "targeting": {
-              "$ref": "#/$defs/__schema163"
-            },
-            "breakStatus": {
+            "absorbsHealing": {
               "$ref": "#/$defs/__schema164"
             },
-            "when": {
+            "expireSameRound": {
               "$ref": "#/$defs/__schema165"
+            },
+            "targeting": {
+              "$ref": "#/$defs/__schema166"
+            },
+            "breakStatus": {
+              "$ref": "#/$defs/__schema167"
+            },
+            "when": {
+              "$ref": "#/$defs/__schema168"
             },
             "linkToAppliedStatus": {
               "type": "boolean",
@@ -4515,23 +4555,23 @@
         }
       ]
     },
-    "__schema145": {
+    "__schema148": {
       "type": "string",
       "const": "applyBarrier"
     },
-    "__schema146": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema147": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema148": {
-      "type": "string",
-      "minLength": 1
-    },
     "__schema149": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema150": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema151": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema152": {
       "anyOf": [
         {
           "type": "number",
@@ -4542,7 +4582,7 @@
         }
       ]
     },
-    "__schema150": {
+    "__schema153": {
       "anyOf": [
         {
           "type": "number",
@@ -4553,40 +4593,40 @@
         }
       ]
     },
-    "__schema151": {
-      "type": "boolean"
-    },
-    "__schema152": {
-      "type": "boolean"
-    },
-    "__schema153": {
-      "type": "boolean"
-    },
     "__schema154": {
-      "$ref": "#/$defs/combatExpression"
+      "type": "boolean"
     },
     "__schema155": {
-      "$ref": "#/$defs/__schema25"
+      "type": "boolean"
     },
     "__schema156": {
       "type": "boolean"
     },
     "__schema157": {
-      "type": "boolean",
-      "const": true
+      "$ref": "#/$defs/combatExpression"
     },
     "__schema158": {
+      "$ref": "#/$defs/__schema25"
+    },
+    "__schema159": {
+      "type": "boolean"
+    },
+    "__schema160": {
       "type": "boolean",
       "const": true
     },
-    "__schema159": {
+    "__schema161": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema162": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema160"
+        "$ref": "#/$defs/__schema163"
       }
     },
-    "__schema160": {
+    "__schema163": {
       "type": "string",
       "enum": [
         "physical",
@@ -4594,17 +4634,17 @@
         "fixed"
       ]
     },
-    "__schema161": {
+    "__schema164": {
       "type": "boolean",
       "const": true
     },
-    "__schema162": {
+    "__schema165": {
       "type": "boolean"
     },
-    "__schema163": {
+    "__schema166": {
       "$ref": "#/$defs/__schema3"
     },
-    "__schema164": {
+    "__schema167": {
       "type": "object",
       "properties": {
         "id": {
@@ -4620,44 +4660,44 @@
       ],
       "additionalProperties": false
     },
-    "__schema165": {
+    "__schema168": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema166": {
+    "__schema169": {
       "$ref": "#/$defs/combatEffect"
     },
-    "__schema167": {
+    "__schema170": {
       "type": "object",
       "properties": {
         "type": {
-          "$ref": "#/$defs/__schema168"
-        },
-        "hp": {
-          "$ref": "#/$defs/__schema169"
-        },
-        "hpRatio": {
-          "$ref": "#/$defs/__schema170"
-        },
-        "natural": {
           "$ref": "#/$defs/__schema171"
         },
-        "chance": {
+        "hp": {
           "$ref": "#/$defs/__schema172"
         },
-        "respectHealTaken": {
+        "hpRatio": {
           "$ref": "#/$defs/__schema173"
         },
-        "afterRevived": {
+        "natural": {
           "$ref": "#/$defs/__schema174"
         },
-        "standingHeal": {
+        "chance": {
           "$ref": "#/$defs/__schema175"
         },
-        "when": {
+        "respectHealTaken": {
           "$ref": "#/$defs/__schema176"
         },
-        "afterRecovery": {
+        "afterRevived": {
           "$ref": "#/$defs/__schema177"
+        },
+        "standingHeal": {
+          "$ref": "#/$defs/__schema178"
+        },
+        "when": {
+          "$ref": "#/$defs/__schema179"
+        },
+        "afterRecovery": {
+          "$ref": "#/$defs/__schema180"
         }
       },
       "required": [
@@ -4665,21 +4705,21 @@
       ],
       "additionalProperties": false
     },
-    "__schema168": {
+    "__schema171": {
       "type": "string",
       "const": "revive"
     },
-    "__schema169": {
+    "__schema172": {
       "$ref": "#/$defs/combatExpression"
     },
-    "__schema170": {
+    "__schema173": {
       "$ref": "#/$defs/combatExpression"
     },
-    "__schema171": {
+    "__schema174": {
       "type": "boolean",
       "const": true
     },
-    "__schema172": {
+    "__schema175": {
       "type": "object",
       "properties": {
         "branchId": {
@@ -4699,73 +4739,73 @@
       ],
       "additionalProperties": false
     },
-    "__schema173": {
+    "__schema176": {
       "type": "boolean"
     },
-    "__schema174": {
-      "$ref": "#/$defs/__schema104"
-    },
-    "__schema175": {
-      "$ref": "#/$defs/combatExpression"
-    },
-    "__schema176": {
-      "$ref": "#/$defs/combatCondition"
-    },
     "__schema177": {
-      "$ref": "#/$defs/__schema104"
+      "$ref": "#/$defs/__schema105"
     },
     "__schema178": {
+      "$ref": "#/$defs/combatExpression"
+    },
+    "__schema179": {
+      "$ref": "#/$defs/combatCondition"
+    },
+    "__schema180": {
+      "$ref": "#/$defs/__schema105"
+    },
+    "__schema181": {
       "type": "string",
       "const": "changeStatuses"
     },
-    "__schema179": {
+    "__schema182": {
       "type": "object",
       "properties": {
         "match": {
-          "$ref": "#/$defs/__schema180"
+          "$ref": "#/$defs/__schema183"
         },
         "order": {
-          "$ref": "#/$defs/__schema91"
-        },
-        "deprioritizeStatusIds": {
           "$ref": "#/$defs/__schema92"
         },
-        "categoryPriority": {
+        "deprioritizeStatusIds": {
           "$ref": "#/$defs/__schema93"
         },
+        "categoryPriority": {
+          "$ref": "#/$defs/__schema94"
+        },
         "random": {
-          "$ref": "#/$defs/__schema95"
+          "$ref": "#/$defs/__schema96"
         },
         "maxCount": {
-          "$ref": "#/$defs/__schema181"
+          "$ref": "#/$defs/__schema184"
         },
         "targetCondition": {
-          "$ref": "#/$defs/__schema182"
+          "$ref": "#/$defs/__schema185"
         },
         "choices": {
-          "$ref": "#/$defs/__schema183"
+          "$ref": "#/$defs/__schema186"
         }
       },
       "additionalProperties": false
     },
-    "__schema180": {
-      "$ref": "#/$defs/__schema70"
+    "__schema183": {
+      "$ref": "#/$defs/__schema71"
     },
-    "__schema181": {
-      "$ref": "#/$defs/__schema96"
+    "__schema184": {
+      "$ref": "#/$defs/__schema97"
     },
-    "__schema182": {
+    "__schema185": {
       "$ref": "#/$defs/combatExpression"
     },
-    "__schema183": {
+    "__schema186": {
       "minItems": 1,
       "maxItems": 16,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema184"
+        "$ref": "#/$defs/__schema187"
       }
     },
-    "__schema184": {
+    "__schema187": {
       "type": "object",
       "properties": {
         "targetCondition": {
@@ -4776,11 +4816,11 @@
           "maxItems": 16,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema185"
+            "$ref": "#/$defs/__schema188"
           }
         },
         "afterChanged": {
-          "$ref": "#/$defs/__schema104"
+          "$ref": "#/$defs/__schema105"
         }
       },
       "required": [
@@ -4788,23 +4828,23 @@
       ],
       "additionalProperties": false
     },
-    "__schema185": {
+    "__schema188": {
       "type": "object",
       "properties": {
         "match": {
-          "$ref": "#/$defs/__schema70"
+          "$ref": "#/$defs/__schema71"
         },
         "order": {
-          "$ref": "#/$defs/__schema91"
-        },
-        "deprioritizeStatusIds": {
           "$ref": "#/$defs/__schema92"
         },
-        "categoryPriority": {
+        "deprioritizeStatusIds": {
           "$ref": "#/$defs/__schema93"
         },
+        "categoryPriority": {
+          "$ref": "#/$defs/__schema94"
+        },
         "random": {
-          "$ref": "#/$defs/__schema95"
+          "$ref": "#/$defs/__schema96"
         }
       },
       "required": [
@@ -4812,25 +4852,25 @@
       ],
       "additionalProperties": false
     },
-    "__schema186": {
+    "__schema189": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "operation": {
-              "$ref": "#/$defs/__schema97"
-            },
-            "reason": {
               "$ref": "#/$defs/__schema98"
             },
-            "matchReplacement": {
+            "reason": {
               "$ref": "#/$defs/__schema99"
             },
-            "attributeToCaster": {
+            "matchReplacement": {
               "$ref": "#/$defs/__schema100"
             },
-            "immunityRounds": {
+            "attributeToCaster": {
               "$ref": "#/$defs/__schema101"
+            },
+            "immunityRounds": {
+              "$ref": "#/$defs/__schema102"
             },
             "chance": {
               "anyOf": [
@@ -4924,7 +4964,7 @@
         }
       ]
     },
-    "__schema187": {
+    "__schema190": {
       "type": "string",
       "enum": [
         "effect",
@@ -4932,40 +4972,40 @@
         "target"
       ]
     },
-    "__schema188": {
+    "__schema191": {
       "type": "boolean",
       "const": true
     },
-    "__schema189": {
+    "__schema192": {
       "type": "boolean"
     },
-    "__schema190": {
+    "__schema193": {
       "$ref": "#/$defs/combatExpression"
     },
-    "__schema191": {
+    "__schema194": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema192": {
+    "__schema195": {
       "$ref": "#/$defs/__schema3"
     },
-    "__schema193": {
-      "$ref": "#/$defs/__schema104"
+    "__schema196": {
+      "$ref": "#/$defs/__schema105"
     },
-    "__schema194": {
-      "$ref": "#/$defs/__schema104"
+    "__schema197": {
+      "$ref": "#/$defs/__schema105"
     },
-    "__schema195": {
+    "__schema198": {
       "type": "string",
       "const": "modifyResourceQueue"
     },
-    "__schema196": {
+    "__schema199": {
       "type": "string",
       "minLength": 1
     },
-    "__schema197": {
+    "__schema200": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema198": {
+    "__schema201": {
       "type": "object",
       "properties": {
         "branchId": {
@@ -4982,7 +5022,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema199": {
+    "__schema202": {
       "type": "object",
       "propertyNames": {
         "type": "string",
@@ -4992,17 +5032,17 @@
         "$ref": "#/$defs/combatExpression"
       }
     },
-    "__schema200": {
+    "__schema203": {
       "type": "string",
       "const": "withTargets"
     },
-    "__schema201": {
+    "__schema204": {
       "anyOf": [
         {
-          "$ref": "#/$defs/__schema202"
+          "$ref": "#/$defs/__schema205"
         },
         {
-          "$ref": "#/$defs/__schema203"
+          "$ref": "#/$defs/__schema206"
         },
         {
           "type": "string",
@@ -5014,7 +5054,7 @@
         }
       ]
     },
-    "__schema202": {
+    "__schema205": {
       "type": "object",
       "properties": {
         "side": {
@@ -5051,7 +5091,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema203": {
+    "__schema206": {
       "type": "object",
       "properties": {
         "side": {
@@ -5095,21 +5135,21 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema204"
+            "$ref": "#/$defs/__schema207"
           }
         },
         "excludeStatusKinds": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema205"
+            "$ref": "#/$defs/__schema208"
           }
         },
         "excludeOwnedStatusKinds": {
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema206"
+            "$ref": "#/$defs/__schema209"
           }
         },
         "excludeSealed": {
@@ -5123,60 +5163,60 @@
       ],
       "additionalProperties": false
     },
-    "__schema204": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema205": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema206": {
-      "type": "string",
-      "minLength": 1
-    },
     "__schema207": {
-      "type": "boolean",
-      "const": true
+      "type": "string",
+      "minLength": 1
     },
     "__schema208": {
-      "type": "boolean",
-      "const": true
+      "type": "string",
+      "minLength": 1
     },
     "__schema209": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema210": {
       "type": "boolean",
       "const": true
     },
-    "__schema210": {
+    "__schema211": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema212": {
+      "type": "boolean",
+      "const": true
+    },
+    "__schema213": {
       "anyOf": [
         {
-          "$ref": "#/$defs/__schema202"
+          "$ref": "#/$defs/__schema205"
         },
         {
-          "$ref": "#/$defs/__schema203"
+          "$ref": "#/$defs/__schema206"
         }
       ]
     },
-    "__schema211": {
+    "__schema214": {
       "type": "string",
       "const": "self"
     },
-    "__schema212": {
-      "$ref": "#/$defs/__schema199"
-    },
-    "__schema213": {
-      "$ref": "#/$defs/__schema199"
-    },
-    "__schema214": {
-      "$ref": "#/$defs/__schema104"
-    },
     "__schema215": {
+      "$ref": "#/$defs/__schema202"
+    },
+    "__schema216": {
+      "$ref": "#/$defs/__schema202"
+    },
+    "__schema217": {
+      "$ref": "#/$defs/__schema105"
+    },
+    "__schema218": {
       "maxItems": 24,
       "type": "array",
       "items": {
         "anyOf": [
           {
-            "$ref": "#/$defs/__schema216"
+            "$ref": "#/$defs/__schema219"
           },
           {
             "$ref": "#/$defs/effectBlockReference"
@@ -5184,41 +5224,41 @@
         ]
       }
     },
-    "__schema216": {
+    "__schema219": {
       "$ref": "#/$defs/combatEffect"
     },
-    "__schema217": {
+    "__schema220": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema218": {
+    "__schema221": {
       "type": "string",
       "const": "emitMechanic"
     },
-    "__schema219": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema220": {
-      "type": "string",
-      "minLength": 1
-    },
-    "__schema221": {
-      "$ref": "#/$defs/__schema199"
-    },
     "__schema222": {
-      "type": "boolean"
+      "type": "string",
+      "minLength": 1
     },
     "__schema223": {
-      "$ref": "#/$defs/combatCondition"
+      "type": "string",
+      "minLength": 1
     },
     "__schema224": {
+      "$ref": "#/$defs/__schema202"
+    },
+    "__schema225": {
+      "type": "boolean"
+    },
+    "__schema226": {
+      "$ref": "#/$defs/combatCondition"
+    },
+    "__schema227": {
       "type": "object",
       "properties": {
         "when": {
           "$ref": "#/$defs/combatCondition"
         },
         "effects": {
-          "$ref": "#/$defs/__schema104"
+          "$ref": "#/$defs/__schema105"
         }
       },
       "required": [
@@ -5226,25 +5266,25 @@
       ],
       "additionalProperties": false
     },
-    "__schema225": {
+    "__schema228": {
       "type": "string",
       "const": "modifyFact"
     },
-    "__schema226": {
+    "__schema229": {
       "type": "string",
       "minLength": 1
     },
-    "__schema227": {
+    "__schema230": {
       "type": "boolean"
     },
-    "__schema228": {
+    "__schema231": {
       "type": "string",
       "enum": [
         "action",
         "targetFromSource"
       ]
     },
-    "__schema229": {
+    "__schema232": {
       "type": "string",
       "enum": [
         "number",
@@ -5252,7 +5292,7 @@
         "flag"
       ]
     },
-    "__schema230": {
+    "__schema233": {
       "anyOf": [
         {
           "type": "string",
@@ -5266,26 +5306,26 @@
         }
       ]
     },
-    "__schema231": {
+    "__schema234": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema232": {
+    "__schema235": {
       "type": "string",
       "minLength": 1
     },
-    "__schema233": {
+    "__schema236": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "resourceId": {
-              "$ref": "#/$defs/__schema234"
+              "$ref": "#/$defs/__schema237"
             },
             "when": {
-              "$ref": "#/$defs/__schema235"
+              "$ref": "#/$defs/__schema238"
             },
             "effects": {
-              "$ref": "#/$defs/__schema236"
+              "$ref": "#/$defs/__schema239"
             },
             "on": {
               "type": "string",
@@ -5303,13 +5343,13 @@
           "type": "object",
           "properties": {
             "resourceId": {
-              "$ref": "#/$defs/__schema234"
+              "$ref": "#/$defs/__schema237"
             },
             "when": {
-              "$ref": "#/$defs/__schema235"
+              "$ref": "#/$defs/__schema238"
             },
             "effects": {
-              "$ref": "#/$defs/__schema236"
+              "$ref": "#/$defs/__schema239"
             },
             "on": {
               "type": "string",
@@ -5330,20 +5370,20 @@
         }
       ]
     },
-    "__schema234": {
+    "__schema237": {
       "type": "string",
       "minLength": 1
     },
-    "__schema235": {
+    "__schema238": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema236": {
+    "__schema239": {
       "minItems": 1,
       "type": "array",
       "items": {
         "anyOf": [
           {
-            "$ref": "#/$defs/__schema237"
+            "$ref": "#/$defs/__schema240"
           },
           {
             "$ref": "#/$defs/effectBlockReference"
@@ -5351,76 +5391,82 @@
         ]
       }
     },
-    "__schema237": {
+    "__schema240": {
       "anyOf": [
         {
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema121"
-            },
-            "roundFactKey": {
               "$ref": "#/$defs/__schema122"
             },
-            "statusId": {
+            "roundFactKey": {
               "$ref": "#/$defs/__schema123"
+            },
+            "statusId": {
+              "$ref": "#/$defs/__schema124"
             },
             "duration": {
               "$ref": "#/$defs/combatExpression"
             },
-            "durationBonus": {
-              "$ref": "#/$defs/__schema124"
-            },
-            "applicationLevel": {
+            "stacks": {
               "$ref": "#/$defs/__schema125"
             },
-            "self": {
+            "stackLimit": {
               "$ref": "#/$defs/__schema126"
             },
-            "allowDowned": {
+            "durationBonus": {
               "$ref": "#/$defs/__schema127"
             },
-            "hit": {
+            "applicationLevel": {
               "$ref": "#/$defs/__schema128"
             },
-            "sealBase": {
+            "self": {
               "$ref": "#/$defs/__schema129"
             },
-            "sealBaseAdd": {
+            "allowDowned": {
               "$ref": "#/$defs/__schema130"
             },
-            "chanceFactor": {
+            "hit": {
               "$ref": "#/$defs/__schema131"
             },
-            "forceSeal": {
+            "sealBase": {
               "$ref": "#/$defs/__schema132"
             },
-            "sealLevelFallback": {
+            "sealBaseAdd": {
               "$ref": "#/$defs/__schema133"
             },
-            "checkImmunityBeforeRoll": {
+            "chanceFactor": {
               "$ref": "#/$defs/__schema134"
             },
-            "origin": {
+            "forceSeal": {
               "$ref": "#/$defs/__schema135"
             },
-            "statusSkill": {
+            "sealLevelFallback": {
               "$ref": "#/$defs/__schema136"
             },
-            "appliedSnapshot": {
+            "checkImmunityBeforeRoll": {
+              "$ref": "#/$defs/__schema137"
+            },
+            "origin": {
               "$ref": "#/$defs/__schema138"
             },
-            "skipIfImmune": {
-              "$ref": "#/$defs/__schema140"
+            "statusSkill": {
+              "$ref": "#/$defs/__schema139"
             },
-            "delivery": {
+            "appliedSnapshot": {
               "$ref": "#/$defs/__schema141"
             },
+            "skipIfImmune": {
+              "$ref": "#/$defs/__schema143"
+            },
+            "delivery": {
+              "$ref": "#/$defs/__schema144"
+            },
             "refreshEqualPriority": {
-              "$ref": "#/$defs/__schema142"
+              "$ref": "#/$defs/__schema145"
             },
             "when": {
-              "$ref": "#/$defs/__schema143"
+              "$ref": "#/$defs/__schema146"
             }
           },
           "required": [
@@ -5479,73 +5525,73 @@
       "type": "object",
       "properties": {
         "on": {
-          "$ref": "#/$defs/__schema238"
-        },
-        "chance": {
-          "$ref": "#/$defs/__schema239"
-        },
-        "targeting": {
-          "$ref": "#/$defs/__schema240"
-        },
-        "limitConsumption": {
           "$ref": "#/$defs/__schema241"
         },
-        "order": {
+        "chance": {
           "$ref": "#/$defs/__schema242"
         },
-        "timing": {
+        "targeting": {
           "$ref": "#/$defs/__schema243"
         },
-        "aim": {
+        "limitConsumption": {
           "$ref": "#/$defs/__schema244"
         },
-        "sourceIsSelf": {
+        "order": {
           "$ref": "#/$defs/__schema245"
         },
-        "sourceIsEnemy": {
+        "timing": {
           "$ref": "#/$defs/__schema246"
         },
-        "sourceIsOwnedPet": {
+        "aim": {
           "$ref": "#/$defs/__schema247"
         },
-        "targetIsSelf": {
+        "sourceIsSelf": {
           "$ref": "#/$defs/__schema248"
         },
-        "divineRevival": {
+        "sourceIsEnemy": {
           "$ref": "#/$defs/__schema249"
         },
-        "retaliation": {
+        "sourceIsOwnedPet": {
           "$ref": "#/$defs/__schema250"
         },
-        "parry": {
+        "targetIsSelf": {
           "$ref": "#/$defs/__schema251"
         },
-        "requireKind": {
+        "divineRevival": {
           "$ref": "#/$defs/__schema252"
         },
-        "followUpCommand": {
+        "retaliation": {
           "$ref": "#/$defs/__schema253"
         },
-        "effectSkill": {
+        "parry": {
           "$ref": "#/$defs/__schema254"
         },
-        "effectSource": {
+        "requireKind": {
           "$ref": "#/$defs/__schema255"
         },
-        "useCurrentAction": {
+        "followUpCommand": {
           "$ref": "#/$defs/__schema256"
         },
-        "synchronizeState": {
+        "effectSkill": {
           "$ref": "#/$defs/__schema257"
         },
-        "requireSelectableTarget": {
+        "effectSource": {
           "$ref": "#/$defs/__schema258"
         },
-        "when": {
+        "useCurrentAction": {
           "$ref": "#/$defs/__schema259"
         },
-        "effects": {
+        "synchronizeState": {
           "$ref": "#/$defs/__schema260"
+        },
+        "requireSelectableTarget": {
+          "$ref": "#/$defs/__schema261"
+        },
+        "when": {
+          "$ref": "#/$defs/__schema262"
+        },
+        "effects": {
+          "$ref": "#/$defs/__schema263"
         }
       },
       "required": [
@@ -5554,7 +5600,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema238": {
+    "__schema241": {
       "type": "string",
       "enum": [
         "beforeActionWindow",
@@ -5592,7 +5638,7 @@
         "onWoundCalc"
       ]
     },
-    "__schema239": {
+    "__schema242": {
       "anyOf": [
         {
           "$ref": "#/$defs/__schema25"
@@ -5604,26 +5650,26 @@
         }
       ]
     },
-    "__schema240": {
+    "__schema243": {
       "$ref": "#/$defs/__schema3"
     },
-    "__schema241": {
+    "__schema244": {
       "type": "string",
       "enum": [
         "onAttempt",
         "onSuccess"
       ]
     },
-    "__schema242": {
+    "__schema245": {
       "type": "integer",
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
-    "__schema243": {
+    "__schema246": {
       "type": "string",
       "const": "afterCommand"
     },
-    "__schema244": {
+    "__schema247": {
       "type": "string",
       "enum": [
         "self",
@@ -5632,15 +5678,6 @@
         "hookSource",
         "others"
       ]
-    },
-    "__schema245": {
-      "type": "boolean"
-    },
-    "__schema246": {
-      "type": "boolean"
-    },
-    "__schema247": {
-      "type": "boolean"
     },
     "__schema248": {
       "type": "boolean"
@@ -5655,6 +5692,15 @@
       "type": "boolean"
     },
     "__schema252": {
+      "type": "boolean"
+    },
+    "__schema253": {
+      "type": "boolean"
+    },
+    "__schema254": {
+      "type": "boolean"
+    },
+    "__schema255": {
       "type": "string",
       "enum": [
         "physical",
@@ -5662,7 +5708,7 @@
         "fixed"
       ]
     },
-    "__schema253": {
+    "__schema256": {
       "type": "string",
       "enum": [
         "attack",
@@ -5670,7 +5716,7 @@
         "invokedSkill"
       ]
     },
-    "__schema254": {
+    "__schema257": {
       "anyOf": [
         {
           "type": "string",
@@ -5691,11 +5737,11 @@
         }
       ]
     },
-    "__schema255": {
+    "__schema258": {
       "type": "string",
       "const": "eventSource"
     },
-    "__schema256": {
+    "__schema259": {
       "anyOf": [
         {
           "type": "boolean",
@@ -5707,18 +5753,18 @@
         }
       ]
     },
-    "__schema257": {
+    "__schema260": {
       "type": "boolean",
       "const": true
     },
-    "__schema258": {
+    "__schema261": {
       "type": "boolean",
       "const": true
     },
-    "__schema259": {
+    "__schema262": {
       "$ref": "#/$defs/combatCondition"
     },
-    "__schema260": {
+    "__schema263": {
       "minItems": 1,
       "type": "array",
       "items": {
@@ -5732,11 +5778,11 @@
         ]
       }
     },
-    "__schema261": {
+    "__schema264": {
       "type": "number",
       "exclusiveMinimum": 0
     },
-    "__schema262": {
+    "__schema265": {
       "type": "number",
       "exclusiveMinimum": 0
     },
@@ -5838,7 +5884,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema263"
+            "$ref": "#/$defs/__schema266"
           }
         },
         "ticks": {
@@ -5964,7 +6010,7 @@
           "minItems": 1,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema264"
+            "$ref": "#/$defs/__schema267"
           }
         },
         "uniqueTargetPerSource": {
@@ -5997,10 +6043,10 @@
               "minLength": 1
             },
             "chance": {
-              "$ref": "#/$defs/__schema265"
+              "$ref": "#/$defs/__schema268"
             },
             "slowerChance": {
-              "$ref": "#/$defs/__schema265"
+              "$ref": "#/$defs/__schema268"
             }
           },
           "required": [
@@ -6009,10 +6055,13 @@
           "additionalProperties": false
         },
         "physicalKillFollowUp": {
-          "$ref": "#/$defs/__schema265"
+          "$ref": "#/$defs/__schema268"
         },
         "healTaken": {
-          "$ref": "#/$defs/__schema265"
+          "$ref": "#/$defs/__schema268"
+        },
+        "healTakenPerStack": {
+          "$ref": "#/$defs/__schema268"
         },
         "healDealt": {
           "type": "number",
@@ -6038,7 +6087,7 @@
           "type": "boolean"
         },
         "sealHitTakenFactor": {
-          "$ref": "#/$defs/__schema265"
+          "$ref": "#/$defs/__schema268"
         },
         "consumeAfterDamagingAction": {
           "type": "boolean"
@@ -6081,10 +6130,10 @@
           "type": "object",
           "properties": {
             "keep": {
-              "$ref": "#/$defs/__schema265"
+              "$ref": "#/$defs/__schema268"
             },
             "toCaster": {
-              "$ref": "#/$defs/__schema265"
+              "$ref": "#/$defs/__schema268"
             },
             "activeHostileOnly": {
               "type": "boolean"
@@ -6129,7 +6178,7 @@
               "items": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/__schema167"
+                    "$ref": "#/$defs/__schema170"
                   },
                   {
                     "$ref": "#/$defs/effectBlockReference"
@@ -6203,7 +6252,7 @@
               "items": {
                 "anyOf": [
                   {
-                    "$ref": "#/$defs/__schema266"
+                    "$ref": "#/$defs/__schema269"
                   },
                   {
                     "$ref": "#/$defs/effectBlockReference"
@@ -6342,7 +6391,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "$ref": "#/$defs/__schema267"
+                "$ref": "#/$defs/__schema270"
               }
             },
             "excludeHealingAbsorption": {
@@ -6365,11 +6414,11 @@
       ],
       "additionalProperties": false
     },
-    "__schema263": {
+    "__schema266": {
       "type": "string",
       "minLength": 1
     },
-    "__schema264": {
+    "__schema267": {
       "type": "string",
       "enum": [
         "physical",
@@ -6380,12 +6429,12 @@
         "art"
       ]
     },
-    "__schema265": {
+    "__schema268": {
       "type": "number",
       "minimum": 0,
       "maximum": 1
     },
-    "__schema266": {
+    "__schema269": {
       "type": "object",
       "properties": {
         "type": {
@@ -6413,7 +6462,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema267": {
+    "__schema270": {
       "type": "string",
       "enum": [
         "physical",

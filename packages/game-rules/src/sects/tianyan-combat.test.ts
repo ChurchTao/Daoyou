@@ -7,7 +7,6 @@ import {
   type SkillDef,
 } from '@daoyou/combat-core/types';
 import { barriersOf, effectiveAttrs, effectiveSpeed, isStanding, placeBarrierInstance, resourceOf, statusesOf } from '@daoyou/combat-core/units';
-import { JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { TIANYAN_FACT, TIANYAN_SKILL_ID, tianyanMarkOf } from '@daoyou/game-content/sects/tianyan';
@@ -847,9 +846,13 @@ describe('天衍手游构筑', () => {
   it.each([{ nodes: ['exposed'], remaining: 286 }, { nodes: ['break_wall', 'strip_shield'], remaining: 0 }])(
     '断枝保留关联状态直到实际破盾，经脉破盾不透支气血', ({ nodes, remaining }) => {
       const { input } = setup('luoshu', nodes, 1);
-      const skill = JIUJIE_V6_DEFINITION.skills.find(entry => entry.definition.name === '天罡护体')!.definition;
+      const wardId = 'test.status.spell_ward';
+      const skill: SkillDef = { id: 'test.skill.spell_ward', name: '法术护盾', targeting: { side: 'self' }, tags: ['support'],
+        effects: [{ type: 'applyStatus', statusId: wardId, duration: 3, self: true,
+          afterApplied: [{ type: 'applyBarrier', id: wardId, kind: wardId, name: '法术护盾',
+            power: 1080, fixedBase: true, duration: 3, linkToAppliedStatus: true, damageKinds: ['spell'] }] }] };
       input.skills!.push(skill);
-      input.statusDefs!.push(...JIUJIE_V6_DEFINITION.statuses);
+      input.statusDefs!.push({ id: wardId, kind: wardId, category: 'buff', name: '法术护盾' });
       const target = input.units.find(unit => unit.id === 't')!;
       target.skills = [skill.id];
       target.skillLevels = { [skill.id]: 120 };
@@ -860,7 +863,7 @@ describe('天衍手游构筑', () => {
       expect(events).not.toContainEqual(expect.objectContaining({ type: 'statusRemoved', reason: 'dispel', unitId: 't' }));
       expect(b.unit('t').attrs.hp).toBe(10000);
       expect(barriersOf(b.unit('t')).reduce((total, barrier) => total + barrier.current, 0)).toBe(remaining);
-      expect(statusesOf(b.unit('t')).some(status => status.id === 'jiujie.status.ward')).toBe(remaining > 0);
+      expect(statusesOf(b.unit('t')).some(status => status.id === wardId)).toBe(remaining > 0);
     },
   );
 

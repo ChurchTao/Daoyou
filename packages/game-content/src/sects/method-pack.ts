@@ -17,6 +17,7 @@ const methods = z.array(z.strictObject({
   description: z.string().trim().min(1).max(500).optional(),
   isPrimary: z.boolean(),
   levelFact: z.string().regex(/^[a-z][a-z0-9_]*$/).optional(),
+  panelLevelCap: z.number().int().positive().max(180).optional(),
   panel: panel.optional(),
   additionalPanels: z.array(panel).min(1).optional(),
 })).length(6);

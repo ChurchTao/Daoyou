@@ -11,6 +11,7 @@ import { schoolTermValue } from '../combat/daoyou/formulas.js';
 import { formatRatioPercent } from '../presentation/numbers.js';
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileCurrentSectCombatV6 } from './index.js';
+import { effectiveSectSkillLevel } from './compiler.js';
 import { automaticMeridianNodes, canSelectMeridianNode, connectedMeridianSelection, toggleMeridianNode } from './meridian-selection.js';
 import { MERIDIAN_LEVELS } from './progression.js';
 import { methodLevelCap, SECT_PROGRESSION } from './progression-pack.js';
@@ -37,6 +38,8 @@ export type SectAtlasSkill = {
   kind: SectSkillDefV6['kind'];
   sourceMethodId: string;
   unlockMethodLevel: number;
+  levelSource?: SectSkillDefV6['levelSource'];
+  maxEffectiveLevel?: number;
   description: string;
   definition: SkillDef;
   sources: SectAtlasSource[];
@@ -115,11 +118,14 @@ const labels: Record<string, string> = {
   immediateWhen: '首跳即时结算条件', redirectOnFullWhen: '满气血转疗条件', hpPower: '每回合气血变化', mpPower: '每回合法力变化', ratioOfMaxHp: '气血上限比例', ratioOfMaxMp: '法力上限比例',
   maxStacks: '最大层数', damageTakenPhysical: '物理承伤倍率', damageTakenSpell: '法术承伤倍率', damageDealtPhysical: '物理伤害倍率', damageDealtSpell: '法术伤害倍率',
   healTaken: '受到治疗倍率', healDealt: '施放治疗倍率', mpShieldRatio: '法力抵伤比例', breakOnDamageAbove: '受伤解除门槛', priority: '同类状态强度',
+  healTakenPerStack: '每层降低的受疗比例', stacks: '施加层数', stackLimit: '本次叠加上限',
+  spellRepeatChanceAdd: '法术连击概率加值',
   current: '初始层数', speedMod: '速度修正', maxCount: '最多处理数量', physicalAttackAdd: '物攻加值', physicalDefenseAdd: '物防加值', magicDefenseAdd: '法防加值', recoverySkipChance: '免休息概率',
 };
 const variables: Record<string, string> = {
   skillLevel: '所属心法等级', level: '人物战斗等级', targets: '实际目标数', round: '当前回合', damage: '本次伤害', hpDamage: '实际气血损失',
   actionTargetCount: '本次出手目标数', actionTargetIndex: '本次出手目标序号', targetGroupIndex: '目标组内序号', injuredAllyCount: '可恢复伤员数',
+  strikeDamage: '本段伤害结果', strikeSegment: '本段序号',
   impactDamage: '本次攻击伤害', resourceCost: '本次资源消耗', originalResourceCost: '折扣前资源消耗', statusDuration: '状态持续回合', statusChance: '状态命中概率',
   removedStatusRounds: '被移除状态的剩余回合数', removedStatusSkillLevel: '被移除状态的施放心法等级',
   ownStandingPet: '本人灵兽是否在场', ownPetHp: '本人灵兽气血', ownPetMaxHp: '本人灵兽气血上限', enemyCount: '存活敌人数', enemyPlayers: '敌方人物数',
@@ -260,6 +266,8 @@ function atlasEntry(definition: SectDefinitionV6): SectAtlasEntry {
     if (previous) { previous.sources.push(source); continue; }
     skills.set(skill.definition.id, {
       id: skill.definition.id, name: skill.definition.name, kind: skill.kind, sourceMethodId: skill.sourceMethodId, unlockMethodLevel: skill.unlockMethodLevel,
+      ...(skill.levelSource && { levelSource: skill.levelSource }),
+      ...(skill.maxEffectiveLevel && { maxEffectiveLevel: skill.maxEffectiveLevel }),
       description: combatV6SkillDetails([skill.definition], definition.statuses)[skill.definition.id].description,
       definition: skill.definition, sources: [source], numericFields: numericFields(skill.definition),
     });
@@ -285,7 +293,8 @@ export function previewSectAtlasSkill(input: SectAtlasSkillInput): SectAtlasSkil
   const sect = COMBAT_V6_SECT_DEFINITIONS[input.sectId];
   const skill = authoredSkills(sect).find(entry => entry.skill.definition.id === input.skillId)?.skill;
   if (!skill) throw new Error('神通不属于当前宗门');
-  const methodLevel = Math.max(0, Math.min(SECT_PROGRESSION.method.maxLevel, Math.floor(Number.isFinite(input.methodLevel) ? input.methodLevel : 0)));
+  const methodLevel = Math.max(0, Math.min(skill.maxEffectiveLevel ?? SECT_PROGRESSION.method.maxLevel,
+    Math.floor(Number.isFinite(input.methodLevel) ? input.methodLevel : 0)));
   const knownSkillLevels = { [skill.definition.id]: methodLevel };
   const fields = numericFields(skill.definition, methodLevel, '', '', undefined, '基础参数', knownSkillLevels);
   function appendAppliedStatuses(value: unknown, path: string, appliedLevel: number | undefined): void {
@@ -379,13 +388,13 @@ export function previewSectAtlasBuild(input: SectAtlasBuildInput): SectAtlasBuil
     skills: atlasEntry(definition).skills.map(skill => {
       const actual = effective.get(skill.id) ?? skill.definition;
       const available = effective.has(skill.id);
-      const level = methods[skill.sourceMethodId];
+      const level = effectiveSectSkillLevel(skill, methods);
       const changes: SectAtlasSource[] = [
         ...(path.patches?.some(patch => patch.skillId === skill.id) ? [{ type: 'path-patch' as const, pathId: path.id, label: `${path.name}·流派调整` }] : []),
         ...path.nodes.filter(node => effectiveNodes.has(node.id) && node.patches?.some(patch => patch.skillId === skill.id)).map(node => ({ type: 'node-patch' as const, pathId: path.id, nodeId: node.id, label: `${path.name}·第${node.layer}层 ${node.name}` })),
       ];
       return { ...skill, name: actual.name, definition: structuredClone(actual), description: combatV6SkillDetails([actual], definition.statuses)[actual.id].description, skillLevel: level, available,
-        requirement: available ? '' : level < skill.unlockMethodLevel ? `所属心法${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
+        requirement: available ? '' : level < skill.unlockMethodLevel ? `${skill.levelSource === 'lowestMethod' ? '六本心法均达到' : '所属心法'}${skill.unlockMethodLevel}级解锁` : !skill.sources.some(sourceApplies) ? '需选择对应流派或经脉节点' : '当前流派或经脉替换了此神通',
         numericFields: numericFields(actual, level, '', '', numericSource), changedFields: changedFields(skill.definition, actual), changeSources: [...skill.sources.filter(sourceApplies), ...changes] };
     }),
     panel: structuredClone(projection?.panel ?? []), resources: structuredClone(projection?.resources ?? []),

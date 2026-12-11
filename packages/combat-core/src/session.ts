@@ -85,7 +85,7 @@ export class BattleSession {
       applyHpZero: (unit, cause) => this.applyHpZero(unit, cause),
       checkEnd: (reason) => this.finishIfNeeded(reason),
       invokeAttackSkills: (source, skill, targets) => invokeAttackSkills(ctx, source, skill, targets),
-      invokeSkill: (source, skillId, targets) => invokeSkill(ctx, source, skillId, targets),
+      invokeSkill: (source, skillId, targets, options) => invokeSkill(ctx, source, skillId, targets, options),
     }
     this.ctx = ctx
     if (restored) rng.state = restored.state.rngState

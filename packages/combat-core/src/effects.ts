@@ -8,7 +8,7 @@ import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleCont
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
+import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
@@ -36,8 +36,11 @@ type EffectHandler<T extends SkillEffect = SkillEffect> = (
 ) => void
 
 const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect, { type: K }>> } = {
-  [EffectType.InvokeSkill]: (ctx, source, _skill, effect, targets) => {
-    ctx.invokeSkill?.(source, effect.skillId, targets);
+  [EffectType.InvokeSkill]: (ctx, source, _skill, effect, targets, env) => {
+    ctx.invokeSkill?.(source, effect.skillId, targets, {
+      waiveMpCost: effect.waiveMpCost,
+      initialActionFacts: captureExprValues(effect.initialActionFacts, env),
+    });
   },
   [EffectType.InvokeAttackSkills]: (ctx, source, skill, _effect, targets) => {
     ctx.invokeAttackSkills(source, skill, targets)
@@ -197,8 +200,9 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.RestoreMp]: handleRestoreMp,
   [EffectType.Revive]: handleRevive,
   [EffectType.DamageMp]: (ctx, source, _skill, effect, targets, env) => {
-    const power = evalExpr(effect.power, env)
-    for (const t of targets) changeResource(ctx, source, t, { kind: 'mp', operation: 'drain', amount: power });
+    const power = evalExpr(effect.power, env);
+    for (const t of targets) changeResource(ctx, source, t, { kind: 'mp', operation: 'drain',
+      amount: power, allowDowned: effect.allowDowned });
   },
   [EffectType.SplashDamage]: (ctx, source, skill, effect, targets, env) => {
     for (const target of targets) {
@@ -382,7 +386,9 @@ export function executeEffects(
     const expansion = effect.expandTargets;
     const healingGroup = commandTargets && effect.type === EffectType.Heal && targeting?.recoveryTarget === 'injured';
     const localCount = expansion || (!event && (!commandTargets || healingGroup));
-    const resolved = expansion ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env))
+    const resolved = expansion ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, {
+      ...env, state: ctx.state, actionFacts: ctx.currentAction?.sourceId === source.id ? ctx.currentAction.marks : env.actionFacts,
+    }))
       : targeting ? resolveSkillTargets(ctx, source, { ...skill, targeting, effects: event ? skill.effects : [effect] },
         commandTargets ?? targets.map(target => target.id), { effectEnv: localCount ? { ...env, state: ctx.state } : undefined }).targets
       : targets;
@@ -520,6 +526,8 @@ function applyEffect(
     }
   }
   if (effect.roundFactKey && !spendRoundFact(ctx, source, effect.roundFactKey)) return;
+  const action = ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
+  bindActionExpressionFacts(env, action, true);
   if (calculation && field) {
     if (field === 'crit') calculation.crit = true;
     else {
@@ -530,8 +538,6 @@ function applyEffect(
     }
     return;
   }
-  const action = ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
-  bindActionExpressionFacts(env, action, true);
   if (action?.primaryTargetId !== undefined) env.primaryTarget = ctx.state.units.find(unit => unit.id === action.primaryTargetId);
   env.targetPendingAction = env.target && ctx.pendingActionIds?.has(env.target.id);
   env.targetAlreadyActed = env.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(env.target.id);
@@ -734,8 +740,10 @@ function resolveStatusEffect(
   if ((t.flags.downed || t.flags.dead) && !(effect.allowDowned || (effect.targeting?.includeDowned ?? skill.targeting.includeDowned))) {
     return reportStatusResult(ctx, t, effect.statusId, source.id, 'rejected', { ...resolution, reason: 'invalid-target' });
   }
-  const snapshot = { env: { ...env, target: t }, applicationLevel: effect.applicationLevel,
-    refreshEqualPriority: effect.refreshEqualPriority, useRefreshPolicy: true };
+  const snapshot = { env: durationEnv, applicationLevel: effect.applicationLevel,
+    refreshEqualPriority: effect.refreshEqualPriority, useRefreshPolicy: true,
+    stacks: effect.stacks === undefined ? undefined : evalExpr(effect.stacks, durationEnv),
+    stackLimit: effect.stackLimit === undefined ? undefined : evalExpr(effect.stackLimit, durationEnv) };
   if (effect.delivery === 'attached')
     return applyStatus(ctx, t, effect.statusId, duration, source.id, snapshot);
   const modifiers = combatModifiers(ctx, source, { target: t, skill, skillId: skill.id })
@@ -841,6 +849,7 @@ function handleHit(
   if (beforeAttack) executeEffects(ctx, source, skill, beforeAttack, targets, env);
   const physical = effect.kind === DamageKind.Physical ? effect : undefined;
   const spell = effect.kind === DamageKind.Spell ? effect : undefined;
+  const continueAfterStrike = spell?.continueAfterStrike;
   const fixed = effect.kind === DamageKind.Fixed ? effect : undefined;
   const hitModifiers = combatModifiers(ctx, source, { skill, skillId: skill.id });
   const attackFactors = physical && (hitModifiers.find(mod => mod.physicalAttackFactors)?.physicalAttackFactors ?? physical.attackFactors);
@@ -913,9 +922,15 @@ function handleHit(
       if (fixed?.targetHpFraction && strike.power <= 0) continue
       const result = resolveStrike(ctx, strike);
       if ((result.targetBalanceLoss ?? 0) > 0) resolvedHits++;
-      if (result.outcome !== 'hit') continue;
+      if (result.outcome !== 'hit') {
+        if (continueAfterStrike !== undefined) break;
+        continue;
+      }
       if (outcome) recordAttackHits(outcome, t.id, isPrimary, result.targetDamage);
-      if (afterStrike?.length) executeEffects(ctx, source, skill, afterStrike, [t], { ...targetEnv, strike: result });
+      if (!afterStrike?.length && continueAfterStrike === undefined) continue;
+      const resultEnv = { ...targetEnv, strike: { ...result, segment: i + 1 } };
+      if (afterStrike?.length) executeEffects(ctx, source, skill, afterStrike, [t], resultEnv);
+      if (continueAfterStrike !== undefined && !evalExpr(continueAfterStrike, resultEnv)) break;
     }
     if (afterHits) executeEffects(ctx, source, skill, afterHits, [t], { ...targetEnv, resolvedHits });
   }

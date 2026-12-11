@@ -549,7 +549,7 @@ export function rankAutoActions(
               effects(model.list(effect.afterStrike), [target], probability, effectTargetCount, sample, {
                 ...scope, strike: {
                   dispelledBeforeImpact: strikeDispelCount, impactDispelLimit: strikeDispelLimit,
-                  targetDamage: { hpDamage, defeated, overkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0 },
+                  targetDamage: { amount: damage, hpDamage, defeated, overkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0 },
                 },
               });
             }
@@ -894,7 +894,7 @@ export function rankAutoActions(
       (right.offense - left.offense) * weights.offense +
         (right.survival - left.survival) * weights.survival +
         (right.control - left.control) * weights.control || stable(a, b)).map(([unit]) => unit);
-    const fillOrder = limitedFill && count > 1 && skill.school !== 'jiujie' ? ranked() : pool;
+    const fillOrder = limitedFill && count > 1 ? ranked() : pool;
     // Engine-selected modes cannot be optimized by naming a different first target.
     const groups =
       limitedFill

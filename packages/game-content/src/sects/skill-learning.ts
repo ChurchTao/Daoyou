@@ -15,6 +15,8 @@ export const SectSkillLearningShape = z.strictObject({
   skills: z.record(z.string().regex(/^[a-z]+\.(skill|passive)\.[a-z0-9_.]+$/), z.strictObject({
     sourceMethodId: z.string().min(1),
     unlockMethodLevel: z.number().int().min(0).max(180),
+    levelSource: z.literal('lowestMethod').optional(),
+    maxEffectiveLevel: z.number().int().positive().max(180).optional(),
   })),
 });
 export function loadSectSkillLearning(data: unknown) {

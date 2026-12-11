@@ -126,6 +126,11 @@
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$"
         },
+        "panelLevelCap": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 180
+        },
         "panel": {
           "$ref": "#/$defs/__schema2"
         },

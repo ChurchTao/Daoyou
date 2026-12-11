@@ -7,7 +7,7 @@ import { ATTR_NAMES } from "./constants.js"
 import { actionDefeatIds, hasActionDefeat } from './context.js';
 import { ExprFn, ExprVar } from "./enums.js"
 import type { EffectWhen, Expr, ExprEnv, SkillEffect, SpellStrikeOverrides, Unit } from "./types.js"
-import { effectiveAttrs, isStanding, resourceBalance, resourceOf } from './units.js'
+import { damageTakenFactor, effectiveAttrs, isStanding, resourceBalance, resourceOf } from './units.js'
 import { injuredAllyTargets } from './unit-query.js'
 import { passiveIds, borrowedPassiveIds, hasBorrowedPassive, knowsSkill, skillOf } from './skills.js'
 import { readMemory } from './memory.js';
@@ -17,6 +17,8 @@ type Expression = (env: ExprEnv) => number;
 
 const resultReaders = {
   strike: {
+    [ExprVar.StrikeDamage]: env => env.strike?.targetDamage?.amount ?? 0,
+    [ExprVar.StrikeSegment]: env => env.strike?.segment ?? 0,
     [ExprVar.StrikeDispelCount]: env => env.strike?.dispelledBeforeImpact ?? 0,
     [ExprVar.StrikeDispelLimit]: env => env.strike?.impactDispelLimit ?? 0,
     [ExprVar.StrikeOverkill]: env => env.strike?.targetDamage?.overkill ?? 0,
@@ -63,6 +65,7 @@ const resultReaders = {
 
 const resultSlots = {
   afterStrike: ['strike', 'damage'], afterHits: ['hits'], afterAttack: ['attack'], afterAttempt: ['attack'],
+  continueAfterStrike: ['strike', 'damage'],
   afterChanged: ['statusChanges'], afterStatusGroup: ['statusChanges'], afterHealing: ['healing'], afterHealed: ['heal'],
   afterApplied: ['statusDuration'], afterOwnerDamaged: ['damage'], resourceGainReactions: ['overflow'],
   resolutionEffects: ['nativeSpell'],
@@ -420,6 +423,7 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'actionKillsTarget') return Number(!!env.target && hasActionDefeat(env.actionDefeats, 'defeated', env.target.id));
   if (name === 'normalTarget') return env.target && env.normalTargetIds?.includes(env.target.id) ? 1 : 0
   if (name === 'targetIsPet') return env.target?.kind === 'pet' ? 1 : 0
+  if (name === 'targetSpellDamageTaken') return env.target ? damageTakenFactor(env.target, 'spell') : 1
   if (name === 'targetIsPlayer') return env.target?.kind === 'player' ? 1 : 0
   if (name === 'targetIsNpc') return env.target?.kind === 'npc' ? 1 : 0
   if (name === 'targetUntargetable') return Number(!!findStatus(env, env.target, { includeStatusFlags: ['untargetable'] }))

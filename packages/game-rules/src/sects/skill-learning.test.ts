@@ -31,6 +31,8 @@ describe('宗门技能学习配置', () => {
     expect([...new Set(skills.map(s => s.definition.id))].sort()).toEqual(Object.keys(raw.skills).sort());
     for (const skill of skills) expect(sectSkillLearning(skill.definition.id)).toEqual({
       sourceMethodId: skill.sourceMethodId, unlockMethodLevel: skill.unlockMethodLevel,
+      ...(skill.maxEffectiveLevel && { maxEffectiveLevel: skill.maxEffectiveLevel }),
+      ...(skill.levelSource && { levelSource: skill.levelSource }),
     });
   });
   it('拒绝不存在的心法、跨宗门引用及缺失学习关系', () => {

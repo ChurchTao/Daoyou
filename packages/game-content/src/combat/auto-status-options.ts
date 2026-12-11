@@ -1,4 +1,5 @@
 import { WANQIAO_STATUS_ID as WANQIAO } from '../sects/wanqiao.js';
+import { JIUJIE_STATUS_ID as JIUJIE } from '../sects/jiujie.js';
 
 type StatusChoice = { kind: string; statusId?: string; label: string };
 type TargetStatusChoice = StatusChoice & {
@@ -135,9 +136,13 @@ const choices: Record<string, StatusChoices> = {
     target: [],
   },
   jiujie: {
-    self: [{ kind: 'jiujie.status.ward', label: '自身天罡护体' }],
+    self: [
+      { kind: JIUJIE.Lightning, label: '引雷入体' },
+      { kind: JIUJIE.Clarity, label: '澄心' },
+    ],
     target: [
-      { kind: 'jiujie.status.electric', label: '自己施加的电芒', side: 'enemy', ownedBySelf: true },
+      { kind: JIUJIE.TribulationMark, label: '劫痕', side: 'enemy', ownedBySelf: false },
+      { kind: JIUJIE.SeveredMeridians, label: '断脉', side: 'enemy', ownedBySelf: false },
     ],
   },
 };

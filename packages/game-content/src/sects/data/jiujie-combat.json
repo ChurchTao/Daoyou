@@ -1,552 +1,470 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 14,
+  "contentRevision": 15,
   "baseSkillIds": [
-    "jiujie.skill.thunder_slash",
-    "jiujie.skill.sweep_1",
-    "jiujie.skill.thunderstorm",
-    "jiujie.skill.absorb",
-    "jiujie.skill.divine_guardian",
-    "jiujie.skill.five_thunder",
-    "jiujie.skill.tribulation"
+    "jiujie.skill.thunder_prison",
+    "jiujie.skill.fivefold_judgment",
+    "jiujie.skill.sky_rumble",
+    "jiujie.skill.clarity_rite",
+    "jiujie.skill.draw_lightning",
+    "jiujie.skill.twin_thunder",
+    "jiujie.skill.heavenly_tribulation"
   ],
   "skills": [
     {
-      "id": "jiujie.skill.thunder_slash",
-      "name": "天雷斩",
-      "school": "jiujie",
-      "description": "重击一名敌人，忽视目标 6% 物防。霹雳真君额外忽视 4% 物防。",
-      "tags": [
-        "physical"
-      ],
-      "targeting": {
-        "side": "enemy"
-      },
-      "costMp": 80,
-      "effects": [
+      "id": "jiujie.skill.thunder_prison",
+      "hooks": [
         {
-          "type": "withTargets",
-          "snapshots": {
-            "baseIgnorePercent": "6 + 4 * sourceTag.sect.jiujie.law + 4 * known.jiujie.passive.mobile.law.6.3",
-            "consecutive": "known.jiujie.passive.mobile.law.1.2 * (round > 1) * (targetFactFromSource.jiujie_slash_round == round - 1) * (fact.jiujie_slash_round == targetFactFromSource.jiujie_slash_round)",
-            "alternating": "known.jiujie.passive.law.2.1 * (round > 1) * (fact.jiujie_sweep_round == round - 1)"
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.thunder_prison"]
           },
-          "beforeEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_slash_round",
-              "valueType": "integer",
-              "lifetime": 2,
-              "value": "round",
-              "when": {
-                "invokedSkill": false,
-                "expression": "max(known.jiujie.passive.mobile.law.1.2, known.jiujie.passive.law.2.1)"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_slash_round",
-              "valueType": "integer",
-              "lifetime": 2,
-              "value": "round",
-              "when": {
-                "invokedSkill": false,
-                "expression": "known.jiujie.passive.mobile.law.1.2"
-              },
-              "scope": "targetFromSource"
-            }
-          ],
           "effects": [
             {
-              "type": "strike",
-              "kind": "physical",
-              "power": "skillLevel",
-              "checkHit": true,
-              "resultFactor": "1 + min(0.20, 0.10 * targetGroupValue.alternating + 0.05 * known.jiujie.passive.law.1.3 * (target.hp * 2 < target.maxHp) + 0.06 * known.jiujie.passive.law.2.3 * (target.hp * 2 >= target.maxHp))",
-              "defenseIgnore": "min(20, targetGroupValue.baseIgnorePercent + 4 * targetGroupValue.consecutive) / 100",
-              "afterStrike": [
-                {
-                  "type": "modifyResource",
-                  "resourceId": "combat.resource.rage",
-                  "amount": 8,
-                  "when": {
-                    "invokedSkill": false,
-                    "oncePerRound": true,
-                    "limitKey": "jiujie_law_rage",
-                    "expression": "known.jiujie.passive.law.5.3 * (hpDamage > 0)"
-                  }
-                }
-              ]
+              "type": "modifyStrike",
+              "finalAdd": "2 * skillLevel"
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "jiujie.skill.sweep_1",
-      "name": "飞霆",
-      "school": "jiujie",
-      "description": "物理攻击至多 3 名敌人，副目标伤害依次衰减。若首击击倒原选主目标，第三目标的伤害衰减减轻。",
-      "tags": [
-        "physical"
       ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 3,
-        "maxSelected": 1
-      },
-      "costMp": "min(110, 80 + 6 * floor(skillLevel / 10))",
-      "effects": [
-        {
-          "type": "withTargets",
-          "snapshots": {
-            "alternating": "known.jiujie.passive.law.2.1 * (round > 1) * (fact.jiujie_slash_round == round - 1)",
-            "primaryFactor": 1,
-            "secondaryFactor": "if(known.jiujie.passive.law.2.2, 0.82, 0.75)",
-            "thirdFactor": "if(known.jiujie.passive.law.6.1, 0.60, 0.50)",
-            "defeatedBaseThird": 0.75,
-            "defeatFactor": 0.85,
-            "defeatBonus": "known.jiujie.passive.law.6.1",
-            "primaryIgnore": "0.06 * known.jiujie.passive.law.5.1 * (targets >= 2)",
-            "primaryBonus": "0.06 * known.jiujie.passive.law.3.1 * (targets >= 2)"
-          },
-          "beforeEffects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_sweep_round",
-              "valueType": "integer",
-              "lifetime": 2,
-              "value": "round",
-              "when": {
-                "invokedSkill": false,
-                "expression": "known.jiujie.passive.law.2.1"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "type": "strike",
-              "kind": "physical",
-              "power": "skillLevel",
-              "checkHit": true,
-              "resultFactor": "if(targetGroupIndex == 0, targetGroupValue.primaryFactor, if(actionFact.jiujie_broke_primary * targetGroupValue.defeatBonus, targetGroupValue.defeatFactor, if(targetGroupIndex == 1, targetGroupValue.secondaryFactor, if(actionFact.jiujie_broke_primary, targetGroupValue.defeatedBaseThird, targetGroupValue.thirdFactor)))) * (1 + min(0.20, (targetGroupIndex == 0) * (0.10 * targetGroupValue.alternating + targetGroupValue.primaryBonus) + 0.06 * known.jiujie.passive.law.1.1 * (targetGroupIndex > 0) + 0.05 * known.jiujie.passive.law.1.3 * (target.hp * 2 < target.maxHp)))",
-              "afterStrike": [
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_broke_primary",
-                  "valueType": "flag",
-                  "lifetime": "action",
-                  "value": 1,
-                  "scope": "action",
-                  "when": {
-                    "expression": "(targetGroupIndex == 0) * strikeDefeated * targetMatchesRequestedPrimary"
-                  }
-                }
-              ],
-              "defenseIgnore": "targetGroupValue.primaryIgnore * (targetGroupIndex == 0)"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "jiujie.skill.thunderstorm",
       "name": "万钧雷狱",
       "school": "jiujie",
-      "description": "法术攻击至多 3 名敌人，命中后为存活目标施加电芒，持续至施放后的第二回合末。",
+      "description": "引雷轰击多名敌人。初始最多攻击 5 名，修习至 50／70 级提高至 6／7 名，90 级起对首目标施加 1 层劫痕。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy",
         "mode": "fill",
-        "count": 3,
-        "maxSelected": 1
+        "maxSelected": 1,
+        "count": "5 + (skillLevel >= 50) + (skillLevel >= 70)"
       },
-      "costMp": "min(105, 75 + 6 * floor(skillLevel / 10)) - 15 * known.jiujie.passive.mobile.thunder.1.3 * (fact.jiujie_storm_round == round - 1) * (fact.jiujie_storm_streak == 1)",
+      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "formula": "dragon",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      },
       "effects": [
         {
-          "type": "withTargets",
-          "snapshots": {
-            "firstCast": "1 - fact.jiujie_storm_cast"
+          "type": "strike",
+          "kind": "spell",
+          "power": "3.5 * skillLevel",
+          "expandTargets": {
+            "count": "targets + actionFact.thundercloud_targets",
+            "recordActionTargets": true
           },
-          "effects": [
+          "afterStrike": [
             {
-              "type": "strike", "kind": "spell",
-              "power": "0.70 * skillLevel",
-              "postSplashPower": "0.40 * skillLevel",
-              "formulaTargets": 1,
-              "coeff": "(10 - targets) / 10",
-              "resultFactor": "1 + min(0.20, 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.thunder.1.1 + 0.06 * (targetGroupIndex > 0) * known.jiujie.passive.mobile.thunder.2.1 + 0.08 * (targetGroupIndex == 0) * initialOwnedTargetStatus.jiujie.status.electric * known.jiujie.passive.mobile.thunder.6.3)",
-              "finalDamageAdd": "floor(35 * source.level / 100) * targetIsPet * known.jiujie.passive.mobile.thunder.3.1",
-              "beforeAttack": [
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_storm_streak", "valueType": "integer", "lifetime": 2,
-                  "value": "1 + fact.jiujie_storm_streak * (fact.jiujie_storm_round == round - 1)",
-                  "when": {
-                    "expression": "1 - (fact.jiujie_storm_round == round)"
-                  }
-                },
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_storm_round", "valueType": "integer", "lifetime": 2,
-                  "value": "round"
-                },
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_storm_cast", "valueType": "flag", "lifetime": "battle",
-                  "value": 1
-                }
-              ],
-              "afterStrike": [
-                {
-                  "type": "applyStatus",
-                  "statusId": "jiujie.status.electric",
-                  "duration": 3,
-                  "delivery": "attached",
-                  "when": {
-                    "targetStanding": true
-                  }
-                }
-              ],
-              "afterAttempt": [
-                {
-                  "type": "withTargets",
-                  "select": {
-                    "side": "enemy",
-                    "mode": "all",
-                    "count": 1,
-                    "rankBy": "-target.hp",
-                    "excludeOwnedStatusKinds": [
-                      "jiujie.status.electric"
-                    ]
-                  },
-                  "excludeHitTargets": true,
-                  "when": {
-                    "expression": "targetGroupValue.firstCast * known.jiujie.passive.mobile.thunder.1.2 * (1 - combatEnded)"
-                  },
-                  "effects": [
-                    {
-                      "type": "applyStatus",
-                      "statusId": "jiujie.status.electric",
-                      "duration": 3,
-                      "delivery": "attached",
-                      "when": {
-                        "targetStanding": true
-                      }
-                    }
-                  ]
-                }
-              ]
+              "type": "applyStatus",
+              "statusId": "jiujie.status.tribulation_mark",
+              "duration": 3,
+              "stackLimit": "3 + known.jiujie.passive.thunder_rework.inhibit",
+              "delivery": "attached",
+              "when": {
+                "targetSlot": "primary",
+                "expression": "skillLevel >= 90"
+              }
             }
           ]
         }
       ]
     },
     {
-      "id": "jiujie.skill.absorb",
-      "name": "风雷韵动",
+      "id": "jiujie.skill.fivefold_judgment",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.fivefold_judgment"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "3 * skillLevel * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+            }
+          ]
+        }
+      ],
+      "name": "五雷天罚",
       "school": "jiujie",
-      "description": "法术攻击一名敌人。命中带有自己电芒的目标时，消耗电芒提高本击伤害，并先驱散一项普通增益，优先剩余时间最长的一项，同期限取最早施加的一项。",
+      "description": "以天雷轰击一名敌人，施加 2 层劫痕。每层使目标受到的治疗降低 10%，通常最多 3 层。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy"
       },
-      "costMp": 100,
+      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "formula": "dragon",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
       "effects": [
         {
-          "type": "chooseEffects",
-          "choices": [
+          "type": "strike",
+          "kind": "spell",
+          "power": "6 * skillLevel",
+          "resultFactor": "(actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor",
+          "afterStrike": [
             {
-              "when": {
-                "expression": "ownedTargetStatus.jiujie.status.electric"
-              },
-              "effects": [
-                {
-                  "type": "strike", "kind": "spell",
-                  "power": "1.80 * skillLevel",
-                  "resultFactor": "if(known.jiujie.passive.mobile.thunder.5.2, 1.18, 1.12)",
-                  "beforeImpact": {
-                    "changes": [
-                      {
-                        "selection": { "match": { "statusIds": ["jiujie.status.electric"], "source": "caster" }, "maxCount": 1 },
-                        "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true }
-                      },
-                      {
-                        "selection": {
-                          "match": {
-                            "categories": ["buff"],
-                            "dispellable": true,
-                            "temporary": true,
-                            "excludePrefixes": ["dao_equipment."]
-                          },
-                          "order": "longest",
-                          "maxCount": 1
-                        },
-                        "change": { "operation": "remove", "matchReplacement": true },
-                        "report": true
-                      }
-                    ]
-                  },
-                  "afterStrike": [
-                    {
-                      "type": "restoreMp",
-                      "self": true,
-                      "power": "floor(paidMpCost / 5)",
-                      "when": {
-                        "expression": "(strikeDispelCount > 0) * known.jiujie.passive.mobile.thunder.6.2 * (paidMpCost >= 5)"
-                      }
-                    },
-                    {
-                      "type": "withTargets",
-                      "select": {
-                        "side": "enemy",
-                        "mode": "all",
-                        "count": 2,
-                        "rankBy": "-target.hp",
-                        "excludeOwnedStatusKinds": [
-                          "jiujie.status.electric"
-                        ]
-                      },
-                      "excludeInherited": true,
-                      "when": {
-                        "expression": "strikeDefeated * known.jiujie.passive.mobile.thunder.7.2 * (1 - combatEnded)"
-                      },
-                      "effects": [
-                        {
-                          "type": "applyStatus",
-                          "statusId": "jiujie.status.electric",
-                          "duration": 3,
-                          "delivery": "attached",
-                          "when": {
-                            "targetStanding": true
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            },
-            {
-              "effects": [
-                {
-                  "type": "strike", "kind": "spell",
-                  "power": "1.80 * skillLevel"
-                }
-              ]
+              "type": "applyStatus",
+              "statusId": "jiujie.status.tribulation_mark",
+              "duration": 3,
+              "stacks": 2,
+              "stackLimit": "3 + known.jiujie.passive.thunder_rework.inhibit",
+              "delivery": "attached"
             }
           ]
         }
       ]
     },
     {
-      "id": "jiujie.skill.divine_guardian",
-      "name": "天罡护体",
+      "id": "jiujie.skill.sky_rumble",
+      "name": "震霄雷音",
       "school": "jiujie",
-      "description": "为自己施加法术护盾，可消耗整层护盾支付渡劫天雷的代价。",
+      "description": "以雷音震击敌方全体，造成法术伤害并削减各目标法力。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all"
+      },
+      "costMp": "40 + 6 * floor(skillLevel / 10)",
+      "formula": "dragon",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "coeff": 0.1,
+          "power": "15 * skillLevel",
+          "defenseIgnore": 1,
+          "afterStrike": [
+            {
+              "type": "damageMp",
+              "power": "0.1 * hpDamage * (1 + 0.2 * known.jiujie.passive.thunder_rework.control)",
+              "allowDowned": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.clarity_rite",
+      "name": "宁心诀",
+      "school": "jiujie",
+      "description": "净去一名友方可被解除的异常。净化成功后，3 回合内自身下一次可触发法连的攻击法术必定连击。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "ally"
+      },
+      "costMp": "60 + 6 * floor(skillLevel / 10)",
+      "effects": [
+        {
+          "type": "changeStatuses",
+          "selection": {
+            "match": {
+              "dispellable": true,
+              "categories": [
+                "control",
+                "debuff",
+                "dot"
+              ]
+            }
+          },
+          "afterChanged": [
+            {
+              "type": "applyStatus",
+              "statusId": "jiujie.status.clarity",
+              "duration": 3,
+              "self": true,
+              "when": {
+                "expression": "changedStatusCount > 0"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.draw_lightning",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "when": {
+            "requireStatusIds": ["jiujie.status.lightning"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "floor(skillLevel / 2) * ((actionFact.jiujie_judgment_chain == 0) + actionFact.jiujie_judgment_factor)"
+            }
+          ]
+        }
+      ],
+      "name": "引雷入体",
+      "school": "jiujie",
+      "description": "引劫雷入体，提高自身的法术连击概率和法术伤害结果，持续 6 回合。",
       "tags": [
         "support"
       ],
       "targeting": {
         "side": "self"
       },
-      "costMp": 80,
+      "costMp": "40 + 6 * floor(skillLevel / 10)",
       "effects": [
         {
           "type": "applyStatus",
-          "statusId": "jiujie.status.ward",
-          "duration": 3,
-          "delivery": "attached",
-          "applicationLevel": 0,
-          "self": true,
-          "afterApplied": [
-            {
-              "type": "applyBarrier",
-              "id": "jiujie.status.ward",
-              "kind": "jiujie.status.ward",
-              "name": "天罡护体",
-              "power": "(9 + 2 * max(known.jiujie.passive.mobile.law.4.1, known.jiujie.passive.mobile.thunder.3.3)) * skillLevel",
-              "duration": "statusDuration",
-              "fixedBase": true,
-              "linkToAppliedStatus": true,
-              "damageKinds": [
-                "spell"
-              ]
-            }
-          ]
+          "statusId": "jiujie.status.lightning",
+          "duration": 6,
+          "self": true
         }
       ]
     },
     {
-      "id": "jiujie.skill.five_thunder",
-      "name": "五雷天罚",
+      "id": "jiujie.skill.twin_thunder",
+      "hooks": [
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.twin_thunder"]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "2.8 * skillLevel"
+            }
+          ]
+        }
+      ],
+      "name": "阴阳双霆",
       "school": "jiujie",
-      "description": "对一名敌人造成其当前气血 10% 的固定伤害，至少为目标保留 1 点气血。伤害上限随技能等级每级提高 15 点。",
+      "description": "先落青霆。青霆伤害为偶数时接紫霆，紫霆伤害为奇数时再接青霆。最多连落 6 道，施放后休息 1 回合。",
       "tags": [
         "spell"
       ],
       "targeting": {
         "side": "enemy"
       },
-      "costMp": 100,
+      "costMp": "60 + 6 * floor(skillLevel / 10)",
+      "formula": "dragon",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "resolutionEffects": [
+        {
+          "type": "skipNextAction"
+        }
+      ],
       "effects": [
         {
-          "type": "strike", "kind": "fixed",
-          "targetHpFraction": {
-            "basis": "current",
-            "ratio": 0.1,
-            "cap": "15 * skillLevel"
-          },
-          "cannotKill": true,
+          "type": "strike",
+          "kind": "spell",
+          "hits": 6,
+          "power": "4 * skillLevel",
+          "continueAfterStrike": "strikeDamage + strikeSegment - 2 * floor((strikeDamage + strikeSegment) / 2)",
           "afterStrike": [
             {
-              "type": "damageMp",
+              "type": "emitMechanic",
+              "mechanicId": "jiujie.skill.twin_thunder.cyan",
+              "name": "青霆",
               "when": {
-                "expression": "min(hpDamage, known.jiujie.passive.mobile.thunder.3.2) > 0"
-              },
-              "power": "min(floor(target.mp / 20), floor(skillLevel / 2))"
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 1"
+              }
+            },
+            {
+              "type": "emitMechanic",
+              "mechanicId": "jiujie.skill.twin_thunder.violet",
+              "name": "紫霆",
+              "when": {
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 0"
+              }
+            },
+            {
+              "type": "modifyFact",
+              "key": "blueThunderCount",
+              "scope": "action",
+              "valueType": "integer",
+              "value": "actionFact.blueThunderCount + 1",
+              "when": {
+                "expression": "(strikeSegment - 2 * floor(strikeSegment / 2)) == 1"
+              }
             }
           ]
         }
       ]
     },
     {
-      "id": "jiujie.skill.tribulation",
-      "name": "渡劫天雷",
-      "school": "jiujie",
-      "description": "攻击指定主目标和至多两名副目标，首击伤害最高。霹雳真君造成物理伤害，踏雷天尊造成法术伤害。代价为整层天罡护体护盾或自身最大气血的 10%。",
-      "tags": [
-        "physical"
-      ],
-      "targeting": {
-        "side": "enemy",
-        "mode": "fill",
-        "count": 3,
-        "maxSelected": 1
-      },
-      "costMp": 0,
-      "effects": [
+      "id": "jiujie.skill.heavenly_tribulation",
+      "hooks": [
         {
-          "type": "withTargets",
-          "beforeEffects": [
-            {
-              "type": "withTargets",
-              "when": {
-                "expression": "paidBarrier.jiujie.status.ward * known.jiujie.passive.mobile.thunder.4.3 * (1 - fact.jiujie_ward_rage)"
-              },
-              "effects": [
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_ward_rage",
-                  "valueType": "flag",
-                  "lifetime": "battle",
-                  "value": 1
-                },
-                {
-                  "type": "modifyResource",
-                  "resourceId": "combat.resource.rage",
-                  "amount": 15
-                }
-              ]
-            }
-          ],
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "spell",
+          "useCurrentAction": true,
+          "when": {
+            "skillIds": ["jiujie.skill.heavenly_tribulation"]
+          },
           "effects": [
             {
-              "type": "chooseEffects",
-              "choices": [
-                {
-                  "when": {
-                    "sourceTags": [
-                      "sect.jiujie.thunder"
-                    ]
-                  },
-                  "effects": [
-                    {
-                      "type": "strike",
-                      "kind": "spell",
-                      "power": "0.70 * skillLevel",
-                      "postSplashPower": "0.40 * skillLevel",
-                      "formulaTargets": 1,
-                      "coeff": 0.7,
-                      "resultFactor": "if(targetGroupIndex == 0, 1.60, if(targetGroupIndex == 1, 1.20, 1))",
-                      "afterStrike": [
-                        {
-                          "type": "applyStatus",
-                          "statusId": "jiujie.status.electric",
-                          "duration": 3,
-                          "delivery": "attached",
-                          "when": {
-                            "targetStanding": true,
-                            "expression": "known.jiujie.passive.mobile.thunder.4.1"
-                          }
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "effects": [
-                    {
-                      "type": "strike",
-                      "kind": "physical",
-                      "power": "skillLevel",
-                      "checkHit": true,
-                      "resultFactor": "(1.50 + 0.15 * known.jiujie.passive.law.7.2) * (targetGroupIndex == 0) + 0.90 * (targetGroupIndex == 1) + 0.60 * (targetGroupIndex == 2)",
-                      "defenseIgnore": "(0.15 + 0.04 * known.jiujie.passive.mobile.law.6.3) * known.jiujie.passive.law.7.2 * (targetGroupIndex == 0)"
-                    }
-                  ]
-                }
-              ]
+              "type": "modifyStrike",
+              "finalAdd": "2 * sourceSkillLevel.jiujie.skill.thunder_prison * (1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp)))"
             }
           ]
         }
       ],
-      "costHp": "floor(effective.maxHp / 10)",
-      "requireFullHpCost": true,
-      "requireCurrentCosts": true,
-      "barrierAlternativeCost": "jiujie.status.ward",
-      "equipmentRageDiscount": true,
+      "name": "渡劫天雷",
+      "school": "jiujie",
+      "description": "消耗 130 战意，引天劫攻击至多 7 名敌人。目标损失的法力越多，受到的伤害越高。六本心法均达到 50／70／90 级时，增伤上限为对应万钧雷狱伤害的 200%／230%／250%。施放后休息 1 回合。",
+      "tags": [
+        "spell"
+      ],
+      "targeting": {
+        "side": "enemy",
+        "mode": "all",
+        "count": 7
+      },
+      "formula": "dragon",
+      "innate": {
+        "spellRepeat": {
+          "chance": 0,
+          "factor": 0.5,
+          "guaranteeStatusId": "jiujie.status.clarity"
+        }
+      },
+      "splash": {
+        "perTarget": 0.1,
+        "floor": 0.5
+      },
+      "resolutionEffects": [
+        {
+          "type": "skipNextAction"
+        }
+      ],
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
-          "amount": "130 - 15 * known.jiujie.passive.law.6.2"
+          "amount": 130
         }
       ],
-      "failWithoutFallback": true
+      "equipmentRageDiscount": true,
+      "effects": [
+        {
+          "type": "strike",
+          "kind": "spell",
+          "power": "3.5 * sourceSkillLevel.jiujie.skill.thunder_prison",
+          "resultFactor": "1 + (1 + 0.3 * (skillLevel >= 70) + 0.2 * (skillLevel >= 90)) * (1 - target.mp / max(1, target.maxMp))"
+        }
+      ]
+    },
+    {
+      "id": "jiujie.skill.thunder_edict",
+      "name": "断脉雷敕",
+      "school": "jiujie",
+      "description": "向一名敌人降下雷敕，使其承伤增加并按伤害损失法力，持续 3 回合，冷却 8 回合。",
+      "tags": [
+        "support"
+      ],
+      "targeting": {
+        "side": "enemy"
+      },
+      "costMp": 60,
+      "cooldownRounds": 8,
+      "effects": [
+        {
+          "type": "applyStatus",
+          "statusId": "jiujie.status.severed_meridians",
+          "duration": 3
+        }
+      ]
     }
   ],
   "statuses": [
     {
-      "id": "jiujie.status.electric",
-      "name": "电芒",
-      "kind": "jiujie.status.electric",
+      "id": "jiujie.status.tribulation_mark",
+      "kind": "jiujie.status.tribulation_mark",
+      "name": "劫痕",
       "category": "debuff",
-      "description": "可供施加者的风雷韵动收印。同一施加者重施时刷新，各施加者的电芒独立存在。",
+      "description": "每层使受到的治疗降低 10%，通常最多 3 层。",
       "dispellable": true,
-      "sourceBound": true,
-      "expireSameRound": true,
-      "refreshInPlace": {
-        "updateLevel": true
-      }
+      "maxStacks": 4,
+      "healTakenPerStack": 0.1
     },
     {
-      "id": "jiujie.status.ward",
-      "name": "天罡护体",
-      "kind": "jiujie.status.ward",
+      "id": "jiujie.status.clarity",
+      "kind": "jiujie.status.clarity",
+      "name": "澄心",
       "category": "buff",
-      "description": "为自己施加法术护盾，可消耗整层护盾支付渡劫天雷的代价。",
+      "description": "净化成功后获得。下一次可触发法连的攻击法术必定连击。",
+      "dispellable": true
+    },
+    {
+      "id": "jiujie.status.lightning",
+      "kind": "jiujie.status.lightning",
+      "name": "引雷入体",
+      "category": "buff",
+      "description": "提高法术连击概率和法术伤害结果。",
       "dispellable": true,
-      "extendable": false,
-      "expireSameRound": true,
-      "refreshInPlace": {
-        "emit": false
-      }
+      "snapshotModifiers": true,
+      "modifiers": [
+        {
+          "spellRepeatChanceAdd": "min(0.2, 0.05 + skillLevel * 0.00125)",
+          "when": {
+            "requireKind": "spell"
+          }
+        }
+      ]
+    },
+    {
+      "id": "jiujie.status.severed_meridians",
+      "kind": "jiujie.status.severed_meridians",
+      "name": "断脉",
+      "category": "debuff",
+      "description": "受到伤害提高，并按伤害损失法力。",
+      "sourceBound": true,
+      "dispellable": true,
+      "modifiers": [
+        {
+          "allDamageTakenBonus": 0.15
+        }
+      ]
     }
   ]
 }

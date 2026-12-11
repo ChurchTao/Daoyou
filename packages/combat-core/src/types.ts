@@ -78,9 +78,11 @@ export type HealingOutcome = { restoredCount: number; restoredPlayerCount: numbe
 export type AttackOutcome = { hitCount: number; defeatCount: number; primaryHit: boolean; primaryDefeated: boolean;
   primaryHpDamage: number; hitTargetIds: UnitId[] };
 export type StrikeFacts = {
+  segment?: number;
   dispelledBeforeImpact?: number;
   impactDispelLimit?: number;
-  targetDamage?: { hpDamage: number; overkill: number; defeated: boolean };
+  /** amount is the settled damage before absorption, HP capping and overkill. */
+  targetDamage?: { amount: number; hpDamage: number; overkill: number; defeated: boolean };
 };
 
 export type SpellImpactStatusEffects = {
@@ -469,6 +471,7 @@ export type SkillTargeting = {
   excludeStatusKinds?: string[];
   excludeOwnedStatusKinds?: string[];
   excludeSealed?: boolean;
+  requireSealAppliedThisRound?: true;
   side: TargetSide;
   requireKind?: UnitKind;
   requireKinds?: UnitKind[];
@@ -516,7 +519,7 @@ export type EffectWhen = {
   sameAttackTarget?: boolean;
   previousAttackKind?: DamageKind;
   repeatedIncomingSkill?: boolean;
-  /** A spell repeat may deal damage without repeating this attached effect. */
+  /** true excludes a spell repeat; false applies only during a spell repeat. */
   excludeSpellRepeat?: boolean;
   expression?: Expr;
   targetDowned?: boolean;
@@ -668,6 +671,8 @@ type StrikeEffectCore = {
       resultPercent?: Expr;
       magicAttackAdd?: Expr;
       postSplashPower?: Expr;
+      /** Evaluated from the previous strike immediately before allowing another segment. */
+      continueAfterStrike?: Expr;
       critChanceAdd?: Expr;
       defenseIgnore?: Expr;
     }
@@ -681,7 +686,8 @@ type StrikeEffectCore = {
 );
 
 type EffectCore =
-  | { type: typeof EffectType.InvokeSkill; skillId: SkillId }
+  | { type: typeof EffectType.InvokeSkill; skillId: SkillId; waiveMpCost?: true;
+      initialActionFacts?: Readonly<Record<string, Expr>> }
   | { type: typeof EffectType.InvokeAttackSkills }
   | {
       type: typeof EffectType.Repeat;
@@ -768,6 +774,8 @@ type EffectCore =
       type: typeof EffectType.ApplyStatus;
       statusId: StatusId;
       duration: Expr;
+      stacks?: Expr;
+      stackLimit?: Expr;
       self?: boolean;
       storeTarget?: boolean;
       allowDowned?: boolean;
@@ -802,7 +810,7 @@ type EffectCore =
     }
   | { type: typeof EffectType.EmitMechanic; mechanicId: string; name: string; nameValues?: Record<string, Expr>; omitTarget?: boolean }
   | { type: typeof EffectType.SkipNextAction }
-  | { type: typeof EffectType.DamageMp; power?: Expr }
+  | { type: typeof EffectType.DamageMp; power?: Expr; allowDowned?: boolean }
   | { type: typeof EffectType.SplashDamage; power: Expr; kind: DamageKind; beforeDamage?: SkillEffect[] }
   | { type: typeof EffectType.Wound; power?: Expr }
   | { type: typeof EffectType.RemoveWound; power: Expr }
@@ -1036,6 +1044,7 @@ export type RoundChance = {
 /** 技能声明。主动效果在 effects，被动在 hooks；引擎不认技能 id。 */
 /** 连续修正由拥有该技能的单位提供；不在核心识别内容 ID。 */
 export type CombatModifier = {
+  spellRepeatChanceAdd?: Expr;
   /** Multiplies the damage-to-barrier conversion before computing HP remainder. */
   barrierDamageBonus?: Expr;
   /** Drains remaining barriers after ordinary absorption, without changing HP damage. */
@@ -1205,7 +1214,8 @@ export type SkillDef = {
     mpCostFactor?: number;
     spellMpCostFactor?: number;
     suppressSpellRetaliation?: boolean;
-    spellRepeat?: { chance: number; factor: number };
+    /** An active spell uses its own declaration before looking for a passive provider. */
+    spellRepeat?: { chance: number; factor: number; guaranteeStatusId?: StatusId };
     spellFluctuation?: { min: number; max: number };
     suppressPhysicalRetaliation?: boolean;
     ignoreParry?: boolean;
@@ -1347,6 +1357,7 @@ export type StatusDef = {
   redirectTaken?: { keep: number; toCaster: number; activeHostileOnly?: boolean };
   /** 受到治疗系数，1=不修正。销武/降疗走这里。 */
   healTaken?: number;
+  healTakenPerStack?: number;
   /** 打出治疗系数，1=不修正。圣手整体削弱走这里。 */
   healDealt?: number;
   /** >1 时同 kind 可叠层（降疗），满层再替换最早的一层。 */
@@ -1560,6 +1571,7 @@ export type BattleEvent =
     }
   | {
       type: typeof EventType.StatusApplied;
+      stacks?: number;
       unitId: UnitId;
       statusId: StatusId;
       duration: number;

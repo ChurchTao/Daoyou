@@ -31,6 +31,15 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 180
+          },
+          "levelSource": {
+            "type": "string",
+            "const": "lowestMethod"
+          },
+          "maxEffectiveLevel": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 180
           }
         },
         "required": [

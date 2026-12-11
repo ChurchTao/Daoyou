@@ -82,7 +82,9 @@ export const combatSkillShape = z.strictObject({
     revealStealth: z.boolean().optional(),
     mpCostFactor: ratio.optional(),
     spellMpCostFactor: ratio.optional(),
-    spellRepeat: z.strictObject({ chance: ratio, factor: z.number().positive() }).optional(),
+    spellRepeat: z.strictObject({
+      chance: ratio, factor: z.number().positive(), guaranteeStatusId: id.optional(),
+    }).optional(),
     spellFluctuation: z.strictObject({ min: z.number().positive(), max: z.number().positive() })
       .refine(entry => entry.min <= entry.max, '波动下界不得超过上界').optional(),
     suppressSpellRetaliation: z.boolean().optional(),

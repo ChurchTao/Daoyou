@@ -2,6 +2,7 @@ import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
+import { JIUJIE_PATH_ID, JIUJIE_SKILL_ID, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef, type StatusDef } from '@daoyou/combat-core/types';
 import { projectCharacterToCombatV6 } from './projection/project-character.js';
@@ -68,6 +69,7 @@ function fixture(
   definitions = skills,
   extraEnemy = false,
   petOverride?: SkillDef,
+  extraStatuses: StatusDef[] = [],
 ) {
   const attrs = {
     hp: 1000,
@@ -97,6 +99,7 @@ function fixture(
         kind: 'poison-mark',
         sourceBound: true,
       },
+      ...extraStatuses,
     ],
     units: [
       {
@@ -210,6 +213,31 @@ function tianyanAutoFixture(pathIndex: 0 | 1, mark: string) {
   return { battle, ownerId, select, resolve };
 }
 describe('当前场次托管', () => {
+  it('九劫两派依据可用目标净化、打蓝和群攻，法力不足回退普通攻击', () => {
+    const definitions = JIUJIE_V6_DEFINITION.skills.map(skill => skill.definition);
+    const statuses: StatusDef[] = [
+      ...JIUJIE_V6_DEFINITION.statuses,
+      { id: 'harmful', name: '伤势', kind: 'harmful', category: 'debuff', dispellable: true },
+    ];
+    const battle = fixture(definitions.map(skill => skill.id), definitions, true, undefined, statuses);
+    const source = battle.unit('player');
+    const select = (pathId: string) => {
+      source.tags = ['sect.jiujie', `sect.${pathId.replace('.path.', '.')}`];
+      return automaticCommands(battle.snapshot(), source.id, definitions, id => battle.queryCommands(id), {
+        statusDefs: statuses,
+        strategies: { [source.id]: DEFAULT_AUTO_STRATEGIES[pathId] },
+      })[0].command;
+    };
+    expect(select(JIUJIE_PATH_ID.Law)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.SkyRumble });
+    battle.unit('enemy').attrs.mp = 0;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ThunderPrison });
+    battle.applyStatus('ally', 'harmful', 3);
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'skill', skillId: JIUJIE_SKILL_ID.ClarityRite, targets: ['ally'] });
+    source.attrs.mp = 0;
+    expect(select(JIUJIE_PATH_ID.Thunder)).toMatchObject({ type: 'attack' });
+  });
+
   it('己方状态只计自己的有效印记，队友施加的同名印记不拦截', () => {
     const battle = fixture();
     const condition = {
@@ -464,8 +492,6 @@ describe('当前场次托管', () => {
           'tianyan.path.hetu': ['tianyan.skill.five_qi'],
           'tianyan.path.luoshu': ['tianyan.skill.five_qi'],
           'bailu.path.edict': ['bailu.skill.qingxin', 'bailu.skill.hushen', 'bailu.skill.jinsheng', 'bailu.skill.shiyi'],
-          'jiujie.path.law': ['jiujie.skill.tribulation'],
-          'jiujie.path.thunder': ['jiujie.skill.tribulation', 'jiujie.skill.absorb'],
           'bailu.path.song': ['bailu.skill.hushen'],
           'lingxiao.path.zhanchen': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],
           'lingxiao.path.guiyi': ['lingxiao.skill.rage_finisher', 'lingxiao.skill.long_drive', 'lingxiao.skill.shadow_strike'],

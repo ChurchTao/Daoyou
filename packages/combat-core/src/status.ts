@@ -119,7 +119,7 @@ export function applyStatus(
   duration: number,
   sourceId: UnitId,
   options: { storedTargetId?: UnitId; env?: ExprEnv; applicationLevel?: Expr; resolution?: StatusResolutionOptions;
-    refreshEqualPriority?: boolean; useRefreshPolicy?: boolean } = {},
+    refreshEqualPriority?: boolean; useRefreshPolicy?: boolean; stacks?: number; stackLimit?: number } = {},
 ): StatusApplyResult {
   const def = statusDef(ctx, statusId)
   if (!def) {
@@ -223,6 +223,9 @@ export function applyStatus(
   };
 
   const maxStacks = def.maxStacks && def.maxStacks > 1 ? def.maxStacks : 1
+  const stackLimit = Math.max(1, Math.min(maxStacks, Math.floor(options.stackLimit ?? maxStacks)));
+  const addedStacks = Math.max(1, Math.min(stackLimit, Math.floor(options.stacks ?? 1)));
+  const reportStacks = options.stacks !== undefined || options.stackLimit !== undefined;
   const physicalTaken = evalExpr(def.damageTakenSnapshot?.physical ?? def.damageTakenPhysical ?? DEFAULT_DAMAGE_TAKEN, env);
   const spellTaken = evalExpr(def.damageTakenSnapshot?.spell ?? def.damageTakenSpell ?? DEFAULT_DAMAGE_TAKEN, env);
   const finishApplication = () => {
@@ -232,7 +235,7 @@ export function applyStatus(
   };
   const existing = maxStacks > 1 ? sameKind[0] : undefined;
   if (existing) {
-    const stacks = Math.min(maxStacks, existing.stacks + 1)
+    const stacks = Math.min(maxStacks, Math.max(existing.stacks, Math.min(stackLimit, existing.stacks + addedStacks)));
     existing.stacks = stacks
     applyStackAttrs(existing.attrMods, stacks)
     if (stackAttrMods) existing.stackAttrMods = stackAttrMods;
@@ -246,18 +249,17 @@ export function applyStatus(
     if (periodicHeal) existing.periodicHeal = periodicHeal
     else delete existing.periodicHeal
     if (def.onTick?.hpCap !== undefined || def.onTick?.mpCap !== undefined || def.onTick?.hpPower !== undefined || def.onTick?.mpPower !== undefined) existing.tickSkillLevel = env.skillLevel
-    const healTaken = def.healTaken ?? DEFAULT_DAMAGE_TAKEN
     const healDealt = def.healDealt ?? DEFAULT_DAMAGE_TAKEN
-    existing.healTaken = healTaken ** stacks
+    existing.healTaken = statusHealTaken(def, stacks)
     existing.healDealt = healDealt ** stacks
     existing.damageTakenPhysical = physicalTaken ** stacks
     existing.damageTakenSpell = spellTaken ** stacks
-    emitStatusApplied(ctx, unit, def, duration, sourceId);
+    emitStatusApplied(ctx, unit, def, duration, sourceId, def.untilBattleEnd, reportStacks ? stacks : undefined);
     return finishApplication()
   }
 
   // 同类法术：以后一次的持续和效果为准（不可叠层时）。
-  applyStackAttrs(attrMods, 1)
+  applyStackAttrs(attrMods, addedStacks)
   const advancedTick = def.onTick?.preserveScheduleOnRefresh && sameKind.some(status => status.advancedTickRound === ctx.state.round);
   replaceStatusGroup(ctx, unit, sameKind, groupSourceId);
   attachStatus(ctx, unit, def, {
@@ -281,23 +283,28 @@ export function applyStatus(
     appliedSkillLevel: env.skillLevel,
     ...(def.onExpire ? { transitionSkillLevel: env.skillLevel } : {}),
     ...(def.onTick?.hpCap !== undefined || def.onTick?.mpCap !== undefined || def.onTick?.hpPower !== undefined || def.onTick?.mpPower !== undefined ? { tickSkillLevel: env.skillLevel } : {}),
-    damageTakenPhysical: physicalTaken,
-    damageTakenSpell: spellTaken,
-    healTaken: def.healTaken ?? DEFAULT_DAMAGE_TAKEN,
-    healDealt: def.healDealt ?? DEFAULT_DAMAGE_TAKEN,
-    stacks: 1,
+    damageTakenPhysical: physicalTaken ** addedStacks,
+    damageTakenSpell: spellTaken ** addedStacks,
+    healTaken: statusHealTaken(def, addedStacks),
+    healDealt: (def.healDealt ?? DEFAULT_DAMAGE_TAKEN) ** addedStacks,
+    stacks: addedStacks,
     ...(advancedTick ? { advancedTickRound: ctx.state.round } : {}),
-  });
+  }, reportStacks ? addedStacks : undefined);
   if (def.uniqueTargetPerSource) for (const other of ctx.state.units) {
     if (other !== unit) removeStatus(ctx, other, statusId, StatusRemoveReason.Replaced, sourceId);
   }
   return finishApplication()
 }
 
-function attachStatus(ctx: BattleContext, owner: Unit, def: StatusDef, instance: StatusInstance): void {
+function statusHealTaken(def: StatusDef, stacks: number): number {
+  return def.healTakenPerStack === undefined ? (def.healTaken ?? DEFAULT_DAMAGE_TAKEN) ** stacks
+    : Math.max(0, 1 - def.healTakenPerStack * stacks);
+}
+
+function attachStatus(ctx: BattleContext, owner: Unit, def: StatusDef, instance: StatusInstance, reportedStacks?: number): void {
   appendStatusInstance(owner, instance);
   if (instance.attrMods.maxHp) owner.attrs.maxHp += instance.attrMods.maxHp;
-  emitStatusApplied(ctx, owner, def, instance.remainingRounds, instance.sourceId);
+  emitStatusApplied(ctx, owner, def, instance.remainingRounds, instance.sourceId, def.untilBattleEnd, reportedStacks);
 }
 
 function statusGroup(unit: Unit, kind: string, sourceId?: UnitId): StatusInstance[] {
@@ -309,13 +316,15 @@ function replaceStatusGroup(ctx: BattleContext, unit: Unit, group: readonly Stat
 }
 
 function emitStatusApplied(ctx: BattleContext, owner: Unit, def: StatusDef, duration: number, sourceId: UnitId,
-  untilBattleEnd = def.untilBattleEnd): void {
+  untilBattleEnd = def.untilBattleEnd, stacks = 1): void {
   ctx.emit({ type: EventType.StatusApplied, unitId: owner.id, statusId: def.id, duration,
+    ...(stacks > 1 ? { stacks } : {}),
     ...(untilBattleEnd ? { untilBattleEnd: true } : {}), ...(def.sourceBound ? { sourceId } : {}) });
 }
 
 function setStatusStacks(ctx: BattleContext, target: Unit, status: StatusInstance, count: number, reason: RemoveReason): void {
-  const stacks = Math.min(Math.floor(count), statusDef(ctx, status.id)?.maxStacks ?? 1);
+  const def = statusDef(ctx, status.id);
+  const stacks = Math.min(Math.floor(count), def?.maxStacks ?? 1);
   if (stacks <= 0) {
     removeStatusInstance(ctx, target, status, reason);
     return;
@@ -327,7 +336,7 @@ function setStatusStacks(ctx: BattleContext, target: Unit, status: StatusInstanc
   const ratio = stacks / status.stacks;
   status.damageTakenPhysical **= ratio;
   status.damageTakenSpell **= ratio;
-  status.healTaken **= ratio;
+  status.healTaken = def?.healTakenPerStack === undefined ? status.healTaken ** ratio : statusHealTaken(def, stacks);
   status.healDealt **= ratio;
   status.stacks = stacks;
 }

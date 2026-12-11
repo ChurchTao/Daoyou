@@ -95,7 +95,7 @@ it('经脉补丁按操作字段区分数值表达式和普通文字', () => {
   const withPatch = (operation: string) => ({
     ...jiujiePathData,
     paths: jiujiePathData.paths.map((path, index) => index === 0 ? {
-      ...path, patches: [{ skillId: 'jiujie.skill.thunder_slash', operation, value: 'hpDamage' }],
+      ...path, patches: [{ skillId: 'jiujie.skill.thunder_prison', operation, value: 'hpDamage' }],
     } : path),
   });
   expect(() => parsePathPack(withPatch('setDescription'), 'jiujie', JIUJIE_COMBAT)).not.toThrow();

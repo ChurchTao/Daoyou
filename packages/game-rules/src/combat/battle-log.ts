@@ -232,7 +232,7 @@ export function appendBattleEntries(
         return { text: `目标转向${name(e.to)}` };
       case 'statusApplied':
         return {
-          text: `${name(e.unitId)}获得「${status(e.statusId)}」${e.statusId === 'jiujie.status.electric' && e.sourceId ? `（${name(e.sourceId)}）` : ''} · ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
+          text: `${name(e.unitId)}获得「${status(e.statusId)}」${e.stacks === undefined ? '' : `（${e.stacks} 层）`} · ${e.untilBattleEnd ? '持续本场战斗' : `${e.duration}回合`}`,
           ...(e.untilBattleEnd ? { detail: true } : {}),
         };
       case 'statusRemoved':

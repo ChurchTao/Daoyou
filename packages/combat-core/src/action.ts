@@ -13,7 +13,7 @@ import {
   rememberCommand,
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
-import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext } from './context.js';
+import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext, type InvokedSkillOptions } from './context.js';
 import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
 import { snapshotUnitMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
@@ -41,7 +41,7 @@ import { evalExpr } from './expr.js';
 import { skillReadModel } from './read-model.js';
 import { atLeast } from './math.js';
 import { commandPolicyView } from './query.js';
-import { standingUnits } from './unit-query.js';
+import { standingUnits, tryUnit } from './unit-query.js';
 import { checkSkillRequirements, lowHpBarrier, quoteSkillMpCost, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
@@ -539,17 +539,18 @@ function resolveSkillCommand(
   );
 }
 
-type InvokedCast = SkillTargets & { kind: 'skill' | 'attack-sequence' };
+type InvokedCast = SkillTargets & Pick<InvokedSkillOptions, 'initialActionFacts'> & { kind: 'skill' | 'attack-sequence' };
 type ActionOutcome = 'success' | 'failed' | 'skipped';
-type SkillCast = { skill: SkillDef; targetIds: string[]; quote: SkillRequirementCheck };
+type SkillCast = { skill: SkillDef; targetIds: string[]; quote: SkillRequirementCheck } & Pick<InvokedCast, 'initialActionFacts'>;
 
-/** A triggered cast pays ordinary costs and respects eligibility without taking a turn. */
-export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[]): void {
+/** A triggered cast respects skill eligibility and uses normal settlement without taking a turn. */
+export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, targets: Unit[], options?: InvokedSkillOptions): void {
   if (!isStanding(unit) || unit.flags.skipNextAction || ctx.state.result) return;
   const skill = skillOf(ctx.skills, unit, skillId);
   if (!skill || skill.tags.includes(SkillTag.Passive) || !unit.skills.includes(skillId)) return;
-  const selection = resolveSkillTargets(ctx, unit, skill, targets.map(target => target.id));
-  resolveSkill(ctx, unit, skill, [], undefined, { kind: 'skill', ...selection });
+  const castSkill = options?.waiveMpCost ? { ...skill, costMp: 0 } : skill;
+  const selection = resolveSkillTargets(ctx, unit, castSkill, targets.map(target => target.id));
+  resolveSkill(ctx, unit, castSkill, [], undefined, { kind: 'skill', ...selection, initialActionFacts: options?.initialActionFacts });
 }
 
 function resolveSkill(
@@ -648,7 +649,8 @@ function resolveSkillAction(
   if (unit.attrs.mp < quote.mpCost)
     return rejectSkill(ctx, unit, targetIds, FailReason.InsufficientMp, canFallback);
 
-  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds, quote });
+  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds, quote,
+    initialActionFacts: invocation?.initialActionFacts });
 }
 
 function rejectSkill(
@@ -798,12 +800,25 @@ function executeSkillCast(
   if (isStanding(unit) && !ctx.state.result &&
       skill.tags.includes(SkillTag.Spell) &&
       !commandBlockReason(ctx, unit, actionCommand) && model.repeatableSpell) {
-    for (const passiveId of passiveIds(unit)) {
-      const passive = skillOf(ctx.skills, unit, passiveId);
-      const repeat = passive?.innate?.spellRepeat;
-      if (!repeat) continue;
-      if (targets.some(isStanding) && ctx.rng.chance(repeat.chance)) {
-        ctx.emit({ type: EventType.MechanicTriggered, mechanicId: passiveId, name: passive!.name, sourceId: unit.id, targetId: targets[0]?.id });
+    const ownRepeat = skill.innate?.spellRepeat !== undefined;
+    for (const providerId of ownRepeat ? [skill.id] : passiveIds(unit)) {
+      const provider = ownRepeat ? skill : skillOf(ctx.skills, unit, providerId);
+      const repeat = provider?.innate?.spellRepeat;
+      if (!provider || !repeat) continue;
+      // A skill's own repeat follows its resolved targets, including expansions.
+      const target = ownRepeat
+        ? action.targetIds.map(id => tryUnit(ctx.state, id)).find(candidate => candidate && isStanding(candidate))
+        : targets.some(isStanding) ? targets[0] : undefined;
+      if (!target || (ownRepeat && !Object.values(action.impacts).some(impact => impact.amount > 0 || impact.spellHits > 0))) break;
+      const guarantee = repeat.guaranteeStatusId && statusesOf(unit).find(status => status.id === repeat.guaranteeStatusId);
+      const modifiers = ownRepeat ? combatModifiers(ctx, unit, { skill, skillId: skill.id, target, kind }) : [];
+      const chance = repeat.chance + modifierValue(modifiers, 'spellRepeatChanceAdd', unit, target, skill, ctx);
+      if (guarantee || ctx.rng.chance(chance)) {
+        if (guarantee) removeStatus(ctx, unit, guarantee.id, StatusRemoveReason.Consumed, guarantee.sourceId);
+        ctx.emit({
+          type: EventType.MechanicTriggered, mechanicId: ownRepeat ? `${skill.id}.repeat` : providerId,
+          name: ownRepeat ? '法术连击' : provider.name, sourceId: unit.id, targetId: target.id,
+        });
         action.spellRepeatFactor = repeat.factor;
         settle(actionEffects);
         action.spellRepeatFactor = undefined;
@@ -848,6 +863,7 @@ function resolveOffensiveAction(
     previousRoundIdle: skill ? previousRoundIdle(unit, ctx.state.round) : undefined,
     hpRestoreGains: {},
     impacts: {},
+    ...(cast?.initialActionFacts && { marks: { ...cast.initialActionFacts } }),
     failed: false,
   };
   ctx.currentAction = action;

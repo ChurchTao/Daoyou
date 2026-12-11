@@ -26,8 +26,7 @@ const battleDetails: Partial<Record<CombatV6SectId, PerformanceCue[]>> = {
   ],
   jiujie: [
     afterMove('thunder-both', '雷声接连两响，两具木人身上都腾起了烟。'),
-    afterMove('sweep-break', '第一具木人应声倒下，刀尖的电光接着扫向旁边。'),
-    afterMove('electric-mark', '雷声停了，木纹里还有一簇细光在跳。'),
+    afterMove('tribulation-mark', '雷声停了，木纹里还留着几道细细的劫痕。'),
   ],
   bailu: [
     afterMove('poxie-both', '你只朝着其中一只开口，旁边那只身上也响了一声。'),
@@ -115,10 +114,10 @@ const watched: Record<CombatV6SectId, PerformanceCue[]> = {
     say('peer', '我那时听见盾在响，光顾着看看裂没裂。'),
   ],
   jiujie: [
-    describe('同门刀还没落，右肩已经抬过了左肩。一星电光从刀尖脱开，斜落在他脚旁。等他真的劈下去，刀上早没剩多少光。'),
-    say('player', '刀还没落，雷就掉了。你提刀时右肩也提了起来，再比一下？'),
-    describe('同门在门外提了遍刀，自己朝右肩看过去。'),
-    say('peer', '怪不得每回都是右脚麻。'),
+    describe('同门冲着前面那具木人一比，话音刚落便退了半步。一道雷在盾边炸开，后面的木人还在往前走。'),
+    say('player', '后面那具没挨着。你这一回又只划到末笔一半。'),
+    describe('同门在门外重比了一遍，等手势划完，才把右脚撤回去。'),
+    say('peer', '这回知道该等到哪儿了。'),
   ],
   bailu: [
     describe('同门喊完「破」，矮木人就从侧面冲来。他忙着转脸，后半声轻得几乎听不见。一出场他就问你听清了没有。'),

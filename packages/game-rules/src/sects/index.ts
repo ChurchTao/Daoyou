@@ -101,7 +101,6 @@ export {
   JIUJIE_STATUS_ID,
   JIUJIE_V6_DEFINITION,
   JIUJIE_V6_ID,
-  validateJiujieContentV1,
 } from '@daoyou/game-content/sects/jiujie';
 
 export type { CombatV6PanelContribution } from '@daoyou/game-domain/combat';

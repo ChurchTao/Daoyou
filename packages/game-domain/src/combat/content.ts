@@ -11,6 +11,7 @@ export type SectMethodDefV6 = {
   description?: string
   isPrimary: boolean
   levelFact?: string
+  panelLevelCap?: number
   panel?: CombatV6PanelContribution
   additionalPanels?: CombatV6PanelContribution[]
 }
@@ -20,6 +21,8 @@ export type CombatV6SectId = "lingxiao" | "youdu" | "wuxiang" | "tianyan" | "jiu
 export type SectSkillDefV6 = {
   sourceMethodId: string
   unlockMethodLevel: number
+  levelSource?: 'lowestMethod'
+  maxEffectiveLevel?: number
   kind: "active" | "passive" | "internal"
   definition: SkillDef
   equipmentRageDiscount?: true

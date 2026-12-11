@@ -44,8 +44,8 @@
 
 `tianyan-paths.json` 维护衍法天师与执衡真君的 42 个节点。两派前六层每层三选一，任一第六层线路都能进入中央的天人或镇世。第七层两侧是固定面板奖励。机制、数值和停机命令见[天衍圣地手游迁移方案](../../../../../docs/combat-v6-tianyan-mobile-migration-plan.md)。
 
-`jiujie-combat.json` 定义两派共用的七项心法主动、电芒与天罡护体。技能归属由 `skill-learning.json` 决定，两个流派均能通过心法学习全部七招。天雷斩全程同名，霹雳真君额外获得 4 个百分点忽防；电芒同源刷新、异源独立。
+`jiujie-combat.json` 定义九劫的六项常规主动、门派绝技、流派神通及状态。万钧雷狱群攻，五雷天罚单点施加劫痕，震霄雷音消耗法力。共同技能的条件见 `skill-learning.json`。
 
-`jiujie-paths.json` 定义两派、42 个节点与对应被动。每派第七层中央为唯一终点，两侧为自动面板奖励。主动技能、战斗效果和停机迁移见[九劫天宫手游迁移方案](../../../../../docs/combat-v6-jiujie-mobile-migration-plan.md)。
+`jiujie-paths.json` 定义两派的 42 个节点。每派第七层中央为唯一终点，两侧随终点点亮。霹雳真君获得霆威不息与雷云覆野，踏雷天尊解锁断脉雷敕与应敕。技能、战斗效果和停机迁移见[九劫天宫手游化重构方案](../../../../../docs/combat-v6-jiujie-mobile-migration-plan.md)。
 
 `daleiyin-combat.json` 定义大雷音的基础与流派神通及状态。`daleiyin-paths.json` 定义两派经脉与被动，节点可引用战斗包的神通和经脉包中的被动。新增神通或被动时，在 `skill-learning.json` 加入对应学习关系。

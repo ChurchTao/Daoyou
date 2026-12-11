@@ -39,7 +39,7 @@ export type BattleContext = {
   checkEnd: (reason?: BattleResult["reason"]) => void
   reactions?: ({ definition: object; ownerId: UnitId } & ReactionPolicy)[]
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
-  invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[]) => void
+  invokeSkill?: (source: Unit, skillId: SkillId, targets: Unit[], options?: InvokedSkillOptions) => void
   invocations?: readonly ('skill' | 'attack-sequence')[]
   firstStandingPlayerId?: UnitId
   pendingActionIds?: Set<UnitId>
@@ -90,6 +90,11 @@ export type BattleContext = {
     failed: boolean
   }
 }
+
+export type InvokedSkillOptions = {
+  waiveMpCost?: true;
+  initialActionFacts?: Readonly<Record<string, number>>;
+};
 
 const MAX_REACTION_DEPTH = 32;
 

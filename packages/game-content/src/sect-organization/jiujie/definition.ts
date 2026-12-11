@@ -5,7 +5,7 @@ export const JIUJIE_DEFINITION: SectDefinition = {
   id: 'jiujie',
   name: '九劫天宫',
   description:
-    '九劫天宫以劫雷淬体，以雷律御法。修士可纳雷入兵、近身摧岳，亦可敕令九霄、以雷印牵引天罚。雷威愈盛，驾驭之险亦愈深。',
+    '九劫天宫以劫雷淬体，以雷律御法。弟子能敕下天雷，同时击敌数人，也能将雷纹聚于一处，留下妨碍疗伤的劫痕。',
   raceIds: ['human'],
   configVersion: 1,
   onboarding: { initialContribution: 30 },

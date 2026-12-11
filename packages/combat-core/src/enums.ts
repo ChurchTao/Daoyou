@@ -367,6 +367,8 @@ export const ExprVar = {
   Targets: 'targets',
   Damage: 'damage',
   HpDamage: 'hpDamage',
+  StrikeDamage: 'strikeDamage',
+  StrikeSegment: 'strikeSegment',
   HitResourceFactor: 'hitResourceFactor',
   ResourceOverflow: 'resourceOverflow',
   PaidHpCost: 'paidHpCost',

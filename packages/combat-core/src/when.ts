@@ -122,7 +122,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
     const repeated = Boolean(previous && ctx.currentAction && previous.sourceId === ctx.currentAction.sourceId && previous.skillId === ctx.currentAction.skillId)
     if (repeated !== when.repeatedIncomingSkill) return false
   }
-  if (when.excludeSpellRepeat && ctx.currentAction?.spellRepeatFactor !== undefined) return false
+  if (when.excludeSpellRepeat !== undefined && when.excludeSpellRepeat === (ctx.currentAction?.spellRepeatFactor !== undefined)) return false
   if (when.expression !== undefined) {
     const action = ctx.currentAction
     const ownAction = action?.sourceId === scope.source.id ? action : undefined

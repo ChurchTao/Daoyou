@@ -1,6 +1,6 @@
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import type { Command, CreateBattleInput } from '@daoyou/combat-core/types';
+import type { Command, CreateBattleInput, SkillDef } from '@daoyou/combat-core/types';
 import {
   loadDaleiyinCombat, loadDaleiyinPaths, SECTS_DALEIYIN_COMBAT_DATA,
   SECTS_DALEIYIN_PATHS_DATA, SECTS_SKILL_LEARNING_DATA,
@@ -8,7 +8,7 @@ import {
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { BAILU_STATUS_ID } from '@daoyou/game-content/sects/bailu';
 import { DALEIYIN_SKILL_ID, DALEIYIN_STATUS_ID } from '@daoyou/game-content/sects/daleiyin';
-import { JIUJIE_SKILL_ID, JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
+import { JIUJIE_STATUS_ID } from '@daoyou/game-content/sects/jiujie';
 import { LINGXIAO_SKILL_ID } from '@daoyou/game-content/sects/lingxiao';
 import { WANQIAO_RESOURCE_ID, WANQIAO_SKILL_ID } from '@daoyou/game-content/sects/wanqiao';
 import { WUXIANG_SKILL_ID, WUXIANG_STATUS_ID } from '@daoyou/game-content/sects/wuxiang';
@@ -28,6 +28,11 @@ import { canSelectMeridianNode } from './meridian-selection.js';
 const cast = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
 const interactionAttrs = { hp: 5000, maxHp: 5000, mp: 1000, maxMp: 1000, speed: 140, healPower: 200 };
 const waitingBarrier = 'lingxiao.barrier.waiting';
+const fixedStrike: SkillDef = {
+  id: 'test.fixed_strike', name: '定伤术', tags: ['spell'], costMp: 80, targeting: { side: 'enemy' },
+  effects: [{ type: 'strike', kind: 'fixed', targetHpFraction: { basis: 'current', ratio: 0.1, cap: 1800 }, cannotKill: true,
+    afterStrike: [{ type: 'damageMp', power: 'floor(hpDamage * 0.05)' }] }],
+};
 
 function prepareWaiting(battle: ReturnType<typeof createBattle>) {
   for (const unit of battle.state.units) battle.submit(unit.id, unit.id === 'sword'
@@ -58,19 +63,18 @@ function mixedRound(input: CreateBattleInput, prepare: (battle: ReturnType<typeo
   return direct;
 }
 const setup = () => {
-  const { jiujie, youdu, xiaoyue } = COMBAT_V6_SECT_DEFINITIONS;
+  const { youdu, xiaoyue } = COMBAT_V6_SECT_DEFINITIONS;
   const attrs = { maxHp: 5000, hp: 5000, maxMp: 500, mp: 500, physicalAtk: 600 };
-  const statusDefs = [...jiujie.statuses, ...youdu.statuses, ...xiaoyue.statuses];
+  const statusDefs = [...youdu.statuses, ...xiaoyue.statuses];
   const input: CreateBattleInput = {
     seed: 316,
     versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
     ruleset: { ...daoyouRulesetV6, decideCommand: () => ({ type: 'defend' }) },
-    skills: [...jiujie.skills, ...youdu.skills, ...xiaoyue.skills].map(entry => entry.definition),
+    skills: [fixedStrike, ...[...youdu.skills, ...xiaoyue.skills].map(entry => entry.definition)],
     statusDefs,
     units: [
       { id: 'thunder', name: '九劫', kind: 'player', side: 0, slot: 0, level: 120,
-        attrs: { ...attrs, speed: 160 }, skills: [JIUJIE_SKILL_ID.FiveThunder],
-        passives: ['jiujie.passive.mobile.thunder.3.2'] },
+        attrs: { ...attrs, speed: 160 }, skills: [fixedStrike.id] },
       { id: 'judge', name: '幽都', kind: 'player', side: 0, slot: 1, level: 120,
         attrs: { ...attrs, speed: 150 }, skills: [YOUDU_SKILL_ID.Insight],
         passives: ['youdu.passive.soul_judge.eye_guard'] },
@@ -122,7 +126,7 @@ describe('宗门效果配置迁移', () => {
     }
   });
 
-  it('无相冰封跳过行动后消耗，大雷音随后净化九劫电芒', () => {
+  it('无相冰封跳过行动后消耗，大雷音随后净化九劫劫痕', () => {
     const { daleiyin, jiujie, wuxiang } = COMBAT_V6_SECT_DEFINITIONS;
     const { state, events } = mixedRound({
       seed: 316, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
@@ -135,14 +139,14 @@ describe('宗门效果配置迁移', () => {
         { id: 'ice', kind: 'player', side: 1, name: '无相', attrs: interactionAttrs },
       ],
     }, battle => {
-      battle.applyStatus('ally', JIUJIE_STATUS_ID.Electric, 3, 'thunder');
+      battle.applyStatus('ally', JIUJIE_STATUS_ID.TribulationMark, 3, 'thunder');
       battle.applyStatus('ally', WUXIANG_STATUS_ID.Ice, 3, 'ice');
     }, { monk: cast(DALEIYIN_SKILL_ID.Cleanse, 'ally') });
     expect(events.flatMap(event => {
       if (event.type === 'statusRemoved' && event.unitId === 'ally') return [[event.statusId, event.reason]];
       if (event.type === 'actionSkip' && event.unitId === 'ally') return [[event.type, event.reason]];
       return [];
-    })).toEqual([[WUXIANG_STATUS_ID.Ice, 'consumed'], ['actionSkip', 'seal-all'], [JIUJIE_STATUS_ID.Electric, 'dispel']]);
+    })).toEqual([[WUXIANG_STATUS_ID.Ice, 'consumed'], ['actionSkip', 'seal-all'], [JIUJIE_STATUS_ID.TribulationMark, 'dispel']]);
     expect(statusesOf(state.units.find(unit => unit.id === 'ally'))).toEqual([]);
   });
 
@@ -205,13 +209,16 @@ describe('宗门效果配置迁移', () => {
     expect(poisoned.state.units.find(unit => unit.id === 'ally')?.wound).toBe(1000);
   });
 
-  it('天衍拒护以同样顺序结算九劫法术护盾和无相护盾', () => {
-    const { jiujie, wuxiang, tianyan } = COMBAT_V6_SECT_DEFINITIONS;
-    const skills = [JIUJIE_SKILL_ID.DivineGuardian, WUXIANG_SKILL_ID.Ward];
+  it('天衍拒护以同样顺序结算法术护盾和无相护盾', () => {
+    const { wuxiang, tianyan } = COMBAT_V6_SECT_DEFINITIONS;
+    const spellWard: SkillDef = { id: 'test.spell_ward', name: '法术护盾', targeting: { side: 'self' }, tags: ['support'],
+      effects: [{ type: 'applyBarrier', id: 'test.ward', kind: 'test.ward', name: '法术护盾', fixedBase: true,
+        power: 1080, duration: 3, damageKinds: ['spell'] }] };
+    const skills = [spellWard.id, WUXIANG_SKILL_ID.Ward];
     const input: CreateBattleInput = {
       seed: 832, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS, ruleset: daoyouRulesetV6,
-      skills: [...jiujie.skills, ...wuxiang.skills].map(skill => skill.definition),
-      statusDefs: [...jiujie.statuses, ...wuxiang.statuses, ...tianyan.statuses],
+      skills: [spellWard, ...wuxiang.skills.map(skill => skill.definition)],
+      statusDefs: [...wuxiang.statuses, ...tianyan.statuses],
       units: [
         { id: 'ward', kind: 'player', side: 0, level: 120, name: '施盾者', attrs: interactionAttrs, skills },
         { id: 'refuse', kind: 'player', side: 1, name: '天衍', attrs: interactionAttrs },
@@ -289,7 +296,7 @@ describe('宗门效果配置迁移', () => {
     const { battle, input, statusDefs } = setup();
     const timeline = startReplayTimeline(battle.state, statusDefs, battle.log().length - 1);
     const from = battle.log().length;
-    battle.submit('thunder', cast(JIUJIE_SKILL_ID.FiveThunder, 'enemy'));
+    battle.submit('thunder', cast(fixedStrike.id, 'enemy'));
     battle.submit('judge', cast(YOUDU_SKILL_ID.Insight, 'beast'));
     battle.submit('beast', cast(XIAOYUE_SKILL_ID.ElephantSeal, 'enemy'));
     const collector = replayRound(timeline, battle.state, statusDefs, battle.log().length - 1);
@@ -385,7 +392,7 @@ describe('宗门效果配置迁移', () => {
 
     const restored = restoreBattle(input, snapshot, [...battle.log()]);
     for (const next of [battle, restored]) {
-      next.submit('thunder', cast(JIUJIE_SKILL_ID.FiveThunder, 'enemy'));
+      next.submit('thunder', cast(fixedStrike.id, 'enemy'));
       next.lockAndResolve();
     }
     expect(restored.snapshot()).toEqual(battle.snapshot());

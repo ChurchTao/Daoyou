@@ -15,6 +15,7 @@ import {
   toggleMeridianNode,
 } from '@daoyou/game-rules/sects';
 import {
+  levelPanelValue,
   SECT_PANEL_LABELS,
   sectSkillCatalog,
 } from '@daoyou/game-rules/sects/presentation';
@@ -144,6 +145,7 @@ export function MeridianEditor({
       selected={nodes.includes(focused.id) || learnedRewards.has(focused.id)}
       terminalRewardsOnSelection={path.terminalRewardsOnSelection === true}
       depth={progress.meridianDepth}
+      characterLevel={view.characterLevel}
       pathName={path.name}
       skillNames={skillNames}
       skillDetails={skillDetails}
@@ -451,6 +453,7 @@ function NodeDetails({
   node,
   selected,
   depth,
+  characterLevel,
   pathName,
   terminalRewardsOnSelection,
   skillNames,
@@ -463,6 +466,7 @@ function NodeDetails({
   node: MeridianNodeDefV6;
   selected: boolean;
   depth: number;
+  characterLevel: number;
   pathName: string;
   terminalRewardsOnSelection: boolean;
   skillNames: Map<string, string>;
@@ -518,14 +522,19 @@ function NodeDetails({
           </>
         ) : (
           <>
-            {node.panel?.filter((panel) => !panel.sourceFact).map((panel, index) => (
-              <p key={index}>
-                {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
-                {panel.mode === 'multiply'
-                  ? `${panel.value >= 1 ? '+' : ''}${formatRatioPercent(panel.value - 1)}`
-                  : `${panel.value >= 0 ? '+' : ''}${panel.value}`}
-              </p>
-            ))}
+            {node.panel?.filter((panel) => !panel.sourceFact).map((panel, index) => {
+              const value = panel.perCharacterLevel
+                ? levelPanelValue(panel.attr, panel.value, characterLevel)
+                : panel.value;
+              return (
+                <p key={index}>
+                  {SECT_PANEL_LABELS[panel.attr] ?? panel.attr}{' '}
+                  {panel.mode === 'multiply'
+                    ? `${value >= 1 ? '+' : ''}${formatRatioPercent(value - 1)}`
+                    : `${value >= 0 ? '+' : ''}${value}`}
+                </p>
+              );
+            })}
             <p className="text-ink-secondary text-xs leading-relaxed">
               {node.automatic
                 ? terminalRewardsOnSelection
