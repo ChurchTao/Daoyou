@@ -8,7 +8,8 @@ import { evalExpr, skillLevelOf } from './expr.js';
 import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
 import { checkSkillRequirements } from './requirements.js';
-import { allowsSelfCleanseTarget, statusChangeCandidates } from './status.js';
+import { allowsSelfCleanseTarget } from './status.js';
+import { statusCandidates } from './status-selection.js';
 import type { Expr, ExprEnv, SkillDef, Unit } from './types.js';
 import { effectiveSpeed, isStanding, recoverableHp, resourceOf } from './units.js';
 
@@ -91,7 +92,7 @@ export function canSelect(
   )
     return false;
   if (skill.effects.some(effect => effect.type === 'changeStatuses' && effect.requireCandidates &&
-      !statusChangeCandidates(ctx, source, target, skill, effect).length)) return false;
+      !statusCandidates(ctx, target, effect, { source, skill }).length)) return false;
   return allowsSelfCleanseTarget(ctx, source, target, skill);
 }
 

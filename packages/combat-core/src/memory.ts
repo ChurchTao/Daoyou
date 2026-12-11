@@ -84,5 +84,6 @@ export function expireMemory(unit: Unit, round: number): void {
     }
     if (!hasLive) delete memory.fromSource;
   }
-  if (!memory.unit && !memory.fromSource) delete unit.memory;
+  // Keep the slot on the unit so expiry doesn't change its shape in hot attribute reads.
+  if (!memory.unit && !memory.fromSource) unit.memory = undefined;
 }

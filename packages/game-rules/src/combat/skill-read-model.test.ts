@@ -1,7 +1,8 @@
 import { createBattle, restoreBattle } from '@daoyou/combat-core';
 import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
-import type { SkillDef } from '@daoyou/combat-core/types';
+import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import { statusesOf } from '@daoyou/combat-core/units';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS } from '@daoyou/game-domain/combat';
 import { describe, expect, it } from 'vitest';
 import { observeAutoBattle } from './auto-observation.js';
@@ -60,5 +61,40 @@ describe('compiled combat read model', () => {
     expect(skillReadModel(skill).action.first('strike')?.power).toBe(10);
     skill.effects = [{ type: 'strike', kind: 'spell', power: 80 }];
     expect(skillReadModel(skill).action.first('strike')?.power).toBe(80);
+  });
+
+  it('uses the ordered cleanse candidates for its quote, AUTO and settlement', () => {
+    const skill: SkillDef = {
+      id: 'cleanse', name: '净化', tags: ['support'], targeting: { side: 'ally' },
+      effects: [{ type: 'changeStatuses', operation: 'dispel', maxCount: 1, requireCandidates: true,
+        firstMatching: [{ take: [{ category: 'debuff' }] }] }],
+    };
+    const statusDefs: StatusDef[] = [
+      { id: 'short', kind: 'short', name: '短效', category: 'debuff' },
+      { id: 'long', kind: 'long', name: '长效', category: 'debuff' },
+    ];
+    const battle = createBattle({
+      seed: 11, skills: [skill], statusDefs, ruleset: daoyouRulesetV6, versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
+      units: [
+        { id: 'source', name: '施术者', kind: 'player', side: 0, level: 60, attrs: { hp: 2000, speed: 30 }, skills: [skill.id] },
+        { id: 'ally', name: '队友', kind: 'player', side: 0, level: 60, attrs: { hp: 2000, speed: 20 } },
+        { id: 'enemy', name: '敌人', kind: 'npc', side: 1, level: 60, attrs: { hp: 2000, speed: 1 } },
+      ],
+    });
+    battle.applyStatus('ally', 'short', 3, 'enemy');
+    battle.applyStatus('ally', 'long', 5, 'enemy');
+    const options = battle.queryCommands('source');
+    expect(withCombatV6SkillPreviews(battle.state, [skill], statusDefs, options).skills[0]?.targetNotes).toEqual({ ally: '长效' });
+    const observation = observeAutoBattle(battle.state, 'source', statusDefs);
+    const candidate = rankAutoActions(observation, 'source', [skill], statusDefs, options)
+      .find(entry => entry.command.type === 'skill' && entry.command.skillId === skill.id);
+    const command = { type: 'skill' as const, skillId: skill.id, targets: ['ally'] };
+    expect(candidate?.command).toEqual(command);
+    expect(candidate?.benefits.control).toBeGreaterThan(0);
+    battle.submit('source', command);
+    battle.submit('ally', { type: 'defend' });
+    battle.submit('enemy', { type: 'defend' });
+    battle.lockAndResolve();
+    expect(statusesOf(battle.unit('ally')).map(status => status.id)).toEqual(['short']);
   });
 });

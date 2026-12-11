@@ -18,7 +18,8 @@ import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
 import { breakStatusesOnDamage, clearCombatStatuses, removeStatus } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
-import { changeStatusInstances, commandRestrictions, envFor, ordinaryBuffsForDispel, statusProvidesDefense } from './status.js'
+import { commandRestrictions, envFor } from './status.js';
+import { resolveSelectedStatuses } from './status-selection.js';
 import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
 import type { CombatModifier, SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, StrikeFacts, Unit } from './types.js';
@@ -140,16 +141,15 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
     for (const id of impact.consumeOwnedStatusIds ?? []) removeStatus(ctx, target, id, StatusRemoveReason.Consumed, source.id, source);
     if (impact.dispel) {
       const env = { ...envFor(source, skillId ?? '', 1, target), skillLevel: input.skillLevel ?? source.level, state: ctx.state };
-      impactDispelLimit = Math.max(0, Math.floor(evalExpr(impact.dispel.maxCount, env)));
-      const candidates = ordinaryBuffsForDispel(ctx.statusDefs, target, impact.dispel);
-      const bonus = evalExpr(impact.dispel.defensiveResultAdd, env);
-      if (bonus && candidates.some(status => statusProvidesDefense(ctx.statusDefs.get(status.id), status)))
-        resultFactor = Math.min(impact.dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
-      const statuses = candidates.slice(0, impactDispelLimit);
-      changeStatusInstances(ctx, target, statuses, {
-        operation: 'remove', reason: StatusRemoveReason.Dispel, source, matchReplacement: true,
+      const dispel = impact.dispel;
+      const result = resolveSelectedStatuses(ctx, target, dispel, {
+        source, env, beforeChange(defensiveCandidate) {
+          const bonus = evalExpr(dispel.defensiveResultAdd, env);
+          if (bonus && defensiveCandidate) resultFactor = Math.min(dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
+        },
       });
-      dispelledBeforeImpact = statuses.length;
+      dispelledBeforeImpact = result.selected;
+      impactDispelLimit = result.limit;
     }
   }
   const src = effectiveAttrs(source)

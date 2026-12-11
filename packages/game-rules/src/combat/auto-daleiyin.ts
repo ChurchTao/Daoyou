@@ -4,6 +4,7 @@ import {
   isOrdinarySchoolSeal,
   isStanding,
   recoverableHp,
+  statusCandidates,
 } from '@daoyou/combat-core';
 import { CommandType, UnitKind } from '@daoyou/combat-core/enums';
 import type {
@@ -23,7 +24,6 @@ import {
   AutoStrategySchema,
   type AutoStrategy,
 } from '@daoyou/game-domain/combat/auto';
-import { enemyNegativeStatuses } from '@daoyou/combat-core';
 
 export function daleiyinDefaultPolicy(
   unit: Unit,
@@ -92,11 +92,13 @@ export function chooseDaleiyinDefault(
   const revive = downed(Skill.Revive);
   if (revive) return cast(Skill.Revive, revive);
 
+  const negativeStatuses = (target: Unit) => statusCandidates({ state, statusDefs }, target,
+    { type: 'changeStatuses', operation: 'dispel', maxCount: Infinity });
   const sealed = (target: Unit) =>
     isStanding(target) &&
     target.kind === UnitKind.Player &&
     canAct(target) &&
-    enemyNegativeStatuses({ state, statusDefs }, target).some((status) =>
+    negativeStatuses(target).some((status) =>
       isOrdinarySchoolSeal(statusDefs.get(status.id)),
     );
   if (path === Path.Vigil && ratio(source) > 0.45) {
@@ -105,7 +107,7 @@ export function chooseDaleiyinDefault(
         (target) =>
           sealed(target) &&
           (transferCounts ? transferCounts.get(target.id) ?? 0
-            : enemyNegativeStatuses({ state, statusDefs }, target).length) >=
+            : negativeStatuses(target).length) >=
             2,
       )
       .sort(sortHp)[0];

@@ -10,9 +10,10 @@ import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, r
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
-import { advanceRoundEndDot, applyStatus, changeStatusInstances, chooseStatusChange, clearActionRest, selectDispelTargets, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
+import { advanceRoundEndDot, applyStatus, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
+import { resolveSelectedStatuses, statusCandidates } from './status-selection.js';
 import type { HookContext } from './hooks.js';
 import { expandTargetSelection, poolFor, resolveSkillTargets } from "./targeting.js"
 import { passiveSkills, skillOf } from './skills.js';
@@ -184,16 +185,16 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     source.flags.skipNextAction = true
   },
   [EffectType.ApplyStatus]: handleApplyStatus,
-  [EffectType.RemoveStatus]: handleRemoveStatus,
+  [EffectType.RemoveStatus]: handleStatusChange,
   [EffectType.CopyStatus]: handleCopyStatus,
-  [EffectType.ChangeStatuses]: handleChangeStatuses,
+  [EffectType.ChangeStatuses]: handleStatusChange,
   [EffectType.EmitMechanic]: (ctx, source, _skill, effect, targets, env) => {
     const { nameValues } = effect;
     const name = nameValues ? effect.name.replace(/\{([a-z][a-zA-Z0-9_]*)\}/g, (placeholder, key: string) =>
       Object.hasOwn(nameValues, key) ? String(evalExpr(nameValues[key], env)) : placeholder) : effect.name
     ctx.emit({ type: EventType.MechanicTriggered, mechanicId: effect.mechanicId, name, sourceId: source.id, targetId: effect.omitTarget ? undefined : targets[0]?.id })
   },
-  [EffectType.Dispel]: handleDispel,
+  [EffectType.Dispel]: handleStatusChange,
   [EffectType.Heal]: handleHeal,
   [EffectType.RestoreHp]: handleRestoreHp,
   [EffectType.RestoreMp]: handleRestoreMp,
@@ -553,50 +554,41 @@ function applyEffect(
   handler?.(ctx, source, skill, effect, targets, env)
 }
 
-function handleChangeStatuses(ctx: BattleContext, source: Unit, skill: SkillDef,
-  effect: Extract<SkillEffect, { type: 'changeStatuses' }>, targets: Unit[], env: ExprEnv,
+function handleStatusChange(ctx: BattleContext, source: Unit, skill: SkillDef,
+  effect: Extract<SkillEffect, { type: 'changeStatuses' | 'dispel' | 'removeStatus' }>, targets: Unit[], env: ExprEnv,
 ): void {
-  for (const target of targets) {
-    const { statuses: candidates, afterChanged } = chooseStatusChange(ctx, source, target, skill, effect);
-    if (!candidates.length) continue;
-    const changed = changeStatusInstances(ctx, target, candidates, effect.operation === 'transferToSource'
-      ? { operation: 'transfer', to: source }
-      : { operation: 'remove', reason: StatusRemoveReason.Dispel, source });
-    if (!changed.length || !afterChanged) continue;
-    executeEffects(ctx, source, skill, afterChanged, [target], {
-      ...env, target, changedStatuses: describeStatusChanges(ctx, changed),
+  const dispel = effect.type === 'dispel' ? effect : undefined;
+  const dest = dispel && !targets.length ? [source] : targets;
+  const eligible = dispel && !dispel.resolvePerTarget
+    ? dest.filter(target => !interceptHostileAction(ctx, source, target, skill.id)) : dest;
+  const afterGroup = dispel?.afterDispel;
+  const changed: StatusInstance[] | undefined = afterGroup && [];
+  const byTarget = afterGroup && new Map<string, number>();
+  for (const target of eligible) {
+    if (dispel?.resolvePerTarget && interceptHostileAction(ctx, source, target, skill.id)) continue;
+    const result = resolveSelectedStatuses(ctx, target, effect, {
+      source, skill, env: effect.type === 'changeStatuses' ? undefined : { ...env, target },
     });
+    if (!result.changed.length) continue;
+    if (changed) {
+      changed.push(...result.changed);
+      byTarget!.set(target.id, result.changed.length);
+    } else if (result.after) {
+      executeEffects(ctx, source, skill, result.after, [target], {
+        ...env, target, changedStatuses: describeStatusChanges(ctx, result.changed),
+      });
+    }
   }
+  if (afterGroup)
+    executeEffects(ctx, source, skill, afterGroup, dest, {
+      ...env, changedStatuses: { ...describeStatusChanges(ctx, changed!), byTarget },
+    });
 }
 
 function describeStatusChanges(ctx: BattleContext, changed: readonly StatusInstance[]) {
   const seals = changed.filter(status => isOrdinarySchoolSeal(ctx.statusDefs.get(status.id)));
   return { count: changed.length, ordinarySealCount: seals.length,
     currentRoundSealCount: seals.filter(status => status.appliedRound === ctx.state.round).length };
-}
-
-function matchingStatuses(unit: Unit, spec: { statusIds?: string[]; kinds?: string[] }): StatusInstance[] {
-  return statusesOf(unit)
-    .filter((status) => spec.statusIds?.includes(status.id) || spec.kinds?.includes(status.kind))
-    .sort((a, b) => a.appliedRound - b.appliedRound || a.id.localeCompare(b.id))
-}
-
-function handleRemoveStatus(
-  ctx: BattleContext,
-  source: Unit,
-  _skill: SkillDef,
-  effect: Extract<SkillEffect, { type: typeof EffectType.RemoveStatus }>,
-  targets: Unit[],
-  env: ExprEnv,
-): void {
-  for (const target of targets) {
-    const max = effect.maxCount === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(evalExpr(effect.maxCount, { ...env, target })))
-    const selected = matchingStatuses(target, effect).filter(status => !effect.ownedOnly || status.sourceId === source.id).slice(0, max);
-    changeStatusInstances(ctx, target, selected, {
-      operation: 'remove', reason: StatusRemoveReason.Consumed, matchReplacement: true,
-      source: effect.attributeToCaster === false ? undefined : source,
-    });
-  }
 }
 
 function handleCopyStatus(
@@ -610,8 +602,7 @@ function handleCopyStatus(
   const primaryId = ctx.currentAction?.primaryTargetId
   const primary = primaryId ? ctx.state.units.find((unit) => unit.id === primaryId) : undefined
   if (!primary) return
-  const max = effect.maxCount === undefined ? Number.POSITIVE_INFINITY : Math.max(0, Math.floor(evalExpr(effect.maxCount, env)))
-  const statuses = matchingStatuses(primary, effect).slice(0, max)
+  const statuses = statusCandidates(ctx, primary, effect, { env });
   const durationAdd = Math.floor(evalExpr(effect.durationAdd ?? 0, env))
   for (const target of targets) {
     if (target.id === primary.id) continue
@@ -823,48 +814,6 @@ function resolveStatusEffect(
     storedTargetId: effect.storeTarget ? (t.id === source.id ? env.target?.id : t.id) : undefined,
     resolution: { ...resolution, chance },
   })
-}
-
-function handleDispel(
-  ctx: BattleContext,
-  source: Unit,
-  skill: SkillDef,
-  effect: Extract<SkillEffect, { type: typeof EffectType.Dispel }>,
-  targets: Unit[],
-  env: ExprEnv,
-): void {
-  const dest = targets.length ? targets : [source];
-  const perTarget = effect.resolvePerTarget;
-  const eligible = perTarget ? dest : dest.filter(target => !interceptHostileAction(ctx, source, target, skill.id));
-  const changed: StatusInstance[] = [];
-  const byTarget = new Map<string, number>();
-  const remover = effect.attributeToCaster === false ? undefined : source;
-  const immunityRounds = effect.preventReapplyThisRound || effect.immunityRounds ? effect.immunityRounds ?? 0 : undefined;
-  for (const target of eligible) {
-    if (perTarget && interceptHostileAction(ctx, source, target, skill.id)) continue;
-    const targetEnv = { ...env, target };
-    const candidates = selectDispelTargets(ctx, target, effect, targetEnv);
-    const removed = changeStatusInstances(ctx, target, candidates, {
-      operation: 'remove', reason: StatusRemoveReason.Dispel, source: remover, matchReplacement: !perTarget, immunityRounds,
-      succeeds(status) {
-        const category = ctx.statusDefs.get(status.id)?.dispelClass;
-        const rate = (category ? effect.chanceByClass?.[category] : undefined) ?? effect.chance;
-        if (rate === undefined) return true;
-        const branch = effect.chanceBranch;
-        const branchId = branch && 'branchId' in branch ? branch.branchId :
-          (branch?.branchIdPrefix ?? `${skill.id}.dispel.`) + status.id;
-        return resolveChance(ctx, branchId, source, evalExpr(rate, targetEnv), branch?.omitTarget ? undefined : target);
-      },
-    });
-    if (removed.length) {
-      changed.push(...removed);
-      byTarget.set(target.id, removed.length);
-    }
-  }
-  if (effect.afterDispel)
-    executeEffects(ctx, source, skill, effect.afterDispel, dest, {
-      ...env, changedStatuses: { ...describeStatusChanges(ctx, changed), byTarget },
-    });
 }
 
 function handleRestoreMp(

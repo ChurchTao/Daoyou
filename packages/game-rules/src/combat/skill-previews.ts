@@ -25,7 +25,7 @@ import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
 import { WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
-import { jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
+import { jiujieImpactDispel, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
 import { formatPercentValue, formatRatioPercent } from '../presentation/numbers.js';
 
@@ -48,11 +48,11 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
       break;
     }
     case JIUJIE_SKILL_ID.Absorb: {
-      const strike = branch?.choices.flatMap(choice => model.list(choice.effects).all('strike'))
-        .find(effect => effect.kind === 'spell' && effect.beforeImpact?.dispel);
-      if (strike?.kind !== 'spell' || !strike.beforeImpact?.dispel) break;
+      const dispel = jiujieImpactDispel(skill);
+      if (!dispel) break;
+      const { strike, selector } = dispel;
       const increase = percent(model.number(strike.resultFactor ?? 1, env) - 1);
-      effects.push(`心法附伤 +${model.number(strike.power, env)}。收印先驱散至多 ${strike.beforeImpact.dispel.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
+      effects.push(`心法附伤 +${model.number(strike.power, env)}。收印先驱散至多 ${selector.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
       break;
     }
     case JIUJIE_SKILL_ID.Tribulation:

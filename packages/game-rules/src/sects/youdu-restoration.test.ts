@@ -121,7 +121,7 @@ describe('幽都手游神通', () => {
         ],
         [
           "refresh",
-          "b7454c97de7d719ed78d5e595ef9027d690052ff4eb39ac2ba94eb6ab73b4288",
+          "2f5065b1b611fc2f5e8e88bace6b722c4fd9721480a5ffe906dd6118f5991148",
           "8da646afb8e8eeeeb2d6f2b55c9c8baca31b23a7e790a46e38ca8a2a757aa8f9",
           "e50349a002576ce19beb611d65acedd9f6465b1f8c991a63df1ea9703434c473",
         ],

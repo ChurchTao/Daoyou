@@ -11,6 +11,7 @@ import { evalExpr } from './expr.js';
 import { changeResource } from './resources.js';
 import { SeededRng } from './rng.js';
 import { createBattle, restoreBattle } from './session.js';
+import { statusCandidates } from './status-selection.js';
 import type { BattleEvent, CreateBattleInput, Ruleset, SkillDef, StatusDef } from './types.js';
 
 const rules: Ruleset = {
@@ -170,6 +171,73 @@ describe('source-bound status lifecycle', () => {
     battle.applyStatus('ally', dot.id, 4, 'b');
     cast(battle, copy.id);
     expect(Object.fromEntries(statusesOf(battle.unit('ally')).map(s => [s.sourceId, s.stacks]))).toEqual({ a: 2, b: 1 });
+  });
+});
+
+describe('status selection and settlement', () => {
+  it('shuffles all eligible statuses before applying the cap and reports only successful removals', () => {
+    const effect: Extract<SkillDef['effects'][number], { type: 'dispel' }> = {
+      type: EffectType.Dispel, categories: [StatusCategory.Buff], order: 'application',
+      deprioritizeStatusIds: ['d-buff'], random: true, maxCount: 2, chance: 0.1,
+      afterDispel: [{ type: EffectType.ModifyFact, key: 'dispelled', value: 'changedStatusCount' }],
+    };
+    const dispel = skill('dispel', [effect]);
+    const statusDefs = ['a-buff', 'd-buff', 'b-buff', 'c-buff', 'kept'].map(id => ({
+      id, name: id, kind: id, category: StatusCategory.Buff, dispellable: id !== 'kept',
+    }));
+    const battle = createBattle(config([dispel], statusDefs));
+    for (const { id } of statusDefs) battle.applyStatus('target', id, 5);
+
+    const initialRng = battle.snapshot().rngState;
+    const statusContext = { statusDefs: new Map(statusDefs.map(def => [def.id, def])) };
+    expect(statusCandidates(statusContext, battle.unit('target'), effect, { mode: 'ordered' }).map(status => status.id))
+      .toEqual(['a-buff', 'b-buff', 'c-buff', 'd-buff']);
+    expect(battle.snapshot().rngState).toBe(initialRng);
+    cast(battle, dispel.id);
+
+    expect(battle.log().flatMap(event => event.type === EventType.ChanceResolved
+      ? [[event.branchId, event.success]] : [])).toEqual([
+      ['dispel.dispel.d-buff', false], ['dispel.dispel.b-buff', true],
+    ]);
+    const expectedRng = new SeededRng(initialRng);
+    for (let i = 0; i < 5; i++) expectedRng.next();
+    expect(battle.snapshot().rngState).toBe(expectedRng.state);
+    expect(statusesOf(battle.unit('target')).map(status => status.id)).toEqual(['a-buff', 'd-buff', 'c-buff', 'kept']);
+    expect(readMemory(battle.unit('a'), 'dispelled')).toBe(1);
+  });
+
+  it('quotes the exact transferable instances and commits them with their original source and order', () => {
+    const transfer = skill('transfer', [{
+      type: EffectType.ChangeStatuses, operation: 'transferToSource', maxCount: 2, requireCandidates: true,
+    }]);
+    transfer.targeting.side = TargetSide.Ally;
+    const statusDefs = ['blocked', 'first', 'second'].map(id => ({
+      id, name: id, kind: id, category: StatusCategory.Debuff,
+    }));
+    const battle = createBattle(config([transfer], statusDefs));
+    battle.applyStatus('a', 'blocked', 5, 'target');
+    for (const { id } of statusDefs) battle.applyStatus('b', id, 5, 'target');
+    const originals = statusesOf(battle.unit('b')).slice(1);
+
+    const initialRng = battle.snapshot().rngState;
+    const option = battle.queryCommands('a').skills.find(item => item.skillId === transfer.id);
+    expect(option?.targetNotes?.b).toBe('first、second');
+    expect(battle.snapshot().rngState).toBe(initialRng);
+
+    const firstEvent = battle.log().length;
+    cast(battle, transfer.id, 'a', 'b');
+    const moved = statusesOf(battle.unit('a')).slice(1);
+    expect(moved).toEqual(originals);
+    expect(moved[0]).toBe(originals[0]);
+    expect(moved[1]).toBe(originals[1]);
+    expect(moved.map(status => [status.id, status.sourceId])).toEqual([['first', 'target'], ['second', 'target']]);
+    expect(statusesOf(battle.unit('b')).map(status => status.id)).toEqual(['blocked']);
+    expect(battle.log().slice(firstEvent)
+      .filter(event => event.type === EventType.StatusRemoved || event.type === EventType.StatusApplied)
+      .map(event => [event.type, event.statusId, event.unitId])).toEqual([
+      [EventType.StatusRemoved, 'first', 'b'], [EventType.StatusApplied, 'first', 'a'],
+      [EventType.StatusRemoved, 'second', 'b'], [EventType.StatusApplied, 'second', 'a'],
+    ]);
   });
 });
 

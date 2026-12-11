@@ -6,7 +6,8 @@ import { BattlePhase, FailReason, TargetMode, TargetSide } from './enums.js';
 import { skillCostsAndConditions } from './requirements.js';
 import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
-import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse, statusChangeCandidates } from './status.js';
+import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse } from './status.js';
+import { statusCandidates } from './status-selection.js';
 import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
@@ -116,7 +117,7 @@ export function commandOptions(
     if (counts) statusChangeCounts?.set(skillId, counts);
     const targetNotes = statusChange?.type === 'changeStatuses'
       ? Object.fromEntries(displayedTargets.flatMap(target => {
-        const candidates = statusChangeCandidates(ctx, unit, target, skill, statusChange);
+        const candidates = statusCandidates(ctx, target, statusChange, { source: unit, skill });
         counts?.set(target.id, candidates.length);
         const note = candidates
           .map(status => ctx.statusDefs.get(status.id)?.name ?? status.id).join('、');

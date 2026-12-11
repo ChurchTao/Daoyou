@@ -1,22 +1,22 @@
-import { ordinaryBuffsForDispel } from '@daoyou/combat-core';
 import { skillLevelOf } from '@daoyou/combat-core/expr';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
-import type { StatusDef, Unit } from '@daoyou/combat-core/types';
+import type { Unit } from '@daoyou/combat-core/types';
 import { JIUJIE_SKILL_ID as Skill, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 
 function jiujieSkill(skillId: string) {
   return JIUJIE_V6_DEFINITION.skills.find(entry => entry.definition.id === skillId)?.definition;
 }
 
-export function jiujieDispellableBuffs(defs: ReadonlyMap<string, StatusDef>, unit: Unit) {
-  const skill = jiujieSkill(Skill.Absorb);
-  if (!skill) return [];
+export function jiujieImpactDispel(skill = jiujieSkill(Skill.Absorb)) {
+  if (!skill) return;
   const model = skillReadModel(skill);
-  const branch = model.action.first('chooseEffects');
-  const selector = branch?.choices.flatMap(choice => model.list(choice.effects).all('strike'))
-    .filter(effect => effect.kind === 'spell')
-    .find(effect => effect.beforeImpact?.dispel)?.beforeImpact?.dispel;
-  return selector ? ordinaryBuffsForDispel(defs, unit, selector) : [];
+  const group = model.action.first('withTargets');
+  const branch = (group ? model.list(group.effects) : model.action).first('chooseEffects');
+  for (const choice of branch?.choices ?? []) {
+    const strike = model.list(choice.effects).first('strike', effect => effect.kind === 'spell' && !!effect.beforeImpact?.dispel);
+    if (strike?.kind === 'spell' && strike.beforeImpact?.dispel)
+      return { strike, selector: strike.beforeImpact.dispel };
+  }
 }
 
 export function jiujieSlashIgnorePercent(source: Unit, skill = jiujieSkill(Skill.ThunderSlash)): number {

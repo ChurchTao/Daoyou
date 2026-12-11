@@ -1,6 +1,6 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
-import { effectiveAttrs, isStanding, skillLevelOf, skillOf } from '@daoyou/combat-core';
+import { effectiveAttrs, isStanding, skillLevelOf, skillOf, statusCandidates } from '@daoyou/combat-core';
 import { CommandType, DamageKind, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
@@ -9,7 +9,7 @@ import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as S
 import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
 import { estimateVisibleResources } from './auto-scoring.js';
-import { jiujieDispellableBuffs, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
+import { jiujieImpactDispel, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
@@ -115,9 +115,12 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
   }
   if (skillId === Skill.Absorb) {
     const base = damageBudget(source, first, level, publicOnly, DamageKind.Spell, 1.80 * level);
-    const boost = marked(first) ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1;
+    const hasMark = marked(first);
+    const boost = hasMark ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1;
     const hit = impact(source, first, base * boost, DamageKind.Spell, publicOnly);
-    if (marked(first) && jiujieDispellableBuffs(statuses, first).length) hit.score += base * 0.30;
+    const dispel = hasMark && jiujieImpactDispel(skill);
+    if (dispel && statusCandidates({ statusDefs: statuses }, first, dispel.selector, { mode: 'ordered' }).length)
+      hit.score += base * 0.30;
     return [hit];
   }
   return [];

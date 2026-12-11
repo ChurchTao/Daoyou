@@ -4,8 +4,8 @@ import { combatSkillLabel } from './seal-description.js';
 import type { ActionImpact, AttackOutcome, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { captureTargetGroup, evalExpr, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
-import { dispelCandidates, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, ordinaryBuffsForDispel,
-  poolFor, quoteEffectTargets, selectEffectBranch } from '@daoyou/combat-core';
+import { expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
+  poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
@@ -545,7 +545,8 @@ export function rankAutoActions(
             if (effect.afterStrike?.length) {
               const dispel = !spell?.beforeImpact?.primaryOnly || target.id === action.primaryTargetId ? spell?.beforeImpact?.dispel : undefined;
               const strikeDispelLimit = dispel && Math.max(0, Math.floor(value(dispel.maxCount)));
-              const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0, ordinaryBuffsForDispel(definitions, target, dispel).length);
+              const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0,
+                statusCandidates(candidateContext, target, dispel, { mode: 'ordered' }).length);
               effects(model.list(effect.afterStrike), [target], probability, effectTargetCount, sample, {
                 ...scope, strike: {
                   dispelledBeforeImpact: strikeDispelCount, impactDispelLimit: strikeDispelLimit,
@@ -707,9 +708,7 @@ export function rankAutoActions(
             effect.type === 'dispel' ||
             effect.type === 'removeStatus'
           ) {
-            const candidates = effect.type === 'dispel' ? dispelCandidates(definitions, target, effect, observation.units) :
-              statusesOf(target).filter(status => (!effect.ownedOnly || status.sourceId === source.id) &&
-                (effect.statusIds?.includes(status.id) || effect.kinds?.includes(status.kind)));
+            const candidates = statusCandidates(candidateContext, target, effect, { source, mode: 'eligible' });
             const matched = candidates.slice(
                 0,
                 effect.maxCount === undefined

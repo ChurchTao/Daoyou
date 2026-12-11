@@ -1,5 +1,5 @@
 import { statusesOf } from '@daoyou/combat-core/units';
-import { dispelCandidates, effectiveAttrs, isStanding, skillOf } from '@daoyou/combat-core';
+import { effectiveAttrs, isStanding, skillOf, statusCandidates } from '@daoyou/combat-core';
 import { CommandType, SkillTag, UnitKind } from '@daoyou/combat-core/enums';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
@@ -46,7 +46,7 @@ export function chooseYouduDefault(
       effect.type === 'withTargets' ? model.list(effect.effects).all('dispel') : effect.type === 'dispel' ? [effect] : [],
     )[0];
     const dispel = effect && targetsFor(Skill.Dispel)
-      .map(target => ({ target, buffs: dispelCandidates(statuses, target, effect, state.units) }))
+      .map(target => ({ target, buffs: statusCandidates({ state, statusDefs: statuses }, target, effect, { mode: 'eligible' }) }))
       .filter(({ buffs }) => buffs.length >= 2 || buffs.some(buff => statuses.get(buff.id)?.dispelClass === 'art'))
       .sort((a, b) => b.buffs.length - a.buffs.length || a.target.slot - b.target.slot)[0];
     if (dispel) return cast(Skill.Dispel, dispel.target);
