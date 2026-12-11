@@ -16,8 +16,10 @@ import { BLUEPRINTS } from '@daoyou/game-content/items/equipment';
 import { MYSTERY_BAG_REWARD_DATA } from '@daoyou/game-content/items/mystery-bags';
 import type { MysteryBagId } from '@daoyou/game-domain/inventory';
 import { getLevelRealmStage } from '@daoyou/game-domain/progression';
-import { loadMysteryBagRewards } from '@daoyou/game-rules/items/mystery-bags';
-import { formatCompactGameNumber } from '@daoyou/game-rules/presentation/numbers';
+import {
+  formatMysteryBagSpiritStones,
+  loadMysteryBagRewards,
+} from '@daoyou/game-rules/items/mystery-bags';
 import { rewardDisplayItem } from '@daoyou/game-rules/rewards/materials';
 
 type PrizeTile = LotteryTile & {
@@ -31,20 +33,17 @@ export function mysteryBagPrizes(bagId: MysteryBagId): PrizeTile[] {
   return pools[bagId].map((reward) => {
     switch (reward.type) {
       case 'spirit_stones': {
-        const color = getSpiritStoneColor(reward.max);
+        const color = getSpiritStoneColor(reward.quantity);
         return {
           title: '灵石',
           icon: '💰',
           titleColor: color,
           quantityColor: color,
-          caption: `≤${formatCompactGameNumber(reward.max)}`,
-          quantity: reward.min,
-          maxQuantity: reward.max,
+          caption: formatMysteryBagSpiritStones(reward.quantity),
+          quantity: reward.quantity,
           description: '抽中后，灵石直接计入余额。',
           matches: ({ destination, quantity }) =>
-            destination === 'currency' &&
-            quantity >= reward.min &&
-            quantity <= reward.max,
+            destination === 'currency' && quantity === reward.quantity,
         };
       }
       case 'material': {

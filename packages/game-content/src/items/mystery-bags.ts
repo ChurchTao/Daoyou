@@ -24,7 +24,7 @@ const tiers = {
   'mystery-bag.luxurious': {
     bagType: '华贵',
     description: '朱红锦缎上盘着金线，袋口垂下一对金穗。稍一掂动，袋里便响起玉石相碰的清音。',
-    price: 1_200_000,
+    price: 800_000,
     purchaseMarkupPercent: 15,
     color: '神品',
   },

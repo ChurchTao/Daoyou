@@ -10,9 +10,11 @@ import { getLevelRealmStage } from '@daoyou/game-domain/progression';
 import { describe, expect, it } from 'vitest';
 import {
   describeMysteryBagRewards,
+  formatMysteryBagSpiritStones,
   loadMysteryBagRewards,
   mysteryBagChanceLabel,
   mysteryBagFallbackMaterial,
+  mysteryBagMaxSpiritStones,
   rollMysteryBagItemGrant,
   rollMysteryBagReward,
 } from './mystery-bags.js';
@@ -31,7 +33,7 @@ describe('神秘储物袋奖池', () => {
       expect(first).toBe(10_000);
       const preview = describeMysteryBagRewards(id);
       if (id === 'mystery-bag.luxurious') {
-        expect(preview).toEqual({ kind: 'stones', amount: '50万–800万' });
+        expect(preview).toEqual({ kind: 'stones', amount: '20万–8000万' });
       } else {
         expect(
           preview.kind === 'pool' &&
@@ -39,6 +41,63 @@ describe('神秘储物袋奖池', () => {
         ).toEqual(pool.map((entry) => mysteryBagChanceLabel(entry.chanceBps)));
       }
     }
+  });
+
+  it.each([
+    ['mystery-bag.common', 1800, 54_000, 500_000],
+    ['mystery-bag.fine', 3500, 490_000, 2_000_000],
+    ['mystery-bag.luxurious', 10_000, 691_800, 80_000_000],
+    ['mystery-bag.beastmaster', 2500, 300_000, 2_000_000],
+    ['mystery-bag.artificer', 1800, 360_000, 3_000_000],
+  ] as const)('%s 的灵石中奖率、期望和最高奖', (id, chance, mean, max) => {
+    const pool = loadMysteryBagRewards(MYSTERY_BAG_REWARD_DATA).pools[id];
+    const stones = pool.filter((entry) => entry.type === 'spirit_stones');
+    expect(stones.reduce((sum, entry) => sum + entry.chanceBps, 0)).toBe(
+      chance,
+    );
+    expect(
+      stones.reduce((sum, entry) => sum + entry.quantity * entry.chanceBps, 0),
+    ).toBe(mean * 10_000);
+    expect(mysteryBagMaxSpiritStones(id)).toBe(max);
+  });
+
+  it('华贵袋最后五个基点直接命中 8000 万', () => {
+    const id = 'mystery-bag.luxurious';
+    expect(rollMysteryBagReward(id, () => 9994)).toMatchObject({
+      type: 'spirit_stones',
+      quantity: 30_000_000,
+    });
+    expect(rollMysteryBagReward(id, () => 9995)).toEqual({
+      type: 'spirit_stones',
+      chanceBps: 5,
+      quantity: 80_000_000,
+    });
+  });
+
+  it('灵石档位显示精确值，并拒绝区间、超限金额和重复档位', () => {
+    expect(formatMysteryBagSpiritStones(200_000)).toBe('20万');
+    expect(formatMysteryBagSpiritStones(200_001)).toBe('200,001');
+
+    const data = structuredClone(MYSTERY_BAG_REWARD_DATA);
+    const pool = data.pools['mystery-bag.luxurious'];
+    const first = pool[0]!;
+    const { quantity, ...entry } = first;
+    expect(() =>
+      loadMysteryBagRewards({
+        ...data,
+        pools: {
+          ...data.pools,
+          'mystery-bag.luxurious': [
+            { ...entry, min: quantity, max: quantity },
+            ...pool.slice(1),
+          ],
+        },
+      }),
+    ).toThrow();
+    first.quantity = 99_990_001;
+    expect(() => loadMysteryBagRewards(data)).toThrow();
+    first.quantity = pool[1]!.quantity;
+    expect(() => loadMysteryBagRewards(data)).toThrow('灵石档位数量不能重复');
   });
 
   it('拒绝未知道具与能再次抽奖的储物袋', () => {

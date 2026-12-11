@@ -36,7 +36,7 @@ export const mysteryBagAdapter: ItemAdapter = (item, definition) => {
       const rewards = describeMysteryBagRewards(bag.id);
       const header = [field('类型', bag.bagType), quantity(item, options)];
       if (rewards.kind === 'stones') {
-        header.push(field('可得灵石', rewards.amount));
+        header.push(field('灵石档位范围', rewards.amount));
         return { header, sections: [], description: bag.description };
       }
       return {

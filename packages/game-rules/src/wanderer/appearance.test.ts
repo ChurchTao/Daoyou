@@ -36,7 +36,7 @@ describe('云游商人刷新', () => {
   it.each([
     ['mystery-bag.common', 120_000, 209_881],
     ['mystery-bag.fine', 1_100_000, 2_685_548],
-    ['mystery-bag.luxurious', 1_200_000, 2_098_808],
+    ['mystery-bag.luxurious', 800_000, 1_399_205],
     ['mystery-bag.beastmaster', 1_000_000, 2_441_406],
     ['mystery-bag.artificer', 1_500_000, 3_662_110],
   ] as const)('%s 按起售价和逐单取整后的阶梯价出售', (id, first, fifth) => {
