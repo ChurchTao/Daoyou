@@ -20,7 +20,7 @@ const ruleset = { ...createDaoyouRuleset({ formulas: {
   baseDamage: ({ source, target, coeff, power, kind }) => kind === 'fixed' || kind === 'spell' ? power
     : Math.max(1, (source.attrs.physicalAtk - target.attrs.physicalDef) * coeff + power),
 } }), deferredPlayerCommands: true, protectionTargetRatio: .5 };
-const magic: SkillDef = { id: 'spell', name: '破盾法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', power: 2700 }] };
+const magic: SkillDef = { id: 'spell', name: '破盾法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', power: 2700 }] };
 const revive: SkillDef = { id: 'revive', name: '复活', tags: ['support'], targeting: { side: 'ally', includeDowned: true }, effects: [{ type: 'revive', hpRatio: .5 }] };
 
 function setup({ path = 'guiyi', nodes = [], level = 120, seed = 12, statusDefs = [], extras = [] }: {
@@ -163,7 +163,7 @@ describe('红尘剑宗手游机制', () => {
 
   it('惊鸿按出手前速度取快照，惊雷优先格挡且当次慢速敌手用基础概率', () => {
     const double: SkillDef = { id: 'double', name: '连斩', tags: ['physical'],
-      targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', hits: 2 }] };
+      targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'physical', hits: 2 }] };
     const { b } = setup({ path: 'zhanchen', nodes: ['long_shadow', 'guide_blade'], extras: [double] });
     const t0 = b.unit('t0');
     t0.skills.push(double.id);

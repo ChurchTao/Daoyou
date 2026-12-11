@@ -25,6 +25,7 @@ import { WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanq
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
 import { jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
+import { commandGroupSpell, spellGroupParameters } from './spell-group.js';
 import { formatPercentValue, formatRatioPercent } from '../presentation/numbers.js';
 
 function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption,
@@ -43,18 +44,9 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
       if (factors) effects.push(`按各自物理基准的 ${percent(factors.main)}／${percent(factors.second)}／${percent(factors.third)} 结算。若首击击倒原选主目标，两个副目标均按 ${percent(factors.afterDefeat)} 结算。每个目标的心法附伤 +${level}。`);
       break;
     }
-    case JIUJIE_SKILL_ID.Thunderstorm: {
-      const strike = group?.effects.find(effect => effect.type === 'spellHit');
-      const coefficient = strike?.coeff;
-      if (!strike || Array.isArray(coefficient)) break;
-      const counts = Array.from({ length: option.targetCount }, (_, index) => index + 1);
-      const factors = counts.map(targets => percent(evalExpr(coefficient ?? 1, { ...env, targets })));
-      effects.push(`锁定 ${counts.join('／')} 名目标时，法攻差和心法附伤按 ${factors.join('／')} 结算，之后额外加 ${evalExpr(strike.postSplashPower, env)} 点。命中存活目标附电芒。`);
-      break;
-    }
     case JIUJIE_SKILL_ID.Absorb: {
-      const strike = branch?.choices.flatMap(choice => choice.effects).find(effect => effect.type === 'spellHit' && effect.beforeImpact?.dispel);
-      if (strike?.type !== 'spellHit' || !strike.beforeImpact?.dispel) break;
+      const strike = branch?.choices.flatMap(choice => choice.effects).find(effect => (effect.type === 'strike' && effect.kind === 'spell') && effect.beforeImpact?.dispel);
+      if ((strike?.type !== 'strike' || strike.kind !== 'spell') || !strike.beforeImpact?.dispel) break;
       const increase = percent(evalExpr(strike.resultFactor ?? 1, env) - 1);
       effects.push(`心法附伤 +${evalExpr(strike.power, env)}。收印先驱散至多 ${strike.beforeImpact.dispel.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
       break;
@@ -65,12 +57,12 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
         : `本次施放需支付 ${option.costs.hp} 点气血。`);
       if (branch) {
         const strike = selectEffectBranch({ state, statusDefs }, actor, skill, branch, undefined, env)?.effects
-          .find(effect => effect.type === 'physicalHit' || effect.type === 'spellHit');
+          .find(effect => (effect.type === 'strike' && effect.kind === 'physical') || (effect.type === 'strike' && effect.kind === 'spell'));
         if (!strike) break;
         const targetGroupIds = Array.from({ length: option.targetCount }, (_, index) => String(index));
         const factors = targetGroupIds.map(id => percent(evalExpr(strike.resultFactor ?? 1,
           { ...env, targetGroupIds, target: { ...actor, id } })));
-        const spell = strike.type === 'spellHit';
+        const spell = (strike.type === 'strike' && strike.kind === 'spell');
         effects.push(`以${spell ? '三目标万钧雷狱' : '飞霆的单人'}为基准，依序造成 ${factors.join('／')} ${spell ? '法术' : '物理'}伤害。`);
       }
       break;
@@ -80,9 +72,27 @@ function previewJiujie(actor: Unit, skill: SkillDef, option: CombatV6SkillComman
 
 const percent = (ratio: number) => formatRatioPercent(ratio, 1);
 
+function spellGroupPreview(actor: Unit, skill: SkillDef, option: CombatV6SkillCommandOption,
+  statuses: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview | undefined {
+  const hit = commandGroupSpell(skill);
+  if (option.targetCount < 1 || skill.targeting.side !== 'enemy' || !hit ||
+      hit.formulaTargets !== 1 || Array.isArray(hit.coeff) || hit.postSplashPower === undefined) return;
+  const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
+  const counts = Array.from({ length: option.targetCount }, (_, index) => index + 1);
+  const factors = counts.map(targets => percent(spellGroupParameters(hit, { ...env, targets }).coefficient));
+  const { postSplashPower } = spellGroupParameters(hit, env);
+  const names = (hit.afterStrike ?? []).flatMap(effect => {
+    if (effect.type !== 'applyStatus' || !effect.when?.targetStanding) return [];
+    const status = statuses.get(effect.statusId);
+    return status ? [status.name] : [];
+  });
+  const followUp = names.length ? `命中存活目标附${names.join('、')}。` : '';
+  return { effects: [`锁定 ${counts.join('／')} 名目标时，法攻差和心法附伤按 ${factors.join('／')} 结算，之后额外加 ${postSplashPower} 点。${followUp}`] };
+}
+
 function fixedDamagePreview(actor: Unit, skill: SkillDef): CombatV6SkillPreview | undefined {
   const effects = skill.effects.flatMap(effect => {
-    if (effect.type !== 'fixedHit' || !effect.targetHpFraction) return [];
+    if ((effect.type !== 'strike' || effect.kind !== 'fixed') || !effect.targetHpFraction) return [];
     const { cap, basis, ratio } = effect.targetHpFraction;
     const limit = cap === undefined ? '' :
       `，最多 ${evalExpr(cap, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: 1 })}`;
@@ -95,9 +105,9 @@ function previewWuxiang(actor: Unit, skill: SkillDef, option: CombatV6SkillComma
   const queue = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Still);
   const still = queue?.current ?? 0;
   const fierce = actor.resources.find(resource => resource.id === WUXIANG_RESOURCE_ID.Fierce)?.current ?? 0;
-  const spell = skill.effects.find(effect => effect.type === 'spellHit');
+  const spell = skill.effects.find(effect => (effect.type === 'strike' && effect.kind === 'spell'));
   const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
-  const hits = Math.max(1, Math.floor(evalExpr(spell?.type === 'spellHit' ? spell.hits ?? 1 : 1, env)));
+  const hits = Math.max(1, Math.floor(evalExpr((spell?.type === 'strike' && spell.kind === 'spell') ? spell.hits ?? 1 : 1, env)));
   const seal = skill.resolutionEffects?.find(effect => effect.type === 'applyStatus' && effect.hit === 'seal');
   const iceChance = evalExpr(seal?.type === 'applyStatus' ? seal.sealBase : undefined, {
     ...env, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: hits, amount: 0 } } },
@@ -158,7 +168,7 @@ function previewBailu(actor: Unit, skill: SkillDef, option: CombatV6SkillCommand
     case BAILU_SKILL_ID.Zhuxie: {
       const group = skill.effects.find(effect => effect.type === 'withTargets');
       const styles = group?.effects.find(effect => effect.type === 'chooseEffects');
-      const attack = styles?.choices[0]?.effects.find(effect => effect.type === 'spellHit');
+      const attack = styles?.choices[0]?.effects.find(effect => (effect.type === 'strike' && effect.kind === 'spell'));
       const seal = attack?.afterAttack?.find(effect => effect.type === 'withTargets')
         ?.effects.find(effect => effect.type === 'randomBranch');
       if (!seal) return;
@@ -298,7 +308,8 @@ export function withCombatV6SkillPreviews(
   const wards = new Map(definitions.map(({ skill }) => [skill.id, selfSpellWardProfile(actor, skill, statusDefs)]));
   if (!definitions.some(({ skill }) => wards.get(skill.id) ||
     [TIANYAN_V6_ID, 'wuxiang', BAILU_V6_ID, WANQIAO_V6_ID, JIUJIE_V6_ID].some(school => school === skill.school) ||
-    skill.effects.some(effect => effect.type === 'fixedHit' && effect.targetHpFraction))) return options;
+    skill.effects.some(effect => (effect.type === 'strike' && effect.kind === 'fixed') && effect.targetHpFraction) ||
+    commandGroupSpell(skill)?.postSplashPower !== undefined)) return options;
   // Recoverable ally HP determines the current healing share. Opponent
   // expressions only get the same redacted observation used by auto commands.
   const observation = observeAutoBattle(state, actor.id, statuses);
@@ -313,6 +324,8 @@ export function withCombatV6SkillPreviews(
     definitions.flatMap(({ skill, option }): [string, CombatV6SkillPreview][] => {
       const fixed = fixedDamagePreview(actor, skill);
       if (fixed) return [[option.skillId, fixed]];
+      const groupSpell = spellGroupPreview(actor, skill, option, statusDefs);
+      if (groupSpell) return [[option.skillId, groupSpell]];
       const ward = wards.get(skill.id);
       if (ward) return [[option.skillId, { effects: [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`] }]];
       if (skill?.school === JIUJIE_V6_ID) return [[option.skillId, previewJiujie(actor, skill, option, previewState, statusDefs)]];

@@ -128,37 +128,37 @@ describe('白鹿手游神通', () => {
           "events": "6996edc13f272420e0ec6dc8693399b665b0a3ddca9d29bcdfdbb0fa93c7f6fa",
           "name": "失魂的护甲快照、幻月、推拒与追击",
           "replay": "61ad0a09299abf222071a1debb2e77d8cd10d77160a3778473c0e7c3f0c4aa73",
-          "state": "4adea5d7f30a5d0f1cdb020a6c65e793610dac63d7ea5154862b3f8273618631",
+          "state": "25fab56b7ddca50e4dcde0a282283172291d1dff37ee9a6e0628c3ac335f397c",
         },
         {
           "events": "b4e650a4ece087fd501f4a94e95c71071066116c50f817a0ee03f23b91ef8fc7",
           "name": "定身下回合惩罚与乱神逐目标累计",
           "replay": "4d44bd2b8f1eb04d24f00acbca4b44d6998cd3c71347c64d8150d56655f13512",
-          "state": "9089b7f0a96b68ca5802f7af855f0904437fdfb946581d1362e4823c5186be1e",
+          "state": "85b1f3bda86d7113fe899a058a7b6d0c7e9f34e2bf23d6983a4c1bfdb50fd3c4",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
           "replay": "8f23fa2da731dcb5eaf33b55c695d7767228e273adba4dafee1d6669fc73be96",
-          "state": "fe90a83a13f5077bcd693afbc3c7db745a9f4c4bab67e017296ca5cda98cab7d",
+          "state": "8189c51e38523887e7452e7794aee3fdbe2bae712d54ef1e2bec6ab66d16c2e7",
         },
         {
           "events": "e7cb4af14b9423c1c8103c26a115acaabcbd8a6757271f9dd525a986a7095eac",
           "name": "噤声八十九级分档与目标免疫",
           "replay": "42e6427c29492fd51ccbcf34f4cb4fefd6df78bdc3f5368f63b32baf060bbcdd",
-          "state": "c7867dfadeb14d0346d3e0ac0f454e83bc447e409d0a173382d6c1c3147a8ead",
+          "state": "59bf21b055c57c182b030d01483908dd449ca7c60e8011587a3fcda63fb9d724",
         },
         {
           "events": "fd020cec04cf901f26b84da83b98b4b730981e70c6ae65b59d6695462ef71a37",
           "name": "噤声九十级分档与目标免疫",
           "replay": "f27c79b8d6c3595b54de15053e3f3e04abf4f74fd2e581de54f38883522a845c",
-          "state": "3b0d7300a9965437fb069f2094be55ca770b58909206def5fa9bb0329645f3fa",
+          "state": "e19966afaa55bb4a334645ac74ee81525226f4b341821baf54114c4a7a5ce64f",
         },
         {
           "events": "12c5cd9709610191ada5b79ef449ae930d13b572e78f4197d3f2a287b70e00c6",
           "name": "噤声一百二十级分档与目标免疫",
           "replay": "08c3d58b00e82b3f33e5357e19b5204eb247a8e6a9815f5a415d777c9270ea1b",
-          "state": "3a0518e07c370febc794f5e2d7379cdd27ba1bf5b7ba4d38424e27fb4173d9e5",
+          "state": "7172ccc18bcf2f505b465c659bac465356abd468d9273d8551ebca2969a299a1",
         },
       ]
     `);
@@ -169,7 +169,7 @@ describe('白鹿手游神通', () => {
     vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.99);
     const input = fixture();
     const art: SkillDef = { id: 'test.art', name: '器诀', tags: ['art'],
-      targeting: { side: 'enemy', mode: 'explicit' }, effects: [{ type: 'fixedHit', power: 42 }] };
+      targeting: { side: 'enemy', mode: 'explicit' }, effects: [{ type: 'strike', kind: 'fixed', power: 42 }] };
     input.skills!.push(art);
     input.units[2]!.skills = [art.id];
     const battle = createBattle(input);
@@ -225,8 +225,8 @@ describe('白鹿手游神通', () => {
     const mixed: SkillDef = { id: 'test.mixed', name: '混合群攻', tags: ['spell'],
       targeting: { side: 'enemy', mode: 'fill', count: 2, maxSelected: 1 }, costMp: '45*targets',
       effects: [
-        { type: 'fixedHit', power: 30 },
-        { type: 'physicalHit', hits: 3 },
+        { type: 'strike', kind: 'fixed', power: 30 },
+        { type: 'strike', kind: 'physical', hits: 3 },
         { type: 'applyStatus', statusId: status.Still, duration: 2, hit: 'seal' },
       ] };
     input.skills!.push(mixed);
@@ -325,7 +325,7 @@ describe('白鹿手游神通', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
       [
-        "30892d958236791609bbe21a051eed007b607676a18f0eb69b7eeed6f541a8a1",
+        "e912083c23a48b8a058945e246e2d51690933aa3039058aacc2c4edea18c3b84",
         "dd9df3ad06ddc3ffd08d8d23a78221ccd8c427c6818f43f7a3390959efc05cfc",
         21,
       ]
@@ -337,7 +337,7 @@ describe('白鹿手游神通', () => {
     vi.spyOn(SeededRng.prototype, 'next').mockReturnValue(0.99);
     const input = fixture();
     const art: SkillDef = { id: 'test.art', name: '器诀', tags: ['art'],
-      targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 42 }] };
+      targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 42 }] };
     input.skills!.push(art);
     input.units[2]!.skills = [art.id];
     const battle = createBattle(input);
@@ -363,7 +363,7 @@ describe('白鹿手游经脉联动', () => {
       const commandId = 'test.bailu.reaction';
       const art = mode === 'recollect';
       const effects: SkillDef['effects'] = mode === 'shade' ? [{ type: 'applyStatus', statusId: status.Soul, duration: 2 }] :
-        mode === 'phantom' ? [{ type: 'physicalHit', power: 6000 }] : [];
+        mode === 'phantom' ? [{ type: 'strike', kind: 'physical', power: 6000 }] : [];
       input.skills!.push({ id: commandId, name: '触发测试', tags: art ? ['art'] : [mode === 'shade' ? 'spell' : 'physical'],
         targeting: { side: 'enemy' }, effects,
         ...(art ? { resourceCosts: [{ resourceId: RAGE, amount: 5 }],
@@ -397,28 +397,28 @@ describe('白鹿手游经脉联动', () => {
     expect(actual).toMatchInlineSnapshot(`
       [
         {
-          "events": "ad1927922a2a5167fcbe4639fffd27035d44c627341e795ebd8b6badd53e2252",
+          "events": "d9c266d8bd3aa98027c6b8398a56a2a25b2b9015ff18803bb7fb4fffdf9f849c",
           "mode": "sole",
           "replay": "52105118b5c277cf431f477b31a7a536daf5ab28d88418799cffa40e171351b6",
-          "state": "c4d22929af698b8aa90c82096fa19324f092a92fd5fae1c322973efe53111de7",
+          "state": "15d3739ce0e629b313cb822bd90cac60a07cb3045dc22fb9dbf1f9f0eb1788de",
         },
         {
-          "events": "d26bcabee5420e06a77bdeff2d3edde6f2b21806312bbbb863c03f4c15fcaaea",
+          "events": "55fdd15a53a4346d59c9cac9b19c7983eb60c1925252f0b200720c0711d7ddf6",
           "mode": "shade",
           "replay": "9b60e15d982fc27cb6cdbc92850078ab1d808c2630bcb3abb677966cadcd7dc6",
-          "state": "e46deba5e6ac96f6d060f05ad01ac3702a622e812d720c6e77fe99ff3754ed6e",
+          "state": "d29d91e4a7d22ae1e723fe6f826b84cac921f482fa3165ce7f7df1a48dfebaa0",
         },
         {
-          "events": "be33cbfbbcb56c29a86a1940f670ac11fcb01e0c91490a1c915de1715a27b85b",
+          "events": "6326ae50f5900b3ebb12a46eae004e66088d29b25ae72b8c18a7eaf1b759bb31",
           "mode": "phantom",
           "replay": "64320e4bfae4b45fc933d8a0c9fc9b102e6d86ebda7ab181a1b2bf3ecefae9e5",
-          "state": "bf0b9faf97750a93a450b2c7723a4020c6646a5212626922377adfeee73de59f",
+          "state": "d1498c2d5be5bbbf35b29296ebe1ad0a3f22958b3d0f41f46c04bf456ec9f775",
         },
         {
-          "events": "9a9ec68b91fec15865250a7a7705640ae869e54c522acfcb6043dbfa409bc809",
+          "events": "8b1e20803602bb75285425291e7662a05dd88c5198be564ea7e6722510268435",
           "mode": "recollect",
           "replay": "84d606da622960f4238762f68989470f0365cee79eac071c06a3a09a26b75fb2",
-          "state": "d096d6645234985c8e1302fcbcbb5df3e4e3b3dd3c1e3fcfe57799f2b78c0f1d",
+          "state": "ec87d243a3f875ef94cdcf13e5cb9e955d34187de98aa5807f473f6c7fed42c7",
         },
       ]
     `);
@@ -457,56 +457,56 @@ describe('白鹿手游经脉联动', () => {
           "repeated": true,
           "replay": "204340c3b83a06ec81b468da678d202fee74d01ccf2e78450e637f9e207fba5a",
           "seed": 7,
-          "state": "e25f97a765f0249b9b14040a39f0b9f80b9fe24dd87f15458bc7f59fd8fd3df8",
+          "state": "98bcd93722e0cdcf5019b16813a01e9fd0d213c90d4f688943554755ff974dff",
         },
         {
           "events": "21f26bdce9155f86d117e3f8476167ba8f8d515e3a77ff65cc182447f5fc23f2",
           "repeated": true,
           "replay": "648282fbad71b5c7b2c73bce912dfb0eeb042f140992607f85116e2159b69376",
           "seed": 23,
-          "state": "c4fe904eee8e5958da16fc669a622625af9f3a9e5b7e362b230df6225ae9d0b3",
+          "state": "5fedf9e8a74fb69fd713d93959153bb80030f4292675992d282ff31c910acadb",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 29,
-          "state": "be88dcef1336a25383eb8d9bad15cd6aa9831bdbbda4449df74e01e6edd0db1c",
+          "state": "349fc91e3215181e03b3b42ade22f0b802225422e88d8c91201684a30350b571",
         },
         {
           "events": "d14e8e989a617dec200796c9f719b5b275322cb89813cd21382b883c3f361d14",
           "repeated": false,
           "replay": "a92684bb0c14ca60b97e47c0635e7427ed0e7624c929fff46585e1f8d476dbed",
           "seed": 95,
-          "state": "9662c95dffff4cd152ab27cc45b32009b4bd2da9fc2643c0064637b33b114c3f",
+          "state": "8e5ae75129263309b006167872daefd0e95a85ab1ed79717675a6a3a354ba664",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 123,
-          "state": "d2effb06d6a2b1a57ae8ae0ea58f46aa306b8ad003647cd29008d37cad4952cc",
+          "state": "7c8e2f7448143210c4329e67359fca422566c9e0a16d923de81151bd8973f56b",
         },
         {
           "events": "c858c7bce2ecdd584e46832d18687b7eb7a52825a309e413640244b1e204d3bf",
           "repeated": false,
           "replay": "bd5a0ec9b7facbbea2bee9911711597df765af82db294b58285eecabb3b3becf",
           "seed": 144,
-          "state": "c432023831e07c249ee6d402b99eeb814c895ff6e81ad797703574950c58252f",
+          "state": "7415db192a577ed8aaa8dff85132628fa27ea1ef841c0412b893ea5f31519e85",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 211,
-          "state": "fb266ac4800f42fea940338b5509bbb39116eb7dc7072d8e938cc9dd4680c09d",
+          "state": "ab2a088cf5e30dbb54b2798423039bf8721c4dbfd46f9f878119b2e9c9e83995",
         },
         {
           "events": "e2fe9296d58122f65421068f0deaa29758d7866c3ac2cb52e1c743d5571f30b5",
           "repeated": false,
           "replay": "df61e3969bd27c313e775072534ea1b0d8fab95a96fb4e38e9408a01e5969e8f",
           "seed": 377,
-          "state": "ba008e28339cfe1d26b344163de0efd75e1a483bbe63c696c31b5351c5ad93da",
+          "state": "27f60f8b3e9bb55f83bb8f6c215c35809e32fccc107ba199e7d25258b67853bb",
         },
       ]
     `);
@@ -516,7 +516,7 @@ describe('白鹿手游经脉联动', () => {
     succeed();
     const input = fixture(0, [1, 1, 1, 2]);
     const heavy: SkillDef = { id: 'test.heavy', name: '重击', tags: ['physical'],
-      targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', power: 10000 }] };
+      targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'physical', power: 10000 }] };
     input.skills!.push(heavy);
     input.units[2]!.skills = [heavy.id];
     const battle = createBattle(input);
@@ -599,7 +599,7 @@ describe('白鹿手游经脉联动', () => {
     succeed();
     const input = fixture(0, [2, 2, 2, 1]);
     const kill: SkillDef = { id: 'test.kill', name: '重击', tags: ['spell'],
-      targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 50000 }] };
+      targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 50000 }] };
     input.skills!.push(kill);
     input.units[2]!.skills = [kill.id];
     const battle = createBattle(input);
@@ -615,7 +615,7 @@ describe('白鹿手游经脉联动', () => {
       const input = fixture(0, scenario === 'bird' ? [2, 1, 1, 1] : [2, 2, 2, 1]);
       input.seed = 7;
       const kill: SkillDef = { id: 'test.kill', name: '重击', tags: ['spell'],
-        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 50000 }] };
+        targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 50000 }] };
       input.skills!.push(kill);
       input.units[2].skills = [kill.id];
       if (scenario === 'other') input.units[1].attrs.speed = 1500;
@@ -651,28 +651,28 @@ describe('白鹿手游经脉联动', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "401a97940dffe2a3e2c36ff325876f819822b3c3bef7632b7dac2728f4adc40e",
+          "a82c81056126a32e1f8214eeb736d36786711879f5378b606259591e295c49a2",
           "eaac09b7f33c423137db1963b4c72c1284ddb1d7ea8c7fb89da92cacb43cc188",
           1831565820,
           3500,
           1,
         ],
         [
-          "aa8b7eff64c552e3b3088baaec697fb20003d711e5cf3af7b33e9c83d585b632",
+          "4057f05a2d719092c3a7862b1dd07c2f18ef81537c5cfaef40d8922edad4b347",
           "641627b2a59d2a23ca71c182687d003bcf91bdb92f088401faa03eec80d0bb98",
           1831565820,
           2000,
           1,
         ],
         [
-          "a4e41bdb82d56d7181eaba9409d05b46c421f7a2c8e10e51c921278499eaf520",
+          "76faf18701563ecbd7538e4a8d5e46d901e2c854ea2a931060fb89ef827dc28f",
           "d79ed41a532b8b204e8ef918b2ff8a7a0509f3be06ecb49671f041452d7ac211",
           7,
           0,
           0,
         ],
         [
-          "2f34c7c2c5494adf2e09de4337c2ec3d0d59ce88822b0f47cb6f0f356cc1ea48",
+          "70826c2f8307dded855c618956db8f2453075f5563963c0b4d3cd26b63d8fe52",
           "43b7268ac8ae465aa5dfd16bca04d0d5ac992cef64671d14e7f9e8b1f644e949",
           3663131633,
           3500,
@@ -690,7 +690,7 @@ describe('白鹿手游经脉联动', () => {
       const tide = WANQIAO_V6_DEFINITION.paths[0].nodes.flatMap(node => node.passives ?? [])
         .find(entry => entry.definition.id === 'wanqiao.passive.resonance.tide')!.definition;
       const kill: SkillDef = { id: 'test.kill', name: '重击', tags: ['spell'],
-        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 50000 }] };
+        targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 50000 }] };
       input.skills!.push(gather, tide, kill);
       input.units[2].skills = [kill.id];
       input.units[1].passives = [gather.id, tide.id];

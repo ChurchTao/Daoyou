@@ -18,7 +18,7 @@ const rules: Ruleset = {
 const versions = { engineVersion: 'combat-v6', rulesetVersion: 'test', contentVersion: 'test', projectionVersion: 'test' } as const;
 const reflect: SkillDef = {
   id: 'reflect', name: 'reflect', tags: ['passive'], targeting: { side: 'self' }, effects: [],
-  hooks: [{ on: 'onBeHit', targetIsSelf: true, retaliation: true, requireKind: 'physical', aim: 'hookSource', effects: [{ type: 'fixedHit', power: 120 }] }],
+  hooks: [{ on: 'onBeHit', targetIsSelf: true, retaliation: true, requireKind: 'physical', aim: 'hookSource', effects: [{ type: 'strike', kind: 'fixed', power: 120 }] }],
 };
 const defer: SkillDef = {
   id: 'defer', name: 'defer', tags: ['passive'], targeting: { side: 'self' }, effects: [],
@@ -27,7 +27,7 @@ const defer: SkillDef = {
 };
 const double: SkillDef = {
   id: 'double', name: 'double', tags: ['physical'], targeting: { side: 'enemy' },
-  effects: [{ type: 'physicalHit', coeff: 1, hits: 2 }],
+  effects: [{ type: 'strike', kind: 'physical', coeff: 1, hits: 2 }],
 };
 
 function input(foeHp: number, skill = false): CreateBattleInput {

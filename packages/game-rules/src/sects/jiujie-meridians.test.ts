@@ -32,9 +32,9 @@ const setShield = 'test.set_shield';
 const receiveShield = 'test.receive_shield';
 
 const skills: SkillDef[] = [
-  { id: physicalHit, name: '物理', tags: ['physical'], targeting: { side: 'enemy' }, effects: [{ type: 'physicalHit', coeff: 1, power: 100 }] },
-  { id: spellHit, name: '法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', coeff: 1, power: 500, targeting: { side: 'enemy' } }] },
-  { id: fixedHit, name: '固定', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 2000 }] },
+  { id: physicalHit, name: '物理', tags: ['physical'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'physical', coeff: 1, power: 100 }] },
+  { id: spellHit, name: '法术', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 500, targeting: { side: 'enemy' } }] },
+  { id: fixedHit, name: '固定', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 2000 }] },
   { id: applySealId, name: '双封', tags: ['seal'], targeting: { side: 'enemy' }, effects: [{ type: 'applyStatus', statusId: sealId, duration: 3, hit: 'seal' }] },
   { id: art, name: '器诀', tags: ['art'], targeting: { side: 'self' }, effects: [] },
   { id: setShield, name: '护体', tags: ['support'], targeting: { side: 'self' }, effects: [] },
@@ -289,43 +289,43 @@ describe('九劫天宫手游化', () => {
           "events": "8255bbaf09eb43430abfb990c747dfce8b5859a1c258bf03e88cdedd98dbbebe",
           "name": "独立电芒和刷新",
           "replay": "f5c1a2c1c08db42d0855c9f1fbfadbed22bb4bf26f34b334c7a6adf56a8992be",
-          "state": "96fc8ace020f83fc7bbbb365676cd8d716ff47318338e01ab4e3a95dfaf00ff3",
+          "state": "a41a25a10df2c9e3f17ea32e9e772019a5b41794f986ba6f9a24ff276c674fcc",
         },
         {
           "events": "edcba43482c0610b319698eb687290432c5f1922f6db53bfa18e925678de7ac5",
           "name": "消耗自身电芒和返还法力",
           "replay": "bde375a41f7c9e9368d6f4a0148724ce3a8144e0468e230217eb75130de54511",
-          "state": "52e4aa01dd0cd7b1482a2f172b3201bb01146b64ed8ba0032c5b8da3bc792c69",
+          "state": "66ecadea434354f3d9f879fe7487220f61192f307f576d7d5d00ea9d0cf13dbf",
         },
         {
           "events": "1b8ad67163b74c9d903d0634d417aa52b304b7e362654178b51a0136165ee525",
           "name": "击倒后的铺印",
           "replay": "088786922c2f97911eaa927f20a5187b97e51ecbe5c1ef62af3f922f892c4c49",
-          "state": "fa56d9e371e351ef6e553f8fabf78a2c8215040a34d9eb671634bd84784c4f7e",
+          "state": "df9e622f6f64a1ac213c43fabbec86bf7018450d79de83d29be763b76a14ac89",
         },
         {
           "events": "8db438974b710fb70108800d654d0a86fb028226498cda28eb3d6923ce57e9c3",
           "name": "仅有异源电芒",
           "replay": "5b170a637a0626ec67d7a825d89b6006bf09d7c820d1cdd1f5ac1d4c23729454",
-          "state": "54368c4122b0a723b1ec7e3555c108b4f928dedf6dd78b45fd4b1e946a284dbe",
+          "state": "8a3871d8e2f74e4b36a9e47a69852a40a49b1e9a6962d01e60ece008ca5d4039",
         },
         {
           "events": "37a664097e43ec45d6905308236df3ff7f844cbd400250d13afd3ef6a8a18db2",
           "name": "首次护盾和刷新",
           "replay": "527faf8355963fe3957740d8b26f727ec1cc956809b4d7febff9d04e7539601c",
-          "state": "44ecbb2d768dc25cfac05c79741fd6659ea7cd94b8b48f433f95741bfdc8bde8",
+          "state": "b39f9e4ebf3c845c9e5b5ce348451dfe6680c1afd73358a3ee65cfc8853d2c08",
         },
         {
           "events": "8c6d21c0aec6ce7e503e0277316717bc77ea818851b6e66b70d4737a86586048",
           "name": "消耗护盾转化战意",
           "replay": "08cf0d7dd4f554249bd63cd03d3f14e4d5685d7582919aa486fd30de6c7030f2",
-          "state": "ba58c7a7593f9eef1940948a88b775c472f0e67a3a8ee31db630eb80e46a717f",
+          "state": "6e15174a6552bd679a25a4902cbaf101d786c5fa8402dfab229e0c05bf0b35f9",
         },
         {
           "events": "d365bfb43ff1991b17fef29cacb2d764e51369b486e314b9878f0f246722f56d",
           "name": "支付气血且全额吸收仍可铺印",
           "replay": "722120c81c22024ae9ae062aed8a3d292ad6ca17324411f5efcb4f394e4c1a3b",
-          "state": "393239337a87964326cee98e37f1c9432c4588bbaa69a3f18bc4171536a008e7",
+          "state": "e2ffd9cbd5ff9c61641d1bd8a3df90c04c729c12c7d4b1ad15e52b7ad7d61cdf",
         },
       ]
     `);
@@ -364,19 +364,19 @@ describe('九劫天宫手游化', () => {
           "events": "bce4cffb1cfc1754dfeeacd33f152773f92505d76c7968561b9c65bbfa0eac1f",
           "name": "蓄势击破并返还法力",
           "replay": "28c334fefe56eae61a21a5b4dd63f0f6e9ebd76809241d7eb0ae78020b058d69",
-          "state": "ab6ea33c59dbe8ae8362bebd3408b9e4cabaf22f2b38e9634e6a1bcd8ff25435",
+          "state": "3683171828e0ec58e90fd4ec884c0bb42d5fb13594f8c842583d6284a2076821",
         },
         {
           "events": "f453d412bad99dac94ab36d01cab311d4a17c582c69b1cda8c831a8c8d618ab2",
           "name": "临时首目标击倒",
           "replay": "3cdf9fa1a1d88d71d63b8e8cc5974185f4f5fa69aca85b6877e8bdd071b452f2",
-          "state": "dfe8300f831993158af73c78e6d81279925b52fa3aa4bcbd2b25e66408a876fb",
+          "state": "d054494991bab144209839986a98133709db8693cf5613a49bf4eb52f9371268",
         },
         {
           "events": "5478b2ca3c42e2768f681ae029c611e9e4324c490dc50646434c25ba0aad1f46",
           "name": "蓄势暴击、连续追击与击倒",
           "replay": "1b10a628e853c78b8f5d83c8f1f8cfff157122a34a736a5530ea640d96c8df9d",
-          "state": "70f5cf2a6f885823e4f68ff2dd2d7685eca8f2d191132b6d211f0553ea9b4792",
+          "state": "8ed9b5eb1b34f11c34cc67f600cb9afc308c9b95ddf1a7a491469c8a4b2d7f30",
         },
       ]
     `);
@@ -423,19 +423,19 @@ describe('九劫天宫手游化', () => {
           "events": "bd9c789f95ce9b727bf842b174934a37b0fbe194beef4f88014e168a5149bca9",
           "name": "余韵和普通双封优先净化",
           "replay": "a156dd7ef94a313dd0a00d7935216065a6e189c58b482b2d8dbd6b9ba80aec58",
-          "state": "063d9ec05dadf8e46c75ca601804c9e2b59e5d1922bdfaa246212378b56d2eb7",
+          "state": "7b647ec2bc64bc7e53df2857903ec30281239c9a0fa930c845bb56ea4e8d3b1a",
         },
         {
           "events": "7d677af12354028ebc341b374d4cd2103ad34a44ee3249c14d566e6e8f1e4161",
           "name": "摧灵斩伤害增益",
           "replay": "aba78b85b44126e9a008cf16c7538472861070e69e40f901338d917c79418ed8",
-          "state": "d6c949e0317373389eced80c3284112ab5fc7dd4b7436aa6be9c3bcc8e8e9be5",
+          "state": "4691ad42aba922a101532b470cbddf0a2384f7575b6d275fe2fef09b067c3e7f",
         },
         {
           "events": "827010dd7929046bc6ccd66f5529548426c043ad0130fa016ab27f9f5c2c6749",
           "name": "同回合仅首只灵兽获得感应",
           "replay": "70a32a1e2497a9f7066f494218ac33959a2a210478bb90bc08aee02d993911ef",
-          "state": "218ca701de2099cfe88d5624b8c2fbdbc0056ec6dab3a3f63d135ea9405f91a4",
+          "state": "9dd6e952ab6fe127f5629926cd48c20e6352fb8da0b971956de40881bf71c1bb",
         },
       ]
     `);

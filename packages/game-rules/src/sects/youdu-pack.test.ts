@@ -39,7 +39,7 @@ describe('幽都技能与状态样板', () => {
   });
   it('配置修改进入真实战斗伤害与耗蓝结算', () => {
     const changed = { ...raw, skills: raw.skills.map((skill, i) => i ? skill : {
-      ...skill, costMp: 100, effects: [{ type: 'fixedHit', power: 2000 }],
+      ...skill, costMp: 100, effects: [{ type: 'strike', kind: 'fixed', power: 2000 }],
     }) };
     const before = cast(raw);
     const after = cast(changed);

@@ -27,7 +27,7 @@ const skills: SkillDef[] = [
     description: '蓄劲后单体重击，出手后自身露出破绽。',
     effects: [
       {
-        type: 'physicalHit',
+        type: 'strike', kind: 'physical',
         coeff: 1.55,
         when: { requireStatusIds: [poised] },
       },
@@ -47,7 +47,7 @@ const skills: SkillDef[] = [
     tags: ['spell'],
     costMp: 8,
     targeting: foe,
-    effects: [{ type: 'spellHit', coeff: 0.85, power: 'level * 0.3' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 0.85, power: 'level * 0.3' }],
   },
   {
     id: 'duel.screen',

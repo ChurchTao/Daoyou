@@ -13,7 +13,7 @@ describe('combat skill previews', () => {
           targeting: { side: TargetSide.Enemy },
           effects: [
             {
-              type: EffectType.PhysicalHit,
+              type: EffectType.Strike, kind: 'physical',
               power: 'source.physicalAtk * 2',
               when: { targetHpRatioBelow: 0.5 },
             },

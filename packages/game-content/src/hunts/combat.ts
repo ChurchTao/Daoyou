@@ -24,7 +24,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     targeting: { side: 'enemy', count: 2 },
     effects: [
       {
-        type: 'physicalHit',
+        type: 'strike', kind: 'physical',
         coeff: 1.15,
         when: { requireStatusIds: [coiled] },
       },
@@ -40,7 +40,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     name: '凶爪',
     tags: ['physical'],
     targeting: { side: 'enemy' },
-    effects: [{ type: 'physicalHit', coeff: 0.6, defenseIgnore: 0.2 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 0.6, defenseIgnore: 0.2 }],
   },
   {
     id: 'hunt.minion.bolt',
@@ -48,7 +48,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     tags: ['spell'],
     targeting: { side: 'enemy' },
     effects: [
-      { type: 'spellHit', power: 'level * 1.5', resultFactors: [0.65] },
+      { type: 'strike', kind: 'spell', power: 'level * 1.5', resultFactors: [0.65] },
     ],
   },
   {
@@ -56,7 +56,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     name: '妖焰',
     tags: ['spell'],
     targeting: { side: 'enemy' },
-    effects: [{ type: 'spellHit', coeff: 1, power: 'level * 1.5' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 'level * 1.5' }],
   },
   {
     id: 'hunt.heal',
@@ -78,7 +78,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy' },
     effects: [
-      { type: 'physicalHit', coeff: 2.2 },
+      { type: 'strike', kind: 'physical', coeff: 2.2 },
       { type: 'removeStatus', statusIds: [mark] },
     ],
   },
@@ -94,7 +94,7 @@ export const HUNT_SKILLS: SkillDef[] = [
     name: '破甲凶袭',
     tags: ['physical'],
     targeting: { side: 'enemy' },
-    effects: [{ type: 'physicalHit', coeff: 0.9, defenseIgnore: 0.2 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 0.9, defenseIgnore: 0.2 }],
   },
 ];
 

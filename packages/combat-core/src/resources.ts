@@ -1,23 +1,60 @@
 import type { BattleContext } from './context.js';
 import { resolveChance } from './chance.js';
+import { MIN_HP } from './constants.js';
 import { EventType } from './enums.js';
 import { evalExpr } from './expr.js';
+import { recordHpLoss } from './hp-loss.js';
 import { passiveSkills } from './skills.js';
 import type { CombatResourceState, ExprEnv, SkillEffect, Unit } from './types.js';
-import { resourceOf } from './units.js';
+import { isStanding, resourceOf } from './units.js';
 
-/** Commit one bounded balance and return the result before responding to it. */
-export function writeResource(
-  ctx: BattleContext, source: Unit, owner: Unit, resource: CombatResourceState, requested: number,
-) {
-  const before = resource.current;
-  const max = resource.max ?? Number.MAX_SAFE_INTEGER;
-  const after = Math.max(0, Math.min(max, requested));
-  resource.current = after;
-  if (before !== after) ctx.emit({
-    type: EventType.ResourceChanged, sourceId: source.id, unitId: owner.id, resourceId: resource.id, before, after,
-  });
-  return { before, after, overflow: Math.max(0, requested - max), reachedMax: resource.max !== null && before < max && after === max };
+type ResourceChange =
+  | { kind: 'scalar'; resource: CombatResourceState; amount: number; operation: 'set' | 'add' | 'pay' }
+  | { kind: 'hp'; amount: number; operation: 'pay' }
+  | { kind: 'mp'; amount: number; operation: 'restore' | 'drain' | 'pay'; allowDowned?: boolean; absorption?: { statusId?: string } };
+
+/** Apply one balance change, retaining the payment, drain and recovery event identities. */
+export function changeResource(ctx: BattleContext, source: Unit, owner: Unit, change: ResourceChange) {
+  const { kind, operation, amount } = change;
+  if (kind === 'scalar') {
+    const resource = change.resource;
+    const before = resource.current;
+    const requested = operation === 'set' ? amount : before + (operation === 'pay' ? -amount : amount);
+    const max = resource.max ?? Number.MAX_SAFE_INTEGER;
+    const after = operation === 'pay' ? requested : Math.max(0, Math.min(max, requested));
+    resource.current = after;
+    if (before !== after) ctx.emit({
+      type: EventType.ResourceChanged, sourceId: source.id, unitId: owner.id, resourceId: resource.id, before, after,
+    });
+    return { before, after, overflow: Math.max(0, requested - max), reachedMax: resource.max !== null && before < max && after === max };
+  }
+
+  const before = owner.attrs[kind];
+  const result = { before, after: before, overflow: 0, reachedMax: false };
+  if (operation === 'drain' && !change.allowDowned && !isStanding(owner)) return result;
+  const magnitude = Math.max(0, Math.floor(amount));
+  const mpBeforeMax = owner.attrs.maxMp;
+  const after = result.after = kind === 'hp' ? before - Math.min(Math.max(0, before - MIN_HP), magnitude)
+    : operation === 'restore' ? Math.min(mpBeforeMax, before + magnitude)
+    : operation === 'drain' ? before - Math.max(0, Math.min(before, magnitude))
+    : before - Math.max(0, amount); // A cost has already been quoted and approved.
+  owner.attrs[kind] = after;
+  const spent = before - after;
+  if (kind === 'hp' && spent > 0) {
+    recordHpLoss(ctx, owner, spent);
+    ctx.emit({ type: EventType.HpCost, unitId: owner.id, amount: spent, hpAfter: after });
+  } else if (kind === 'mp') {
+    if (operation === 'restore') {
+      result.overflow = Math.max(0, before + magnitude - mpBeforeMax);
+      result.reachedMax = before < mpBeforeMax && after === mpBeforeMax;
+      if (spent < 0) ctx.emit({ type: EventType.MpRestore, unitId: owner.id, amount: -spent, mpAfter: after });
+    } else if (spent > 0) {
+      if (operation === 'drain') ctx.emit({ type: EventType.MpDamage, sourceId: source.id, targetId: owner.id, amount: spent, mpAfter: after });
+      else ctx.emit({ type: EventType.MpCost, unitId: owner.id, amount, mpAfter: after,
+        ...(change.absorption && { absorbedDamage: amount, statusId: change.absorption.statusId }) });
+    }
+  }
+  return result;
 }
 
 export function resourceQueue(skills: BattleContext['skills'], owner: Unit, id: string) {
@@ -57,7 +94,7 @@ export function updateResourceQueue(ctx: BattleContext, owner: Unit,
     const positions = next.flatMap((id, index) => id === member.id ? [index] : []);
     member.max = capacity;
     member.positions = positions;
-    writeResource(ctx, owner, owner, member, positions.length);
+    changeResource(ctx, owner, owner, { kind: 'scalar', resource: member, amount: positions.length, operation: 'set' });
   }
   return definition.onEject?.find(reaction => reaction.resourceId === ejected);
 }

@@ -139,7 +139,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     description: '浊息沉落，检验气血与基础攻防。',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1, power: 'skillLevel * 0.3' }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1, power: 'skillLevel * 0.3' }],
   },
   {
     id: 'breakthrough.furnace-flame',
@@ -147,7 +147,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     description: '逸散丹火冲击经脉，检验凝丹前的法术防护。',
     tags: ['spell'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1, power: '10 + skillLevel' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: '10 + skillLevel' }],
   },
   {
     id: 'breakthrough.delusion',
@@ -155,7 +155,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     description: '心魔以凝滞的旧念冲击识海。',
     tags: ['spell'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1, power: '20 + skillLevel' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: '20 + skillLevel' }],
   },
   {
     id: 'breakthrough.obsession',
@@ -190,7 +190,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     description: '雷羽同时扫向人物与在场灵兽。',
     tags: ['spell'],
     targeting: { side: 'enemy', mode: 'fill', count: 2 },
-    effects: [{ type: 'spellHit', coeff: 0.8, power: '30 + skillLevel * 0.8' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 0.8, power: '30 + skillLevel * 0.8' }],
   },
   {
     id: 'breakthrough.rift',
@@ -199,7 +199,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     tags: ['spell'],
     cooldownRounds: 2,
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1.25, power: '30 + skillLevel' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1.25, power: '30 + skillLevel' }],
     hooks: [
       {
         on: 'afterAction',
@@ -238,7 +238,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     description: '以负岳之重检验道体根基。',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1.1, power: 'skillLevel * 0.4' }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1.1, power: 'skillLevel * 0.4' }],
   },
   {
     id: 'breakthrough.empty-casket',
@@ -247,7 +247,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 0.9 },
+      { type: 'strike', kind: 'physical', coeff: 0.9 },
       { type: 'damageMp', power: '15 + skillLevel * 0.2' },
       {
         type: 'applyStatus',
@@ -263,7 +263,7 @@ export const BREAKTHROUGH_SKILLS: SkillDef[] = [
     tags: ['spell'],
     cooldownRounds: 2,
     targeting: { side: 'enemy', mode: 'fill', count: 2 },
-    effects: [{ type: 'spellHit', coeff: 0.9, power: '40 + skillLevel' }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 0.9, power: '40 + skillLevel' }],
   },
   {
     id: 'breakthrough.last-chime',

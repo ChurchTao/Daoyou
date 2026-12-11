@@ -1,7 +1,8 @@
 {
-  "$schema": "./xiaoyue-combat.schema.json",
-  "formatVersion": 1,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 8,
+  "effectImports": ["common"],
   "baseSkillIds": [
     "xiaoyue.skill.transform",
     "xiaoyue.skill.lion_strike",
@@ -366,7 +367,7 @@
                       "chance": 0.4,
                       "successEffects": [
                         {
-                          "type": "physicalHit",
+                          "type": "strike", "kind": "physical",
                           "coeff": 1,
                           "power": 0,
                           "checkHit": true,
@@ -563,7 +564,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true,
           "coeff": 1,
           "attackAdd": "skillLevel + known.xiaoyue.passive.mobile.lion_power * floor(1.5 * level)",
@@ -630,7 +631,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true,
           "coeff": 1,
           "targetResultFactors": [
@@ -682,7 +683,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true,
           "hits": "5 + (skillLevel >= 60)",
           "resultFactors": [
@@ -724,7 +725,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true,
           "coeff": 1,
           "attackAdd": "skillLevel",
@@ -926,7 +927,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true,
           "coeff": 1,
           "targetResultFactors": [
@@ -1110,8 +1111,8 @@
         "skillId": "xiaoyue.skill.mana_breath",
         "effects": [
           {
-            "type": "restoreMp",
-            "power": "targetFact.xiaoyue_breath_mana"
+            "use": "common.restoreMp",
+            "args": { "power": "targetFact.xiaoyue_breath_mana" }
           },
           {
             "type": "modifyResource",

@@ -271,7 +271,8 @@
       },
       "effects": [
         {
-          "type": "fixedHit",
+          "type": "strike",
+          "kind": "fixed",
           "formula": "fixed",
           "power": "target.maxHp",
           "origin": "action-direct"

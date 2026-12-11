@@ -16,7 +16,7 @@ type Condition = AutoStrategy['rules'][number]['conditions'][number];
 const skills: SkillDef[] = [
   {
     id: 'strike', name: '攻击术', tags: ['spell'], costMp: 10,
-    targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', power: 400 }],
+    targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', power: 400 }],
   },
   {
     id: 'heal', name: '治疗', tags: ['support'], costMp: 10,

@@ -50,7 +50,7 @@ export function presentationBattle(
         tags: [SkillTag.Physical],
         targeting: { side: TargetSide.Enemy, mode: TargetMode.All },
         effects: [
-          { type: EffectType.PhysicalHit, power: 50, cannotMiss: true },
+          { type: EffectType.Strike, kind: 'physical', power: 50 },
         ],
       },
       {

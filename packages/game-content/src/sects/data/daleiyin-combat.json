@@ -1,6 +1,6 @@
 {
-  "$schema": "./daleiyin-combat.schema.json",
-  "formatVersion": 1,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 6,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",
@@ -73,7 +73,7 @@
       "school": "daleiyin",
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike", "kind": "spell",
           "power": "floor(0.8 * skillLevel)",
           "coeff": "if(actionTargetIndex == 0, 0.75, 0.55)",
           "afterStrike": [

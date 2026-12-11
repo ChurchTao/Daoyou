@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createUnit } from '@daoyou/combat-core';
+import { createBattle, createUnit } from '@daoyou/combat-core';
 import type { CombatV6CommandOptions, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS } from '@daoyou/game-domain/combat';
+import { daoyouRulesetV6 } from './daoyou/index.js';
+import { observeAutoBattle } from './auto-observation.js';
 import { rankAutoActions } from './auto-utility.js';
 import type { AutoIntent } from './auto-utility.js';
 
@@ -92,11 +95,11 @@ describe('automatic sleep coordination', () => {
   };
   const single: SkillDef = {
     id: 'single', name: '单法', tags: ['spell'], targeting: { side: 'enemy' },
-    effects: [{ type: 'spellHit', power: 120 }],
+    effects: [{ type: 'strike', kind: 'spell', power: 120 }],
   };
   const group: SkillDef = {
     id: 'group', name: '群法', tags: ['spell'], targeting: { side: 'enemy', mode: 'all' },
-    effects: [{ type: 'spellHit', power: 150 }],
+    effects: [{ type: 'strike', kind: 'spell', power: 150 }],
   };
   function setup() {
     const base = fixture([]);
@@ -138,13 +141,50 @@ describe('automatic sleep coordination', () => {
     expect(rank([threshold]).find(candidate => candidate.command.type === 'attack' && candidate.command.target === enemy.id)!.benefits.control).toBe(0);
     options.skills = [{ skillId: 'small-hits', name: '多段', domain: 'skill', canPreselect: true, preselectionReasons: [], canExecuteNow: true, executionReasons: [], costs: { hp: 0, mp: 0, resources: [] }, selectableTargetIds: [enemy.id], targetMode: 'explicit', targetCount: 1 }];
     const source = fixture([]).source;
-    const smallHits: SkillDef = { id: 'small-hits', name: '多段', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'spellHit', power: 20, hits: 3 }] };
+    const smallHits: SkillDef = { id: 'small-hits', name: '多段', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'spell', power: 20, hits: 3 }] };
     const candidates = rankAutoActions({ round: 1, units: [source, enemy, { ...structuredClone(enemy), id: 'other', slot: 2, statuses: [] }] }, source.id, [smallHits], [threshold], options);
     expect(candidates.find(candidate => candidate.command.type === 'skill')!.benefits.control).toBe(0);
   });
 });
 
 describe('automatic action target context and attached recovery', () => {
+  it('quotes the same restricted group recipient that receives the status in battle', () => {
+    const marker: StatusDef = { id: 'marked', kind: 'marked', name: '标记', category: 'buff' };
+    const blessing: StatusDef = { id: 'blessing', kind: 'blessing', name: '祝福', category: 'buff' };
+    const skill: SkillDef = {
+      id: 'bless-marked', name: '赐福', tags: ['spell'], targeting: { side: 'self' },
+      effects: [{
+        type: 'withTargets',
+        select: { side: 'ally', mode: 'all', count: 1, excludeSelf: true,
+          requireKinds: ['player'], requireStatusIds: [marker.id] },
+        effects: [{ type: 'applyStatus', statusId: blessing.id, duration: 3 }],
+      }],
+    };
+    const attrs = { hp: 1000, maxHp: 1000, speed: 1, physicalAtk: 1, physicalDef: 1 };
+    const statusDefs = [marker, blessing];
+    const battle = createBattle({
+      seed: 5, versions: COMBAT_V6_SEAL_CURVE_ARENA_VERSIONS, ruleset: daoyouRulesetV6, skills: [skill], statusDefs,
+      units: [
+        { id: 'caster', name: '施法者', kind: 'player', side: 0, slot: 0, attrs, skills: [skill.id] },
+        { id: 'unmarked', name: '普通队友', kind: 'player', side: 0, slot: 1, attrs },
+        { id: 'pet', name: '灵兽', kind: 'pet', side: 0, slot: 2, ownerId: 'caster', attrs },
+        { id: 'marked', name: '标记队友', kind: 'player', side: 0, slot: 3, attrs },
+        { id: 'enemy', name: '对手', kind: 'npc', side: 1, slot: 0, attrs },
+      ],
+    });
+    battle.applyStatus('pet', marker.id, 3, 'caster');
+    battle.applyStatus('marked', marker.id, 3, 'caster');
+    const observed = observeAutoBattle(battle.state, 'caster', statusDefs);
+    const candidate = rankAutoActions(observed, 'caster', [skill], statusDefs, battle.queryCommands('caster'))
+      .find(entry => entry.command.type === 'skill')!;
+    const intended = candidate.intents.filter(intent => intent.statuses.includes(blessing.id)).map(intent => intent.targetId);
+    battle.submit('caster', candidate.command);
+    battle.lockAndResolve();
+    const recipients = battle.state.units.filter(unit => unit.statuses.some(entry => entry.id === blessing.id)).map(unit => unit.id);
+    expect(intended).toEqual(['marked']);
+    expect(recipients).toEqual(intended);
+  });
+
   function setup(enemyCount: number, selectableCount = enemyCount) {
     const source = createUnit({ id: 'caster', name: '天衍', kind: 'player', side: 0, slot: 0, level: 100,
       attrs: { hp: 1000, maxHp: 1000, magicAtk: 1000, healPower: 0, mp: 1000, maxMp: 1000 } }, 0);
@@ -163,7 +203,7 @@ describe('automatic action target context and attached recovery', () => {
         .find(candidate => candidate.command.type === 'skill')!;
     }
     const fire: SkillDef = { id: 'fire', name: '燎原', tags: ['spell'], targeting: { side: 'enemy', mode: 'fill', count: 4 },
-      effects: [{ type: 'spellHit', coeff: 1, power: 100 }], modifiers: [{
+      effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 100 }], modifiers: [{
         damageBonus: '0.15*if(actionTargetCount < 4,1,0)', when: { requireStatusIds: ['wood'] },
       }] };
     return { source, enemies, units, options, fire, rank };

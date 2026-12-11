@@ -55,19 +55,19 @@ export function tryUnit(state: BattleState, id: UnitId): Unit | undefined {
   return state.units.find((u) => u.id === id);
 }
 
-export function standingUnits(state: BattleState, side?: Side): Unit[] {
+export function standingUnits(state: Pick<BattleState, 'units'>, side?: Side): Unit[] {
   return state.units.filter(
     (u) => isStanding(u) && (side === undefined || u.side === side),
   );
 }
 
-export function enemiesOf(state: BattleState, unit: Unit): Unit[] {
+export function enemiesOf(state: Pick<BattleState, 'units'>, unit: Unit): Unit[] {
   return standingUnits(state, oppositeSide(unit.side)).sort(
     (a, b) => a.slot - b.slot,
   );
 }
 
-export function alliesOf(state: BattleState, unit: Unit): Unit[] {
+export function alliesOf(state: Pick<BattleState, 'units'>, unit: Unit): Unit[] {
   return standingUnits(state, unit.side).sort((a, b) => a.slot - b.slot);
 }
 

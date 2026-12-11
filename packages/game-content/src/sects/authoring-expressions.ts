@@ -7,7 +7,7 @@ import { SECT_SKILL_LEARNING } from './skill-learning.js';
 
 const formulaFields = new Set(['applicationLevel', 'chanceFactor', 'sealBaseAdd', 'resultFactorMultiplier', 'forceSeal', 'sealLevelFallback', 'baseAdjustment', 'directAdjustment', 'postSplashPower', 'lateCritMultiplierAdd', 'sealBase', 'trials', 'defenseIgnore', 'defensiveResultAdd', 'capacity', 'rate', 'targetCondition', 'selfCleanseWhen', 'basePower', 'standingHeal', 'hp', 'maxCount', 'minTargets', 'cap', 'coeff', 'priority', 'sealHitAdd', 'sealChanceCeilAdd', 'damageResultFactor', 'resultFactor', 'finalDamageAdd', 'barrierDamageBonus', 'immediateWhen', 'redirectOnFullWhen', 'sealChanceFactor', 'allDamageTakenBonus', 'hitAdd', 'expression', 'requirement', 'extraCount', 'extraChance', 'hpRatio', 'hpCap', 'hpPower', 'mpCap', 'costMp', 'costHp', 'attackAdd', 'targetCount', 'count', 'power', 'duration', 'speedMod', 'priority', 'value', 'factor', 'maxGainPerAction', 'followPower', 'healingPower', 'sealChanceAdd', 'damageTakenAdd', 'damageTakenBonus', 'physicalFuryChanceAdd', 'sealResistanceAdd', 'damageBonus', 'damageAdd', 'physicalAttackAdd', 'barrierPowerAdd', 'hits', 'physicalDefenseAdd', 'magicDefenseAdd', 'critChanceAdd', 'critMultiplierAdd', 'defenseIgnoreAdd', 'protectedDamageBonus', 'recoverySkipChance', 'targetCountAdd', 'chance', 'amount', 'aimCount', 'finalAdd', 'maxGainPerRound']);
 const allowedVariables = new Set<string>([
-  'targetIsNpc', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable',
+  'targetIsNpc', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable', 'entryRound', 'spellActionsSinceEntry', 'allyPetSkillUnused',
   ...ATTR_NAMES, ...Object.values(ExprVar), ...Object.values(ExprFn), 'resource.combat.resource.rage', 'targetResource.combat.resource.rage', 'allyStandingPlayers', 'allyStandingPets', 'ownStandingPet', 'ownPetHp', 'ownPetMaxHp', 'heal', 'healBase', 'actionTargetCount', 'actionTargetIndex', 'injuredAllyCount',
   ...ATTR_NAMES.flatMap(attr => ['source.' + attr, 'target.' + attr, 'primaryTarget.' + attr, 'initialSource.' + attr]), 'enemyCount', 'source.level', 'target.level', 'originalResourceCost', 'round', 'roundHpDamage', 'enemyDownedPlayers', 'allyDownedPlayers', 'allyMaxMagicAtk', 'actionKillsTarget', 'targetDeployedPets', 'enemyPlayers', 'targetIsPet', 'targetIsPlayer', 'targetIsSelf', 'target.wound', 'normalTarget', 'enemyPlayerCount', 'guardUsedThisRound', 'targetGuardUsedThisRound', 'combatEnded', 'reviveBlocked', 'targetDelayedRevival', 'targetSpellAttackedBySourceThisRound', 'targetSpellHitBySourceThisRound', 'wound', 'statusDuration', 'removedStatusRounds', 'removedStatusSkillLevel', 'lastDirectPhysicalKillRound', 'actionInitialSpeed',
 ]);
@@ -23,8 +23,8 @@ const healingResult = [ExprVar.RestoredCount, ExprVar.RestoredPlayerCount];
 const phaseFields = new Set<string>([...strikeResult, ...hitEvent, ...attackResult, ...actionResult, ...statusChanges, ...healingResult,
   'statusDuration', 'heal', ExprVar.ResolvedHits, ExprVar.ResourceOverflow, ExprVar.NativeDefeatCount, ExprVar.NativePrimaryDefeated, ExprVar.NativeSpellHits, ExprVar.NativeImpactDamage]);
 const phaseChildren: Record<string, readonly string[]> = {
-  afterStrike: strikeResult, afterImpact: strikeResult,
-  afterAttack: attackResult, afterAttempt: attackResult, beforeReactionEffects: attackResult, afterReactionEffects: attackResult, overcome: attackResult,
+  afterStrike: strikeResult,
+  afterAttack: attackResult, afterAttempt: attackResult,
   afterChanged: statusChanges, afterDispel: statusChanges, afterHealing: healingResult, afterHealed: ['heal'],
   afterApplied: ['statusDuration'], afterOwnerDamaged: [ExprVar.HpDamage],
   afterHits: [ExprVar.ResolvedHits], resourceGainReactions: [ExprVar.ResourceOverflow],
@@ -32,7 +32,7 @@ const phaseChildren: Record<string, readonly string[]> = {
 };
 const phaseHooks: Record<string, readonly string[]> = {
   afterStrike: hitEvent, afterHit: hitEvent, afterAction: actionResult, onStatusResolved: ['statusDuration'],
-  afterDamage: [ExprVar.HpDamage], onHpDamage: [ExprVar.HpDamage], afterHeal: ['heal'], onHealCalc: ['heal'],
+  afterDamage: [ExprVar.HpDamage], onBeHit: [ExprVar.HpDamage], onHpDamage: [ExprVar.HpDamage], afterHeal: ['heal'], onHealCalc: ['heal'],
 };
 
 export function validateSectExpressions(pack: unknown, issue: (path: (string | number)[], message: string) => void, learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>) {
@@ -68,7 +68,7 @@ export function validateSectExpressions(pack: unknown, issue: (path: (string | n
             continue;
           }
           if (/^borrowedPassive\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_.]*$/.test(name)) continue;
-          if (/^(?:paidBarrier|sourceTag|allySchoolCount|allyTagCount)\.[a-z][a-z0-9_.]*$/.test(name)) continue;
+          if (/^(?:paidBarrier|sourceTag|allySchoolCount|allyTagCount|allyDistinctOtherTagCount)\.[a-z][a-zA-Z0-9_.]*$/.test(name)) continue;
           const ref = /^(?:known|knownSkillLevel|sourceSkillLevel|targetKnown|allyStandingPassiveCount|borrowedPassiveCount|uses)\.(.+)$/.exec(name);
           if (ref) {
             if (!symbols.skills.has(ref[1])) throw new Error('未知表达式引用：' + name);
@@ -106,7 +106,8 @@ export function validateSectExpressions(pack: unknown, issue: (path: (string | n
       for (const [key, child] of Object.entries(value)) {
         const parentKey = String(path.at(-1));
         const formula = key === 'value' && 'operation' in value && value.operation === 'setDescription' ? false :
-          formulaFields.has(key) || ['formulaTargets', 'rankBy', 'resultPercent', 'magicAttackAdd'].includes(key) ||
+          formulaFields.has(key) || ['formulaTargets', 'rankBy', 'resultPercent', 'magicAttackAdd',
+            'defenseSubtract', 'maxPower', 'successCostHp', 'successCostMp'].includes(key) ||
           (key === 'stacks' && 'type' in value && value.type === 'modifyStatusStacks') ||
           ['attrMods', 'attrModsPerStack', 'chanceByClass', 'damageTakenSnapshot', 'snapshots', 'memberSnapshots', 'nameValues'].includes(parentKey);
         const names = sampling && key === 'effects' ? snapshots :

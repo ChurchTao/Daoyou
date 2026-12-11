@@ -58,7 +58,7 @@ const pursuit: SkillDef = {
       },
       aim: HookAim.Others,
       aimMode: TargetMode.LowestHp,
-      effects: [{ type: EffectType.PhysicalHit, resultFactors: [0.5] }],
+      effects: [{ type: EffectType.Strike, kind: 'physical', resultFactors: [0.5] }],
     },
   ],
 };

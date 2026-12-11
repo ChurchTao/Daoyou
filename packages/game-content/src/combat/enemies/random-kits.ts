@@ -18,7 +18,8 @@ const activeSkill = z.strictObject({
     .array(
       z.discriminatedUnion('type', [
         z.strictObject({
-          type: z.enum(['physicalHit', 'spellHit']),
+          type: z.literal('strike'),
+          kind: z.enum(['physical', 'spell']),
           coeff: z.number().positive(),
         }),
         z.strictObject({

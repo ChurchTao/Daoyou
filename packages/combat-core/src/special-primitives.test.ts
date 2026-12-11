@@ -19,6 +19,7 @@ import type {
   LineupUnit,
   Ruleset,
   SkillDef,
+  SkillEffect,
 } from './types.js';
 
 const ruleset: Ruleset = {
@@ -60,7 +61,7 @@ function skill(id: string, overrides: Partial<SkillDef> = {}): SkillDef {
     name: id,
     tags: [SkillTag.Spell],
     targeting: { side: TargetSide.Enemy, count: 1 },
-    effects: [{ type: EffectType.SpellHit }],
+    effects: [{ type: EffectType.Strike, kind: 'spell' }],
     ...overrides,
   };
 }
@@ -158,15 +159,62 @@ function damage(
 }
 
 describe('generic special-skill primitives', () => {
+  it.each([
+    [DamageKind.Physical, SkillTag.Physical],
+    [DamageKind.Spell, SkillTag.Spell],
+    [DamageKind.Fixed, SkillTag.Spell],
+  ] as const)('settles %s in the shared segment, target, and group order', (kind, tag) => {
+    const mark = (name: string, expression?: string): SkillEffect => ({
+      type: EffectType.EmitMechanic, mechanicId: name, name, ...(expression && { when: { expression } }),
+    });
+    const strike = skill('stage-order', {
+      tags: [tag],
+      targeting: { side: TargetSide.Enemy, count: 2, mode: TargetMode.Fill },
+      effects: [{
+        type: EffectType.Strike, kind, hits: 2, power: 20,
+        beforeAttack: [mark('before')],
+        afterStrike: [mark('segment', 'hpDamage > 0')],
+        afterHits: [mark('target', 'resolvedHits == 2')],
+        afterAttack: [mark('hit-group', '(attackHitCount == 4) * (attackPrimaryHpDamage > 0)')],
+        afterAttempt: [mark('attempt', 'attackDefeatCount == 0')],
+      }],
+    });
+    const battle = createBattle(config([strike]));
+    battle.submit('source', { type: CommandType.Skill, skillId: strike.id, targets: ['target'] });
+    battle.lockAndResolve();
+    const order = battle.log().flatMap(event => {
+      if (event.type === 'mechanicTriggered') return [event.mechanicId];
+      return event.type === EventType.Hit && event.sourceId === 'source' ? [event.kind] : [];
+    });
+    expect(order).toEqual(['before', kind, 'segment', kind, 'segment', 'target',
+      kind, 'segment', kind, 'segment', 'target', 'hit-group', 'attempt']);
+  });
+
+  it('settles the target and attempt stages after a zero percentage strike', () => {
+    const strike = skill('empty-attempt', {
+      effects: [{
+        type: EffectType.Strike, kind: 'fixed', targetHpFraction: { basis: 'current', ratio: 0.1, cap: 0 },
+        afterStrike: [{ type: EffectType.EmitMechanic, mechanicId: 'segment', name: 'segment' }],
+        afterHits: [{ type: EffectType.EmitMechanic, mechanicId: 'target', name: 'target', when: { expression: 'resolvedHits == 0' } }],
+        afterAttack: [{ type: EffectType.EmitMechanic, mechanicId: 'group', name: 'group' }],
+        afterAttempt: [{ type: EffectType.EmitMechanic, mechanicId: 'attempt', name: 'attempt', when: { expression: 'attackHitCount == 0' } }],
+      }],
+    });
+    const battle = createBattle(config([strike]));
+    battle.submit('source', { type: CommandType.Skill, skillId: strike.id, targets: ['target'] });
+    battle.lockAndResolve();
+    expect(battle.log().flatMap(event => event.type === 'mechanicTriggered' ? [event.mechanicId] : [])).toEqual(['target', 'attempt']);
+    expect(damage(battle.log())).toEqual([]);
+  });
+
   it('subtracts only supplied defense and overrides the defend factor without mutating the target panel', () => {
     const attack = skill('break', {
       tags: [SkillTag.Physical],
       effects: [
         {
-          type: EffectType.PhysicalHit,
+          type: EffectType.Strike, kind: 'physical',
           defenseSubtract: 'targetFact.defenseContribution',
           defendFactor: 1.5,
-          cannotMiss: true,
         },
       ],
     });

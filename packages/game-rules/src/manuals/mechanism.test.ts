@@ -38,7 +38,7 @@ const attack: SkillDef = {
   name: '打击',
   tags: [SkillTag.Physical],
   targeting: { side: TargetSide.Enemy },
-  effects: [{ type: EffectType.PhysicalHit }],
+  effects: [{ type: EffectType.Strike, kind: 'physical' }],
 };
 function setup(ids: string[], level = 9, skill = attack) {
   const passives = ids.map((id) =>

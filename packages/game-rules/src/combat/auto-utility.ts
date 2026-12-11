@@ -1,8 +1,8 @@
 import { combatSkillLabel } from './seal-description.js';
-import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
-import { acceptsHpRecovery, compareLowestHp, dispelCandidates, effectTargetCount as configuredTargetCount, expandTargetSelection, injuredAllyTargets, isActiveAttackSkill,
-  isInvokableAttackSkill, isStanding, isUntargetableBy, ordinaryBuffsForDispel, rankTargets, selectEffectBranch, selectableAllyTargets } from '@daoyou/combat-core';
+import type { ActionImpact, AttackOutcome, CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
+import { dispelCandidates, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, ordinaryBuffsForDispel,
+  poolFor, quoteEffectTargets, selectEffectBranch } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
@@ -192,66 +192,19 @@ export function rankAutoActions(
       initial: Unit[],
       probability = 1,
       inheritedTargets = selected.length,
-      strikeHpDamage?: number,
       sample?: ExprEnv['sample'],
-      scope: Pick<ExprEnv, 'attackOutcome' | 'targetGroupValues' | 'targetGroupMemberValues' | 'targetGroupIds' |
-        'strikeDispelCount' | 'strikeDispelLimit' | 'strikeOverkill' | 'strikeDefeated'> = {},
+      scope: Pick<ExprEnv, 'attackOutcome' | 'targetGroupValues' | 'targetGroupMemberValues' | 'targetGroupIds' | 'strike'> = {},
     ) {
       const effectEnv = (target?: Unit, targets?: number) => ({ ...expressionEnv(target, targets), ...scope, sample });
       for (const effect of values) {
         let targets = initial;
         if (effect.type === 'applyStatus' && effect.self) targets = [source];
-        if (effect.targeting) {
-          const spec = effect.targeting;
-          targets = observation.units.filter(
-            (target) =>
-              !target.flags.escaped &&
-              !target.flags.dead &&
-              (!target.flags.downed || spec.includeDowned) &&
-              (spec.side === 'self'
-                ? target.id === source.id
-                : spec.side === 'ally'
-                  ? target.side === source.side
-                  : spec.side === 'enemy'
-                    ? target.side !== source.side
-                    : true),
-          );
-          if (spec.recoveryTarget === 'injured') targets = injuredAllyTargets(source, targets, skillDefinitions, definitions);
-          else if (spec.preferInjured) {
-            const legalAllies = new Set(selectableAllyTargets(source, candidateContext.state.units, skillDefinitions, definitions).map(target => target.id));
-            targets = targets.filter(target =>
-              (target.side !== source.side || legalAllies.has(target.id)) &&
-              (!spec.excludeSelf || target.id !== source.id) &&
-              (!spec.requireKind || target.kind === spec.requireKind) &&
-              (!spec.requireKinds || spec.requireKinds.includes(target.kind)) &&
-              (!spec.requireOwnedPet || (target.kind === 'pet' && target.ownerId === source.id)) &&
-              (!spec.requireStatusIds?.length || target.statuses.some(status => spec.requireStatusIds!.includes(status.id))) &&
-              (!spec.requireStatusKinds?.length || target.statuses.some(status => spec.requireStatusKinds!.includes(status.kind))));
-            const injured = injuredAllyTargets(source, targets, skillDefinitions, definitions);
-            if (injured.length) targets = injured;
-          }
-          if (spec.mode !== 'all' && spec.side !== 'self') {
-            targets = targets
-              .sort(
-                (a, b) =>
-                  (spec.mode === 'lowestHp' ? compareLowestHp(a, b, spec.preferGreaterHpDeficit) : Number(selected.includes(b)) - Number(selected.includes(a))) ||
-                  stable(a, b),
-              )
-              .slice(
-                0,
-                Math.max(
-                  1,
-                  evalExpr(spec.count ?? 1, effectEnv(undefined, initial.length)),
-                ),
-              );
-          }
-        }
         if (effect.expandTargets) {
-          const side = skill.targeting.side;
-          const pool = observation.units.filter(target => alive(target) && !target.flags.benched && !target.flags.capturedBy &&
-            (side === 'enemy' ? target.side !== source.side : side === 'ally' ? target.side === source.side : side !== 'self' || target.id === source.id))
-            .sort(stable);
-          targets = expandTargetSelection(targets, pool, Math.round(evalExpr(effect.expandTargets.count, effectEnv(targets[0], inheritedTargets))));
+          targets = expandTargetSelection(targets, poolFor(candidateContext, source, skill),
+            evalExpr(effect.expandTargets.count, effectEnv(targets[0], inheritedTargets)));
+        } else if (effect.targeting) {
+          targets = quoteEffectTargets(candidateContext, { ...skill, targeting: effect.targeting, effects: [effect] },
+            initial.map(target => target.id), effectEnv(initial[0], inheritedTargets));
         }
         targets = targets.filter((target) =>
           matchesWhen(candidateContext, effect.when, {
@@ -260,7 +213,6 @@ export function rankAutoActions(
             skill,
             skillId: skill.id,
             isPrimary: target.id === selected[0]?.id,
-            hpDamage: strikeHpDamage,
             sample,
             ...scope,
           }),
@@ -269,47 +221,31 @@ export function rankAutoActions(
         const effectTargetCount = effect.targeting || effect.expandTargets ? targets.length : inheritedTargets;
         if (effect.type === 'chooseEffects') {
           const choice = selectEffectBranch(candidateContext, source, skill, effect, targets[0], effectEnv(targets[0], effectTargetCount));
-          if (choice) effects(choice.effects, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
+          if (choice) effects(choice.effects, targets, probability, effectTargetCount, sample, scope);
           continue;
         }
         if (effect.type === 'withTargets') {
           if (!targets.length) continue;
-          const group = (spec: SkillDef['targeting'], exclude: Unit[] = []) => {
-            const pool = spec.side === 'enemy' || spec.includeUntargetable
-              ? observation.units.filter(unit => (unit.side === source.side) === (spec.side === 'ally') &&
-                isStanding(unit) && !unit.flags.capturedBy &&
-                (spec.includeUntargetable || !isUntargetableBy({ skills: skillDefinitions, statusDefs: definitions }, source, unit)))
-              : spec.recoveryTarget === 'injured'
-                ? injuredAllyTargets(source, observation.units, skillDefinitions, definitions)
-                : selectableAllyTargets(source, observation.units, skillDefinitions, definitions);
-            const eligible = pool.filter(unit => !exclude.includes(unit) &&
-              (!effect.excludeHitTargets || !scope.attackOutcome?.hitTargetIds.includes(unit.id)) &&
-              (spec.excludeSelf !== true || unit.id !== source.id) &&
-              (!spec.requireKind || unit.kind === spec.requireKind) &&
-              (!spec.requireOwnedPet || (unit.kind === 'pet' && unit.ownerId === source.id)) &&
-              (!spec.excludeSealed || !unit.statuses.some(status => definitions.get(status.id)?.isSeal)) &&
-              (spec.recoveryTarget !== 'healable' || acceptsHpRecovery(unit, skillDefinitions)) &&
-              (!spec.requireStatusKinds?.length || unit.statuses.some(status => spec.requireStatusKinds!.includes(status.kind))) &&
-              !unit.statuses.some(status => spec.excludeStatusKinds?.includes(status.kind) ||
-                (status.sourceId === source.id && spec.excludeOwnedStatusKinds?.includes(status.kind))));
-            const env = effectEnv(targets[0], effectTargetCount);
-            const ranked = spec.rankBy !== undefined ? rankTargets(eligible, spec.rankBy, env) :
-              spec.mode === 'lowestHp' ? eligible.sort((a, b) => compareLowestHp(a, b, spec.preferGreaterHpDeficit)) :
-              spec.order === 'lineup' ? eligible : eligible.sort(stable);
-            return spec.mode === 'all' && spec.count === undefined ? ranked : ranked.slice(0, configuredTargetCount(spec, env));
-          };
+          const targetIds = targets.map(target => target.id);
+          const env = effectEnv(targets[0], effectTargetCount);
+          const group = (targeting: SkillDef['targeting'], excludeIds: string[]) =>
+            quoteEffectTargets(candidateContext, { ...skill, targeting, effects: [] }, targetIds, env, excludeIds);
+          const excluded = [
+            ...(effect.excludeInherited ? targetIds : []),
+            ...(effect.excludeHitTargets ? scope.attackOutcome?.hitTargetIds ?? [] : []),
+          ];
           const picked = effect.select === 'primary' ? selected.slice(0, 1) :
             effect.select === 'groupPrimary' ? targets.slice(0, 1) :
             effect.select === 'directPhysicalDefeats' ? [] :
-            effect.select ? group(effect.select, effect.excludeInherited ? targets : []) : targets.slice();
-          if (picked.length && effect.additional) picked.push(...group(effect.additional, picked));
+            effect.select ? group(effect.select, excluded) : targets.slice();
+          if (picked.length && effect.additional) picked.push(...group(effect.additional, picked.map(target => target.id)));
           if (!picked.length && effect.fallback === 'self') picked.push(source);
-          const { targetGroupIds, targetGroupValues, targetGroupMemberValues } = captureTargetGroup(effect, effectEnv(targets[0], effectTargetCount), picked);
+          const { targetGroupIds, targetGroupValues, targetGroupMemberValues } = captureTargetGroup(effect, env, picked);
           const groupScope = { ...scope, targetGroupIds, targetGroupValues, targetGroupMemberValues };
-          if (effect.beforeEffects) effects(effect.beforeEffects, targets, probability, effectTargetCount, strikeHpDamage, sample, groupScope);
+          if (effect.beforeEffects) effects(effect.beforeEffects, targets, probability, effectTargetCount, sample, groupScope);
           if (effect.perTarget) {
-            for (const target of picked) effects(effect.effects, [target], probability, 1, strikeHpDamage, sample, groupScope);
-          } else if (picked.length) effects(effect.effects, picked, probability, picked.length, strikeHpDamage, sample, groupScope);
+            for (const target of picked) effects(effect.effects, [target], probability, 1, sample, groupScope);
+          } else if (picked.length) effects(effect.effects, picked, probability, picked.length, sample, groupScope);
           continue;
         }
         if (effect.type === 'modifyFact') {
@@ -351,14 +287,14 @@ export function rankAutoActions(
         if (effect.type === 'repeat') {
           // Deterministic midpoint estimate; no RNG or actual damage is performed.
           for (let i = 0; i < Math.round((effect.min + effect.max) / 2); i++)
-            effects(effect.effects, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
+            effects(effect.effects, targets, probability, effectTargetCount, sample, scope);
           continue;
         }
         if (effect.type === 'sampleCount') {
           const env = effectEnv(targets[0], effectTargetCount);
           const { total, chance } = sampleCountParameters(effect, env);
           const sampled = sampleCountEnv(effect, env, Math.round(total * chance), total);
-          effects(effect.effects, targets, probability, effectTargetCount, strikeHpDamage, sampled.sample, scope);
+          effects(effect.effects, targets, probability, effectTargetCount, sampled.sample, scope);
           continue;
         }
         if (effect.type === 'sampleEffects') {
@@ -366,7 +302,7 @@ export function rankAutoActions(
             const before = { ...source.combatFacts };
             for (const choice of effect.choices) {
               source.combatFacts = { ...before };
-              effects(choice, group, probability / effect.choices.length, group.length, strikeHpDamage, sample, scope);
+              effects(choice, group, probability / effect.choices.length, group.length, sample, scope);
             }
             source.combatFacts = before;
           }
@@ -381,23 +317,23 @@ export function rankAutoActions(
             ),
           );
           const before = { ...source.combatFacts };
-          effects(effect.successEffects, targets, probability * chance, effectTargetCount, strikeHpDamage, sample, scope);
+          effects(effect.successEffects, targets, probability * chance, effectTargetCount, sample, scope);
           const success = source.combatFacts;
           source.combatFacts = { ...before };
-          effects(effect.failureEffects, targets, probability * (1 - chance), effectTargetCount, strikeHpDamage, sample, scope);
+          effects(effect.failureEffects, targets, probability * (1 - chance), effectTargetCount, sample, scope);
           if (chance >= 0.5) source.combatFacts = success;
           continue;
         }
-        if (effect.type === 'spellHit' && targets.length && effect.beforeAttack?.length)
-          effects(effect.beforeAttack, targets, probability, effectTargetCount, strikeHpDamage, sample, scope);
-        const outcome = effect.type === 'spellHit' && (effect.afterAttack?.length || effect.afterAttempt?.length)
-          ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] as string[] } : undefined;
+        const strike = isStrikeEffect(effect) ? effect : undefined;
+        if (targets.length && strike?.beforeAttack?.length)
+          effects(strike.beforeAttack, targets, probability, effectTargetCount, sample, scope);
+        const outcome: AttackOutcome | undefined = strike?.afterAttack?.length || strike?.afterAttempt?.length
+          ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] } : undefined;
         const healBase = effect.type === 'heal' ? healingBase(effect, effectEnv(targets[0], effectTargetCount)) : undefined;
         for (const target of targets) {
           const env = {
             ...effectEnv(target, effectTargetCount),
             healBase,
-            hpDamage: strikeHpDamage,
             targetStatusStacks: targetStatusStacks(
               candidateContext,
               effect.when,
@@ -441,20 +377,11 @@ export function rankAutoActions(
             }
             continue;
           }
-          if (
-            effect.type === 'physicalHit' ||
-            effect.type === 'spellHit' ||
-            effect.type === 'fixedHit'
-          ) {
-            const kind =
-              effect.type === 'physicalHit'
-                ? 'physical'
-                : effect.type === 'spellHit'
-                  ? 'spell'
-                  : 'fixed';
+          if (isStrikeEffect(effect)) {
+            const kind = effect.kind;
             const declared = modifiers(target, kind);
-            const physical = effect.type === 'physicalHit' ? effect : undefined;
-            const spell = effect.type === 'spellHit' ? effect : undefined;
+            const physical = effect.kind === 'physical' ? effect : undefined;
+            const spell = effect.kind === 'spell' ? effect : undefined;
             const profile = spell?.strikeOverrides?.length ? resolveSpellStrike(spell, env, when =>
               matchesWhen(candidateContext, when, { source, target, skill, skillId: skill.id, kind })) : spell;
             const attackAdd = value(physical?.attackAdd);
@@ -471,12 +398,12 @@ export function rankAutoActions(
               effect.formula ??
               skill.formula ??
               ('trueDamage' in effect && effect.trueDamage ? 'fixed' : kind);
-            const fraction = effect.type === 'fixedHit' && effect.targetHpFraction;
-            const formulaTargets = effect.type === 'spellHit' && effect.formulaTargets !== undefined
+            const fraction = effect.kind === 'fixed' && effect.targetHpFraction;
+            const formulaTargets = effect.kind === 'spell' && effect.formulaTargets !== undefined
               ? Math.max(1, Math.floor(value(effect.formulaTargets))) : selected.length;
-            const percentageDamage = effect.type === 'fixedHit' ? Boolean(fraction || effect.percentageDamage) : undefined;
+            const percentageDamage = effect.kind === 'fixed' ? Boolean(fraction || effect.percentageDamage) : undefined;
             const powerExpr = profile ? profile.power : effect.power;
-            const power = effect.type === 'fixedHit' && fraction
+            const power = effect.kind === 'fixed' && fraction
               ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
               : typeof powerExpr === 'string' &&
               !friendly &&
@@ -487,7 +414,7 @@ export function rankAutoActions(
             const ignore = friendly
               ? Math.max(0, Math.min(1, value(profile?.defenseIgnore ?? physical?.defenseIgnore) + modifier('defenseIgnoreAdd')))
               : 0;
-            const defenseSubtract = friendly && effect.type === 'physicalHit' ? Math.max(0, value(effect.defenseSubtract)) : 0;
+            const defenseSubtract = friendly && effect.kind === 'physical' ? Math.max(0, value(effect.defenseSubtract)) : 0;
             const defender = { ...target, attrs: { ...target.attrs,
               physicalDef: kind === 'physical' ? Math.max(0, target.attrs.physicalDef - defenseSubtract) * (1 - ignore) : target.attrs.physicalDef,
               magicDef: kind === 'spell' ? target.attrs.magicDef * (1 - ignore) : target.attrs.magicDef,
@@ -497,9 +424,7 @@ export function rankAutoActions(
             const resultPercentFactor = value(profile?.resultPercent ?? 100) / 100;
             for (let hit = 0; hit < hits; hit++) {
               const coeffExpr = profile ? profile.coeff : effect.coeff;
-              const coeff = Array.isArray(coeffExpr)
-                ? (coeffExpr[Math.min(hit, coeffExpr.length - 1)] ?? 1)
-                : value(coeffExpr ?? 1);
+              const coeff = strikeCoefficient(coeffExpr, hit, env);
               const resultFactor = (effect.resultFactors?.[hit] ?? 1) *
                 value(physical?.resultFactor ?? profile?.resultFactor ?? 1) * resultPercentFactor * targetFactor *
                 (skill.school === 'wuxiang' ? declared.reduce((factor, modifier) => factor * (modifier.damageResultFactor === undefined ? 1 : value(modifier.damageResultFactor)), 1) : 1);
@@ -510,7 +435,7 @@ export function rankAutoActions(
               const amount = (friendly
                 ? formulas.baseDamage({
                     percentageDamage,
-                    origin: effect.type === 'fixedHit' ? effect.origin : undefined,
+                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
                     source: attacker,
                     target: defender,
                     kind,
@@ -526,7 +451,7 @@ export function rankAutoActions(
                   })
                 : visibleOutgoingDamage({
                     percentageDamage,
-                    origin: effect.type === 'fixedHit' ? effect.origin : undefined,
+                    origin: effect.kind === 'fixed' ? effect.origin : undefined,
                     source: attacker,
                     family,
                     coeff,
@@ -540,7 +465,7 @@ export function rankAutoActions(
               damage += amount;
               strikeDamage.push(amount);
             }
-            if (effect.type === 'physicalHit' && effect.healInstead) {
+            if (effect.kind === 'physical' && effect.healInstead) {
               const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
               const healing = friendly
                 ? Math.min(Math.max(0, target.attrs.maxHp - target.wound - target.attrs.hp), damage * recoveryFactor)
@@ -549,7 +474,7 @@ export function rankAutoActions(
               intentions.push({ ...intent, healing: healing * probability });
               continue;
             }
-            if (friendly && effect.type === 'physicalHit' && target.flags.defending)
+            if (friendly && effect.kind === 'physical' && target.flags.defending)
               damage *= effect.defendFactor ?? formulas.defendPhysicalFactor;
             damage *=
               kind === 'physical'
@@ -577,7 +502,7 @@ export function rankAutoActions(
               largestHpHit = Math.max(largestHpHit, enteringHp);
               if (enteringHp >= 1) effectiveSpellHits++;
             }
-            if (!resolvingAction && effect.type === 'spellHit' && (!effect.origin || effect.origin === 'action-direct')) {
+            if (!resolvingAction && effect.kind === 'spell' && (!effect.origin || effect.origin === 'action-direct')) {
               const impact = nativeSpell.impacts[target.id] ??= { amount: 0, spellHits: 0 };
               impact.spellHits += effectiveSpellHits * probability;
               impact.amount += (hpDamage + removedBarrier) * probability;
@@ -602,9 +527,11 @@ export function rankAutoActions(
               const dispel = !spell?.beforeImpact?.primaryOnly || target.id === action.primaryTargetId ? spell?.beforeImpact?.dispel : undefined;
               const strikeDispelLimit = dispel && Math.max(0, Math.floor(value(dispel.maxCount)));
               const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0, ordinaryBuffsForDispel(definitions, target, dispel).length);
-              effects(effect.afterStrike, [target], probability, effectTargetCount, hpDamage, sample, {
-                ...scope, strikeDispelCount, strikeDispelLimit, strikeDefeated: defeated,
-                strikeOverkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0,
+              effects(effect.afterStrike, [target], probability, effectTargetCount, sample, {
+                ...scope, strike: {
+                  dispelledBeforeImpact: strikeDispelCount, impactDispelLimit: strikeDispelLimit,
+                  targetDamage: { hpDamage, defeated, overkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0 },
+                },
               });
             }
           } else if (effect.type === 'splashDamage') {
@@ -750,7 +677,7 @@ export function rankAutoActions(
                 intent.statuses.push(effect.statusId);
               if (def && probability * chance >= 0.5 && effect.afterApplied)
                 effects(effect.afterApplied.filter(child => child.type === 'modifyFact' && child.scope === 'action'),
-                  [target], probability, effectTargetCount, strikeHpDamage, sample, scope);
+                  [target], probability, effectTargetCount, sample, scope);
               if (!def)
                 notes.add(`状态 ${effect.statusId} 缺少定义，使用低置信估值`);
             }
@@ -812,7 +739,7 @@ export function rankAutoActions(
                 30;
             }
           } else if (effect.type === 'damageMp' || effect.type === 'wound') {
-            if (effect.type === 'damageMp' && strikeHpDamage !== undefined && !friendly) {
+            if (effect.type === 'damageMp' && scope.strike && !friendly) {
               const estimatedTarget = estimateVisibleResources(source, target);
               const lost = Math.min(estimatedTarget.attrs.mp, evalExpr(effect.power, { ...env, target: estimatedTarget }));
               offense = Math.max(0, lost) / Math.max(1, estimatedTarget.attrs.maxMp) * 30;
@@ -841,12 +768,12 @@ export function rankAutoActions(
           benefits.control += probability * control;
           intentions.push(intent);
         }
-        if (effect.type === 'spellHit' && outcome) {
+        if (strike && outcome) {
           const settlement = { ...scope, attackOutcome: outcome };
-          if (outcome.hitCount && effect.afterAttack?.length)
-            effects(effect.afterAttack, targets, probability, effectTargetCount, strikeHpDamage, sample, settlement);
-          if (effect.afterAttempt?.length)
-            effects(effect.afterAttempt, targets, probability, effectTargetCount, strikeHpDamage, sample, settlement);
+          if (outcome.hitCount && strike.afterAttack?.length)
+            effects(strike.afterAttack, targets, probability, effectTargetCount, sample, settlement);
+          if (strike.afterAttempt?.length)
+            effects(strike.afterAttempt, targets, probability, effectTargetCount, sample, settlement);
         }
       }
     }
@@ -863,13 +790,13 @@ export function rankAutoActions(
     effects(skill.resolutionEffects ?? [], selected);
     // One direct-hit layer only: value the authored on-hit statuses without
     // recursively simulating attacks, deaths, retaliation or random outcomes.
-    const hit = skill.effects.find(effect => effect.type === 'physicalHit' || effect.type === 'spellHit');
+    const hit = skill.effects.find(effect => (effect.type === 'strike' && effect.kind === 'physical') || (effect.type === 'strike' && effect.kind === 'spell'));
     if (hit) for (const id of [...source.passives, skill.id]) {
       const ownerSkill = source.skillOverrides[id] ?? skills.find(s => s.id === id);
       for (const hook of ownerSkill?.hooks ?? []) {
         if (hook.on !== 'afterStrike' || !hook.sourceIsSelf || hook.targeting || (hook.aim && hook.aim !== 'hookTarget')) continue;
         for (const target of selected) {
-          const kind = hit.type === 'physicalHit' ? 'physical' : 'spell';
+          const kind = (hit.type === 'strike' && hit.kind === 'physical') ? 'physical' : 'spell';
           if (hook.requireKind && hook.requireKind !== kind) continue;
           if (!matchesWhen(candidateContext, hook.when, { source, target, skill, skillId: skill.id, kind, isPrimary: target.id === action.primaryTargetId })) continue;
           const chance = Math.min(1, Math.max(0, evalExpr(hook.chance ?? 1, expressionEnv(target))));
@@ -1065,9 +992,9 @@ export function rankAutoActions(
             for (const followupOption of options.skills) {
               const followup = source.skillOverrides[followupOption.skillId] ?? skills.find(entry => entry.id === followupOption.skillId);
               if (!followup || !followupOption.canExecuteNow || followup.preparation || !isActiveAttackSkill(followup)) continue;
-              const hit = followup.effects.find(entry => entry.type === 'spellHit' || (entry.type === 'physicalHit' && !entry.healInstead));
+              const hit = followup.effects.find(entry => (entry.type === 'strike' && entry.kind === 'spell') || ((entry.type === 'strike' && entry.kind === 'physical') && !entry.healInstead));
               if (!hit) continue;
-              const kind = hit.type === 'physicalHit' ? 'physical' : 'spell';
+              const kind = (hit.type === 'strike' && hit.kind === 'physical') ? 'physical' : 'spell';
               for (const targetId of followupOption.selectableTargetIds) {
                 const target = observation.units.find(unit => unit.id === targetId);
                 if (!target || target.side === source.side || !alive(target) || !evaluate(followup, [target]).intentions.some(intent => intent.targetId === target.id && intent.damage > 0)) continue;

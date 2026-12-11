@@ -8,7 +8,7 @@ export { removeStatus, breakStatusesOnDamage, clearCombatStatuses } from './stat
  * 施加当回合默认不扣，避免「休息 1 回合」当场被清掉。
  */
 import { DEFAULT_DAMAGE_TAKEN } from "./constants.js"
-import { failAction, type BattleContext } from "./context.js"
+import { failAction, type BattleContext, type BattleReadContext } from "./context.js"
 import {
   CommandPolicy,
   DamageKind,
@@ -32,9 +32,10 @@ import type { Attrs, BuffDispelSelector, Command, CommandQueryMode, Expr, ExprEn
 import type { CommandPolicy as CommandPolicyType, StatusRemoveReason as RemoveReason } from './enums.js';
 import { effectiveAttrs, isStanding } from "./units.js"
 import { combatModifiers } from "./modifiers.js"
-import { applyDotDamage, applyMpDamage } from "./damage.js"
+import { applyDotDamage } from "./damage.js"
+import { changeResource } from './resources.js';
 
-export function statusDef(ctx: BattleContext, id: StatusId): StatusDef | undefined {
+export function statusDef(ctx: Pick<BattleReadContext, 'statusDefs'>, id: StatusId): StatusDef | undefined {
   return ctx.statusDefs.get(id)
 }
 
@@ -312,7 +313,7 @@ function emitStatusApplied(ctx: BattleContext, owner: Unit, def: StatusDef, dura
     ...(untilBattleEnd ? { untilBattleEnd: true } : {}), ...(def.sourceBound ? { sourceId } : {}) });
 }
 
-export function setStatusStacks(ctx: BattleContext, target: Unit, status: StatusInstance, count: number, reason: RemoveReason): void {
+function setStatusStacks(ctx: BattleContext, target: Unit, status: StatusInstance, count: number, reason: RemoveReason): void {
   const stacks = Math.min(Math.floor(count), statusDef(ctx, status.id)?.maxStacks ?? 1);
   if (stacks <= 0) {
     removeStatusInstance(ctx, target, status, reason);
@@ -331,13 +332,13 @@ export function setStatusStacks(ctx: BattleContext, target: Unit, status: Status
 }
 
 /** 复制当前运行时快照；sourceId 仅改为本次施法者，不参与后续资格判断。 */
-export function copyStatusInstance(
+function copyStatusInstance(
   ctx: BattleContext,
   source: Unit,
   target: Unit,
   instance: Unit["statuses"][number],
   durationAdd = 0,
-): void {
+): StatusInstance | undefined {
   const def = statusDef(ctx, instance.id)
   if (!def || (def.selfRestriction && source.side !== target.side) || isStatusImmune(ctx, target, def)) {
     reportStatusResult(ctx, target, instance.id, source.id, def ? 'immune' : 'rejected', {
@@ -362,6 +363,7 @@ export function copyStatusInstance(
   reportStatusResult(ctx, target, copy.id, source.id, 'applied', {
     skillId: ctx.currentAction?.skillId, duration: copy.remainingRounds,
   });
+  return copy;
 }
 
 export function advanceStatusClock(ctx: BattleContext, phase: StatusTick | 'afterRoundEnd'): void {
@@ -382,7 +384,7 @@ export function advanceStatusClock(ctx: BattleContext, phase: StatusTick | 'afte
           removeStatus(ctx, unit, inst.id, StatusRemoveReason.Expired, inst.sourceId)
           continue
         }
-        applyMpDamage(ctx, caster, caster, cost)
+        changeResource(ctx, caster, caster, { kind: 'mp', operation: 'drain', amount: cost });
       }
       if (def?.ticks === phase && (early ? inst.advancedTickRound !== round : inst.appliedRound < round))
         applyStatusTick(ctx, unit, inst, def)
@@ -415,10 +417,12 @@ function applyStatusTick(ctx: BattleContext, unit: Unit, inst: StatusInstance, d
   if (tick.ratioOfMaxHp !== undefined) dealDamage(Math.max(1, Math.floor(Math.min(unit.attrs.maxHp * tick.ratioOfMaxHp,
     tick.hpCap === undefined ? Infinity : evalExpr(tick.hpCap, env)))))
   if (tick.hpPower !== undefined) dealDamage(Math.max(0, Math.floor(evalExpr(tick.hpPower, env))))
-  if (tick.ratioOfMaxMp) applyMpDamage(ctx, source, unit, Math.floor(Math.min(unit.attrs.maxMp * tick.ratioOfMaxMp,
-    tick.mpCap === undefined ? Infinity : evalExpr(tick.mpCap, env))))
+  if (tick.ratioOfMaxMp) changeResource(ctx, source, unit, {
+    kind: 'mp', operation: 'drain', amount: Math.min(unit.attrs.maxMp * tick.ratioOfMaxMp,
+      tick.mpCap === undefined ? Infinity : evalExpr(tick.mpCap, env)),
+  });
   if (tick.mpPower !== undefined)
-    applyMpDamage(ctx, source, unit, inst.tickMpPower ?? evalExpr(tick.mpPower, env))
+    changeResource(ctx, source, unit, { kind: 'mp', operation: 'drain', amount: inst.tickMpPower ?? evalExpr(tick.mpPower, env) });
 }
 
 /** Advance this round's pending DOT settlement while leaving its expiry on the normal clock. */
@@ -477,7 +481,7 @@ export function applyEntryStatuses(ctx: BattleContext, unit: Unit): void {
   }
 }
 
-export function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, source?: Unit): boolean {
+export function isStatusImmune(ctx: BattleReadContext, unit: Unit, def: StatusDef, source?: Unit): boolean {
   if ((unit.flags.statusImmunityThroughRound?.[def.kind] ?? -1) >= ctx.state.round) return true
   const passives = passiveSkills(ctx.skills, unit)
   if (def.category === StatusCategory.Buff && passives.some(s => s.innate?.rejectBuffs)) return true
@@ -492,7 +496,7 @@ export function isStatusImmune(ctx: BattleContext, unit: Unit, def: StatusDef, s
 }
 
 /** Move ordinary status instances without reapplying them or running removal hooks. */
-export function canTransferStatus(ctx: BattleContext, to: Unit, inst: StatusInstance): boolean {
+export function canTransferStatus(ctx: BattleReadContext, to: Unit, inst: StatusInstance): boolean {
   const def = statusDef(ctx, inst.id);
   return Boolean(def && isStanding(to) && (isCleansableStatus(def) || def.transferable) &&
     !def.blocksRevive && !def.selfRestriction && !def.untilBattleEnd && !def.sourceBound && !def.upkeepMp &&
@@ -502,7 +506,7 @@ export function canTransferStatus(ctx: BattleContext, to: Unit, inst: StatusInst
     !(def.isSeal && to.statuses.some(status => statusDef(ctx, status.id)?.immuneToSeal)));
 }
 
-export function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, instances: readonly StatusInstance[]): boolean {
+function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, instances: readonly StatusInstance[]): boolean {
   if (from === to || !instances.length ||
     !instances.every(inst => from.statuses.includes(inst) && canTransferStatus(ctx, to, inst)) ||
     new Set(instances.map(inst => inst.kind)).size !== instances.length) return false;
@@ -516,8 +520,50 @@ export function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, insta
   return true;
 }
 
+type StatusMutation =
+  | { operation: 'remove'; reason: RemoveReason; source?: Unit; matchReplacement?: boolean;
+      succeeds?: (status: StatusInstance) => boolean; immunityRounds?: number }
+  | { operation: 'copy'; source: Unit; durationAdd: number }
+  | { operation: 'transfer'; to: Unit }
+  | { operation: 'update'; stacks: number; removeReason: RemoveReason }
+  | { operation: 'update'; duration: (status: StatusInstance) => number };
+
+/** Run a mutation over the requested instances in selection order and report actual changes. */
+export function changeStatusInstances(
+  ctx: BattleContext, owner: Unit, selected: readonly StatusInstance[], change: StatusMutation,
+): readonly StatusInstance[] {
+  if (change.operation === 'transfer') return transferStatuses(ctx, owner, change.to, selected) ? selected : [];
+  const changed: StatusInstance[] = [];
+  for (const status of selected) {
+    if (change.operation === 'copy') {
+      const copy = copyStatusInstance(ctx, change.source, owner, status, change.durationAdd);
+      if (copy) changed.push(copy);
+    } else if (change.operation === 'update') {
+      if ('stacks' in change) {
+        const previous = status.stacks;
+        setStatusStacks(ctx, owner, status, change.stacks, change.removeReason);
+        if (previous !== status.stacks || !owner.statuses.includes(status)) changed.push(status);
+      } else {
+        const previous = status.remainingRounds;
+        status.remainingRounds = change.duration(status);
+        if (status.remainingRounds <= 0) removeStatus(ctx, owner, status.id, StatusRemoveReason.Consumed, status.sourceId);
+        if (previous !== status.remainingRounds) changed.push(status);
+      }
+    } else {
+      const present = owner.statuses.includes(status);
+      if ((!present && !change.matchReplacement) || (change.succeeds && !change.succeeds(status))) continue;
+      if (change.matchReplacement) removeStatus(ctx, owner, status.id, change.reason, status.sourceId, change.source);
+      else removeStatusInstance(ctx, owner, status, change.reason, change.source);
+      if (present && !owner.statuses.includes(status)) changed.push(status);
+      if (change.immunityRounds !== undefined)
+        (owner.flags.statusImmunityThroughRound ??= {})[status.kind] = ctx.state.round + change.immunityRounds;
+    }
+  }
+  return changed;
+}
+
 /** Query the same ordered negative statuses that a dispel or transfer would change. */
-export function enemyNegativeStatuses(ctx: Pick<BattleContext, 'state' | 'statusDefs'>, target: Unit, transfer = false): StatusInstance[] {
+export function enemyNegativeStatuses(ctx: Pick<BattleReadContext, 'state' | 'statusDefs'>, target: Unit, transfer = false): StatusInstance[] {
   const entries = target.statuses.flatMap(status => {
     const definition = ctx.statusDefs.get(status.id);
     if (!definition || !(isCleansableStatus(definition) || (transfer && definition.transferable)) ||
@@ -589,14 +635,14 @@ export function ordinaryBuffsForDispel(definitions: ReadonlyMap<string, StatusDe
     longestStatusFirst(a, b));
 }
 
-function statusSelectionEnv(ctx: BattleContext, source: Unit, target: Unit, skill: SkillDef): ExprEnv {
+function statusSelectionEnv(ctx: BattleReadContext, source: Unit, target: Unit, skill: SkillDef): ExprEnv {
   return {
     ...envFor(source, skill.id, 1, target), state: ctx.state,
     targetPendingAction: ctx.pendingActionIds?.has(target.id) ?? true,
   };
 }
 
-function selfCleanseEffects(ctx: BattleContext, source: Unit, skill: SkillDef): StatusChangeEffect[] {
+function selfCleanseEffects(ctx: BattleReadContext, source: Unit, skill: SkillDef): StatusChangeEffect[] {
   return skill.effects.filter((effect): effect is StatusChangeEffect => effect.type === EffectType.ChangeStatuses && effect.operation === 'dispel' &&
     effect.selfCleanseWhen !== undefined && !!evalExpr(effect.selfCleanseWhen, statusSelectionEnv(ctx, source, source, skill)));
 }
@@ -605,7 +651,7 @@ export function skillCanSelfCleanse(ctx: BattleContext, source: Unit, skill: Ski
   return !!skill.selfCleanse || selfCleanseEffects(ctx, source, skill).length > 0;
 }
 
-export function allowsSelfCleanseTarget(ctx: BattleContext, source: Unit, target: Unit, skill: SkillDef): boolean {
+export function allowsSelfCleanseTarget(ctx: BattleReadContext, source: Unit, target: Unit, skill: SkillDef): boolean {
   const effects = selfCleanseEffects(ctx, source, skill);
   if (!effects.length) return true;
   const blocking = source.statuses.filter(status => {
@@ -616,7 +662,7 @@ export function allowsSelfCleanseTarget(ctx: BattleContext, source: Unit, target
     effects.some(effect => statusChangeCandidates(ctx, source, source, skill, effect).includes(blocking[0])));
 }
 
-export function chooseStatusChange(ctx: BattleContext, source: Unit, target: Unit, skill: SkillDef,
+export function chooseStatusChange(ctx: BattleReadContext, source: Unit, target: Unit, skill: SkillDef,
   effect: StatusChangeEffect): { statuses: StatusInstance[]; afterChanged?: StatusChangeEffect['afterChanged'] } {
   const env = statusSelectionEnv(ctx, source, target, skill);
   if (effect.targetCondition !== undefined && !evalExpr(effect.targetCondition, env)) return { statuses: [] };
@@ -662,7 +708,7 @@ export function chooseStatusChange(ctx: BattleContext, source: Unit, target: Uni
   return { statuses: result, afterChanged: effect.afterChanged };
 }
 
-export function statusChangeCandidates(ctx: BattleContext, source: Unit, target: Unit, skill: SkillDef,
+export function statusChangeCandidates(ctx: BattleReadContext, source: Unit, target: Unit, skill: SkillDef,
   effect: StatusChangeEffect): StatusInstance[] {
   return chooseStatusChange(ctx, source, target, skill, effect).statuses;
 }

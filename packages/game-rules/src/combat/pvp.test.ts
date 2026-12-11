@@ -79,7 +79,7 @@ describe('PvP 久战衰减', () => {
   });
 
   it('吸血、回合末恢复均衰减，回蓝保持原量', () => {
-    const leech = skill('leech', [{ type: 'fixedHit', power: 100 }]);
+    const leech = skill('leech', [{ type: 'strike', kind: 'fixed', power: 100 }]);
     leech.targeting = { side: 'enemy' };
     leech.hooks = [{ on: 'onBeHit', sourceIsSelf: true, aim: 'self', when: { skillIds: ['leech'] }, effects: [{ type: 'restoreHp', power: 'hpDamage' }] }];
     const passive: SkillDef = { ...skill('regen', []), tags: ['passive'], hooks: [{ on: 'onRoundEnd', aim: 'self', effects: [{ type: 'restoreHp', power: 100 }, { type: 'restoreMp', power: 100 }] }] };

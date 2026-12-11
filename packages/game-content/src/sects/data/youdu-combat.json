@@ -1,6 +1,6 @@
 {
-  "$schema": "./youdu-combat.schema.json",
-  "formatVersion": 1,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 18,
   "baseSkillIds": [
     "youdu.skill.edict",
@@ -35,7 +35,7 @@
               "when": { "skillTags": ["physical"] },
               "effects": [
                 {
-                  "type": "physicalHit",
+                  "type": "strike", "kind": "physical",
                   "checkHit": true,
                   "coeff": "if(actionTargetIndex == 0, 0.95, 0.75)",
                   "power": "floor(skillLevel * 0.75)",
@@ -54,7 +54,7 @@
             {
               "effects": [
                 {
-                  "type": "spellHit",
+                  "type": "strike", "kind": "spell",
                   "coeff": "if(actionTargetIndex == 0, 0.90, 0.75)",
                   "power": "floor(skillLevel * 0.55)",
                   "afterStrike": [
@@ -117,7 +117,7 @@
               ]
             },
             {
-              "type": "fixedHit",
+              "type": "strike", "kind": "fixed",
               "power": "targetGroupValue.damage",
               "completeAfterSourceDown": true,
               "when": { "targetStanding": true, "expression": "targetGroupValue.damage > 0" }
@@ -346,7 +346,7 @@
                   ]
                 },
                 {
-                  "type": "fixedHit",
+                  "type": "strike", "kind": "fixed",
                   "origin": "hook-derived",
                   "completeAfterSourceDown": true,
                   "power": "min(3, targetChangedStatusCount) * floor(0.6 * skillLevel)",
@@ -419,7 +419,7 @@
               ]
             },
             {
-              "type": "spellHit",
+              "type": "strike", "kind": "spell",
               "coeff": 0.85,
               "power": "floor(1.2 * skillLevel) + known.youdu.passive.soul_judge.judge_power * floor(0.3 * skillLevel)",
               "resultFactor": "if(targetIsNpc * (enemyPlayerCount == 0), 1.5, 1) * if(targetGroupValue.exposed * known.youdu.passive.soul_judge.marked_strike + targetGroupValue.poisoned * known.youdu.passive.poison_master.venom_strike, 1.15, 1)",

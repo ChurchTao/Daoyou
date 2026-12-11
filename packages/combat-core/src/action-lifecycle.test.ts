@@ -4,6 +4,7 @@ import {
   HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetMode, TargetSide, TickKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
+import { prepareBattleDefinition } from './definitions.js';
 import { createBattle, restoreBattle } from './session.js';
 import type { CreateBattleInput, Ruleset, SkillDef } from './types.js';
 
@@ -46,6 +47,31 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
+  it('preserves resource eligibility priority and the separate fallback rule for an unaffordable cost', () => {
+    for (const requiresResource of [true, false]) {
+      const strike = active('resource-strike', [{ type: EffectType.Strike, kind: 'fixed', power: 40 }]);
+      strike.failWithoutFallback = true;
+      strike.costMp = 101;
+      strike.resourceCosts = [{ resourceId: 'payment', amount: 1 }];
+      if (requiresResource) strike.resourceRequirements = [{ resourceId: 'eligibility', min: 1 }];
+
+      const battle = createBattle(input([strike]));
+      const payment = 'resource-requirement:payment';
+      const eligibility = 'resource-requirement:eligibility';
+      expect(battle.queryCommands('a').skills[0].executionReasons).toEqual(
+        [...(requiresResource ? [eligibility] : []), payment, 'insufficient-mp'],
+      );
+      battle.submit('a', { type: CommandType.Skill, skillId: strike.id, targets: ['b'] });
+      battle.lockAndResolve();
+      expect(battle.log().filter(event => event.type === 'actionFailed').map(event => event.reason)).toEqual(
+        [requiresResource ? eligibility : payment],
+      );
+      expect(battle.log().some(event =>
+        event.type === 'actionStart' && event.unitId === 'a' && event.command.type === 'attack',
+      )).toBe(requiresResource);
+    }
+  });
+
   it('spends the same target limit across a cast, its selected children, and an action reaction', () => {
     const when = { oncePerRoundTarget: true, limitKey: 'shared' };
     const targeting = { side: TargetSide.Enemy };
@@ -73,9 +99,9 @@ describe('generic action lifecycle and damage facts', () => {
   });
 
   it('isolates admitted definitions, policy reads, and round checkpoints from external writes', () => {
-    const base = active('strike', [{ type: EffectType.FixedHit, power: 40 }]);
+    const base = active('strike', [{ type: EffectType.Strike, kind: 'fixed', power: 40 }]);
     const override = active('strike', [
-      { type: EffectType.FixedHit, power: 60 },
+      { type: EffectType.Strike, kind: 'fixed', power: 60 },
       { type: EffectType.ApplyStatus, statusId: 'stun', duration: 2 },
     ]);
     const setup = input([base]);
@@ -94,7 +120,7 @@ describe('generic action lifecycle and damage facts', () => {
     battle.submit('b', { type: CommandType.Skill, skillId: base.id, targets: ['a'] });
     const checkpoint = battle.snapshot();
     const restored = restoreBattle({
-      ...setup, skills: [active('strike', [{ type: EffectType.FixedHit, power: 40 }])],
+      ...setup, skills: [active('strike', [{ type: EffectType.Strike, kind: 'fixed', power: 40 }])],
       statusDefs: input().statusDefs,
     }, JSON.parse(JSON.stringify(checkpoint)), battle.log());
     checkpoint.units[0].skillOverrides.strike = base;
@@ -103,6 +129,20 @@ describe('generic action lifecycle and damage facts', () => {
     expect(battle.unit('a').attrs.hp).toBe(1000);
     expect(restored.log()).toEqual(battle.log());
     expect(JSON.parse(JSON.stringify(restored.snapshot()))).toEqual(JSON.parse(JSON.stringify(battle.snapshot())));
+  });
+
+  it('shares a prepared definition across battles while leaving the author input independent', () => {
+    const author = active('strike', [{ type: EffectType.Strike, kind: 'fixed', power: 40 }]);
+    const prepared = prepareBattleDefinition(author);
+    expect(prepareBattleDefinition(prepared)).toBe(prepared);
+    expect(Object.isFrozen(prepared.effects[0])).toBe(true);
+    author.effects.length = 0;
+    const setup = input([prepared]);
+    for (const battle of [createBattle(setup), createBattle(setup)]) {
+      battle.submit('a', { type: CommandType.Skill, skillId: prepared.id, targets: ['b'] });
+      battle.lockAndResolve();
+      expect(battle.unit('b').attrs.hp).toBe(960);
+    }
   });
 
   it('closes one action window for each command and only fires AfterDefend on completed defense', () => {
@@ -163,10 +203,10 @@ describe('generic action lifecycle and damage facts', () => {
 
   it('sums native main-target actual HP loss without shield, percentage, derived or secondary damage', () => {
     const strike = active('mixed', [
-      { type: EffectType.FixedHit, power: 100 },
-      { type: EffectType.FixedHit, power: 100, percentageDamage: true },
-      { type: EffectType.FixedHit, power: 100, origin: DamageOrigin.HookDerived },
-      { type: EffectType.PhysicalHit, hits: 3 },
+      { type: EffectType.Strike, kind: 'fixed', power: 100 },
+      { type: EffectType.Strike, kind: 'fixed', power: 100, percentageDamage: true },
+      { type: EffectType.Strike, kind: 'fixed', power: 100, origin: DamageOrigin.HookDerived },
+      { type: EffectType.Strike, kind: 'physical', hits: 3 },
     ]);
     strike.targeting.count = 2;
     const setup = input([strike]);
@@ -183,7 +223,7 @@ describe('generic action lifecycle and damage facts', () => {
     expect(flags.filter(Boolean)).toHaveLength(2);
     expect(battle.unit('b').attrs.hp).toBe(450);
 
-    const lethal = createBattle(input([active('triple', [{ type: EffectType.PhysicalHit, hits: 3 }])]));
+    const lethal = createBattle(input([active('triple', [{ type: EffectType.Strike, kind: 'physical', hits: 3 }])]));
     lethal.unit('b').attrs.hp = 70;
     lethal.hooks.on(HookName.AfterAction, h => { if (h.source?.id === 'a') total = h.hpDamage ?? 0; });
     lethal.submit('a', { type: CommandType.Skill, skillId: 'triple', targets: ['b'] });
@@ -192,7 +232,7 @@ describe('generic action lifecycle and damage facts', () => {
   });
 
   it('freezes repeated incoming skill and focus memory across all segments, preserving forced rest', () => {
-    const triple = active('triple', [{ type: EffectType.PhysicalHit, hits: 3 }]);
+    const triple = active('triple', [{ type: EffectType.Strike, kind: 'physical', hits: 3 }]);
     const focus: SkillDef = { id: 'focus', name: 'focus', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [
       { on: HookName.OnHitCalc, sourceIsSelf: true, when: { sameAttackTarget: true, previousAttackKind: DamageKind.Physical }, effects: [{ type: EffectType.ModifyStrike, factor: 2 }] },
     ] };
@@ -264,7 +304,7 @@ describe('generic action lifecycle and damage facts', () => {
   });
 
   it('excludes invoked child skills from root-only hooks while allowing ordinary direct casts', () => {
-    const strike = active('strike', [{ type: EffectType.PhysicalHit }]);
+    const strike = active('strike', [{ type: EffectType.Strike, kind: 'physical' }]);
     const invoke = active('invoke', [{ type: EffectType.InvokeAttackSkills }]);
     invoke.tags = [SkillTag.Art];
     const direct: SkillDef = { id: 'direct', name: 'direct', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [

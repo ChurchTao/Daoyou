@@ -11,10 +11,10 @@ import {
 } from '@daoyou/game-content/authoring/equipment';
 import { generateDaoEquipmentV2 } from './generator.js';
 import { DAO_EQUIPMENT_ESSENCES_V1 } from '@daoyou/game-content/equipment/special';
-import { loadEquipmentSpecialPack } from '@daoyou/game-domain/equipment/authoring/special';
+import { loadEquipmentCombatPack } from '@daoyou/game-content/authoring/equipment';
 import type { DaoEquipmentSlot } from '@daoyou/game-domain/equipment';
 
-const pack = loadEquipmentSpecialPack(data);
+const pack = loadEquipmentCombatPack(data);
 const id = (key: string) => `dao_equipment.essence.${key}`;
 function item(slot: DaoEquipmentSlot, keys: string[], level = 30) {
   const result = generateDaoEquipmentV2({

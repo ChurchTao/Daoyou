@@ -109,7 +109,7 @@ export const TOWER_SKILLS: SkillDef[] = [
     name: '幻影轻击',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1, resultFactors: [0.25] }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1, resultFactors: [0.25] }],
   },
   {
     id: 'tower.last-stand',
@@ -142,14 +142,14 @@ export const TOWER_SKILLS: SkillDef[] = [
     name: '裂影斩',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1.15 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1.15 }],
   },
   {
     id: 'tower.double',
     name: '叠浪双斩',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', hits: 2, coeff: 0.72 }],
+    effects: [{ type: 'strike', kind: 'physical', hits: 2, coeff: 0.72 }],
   },
   {
     id: 'tower.charge',
@@ -166,7 +166,7 @@ export const TOWER_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 5 },
+      { type: 'strike', kind: 'physical', coeff: 5 },
       {
         type: 'applyStatus',
         statusId: 'tower.exposed',
@@ -181,7 +181,7 @@ export const TOWER_SKILLS: SkillDef[] = [
     tags: ['spell'],
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1, power: 30 }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 30 }],
   },
   {
     id: 'tower.wave',
@@ -190,7 +190,7 @@ export const TOWER_SKILLS: SkillDef[] = [
     costMp: 18,
     targeting: { side: 'enemy', mode: 'fill', count: 2 },
     effects: [
-      { type: 'spellHit', coeff: 0.7, power: 780 },
+      { type: 'strike', kind: 'spell', coeff: 0.7, power: 780 },
       {
         type: 'applyStatus',
         statusId: 'tower.exposed',

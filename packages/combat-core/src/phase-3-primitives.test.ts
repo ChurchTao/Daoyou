@@ -44,7 +44,7 @@ function skill(overrides: Partial<SkillDef> = {}): SkillDef {
     tags: [SkillTag.Physical],
     targeting: { side: TargetSide.Enemy, count: 1 },
     effects: [
-      { type: EffectType.PhysicalHit, coeff: 1, defenseIgnore: 0.5 },
+      { type: EffectType.Strike, kind: 'physical', coeff: 1, defenseIgnore: 0.5 },
       { type: EffectType.ModifyResource, resourceId: "sword_intent", amount: 2 },
     ],
     ...overrides,
@@ -207,7 +207,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
         { resourceId: 'sword_intent', amount: 3 },
         { resourceId: 'sword_intent', amount: 4 },
       ],
-      effects: [{ type: EffectType.PhysicalHit, coeff: 2 }],
+      effects: [{ type: EffectType.Strike, kind: 'physical', coeff: 2 }],
     });
     const failed = battleWith(costly);
     failed.unit('source').resources[0]!.current = 6;
@@ -281,7 +281,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
     expect(battle.unit('source').resources[0]?.current).toBe(30);
 
     const lethal = battleWith(
-      skill({ effects: [{ type: EffectType.PhysicalHit, coeff: 10 }] }),
+      skill({ effects: [{ type: EffectType.Strike, kind: 'physical', coeff: 10 }] }),
     );
     lethal.unit('target').attrs.hp = 30;
     lethal.unit('target').attrs.maxHp = 200;
@@ -310,7 +310,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
     const conditional = skill({
       effects: [
         {
-          type: EffectType.PhysicalHit,
+          type: EffectType.Strike, kind: 'physical',
           coeff: 1,
           defenseIgnore: 0.5,
           when: { sourceResource: { id: 'sword_intent', min: 10 } },
@@ -332,7 +332,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
   it('passes the defeating source and skill to fatal and death hooks', () => {
     const lethal = skill({
       effects: [
-        { type: EffectType.PhysicalHit, coeff: 10 },
+        { type: EffectType.Strike, kind: 'physical', coeff: 10 },
         {
           type: EffectType.ModifyResource,
           resourceId: 'sword_intent',

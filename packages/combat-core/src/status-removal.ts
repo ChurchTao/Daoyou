@@ -65,24 +65,6 @@ export function removeStatusInstance(
   for (const linked of def?.removeLinkedStatuses ?? []) removeStatus(ctx, unit, linked, StatusRemoveReason.Consumed);
 }
 
-/** Settles in selection order and returns the selected instances still present at their removal step. */
-export function dispelStatuses(
-  ctx: BattleContext, target: Unit, selected: readonly StatusInstance[], remover?: Unit,
-  options: { matchReplacement?: boolean; succeeds?: (status: StatusInstance) => boolean; immunityRounds?: number } = {},
-): StatusInstance[] {
-  const removed: StatusInstance[] = [];
-  for (const status of selected) {
-    const present = target.statuses.includes(status);
-    if ((!present && !options.matchReplacement) || (options.succeeds && !options.succeeds(status))) continue;
-    if (options.matchReplacement) removeStatus(ctx, target, status.id, StatusRemoveReason.Dispel, status.sourceId, remover);
-    else removeStatusInstance(ctx, target, status, StatusRemoveReason.Dispel, remover);
-    if (present && !target.statuses.includes(status)) removed.push(status);
-    if (options.immunityRounds !== undefined)
-      (target.flags.statusImmunityThroughRound ??= {})[status.kind] = ctx.state.round + options.immunityRounds;
-  }
-  return removed;
-}
-
 export function breakStatusesOnDamage(ctx: BattleContext, unit: Unit, hpDamage = 1): void {
   const broken = unit.statuses.filter(
     (s) => {

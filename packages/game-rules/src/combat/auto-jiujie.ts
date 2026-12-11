@@ -10,6 +10,7 @@ import { observeAutoBattle } from './auto-observation.js';
 import { estimateVisibleResources } from './auto-scoring.js';
 import { jiujieDispellableBuffs, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
+import { commandGroupSpell, spellGroupParameters } from './spell-group.js';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 
@@ -94,10 +95,17 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
     })];
   }
   if (skillId === Skill.Thunderstorm || ultimate) {
-    const coeff = (10 - (ultimate ? 3 : targets.length)) / 10;
-    const addsMark = !ultimate || source.passives.includes('jiujie.passive.mobile.thunder.4.1');
+    const groupSpell = !ultimate && skill ? commandGroupSpell(skill) : undefined;
+    if (!ultimate && !groupSpell) return [];
+    const parameters = groupSpell
+      ? spellGroupParameters(groupSpell, { source, skillLevel: level, targets: targets.length })
+      : { coefficient: 0.70, power: 0.70 * level, postSplashPower: 0.40 * level };
+    const addsMark = groupSpell ? groupSpell.afterStrike?.some(effect =>
+      effect.type === 'applyStatus' && effect.statusId === Status.Electric)
+      : source.passives.includes('jiujie.passive.mobile.thunder.4.1');
     return targets.map((target, index) => {
-      const base = damageBudget(source, target, level, publicOnly, DamageKind.Spell, 0.70 * level, coeff, 0.40 * level);
+      const base = damageBudget(source, target, level, publicOnly, DamageKind.Spell,
+        parameters.power, parameters.coefficient, parameters.postSplashPower);
       const hit = impact(source, target, base * (ultimate ? [1.60, 1.20, 1][index] : 1), DamageKind.Spell, publicOnly);
       if (addsMark && !hit.defeated && !marked(target)) hit.score += Math.min(base * 0.12, estimateEnemyHp(source, target, publicOnly) / 5);
       return hit;
@@ -161,8 +169,8 @@ export function chooseJiujieDefault(
   }
   for (const id of choices.keys()) {
     const skill = skillOf(skills, source, id);
-    const effect = skill?.effects.find(candidate => candidate.type === 'fixedHit' && candidate.targetHpFraction !== undefined);
-    if (effect?.type !== 'fixedHit') continue;
+    const effect = skill?.effects.find(candidate => (candidate.type === 'strike' && candidate.kind === 'fixed') && candidate.targetHpFraction !== undefined);
+    if ((effect?.type !== 'strike' || effect.kind !== 'fixed')) continue;
     add(id, (target, _, level) => {
       const estimatedTarget = pvp ? estimateVisibleResources(self, target) : target;
       const env = { source: self, target: estimatedTarget, skillLevel: level, targets: 1 };

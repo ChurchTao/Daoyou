@@ -30,6 +30,6 @@ describe('九劫重做内容契约', () => {
     expect(() => loadJiujieCombat(withEffects([{ ...notice, when: { expression: 'statusDuration > 0' } }]))).toThrow('当前阶段无法读取 statusDuration');
     expect(() => loadJiujieCombat(withEffects([{ ...notice, when: { expression: 'hpDamage > 0' } }]))).toThrow('当前阶段无法读取 hpDamage');
     expect(() => loadJiujieCombat(withEffects([{ ...notice, when: { expression: 'actionFact.missing' } }]))).toThrow('未声明的战斗事实');
-    expect(() => loadJiujieCombat(withEffects([{ type: 'physicalHit', power: 300, afterStrike: [notice] }]))).not.toThrow();
+    expect(() => loadJiujieCombat(withEffects([{ type: 'strike', kind: 'physical', power: 300, afterStrike: [notice] }]))).not.toThrow();
   });
 });

@@ -15,6 +15,16 @@ function mark(sourceId: string, appliedRound: number) {
 }
 
 describe('contextual expressions', () => {
+  it('reuses the compiled formula with live values and keeps arithmetic order', () => {
+    const { target, env } = fixture();
+    const expression = 'floor(if(target.hp > 20, target.hp / 2, target.hp * 2) - 4 - 1)';
+    expect(evalExpr(expression, env)).toBe(45);
+    target.attrs.hp = 10;
+    expect(evalExpr(expression, env)).toBe(15);
+    expect(evalExpr(expression, { ...env, target: env.source })).toBe(45);
+    expect(() => evalExpr('if(1, 5, unknown(7))', env)).toThrow('unknown function');
+  });
+
   it('rounds up fractional costs and counts standing allied players without pets or departed units', () => {
     const { env } = fixture();
     const ally = createUnit({ id: 'ally', name: 'ally', kind: 'player', side: 0, attrs: { hp: 100 } }, 2);

@@ -15,6 +15,7 @@ export type SkillRequirementCheck = {
   hpRange?: readonly [number, number];
   resourceCosts: Array<{ resourceId: string; amount: number }>;
   reasons: string[];
+  missingResource?: { resourceId: string; type: 'requirement' | 'cost' };
 };
 
 /** 只读技能预检；查询与实际执行共用，不消费 RNG，也不写事件。 */
@@ -110,8 +111,12 @@ export function skillCostsAndConditions(
     );
   if (unit.attrs.mp < mpCost) reasons.push(FailReason.InsufficientMp);
 
+  const missingResource: SkillRequirementCheck['missingResource'] = missingRequirement
+    ? { resourceId: missingRequirement.resourceId, type: 'requirement' }
+    : missingCost && { resourceId: missingCost.resourceId, type: 'cost' };
   return { mpCost, hpCost, ...(hpRange ? { hpRange } : {}),
     ...(barrier ? { barrierCost: { id: barrier.id, name: barrier.name } } : {}),
+    ...(missingResource && { missingResource }),
     resourceCosts, reasons: [...new Set(reasons)] };
 }
 

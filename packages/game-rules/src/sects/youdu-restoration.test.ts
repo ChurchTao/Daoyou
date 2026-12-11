@@ -10,7 +10,7 @@ import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay
 
 const base = definition.skills.map(({ definition }) => definition);
 const counter: SkillDef = { id: 'test.counter', name: '反击', tags: ['spell'],
-  targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 20_000 }] };
+  targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 20_000 }] };
 const support: SkillDef = { id: 'test.art', name: '器诀', tags: ['art'],
   targeting: { side: 'self' }, costMp: 30, effects: [{ type: 'restoreMp', power: 1 }] };
 const skills = [...base, counter, support];
@@ -101,32 +101,32 @@ describe('幽都手游神通', () => {
       [
         [
           "spell",
-          "dea33f6ebf91229004d88894c0fb969fae36fbef65cf40cbb39a5635098b1a79",
-          "8462a891989715c8065b84884380f788efc81c95f052caa70c0d5ef9bed775fb",
+          "63126b3afa76ff134c68379701098ef459b1be917d14e17475705e8ea651d59c",
+          "a8506233c7b2a1d12232ddc1898810fd916679a9a11b1f3afc7a4d4964c961d7",
           "bd9fbac0a96d9835c4ec4305bde74beaf806fa8517f92862ecdaf315f7fdcdaa",
         ],
         [
           "physical",
-          "98ddb4341f9ec2313f8d7031d4de4d491023deadf5b42fcc8feabaf5daed40cc",
-          "f8df122c8c3ca3d54d4d802cd1d8ff070356a6e0d28b9b225f8f1953c17075a7",
+          "dc15673b1df48721f8f7b26a0e4d3f517d6e322f394e169095aefb871d880841",
+          "2c372d9683ccd86a3919f22359ade99eedbb972cd395c999987086062d698aa7",
           "1d4df18641e2c0e84b384372beb152e1d54965431e631189e83973d2755dae9b",
         ],
         [
           "npc",
-          "850153282220c4d0c101980ac2b2ec1419445889f75e3771b28fa67f3010dc07",
-          "9afe3abfab186d9009aaee8b237f9e23a2991d87967c47e9feb1e66e53221fce",
+          "996e0c596e4305c106854df9f3f7a8759e51355ef743c22f9cd5d6d3ff6bebd0",
+          "7042d74b09070959648e2fc24271f76e739eb9d89433c43982cbe57bc87618ea",
           "08d577e23ace0a6203d6b2066e935296e87257421ef9031737eb7ea91b2b2e4a",
         ],
         [
           "refresh",
-          "09985fb650690780cd776865501c282efddf5bb8996b6c437402c6b91add20f5",
-          "151a506e99eea2a5ec2af46ad3f1287bf760c9778252f17f12381ed17c7753a1",
+          "09ac6165e736987c3f072b39145585ad0582aa2c878d309415eb2550d2ce4a32",
+          "d46e1eb02df9003e920b1e5ca90df8a5589317e404e2197fa6c770828388dd71",
           "e50349a002576ce19beb611d65acedd9f6465b1f8c991a63df1ea9703434c473",
         ],
         [
           "fallback",
-          "c5e0d6c346a9e0b9126a0e05af4ce8608f962872d4f13a7acea9ff8789222110",
-          "a2e4e789aff598bda075d389b76ae6b3ee5c6ee4a562cf9672a2a52439e563f4",
+          "c51ab346e0950a526d6f2c7dc58d530b7a8ae91ee7b545952bfd07adaffc9a19",
+          "0e7baaa3e91f4eba82da7554d101878bbefb9ad47514f9c97f6c3f5e7e635bc9",
           "a1a2b545914c2e9caea62b71d199f90f0159319b8c860d40eed4cb88d1ced7b6",
         ],
       ]
@@ -199,44 +199,44 @@ describe('幽都手游神通', () => {
       [
         [
           "refresh",
-          "2542cb5c1c209c7649a0f778e184e81b855784384eb8aadc56641852a17c5d66",
-          "1aee627b93a0e9396e620aed9a9ba1f28bb1396db6b9f5ca076d44a62344c071",
+          "abfeaf1591a843e6bbb7fafb35376d097fba7ab437f7ff0904e363049637d19c",
+          "2944289beb4b68a5f92f1af9b2e4f653994d9f9f60e317acbea2e7ed6e13b7a9",
           "149c8a988126be7ffa220778d07d6121add2687b18f631d481994a8625c4b730",
         ],
         [
           "foreignStrong",
-          "fa11057ed605da7f668f0589d94f255dd90321c6c3d2e4eca2d87c31720de606",
-          "63fc9f1674ffd52e75c61e4ad847b840abf2160a941578a29e245ebe4f33f6d4",
+          "77906b8ac7ed4246c6832ec1133deca984c139beb1c6e1817bd39ac2cafe13fa",
+          "687d9bba9c1506a2fa01961bdd77be453dce36ceb4bbd7a3e1b2c17339ce0751",
           "ab5c7624acee92fa77756c0c4adc80f1663cc410c18363e890f18cdee0fd5bee",
         ],
         [
           "foreignEqual",
-          "982fb3d7c87c21bbba51ae2062ac60a6532749e5dba9c8a4d9c5ce6e6a20d40b",
-          "14a1ca01cadb2a37f540c4db79094332bd3ff31b6bcd5d55c7f2a8035c4889cd",
+          "7056852a14995a16d31773560f577eaa8498893542af600fb0d4ab96cb5638ae",
+          "0f42643f0a6f0c199d14ad9eb0a7683dce305d3526232b79ad73da12b977913d",
           "3565124994b278a26c67814e85ef46383ef1442c27bc17062581da45259ae779",
         ],
         [
           "foreignWeak",
-          "e5906b21765c80bedbf2b19277a6c03a67d2680ced75c29b1566175acdfce626",
-          "42fe79cd2d7ec70bc75b9a096f184a97be6d75ddd840f15e63408ef9824fcb22",
+          "634cd900d6944a26d205e244e29a0afe10b86e04ca1fa9baa64766ee91d2bdf4",
+          "3d30e8c12c7fda1f9530970886d35cac41f8b02644a0ed6863d8d68974a36667",
           "6282e7538fdb606961e16cc68886f5f07c49e7340c68456375749d74721d99e7",
         ],
         [
           "guard",
-          "d6ddc9c6632d36091bf9226ce3c09424909100e04ee3e0e1b32c91c946e642ea",
-          "e10037d5d458c1bdaa2608c1800a0794ad0eba171745a400000b8a57c10ded5d",
+          "6da2543405cd06dcb254d6a224b7b6268277a92fa5dc0987b92b8ced889d7380",
+          "672eb6ccb26475acb2a6b5bfd40a5bc1c19c3a070453923d9f9d0e58f6809203",
           "22349adff5e8e8ea277c844541a94a8ff626311083e83f6c087fa155f499247a",
         ],
         [
           "lethalTick",
-          "30ae9e2a861f8c9db7dde7e09909433e3b08990fedbd0fbd1341743e89ebb0bd",
-          "772ea180dab82286d475285784c51ee8631d78ac454debb7557540eadd97d5b7",
+          "0a25f1e3d21afba1cd260c11ad25677dc3f38660fb820a9d08a9186ceffa1997",
+          "2a76f687e6bf489bf47e0a531bb342efc73066fa4cdbbbc66a3f4b74c1f4d5a5",
           "5140212a89205b65f1cc2b158ce3aa51b75843e234f0680a60b7d50e5f0bf3be",
         ],
         [
           "lethalHit",
-          "bbf5a279da2ec69da2b91811bba0307297422c0b7c9a9eb6231a32bbcfd79477",
-          "b556c3e1d12b76b655aa95741a6c4d738888bdaad63f86e01565affb88da7897",
+          "4e81f97dffba9be14f0d1e4d606a036b3333b17ed61fbd9b2663ee3d2ef20da2",
+          "3fcd6e106ce23afa1d9cfc4c0615a569bbee4613b27a85d37b41671f977a887c",
           "5f735dbac420c02232c9ff1dabce1478a1fa58f8b7c65335a27d84228ab1ea29",
         ],
       ]
@@ -246,7 +246,7 @@ describe('幽都手游神通', () => {
   it('同种子保留睚眦首次符合命中的判定和断魄每轮一次追伤', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const sweep: SkillDef = { id: 'test.sweep', name: '连击', tags: ['physical'], targeting: { side: 'enemy', mode: 'all' },
-      effects: [{ type: 'physicalHit', hits: 2 }] };
+      effects: [{ type: 'strike', kind: 'physical', hits: 2 }] };
     const paths = definition.paths.flatMap(path => path.nodes.flatMap(node => node.passives ?? [])).map(skill => skill.definition);
     const modes = ['strike', 'normal', 'finisher', 'normalFinisher'] as const;
     const summaries = modes.map(mode => {
@@ -276,26 +276,26 @@ describe('幽都手游神通', () => {
       [
         [
           "strike",
-          "7320aeaed71ca16157eb9645e13479cce0f4baf03319f68f589fb7b2868e9349",
-          "0febedb58fcc9ac2f258f474e5118e3b839c95f467c85b6e602fc101ad7d2654",
+          "438528c9a1e554c08377cc83554382b6a183fca0ccdfca751d853d2ff3ef70e6",
+          "7b95f6ab4a236ea0ac8712d66352a0f946d3e0b4fc637cdd916f7f54d9ec5b10",
           "8d81a1786c0caedb2a6a303ac96c9f0ecb06fe7cfe6524752599254988153d89",
         ],
         [
           "normal",
-          "58d00b2d71844871efd8a4a5f4e782520ea2e3208eaadcb6b0133c745707767f",
-          "a9fdd3d3e58e25aa9d52801f46d5fbf7e9136b9b9f12ef39d167109d2844ce27",
+          "e72bcf2e592abd4827160c08304f5db5cb75533a28e74cb3483ae9772910ba69",
+          "bd2f87ff8ca9323fcb2dc339a3fdf979e59eca783203b8091982ea92780c1c4f",
           "b5452191ac592d353084c248002ab6b2933d6cead77be2bea0b641a18baf8422",
         ],
         [
           "finisher",
-          "8c4ce9c5d88110275545707f5866a6d15cd075a0a2288062ae109b536fa35ff9",
-          "4e8bf24e7749ae09a13c4149b444dcde72ca8e2f6bf9f7c839d936df0ba57a80",
+          "ab8192b6fbd3d9680cde13db520923dd625a5d03710927e4e421ec06d5d898ac",
+          "b46e325c4b44b00a2863fb8bc243b57f25bd8bc4c6bd2e282ce9fd1a2660c6df",
           "1b88ad532b9df1f178ad6a4a881e6a1a943f65b19b3a1dbe69a059c5bc5d2f0b",
         ],
         [
           "normalFinisher",
-          "0a999d8fbd6efe2b62ef2b1012e117c476556594a4fdfdf158c42462e7f9f9a6",
-          "f309ad35d4e9996062434f336359aa5a3f6d41ffa9156f355d9963d64c882f53",
+          "7890a85110b951634b68545490722ac0423e3fa3e5b31fce2badacf179b53a4a",
+          "a913656b6a30f26d8d71f6fb40d7346da4ce86084726143121295a5f4fa19021",
           "f47cc2683f59505fc1b7e1c03f92ce2db0885a85d388b0b1aa36c74d59cedc42",
         ],
       ]
@@ -305,7 +305,7 @@ describe('幽都手游神通', () => {
   it('同种子保留魂毒、隐匿、禁锢和施术者退场时的结果修正', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const fixed: SkillDef = { id: 'test.fixed', name: '定额攻击', tags: ['spell'], targeting: { side: 'enemy' },
-      effects: [{ type: 'fixedHit', power: 1000 }] };
+      effects: [{ type: 'strike', kind: 'fixed', power: 1000 }] };
     const heal = (fixedBase: boolean): SkillDef => ({ id: 'test.heal', name: '回复', tags: ['support'], targeting: { side: 'self' },
       effects: [{ type: 'heal', power: 1000, fixedBase, includeHealPower: false }] });
     const passives = definition.paths.flatMap(path => path.nodes.flatMap(node => node.passives ?? [])).map(skill => skill.definition);
@@ -348,32 +348,32 @@ describe('幽都手游神通', () => {
       [
         [
           "physical",
-          "b9ab5955e966f77a040f3ea75770ece926f19b248c11a4707fd0b38ca04dc1a3",
-          "1f0b4e5286c21881ec8ba2eab362ea5353594b21989348ee3470f6a5e2c88f09",
+          "e45323f578eb7eff2eb0368c8923cb29fbbe78d7176d1acdd407102b44cc63fc",
+          "c5bc14cbec9cc8f8226900540efffcba7759f7fba1df661eba8a35b5aa799c6e",
           "12f434d9987ad0b9fa31f472653d6159b1e1ebb12153be031f3d8bb17f54e7df",
         ],
         [
           "applierDown",
-          "6a080b03f867a031159f1af421368b5a4645528807bbe1744479fc88be76bbdf",
-          "99b5abd9ad12a29c31b5ac7b72cab27347e9cb9c679cdebb0b24c3265d0abfd6",
+          "3867e15129595ae8a1d769276d562af22335703be05a6216384d54199a21aa8b",
+          "1df93db373ce7ca97a9b86b8b26db77e25104f9fae17388a264ef64622b3e34a",
           "450d71bc8d1726751c4793c86098242dd754dd12afce72a6b9809d4766135c33",
         ],
         [
           "fixed",
-          "08045ab46d9eb0b69041d3b224d09e3e5555b68d869f1becc80dfd3004019940",
-          "dba5a6cd3fb63246be7efd7121436aa5ae6ffeafacf37552dfcef0eef7391e0d",
+          "02be361364aeaa5ccef10ee44df7024189e51df54da4931c47b8470a4fca22a7",
+          "6851516f232a7711202b1b11b8cd193a61115d3bc8499de3c433df5a9dab2ad9",
           "61f9806b0f16235a239cef8d86b7b2360c07d6c8a319af2ee28730a1c38db213",
         ],
         [
           "heal",
-          "6ebfe242693751908c242f849c134b3fd287d31aaf1039f3e7d91db4d5f28904",
-          "7cab02de6edae5ab2fad46f3ab75edfc5a1ea832ddf8bff079662579672a33f8",
+          "3d2c7883036842016a20df5bb843029aa8535f48647a7b4bba53d837e98331bc",
+          "6e4b29a335a18b549189c00f367b125e9bd47d715db136b5b086616029123c7e",
           "8f7d1ee46ce98171ace7ecd01d6d7c6f102e950755968258be455cb6624005de",
         ],
         [
           "fixedHeal",
-          "bc629609488b58b715fc90a4adc49e4a6dab20fb741a95cdd5df8ee0431ad309",
-          "937acaf3c316c8439194c2af5d1ca05d117d178768195c32c7d4a5ca53536b98",
+          "91f8a48fff26806ecd4ee06703578d795a973302d279e54019ea4dd7349603ed",
+          "efd65854f290bc9bf46d299981ab40a21fa18c11371b933134c25962d09e9a0e",
           "833251525aad861c4b60890d76e56fc5b3d11e8287c620f1f157df9aee3aaf46",
         ],
       ]
@@ -403,7 +403,7 @@ describe('幽都手游神通', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "1e35bd1a48cbfcfb9c52f8c37dbef70bfc1a87fea49818721af10242255550f9",
+        "7d690297960f4508a95c83f598fe0c00dabcd50ecc13a377161a9a50c4119c80",
         "e64d4da655424d881deca72c749459b3dec448136f1a1382b07d981752e9f4d6",
         1831565832,
       ]
@@ -473,38 +473,38 @@ describe('幽都手游神通', () => {
       [
         [
           "transmit",
-          "54c355c9e30fcab6acdc61779f37eb5bb3cba30596c85a39cf6ea46ee4428944",
-          "2773b7c0b88f9fc9fcf618ee31dec9b7b0076e9457c1965d886d356864d75f4b",
+          "c875181f24dd6e6ed855fd94c56f6003bab2bf3958a269cf3cf21acd3c915c70",
+          "b4d5d4d4b731b80e5eb49a8d387eb1117e00cb96e27818663d643402faade1cf",
           "03c8dd00f282337c99fc0c4cf377f5afa794c0a1cce50120436e0d36df8abd0d",
         ],
         [
           "refund",
-          "20d36a8d25fa55310bd8bb10ff7793fbbe9d8ed1d570764b3861ec3bcbe6bef0",
-          "3767318130f5d0d1ee23398af63b88f33e37d7f5655ca9babbf5eef34bd67a43",
+          "0f88ece78cc87f0224f1ecb0a70ed5c187c46a71d1f8dccce1e720ba1e4ac3b2",
+          "e443ef3196f17d13991b317b7959762da820843dd916909a565147afda0c0491",
           "e113a1acc714470107db777059499c991462d1d914c7ad65de1caf42341e47a7",
         ],
         [
           "longerLock",
-          "d04b4087a5cc597d5da833a3f94c13d856a9d77bfc5bf043a3f5026274d08ea7",
-          "f7f278a8dce2574e5c8d4c8e1371944d3c01a3a008a92d5941a72e30c051bbcf",
+          "6b7f87d53f3642f5695da6819a42f3054fece9961263310731534a8a2d7975ac",
+          "9f9f0c80a01dbbc8861109c7cccd3822092b6385a75c902373e80951ea705714",
           "027081b2d5beb88893a8fdb668e68655a09128c564b8abdbd241fd84e838451c",
         ],
         [
           "intercepted",
-          "27361330fe543928a972850d9cfccf6b4bd7ac5591461a9c68d28515d92bae64",
-          "ba3bf214e4873430ec1aa43395d53f99484dbc80f11fb2bc315eb4e460afc782",
+          "39e3289e943ff5ef384bc3ed991b34d46a6dd4410dc38ff13af02b839f962ea3",
+          "84a03c0c5298ef449006963becd2d28cc680e99cb81ec98bdfc76f5213aaa83f",
           "eb3246d0f7fd036d6ba5080784505142fbd58ce7208d01121f2c8243fe53fccc",
         ],
         [
           "pve",
-          "f13adf2fbc27bb75021f1fbced5e42cf7ca4f33a3c582f509dd32472c27f79f6",
-          "828dddcd7c3967b40743ba4bed7e95a5974d072a5962d76fec71deeb72b5cad9",
+          "36481c70282411325f5c6c5ee3975ba206330f396ca53cc7a41c2f0333c26a6c",
+          "51b844920a84a5c837ea6dc0d77b767ea0f7c1be82c5e212e4fbfb1f9adaa04f",
           "f6609bd1e1bf57ae66c186c3f96cf3e8d188a6916de68f2f1488627d64ae48e0",
         ],
         [
           "unpoisoned",
-          "979a9cf413eb05c6d23ed7d47a427d51704bb5dde91e462bd046f0e138dbaf5c",
-          "60bd2f6ed187ae1ca022118d30cf5c4bebecd87999e4317c6bd5ee861421790f",
+          "21a58289adfe97126b2397f819ee7297ccf6c139efc220402424893c99b86466",
+          "e192ec18503fc13ac307262e733f1ab7fe0445adfabd350ea872341edfaf8470",
           "9f76fc6911a55a93454ebb8448881aab4083c44e5e0122fb76d05b96c141c4d6",
         ],
       ]

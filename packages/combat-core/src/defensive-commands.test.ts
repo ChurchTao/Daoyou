@@ -134,7 +134,7 @@ describe('defensive commands at round lock', () => {
             on: HookName.AfterDefend,
             sourceIsSelf: true,
             targeting: { side: TargetSide.Enemy, mode: 'all' },
-            effects: [{ type: EffectType.FixedHit, power: 2000 }],
+            effects: [{ type: EffectType.Strike, kind: 'fixed', power: 2000 }],
           },
         ],
       };

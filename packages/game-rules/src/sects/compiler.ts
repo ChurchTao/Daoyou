@@ -1,6 +1,8 @@
 import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
 import { levelPanelValue } from '../combat/panel-contribution.js';
+import { isStrikeEffect } from '@daoyou/combat-core';
 import { EffectType } from '@daoyou/combat-core/enums';
+import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import { resolveSectStatusDependencies } from '@daoyou/game-content/sects';
 import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
 import type {
@@ -110,7 +112,7 @@ function validateDefinition(
       if (effect.targeting && !["enemy", "ally", "self", "any"].includes(effect.targeting.side)) {
         diagnostics.push(diagnostic("error", "INVALID_EFFECT_TARGETING", `技能 ${skill.definition.id} 的效果级目标非法`, `skills.${skill.definition.id}.effects`))
       }
-      if (effect.type === EffectType.FixedHit && effect.formula && effect.formula !== "fixed" && effect.formula !== "judge") {
+      if ((effect.type === EffectType.Strike && effect.kind === 'fixed') && effect.formula && effect.formula !== "fixed" && effect.formula !== "judge") {
         diagnostics.push(diagnostic("error", "INVALID_FIXED_DAMAGE_CONTENT", `技能 ${skill.definition.id} 的固定伤害公式非法`, `skills.${skill.definition.id}.effects`))
       }
       if (effect.type === EffectType.Wound && typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) {
@@ -124,7 +126,7 @@ function validateDefinition(
         if (typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_VALUE", `技能 ${skill.definition.id} 的护盾值非法`, `skills.${skill.definition.id}.effects`))
         if (typeof effect.duration === "number" && (!Number.isFinite(effect.duration) || effect.duration < 1)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_DURATION", `技能 ${skill.definition.id} 的护盾持续非法`, `skills.${skill.definition.id}.effects`))
       }
-      if ((effect.type === EffectType.PhysicalHit || effect.type === EffectType.SpellHit) && typeof effect.defenseIgnore === "number" && (!Number.isFinite(effect.defenseIgnore) || effect.defenseIgnore < 0 || effect.defenseIgnore > 1)) {
+      if (effect.type === EffectType.Strike && effect.kind !== 'fixed' && typeof effect.defenseIgnore === "number" && (!Number.isFinite(effect.defenseIgnore) || effect.defenseIgnore < 0 || effect.defenseIgnore > 1)) {
         diagnostics.push(diagnostic("error", "INVALID_SPELL_DEFENSE_IGNORE", `技能 ${skill.definition.id} 的忽防值非法`, `skills.${skill.definition.id}.effects`))
       }
       if (effect.type === EffectType.Dispel) {
@@ -151,9 +153,9 @@ function validateDefinition(
           diagnostics.push(diagnostic("error", "INVALID_STATUS_STACK_REQUIREMENT", `技能 ${skill.definition.id} 的状态层数条件非法`, `skills.${skill.definition.id}.effects`))
         }
       }
-      if (effect.afterStrike) validateEffects(effect.afterStrike)
-      if (effect.type === EffectType.SpellHit)
-        validateEffects([...(effect.beforeAttack ?? []), ...(effect.afterHits ?? []), ...(effect.afterAttack ?? []), ...(effect.afterAttempt ?? [])])
+      if (isStrikeEffect(effect))
+        validateEffects([...(effect.beforeAttack ?? []), ...(effect.afterStrike ?? []), ...(effect.afterHits ?? []),
+          ...(effect.afterAttack ?? []), ...(effect.afterAttempt ?? [])])
       if (effect.type === EffectType.ChooseEffects) validateEffects(effect.choices.flatMap(choice => choice.effects))
       if (effect.type === EffectType.ApplyStatus && effect.afterApplied) validateEffects(effect.afterApplied)
       if (effect.type === EffectType.ApplyBarrier && effect.afterAccepted) validateEffects(effect.afterAccepted)
@@ -173,7 +175,7 @@ function validateDefinition(
         validateEffects(effect.successEffects)
         validateEffects(effect.failureEffects)
       }
-      if ((effect.type === EffectType.PhysicalHit || effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit) && effect.cannotKill !== undefined && typeof effect.cannotKill !== "boolean") {
+      if (effect.type === EffectType.Strike && effect.cannotKill !== undefined && typeof effect.cannotKill !== "boolean") {
         diagnostics.push(diagnostic("error", "INVALID_NONLETHAL_HIT", `技能 ${skill.definition.id} 的非致命声明非法`, `skills.${skill.definition.id}.effects`))
       }
     }
@@ -335,12 +337,12 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   const selectedSkills = grantedSkills.filter((skill) => !revokedIds.has(skill.definition.id))
   const byId = new Map<string, SkillDef>()
   for (const skill of selectedSkills) {
-    const definition = cloneSkill(skill.definition)
-    if (skill.advancedName) {
-      definition.showActionName = true
-      if ((methodLevels[skill.sourceMethodId] ?? 0) >= skill.advancedName.level)
-        definition.name = skill.advancedName.name
-    }
+    const definition = skill.advancedName ? {
+      ...skill.definition,
+      showActionName: true,
+      name: (methodLevels[skill.sourceMethodId] ?? 0) >= skill.advancedName.level
+        ? skill.advancedName.name : skill.definition.name,
+    } : skill.definition
     byId.set(definition.id, definition)
   }
 
@@ -381,6 +383,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
   const patchedIds = new Set(activePatches.map((patch) => patch.skillId))
   for (const skill of selectedSkills)
     if (skill.advancedName) patchedIds.add(skill.definition.id)
+  for (const [id, definition] of byId) byId.set(id, prepareBattleDefinition(definition))
   return {
     ok: true,
     projection: {
@@ -391,7 +394,7 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
       activeSkillIds: [...new Set(activeSkillIds)],
       passiveSkillIds: [...new Set(passiveSkillIds)],
       skillLevels,
-      skillOverrides: [...patchedIds].filter((id) => byId.has(id)).map((id) => cloneSkill(byId.get(id)!)),
+      skillOverrides: [...patchedIds].filter((id) => byId.has(id)).map((id) => byId.get(id)!),
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
       panel: [
         ...input.definition.methods.flatMap((method) => {

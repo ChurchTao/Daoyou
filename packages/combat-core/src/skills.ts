@@ -2,22 +2,25 @@
  * 技能表按单位解析。底表是整场一份；经脉等补丁挂在单位的 skillOverrides 上。
  * 查找不要直接 ctx.skills.get，否则两个单位会抢同一条技能定义。
  */
+import { prepareBattleDefinition } from './definitions.js'
 import { skillDomain } from './seal.js';
 import { EffectType, SkillTag } from './enums.js';
-import type { PassiveBorrowing, SkillDef, SkillEffect, SkillId, Unit } from "./types.js"
+import type { PassiveBorrowing, SkillDef, SkillEffect, SkillId, StrikeEffect, Unit } from "./types.js"
 
 export function borrowedPassiveIds(unit: Unit, pool: PassiveBorrowing | undefined) {
   return pool?.candidates.flatMap(candidate =>
     unit.combatFacts?.[pool.factKey + ':' + candidate.skillId] ? [candidate.skillId] : []) ?? [];
 }
 
+export function isStrikeEffect(effect: SkillEffect): effect is StrikeEffect {
+  return effect.type === EffectType.Strike;
+}
+
 /** Active damage declarations, including conditional branches, without recursive invocation. */
 export function isActiveAttackSkill(skill: SkillDef): boolean {
   if (skill.countsAsAttack === false || skill.tags.includes(SkillTag.Passive)) return false
   const effects = [...skill.effects, ...(skill.successEffects ?? []), ...(skill.preparation?.effects ?? [])]
-  return hasEffect(effects, effect =>
-    (effect.type === EffectType.PhysicalHit && !effect.healInstead) ||
-    effect.type === EffectType.SpellHit || effect.type === EffectType.FixedHit) &&
+  return hasEffect(effects, effect => isStrikeEffect(effect) && (effect.kind !== 'physical' || !effect.healInstead)) &&
     !hasEffect(effects, effect => effect.type === EffectType.InvokeAttackSkills)
 }
 
@@ -58,7 +61,7 @@ export function commandSkill(skills: ReadonlyMap<SkillId, SkillDef>, unit: Unit,
 export function overridesFrom(defs: SkillDef[] | undefined): Record<SkillId, SkillDef> {
   if (!defs?.length) return {}
   const out: Record<SkillId, SkillDef> = {}
-  for (const def of defs) out[def.id] = structuredClone(def)
+  for (const def of defs) out[def.id] = prepareBattleDefinition(def)
   return out
 }
 

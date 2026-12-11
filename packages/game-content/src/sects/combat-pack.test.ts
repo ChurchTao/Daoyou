@@ -1,0 +1,156 @@
+import { expect, it } from 'vitest';
+import { normalizeCombatAuthoring } from './combat-authoring.js';
+import { createCombatEditorSchema } from './combat-editor-schema.js';
+import { compileCombatPack, normalizedCombatPackShape, parseCombatPack } from './combat-pack.js';
+import combatEditorSchema from './data/combat-pack.schema.json' with { type: 'json' };
+import pathEditorSchema from './data/path-pack.schema.json' with { type: 'json' };
+import { normalizedPathPackShape } from './path-pack.js';
+
+const skillId = 'practice.skill.group';
+const statusId = 'practice.status.guard';
+const learning = {
+  formatVersion: 1 as const,
+  contentRevision: 1,
+  skills: { [skillId]: { sourceMethodId: 'practice.method.first', unlockMethodLevel: 1 } },
+};
+
+function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
+  return {
+    formatVersion: 2,
+    contentRevision: 1,
+    baseSkillIds: [skillId],
+    skills: [{ id: skillId, name: '试式', tags: ['spell'], targeting: { side: 'enemy' }, effects: [effect] }],
+    statuses: [{ id: statusId, kind: statusId, name: '守势', category: 'buff' }],
+    effectBlocks,
+  };
+}
+
+it.each(['physical', 'spell', 'fixed'])('为 %s 打击展开共享效果块并按位置校验打击时点', kind => {
+  const applied = { type: 'applyStatus', statusId, duration: '1 + (hpDamage > 0)' };
+  const notice = { type: 'emitMechanic', mechanicId: 'practice.mark', name: '试式', when: { expression: 'attackHitCount > 0' } };
+  const strike = { type: 'strike', kind, power: 20, afterStrike: [{ use: 'guard' }], afterAttempt: [{ use: 'notice' }] };
+  const content = pack({ use: 'attack' }, { attack: strike, guard: applied, notice });
+  const compiled = compileCombatPack(parseCombatPack(content, 'practice', learning), learning);
+  const skill = compiled.skill(skillId);
+  expect(skill.definition.effects).toEqual([{ type: 'strike', kind, power: 20, afterStrike: [applied], afterAttempt: [notice] }]);
+  expect(compiled.baseSkills[0]).toBe(skill);
+  expect(content.effectBlocks.attack).toBe(strike);
+});
+
+it('在效果块的实际使用位置检查阶段变量', () => {
+  const content = pack({ use: 'guard' }, {
+    guard: { type: 'applyStatus', statusId, duration: '1 + (hpDamage > 0)' },
+  });
+  expect(() => parseCombatPack(content, 'practice', learning)).toThrow(/skills\.0\.effects\.0\.duration.*当前阶段无法读取 hpDamage/);
+});
+
+it('拒绝悬空、循环和携带覆盖参数的效果块引用', () => {
+  const inputs = [
+    [pack({ use: 'missing' }), '未知效果块'],
+    [pack({ use: 'guard', duration: 2 }, { guard: { type: 'applyStatus', statusId, duration: 1 } }), '额外字段'],
+    [pack({ type: 'strike', kind: 'spell', power: 20 }, { first: { use: 'second' }, second: { use: 'first' } }), 'first → second → first'],
+  ] as const;
+  for (const [content, reason] of inputs)
+    expect(() => parseCombatPack(content, 'practice', learning)).toThrow(reason);
+});
+
+it('统一打击声明，拒绝内核操作名、未知打击类型和不适用的字段', () => {
+  const inputs = [
+    [{ type: 'spellHit', power: 20 }, 'skills.0.effects.0'],
+    [{ type: 'strike', kind: 'fire', power: 20 }, 'skills.0.effects.0'],
+    [{ type: 'strike', kind: 'fixed', power: 20, magicAttackAdd: 2 }, 'skills.0.effects.0'],
+  ] as const;
+  for (const [effect, reason] of inputs)
+    expect(() => parseCombatPack(pack(effect), 'practice', learning)).toThrow(reason);
+});
+
+it('在本地效果块和导入的库之间转发参数，并保留原始资料', () => {
+  const libraries = {
+    status: {
+      effectBlocks: {
+        guard: {
+          params: { id: 'string', duration: 'expression' },
+          effect: { type: 'applyStatus', duration: { param: 'duration' }, statusId: { param: 'id' } },
+        },
+      },
+    },
+    counters: {
+      effectImports: ['status'],
+      effectBlocks: {
+        guard: {
+          params: { id: 'string', rounds: 'number' },
+          effect: { use: 'status.guard', args: { id: { param: 'id' }, duration: { param: 'rounds' } } },
+        },
+      },
+    },
+  };
+  const effect = { use: 'local', args: { id: statusId } };
+  const data = {
+    ...pack(effect, {
+      local: {
+        params: { id: 'string' },
+        effect: { use: 'counters.guard', args: { id: { param: 'id' }, rounds: 2 } },
+      },
+    }),
+    effectImports: ['counters'],
+  };
+  const normalized = normalizeCombatAuthoring(data, { libraries });
+  expect(normalized).toMatchObject({
+    skills: [{ effects: [{ type: 'applyStatus', duration: 2, statusId }] }],
+  });
+  expect(normalized).not.toHaveProperty('effectImports');
+  expect(normalized).not.toHaveProperty('effectBlocks');
+  expect(data.skills[0].effects[0]).toBe(effect);
+});
+
+it('将共享库的实参绑定后按实际结算位置检查', () => {
+  const mp = { use: 'common.restoreMp', args: { power: 'hpDamage' } };
+  const imported = { effectImports: ['common'] };
+  expect(() => parseCombatPack({ ...pack(mp), ...imported }, 'practice', learning))
+    .toThrow(/skills\.0\.effects\.0\.power.*当前阶段无法读取 hpDamage/);
+  const effect = { type: 'strike', kind: 'spell', power: 20, afterStrike: [mp] };
+  const normalized = parseCombatPack({ ...pack(effect), ...imported }, 'practice', learning);
+  expect(normalized.skills[0].effects[0]).toMatchObject({
+    afterStrike: [{ type: 'restoreMp', power: 'hpDamage' }],
+  });
+});
+
+it('拒绝未导入的库、未知或缺少的实参、错误类型与循环导入', () => {
+  const inputs = [
+    [pack({ use: 'common.restoreMp', args: { power: 5 } }), '未知效果块'],
+    [{ ...pack({ use: 'common.restoreMp' }), effectImports: ['common'] }, '缺少效果块参数：power'],
+    [{ ...pack({ use: 'common.restoreMp', args: { power: true } }), effectImports: ['common'] }, '需要 expression'],
+    [{ ...pack({ use: 'common.restoreMp', args: { power: 5, extra: 1 } }), effectImports: ['common'] }, '未知效果块实参：extra'],
+    [{ ...pack({ use: 'common.restoreMp' }), effectImports: ['common', 'common'] }, '重复导入效果库'],
+    [{ ...pack({ use: 'common.restoreMp' }), effectImports: ['missing'] }, '未知效果库'],
+    [{ ...pack({ type: 'strike', kind: 'spell', power: { param: 'none' } }) }, '未声明效果块参数'],
+  ] as const;
+  for (const [data, message] of inputs) expect(() => normalizeCombatAuthoring(data)).toThrow(message);
+  const libraries = {
+    first: { effectImports: ['second'], effectBlocks: {} },
+    second: { effectImports: ['first'], effectBlocks: {} },
+  };
+  expect(() => normalizeCombatAuthoring({ effectImports: ['first'] }, { libraries }))
+    .toThrow('效果库循环：first → second → first');
+});
+
+it('检查未引用效果块中的确定字段，并限制块的展开深度和规模', () => {
+  const effect = { type: 'strike', kind: 'spell', power: 20 };
+  expect(() => parseCombatPack(pack(effect, {
+    unused: { params: { amount: 'number' }, effect: { type: 'restoreMp', power: false } },
+  }), 'practice', learning)).toThrow('effectBlocks.unused');
+  const deep = Object.fromEntries(Array.from({ length: 50 }, (_, index) =>
+    [`deep${index}`, index === 49 ? effect : { use: `deep${index + 1}` }]));
+  expect(() => normalizeCombatAuthoring(pack(effect, deep))).toThrow('超过大小或深度限制');
+  const wide = Object.fromEntries(Array.from({ length: 10 }, (_, index) =>
+    [`wide${index}`, index === 9 ? effect : {
+      type: 'withTargets',
+      effects: Array.from({ length: 4 }, () => ({ use: `wide${index + 1}` })),
+    }]));
+  expect(() => normalizeCombatAuthoring(pack(effect, wide))).toThrow('超过大小或深度限制');
+});
+
+it('编辑器 Schema 由两种内容包的实际验证结构生成', () => {
+  expect(combatEditorSchema).toEqual(createCombatEditorSchema(normalizedCombatPackShape, '宗门战斗配置'));
+  expect(pathEditorSchema).toEqual(createCombatEditorSchema(normalizedPathPackShape, '宗门流派配置', './combat-pack.schema.json'));
+});

@@ -1,0 +1,588 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "formatVersion": {
+      "type": "number",
+      "const": 2
+    },
+    "contentRevision": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "passives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema1"
+          },
+          "name": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "description": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "passive",
+              "internal"
+            ]
+          },
+          "school": {
+            "$ref": "#/$defs/__schema0"
+          },
+          "hooks": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "./combat-pack.schema.json#/$defs/combatHook"
+            }
+          },
+          "modifiers": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "./combat-pack.schema.json#/$defs/combatModifier"
+            }
+          },
+          "resultModifiers": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/__schema173"
+            }
+          },
+          "ownedPetProtection": {
+            "$ref": "#/$defs/__schema174"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "paths": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema175"
+        },
+        {
+          "$ref": "#/$defs/__schema175"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "effectImports": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_-]*$"
+      },
+      "uniqueItems": true
+    },
+    "effectBlocks": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "./combat-pack.schema.json#/$defs/combatEffect"
+          },
+          {
+            "$ref": "#/$defs/effectBlockReference"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "params": {
+                "type": "object",
+                "propertyNames": {
+                  "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+                },
+                "additionalProperties": {
+                  "enum": [
+                    "number",
+                    "string",
+                    "boolean",
+                    "expression"
+                  ]
+                }
+              },
+              "effect": {
+                "type": "object",
+                "description": "使用 { \"param\": \"参数名\" } 绑定完整值。展开后的效果在实际引用位置校验。"
+              }
+            },
+            "required": [
+              "params",
+              "effect"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "formatVersion",
+    "contentRevision",
+    "passives",
+    "paths"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "minLength": 1
+    },
+    "__schema1": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z0-9_]+)+$"
+    },
+    "__schema173": {
+      "type": "object",
+      "properties": {
+        "phase": {
+          "type": "string",
+          "enum": [
+            "strike",
+            "strikeBase",
+            "heal"
+          ]
+        },
+        "holder": {
+          "type": "string",
+          "enum": [
+            "source",
+            "target",
+            "sourceOwner"
+          ]
+        },
+        "order": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "factor": {
+          "$ref": "./combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "holderWhen": {
+          "$ref": "./combat-pack.schema.json#/$defs/combatCondition"
+        },
+        "actionRoll": {
+          "$ref": "#/$defs/__schema174"
+        },
+        "when": {
+          "$ref": "./combat-pack.schema.json#/$defs/combatCondition"
+        }
+      },
+      "required": [
+        "phase",
+        "holder",
+        "factor"
+      ],
+      "additionalProperties": false
+    },
+    "__schema174": {
+      "type": "object",
+      "properties": {
+        "chance": {
+          "$ref": "./combat-pack.schema.json#/$defs/combatExpression"
+        },
+        "branchId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "roundFactKey": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "chance",
+        "branchId",
+        "roundFactKey"
+      ],
+      "additionalProperties": false
+    },
+    "__schema175": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "description": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "requiresConnectedNodes": {
+          "type": "boolean",
+          "const": true
+        },
+        "terminalRewardsOnSelection": {
+          "type": "boolean",
+          "const": true
+        },
+        "unitTags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "resources": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "panel": {
+          "$ref": "#/$defs/__schema177"
+        },
+        "foundationPassives": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "grantSkills": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "revokeSkillIds": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "patches": {
+          "$ref": "#/$defs/__schema178"
+        },
+        "nodes": {
+          "minItems": 21,
+          "maxItems": 21,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/__schema180"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "requiresConnectedNodes",
+        "nodes"
+      ],
+      "additionalProperties": false
+    },
+    "__schema176": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema1"
+      }
+    },
+    "__schema177": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attr": {
+            "type": "string",
+            "enum": [
+              "hp",
+              "maxHp",
+              "mp",
+              "maxMp",
+              "physicalAtk",
+              "physicalDef",
+              "magicAtk",
+              "magicDef",
+              "healPower",
+              "speed",
+              "hit",
+              "dodge",
+              "critRate",
+              "spellCritRate",
+              "physicalFuryRate",
+              "sealHit",
+              "sealResist",
+              "attackCultivate",
+              "defenseCultivate",
+              "spellCultivate",
+              "resistSpellCultivate"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "add",
+              "multiply"
+            ]
+          },
+          "value": {
+            "type": "number"
+          },
+          "perCharacterLevel": {
+            "type": "boolean",
+            "const": true
+          },
+          "sourceFact": {
+            "$ref": "#/$defs/__schema0"
+          }
+        },
+        "required": [
+          "attr",
+          "mode",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema178": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "operation": {
+                "type": "string",
+                "const": "setCostMp"
+              },
+              "value": {
+                "$ref": "./combat-pack.schema.json#/$defs/combatExpression"
+              }
+            },
+            "required": [
+              "skillId",
+              "operation",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "operation": {
+                "type": "string",
+                "const": "setTargetCount"
+              },
+              "value": {
+                "$ref": "./combat-pack.schema.json#/$defs/combatExpression"
+              }
+            },
+            "required": [
+              "skillId",
+              "operation",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "operation": {
+                "type": "string",
+                "const": "setTags"
+              },
+              "value": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/__schema179"
+                }
+              }
+            },
+            "required": [
+              "skillId",
+              "operation",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "operation": {
+                "type": "string",
+                "const": "setDescription"
+              },
+              "value": {
+                "$ref": "#/$defs/__schema0"
+              }
+            },
+            "required": [
+              "skillId",
+              "operation",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "operation": {
+                "type": "string",
+                "const": "replaceStatusId"
+              },
+              "from": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "to": {
+                "$ref": "#/$defs/__schema1"
+              }
+            },
+            "required": [
+              "skillId",
+              "operation",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "__schema179": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "spell",
+        "seal",
+        "support",
+        "passive",
+        "art"
+      ]
+    },
+    "__schema180": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema1"
+        },
+        "name": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "description": {
+          "$ref": "#/$defs/__schema0"
+        },
+        "layer": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "slot": {
+          "type": "number",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        "automatic": {
+          "type": "boolean"
+        },
+        "panel": {
+          "$ref": "#/$defs/__schema177"
+        },
+        "passives": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "grantSkills": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "revokeSkillIds": {
+          "$ref": "#/$defs/__schema176"
+        },
+        "patches": {
+          "$ref": "#/$defs/__schema178"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "layer",
+        "slot"
+      ],
+      "additionalProperties": false
+    },
+    "effectParameter": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+        }
+      },
+      "required": [
+        "param"
+      ],
+      "additionalProperties": false
+    },
+    "effectBlockReference": {
+      "type": "object",
+      "properties": {
+        "use": {
+          "type": "string",
+          "pattern": "^[a-zA-Z][a-zA-Z0-9_.-]*$"
+        },
+        "args": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_]*$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/$defs/effectParameter"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "use"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "title": "宗门流派配置"
+}

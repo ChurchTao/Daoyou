@@ -42,14 +42,14 @@ function softenPreview(skills: SkillDef[]) {
   for (const skill of skills) {
     if (skill.id.startsWith('tower.heavy')) {
       skill.effects = skill.effects.map((effect) =>
-        effect.type === 'physicalHit' && typeof effect.coeff === 'number'
+        (effect.type === 'strike' && effect.kind === 'physical') && typeof effect.coeff === 'number'
           ? { ...effect, coeff: Math.round(effect.coeff * 45) / 100 }
           : effect,
       );
     }
     if (skill.id.startsWith('tower.wave')) {
       skill.effects = skill.effects.map((effect) =>
-        effect.type === 'spellHit' && typeof effect.power === 'number'
+        (effect.type === 'strike' && effect.kind === 'spell') && typeof effect.power === 'number'
           ? { ...effect, power: Math.round(effect.power * 0.45) }
           : effect,
       );

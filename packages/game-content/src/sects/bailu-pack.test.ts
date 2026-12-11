@@ -13,7 +13,7 @@ describe('白鹿内容契约', () => {
     }]);
     expect(() => loadBailuPathsPack(paths)).toThrow('状态响应循环');
   });
-  it('拒绝未知字段、越宗引用、无效表达式和重复经脉槽位', () => {
+  it('拒绝未知字段、缺失状态、无效表达式和重复经脉槽位', () => {
     const unknown = structuredClone(rawCombat);
     Reflect.set(unknown.skills[0], 'uncheckedDamage', 9999);
     expect(() => loadBailuCombatPack(unknown)).toThrow('uncheckedDamage');
@@ -29,7 +29,7 @@ describe('白鹿内容契约', () => {
     expression.skills[0].costMp = 'unreviewedDamage * 10';
     expect(() => loadBailuCombatPack(expression)).toThrow('未知表达式');
     const foreign = structuredClone(rawCombat);
-    Reflect.set(foreign.skills[2].sealAction!.attempt, 'statusId', 'youdu.status.poison');
+    Reflect.set(foreign.skills[2], 'effects', [{ type: 'applyStatus', statusId: 'youdu.status.missing', duration: 2 }]);
     expect(() => loadBailuCombatPack(foreign)).toThrow('statusId');
     const slots = structuredClone(rawPaths);
     slots.paths[0].nodes[1].slot = slots.paths[0].nodes[0].slot;

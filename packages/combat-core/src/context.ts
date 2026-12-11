@@ -20,6 +20,12 @@ import type {
 export type FatalHit = Pick<HookContext, 'source' | 'skillId' | 'kind' | 'origin' | 'directPhysical'>;
 type ReactionPolicy = { suppressHitHooks?: boolean; retaliation?: boolean };
 
+/** The facts shared by live queries and a redacted observation. */
+export type BattleReadContext = Pick<BattleContext,
+  'skills' | 'statusDefs' | 'currentAction' | 'invocations' | 'pendingActionIds' | 'firstStandingPlayerId'> & {
+    state: Pick<BattleState, 'round' | 'units'> & Partial<Pick<BattleState, 'result'>>
+  }
+
 export type BattleContext = {
   state: BattleState
   rng: SeededRng
@@ -87,8 +93,6 @@ export type BattleContext = {
     spellRepeatFactor?: number
     failed: boolean
   }
-  /** 最近一次打击扣血，给后续「按伤害扣蓝」用。 */
-  lastStrikeDamage?: number
 }
 
 const MAX_REACTION_DEPTH = 32;

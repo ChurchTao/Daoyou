@@ -230,7 +230,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 0.9 },
+      { type: 'strike', kind: 'physical', coeff: 0.9 },
       { type: 'applyStatus', statusId: 'exorcism.rot', duration: 3 },
     ],
   },
@@ -241,7 +241,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'spellHit', coeff: 0.85, power: 30 },
+      { type: 'strike', kind: 'spell', coeff: 0.85, power: 30 },
       { type: 'applyStatus', statusId: 'exorcism.rot', duration: 3 },
     ],
   },
@@ -252,7 +252,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 1 },
+      { type: 'strike', kind: 'physical', coeff: 1 },
       { type: 'applyStatus', statusId: 'exorcism.blood-rot', duration: 4 },
     ],
   },
@@ -303,7 +303,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     name: '翻浪',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1.2 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1.2 }],
   },
   // 金身尸王
   {
@@ -319,7 +319,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
         aim: 'self',
         when: { oncePerBattle: true },
         effects: [
-          { type: 'restoreHp', power: 'maxHp * 0.25', allowFatal: true },
+          { type: 'restoreHp', power: 'maxHp * 0.25' },
         ],
       },
     ],
@@ -372,7 +372,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
         retaliation: true,
         aim: 'hookSource',
         when: { damageOrigins: ['action-direct'] },
-        effects: [{ type: 'physicalHit', coeff: 0.18 }],
+        effects: [{ type: 'strike', kind: 'physical', coeff: 0.18 }],
       },
     ],
   },
@@ -391,7 +391,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
         retaliation: true,
         aim: 'hookSource',
         when: { damageOrigins: ['action-direct'] },
-        effects: [{ type: 'physicalHit', coeff: 0.12 }],
+        effects: [{ type: 'strike', kind: 'physical', coeff: 0.12 }],
       },
     ],
   },
@@ -416,7 +416,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['spell'],
     costMp: 12,
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1.5, power: 30 }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1.5, power: 30 }],
   },
   // 山魈王
   {
@@ -503,7 +503,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 0.9 },
+      { type: 'strike', kind: 'physical', coeff: 0.9 },
       { type: 'applyStatus', statusId: 'exorcism.sap', duration: 2 },
     ],
   },
@@ -512,7 +512,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     name: '岩击',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1.25 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1.25 }],
   },
   {
     id: 'exorcism.water.bolt',
@@ -520,7 +520,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['spell'],
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'spellHit', coeff: 1, power: 30 }],
+    effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 30 }],
   },
   {
     id: 'exorcism.demonic.drain',
@@ -529,7 +529,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'spellHit', coeff: 0.85, power: 30 },
+      { type: 'strike', kind: 'spell', coeff: 0.85, power: 30 },
       { type: 'damageMp', power: 'target.maxMp * 0.05' },
     ],
   },
@@ -538,7 +538,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     name: '尸爪',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1, defenseIgnore: 0.2 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1, defenseIgnore: 0.2 }],
   },
   // 枯藤老祟
   {
@@ -558,7 +558,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     costMp: 12,
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'spellHit', coeff: 0.9, power: 30 },
+      { type: 'strike', kind: 'spell', coeff: 0.9, power: 30 },
       {
         type: 'loseHp',
         power: 'target.maxHp * 0.07 * targetStatusStacks',
@@ -583,7 +583,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 2.6 },
+      { type: 'strike', kind: 'physical', coeff: 2.6 },
       {
         type: 'applyStatus',
         statusId: 'exorcism.exposed',
@@ -598,7 +598,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'physicalHit', coeff: 2 },
+      { type: 'strike', kind: 'physical', coeff: 2 },
       {
         type: 'applyStatus',
         statusId: 'exorcism.exposed',
@@ -615,7 +615,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'spellHit', coeff: 0.95, power: 30 },
+      { type: 'strike', kind: 'spell', coeff: 0.95, power: 30 },
       { type: 'damageMp', power: 'target.maxMp * 0.18' },
       { type: 'applyStatus', statusId: 'exorcism.soul-wound', duration: 3 },
     ],
@@ -627,7 +627,7 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     costMp: 8,
     targeting: { side: 'enemy', count: 1 },
     effects: [
-      { type: 'spellHit', coeff: 0.7, power: 30 },
+      { type: 'strike', kind: 'spell', coeff: 0.7, power: 30 },
       { type: 'damageMp', power: 'target.maxMp * 0.1' },
       { type: 'applyStatus', statusId: 'exorcism.soul-wound', duration: 2 },
     ],
@@ -690,20 +690,20 @@ export const EXORCISM_SKILLS: SkillDef[] = [
     name: '裂影斩',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1.15 }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1.15 }],
   },
   {
     id: 'exorcism.mirror.double',
     name: '叠浪双斩',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', hits: 2, coeff: 0.72 }],
+    effects: [{ type: 'strike', kind: 'physical', hits: 2, coeff: 0.72 }],
   },
   {
     id: 'exorcism.mirror.light',
     name: '幻影轻击',
     tags: ['physical'],
     targeting: { side: 'enemy', count: 1 },
-    effects: [{ type: 'physicalHit', coeff: 1, resultFactors: [0.25] }],
+    effects: [{ type: 'strike', kind: 'physical', coeff: 1, resultFactors: [0.25] }],
   },
 ];

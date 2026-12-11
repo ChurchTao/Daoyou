@@ -44,7 +44,7 @@ const skills: SkillDef[] = [
     tags: ['spell'],
     costMp: 10,
     targeting: { side: 'enemy' },
-    effects: [{ type: 'spellHit', power: 100 }],
+    effects: [{ type: 'strike', kind: 'spell', power: 100 }],
   },
   {
     id: 'capture',
@@ -488,7 +488,7 @@ describe('当前场次托管', () => {
       name: '物理技',
       tags: ['physical'],
       targeting: { side: 'enemy' },
-      effects: [{ type: 'physicalHit', coeff: 5 }],
+      effects: [{ type: 'strike', kind: 'physical', coeff: 5 }],
     };
     const battle = fixture(['strike'], [...skills, physical]);
     const pet = battle.unit('pet');
@@ -508,7 +508,7 @@ describe('当前场次托管', () => {
     pet.skills = ['pet-physical'];
     expect(petCommand()).toMatchObject({ type: 'skill', skillId: 'pet-physical' });
     const weakPet = fixture(['strike'], [...skills, physical], false,
-      { ...physical, effects: [{ type: 'physicalHit', coeff: 0.1 }] });
+      { ...physical, effects: [{ type: 'strike', kind: 'physical', coeff: 0.1 }] });
     weakPet.unit('pet').skills = ['pet-physical'];
     expect(petCommand(weakPet).type).toBe('attack');
   });

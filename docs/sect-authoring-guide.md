@@ -25,16 +25,18 @@
 
 ### 共用效果与状态
 
-战斗包用 `*-combat.json`，经脉包用 `*-paths.json`，都使用 `formatVersion: 1`。各包保留本宗的 ID、经脉位置和资源约束，效果、钩子与状态字段使用共用约定。新增神通和被动时填写学习关系，并按实际解锁方式加入基础技能列表或经脉节点。新增状态后，由效果或钩子引用它的 ID。 [共用 Schema](../packages/game-content/src/sects/data/combat-shared.schema.json)
+战斗包用 `*-combat.json`，经脉包用 `*-paths.json`，均为 `formatVersion: 2`。九宗使用同一对编译入口和 Schema，按实际解锁方式把战斗定义加入基础技能列表或经脉节点。新增状态由效果或钩子引用其 ID。 [战斗包 Schema](../packages/game-content/src/sects/data/combat-pack.schema.json) · [经脉包 Schema](../packages/game-content/src/sects/data/path-pack.schema.json)
 
-- 比例固定伤害用 `fixedHit.targetHpFraction` 指定当前或最大气血、比例及上限。 `cannotKill` 表示保留至少 1 点气血。比例结果为 0 时不发生打击。五雷天罚的预览和托管读取同一个比例伤害声明。
-- `afterStrike` 在一个命中的打击结算后执行，以该段的目标和实际扣血 `hpDamage` 供条件与公式读取。未命中或被拦截的段无后续效果。全盾吸收时仍可命中，要区分时填写 `hpDamage > 0`。寂灭雷音用这个条件加首目标与仍存活筛选来施加压制。
-- `spellHit.beforeAttack` 在第一段打击前执行一次，`afterAttack` 在本组所有目标的打击完成后执行一次，至少有一段接触才触发。击破最后一名敌人后仍会结清该组的治疗。`completeAfterSourceDown` 让已发动的打击在施术者倒地后继续，战斗结束时停止继续打击。`formulaTargets` 可为伤害公式单独指定分灵人数，实际目标仍来自选靶结果。
+- 物理、法术和固定伤害统一写 `type: "strike"`，用 `kind: "physical"`、`"spell"` 或 `"fixed"` 选择求值方式。普通群法的伤害系数可用实际目标数计算。比例固定伤害用 `targetHpFraction` 指定当前或最大气血、比例及上限，`cannotKill` 表示保留至少 1 点气血。比例结果为 0 时跳过打击。五雷天罚的预览和托管读取同一个比例伤害声明。
+- 在同一份战斗包或经脉包的 `effectBlocks` 中定义可复用效果，用 `{ "use": "效果块名" }` 引用。参数化效果块用 `params` 声明每个参数的类型，用 `effect` 声明效果。在效果字段中用 `{ "param": "参数名" }` 绑定完整值，在引用的 `args` 中传入实参。参数类型包括 `number`、`string`、`boolean` 和 `expression`，表达式参数接受数值或公式文本。编译器按实际引用位置校验字段、引用和阶段。
+- 战斗包、经脉包、灵兽技能和器诀共用效果库。用 `"effectImports": ["common"]` 导入库，再在效果列表中写 `{ "use": "common.restoreMp", "args": { "power": 12 } }`。共享库用命名空间访问，实参在编译时展开。 [效果库定义](../packages/game-content/src/combat/data/effect-libraries.json)
+- 三类打击共用结算时点。`beforeAttack` 在整组打击前执行一次。`afterStrike` 在每段确认命中后执行，条件与公式可读该段的实际扣血 `hpDamage`。全盾吸收仍可命中，寂灭雷音用 `hpDamage > 0` 加首目标及存活筛选施加压制。`afterHits` 在一名目标的全部段结束后执行，可读该目标的 `resolvedHits`。
+- `afterAttack` 和 `afterAttempt` 都在所有目标结算完成后读取整组结果。前者要求至少一段确认命中，后者涵盖整组跳过或拦截的情况。击破最后一名敌人后仍会结清该组的治疗。`completeAfterSourceDown` 让已发动的打击在施术者倒地后继续，战斗结束时停止继续打击。法术可通过 `formulaTargets` 为公式指定分灵人数，实际目标来自选靶结果。
 - `chooseEffects` 按声明顺序选第一个满足条件的分支。`invokedSkill` 区分派生施放与正常指令，`skillTags` 匹配经脉补丁生效后的神通标签。五行反应在选定分支内用 `strikeOverrides` 按席位调整公式，裂魂咒用标签选择法术或物理打击。
 - 同一施术者的多个效果可以用相同的 `when.limitKey` 和限额作用域共享一次额度。主效果、分支和被动附效都在实际进入结算前消费额度。钩子默认等到首个符合条件的附效才消费，`limitConsumption: "onAttempt"` 在尝试时消费。`oncePerActionTarget` 和 `oncePerRoundTarget` 按实际目标计数。
 - `sampleEffects` 均匀抽取一组附效，`perTarget` 让每个目标依次独立抽取。噤声先为当前目标抽取符咒，再结算该目标的判封。`applyStatus.statusSkill` 可沿用被引用技能的判封参数和等级，抽取与附效都在原指令内结算。
 - 判封可用 `sealBaseAdd` 调整基础百分点，`chanceFactor` 乘已算出的命中率，`forceSeal` 跳过概率掷骰。`checkImmunityBeforeRoll` 让免疫先于概率判定。`afterResolved` 用 `statusResults` 区分命中、未命中、免疫和拦截。失魂用 `appliedSnapshot` 保存判封前的物防基数，审言只响应概率掷骰未中的结果。
-- `afterAttempt` 在整个打击组尝试结束后执行一次，涵盖全拦截。`attackHitCount`、`attackDefeatCount`、`attackPrimaryHit` 和 `attackPrimaryDefeated` 读取当前组本身的结果。`withTargets.select: "primary"` 读取原首目标，击倒后仍可据此结算。后着和抢势的条件用 `targetAlreadyActed` 与 `targetPendingAction` 区分目标在行动队列中的位置。
+- `attackHitCount`、`attackDefeatCount`、`attackPrimaryHit` 和 `attackPrimaryDefeated` 读取当前组本身的结果。`withTargets.select: "primary"` 读取原首目标，击倒后仍可据此结算。后着和抢势的条件用 `targetAlreadyActed` 与 `targetPendingAction` 区分目标在行动队列中的位置。
 - 法术打击可用 `primaryInGroup` 以当前目标组第一名为首目标。`groupPrimary` 选择该目标，`attackPrimaryHpDamage` 是该组对首目标实际扣除的气血。诛邪用出手前冻结的血线与本组实际扣血计算失魂概率，雷厉用同一套附效为新目标组重新判定。按技能匹配的打击覆盖可用 `resultFactorMultiplier` 乘当前已有的结果系数。
 - `afterStrike` 还可读本段的 `strikeDefeated` 和 `strikeOverkill`。`splashDamage` 将已算出的伤害按每名接收者自己的减伤与护盾结算。万窍余潮在首目标最终击倒且有正溢伤时选靶，按出手前冻结的速度排序。裂云用第一次追击的实际击倒决定是否再追。
 - `beforeImpact.dispel` 可限定首目标，并在拆除增益前根据候选中是否有防御增益调整伤害结果。`afterStrike` 可读本段的 `strikeDispelCount` 和 `strikeDispelLimit`。`damageBarrier` 只结算护盾损耗，`extendBarrier` 可按护盾类别、来源和施加回合延长持续时间。
@@ -52,7 +54,7 @@
 - `withTargets.additional` 从另一套筛选条件补足目标，已经选中的成员会跳过。`recoveryTarget: "healable"` 可选择能受疗的满血友方，`injured` 则要求存在可恢复气血缺口。`targetGroupIndex` 是目标在合并后的队列中的序号，从 0 起算。滋荣用 `initialFact.<名称>` 读取出手前的相生记录，再决定是否补选第二名伤员。
 - `withTargets.select` 可用 `rankBy` 按公式从高到低选目标，同分按站位。`excludeInherited` 在这次重选中排除原目标组。拘灵术从其他中魂毒的敌人里优先选剩余回合最多者。`modifyFact.scope: "action"` 保存本次行动内的结算量，`actionFact.<名称>` 读取该量。拘灵术只在成功施加禁锢后记录该结果，行动结束时记录失效。
 - `withTargets.memberSnapshots` 在第一项附效前为每个收效者冻结数值，也用 `targetGroupValue.<名称>` 读取。`beforeEffects` 在冻结目标组后，先对继承的目标结算。销魂蚀骨先冻结伤害预算及每名友方人物的血线，再对敌方结算魂毒和初伤，最后治疗原先选定的友方人物。
-- 内层目标组可读外层冻结值。内层同名快照覆盖外层值，`targetGroupIndex` 随内层选靶更新。万窍的 `strikeFlow` 在内容加载时合并四招共用的打击参数、快照和附效，随后交给共用原语结算。
+- 内层目标组可读外层冻结值。内层同名快照覆盖外层值，`targetGroupIndex` 随内层选靶更新。万窍的多项神通直接引用共用效果块。
 - `advanceStatusTick` 可将一次待结算的回合末持续伤害提前到当前时点，状态寿命沿用回合末时钟。`onTick.preserveScheduleOnRefresh` 让同类状态刷新时沿用本回合已经抢跳的记录。`targetStatusTickLevel.<状态类别>` 读取周期伤害冻结的施加等级，可与剩余回合及来源条件一起判断能否覆盖。
 - 状态与经脉被动可用 `resultModifiers` 在打击或治疗的结果阶段乘上系数，按 `holder` 选择作用于出手者还是目标。`applierPassive` 在结算时检查状态原施加者的经脉，原施加者倒地时仍可检查。睚眦和断魄的 `useCurrentAction` 让命中附效承接原行动的拦截和状态结算。
 - 状态的 `attrModsPerStack` 随实际层数更新属性，百响通过它增加法攻。被动的 `synchronizeState` 可在轮首、倒地或行动窗口结束时同步状态，包括行动取消和持有者离场。正音据此检查在场同门人数。
@@ -74,8 +76,8 @@
 - `ownedPetProtection` 在直接物理攻击的命中判定前给首只在场自有灵兽一次护主机会。指令保护优先，回合限额在掷骰前消费。入伤或增伤要在护盾和最终倍率前修正时，使用 `resultModifiers.phase: "strikeBase"`。并击在第一段符合条件的计算时掷骰，同一行动后续有效段沿用结果。
 - `onBeforeDown` 仍可读取将倒地单位的资源和状态。`modifyResource` 的 `set` 模式可保留部分资源，`modifyStatusStacks` 调整现有层数，归零时用声明的原因移除。使用 `roundFactKey` 的效果在满足条件后每个施术者每轮只结算一次。
 - 物理追击可在 `afterAction` 读取 `physicalStrikeAttempts` 和 `directPhysicalDefeatedTarget`。使用 `withTargets.select: "directPhysicalDefeats"` 取得实际击倒名单，`perTarget: true` 按击倒顺序逐个执行同组效果。派生追击用 `origin: "hook-derived"`，免计入本次主动击倒和物理段数。
-- `spellHit.beforeImpact` 在打击通过拦截后、读取攻防面板前结算，可消耗本人施加的指定状态或按筛选条件驱散增益。天衍断枝与九劫收印使用同一结算入口。
-- 五行反应默认在普通 `afterStrike` 效果之后按声明顺序结算。反应行可用 `replaceOrdinaryAfterStrike` 接管命中效果。烬垒和截流用替换后的效果列表声明山河压伤的目标、强度及封印时序。
+- 法术打击的 `beforeImpact` 在打击通过拦截后、读取攻防面板前结算，可消耗本人施加的指定状态或按筛选条件驱散增益。天衍断枝与九劫收印使用同一结算入口。
+- 天衍用 `chooseEffects` 选择普通、相生或相克法术，各分支明确声明自身的 `afterStrike`。烬垒和截流分别配置山河压伤的目标、强度及封印时序。
 - `heal.afterHealed` 逐人响应实际恢复，`heal.afterHealing` 使用本次实际回过气血的单位数和人物数。若返蓝由某个受术者触发，先用 `targetIsSelf` 检查该受术者，再用 `restoreMp.self` 把法力记给施术者。
 - 九宗的战斗包与经脉包都可以声明共用效果。新增神通时登记 `skill-learning.json`，需要经脉授权或触发时，将新增技能或被动绑定到相应节点。配置回归会把同一组新增 JSON 输入各宗正式加载器，并用各宗注册出来的技能、状态和经脉被动完成一轮战斗。
 - 编写引用和公式时，使用内容表中已登记的状态、技能、资源和事实。跨宗引用的状态会随构筑带入。`strikeOverkill`、`hpDamage`、`statusDuration` 等结果只在有对应结果的阶段可读。加载器指出错误所在字段，并拒绝无门槛的静态状态响应环。运行时同时约束同一拥有者的同步重入和整条响应链的深度。

@@ -1,10 +1,11 @@
 {
-  "$schema": "./xiaoyue-paths.schema.json",
-  "formatVersion": 1,
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 7,
   "passives": [
     {
       "id": "xiaoyue.passive.mobile.lionheart",
+      "school": "xiaoyue",
       "name": "狮心",
       "description": "有形时额外忽视 3% 物防。",
       "modifiers": [
@@ -21,6 +22,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.sole_king",
+      "school": "xiaoyue",
       "name": "兽王",
       "description": "己方只有自己一名百兽崖修士时，物攻提高角色等级的 50%，向下取整。",
       "modifiers": [
@@ -34,11 +36,13 @@
     },
     {
       "id": "xiaoyue.passive.mobile.renew",
+      "school": "xiaoyue",
       "name": "续形",
       "description": "首次主动施放兽形时补足 7 回合，此后每场每次主动施放多补 1 回合，最多补足 10 回合。"
     },
     {
       "id": "xiaoyue.passive.mobile.soul",
+      "school": "xiaoyue",
       "name": "狮魂",
       "description": "鹏击攻击少于 6 名目标时伤害提高 8%。己方每多一名百兽崖修士，该加成减少 2%，最低为 0%。",
       "resultModifiers": [
@@ -63,6 +67,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.companion",
+      "school": "xiaoyue",
       "name": "劈山",
       "description": "自己的灵兽在场且存活时，物攻提高角色等级的 50%，向下取整。",
       "modifiers": [
@@ -76,11 +81,13 @@
     },
     {
       "id": "xiaoyue.passive.mobile.dark_sky",
+      "school": "xiaoyue",
       "name": "暝空",
       "description": "裂甲狂身施放成功后，有 30% 概率额外延长兽形 1 回合，兽形最多 10 回合。"
     },
     {
       "id": "xiaoyue.passive.mobile.long_sky",
+      "school": "xiaoyue",
       "name": "长空",
       "description": "鹏击的物理暴击率加 4%。本次鹏击出现直接物理暴击时，有 30% 概率延长兽形 1 回合，每次施放判定一次，兽形最多 10 回合。",
       "modifiers": [
@@ -96,6 +103,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.greed",
+      "school": "xiaoyue",
       "name": "贪狼",
       "description": "绝技额外忽视 10% 物防。有形时绝技直接击倒任一原定目标，追加 30% 延形 1 回合的判定，每招一次，上限 10。",
       "modifiers": [
@@ -111,26 +119,31 @@
     },
     {
       "id": "xiaoyue.passive.mobile.hunt",
+      "school": "xiaoyue",
       "name": "猎禽",
       "description": "每回合首次以主动直接物理攻击击倒敌人时获得 1 层猎禽。每层物理暴击率加 2%，最多 5 层，倒地清空。"
     },
     {
       "id": "xiaoyue.passive.mobile.blood",
+      "school": "xiaoyue",
       "name": "嗜血",
       "description": "鹏击命中敌方人物时，该次物理伤害额外增加自身最大气血的 3%，向下取整，最多为角色等级的 300%。"
     },
     {
       "id": "xiaoyue.passive.mobile.rage_return",
+      "school": "xiaoyue",
       "name": "魔印",
       "description": "在养息期间成功施放本门绝技后，返还 30 点战意。"
     },
     {
       "id": "xiaoyue.passive.mobile.raid",
+      "school": "xiaoyue",
       "name": "狂袭",
       "description": "每回合首次以主动直接物理攻击击倒敌人时获得 1 层狂袭。每层额外忽视 1% 物防，最多 5 层，倒地时层数减半并向下取整。"
     },
     {
       "id": "xiaoyue.passive.mobile.fury_wing",
+      "school": "xiaoyue",
       "name": "怒翼",
       "description": "回合开始时兽形恰好剩 1 回合且当轮可行动，有 15% 概率让本轮下一次鹏击增加目标。第 1～10 回合增加 1 名，第 11～20 回合增加 2 名，第 21 回合起增加 3 名。",
       "modifiers": [
@@ -178,6 +191,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.cloudguard",
+      "school": "xiaoyue",
       "name": "云梯",
       "description": "受到敌方灵兽的直接法术伤害结果减少 8%。",
       "resultModifiers": [
@@ -199,6 +213,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.protect",
+      "school": "xiaoyue",
       "name": "护主",
       "description": "主人本回合首次受到可被保护的直接物理攻击、且没有其他保护者时，在场存活的自有灵兽有 15% 概率代为保护该次攻击。",
       "ownedPetProtection": {
@@ -209,6 +224,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.focused_eagle",
+      "school": "xiaoyue",
       "name": "裂空",
       "description": "唯一百兽崖且裂甲狂身存在时，普通鹏击目标上限减 2，最少 1；伤害结果 +18%。",
       "modifiers": [
@@ -229,16 +245,19 @@
     },
     {
       "id": "xiaoyue.passive.mobile.breath_mana",
+      "school": "xiaoyue",
       "name": "归息",
       "description": "养息每次额外回复相当于该技能等级 25% 的法力，向下取整。"
     },
     {
       "id": "xiaoyue.passive.mobile.lion_power",
+      "school": "xiaoyue",
       "name": "狮魄",
       "description": "狮搏的附加伤害提高角色等级的 150%，向下取整。"
     },
     {
       "id": "xiaoyue.passive.mobile.nonhuman_crit",
+      "school": "xiaoyue",
       "name": "惊兽",
       "description": "狮搏对非人物目标的物理暴击率加 10%。",
       "modifiers": [
@@ -257,6 +276,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.pet_damage",
+      "school": "xiaoyue",
       "name": "狂枭",
       "description": "本人直接物理攻击对敌方灵兽伤害结果 +10%。",
       "modifiers": [
@@ -274,6 +294,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.pet_heal",
+      "school": "xiaoyue",
       "name": "同愈",
       "description": "自己恢复气血时，在场且有气血可恢复的自有灵兽有 30% 概率回复等量气血，每回合最多一次。",
       "hooks": [
@@ -322,16 +343,19 @@
     },
     {
       "id": "xiaoyue.passive.mobile.lion_kill",
+      "school": "xiaoyue",
       "name": "狮吼",
       "description": "狮搏直接击倒目标，续现有兽形 1 回合，最多 10。"
     },
     {
       "id": "xiaoyue.passive.mobile.pet_drain",
+      "school": "xiaoyue",
       "name": "饮血",
       "description": "每回合首次以直接物理攻击击倒敌方灵兽时，回复其最大气血的 10%，最多为自身每级 5 点。"
     },
     {
       "id": "xiaoyue.passive.mobile.pet_strike",
+      "school": "xiaoyue",
       "name": "并击",
       "description": "自身出战灵兽每回合第一次直接物理攻击，整次判 25%，成功的所有直接伤害结果 +10%。",
       "resultModifiers": [
@@ -363,11 +387,13 @@
     },
     {
       "id": "xiaoyue.passive.mobile.lion_follow",
+      "school": "xiaoyue",
       "name": "回狮",
       "description": "狮搏实际直接命中后，原目标仍存活时 40% 概率追同目标一次，伤害结果为狮搏的 30%，每回合最多判一次。"
     },
     {
       "id": "xiaoyue.passive.mobile.wild",
+      "school": "xiaoyue",
       "name": "莽兽",
       "description": "双方任一在场灵兽倒地时获得 1 层莽兽。每层提高角色等级 15% 的物攻，向下取整，至少 1 点。每回合最多获得 1 层，上限 5 层，自身倒地时清空。",
       "hooks": [
@@ -394,6 +420,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.reject",
+      "school": "xiaoyue",
       "name": "拒锋",
       "description": "受到敌方人物直接物理伤害结果降低 5%。",
       "resultModifiers": [
@@ -415,6 +442,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.drain",
+      "school": "xiaoyue",
       "name": "汲血",
       "description": "每次主动出手首次以直接物理攻击使目标损失气血时，有 20% 概率回复该段实际扣血的 15%。",
       "hooks": [
@@ -463,16 +491,19 @@
     },
     {
       "id": "xiaoyue.passive.mobile.preserve",
+      "school": "xiaoyue",
       "name": "力拔",
       "description": "连环击直接击倒原目标时保留剩余兽形，未击倒时扣除 3 回合兽形。施放后休息 1 回合。"
     },
     {
       "id": "xiaoyue.passive.mobile.double_seal",
+      "school": "xiaoyue",
       "name": "破胆",
       "description": "镇形有 30% 概率额外选中 1 名敌人，分别判定伤害与封印。"
     },
     {
       "id": "xiaoyue.passive.mobile.sole_resist",
+      "school": "xiaoyue",
       "name": "兽骨",
       "description": "初始队伍中只有自己一名百兽崖修士时，封抗提高角色等级的 30%，向下取整。",
       "hooks": [
@@ -496,11 +527,13 @@
     },
     {
       "id": "xiaoyue.passive.mobile.chain_heal",
+      "school": "xiaoyue",
       "name": "收势",
       "description": "连环击完成全部攻击且目标存活时，回复角色等级 50% 的气血，向下取整。"
     },
     {
       "id": "xiaoyue.passive.mobile.protect_bond",
+      "school": "xiaoyue",
       "name": "伏护",
       "description": "主人本回合首次受到可被保护的直接物理攻击、且没有其他保护者时，在场存活的自有灵兽有 15% 概率代为保护该次攻击。",
       "ownedPetProtection": {
@@ -511,6 +544,7 @@
     },
     {
       "id": "xiaoyue.passive.mobile.gather",
+      "school": "xiaoyue",
       "name": "蓄羽",
       "description": "施放狮搏或连环击时获得蓄羽，下一次鹏击消耗蓄羽提高伤害。以这两招直接击倒敌方灵兽时，还有机会借用其被动。"
     }

@@ -94,7 +94,7 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "6b92bebc9d500cbdc869ce432322569d511ffbd67ca5ce000bebf74f0eb690a6",
+        "8fd39fdbef4c87ce4e3636332467eb5391ba7705c7a4bd86fceb6a61e9f08271",
         "b96e5e5a92a2ebf6ca30a4840d7a302417477cc79ac8b2e8ac1bdfe70197c632",
         1199730214,
       ]
@@ -119,12 +119,12 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "42e810b937f6e7c4f26ca106d25e7a7f202c628126e59e5e2b89317000fa8149",
+          "b2992542c19f2fafacdf15317ac9904df55be9ec1aaa22320d3418320c24a574",
           "1572b0cc78a8d76510db857ff9ba39b1ece242535e5cbf0a6c35893689a585a1",
           4167085743,
         ],
         [
-          "d7b7f85c491e3a50d8c5035e3350ecf04806ae538b315ef11ff2281b0fd34aed",
+          "ed04a39d833696f523d2d67ed738962302a1569a001c2c7d17e1bb21806bc4a2",
           "f1e086e359b8a1b13707c3e36c43f30d018d995c79cae26910f821c59f3f358f",
           1703684260,
         ],
@@ -174,17 +174,17 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "392202718653e5af443ab935aaa796ed0cfc994df48144b9a14e14b68edb3664",
+          "ef66e662c6e787728e039d7aba6d60a1612c78d22e6e77f414a31ce7a3f55860",
           "863bf50bd0db7780f451c656ed079620334624279ce8644456daf016830d3e44",
           71,
         ],
         [
-          "b023d9126afe6e94e3494addcf7b43032e2cab5d7514fc9e278154210e1a49bd",
+          "73711e60e1d87f06ce7eb1b710cc1a3ad0fb8e35213b3ad996cf1cb805c79770",
           "f7b72cc0bac6f682f4f2466abe7dc9e18cbb3b9ecbfda6d90455337b8525cb2d",
           2335519160,
         ],
         [
-          "749a5654fe3b19ddb3b0baac9c107254426f5dfc532ca62cc3f3b97278557cd0",
+          "863911b688641b82d29de87c4bbf057a81a35b5373f2a1916ed448c04508e0e9",
           "58cea67d360d092a870dcb41e895b9c8b3d9e293300a2a57b161772581ce5b2f",
           71,
         ],
@@ -230,17 +230,17 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "41aafc59f1da6567f0530ab5d6a21cbf25e168442287d4bb23939d690d35af27",
+          "322601d18b1d0dcfa24e2dd2a7261c1c9647335d8042a84288a1c82ba309b6b4",
           "caa4e05287fe5ee0c141d2c596ec51ec440e2b959a8fddcd61b54b88b59738f9",
           1767624645,
         ],
         [
-          "2eb0c3d1bff6c7daff492e9efdb5f98f9febca977fe894313f679faebec5716f",
+          "33f1fdcde1087cc47d414053d54c0444d928d3344307790796504c0a85341847",
           "4827c8f52e036b7d8e24a6e0b414f5c54bfb10b57fda99082241c48dc7352654",
           3599190500,
         ],
         [
-          "5fbcf4d8c05ebee69d9436d9134933257701a34d41fe099abd60c96783983fd4",
+          "8a621996abbb55f889ab643b2c831abc714cf1c242e27ed863ae858e10c9b840",
           "18bb14be9f195cc51f0eb6597eb835c582c427350f19ed9ac12deeafda554fb7",
           1135790992,
         ],
@@ -418,7 +418,7 @@ describe('无相禅宗手游规则', () => {
     const results = (['break', 'heal'] as const).map(scenario => {
       const input = setup(7, PATH.Wrath, [1, 1, 1, 1, 1, 1, 2]);
       const breaker: SkillDef = { id: 'test.break', name: '碎冰', tags: ['spell'],
-        targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 2500 }] };
+        targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 2500 }] };
       input.skills.push(breaker);
       input.units[1].skills = [breaker.id];
       input.units[3].attrs.speed = 170;
@@ -450,13 +450,13 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "e55792a346bade93c8b25f7c1c0caa2c752db4edd63a9ffdb1840d1c51a77ae9",
+          "3c7edcff05778d18a468afe49893f46350f914efae16948062203d7ee2dfb2ec",
           "136814476a0e30abc928d0ba12e5545aead48bbce30274bfab40327a38cfd3ff",
           3663131633,
           2,
         ],
         [
-          "cbfa20abfe7f4fb1da10e718a0764c0c954f0b403b0237ea38b591ed1babda17",
+          "59644a8dcdf217d408e194770d1fd0c0d05136cf89cd6e4fbb2073876a6ec4b2",
           "0d10e51ff98a7a9fccab903d4ba05e2119ddf7c5827676f869ae1a60e2cda288",
           3663131633,
           0,

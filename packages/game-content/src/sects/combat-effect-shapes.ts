@@ -1,28 +1,51 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { DamageKind, DamageOrigin, EffectType, FormulaFamily, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, UnitKind } from '@daoyou/combat-core/enums';
-import type { SkillEffect, SkillHook } from '@daoyou/combat-core/types';
+import { DamageKind, DamageOrigin, EffectType, FormulaFamily, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
+import type { ResourceGainReaction, SkillEffect, SkillHook } from '@daoyou/combat-core/types';
 import { z } from 'zod';
 
 export const combatExpression = z.union([z.number().finite(), z.string().min(1).max(2000)]);
 export const countsAsAttack = z.literal(false).optional();
 const expression = combatExpression;
-export const expressionMap = z.record(z.string().regex(/^[a-z][a-zA-Z0-9_]*$/), expression);
-export const strikeModifier = z.strictObject({
-  when: z.strictObject({
-    requireKind: z.enum(DamageKind).optional(),
-    damageOrigins: z.array(z.enum(DamageOrigin)).min(1).optional(),
-    skillIds: z.array(z.string().min(1)).min(1).optional(),
-    excludeSkillIds: z.array(z.string().min(1)).min(1).optional(),
-    expression: expression.optional(),
-    targetOwnedStatus: z.strictObject({ kind: z.string().min(1), appliedThisRound: z.literal(true).optional() }).optional(),
-  }).optional(),
-  magicAttackAdd: expression.optional(),
-  defenseIgnoreAdd: expression.optional(),
-  damageResultFactor: expression.optional(),
-  hitResourceFactor: z.number().min(0).optional(),
+const id = z.string().min(1);
+const ratio = z.number().min(0).max(1);
+const positiveInteger = z.number().int().positive();
+const effectSequence: z.ZodType<SkillEffect[]> = z.array(z.lazy(() => configuredEffect)).min(1).max(24);
+export const combatTargeting = z.strictObject({
+  side: z.enum(TargetSide),
+  mode: z.enum(TargetMode).optional(),
+  count: expression.optional(),
+  maxSelected: positiveInteger.optional(),
+  includeDowned: z.boolean().optional(),
+  includeDead: z.boolean().optional(),
+  onlyDowned: z.boolean().optional(),
+  requireRevivable: z.boolean().optional(),
+  recoveryTarget: z.enum(['healable', 'injured', 'reviveNow', 'injuredOrReviveNow']).optional(),
+  requireSelectedPrimary: z.boolean().optional(),
+  requireKind: z.enum(UnitKind).optional(),
+  requireKinds: z.array(z.enum(UnitKind)).min(1).optional(),
+  requireOwnedPet: z.boolean().optional(),
+  excludeSelf: z.boolean().optional(),
+  excludeFillStatusKinds: z.array(id).optional(),
+  excludeStatusKinds: z.array(id).optional(),
+  excludeOwnedStatusKinds: z.array(id).optional(),
+  excludeSealed: z.boolean().optional(),
+  fillWithoutStatusKind: id.optional(),
+  fillPriority: z.enum(['speed', 'recoverableHp', 'playerThenRecoverableHp']).optional(),
+  includeUntargetable: z.boolean().optional(),
+  requireStatusKinds: z.array(id).optional(),
+  requireStatusIds: z.array(id).optional(),
+  order: z.literal('lineup').optional(),
+  preferInjured: z.boolean().optional(),
+  preferGreaterHpDeficit: z.boolean().optional(),
+  randomFill: z.boolean().optional(),
+  rankBy: expression.optional(),
+  extraCount: expression.optional(),
+  extraChance: expression.optional(),
+  extraWhenAffordable: z.boolean().optional(),
 });
 
-export const spellImpact = z.strictObject({
+const expressionMap = z.record(z.string().regex(/^[a-z][a-zA-Z0-9_]*$/), expression);
+const spellImpact = z.strictObject({
   primaryOnly: z.literal(true).optional(),
   consumeOwnedStatusIds: z.array(z.string().min(1)).min(1).optional(),
   dispel: z.strictObject({
@@ -63,6 +86,40 @@ const condition = z.strictObject({
   resolvedStatusWasSeal: z.boolean().optional(),
   excludePercentageDamage: z.literal(true).optional(),
   damageKinds: z.array(z.enum(DamageKind)).min(1).optional(),
+  damageOrigins: z.array(z.enum(DamageOrigin)).min(1).optional(),
+  requireKind: z.enum(DamageKind).optional(),
+  foeKind: z.enum(UnitKind).optional(),
+  sourceHpRatioBelow: ratio.optional(),
+  sourceHpRatioAbove: ratio.optional(),
+  targetHpRatioAbove: ratio.optional(),
+  targetAbsentSkillIds: z.array(id).optional(),
+  targetWithoutDelayedRevival: z.boolean().optional(),
+  actionReducedTargetToZero: z.boolean().optional(),
+  sourceInitialHpRatioBelow: ratio.optional(),
+  excludeFoeKinds: z.array(z.enum(UnitKind)).optional(),
+  sourceBarrierId: id.optional(),
+  sourceSealed: z.boolean().optional(),
+  sourceHasStandingPet: z.boolean().optional(),
+  requireStatusKinds: z.array(id).optional(),
+  excludeSkillIds: z.array(id).optional(),
+  excludeSkillTags: z.array(z.enum(SkillTag)).optional(),
+  targetDowned: z.boolean().optional(),
+  targetOwnedStatus: z.strictObject({ kind: id, appliedThisRound: z.boolean().optional() }).optional(),
+  teamUniqueTag: id.optional(),
+  actionPhysicalHit: z.boolean().optional(),
+  actionDirectPhysicalKill: z.boolean().optional(),
+  afterIdleRound: z.boolean().optional(),
+  singleTargetPhysicalSkill: z.boolean().optional(),
+  oncePerBattle: z.boolean().optional(),
+  oncePerRoundTarget: z.boolean().optional(),
+  oncePerActionTarget: z.boolean().optional(),
+  resolvedStatusIds: z.array(id).min(1).optional(),
+  removedStatusIds: z.array(id).min(1).optional(),
+  resolvedStatusKinds: z.array(id).optional(),
+  removedStatusKind: id.optional(),
+  statusRemoveReason: z.enum(StatusRemoveReason).optional(),
+  excludedStatusRemoveReasons: z.array(z.enum(StatusRemoveReason)).min(1).optional(),
+  sourceQueueHasSpace: id.optional(),
 });
 export const combatCondition = condition;
 
@@ -75,16 +132,58 @@ export const resultModifier = z.strictObject({
   factor: expression,
   holderWhen: condition.optional(),
   actionRoll: roundChance.optional(),
-  when: condition.extend({
-    requireKind: z.enum(DamageKind).optional(), damageOrigins: z.array(z.enum(DamageOrigin)).min(1).optional(),
-  }).optional(),
+  when: condition.optional(),
 });
+export const ownedPetProtection = roundChance.optional();
+
+export const combatModifier = z.strictObject({
+  when: condition.optional(),
+  statusDurationAdd: z.strictObject({ statusId: id, amount: expression }).optional(),
+  resourceGain: z.strictObject({ resourceId: id, amount: expression }).optional(),
+  lowHpBarrierId: id.optional(),
+  physicalAttackFactors: z.array(z.number().nonnegative()).min(1).max(20).optional(),
+  secondaryResultFactorAdd: ratio.optional(),
+  physicalGuardChanceAdd: ratio.optional(),
+  physicalGuardCounterAdd: ratio.optional(),
+  divineRevivalChanceTakenAdd: z.number().min(-1).max(1).optional(),
+  hitResourceFactor: z.number().nonnegative().optional(),
+  damageResultFactor: expression.optional(),
+  damageAdd: expression.optional(),
+  damagePenaltyFactor: ratio.optional(),
+  defenseIgnoreAdd: expression.optional(),
+  critChanceAdd: expression.optional(),
+  damageTakenBonus: expression.optional(),
+  barrierPowerAdd: expression.optional(),
+  physicalAttackAdd: expression.optional(),
+  recoverySkipChance: expression.optional(),
+  sealResistanceAdd: expression.optional(),
+  magicAttackAdd: expression.optional(),
+  allDamageTakenBonus: expression.optional(),
+  barrierDrainBonus: expression.optional(),
+  physicalDefenseAdd: expression.optional(),
+  sealChanceAdd: expression.optional(),
+  targetCountAdd: expression.optional(),
+  sealHitAdd: expression.optional(),
+  sealChanceFactor: expression.optional(),
+  sealChanceCeilAdd: expression.optional(),
+  damageBonus: expression.optional(),
+  hitAdd: expression.optional(),
+  magicDefenseAdd: expression.optional(),
+  sealChanceCeilTakenAdd: expression.optional(),
+  teamAura: id.optional(),
+  ownedPetAura: z.boolean().optional(),
+  ignoreProtection: z.boolean().optional(),
+  bypassNegativeSpellResistance: z.boolean().optional(),
+  sealAlwaysHit: z.boolean().optional(),
+  bypassImmunity: z.strictObject({ statusKinds: z.array(id), passiveIds: z.array(id) }).optional(),
+});
+
 export const passiveMechanics = {
   resultModifiers: z.array(resultModifier.omit({ applierPassive: true })).min(1).optional(),
   ownedPetProtection: roundChance.optional(),
 };
 
-export const statusApplication = z.strictObject({
+const statusApplication = z.strictObject({
   type: z.literal(EffectType.ApplyStatus),
   roundFactKey: z.string().min(1).optional(),
   statusId: z.string().min(1),
@@ -92,7 +191,7 @@ export const statusApplication = z.strictObject({
   durationBonus: z.strictObject({ branchId: z.string().min(1), chance: expression, amount: expression }).optional(),
   applicationLevel: expression.optional(),
   self: z.boolean().optional(),
-  allowDowned: z.literal(true).optional(),
+  allowDowned: z.boolean().optional(),
   hit: z.enum(StatusHit).optional(),
   sealBase: expression.optional(),
   sealBaseAdd: expression.optional(),
@@ -117,7 +216,7 @@ export const statusApplication = z.strictObject({
   when: condition.optional(),
 });
 
-export const factChange = z.strictObject({
+const factChange = z.strictObject({
   type: z.literal(EffectType.ModifyFact),
   key: z.string().min(1),
   value: expression,
@@ -157,7 +256,7 @@ const directHeal = z.strictObject({
   origin: z.enum(DamageOrigin).optional(), when: condition.optional(),
 });
 
-export const barrierApplication = z.strictObject({
+const barrierApplication = z.strictObject({
   type: z.literal(EffectType.ApplyBarrier),
   id: z.string().min(1),
   kind: z.string().min(1),
@@ -165,6 +264,10 @@ export const barrierApplication = z.strictObject({
   power: expression,
   duration: expression,
   fixedBase: z.boolean().optional(),
+  untilBattleEnd: z.boolean().optional(),
+  stack: z.boolean().optional(),
+  maxPower: expression.optional(),
+  decayPerRound: ratio.optional(),
   includeBarrierPower: z.boolean().optional(),
   self: z.literal(true).optional(),
   refreshIfNotWeaker: z.literal(true).optional(),
@@ -172,19 +275,21 @@ export const barrierApplication = z.strictObject({
   linkedStatusId: z.string().min(1).optional(),
   absorbsHealing: z.literal(true).optional(),
   expireSameRound: z.boolean().optional(),
-  targeting: z.strictObject({ side: z.literal('self') }).optional(),
+  targeting: combatTargeting.optional(),
+  breakStatus: z.strictObject({ id, duration: positiveInteger }).optional(),
   when: condition.optional(),
 });
 
 const linkedBarrier = barrierApplication.omit({ linkedStatusId: true }).extend({ linkToAppliedStatus: z.literal(true) });
-export const statusApplicationWithFollowUp = statusApplication.extend({
-  afterApplied: z.array(z.union([statusApplication, factChange, directHeal, barrierApplication, linkedBarrier, borrowPassives])).min(1).optional(),
-  afterResolved: z.array(z.lazy(() => configuredEffect)).min(1).max(24).optional(),
+const statusApplicationWithFollowUp = statusApplication.extend({
+  afterApplied: z.array(z.union([linkedBarrier, z.lazy(() => configuredEffect)])).min(1).max(24).optional(),
+  afterResolved: effectSequence.optional(),
 });
 
 const dispelByCategory = z.strictObject({
   type: z.literal(EffectType.Dispel),
-  categories: z.array(z.enum(StatusCategory)).min(1),
+  categories: z.array(z.enum(StatusCategory)).min(1).optional(),
+  kinds: z.array(z.string().min(1)).min(1).optional(),
   includeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(),
   excludeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(),
   resolvePerTarget: z.literal(true).optional(),
@@ -206,19 +311,25 @@ const damageMp = z.strictObject({
   power: expression,
   when: condition.optional(),
 });
-const afterStrike = z.array(z.union([damageMp, statusApplicationWithFollowUp])).min(1);
-
+const strikePhases = {
+  beforeAttack: effectSequence.optional(),
+  afterStrike: effectSequence.optional(),
+  afterHits: effectSequence.optional(),
+  afterAttack: effectSequence.optional(),
+  afterAttempt: effectSequence.optional(),
+};
 const fixedStrike = z.strictObject({
-  type: z.literal(EffectType.FixedHit),
+  type: z.literal(EffectType.Strike),
+  kind: z.literal(DamageKind.Fixed),
   formula: z.literal(FormulaFamily.Fixed).optional(),
   origin: z.enum(DamageOrigin).optional(),
   completeAfterSourceDown: z.literal(true).optional(),
   cannotKill: z.boolean().optional(),
   when: condition.optional(),
-  afterStrike: afterStrike.optional(),
+  ...strikePhases,
 });
 
-export const fixedDamage = z.union([
+const fixedDamage = z.union([
   fixedStrike.extend({ power: expression, percentageDamage: z.boolean().optional() }),
   fixedStrike.extend({
     targetHpFraction: z.strictObject({
@@ -229,12 +340,14 @@ export const fixedDamage = z.union([
   }),
 ]);
 
-export const spellDamage = z.strictObject({
-  type: z.literal(EffectType.SpellHit),
-  power: expression,
+const spellDamage = z.strictObject({
+  type: z.literal(EffectType.Strike),
+  kind: z.literal(DamageKind.Spell),
+  power: expression.optional(),
   coeff: expression.optional(),
   hits: expression.optional(),
   resultFactor: expression.optional(),
+  resultFactors: z.array(z.number().nonnegative()).min(1).max(20).optional(),
   resultPercent: expression.optional(),
   magicAttackAdd: expression.optional(),
   postSplashPower: expression.optional(),
@@ -242,50 +355,46 @@ export const spellDamage = z.strictObject({
   finalDamageAdd: expression.optional(),
   defenseIgnore: expression.optional(),
   origin: z.enum(DamageOrigin).optional(),
-  targeting: z.strictObject({ side: z.literal('enemy'), requireSelectedPrimary: z.literal(true).optional() }).optional(),
+  targeting: combatTargeting.optional(),
+  expandTargets: z.strictObject({ count: expression, recordActionTargets: z.boolean().optional() }).optional(),
   completeAfterSourceDown: z.literal(true).optional(),
   formulaTargets: expression.optional(),
   primaryInGroup: z.literal(true).optional(),
   beforeImpact: spellImpact.optional(),
   when: condition.optional(),
-  afterStrike: afterStrike.optional(),
-  afterHits: z.array(statusApplicationWithFollowUp).min(1).optional(),
+  ...strikePhases,
 });
-export const spellStrikeOverrides = spellDamage.pick({ coeff: true, power: true, resultFactor: true, defenseIgnore: true,
+const spellStrikeOverrides = spellDamage.pick({ coeff: true, power: true, resultFactor: true, defenseIgnore: true,
   resultPercent: true, magicAttackAdd: true, critChanceAdd: true, postSplashPower: true, when: true }).partial()
   .extend({ expression: expression.optional(), resultFactorMultiplier: expression.optional() });
 
 const physicalDamage = spellDamage.pick({ power: true, coeff: true, hits: true, resultFactor: true, finalDamageAdd: true, defenseIgnore: true, when: true })
-  .extend({ type: z.literal(EffectType.PhysicalHit), checkHit: z.boolean().optional(),
+  .extend({ type: z.literal(EffectType.Strike), kind: z.literal(DamageKind.Physical), checkHit: z.boolean().optional(),
     origin: z.enum(DamageOrigin).optional(), attackAdd: expression.optional(),
+    critMultiplier: z.number().positive().optional(),
+    defendFactor: z.number().nonnegative().optional(),
+    defenseSubtract: expression.optional(),
+    healInstead: z.boolean().optional(),
+    mpDamageRatio: z.number().nonnegative().optional(),
+    power: expression.optional(),
+    coeff: z.union([expression, z.array(z.number()).min(1).max(20)]).optional(),
+    targetResultFactors: z.array(ratio).min(1).max(20).optional(),
+    resultFactors: z.array(z.number().nonnegative()).min(1).max(20).optional(),
     attackFactors: z.array(z.number().finite()).min(1).max(20).optional(),
     lateCritMultiplierAdd: expression.optional(),
-    afterStrike: z.lazy(() => attackEffects).optional() });
+    ...strikePhases });
 
-export const configuredEffects = [fixedDamage, physicalDamage, spellDamage, statusApplication, barrierApplication] as const;
-
-export const resourceChange = z.strictObject({
+const resourceChange = z.strictObject({
   type: z.literal(EffectType.ModifyResource),
   resourceId: z.string().min(1),
   amount: expression,
   mode: z.enum(['add', 'set']).optional(),
   affectTarget: z.boolean().optional(),
+  targeting: combatTargeting.optional(),
   when: condition.optional(),
 });
 
 const selfTargeting = z.strictObject({ side: z.literal('self') });
-const afterStatusChange = z.array(z.union([
-  factChange,
-  z.strictObject({ type: z.literal(EffectType.SpendHp), power: expression }),
-  z.strictObject({ type: z.literal(EffectType.RandomBranch), branchId: z.string().min(1), chance: expression,
-    when: condition.optional(), successEffects: z.array(statusApplication).min(1), failureEffects: z.tuple([]) }),
-  z.strictObject({ type: z.literal(EffectType.EmitMechanic), mechanicId: z.string().min(1), name: z.string().min(1) }),
-  z.strictObject({ type: z.literal(EffectType.Heal), power: expression, includeHealPower: z.boolean().optional(),
-    origin: z.enum(DamageOrigin).optional(), targeting: selfTargeting.optional(), when: condition.optional() }),
-  z.strictObject({ type: z.literal(EffectType.ModifyCooldown), skillId: z.string().min(1),
-    amount: expression, timing: z.literal('afterCommand').optional(), when: condition.optional() }),
-  resourceChange.extend({ affectTarget: z.boolean().optional(), targeting: selfTargeting.optional() }),
-])).min(1);
 
 const statusChange = z.strictObject({
   type: z.literal(EffectType.ChangeStatuses),
@@ -293,9 +402,9 @@ const statusChange = z.strictObject({
   maxCount: z.number().int().positive().max(16),
   requireCandidates: z.boolean().optional(),
   targetCondition: expression.optional(),
-  afterChanged: afterStatusChange.optional(),
+  afterChanged: effectSequence.optional(),
 });
-export const changeStatuses = z.union([
+const changeStatuses = z.union([
   statusChange.extend({ operation: z.enum(['dispel', 'transferToSource']),
     category: z.enum(StatusCategory).optional(), excludeSeals: z.boolean().optional() }),
   statusChange.extend({ operation: z.literal('dispel'),
@@ -306,21 +415,24 @@ export const changeStatuses = z.union([
         z.strictObject({ category: z.enum(StatusCategory) }), z.strictObject({ sealScope: z.enum(SealScope) }),
         z.strictObject({ ordinarySeal: z.literal(true), sealScope: z.enum(SealScope).optional() }),
       ])).min(1).max(16),
-      afterChanged: afterStatusChange.optional(),
+      afterChanged: effectSequence.optional(),
     })).min(1).max(16),
   }),
 ]);
 
 export const revive = z.strictObject({
   type: z.literal(EffectType.Revive),
-  hp: expression,
+  hp: expression.optional(),
+  hpRatio: expression.optional(),
   natural: z.literal(true).optional(),
   chance: z.strictObject({ branchId: z.string().min(1), rate: expression, omitTarget: z.boolean().optional() }).optional(),
   respectHealTaken: z.boolean().optional(),
-  afterRevived: z.array(z.union([statusApplicationWithFollowUp, factChange])).min(1).optional(),
+  afterRevived: effectSequence.optional(),
   standingHeal: expression.optional(),
   when: condition.optional(),
-  afterRecovery: z.array(z.union([changeStatuses, resourceChange, statusApplication, z.strictObject({ type: z.literal(EffectType.SkipNextAction) })])).min(1).optional(),
+  afterRecovery: effectSequence.optional(),
+}).refine(effect => (effect.hp === undefined) !== (effect.hpRatio === undefined), {
+  path: ['hp'], message: '复活须声明气血值或气血比例',
 });
 
 const resourceReaction = z.strictObject({
@@ -333,7 +445,7 @@ const resourceReaction = z.strictObject({
   ])).min(1),
 });
 
-export const resourceGainReaction = z.discriminatedUnion('on', [
+export const resourceGainReaction: z.ZodType<ResourceGainReaction> = z.discriminatedUnion('on', [
   resourceReaction.extend({ on: z.literal('reachedMax') }),
   resourceReaction.extend({ on: z.literal('overflow'), maxUnitsPerRound: z.number().int().positive().optional() }),
 ]);
@@ -345,7 +457,7 @@ const queueChange = z.strictObject({
   chance: z.strictObject({ branchId: z.string().min(1), rate: expression }).optional(),
 });
 
-export const resourceQueueChange = z.discriminatedUnion('operation', [
+const resourceQueueChange = z.discriminatedUnion('operation', [
   queueChange.extend({ operation: z.enum(['resize', 'dropOldest']) }),
   queueChange.extend({ operation: z.literal('append'), resourceId: z.string().min(1), overflow: z.literal('ejectOldest').optional() }),
   queueChange.extend({ operation: z.literal('consumeColor'), resourceId: z.string().min(1) }),
@@ -370,7 +482,7 @@ export const combatResourceDefinition = z.strictObject({
   current: z.number().int().nonnegative(), max: z.number().int().positive(),
 });
 
-export const modifyStatusDuration = z.strictObject({
+const modifyStatusDuration = z.strictObject({
   type: z.literal(EffectType.ModifyStatusDuration),
   kinds: z.array(z.string().min(1)).min(1),
   amount: expression,
@@ -381,24 +493,21 @@ export const modifyStatusDuration = z.strictObject({
 });
 
 const restoreMp = z.strictObject({ type: z.literal(EffectType.RestoreMp), power: expression, when: condition.optional(), self: z.boolean().optional(), targeting: selfTargeting.optional() });
-export const configuredHealing = directHeal.extend({
+const configuredHealing = directHeal.extend({
   basePower: expression.optional(),
   fixedBase: z.boolean().optional(),
-  recordActionTargets: z.literal(false).optional(),
-  targeting: z.union([selfTargeting, z.strictObject({
-    side: z.literal('ally'), mode: z.literal('lowestHp'), count: expression,
-    recoveryTarget: z.literal('injured'), preferGreaterHpDeficit: z.literal(true).optional(),
-  })]).optional(),
-  afterHealed: z.array(z.union([directHeal, restoreMp])).min(1).optional(),
+  self: z.boolean().optional(),
+  recordActionTargets: z.boolean().optional(),
+  targeting: combatTargeting.optional(),
+  afterHealed: effectSequence.optional(),
   afterHealing: z.strictObject({
-    when: condition.extend({ oncePerRound: z.boolean().optional() }).optional(),
-    effects: z.array(z.union([restoreMp, factChange, resourceChange, z.strictObject({ type: z.literal(EffectType.ModifyCooldown),
-      skillId: z.string().min(1), amount: expression, timing: z.literal('afterCommand').optional() })])).min(1),
+    when: condition.optional(),
+    effects: effectSequence,
   }).optional(),
 });
 
 const barrierWithFollowUp = barrierApplication.extend({
-  afterAccepted: z.array(z.union([dispelByCategory, statusApplicationWithFollowUp, configuredHealing])).min(1).optional(),
+  afterAccepted: effectSequence.optional(),
 });
 
 const lowestHpSelection = z.strictObject({
@@ -407,7 +516,7 @@ const lowestHpSelection = z.strictObject({
   preferGreaterHpDeficit: z.literal(true).optional(),
 });
 
-export const allSelection = z.strictObject({
+const allSelection = z.strictObject({
   side: z.enum(['ally', 'enemy']), mode: z.literal('all'), count: expression.optional(), rankBy: expression.optional(),
   order: z.literal('lineup').optional(),
   requireKind: z.enum(UnitKind).optional(),
@@ -418,8 +527,6 @@ export const allSelection = z.strictObject({
   excludeOwnedStatusKinds: z.array(z.string().min(1)).min(1).optional(),
   excludeSealed: z.literal(true).optional(),
 });
-
-const effectSequence: z.ZodType<SkillEffect[]> = z.array(z.lazy(() => configuredEffect)).min(1).max(24);
 
 const withTargets = z.strictObject({
   type: z.literal(EffectType.WithTargets),
@@ -451,7 +558,7 @@ const emitMechanic = z.strictObject({
 
 const splashDamage = z.strictObject({
   type: z.literal(EffectType.SplashDamage), kind: z.enum(DamageKind), power: expression,
-  beforeDamage: z.array(emitMechanic).min(1).optional(), when: condition.optional(),
+  beforeDamage: effectSequence.optional(), when: condition.optional(),
 });
 const removeStatus = z.strictObject({
   type: z.literal(EffectType.RemoveStatus), statusIds: z.array(z.string().min(1)).min(1),
@@ -461,16 +568,7 @@ const removeStatus = z.strictObject({
 const damageBarrier = z.strictObject({ type: z.literal(EffectType.DamageBarrier), power: expression, damageKind: z.enum(DamageKind), when: condition.optional() });
 const extendBarrier = z.strictObject({ type: z.literal(EffectType.ExtendBarrier), kind: z.string().min(1), amount: expression,
   appliedRoundsAgo: z.number().int().nonnegative().optional(), ownedOnly: z.literal(true).optional(), allUnits: z.literal(true).optional(), when: condition.optional() });
-const attackEffect: z.ZodType<SkillEffect> = z.union([configuredHealing, barrierWithFollowUp, z.lazy(() => dispelWithFollowUp), statusApplicationWithFollowUp,
-  resourceChange, restoreMp, factChange, emitMechanic, damageBarrier, extendBarrier, physicalDamage, z.lazy(() => stagedSpell), fixedDamage, damageMp,
-  z.lazy(() => skipNextAction), z.lazy(() => randomBranch), splashDamage, removeStatus]);
-export const attackEffects: z.ZodType<SkillEffect[]> = z.array(z.union([attackEffect, withTargets])).min(1).max(24);
-
-export const stagedSpell = spellDamage.extend({
-  beforeAttack: z.array(z.union([emitMechanic, factChange, statusApplicationWithFollowUp])).min(1).max(16).optional(),
-  afterStrike: attackEffects.optional(),
-  afterAttack: attackEffects.optional(),
-  afterAttempt: attackEffects.optional(),
+const stagedSpell = spellDamage.extend({
   strikeOverrides: z.array(spellStrikeOverrides).min(1).max(16).optional(),
 });
 
@@ -480,10 +578,7 @@ const sampleCount = z.strictObject({
   type: z.literal(EffectType.SampleCount), trials: z.union([z.number().int().min(0).max(20), z.string().min(1).max(2000)]),
   chance: expression, snapshots: expressionMap.optional(),
   when: condition.optional(),
-  effects: z.array(z.union([
-    stagedSpell.extend({ expandTargets: z.strictObject({ count: expression, recordActionTargets: z.literal(true).optional() }).optional() }),
-    fixedDamage, configuredHealing, statusApplicationWithFollowUp, resourceChange, emitMechanic,
-  ])).min(1).max(16),
+  effects: effectSequence,
 });
 
 const randomBranch: z.ZodType<Extract<SkillEffect, { type: 'randomBranch' }>> = z.strictObject({
@@ -505,14 +600,28 @@ const sampleEffects = z.strictObject({
 });
 
 const dispelWithFollowUp: z.ZodType<Extract<SkillEffect, { type: 'dispel' }>> = dispelByCategory.extend({
-  afterDispel: z.array(z.union([effectChoices, fixedDamage, randomBranch, statusApplicationWithFollowUp, emitMechanic, factChange])).min(1).max(16).optional(),
+  afterDispel: effectSequence.optional(),
+}).refine(effect => effect.kinds !== undefined || effect.categories !== undefined, {
+  path: ['categories'], message: '驱散须声明状态类别或类型',
 });
 
-export const configuredEffect: z.ZodType<SkillEffect> = z.union([...configuredEffects, statusApplicationWithFollowUp,
+const modifyCooldown = z.strictObject({
+  type: z.literal(EffectType.ModifyCooldown), skillId: id, amount: expression,
+  timing: z.literal('afterCommand').optional(), when: condition.optional(),
+});
+
+export const configuredEffect: z.ZodType<SkillEffect> = z.union([fixedDamage, physicalDamage, stagedSpell, statusApplicationWithFollowUp,
   randomBranch, dispelWithFollowUp, revive, changeStatuses, resourceChange, resourceQueueChange, configuredHealing, sampleCount,
-  barrierWithFollowUp, withTargets, stagedSpell, emitMechanic, skipNextAction, effectChoices, damageBarrier, extendBarrier,
+  barrierWithFollowUp, withTargets, emitMechanic, skipNextAction, effectChoices, damageBarrier, extendBarrier,
   advanceStatusTick, factChange, clearFact, damageMp, restoreMp, splashDamage, removeStatus, modifyStatusDuration,
-  borrowPassives, releaseBorrowedPassives, sampleEffects,
+  borrowPassives, releaseBorrowedPassives, sampleEffects, modifyCooldown,
+  z.strictObject({ type: z.literal(EffectType.SpendHp), power: expression, when: condition.optional() }),
+  z.strictObject({ type: z.literal(EffectType.SurviveFatal), when: condition.optional() }),
+  z.strictObject({ type: z.literal(EffectType.InvokeSkill), skillId: id, when: condition.optional() }),
+  z.strictObject({ type: z.literal(EffectType.InvokeAttackSkills), when: condition.optional() }),
+  z.strictObject({ type: z.literal(EffectType.ModifyChance), factor: expression.optional(), add: expression.optional(), when: condition.optional() }),
+  z.strictObject({ type: z.literal(EffectType.ModifyStrike), factor: expression.optional(),
+    add: expression.optional(), finalAdd: expression.optional(), when: condition.optional() }),
   z.strictObject({ type: z.literal(EffectType.RestoreHp), power: expression, self: z.literal(true).optional(),
     roundFactKey: z.string().min(1).optional(), when: condition.optional() }),
   z.strictObject({ type: z.literal(EffectType.ModifyAttribute), attr: z.enum(ATTR_NAMES.filter(attr =>
@@ -521,9 +630,10 @@ export const configuredEffect: z.ZodType<SkillEffect> = z.union([...configuredEf
     removeReason: z.enum(StatusRemoveReason).optional(), when: condition.optional() })]);
 
 export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
-  on: z.enum([HookName.OnRoundStart, HookName.OnRoundEnd, HookName.OnBeforeDown, HookName.OnDeath, HookName.AfterAction,
-    HookName.AfterActionWindow, HookName.BeforeSkillEffects, HookName.AfterStrike, HookName.AfterHit, HookName.AfterHeal,
-    HookName.OnHpDamage, HookName.OnStatusResolved, HookName.OnStatusRemoved]),
+  on: z.enum(HookName),
+  chance: z.union([ratio, z.string().min(1).max(2000)]).optional(),
+  targeting: combatTargeting.optional(),
+  limitConsumption: z.enum(['onAttempt', 'onSuccess']).optional(),
   order: z.number().int().optional(),
   timing: z.literal('afterCommand').optional(),
   aim: z.enum(HookAim).optional(),
@@ -531,28 +641,27 @@ export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
   sourceIsEnemy: z.boolean().optional(),
   sourceIsOwnedPet: z.boolean().optional(),
   targetIsSelf: z.boolean().optional(),
+  divineRevival: z.boolean().optional(),
+  retaliation: z.boolean().optional(),
+  parry: z.boolean().optional(),
   requireKind: z.enum(DamageKind).optional(),
-  followUpCommand: z.literal('skill').optional(),
+  followUpCommand: z.enum(['attack', 'skill', 'invokedSkill']).optional(),
   effectSkill: z.union([z.literal('eventSkill'), z.strictObject({ skillId: z.string().min(1) })]).optional(),
   effectSource: z.literal('eventSource').optional(),
   useCurrentAction: z.union([z.literal(true), z.literal('unrestricted')]).optional(),
   synchronizeState: z.literal(true).optional(),
   requireSelectableTarget: z.literal(true).optional(),
-  when: condition.extend({
-    resolvedStatusIds: z.array(z.string().min(1)).min(1).optional(),
-    removedStatusIds: z.array(z.string().min(1)).min(1).optional(),
-    removedStatusKind: z.string().min(1).optional(),
-    statusRemoveReason: z.enum(StatusRemoveReason).optional(),
-    excludedStatusRemoveReasons: z.array(z.enum(StatusRemoveReason)).min(1).optional(),
-    sourceQueueHasSpace: z.string().min(1).optional(),
-    damageOrigins: z.array(z.enum(DamageOrigin)).min(1).optional(),
-    targetEnemy: z.boolean().optional(),
-  }).optional(),
-  effects: z.array(z.union([configuredEffect, factChange, clearFact])).min(1),
+  when: condition.optional(),
+  effects: z.array(configuredEffect).min(1),
 }).refine(hook => !hook.synchronizeState || hook.on === HookName.AfterActionWindow || hook.on === HookName.OnRoundStart ||
   hook.on === HookName.OnDeath || hook.on === HookName.OnStatusRemoved || hook.on === HookName.OnStatusResolved ||
   (hook.on === HookName.BeforeSkillEffects && hook.sourceIsOwnedPet), {
   path: ['synchronizeState'], message: '仅能在回合开始、行动窗口结束、倒地、状态判定或移除、自己的灵兽施术时同步状态',
 }).refine(hook => hook.timing !== 'afterCommand' || (hook.on !== HookName.OnRoundStart && hook.on !== HookName.OnRoundEnd), {
   path: ['timing'], message: '轮首和轮末没有可承接的指令尾阶段',
+}).refine(hook => {
+  const topLevelCasts = hook.effects.filter(effect => effect.type === EffectType.InvokeSkill).length;
+  return hook.followUpCommand === 'invokedSkill' ? topLevelCasts === 1 : topLevelCasts === 0;
+}, {
+  path: ['effects'], message: '追加施法须声明 invokedSkill 并指定一个顶层 invokeSkill 效果',
 });

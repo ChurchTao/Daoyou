@@ -67,7 +67,8 @@ export const TrainingPackShape = z.strictObject({
               power: expression,
             }),
             z.strictObject({
-              type: z.literal(EffectType.FixedHit),
+              type: z.literal(EffectType.Strike),
+              kind: z.literal('fixed'),
               formula: z.literal(FormulaFamily.Fixed),
               power: expression,
               origin: z.enum(DamageOrigin),

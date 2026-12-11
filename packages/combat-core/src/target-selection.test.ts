@@ -16,7 +16,7 @@ const versions = { engineVersion: 'combat-v6', rulesetVersion: 'test', contentVe
 const strike: SkillDef = {
   id: 'strike', name: 'strike', tags: ['spell'], costMp: 'targets * 30',
   targeting: { side: 'enemy', mode: 'fill', count: 2, maxSelected: 1 },
-  effects: [{ type: 'spellHit', coeff: 1 }],
+  effects: [{ type: 'strike', kind: 'spell', coeff: 1 }],
 };
 function fixture(skill = strike, mp = 150, enemies: Partial<LineupUnit>[] = []) {
   const b = createBattle({ seed: 1, versions, ruleset: rules, skills: [skill], units: [
@@ -124,7 +124,7 @@ describe('attached recovery targeting', () => {
     const skill: SkillDef = {
       id: 'terminal-recovery', name: 'terminal-recovery', tags: ['spell'], targeting: { side: 'enemy' },
       effects: [
-        { type: 'fixedHit', power: 10 },
+        { type: 'strike', kind: 'fixed', power: 10 },
         { type: 'modifyFact', key: 'injured_snapshot', value: 'injuredAllyCount' },
         { type: 'heal', power: 60, includeHealPower: false, targeting: { side: 'self' }, when: { expression: 'fact.injured_snapshot==1' } },
         { type: 'applyStatus', statusId: 'regrowth', duration: 2, targeting: { side: 'self' } },
@@ -152,9 +152,9 @@ describe('frozen action target expressions', () => {
       id: 'indexed', name: 'indexed', tags: ['spell'], targeting: { side: 'enemy', mode: 'fill', count: 2 },
       modifiers: [{ damageBonus: 'actionTargetCount*0.1', when: { expression: 'actionTargetIndex==1' } }],
       effects: [
-        { type: 'fixedHit', power: 1 },
-        { type: 'fixedHit', power: 'actionTargetCount+actionTargetIndex*10', when: { expression: 'actionTargetIndex>0' } },
-        { type: 'spellHit', coeff: 1 },
+        { type: 'strike', kind: 'fixed', power: 1 },
+        { type: 'strike', kind: 'fixed', power: 'actionTargetCount+actionTargetIndex*10', when: { expression: 'actionTargetIndex>0' } },
+        { type: 'strike', kind: 'spell', coeff: 1 },
         { type: 'applyBarrier', id: 'self', kind: 'self', name: 'self', power: 'actionTargetCount', duration: 2,
           targeting: { side: 'self' }, when: { expression: 'actionTargetIndex==-1' } },
       ],

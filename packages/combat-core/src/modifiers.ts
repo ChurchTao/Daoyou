@@ -1,4 +1,4 @@
-import type { BattleContext } from './context.js';
+import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance, spendRoundFact } from './chance.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { HookName, UnitKind } from './enums.js';
@@ -54,7 +54,7 @@ function rollActionModifier(ctx: BattleContext, source: Unit, holder: Unit, roll
   return Boolean(marks[key]);
 }
 
-export function combatModifiers(ctx: BattleContext, source: Unit, scope: Omit<WhenScope, 'source'> = {}): CombatModifier[] {
+export function combatModifiers(ctx: BattleReadContext, source: Unit, scope: Omit<WhenScope, 'source'> = {}): CombatModifier[] {
   const result: CombatModifier[] = [];
   const auraGroups = new Set<string>();
   for (const owner of ctx.state.units) {
@@ -86,7 +86,7 @@ export function modifierValue(modifiers: CombatModifier[], key: keyof CombatModi
   }, 0);
 }
 
-export function isReviveBlocked(ctx: BattleContext, target: Unit): boolean {
+export function isReviveBlocked(ctx: BattleReadContext, target: Unit): boolean {
   return !combatModifiers(ctx, target).some(m => m.ignoreReviveBlock) && target.statuses.some(s => ctx.statusDefs.get(s.id)?.blocksRevive);
 }
 

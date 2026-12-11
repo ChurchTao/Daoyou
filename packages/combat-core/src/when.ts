@@ -14,10 +14,7 @@ export type WhenScope = {
   strikeCrit?: boolean
   unprotectedDamage?: number
   attackOutcome?: import('./types.js').AttackOutcome
-  strikeDispelCount?: number
-  strikeDispelLimit?: number
-  strikeOverkill?: number
-  strikeDefeated?: boolean
+  strike?: import('./types.js').StrikeFacts
   sample?: import('./types.js').ExprEnv['sample']
   targetGroupValues?: import('./types.js').ExprEnv['targetGroupValues']
   targetGroupMemberValues?: import('./types.js').ExprEnv['targetGroupMemberValues']
@@ -176,8 +173,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
       targetGroupValues: scope.targetGroupValues,
       targetGroupMemberValues: scope.targetGroupMemberValues,
       targetGroupIds: scope.targetGroupIds,
-      attackOutcome: scope.attackOutcome, strikeDispelCount: scope.strikeDispelCount, strikeDispelLimit: scope.strikeDispelLimit,
-      strikeOverkill: scope.strikeOverkill, strikeDefeated: scope.strikeDefeated,
+      attackOutcome: scope.attackOutcome, strike: scope.strike,
       targetPendingAction: scope.target && ctx.pendingActionIds?.has(scope.target.id),
       targetAlreadyActed: scope.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(scope.target.id),
       resolvedHits: scope.resolvedHits, resourceOverflow: scope.resourceOverflow,

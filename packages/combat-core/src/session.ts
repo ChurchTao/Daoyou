@@ -1,8 +1,9 @@
 import { passiveSkills } from "./skills.js"
-import { applyRevive } from "./damage.js"
+import { recoverHp } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext, FatalHit } from "./context.js"
+import { freezeDefinition, prepareBattleDefinition } from "./definitions.js"
 import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, StatusTick, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
@@ -33,13 +34,6 @@ import type {
 import { createUnit, canCollectCommand, snapshotUnit } from "./units.js"
 import { validateLineup } from "./validate.js"
 
-function freezeDefinition<T extends object>(definition: T): T {
-  for (const value of Object.values(definition)) {
-    if (value && typeof value === 'object') freezeDefinition(value)
-  }
-  return Object.freeze(definition)
-}
-
 /**
  * 一场战斗的主机入口。Host 只做三件事：submit 指令、lockAndResolve 推进回合、读 events。
  * 端游模型是「全员同时锁指令，再按速度串行结算」，不是我方回合/敌方回合。
@@ -57,9 +51,12 @@ export class BattleSession {
     const rng = new SeededRng(input.seed)
     const restoredState = restored && structuredClone(restored.state)
     const units = restoredState?.units ?? input.units.map(createUnit)
-    for (const unit of units) freezeDefinition(unit.skillOverrides)
-    const skills = new Map<string, SkillDef>((input.skills ?? []).map(s => [s.id, freezeDefinition(structuredClone(s))]))
-    const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map(s => [s.id, freezeDefinition(structuredClone(s))]))
+    for (const unit of units) {
+      if (restored) freezeDefinition(unit.skillOverrides)
+      else Object.freeze(unit.skillOverrides)
+    }
+    const skills = new Map<string, SkillDef>((input.skills ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
+    const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
     const events: BattleEvent[] = restored ? structuredClone(restored.events) : []
     this.events = events
 
@@ -218,7 +215,7 @@ export class BattleSession {
     this.ctx.emit({ type: EventType.RoundStart, round: this.ctx.state.round })
     for (const unit of this.ctx.state.units) {
       if (unit.flags.reviveAtRound !== undefined && unit.flags.reviveAtRound <= this.ctx.state.round && !unit.flags.benched && !unit.flags.escaped) {
-        if (applyRevive(this.ctx, unit, unit, unit.attrs.maxHp, true)) unit.flags.reviveAtRound = undefined
+        if (recoverHp(this.ctx, unit, unit, unit.attrs.maxHp, { mode: 'revive', natural: true }).revived) unit.flags.reviveAtRound = undefined
       }
     }
     this.ctx.hooks.emit(HookName.OnRoundStart)

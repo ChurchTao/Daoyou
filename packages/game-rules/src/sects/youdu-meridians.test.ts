@@ -26,7 +26,7 @@ function project(pathId: string, slots: number[]) {
 }
 
 const lethal: SkillDef = { id: 'test.lethal', name: '致命一击', tags: ['spell'],
-  targeting: { side: 'enemy' }, effects: [{ type: 'fixedHit', power: 20_000 }] };
+  targeting: { side: 'enemy' }, effects: [{ type: 'strike', kind: 'fixed', power: 20_000 }] };
 const buff = (id: string, cls?: string): StatusDef => ({ id, kind: id, name: id, category: 'buff', dispelClass: cls });
 const buffs = [buff('test.buff1'), buff('test.buff2', 'art')];
 function fixture(pathId: string, slots: number[] = [], enemies: LineupUnit[] = []) {
@@ -101,12 +101,12 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "2bfde5a0f63181942cc2c8858f2641d78bd3c3b6cb20ce6c99e71f831b6d0d47",
+          "1754ac75c03b4476c7b65b3a5a38d46dd68d658754c26f2c631901f636925c42",
           "2018bfa55cedcc8a7eb1105444f509c92232da50240609aefcd2ea9bdbd24a37",
           31,
         ],
         [
-          "a980892410f52e9efc155318c6cde1a4bf8ae07ca1cb213d596362d233f15c23",
+          "46ddf65cae02b393d179f97e4d90eaa934834023358dea3e210fcbf5a255c3fc",
           "e518bf08cefac4cad87229dff9ba7033f9b9e2364a3a469510d8fa986cf6ca05",
           31,
         ],
@@ -197,32 +197,32 @@ describe('幽都手游经脉和托管', () => {
       [
         [
           "zero",
-          "fce2b0682d3020b85aae2f15ab700246998151e5dc7625ad3eaf9ed3f8b7d59b",
-          "477ba22538e423a64e21936584699827feacfd59b6a8d4ce4c26c8d12f913d50",
+          "62216a50d890ad3b3e97108cbfe52a2f671a63a4491fb6bfebae7108b3202e8f",
+          "9a2c301d7442596a6d734b13b54c1d78d5bcc73498fca7bf27e04472331eaba7",
           "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
         ],
         [
           "saturated",
-          "05e61f8431987e677a5f25c7c1ff8f36820bbac0e14999049d4e56df0d5f538e",
-          "49ba52d485f30e80b5b5ef3f99d3fce4cf5a4326517ec3a9908928ce209c39a4",
+          "5508af9233086e4e3e44868185d92c6fc47adbec746ab3a0e94aa2c3f38f370b",
+          "8bfd4e07d5f6239f2698eea16b96bf775ff4ba1debfaa041003830383b90d9d8",
           "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
         ],
         [
           "intercepted",
-          "bc97fe5775060fa932687e9a4b8bec42c659374e0eb1b6e2f0b01f16c7e1b22c",
-          "d261d000b74d744f46c423f2b34af1050d103ad4b30957f45e72e4c4372cf616",
+          "06af3ede8b2415e960c4df8b9d315a3c10be008a0f4515ea16446c513dba9bbc",
+          "d783902c94d280c9c0b038a00434a3b95d0b0b6d054cb64bc7d5bbc0772c5578",
           "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
         ],
         [
           "void",
-          "0c4322777999b187156d57da1ed2d7108ab132f7d1eaba4900991c34c8124914",
-          "f1a2da33a8a628a3d172727ecc677b4bff65979914493ec2b2ea0ca494ba3ce8",
+          "738e5e35d475710c9a053b1ec283f922bb4b6dbca48d6b09e625c7681362485d",
+          "062474c53091aff281b3e3e8c0f7374e74f3889fb91566b16f06c61da1e2e5b2",
           "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
         ],
         [
           "longerLock",
-          "a06b290082b723fccaa4e08d79160b05773bfdaf7bf6422a02ee383c229708ab",
-          "191ff4befb32297bf0cc39209a8e021dc9196c6606261d0e6d86c438c4b5fa06",
+          "5d39f64dc357df15905b2b9dab52400ad92de420085fb97c754a6634ff896726",
+          "0a9c73d0c0ee59f6fd31ac4c4504208e59a3d690684e22510df00b525e83b050",
           "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
         ],
       ]

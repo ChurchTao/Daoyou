@@ -124,7 +124,7 @@ describe('万窍山手游神通与经脉', () => {
     `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
-        "6be18657b9eb22a4772e71d61fe37fc61ed175afb85002b0be185116edc234c8",
+        "95c63094380e579938eb552f9a43e467b754d6626fa3715c7b71b91365c7506f",
         "6c764af3aefab9f46e1b16e0f7db92aa7224bb30c8323e0b6fc8862b737dffcd",
         1831565962,
         0,
@@ -217,56 +217,56 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "chorus",
-          "1cb1cac7d3a9d4f2d5d4ffae7d588947ed78361e248ec8d7db32ca8bf0ee0473",
-          "17ec56c4fbcf850d196b1334991814a08e46e9676c494c43b4a4735d2ca03685",
+          "68ad2352fef4c80ac4edfb98c35df8b5d22d171e45a91eeb24c8a9aa73ed6f4d",
+          "b703208431b9ce7a790ee6e0b4d63fd6fad450932b037b9ac0634452ef66fad0",
           "09f5c82fb8648b83fb6df29c56a2835003449a0b1eb2af85029cb0c6e743e71e",
         ],
         [
           "answer",
-          "8084f8a0fb8c0466bf0c133ef10c9835042510fec59afdd42f78a2cb6fc952e3",
-          "850e90d9b7de71fab2cd602ada92c49701ca86cb82e82ff6b0b709c59f1a4363",
+          "d2b6458cc6ad4cb9f0c9880c08f3965553e4be625667a5032968594a22ea0f1b",
+          "814e311dfa704f2cbb20a60d1430fe16c6a989e9b55190c58699a2fbd1897d67",
           "67ce1dd1dd900bdeb41d3ed8a345c9e7081ebf18a8f42ad337d744dcc1db0166",
         ],
         [
           "hold",
-          "0fa85e42ff7d276cbc3e70c64cfb0aa6afaaf831668a958714444d32091b43f7",
-          "da6c313f75d5ea70d64e692efd015b6d5937b8ae65258cf2cbeeab6836c622dd",
+          "d7691d69b34c50072f8817b22d636df76fccfe30c0fc48f6fd62028bc9e5f2ba",
+          "42f93ffa4e43663f3b329ec95cd254b4b4d783c47cac486a53adb4bbb1cb72b2",
           "243a92a5fa7b38566be191235c5cc3891c6f05ec680bf91aaa1c54a8ed98f13a",
         ],
         [
           "pierce",
-          "41818a61a79ad3191e4ba7240ac4d7fd173419e3170ddee89bacb0ab5058a33d",
-          "372253227c0010a034152df309df09d1acc76be6a8c7b3c181d59aaa34710bee",
+          "80b5c5c4d267cbb1b7abc1966977ef7ca6d81cecffe3d20d5a2a367e2802599f",
+          "7f1aedd8e26f74dc030dc27bf383d104c3ec6152ef355d048c207cdc23ed1198",
           "a3bc3855cb9675643e5e242947656107ae23eeaa198bc87c2fc3d90da96c13cd",
         ],
         [
           "followSave",
-          "979545ba88bb433861f588d6058790262d6cde5a9f530a0477ce176c95c83fd9",
-          "8cd763cb16c40da96eb54d181aec9827a02afab2f6c207229c99bead40d17e47",
+          "70bd9565dc71dd4a08283037625130c5423050f90eb8b146ffeee580f2df306c",
+          "977ec114b2027227a1ad7cf888b18a0622a3f6833f177c6df3ce43cbcf5000e0",
           "df10132ed9b79578c0a7e62650a8e327ab2f842f892224a5480d50d7e8f3d93b",
         ],
         [
           "resonate",
-          "627cbfe29ad2f8745ccdce5420ef72f44148e240754da5ff8168faa7fc7433c5",
-          "37539a4fa4636b867bc72f91645ebb8fb0e673147d690702b40c8ca6b48a30e7",
+          "94b8cc8c838b8de4850da52f77fecd5d7e3028ae327ea425a0c468363e3ceae8",
+          "7b11a4b03dbdd0fc7e87d4b7061440fc9b555c07d4138c86a497da3df2ebd4e6",
           "d6b93e9332f8931412c5b84618bd9e2a4342bb22edf99abda1c32c3635e66741",
         ],
         [
           "ultimate",
-          "3704cf96eb0e8172e5f4a7bf8ee74754a0ad2c0f728c79b561c2732e0d40da4e",
-          "d809a8059a61970a6df878f244b8e4ffddd335923a0df0c1d30104b0212d019d",
+          "8965975e3db412c99c5ee52f268ea69ce971f7c4d28787de1c5ea6ce71992fb7",
+          "cf0819c6c4f5cac885b82ef00fccd82269e3900f63bd14e3bfe259bacda9a8a2",
           "0936e3914221a4be6e57f89ea77dde1cdfb534508fc921caf31f309f6170ef90",
         ],
         [
           "fullShield",
-          "56711b91b8cbf5f32dfa5d4e76859d9fc4dba666df9474ffe733a06792ffcc9a",
-          "20d5b9dcb657f342be20f8c8c07eb82b1de3840b837fec2e53630b3612f02398",
+          "7f01ad0737469916977102fa43d260a5a384a78a2a9d6c2dadfdde37bb4177ae",
+          "7d79c1f4a6e1c2b716fba10cf8579a853897fd54efe35ae76feedf17394cff68",
           "75d0d42ed2c6fe851a09c160099cc6de9b60408067a4215837ade92a0f6c3c94",
         ],
         [
           "guard",
-          "18e00a34a8a9ccd7eeb0940dc62653b1c67a4d7a6dd049d44128deb33dfb13fa",
-          "2d9c73a98b10f20fe8bbf8bd68af8c5672e49975bbe3a579f83d23f5cb67b173",
+          "3df9d12fd99a0eef22a6fdd6b54133c507def71a8143b58ec457c6ca7c7585fa",
+          "f2b069084200ecacc1e22fab71349ab4e243665cc181779ad950536e77260989",
           "b5731aadb4205580eac5a5c8b257164650579d2da745fe41fce664d77e835731",
         ],
       ]
@@ -276,7 +276,7 @@ describe('万窍山手游神通与经脉', () => {
   it('同种子保留入场窍息和正音在倒地、死亡与复活后的变更顺序', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     const defeat: SkillDef = { id: 'test.defeat', name: '击倒', tags: ['spell'], targeting: { side: 'enemy' },
-      effects: [{ type: 'fixedHit', power: 20_000 }] };
+      effects: [{ type: 'strike', kind: 'fixed', power: 20_000 }] };
     const recovery: SkillDef = { id: 'test.revive', name: '苏生', tags: ['spell'], targeting: { side: 'ally', includeDowned: true },
       effects: [{ type: 'revive', hp: 1000 }] };
     const summaries = ['solo', 'return', 'death'].map(mode => {
@@ -320,19 +320,19 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "solo",
-          "8f40e03139e55c599383ecd4f478bdedf329296e3be8b9cf6f720ccfeab220ad",
+          "afd993929769162ebd08e3abafa816e7319ef72663e20af897d1c0efa21b5544",
           "7ad9ef70f6ef6c88c2828cc6dbd06e336fea0c2796e4e05c75edd8d37398b229",
           43,
         ],
         [
           "return",
-          "97d08f3d3ea917d671760eb52b72f06b09080bafceacde72732c9067b55338b0",
+          "e0609aa7f960e7852b553a163192c216b68701a8658a97cd3528ec424aefdade",
           "fc9bd308c5561cc452a415d524c9cfb2614addb83b407aff966a5912a6af4103",
           1831565856,
         ],
         [
           "death",
-          "d64fe00a9a4ded3ece7ef39f2bbe427cba8b7c08aa663ec6eb3c4381aa7a3879",
+          "27b8878638b9af835aa4133431f79d6b2ab549680fd7d8d0cecead7e19bd0e30",
           "3d6225d8ca1637ac8e8e43516bbaa44321d47f1413fbc955ff12d8abb54dfd33",
           43,
         ],

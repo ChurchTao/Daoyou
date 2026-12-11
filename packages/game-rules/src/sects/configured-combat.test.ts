@@ -507,7 +507,7 @@ describe('宗门效果配置迁移', () => {
         "tags": ["spell"],
         "targeting": { "side": "enemy" },
         "effects": [{
-          "type": "fixedHit",
+          "type": "strike", "kind": "fixed",
           "targetHpFraction": { "basis": "current", "ratio": 0.1, "cap": "5 * skillLevel" },
           "cannotKill": true,
           "afterStrike": [{
@@ -515,8 +515,25 @@ describe('宗门效果配置迁移', () => {
             "duration": 2, "when": { "expression": "hpDamage > 0" }
           }]
         }, {
-          "type": "spellHit", "coeff": 0, "power": 0,
+          "type": "strike", "kind": "spell", "coeff": 0, "power": 0,
           "beforeImpact": { "dispel": { "maxCount": 1, "defensiveFirst": true } }
+        }]
+      },
+      "groupSpell": {
+        "id": "daleiyin.skill.practice_group",
+        "school": "daleiyin",
+        "name": "合击试式",
+        "description": "用于校验实际补位人数与共用群法",
+        "tags": ["spell"],
+        "targeting": { "side": "enemy", "mode": "fill", "count": 3, "maxSelected": 1 },
+        "costMp": "15 * targets",
+        "effects": [{
+          "type": "strike", "kind": "spell", "formulaTargets": 1,
+          "coeff": "(10 - targets) / 10", "power": 200, "postSplashPower": 10,
+          "afterStrike": [{
+            "type": "applyStatus", "statusId": "daleiyin.status.practice",
+            "duration": 2, "when": { "targetStanding": true }
+          }]
         }]
       },
       "passive": {
@@ -542,17 +559,18 @@ describe('宗门效果配置迁移', () => {
     const learned = { sourceMethodId: definition.methods[0].id, unlockMethodLevel: 1 };
     const learning = {
       ...SECTS_SKILL_LEARNING_DATA,
-      skills: { ...SECTS_SKILL_LEARNING_DATA.skills, [authored.skill.id]: learned, [authored.passive.id]: learned },
+      skills: { ...SECTS_SKILL_LEARNING_DATA.skills, [authored.skill.id]: learned, [authored.groupSpell.id]: learned, [authored.passive.id]: learned },
     };
     const combat = loadDaleiyinCombat({
       ...SECTS_DALEIYIN_COMBAT_DATA,
-      skills: [...SECTS_DALEIYIN_COMBAT_DATA.skills, authored.skill],
+      skills: [...SECTS_DALEIYIN_COMBAT_DATA.skills, authored.skill, authored.groupSpell],
       statuses: [...SECTS_DALEIYIN_COMBAT_DATA.statuses, authored.status, authored.buff],
     }, learning);
     const rawPaths = SECTS_DALEIYIN_PATHS_DATA.paths.map((path, index) => index ? path : {
       ...path,
       nodes: path.nodes.map((node, slot) => slot ? node : {
-        ...node, passives: [authored.passive.id], grantSkills: [authored.skill.id],
+        ...node, passives: [...(node.passives ?? []), authored.passive.id],
+        grantSkills: [...(node.grantSkills ?? []), authored.skill.id, authored.groupSpell.id],
       }),
     });
     const paths = loadDaleiyinPaths({
@@ -579,10 +597,15 @@ describe('宗门效果配置迁移', () => {
           skills: projection.activeSkillIds, passives: projection.passiveSkillIds,
           skillLevels: projection.skillLevels, skillOverrides: projection.skillOverrides },
         { id: 't', name: '木人', kind: 'npc', side: 1, slot: 0, attrs },
+        { id: 'u', name: '木人', kind: 'npc', side: 1, slot: 1, attrs },
       ],
     });
     const previews = withCombatV6SkillPreviews(battle.state, projection.skills, projection.statusDefs, battle.queryCommands('s'));
     expect(previews.skillPreviews?.[authored.skill.id]?.effects).toEqual(['固定伤害取目标当前气血的 10%，最多 100，最低留 1 点气血。']);
+
+    const groupQuote = previews.skills.find(option => option.skillId === authored.groupSpell.id);
+    expect(groupQuote?.costs.mp).toBe(30);
+    expect(previews.skillPreviews?.[authored.groupSpell.id]?.effects[0]).toContain('90%／80%');
 
     battle.applyStatus('t', authored.buff.id, 5, 't');
     battle.submit('s', cast(authored.skill.id, 't'));
@@ -595,6 +618,14 @@ describe('宗门效果配置迁移', () => {
     expect(dispel).toBeLessThan(spell);
     expect(battle.unit('t').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
     expect(battle.unit('s').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
+
+    const before = battle.log().length;
+    battle.submit('s', cast(authored.groupSpell.id, 't'));
+    battle.lockAndResolve();
+    expect(battle.unit('s').attrs.mp).toBe(470);
+    expect(battle.log().slice(before).filter(event => event.type === 'hit' && event.sourceId === 's'))
+      .toEqual(['t', 'u'].map(targetId => expect.objectContaining({ targetId, kind: 'spell' })));
+    expect(battle.unit('u').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
   });
 
 });

@@ -1,6 +1,6 @@
 {
-  "$schema": "./youdu-paths.schema.json",
-  "formatVersion": 1,
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 8,
   "passives": [
     {
@@ -202,7 +202,7 @@
           },
           "effects": [
             { "type": "modifyFact", "key": "youdu_poison_finisher", "value": "round" },
-            { "type": "fixedHit", "formula": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
+            { "type": "strike", "kind": "fixed", "formula": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
               "when": { "expression": "floor(1.4 * level) > 0" } }
           ]
         }

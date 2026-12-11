@@ -1,6 +1,6 @@
 {
-  "$schema": "./wuxiang-paths.schema.json",
-  "formatVersion": 1,
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 7,
   "passives": [
     {
@@ -220,7 +220,8 @@
               "successEffects": [
                 { "type": "emitMechanic", "mechanicId": "wuxiang.ice_followup", "name": "暗影迷心 · 追击迷心障" },
                 {
-                  "type": "spellHit",
+                  "type": "strike",
+                  "kind": "spell",
                   "origin": "hook-derived",
                   "coeff": 0.44,
                   "power": "0.60 * skillLevel",

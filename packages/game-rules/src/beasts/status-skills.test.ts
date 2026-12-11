@@ -62,7 +62,7 @@ function input(own: string[] = [], enemy: string[] = []) {
         name: '测试物攻',
         tags: ['physical'],
         targeting: { side: 'enemy' as const },
-        effects: [{ type: 'physicalHit' as const }],
+        effects: [{ type: 'strike', kind: 'physical' as const }],
       } as SkillDef,
     ].map((s) =>
       s.id.includes('poison')

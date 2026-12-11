@@ -1,0 +1,10 @@
+{
+  "common": {
+    "effectBlocks": {
+      "restoreMp": {
+        "params": { "power": "expression" },
+        "effect": { "type": "restoreMp", "power": { "param": "power" } }
+      }
+    }
+  }
+}

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import type { BattleContext } from './context.js';
+import { recoverHp, resolveStrike, type DamageReceipt } from './damage.js';
 import {
-  CommandType, EffectType, EventType, HookAim, HookName,
+  CommandType, DamageKind, DamageOrigin, EffectType, EventType, HookAim, HookName,
   HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetMode, TargetSide, TickKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
+import { changeResource } from './resources.js';
+import { SeededRng } from './rng.js';
 import { createBattle, restoreBattle } from './session.js';
-import type { CreateBattleInput, Ruleset, SkillDef, StatusDef } from './types.js';
+import type { BattleEvent, CreateBattleInput, Ruleset, SkillDef, StatusDef } from './types.js';
 
 const rules: Ruleset = {
   name: 'status-source-and-mp-shield', maxRounds: 20,
@@ -43,6 +47,69 @@ function cast(battle: ReturnType<typeof createBattle>, id: string, actor = 'a', 
   battle.submit(actor, { type: CommandType.Skill, skillId: id, targets: [target] });
   battle.lockAndResolve();
 }
+
+describe('shared recovery and resource settlement', () => {
+  function fixture() {
+    const input = config();
+    const battle = createBattle(input);
+    const events: BattleEvent[] = [];
+    const ctx: BattleContext = {
+      state: battle.state, skills: new Map(), statusDefs: new Map(),
+      rules: { ...rules, hpRecoveryMultiplier: () => 0.5 },
+      hooks: battle.hooks, rng: new SeededRng(input.seed),
+      emit: event => events.push(event),
+      applyHpZero: () => undefined, checkEnd: () => {}, invokeAttackSkills: () => {},
+    };
+    return { ctx, events, source: battle.unit('a'), target: battle.unit('target') };
+  }
+
+  it('settles heal, exact restoration and revival through the same HP write with distinct hooks', () => {
+    const { ctx, events, source, target } = fixture();
+    const afterHeal: number[] = [];
+    ctx.hooks.on(HookName.AfterHeal, ({ heal }) => afterHeal.push(heal ?? 0));
+    source.attrs.healPower = 100;
+    target.attrs.hp = 400;
+    target.wound = 100;
+    const control = { id: 'control', kind: 'control', name: 'control', current: 30, remainingRounds: 3, appliedRound: 1, absorbsHealing: true };
+    target.barriers.push(control);
+    expect(recoverHp(ctx, source, target, 40, { mode: 'heal' }))
+      .toEqual({ accepted: true, restored: 40, netHpGain: 40, revived: false });
+
+    target.barriers.push({ ...control, current: 15 });
+    expect(recoverHp(ctx, source, target, 40, { mode: 'restore' }).restored).toBe(20);
+    expect(target.barriers[0]?.current).toBe(15);
+
+    target.attrs.hp = 0;
+    target.flags.downed = true;
+    expect(recoverHp(ctx, source, target, 70, { mode: 'revive' }).revived).toBe(true);
+    expect(target.flags.downed).toBe(false);
+    expect(target.attrs.hp).toBe(35);
+    expect(afterHeal).toEqual([40, 20]);
+    expect(events.map(event => event.type)).toEqual([
+      EventType.BarrierChanged, EventType.Heal, EventType.Heal, EventType.UnitRevived, EventType.Heal,
+    ]);
+  });
+
+  it('distinguishes mana pay, drain and recovery from HP cost and scalar overflow', () => {
+    const { ctx, events, source, target } = fixture();
+    target.attrs.mp = 35;
+    target.attrs.maxMp = 40;
+    target.attrs.hp = 2;
+    expect(changeResource(ctx, source, target, { kind: 'mp', operation: 'drain', amount: 10.9 }).after).toBe(25);
+    expect(changeResource(ctx, source, target, { kind: 'mp', operation: 'restore', amount: 30 }))
+      .toEqual({ before: 25, after: 40, overflow: 15, reachedMax: true });
+    changeResource(ctx, target, target, { kind: 'mp', operation: 'pay', amount: 0 });
+    changeResource(ctx, target, target, { kind: 'mp', operation: 'pay', amount: 5 });
+    expect(changeResource(ctx, target, target, { kind: 'hp', operation: 'pay', amount: 9 }).after).toBe(1);
+    expect(target.hpLossThisRound?.amount).toBe(1);
+    const resource = { id: 'example', name: 'Example', current: 0, max: 4 };
+    expect(changeResource(ctx, source, target, { kind: 'scalar', resource, operation: 'add', amount: 5 }))
+      .toEqual({ before: 0, after: 4, overflow: 1, reachedMax: true });
+    expect(events.map(event => event.type)).toEqual([
+      EventType.MpDamage, EventType.MpRestore, EventType.MpCost, EventType.HpCost, EventType.ResourceChanged,
+    ]);
+  });
+});
 
 describe('source-bound status lifecycle', () => {
   const dot: StatusDef = {
@@ -106,7 +173,79 @@ describe('source-bound status lifecycle', () => {
 
 describe('MP-funded damage absorption', () => {
   const shield: StatusDef = { id: 'mp-shield', name: 'mp-shield', kind: 'mp-shield', category: StatusCategory.Buff, mpShieldRatio: 0.5 };
-  const hit = skill('hit', [{ type: EffectType.FixedHit, power: 101 }]);
+  const hit = skill('hit', [{ type: EffectType.Strike, kind: 'fixed', power: 101 }]);
+
+  it('reports ordered damage portions and isolates the selected target for follow-up effects', () => {
+    const redirect: StatusDef = { id: 'redirect', name: 'redirect', kind: 'redirect',
+      redirectTaken: { keep: 0.6, toCaster: 0.4, activeHostileOnly: true } };
+    const input = config([], [shield, redirect]);
+    input.units[1]!.side = 1;
+    const battle = createBattle(input);
+    const source = battle.unit('a');
+    const target = battle.unit('target');
+    const protector = battle.unit('ally');
+    protector.flags.protecting = target.id;
+    protector.attrs.hp = 20;
+    target.attrs.hp = 5;
+    target.attrs.mp = 20;
+    battle.applyStatus('target', redirect.id, 4, 'b');
+    battle.applyStatus('target', shield.id, 4);
+    target.barriers.push(
+      { id: 'ordinary', kind: 'ordinary', name: 'ordinary', current: 10, remainingRounds: 3, appliedRound: 1 },
+      { id: 'control', kind: 'control', name: 'control', current: 10, remainingRounds: 3, appliedRound: 1, absorbsHealing: true },
+    );
+    const damageEvents: BattleEvent[] = [];
+    const ctx: BattleContext = {
+      state: battle.state,
+      rules: { ...rules, protectionTargetRatio: 0.75 },
+      rng: new SeededRng(input.seed), hooks: battle.hooks, skills: new Map(),
+      statusDefs: new Map([[shield.id, shield], [redirect.id, redirect]]),
+      emit: event => damageEvents.push(event),
+      applyHpZero: unit => {
+        unit.flags.downed = true;
+        return { targetId: unit.id, outcome: 'defeated' };
+      },
+      checkEnd: () => {}, invokeAttackSkills: () => {},
+    };
+    const receipts: DamageReceipt[] = [];
+    const result = resolveStrike(ctx, { source, target, kind: DamageKind.Physical, coeff: 1, power: 100,
+      trackTargetBalance: true }, receipts);
+    if (result.outcome !== 'hit') throw new Error(`Expected a confirmed hit, got ${result.outcome}`);
+    expect(result.targetBalanceLoss).toBe(15);
+    expect(receipts).toEqual([
+      { targetId: 'ally', route: 'protection', origin: DamageOrigin.ActionDirect, enteringHp: 25,
+        ordinaryBarrierAbsorbed: 0, mpAbsorbed: 0, controlBarrierAbsorbed: 0, hpDamage: 20, defeated: true, overkill: 5 },
+      { targetId: 'b', route: 'status-share', origin: DamageOrigin.ActionDirect, enteringHp: 30,
+        ordinaryBarrierAbsorbed: 0, mpAbsorbed: 0, controlBarrierAbsorbed: 0, hpDamage: 30, defeated: false, overkill: 0 },
+      { targetId: 'target', route: 'target', origin: DamageOrigin.ActionDirect, enteringHp: 8,
+        ordinaryBarrierAbsorbed: 10, mpAbsorbed: 17, controlBarrierAbsorbed: 10, hpDamage: 5, defeated: true, overkill: 3 },
+    ]);
+    expect(result.targetDamage).toEqual({ hpDamage: 5, defeated: true, overkill: 3 });
+    expect(damageEvents.filter(event => event.type === EventType.Damage).map(event => event.targetId))
+      .toEqual(['ally', 'b', 'target']);
+  });
+
+  it('counts a linked control barrier removed by the interception reaction in the segment group', () => {
+    const guard: StatusDef = { id: 'guard', name: 'guard', kind: 'guard',
+      category: StatusCategory.Buff, interceptHostileAction: true };
+    const consume: SkillDef = {
+      id: 'consume-guard', name: 'consume-guard', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self },
+      effects: [], hooks: [{ on: HookName.OnHostileActionIntercepted, targetIsSelf: true, aim: HookAim.Self,
+        effects: [{ type: EffectType.RemoveStatus, statusIds: [guard.id] }] }],
+    };
+    const probe = skill('probe', [{ type: EffectType.Strike, kind: 'spell', power: 100,
+      afterHits: [{ type: EffectType.ModifyFact, key: 'segments', value: 'resolvedHits' }] }]);
+    const input = config([probe, consume], [guard]);
+    input.units[2]!.passives = [consume.id];
+    const battle = createBattle(input);
+    battle.applyStatus('target', guard.id, 3, 'target');
+    battle.unit('target').barriers.push({ id: 'guard-barrier', kind: 'guard', name: 'guard', current: 10,
+      sourceId: 'target', linkedStatusId: guard.id, absorbsHealing: true, remainingRounds: 3, appliedRound: 1 });
+    cast(battle, probe.id);
+    expect(battle.unit('target').attrs.hp).toBe(1000);
+    expect(battle.unit('target').barriers).toEqual([]);
+    expect(battle.unit('a').combatFacts?.segments).toBe(1);
+  });
 
   it('spends available MP at most once', () => {
     for (const [mp, damage, spent] of [
@@ -209,7 +348,7 @@ describe('MP-funded damage absorption', () => {
   });
 
   it('funds each critical/native repeat strike once and leaves paid HP costs unchanged', () => {
-    const spell = skill('spell', [{ type: EffectType.SpellHit, power: 100 }]);
+    const spell = skill('spell', [{ type: EffectType.Strike, kind: 'spell', power: 100 }]);
     spell.costHp = 100;
     const repeat: SkillDef = { ...skill('repeat', []), tags: [SkillTag.Passive], innate: { spellRepeat: { chance: 1, factor: 0.4 } } };
     const input = config([spell, repeat], [shield]);

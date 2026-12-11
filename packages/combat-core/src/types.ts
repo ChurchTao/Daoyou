@@ -76,6 +76,11 @@ export type ChangedStatuses = {
 export type HealingOutcome = { restoredCount: number; restoredPlayerCount: number };
 export type AttackOutcome = { hitCount: number; defeatCount: number; primaryHit: boolean; primaryDefeated: boolean;
   primaryHpDamage: number; hitTargetIds: UnitId[] };
+export type StrikeFacts = {
+  dispelledBeforeImpact?: number;
+  impactDispelLimit?: number;
+  targetDamage?: { hpDamage: number; overkill: number; defeated: boolean };
+};
 
 export type BuffDispelSelector = {
   excludedClasses?: string[];
@@ -162,7 +167,7 @@ export type BattleResult = {
 export type CombatV6VersionStamp = {
   /** Optional on archived battles predating the shared AUTO policy. */
   autoPolicyVersion?: string;
-  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2';
+  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3';
   rulesetVersion:
     | 'daoyou_rules_v1'
     | 'daoyou_rules_v2'
@@ -618,6 +623,69 @@ export type EffectWhen = {
   targetStanding?: boolean;
 };
 
+type StrikeEffectCore = {
+  type: typeof EffectType.Strike;
+  origin?: DamageOrigin;
+  /** Commit a started attack group even if retaliation downs its source. */
+  completeAfterSourceDown?: boolean;
+  hits?: Expr;
+  resultFactors?: number[];
+  resultFactor?: Expr;
+  finalDamageAdd?: Expr;
+  power?: Expr;
+  trueDamage?: boolean;
+  formula?: FormulaFamily;
+  cannotKill?: boolean;
+  beforeAttack?: SkillEffect[];
+  afterStrike?: SkillEffect[];
+  afterHits?: SkillEffect[];
+  afterAttack?: SkillEffect[];
+  /** Settles the group even when every strike was intercepted or skipped. */
+  afterAttempt?: SkillEffect[];
+} & (
+  | {
+      kind: 'physical';
+      coeff?: Expr | number[];
+      attackFactors?: number[];
+      /** Flat physical attack added after the attack multiplier, before defense. */
+      attackAdd?: Expr;
+      targetResultFactors?: number[];
+      checkHit?: boolean;
+      critMultiplier?: number;
+      /** Adds to the default multiplier and applies the critical hit in the damage-result stage. */
+      lateCritMultiplierAdd?: Expr;
+      /** 按物理打击的基础数值恢复目标气血，不产生伤害响应。 */
+      healInstead?: boolean;
+      defenseIgnore?: Expr;
+      /** Subtract only the explicitly supplied defense contribution before percentage ignore. */
+      defenseSubtract?: Expr;
+      /** Override the ordinary physical defending multiplier. */
+      defendFactor?: number;
+      mpDamageRatio?: number;
+    }
+  | {
+      kind: 'spell';
+      coeff?: Expr | number[];
+      /** Count for damage formulas that already account for the chosen seats. */
+      formulaTargets?: Expr;
+      primaryInGroup?: boolean;
+      strikeOverrides?: SpellStrikeOverrides[];
+      beforeImpact?: SpellImpactStatusEffects;
+      resultPercent?: Expr;
+      magicAttackAdd?: Expr;
+      postSplashPower?: Expr;
+      critChanceAdd?: Expr;
+      defenseIgnore?: Expr;
+    }
+  | {
+      kind: 'fixed';
+      coeff?: number | number[];
+      percentageDamage?: boolean;
+      /** Percentage damage with an optional cap. Zero damage produces no strike. */
+      targetHpFraction?: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
+    }
+);
+
 type EffectCore =
   | { type: typeof EffectType.InvokeSkill; skillId: SkillId }
   | { type: typeof EffectType.InvokeAttackSkills }
@@ -664,85 +732,7 @@ type EffectCore =
       successEffects: SkillEffect[];
       failureEffects: SkillEffect[];
     }
-  | {
-      type: typeof EffectType.PhysicalHit;
-      origin?: DamageOrigin;
-      hits?: Expr;
-      coeff?: Expr | number[];
-      /** Multiplies the resolved damage, rather than the attack formula. */
-      resultFactors?: number[];
-      attackFactors?: number[];
-      /** Flat physical attack added after the attack multiplier, before defense. */
-      attackAdd?: Expr;
-      finalDamageAdd?: Expr;
-      targetResultFactors?: number[];
-      resultFactor?: Expr;
-      checkHit?: boolean;
-      critMultiplier?: number;
-      /** Adds to the default multiplier and applies the critical hit in the damage-result stage. */
-      lateCritMultiplierAdd?: Expr;
-      /** 按物理打击的基础数值恢复目标气血，不产生伤害响应。 */
-      healInstead?: boolean;
-      power?: Expr;
-      trueDamage?: boolean;
-      formula?: FormulaFamily;
-      defenseIgnore?: Expr;
-      /** Subtract only the explicitly supplied defense contribution before percentage ignore. */
-      defenseSubtract?: Expr;
-      /** Override the ordinary physical defending multiplier. */
-      defendFactor?: number;
-      mpDamageRatio?: number;
-      /** Retained for older skill definitions. Skill strikes always hit. */
-      cannotMiss?: boolean;
-      cannotKill?: boolean;
-    }
-  | {
-      type: typeof EffectType.SpellHit;
-      origin?: DamageOrigin;
-      /** Commit a started attack group even if retaliation downs its source. */
-      completeAfterSourceDown?: boolean;
-      /** Count for damage formulas that already account for the chosen seats. */
-      formulaTargets?: Expr;
-      primaryInGroup?: boolean;
-      beforeAttack?: SkillEffect[];
-      afterAttack?: SkillEffect[];
-      /** Settles an attack group even when every strike was intercepted or skipped. */
-      afterAttempt?: SkillEffect[];
-      strikeOverrides?: SpellStrikeOverrides[];
-      beforeImpact?: SpellImpactStatusEffects;
-      afterHits?: SkillEffect[];
-      resultFactor?: Expr;
-      resultPercent?: Expr;
-      magicAttackAdd?: Expr;
-      postSplashPower?: Expr;
-      critChanceAdd?: Expr;
-      finalDamageAdd?: Expr;
-      hits?: Expr;
-      coeff?: Expr | number[];
-      /** Multiplies the resolved damage, rather than the attack formula. */
-      resultFactors?: number[];
-      power?: Expr;
-      trueDamage?: boolean;
-      formula?: FormulaFamily;
-      defenseIgnore?: Expr;
-      cannotKill?: boolean;
-    }
-  | {
-      type: typeof EffectType.FixedHit;
-      completeAfterSourceDown?: boolean;
-      /** Damage based on the target's current/maximum HP, not an ordinary attack. */
-      percentageDamage?: boolean;
-      /** Percentage damage with an optional cap. Zero damage produces no strike. */
-      targetHpFraction?: { basis: 'current' | 'max'; ratio: number; cap?: Expr };
-      hits?: Expr;
-      coeff?: number | number[];
-      /** Multiplies the resolved damage, rather than the attack formula. */
-      resultFactors?: number[];
-      power?: Expr;
-      formula?: FormulaFamily;
-      origin?: DamageOrigin;
-      cannotKill?: boolean;
-    }
+  | StrikeEffectCore
   | {
       type: typeof EffectType.Heal;
       origin?: DamageOrigin;
@@ -765,7 +755,6 @@ type EffectCore =
       /** Increment this owner's combat fact once only if the effect restores HP. */
       gainCounter?: string;
       revive?: boolean;
-      allowFatal?: boolean;
       clearStatuses?: boolean;
     }
   | { type: typeof EffectType.RestoreMp; power: Expr; self?: boolean }
@@ -939,8 +928,6 @@ type EffectCore =
   | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
 
-export type StrikeEffectType = typeof EffectType.PhysicalHit | typeof EffectType.SpellHit | typeof EffectType.FixedHit;
-
 export type StatusChangeEffect = {
   type: typeof EffectType.ChangeStatuses;
   category?: StatusCategory;
@@ -968,10 +955,8 @@ export type SkillEffect = EffectCore & {
   targeting?: SkillTargeting;
   /** Extend the incoming selection with legal pool targets, preserving its existing seats. */
   expandTargets?: { count: Expr; recordActionTargets?: boolean };
-} & (
-  | { type: StrikeEffectType; afterStrike?: SkillEffect[] }
-  | { type: Exclude<EffectCore['type'], StrikeEffectType>; afterStrike?: never }
-);
+};
+export type StrikeEffect = Extract<SkillEffect, { type: typeof EffectType.Strike }>;
 export type RandomBranchEffect = Extract<
   SkillEffect,
   { type: typeof EffectType.RandomBranch }
@@ -993,7 +978,7 @@ export type ResourceQueueDef = {
   onEject?: Array<{
     resourceId: string;
     target: 'firstUnselected' | 'primary';
-    effects: Extract<SkillEffect, { type: 'spellHit' | 'emitMechanic' }>[];
+    effects: (Extract<StrikeEffect, { kind: 'spell' }> | Extract<SkillEffect, { type: 'emitMechanic' }>)[];
   }>;
 };
 
@@ -1674,10 +1659,7 @@ export type ExprEnv = {
   actionFacts?: Readonly<Record<string, number | boolean>>;
   targetBeforeRefresh?: Readonly<Attrs>;
   attackOutcome?: AttackOutcome;
-  strikeDispelCount?: number;
-  strikeDispelLimit?: number;
-  strikeOverkill?: number;
-  strikeDefeated?: boolean;
+  strike?: StrikeFacts;
   initialSourceAttrs?: Readonly<Unit['attrs']>;
   initialSourceFacts?: Readonly<Record<string, number>>;
   targetGroupValues?: Readonly<Record<string, number>>;

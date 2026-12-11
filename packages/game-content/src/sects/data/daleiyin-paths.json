@@ -1,6 +1,6 @@
 {
-  "$schema": "./daleiyin-paths.schema.json",
-  "formatVersion": 1,
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 1,
   "passives": [
     {

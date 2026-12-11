@@ -170,14 +170,9 @@ function submitReferenceCommands(
             ? (unit.skillOverrides[command.skillId] ??
               skills.find(({ id }) => id === command.skillId))
             : undefined;
-        const hit = skill?.effects.find(
-          ({ type }) =>
-            type === 'physicalHit' ||
-            type === 'spellHit' ||
-            type === 'fixedHit',
-        );
+        const hit = skill?.effects.find(({ type }) => type === 'strike');
         const physical =
-          command.type === 'attack' || hit?.type === 'physicalHit';
+          command.type === 'attack' || (hit?.type === 'strike' && hit.kind === 'physical');
         let legal: readonly string[] = [];
         if (command.type === 'attack') legal = options.attackTargetIds;
         else if (
@@ -201,7 +196,7 @@ function submitReferenceCommands(
           );
           const source = encounter.sources[target.id];
           const defended =
-            hit?.type !== 'fixedHit' &&
+            (hit?.type !== 'strike' || hit.kind !== 'fixed') &&
             source.kind === 'template' &&
             source.traits?.some(
               (trait) =>

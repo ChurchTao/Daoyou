@@ -61,7 +61,7 @@ const strike: SkillDef = {
   name: '试伤',
   tags: ['spell'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'fixedHit', power: 1000 }],
+  effects: [{ type: 'strike', kind: 'fixed', power: 1000 }],
 };
 
 function project(pathId: string, picks: number[], level = 90) {
@@ -332,7 +332,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "c55a4fededd7bbe1283242c11dd51e533b90840fb3604491b40e4631105215c1",
+        "20574f3762ba23566b6df48b2dc7910fb3a12fb3b267258ccf9cc84aac38bb46",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -389,7 +389,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "6bdf36e2261513d6a9663093c83def6dd0add872e5b4362824bb8c70490053e2",
+            "383678e05893bbda9b02101ab7aa353cbadbc6bb898e520a96f49ac0258e44ee",
             "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
             31,
           ],
@@ -400,7 +400,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "28078627569434c142fa59ff08abde0573b9370e53f263ee65f411935203fa2a",
+            "3387137e7dffdacfbb229a3931d1f0501ec6ac4fef6500a357576e95e3fabba2",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],

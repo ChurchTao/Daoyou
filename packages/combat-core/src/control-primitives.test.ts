@@ -64,9 +64,9 @@ function cast(battle: ReturnType<typeof createBattle>, skillId: string, targets 
 
 describe('status outcomes', () => {
   it('restricts only skills from named schools while preserving other skills and basic commands', () => {
-    const restricted = active('restricted', [{ type: EffectType.FixedHit, power: 17 }]);
+    const restricted = active('restricted', [{ type: EffectType.Strike, kind: 'fixed', power: 17 }]);
     restricted.school = 'wanqiao';
-    const other = active('other', [{ type: EffectType.FixedHit, power: 17 }]);
+    const other = active('other', [{ type: EffectType.Strike, kind: 'fixed', power: 17 }]);
     other.school = 'tianyan';
     const input = setup([restricted, other]);
     input.statusDefs!.push({ id: 'school-rest', name: 'school-rest', kind: 'school-rest',
@@ -149,8 +149,8 @@ describe('status outcomes', () => {
 describe('hostile root-action guards', () => {
   it('blocks only the first segment, later segments connect, and hostile attachments stay blocked', () => {
     const strike = active('mixed', [
-      { type: EffectType.PhysicalHit, hits: 3 },
-      { type: EffectType.FixedHit, power: 20 },
+      { type: EffectType.Strike, kind: 'physical', hits: 3 },
+      { type: EffectType.Strike, kind: 'fixed', power: 20 },
       { type: EffectType.ApplyStatus, statusId: 'seal', duration: 2, hit: StatusHit.Seal },
       { type: EffectType.DamageMp, power: 10 },
       { type: EffectType.ApplyStatus, statusId: 'buff', duration: 3, self: true },
@@ -241,13 +241,13 @@ describe('sleep and attack restrictions', () => {
       const moves: SkillDef[] = [
         { ...active('untagged', []), tags: [] },
         {
-          ...active('physical', [{ type: 'physicalHit' }]),
+          ...active('physical', [{ type: 'strike', kind: 'physical' }]),
           tags: ['physical'],
         },
-        active('fixed', [{ type: 'fixedHit', power: 10 }]),
+        active('fixed', [{ type: 'strike', kind: 'fixed', power: 10 }]),
         { ...active('support', []), tags: ['support'] },
         {
-          ...active('weapon', [{ type: 'physicalHit' }]),
+          ...active('weapon', [{ type: 'strike', kind: 'physical' }]),
           tags: ['physical', 'art'],
         },
         {
@@ -388,7 +388,7 @@ describe('triggered actors, paid casts and source history', () => {
       ['arts', true, 1],
       ['all', true, 1],
     ] as const) {
-      const spell = active('spell', [{ type: 'spellHit' }]);
+      const spell = active('spell', [{ type: 'strike', kind: 'spell' }]);
       if (art) spell.tags.push(SkillTag.Art);
       const repeat = {
         ...passive('repeat', []),
@@ -415,7 +415,7 @@ describe('triggered actors, paid casts and source history', () => {
   });
 
   it('records attack and successful-hit source facts before death and distinguishes blocked attacks', () => {
-    const strike = active('strike', [{ type: EffectType.SpellHit }]);
+    const strike = active('strike', [{ type: EffectType.Strike, kind: 'spell' }]);
     const input = setup([strike]);
     const battle = createBattle(input);
     battle.applyStatus('b', 'guard', 4, 'b');

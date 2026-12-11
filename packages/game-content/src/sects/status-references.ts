@@ -16,6 +16,22 @@ const statusReferenceFields = new Set([
   'removedStatusIds', 'resolvedStatusIds', 'targetStatusIds', 'targetAbsentStatusIds', 'sourceInitialStatusIds',
   'primaryTargetStatusIds', 'dotStatusId',
 ]);
+const statusKindReferenceFields = new Set([
+  'fillWithoutStatusKind', 'excludeFillStatusKinds', 'excludeStatusKinds', 'excludeOwnedStatusKinds',
+  'requireStatusKinds', 'requireAbsentStatusKinds', 'targetAbsentStatusKinds', 'initialTargetAbsentStatusKinds',
+  'resolvedStatusKinds', 'removedStatusKind',
+]);
+
+export function statusKindsIn(data: Record<string, unknown>, path: (string | number)[],
+  visit: (kind: string, location: (string | number)[]) => void): void {
+  for (const field of statusKindReferenceFields) {
+    const value = data[field];
+    if (typeof value === 'string') visit(value, [...path, field]);
+    else if (Array.isArray(value)) value.forEach((kind, index) => {
+      if (typeof kind === 'string') visit(kind, [...path, field, index]);
+    });
+  }
+}
 
 export function statusIdsIn(data: Record<string, unknown>, path: (string | number)[],
   visit: (id: string, location: (string | number)[]) => void): void {
@@ -38,8 +54,13 @@ export function statusReferences(value: unknown, found = new Set<string>()): Set
 
 /** When replacing one combat pack, its own status catalog supersedes the shipped one. */
 export function validatePackStatuses(value: unknown, namespace: string, ids: ReadonlySet<string>,
-  issue: (path: (string | number)[], message: string) => void): void {
-  visitCombatRecords(value, (data, path) => statusIdsIn(data, path, (id, location) => {
-    if (id.startsWith(namespace + '.') && !ids.has(id)) issue(location, '状态引用不存在：' + id);
-  }));
+  issue: (path: (string | number)[], message: string) => void, kinds?: ReadonlySet<string>): void {
+  visitCombatRecords(value, (data, path) => {
+    statusIdsIn(data, path, (id, location) => {
+      if (id.startsWith(namespace + '.') && !ids.has(id)) issue(location, '状态引用不存在：' + id);
+    });
+    if (kinds) statusKindsIn(data, path, (kind, location) => {
+      if (kind.startsWith(namespace + '.') && !kinds.has(kind)) issue(location, '状态类型引用不存在：' + kind);
+    });
+  });
 }

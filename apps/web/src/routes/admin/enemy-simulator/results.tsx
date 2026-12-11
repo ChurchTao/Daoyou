@@ -456,9 +456,6 @@ function actionConditions(action: Action, statusName: (id: string) => string) {
 
 const effectLabels: Partial<Record<Skill['effects'][number]['type'], string>> =
   {
-    physicalHit: '物理伤害',
-    spellHit: '法术伤害',
-    fixedHit: '固定伤害',
     heal: '治疗',
     restoreHp: '恢复气血',
     restoreMp: '恢复法力',
@@ -476,7 +473,12 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
       [
         ...skill.effects,
         ...(skill.hooks ?? []).flatMap(({ effects: triggered }) => triggered),
-      ].flatMap(({ type }) => (effectLabels[type] ? [effectLabels[type]] : [])),
+      ].flatMap(effect => {
+        const label = effect.type === 'strike'
+          ? { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' }[effect.kind]
+          : effectLabels[effect.type];
+        return label ? [label] : [];
+      }),
     ),
   ];
   return (

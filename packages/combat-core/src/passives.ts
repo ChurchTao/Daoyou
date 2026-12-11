@@ -242,7 +242,7 @@ function resolveHookTargets(
     const exclude = new Set<string>([unit.id, hctx.target?.id].filter((id): id is string => Boolean(id)))
     const pool = enemiesOf(ctx.state, unit).filter((u) => isStanding(u) && !exclude.has(u.id) && !isUntargetableBy(ctx, unit, u))
     const count = Math.max(1, Math.floor(evalExpr(hook.aimCount ?? 1, { skillLevel: 0, targets: pool.length, source: unit })))
-    return selectAutomaticTargets(ctx, pool, hook.aimMode ?? TargetMode.Random, count)
+    return selectAutomaticTargets(ctx.rng, pool, hook.aimMode ?? TargetMode.Random, count)
   }
   if (hctx.target) return [hctx.target]
   return [unit]

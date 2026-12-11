@@ -1,9 +1,9 @@
 import { compareLowestHp, effectTargetCount, makeEnv, selectEffectBranch } from '@daoyou/combat-core';
-import { evalExpr, healingBase, resolveSpellStrike } from '@daoyou/combat-core/expr';
+import { evalExpr, healingBase, resolveSpellStrike, strikeCoefficient } from '@daoyou/combat-core/expr';
 import type { ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
 
-type SpellEffect = Extract<SkillEffect, { type: 'spellHit' }>;
+type SpellEffect = Extract<SkillEffect, { type: 'strike', kind: 'spell' }>;
 type HealEffect = Extract<SkillEffect, { type: 'heal' }>;
 
 export function tianyanAttack(source: Unit, skill: SkillDef, round: number, statusDefs: ReadonlyMap<string, StatusDef>): SpellEffect | undefined {
@@ -12,16 +12,16 @@ export function tianyanAttack(source: Unit, skill: SkillDef, round: number, stat
   for (const effect of skill.effects) {
     if (effect.type === 'chooseEffects') {
       const choice = selectEffectBranch(context, source, skill, effect, undefined, env);
-      const spell = choice?.effects.find(phase => phase.type === 'spellHit');
+      const spell = choice?.effects.find(phase => (phase.type === 'strike' && phase.kind === 'spell'));
       if (spell) return spell;
-    } else if (effect.type === 'spellHit' && matchesWhen(context, effect.when, { source, skill, skillId: skill.id })) return effect;
+    } else if ((effect.type === 'strike' && effect.kind === 'spell') && matchesWhen(context, effect.when, { source, skill, skillId: skill.id })) return effect;
   }
 }
 
 export function tianyanSpellValues(effect: SpellEffect, env: ExprEnv) {
   const profile = resolveSpellStrike(effect, env);
   return {
-    coeff: Array.isArray(profile.coeff) ? profile.coeff[0] ?? 1 : evalExpr(profile.coeff ?? 1, env),
+    coeff: strikeCoefficient(profile.coeff, 0, env),
     power: evalExpr(profile.power, env),
     result: evalExpr(profile.resultFactor ?? 1, env),
     ignore: evalExpr(profile.defenseIgnore, env),

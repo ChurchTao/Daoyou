@@ -21,17 +21,17 @@ const fixture = vi.hoisted(() => {
       costMp: 1, countsAsAttack: false, tags: ['spell'], targeting: { side: 'enemy' },
       effects: [{
         type: 'chooseEffects', choices: [
-          { when: { invokedSkill: true }, effects: [{ type: 'fixedHit', power: 10 }] },
-          { when: { invokedSkill: false }, effects: [{ type: 'fixedHit', targetHpFraction: { basis: 'max', ratio: 0.05 },
+          { when: { invokedSkill: true }, effects: [{ type: 'strike', kind: 'fixed', power: 10 }] },
+          { when: { invokedSkill: false }, effects: [{ type: 'strike', kind: 'fixed', targetHpFraction: { basis: 'max', ratio: 0.05 },
             afterStrike: [{ type: 'applyStatus', statusId: statusId(sect), duration: 2, afterApplied: [
               { type: 'modifyFact', scope: 'action', key: 'practice_seal', value: 1 },
             ] }] }] },
-          { effects: [{ type: 'fixedHit', power: 100 }] },
+          { effects: [{ type: 'strike', kind: 'fixed', power: 100 }] },
         ],
       }, {
         type: 'sampleCount', trials: 2, chance: 1, snapshots: { power: 5 },
         effects: [{
-          type: 'spellHit', power: 'sampleValue.power', expandTargets: { count: 'sampleCount' },
+          type: 'strike', kind: 'spell', power: 'sampleValue.power', expandTargets: { count: 'sampleCount' },
           beforeImpact: { dispel: { maxCount: 1, excludedClasses: ['art'] } },
           beforeAttack: [{ type: 'emitMechanic', mechanicId: `${sect}.mechanic.practice`, name: '试式起手' }],
           afterStrike: [{ type: 'splashDamage', kind: 'spell', power: '1 + strikeOverkill', when: { targetSlot: 'primary' } }],

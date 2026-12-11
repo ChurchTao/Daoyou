@@ -1,6 +1,6 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
-import type { BattleContext } from './context.js';
+import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance } from './chance.js';
 import { TargetMode, TargetSide, UnitKind } from './enums.js';
 import { evalExpr, skillLevelOf } from './expr.js';
@@ -25,7 +25,7 @@ export function rankTargets(targets: readonly Unit[], rankBy: Expr, env: ExprEnv
 }
 
 export function canSelect(
-  ctx: BattleContext,
+  ctx: BattleReadContext,
   source: Unit,
   target: Unit,
   skill: SkillDef,
@@ -95,7 +95,7 @@ export function canSelect(
 }
 
 export function poolFor(
-  ctx: BattleContext,
+  ctx: BattleReadContext,
   source: Unit,
   skill: SkillDef,
 ): Unit[] {
@@ -175,10 +175,6 @@ export function costTargets(
   return pool.slice(0, base + extra);
 }
 
-/**
- * fill：指令目标优先，再按站位补满人数（破釜、龙卷）。
- * lowestHp：按气血比例从低到高取（推气过宫）。
- */
 export function resolveSkillTargets(
   ctx: BattleContext,
   source: Unit,
@@ -189,10 +185,28 @@ export function resolveSkillTargets(
   effectEnv?: ExprEnv,
   excludeIds?: readonly string[],
 ): Unit[] {
-  const mode = skill.targeting.mode ?? TargetMode.Explicit;
   if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(source.id) ? [] : [source];
 
   const count = effectEnv ? effectTargetCount(skill.targeting, effectEnv) : targetCount(source, skill, targetIds.length || 1, ctx);
+  const pool = orderedTargetPool(ctx, source, skill, count, effectEnv, excludeIds);
+  const picked = selectBaseTargets(ctx, source, skill, pool, targetIds, count, excludeIds, forcedPrimaryId, ctx.rng);
+  if (!picked) return [];
+  return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+}
+
+/** Select within visible facts, taking the established pool order at random choices. */
+export function quoteEffectTargets(
+  ctx: BattleReadContext, skill: SkillDef, targetIds: readonly string[], env: ExprEnv, excludeIds?: readonly string[],
+): Unit[] {
+  if (skill.targeting.side === TargetSide.Self) return excludeIds?.includes(env.source.id) ? [] : [env.source];
+  const count = effectTargetCount(skill.targeting, env);
+  const pool = orderedTargetPool(ctx, env.source, skill, count, env, excludeIds);
+  return selectBaseTargets(ctx, env.source, skill, pool, targetIds, count, excludeIds) ?? [];
+}
+
+function orderedTargetPool(
+  ctx: BattleReadContext, source: Unit, skill: SkillDef, count: number, effectEnv?: ExprEnv, excludeIds?: readonly string[],
+): Unit[] {
   const candidates = poolFor(ctx, source, skill);
   let pool = excludeIds?.length ? candidates.filter(unit => !excludeIds.includes(unit.id)) : candidates;
   const fillPriority = skill.targeting.fillPriority;
@@ -210,20 +224,24 @@ export function resolveSkillTargets(
   } else if (fillPriority === 'speed') {
     pool.sort((a, b) => effectiveSpeed(b) - effectiveSpeed(a) || a.slot - b.slot);
   }
+  return pool;
+}
 
+function selectBaseTargets(
+  ctx: BattleReadContext, source: Unit, skill: SkillDef, pool: Unit[], targetIds: readonly string[],
+  count: number, excludeIds?: readonly string[], forcedPrimaryId?: string, rng?: BattleContext['rng'],
+): Unit[] | undefined {
+  const mode = skill.targeting.mode ?? TargetMode.Explicit;
   if (mode === TargetMode.All) {
-    const picked =
-      skill.targeting.count === undefined ? pool : pool.slice(0, count);
-    return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+    return skill.targeting.count === undefined ? pool : pool.slice(0, count);
   }
   if (mode === TargetMode.Random || mode === TargetMode.LowestHp || mode === TargetMode.LowestDef)
-    return addExtra(ctx, source, skill,
-      selectAutomaticTargets(ctx, pool, mode, count, skill.targeting.preferGreaterHpDeficit), pool, normalTargetIds);
+    return selectAutomaticTargets(rng, pool, mode, count, skill.targeting.preferGreaterHpDeficit);
 
   const picked: Unit[] = [];
   const seen = new Set<string>();
   if (skill.targeting.requireSelectedPrimary && targetIds[0] && !forcedPrimaryId &&
-      !pool.some(unit => unit.id === targetIds[0])) return [];
+      !pool.some(unit => unit.id === targetIds[0])) return undefined;
   if (forcedPrimaryId) {
     const forced = ctx.state.units.find((unit) => unit.id === forcedPrimaryId);
     if (forced && forced.id !== source.id && !excludeIds?.includes(forced.id) && isStanding(forced) &&
@@ -244,8 +262,7 @@ export function resolveSkillTargets(
     if (picked.length >= count) break;
   }
 
-  if (mode === TargetMode.Explicit)
-    return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+  if (mode === TargetMode.Explicit) return picked;
 
   const remaining = pool.filter(unit => !seen.has(unit.id) &&
     !unit.statuses.some(status => skill.targeting.excludeFillStatusKinds?.includes(status.kind)));
@@ -254,7 +271,8 @@ export function resolveSkillTargets(
     const covered = (unit: Unit) => Number(unit.statuses.some(status => status.kind === preferredMissingKind));
     remaining.sort((a, b) => covered(a) - covered(b));
   }
-  const fill = skill.targeting.randomFill ? shuffleTake(ctx, remaining, Math.max(0, count - picked.length)) : remaining;
+  const fill = skill.targeting.randomFill && rng
+    ? rng.shuffle(remaining.slice()).slice(0, Math.max(0, count - picked.length)) : remaining;
   for (const unit of fill) {
     if (picked.length >= count) break;
     if (seen.has(unit.id)) continue;
@@ -262,7 +280,7 @@ export function resolveSkillTargets(
     seen.add(unit.id);
     if (picked.length >= count) break;
   }
-  return addExtra(ctx, source, skill, picked, pool, normalTargetIds);
+  return picked;
 }
 
 export function effectTargetCount(targeting: SkillDef['targeting'], env: ExprEnv): number {
@@ -316,15 +334,11 @@ function addExtra(
   return [...picked, ...more];
 }
 
-export function selectAutomaticTargets(ctx: BattleContext, pool: Unit[], mode: TargetMode, count: number,
+export function selectAutomaticTargets(rng: BattleContext['rng'] | undefined, pool: Unit[], mode: TargetMode, count: number,
   preferGreaterHpDeficit?: boolean): Unit[] {
   if (mode === TargetMode.LowestHp)
     return pool.slice().sort((a, b) => compareLowestHp(a, b, preferGreaterHpDeficit)).slice(0, count);
   if (mode === TargetMode.LowestDef)
     return pool.slice().sort((a, b) => a.attrs.physicalDef - b.attrs.physicalDef || a.slot - b.slot).slice(0, count);
-  return shuffleTake(ctx, pool, count);
-}
-
-function shuffleTake(ctx: BattleContext, pool: Unit[], count: number): Unit[] {
-  return ctx.rng.shuffle(pool.slice()).slice(0, count);
+  return (rng ? rng.shuffle(pool.slice()) : pool).slice(0, count);
 }

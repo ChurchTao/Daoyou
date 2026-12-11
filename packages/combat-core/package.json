@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./definitions": "./dist/definitions.js",
     "./enums": "./dist/enums.js",
     "./expr": "./dist/expr.js",
     ".": "./dist/index.js",

@@ -183,7 +183,7 @@ describe('Daoyou ruleset integration', () => {
           mode: TargetMode.Explicit,
           count: 1,
         },
-        effects: [{ type: EffectType.FixedHit, power: 1000, ...metadata }],
+        effects: [{ type: EffectType.Strike, kind: 'fixed', power: 1000, ...metadata }],
       };
       const battle = createBattle({
         seed: 1,

@@ -3,7 +3,6 @@ import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef } from '@daoyou/combat-core/types';
 import {
   BEAST_SKILLS,
-  BEAST_SKILL_CONTENT,
   BEAST_STATUS_DEFS,
 } from '@daoyou/game-content/beasts';
 import { COMBAT_V6_SEAL_CURVE_TRAINING_VERSIONS } from '@daoyou/game-domain/combat';
@@ -14,7 +13,7 @@ const physical: SkillDef = {
   name: '主动物攻',
   tags: ['physical'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'physicalHit' }],
+  effects: [{ type: 'strike', kind: 'physical' }],
 };
 function run(
   attacker: string | string[],
@@ -84,12 +83,12 @@ it('普通与高级连击应用对应概率、伤害和物理代价', () => {
     ['beast.combo', 0.45, 75],
     ['beast.advanced-combo', 0.55, 80],
   ] as const) {
-    const effect = BEAST_SKILL_CONTENT.find((s) => s.id === id)!.effect;
-    expect(effect).toMatchObject({
+    const skill = BEAST_SKILLS.find(s => s.id === id)!;
+    expect(skill.hooks?.[0]).toMatchObject({
       chance,
-      coefficient: 1,
-      physicalFactor: damage / 100,
+      effects: [{ type: 'strike', kind: 'physical', coeff: 1 }],
     });
+    expect(skill.modifiers?.[0]).toMatchObject({ damagePenaltyFactor: damage / 100 });
     expect(run(id).unit('b').attrs.hp).toBe(1000 - 2 * damage);
     expect(run(id, [], false).unit('b').attrs.hp).toBe(1000 - damage);
     const counts = new Set<number>();

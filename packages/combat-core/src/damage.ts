@@ -5,20 +5,21 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
+import { changeResource } from './resources.js';
 import { skillOf, passiveSkills } from "./skills.js"
 import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
 import { absorbBarriers, absorbControlBarrier } from "./barriers.js"
-import { effectOrigin, failAction, type BattleContext } from "./context.js"
+import { effectOrigin, failAction, type BattleContext, type FatalHit } from "./context.js"
 import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookName, SkillTag, StatusRemoveReason, TargetMode, TargetSide } from "./enums.js"
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
-import { breakStatusesOnDamage, clearCombatStatuses, dispelStatuses, removeStatus } from "./status-removal.js"
+import { breakStatusesOnDamage, clearCombatStatuses, removeStatus } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
-import { commandRestrictions, envFor, ordinaryBuffsForDispel, statusProvidesDefense } from './status.js'
+import { changeStatusInstances, commandRestrictions, envFor, ordinaryBuffsForDispel, statusProvidesDefense } from './status.js'
 import { isUntargetableBy, poolFor, targetCount } from "./targeting.js"
 import type { DamageKind as DamageKindType, DamageOrigin as DamageOriginType } from './enums.js';
-import type { SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, Unit } from './types.js';
+import type { CombatModifier, SchoolTerm, SkillDef, SpellImpactStatusEffects, SplashSpec, StrikeFacts, Unit } from './types.js';
 import { damageTakenFactor, effectiveAttrs, healDealtFactor, healTakenFactor, isStanding, recoverableHp } from "./units.js"
 
 export type StrikeInput = {
@@ -59,12 +60,20 @@ export type StrikeInput = {
   segmentIndex?: number
   /** Runs on confirmed contact before impact attributes, damage and mitigation are evaluated. */
   beforeSpellImpact?: SpellImpactStatusEffects
+  /** Measure net HP and control barrier loss across synchronous reactions. */
+  trackTargetBalance?: boolean
 }
 
-type HpDamageResult = {
-  hpDamage: number;
-  overkill: number;
-  defeated: boolean;
+type TargetDamage = NonNullable<StrikeFacts['targetDamage']>;
+
+export type DamageReceipt = TargetDamage & {
+  targetId: string;
+  route: 'target' | 'protection' | 'status-share' | 'splash';
+  origin: DamageOriginType;
+  enteringHp: number;
+  ordinaryBarrierAbsorbed: number;
+  mpAbsorbed: number;
+  controlBarrierAbsorbed: number;
 };
 
 type DamagePacket = {
@@ -79,41 +88,52 @@ type DamagePacket = {
   hitResourceFactor?: number;
   notifyDamageReceived?: boolean;
   dotAffectsBarriers?: boolean;
-  redirected?: 'quiet' | 'after-damage';
+  route?: DamageReceipt['route'] | 'quiet-share';
 };
 
-type StrikeContact =
+export type StrikeResult = {
+  /** Present only when the caller asks for the net effect across reactions. */
+  targetBalanceLoss?: number;
+} & (
   | { outcome: 'missed' | 'intercepted' | 'guarded' | 'converted-to-healing' }
-  | {
-      outcome: 'hit';
-      damage?: HpDamageResult;
-      dispelledBeforeImpact?: number;
-      impactDispelLimit?: number;
-    };
+  | (StrikeFacts & { outcome: 'hit' })
+);
 
-/** A hit result is independent of the public hit and damage events. */
-export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeContact {
+/** Settle a segment. An optional receiver records allocations in settlement order. */
+export function resolveStrike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt[]): StrikeResult {
+  const balance = input.trackTargetBalance ? targetBalance(input.target) : undefined;
+  const result = strike(ctx, input, receipts);
+  if (balance !== undefined) result.targetBalanceLoss = Math.max(0, balance - targetBalance(input.target));
+  return result;
+}
+
+function targetBalance(target: Unit): number {
+  return target.barriers.reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), target.attrs.hp);
+}
+
+function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt[]): StrikeResult {
   // 物理才会触发保护；法术不拦。危机保护未实现。
-  const source = input.source
-  const target = input.target
+  const { source, target, kind } = input;
   const defaultOrigin = effectOrigin(ctx);
   const origin = input.origin ?? defaultOrigin;
   const silent = origin !== DamageOrigin.ActionDirect || defaultOrigin === DamageOrigin.HookDerived;
 
   const skillId = input.skillId ?? ctx.currentAction?.skillId
   const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined
-  if (input.kind === DamageKind.Physical && !silent && !ctx.invocations?.length &&
+  if (kind === DamageKind.Physical && !silent && !ctx.invocations?.length &&
       !input.healInstead && ctx.currentAction?.sourceId === source.id)
     ctx.currentAction.physicalStrikeAttempts = (ctx.currentAction.physicalStrikeAttempts ?? 0) + 1
   const spellAttack = !silent && !ctx.invocations?.includes('attack-sequence') && !input.healInstead && source.side !== target.side &&
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
   if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
-  if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, input.kind)) return { outcome: 'intercepted' }
+  if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, kind))
+    return { outcome: 'intercepted' };
   let dispelledBeforeImpact: number | undefined;
   let impactDispelLimit: number | undefined;
   let resultFactor = input.resultFactor ?? 1;
   const isPrimary = input.isPrimary ?? (ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId)
-  if (!input.checkHit && input.kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
+  const strikeContext = { source, target, kind, skillId, isPrimary, origin };
+  if (!input.checkHit && kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
     const impact = input.beforeSpellImpact;
     for (const id of impact.consumeOwnedStatusIds ?? []) removeStatus(ctx, target, id, StatusRemoveReason.Consumed, source.id, source);
     if (impact.dispel) {
@@ -124,34 +144,36 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
       if (bonus && candidates.some(status => statusProvidesDefense(ctx.statusDefs.get(status.id), status)))
         resultFactor = Math.min(impact.dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
       const statuses = candidates.slice(0, impactDispelLimit);
-      dispelStatuses(ctx, target, statuses, source, { matchReplacement: true });
+      changeStatusInstances(ctx, target, statuses, {
+        operation: 'remove', reason: StatusRemoveReason.Dispel, source, matchReplacement: true,
+      });
       dispelledBeforeImpact = statuses.length;
     }
   }
   const src = effectiveAttrs(source)
   const dst = effectiveAttrs(target)
-  const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
-  const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind: input.kind, origin, percentageDamage: input.percentageDamage })
+  const modifiers = combatModifiers(ctx, source, { target, skill, skillId, kind, origin, percentageDamage: input.percentageDamage })
+  const defenseModifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind, origin, percentageDamage: input.percentageDamage })
   if (input.checkHit) src.hit += modifierValue(modifiers, 'hitAdd', source, target, skill, ctx)
   src.magicAtk += (input.magicAttackAdd ?? 0) + modifierValue(modifiers, 'magicAttackAdd', source, target, skill, ctx)
   src.physicalAtk += modifierValue(modifiers, 'physicalAttackAdd', source, target, skill, ctx)
   dst.physicalDef += modifierValue(defenseModifiers, 'physicalDefenseAdd', target, source, skill, ctx)
   dst.magicDef += modifierValue(defenseModifiers, 'magicDefenseAdd', target, source, skill, ctx)
-  const protector = input.kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection)
+  const protector = kind === DamageKind.Physical && !input.healInstead && !skill?.ignoreProtection && !modifiers.some(m => m.ignoreProtection)
     ? findProtector(ctx, target) ?? (origin === DamageOrigin.ActionDirect ? tryOwnedPetProtection(ctx, target) : undefined)
     : undefined;
   if (protector) ctx.emit({ type: EventType.ProtectTrigger, protectorId: protector.id, originalTargetId: target.id })
 
   if (input.checkHit && !rollAttackHit(ctx, source, target, src, dst, skillId)) return { outcome: 'missed' }
-  if (input.kind === DamageKind.Physical && !input.healInstead && !input.percentageDamage && !silent &&
+  if (kind === DamageKind.Physical && !input.healInstead && !input.percentageDamage && !silent &&
       !ctx.invocations?.length && source.side !== target.side &&
       guardPhysicalSegment(ctx, input)) return { outcome: 'guarded' }
   if (spellAttack) (target.combatFacts ??= {})[`spellHitRound:${source.id}`] = ctx.state.round;
 
-  const fury = input.kind === DamageKind.Physical && ctx.rng.chance(src.physicalFuryRate + modifierValue(modifiers, 'physicalFuryChanceAdd', source, target, skill, ctx))
-  const critChance = input.kind === DamageKind.Fixed ? 0 : input.kind === DamageKind.Physical ? src.critRate : src.spellCritRate
+  const fury = kind === DamageKind.Physical && ctx.rng.chance(src.physicalFuryRate + modifierValue(modifiers, 'physicalFuryChanceAdd', source, target, skill, ctx))
+  const critChance = kind === DamageKind.Fixed ? 0 : kind === DamageKind.Physical ? src.critRate : src.spellCritRate
   let burstFactor = 1
-  if (input.kind === DamageKind.Physical && !input.healInstead) {
+  if (kind === DamageKind.Physical && !input.healInstead) {
     for (const passive of passiveSkills(ctx.skills, source)) {
       const burst = passive.innate?.physicalBurst
       if (!burst || (origin !== DamageOrigin.ActionDirect && !burst.derivedSkillIds?.includes(skillId ?? ''))) continue
@@ -159,27 +181,17 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
     }
   }
   const critRoll = burstFactor !== 1 ? undefined : ctx.hooks.emit(HookName.OnCritRoll, {
-    source,
-    target,
-    kind: input.kind,
-    skillId,
-    isPrimary,
+    ...strikeContext,
     chance: critChance + (input.critChanceAdd ?? 0) + modifierValue(modifiers, 'critChanceAdd', source, target, skill, ctx),
-    origin,
   })
-  const crit = input.kind === DamageKind.Fixed || burstFactor !== 1 ? false : critRoll?.crit ?? ctx.rng.chance(Math.min(1, Math.max(0, critRoll?.chance ?? critChance)))
+  const crit = kind === DamageKind.Fixed || burstFactor !== 1 ? false : critRoll?.crit ?? ctx.rng.chance(Math.min(1, Math.max(0, critRoll?.chance ?? critChance)))
 
   const defenseIgnoreHook = ctx.hooks.emit(HookName.OnDefenseIgnoreCalc, {
+    ...strikeContext,
     percentageDamage: input.percentageDamage,
-    source,
-    target,
-    kind: input.kind,
-    skillId,
-    isPrimary,
-    defenseIgnore: (input.defenseIgnore ?? 0) + modifierValue(modifiers, 'defenseIgnoreAdd', source, target, skill, ctx) + (input.kind === DamageKind.Physical
+    defenseIgnore: (input.defenseIgnore ?? 0) + modifierValue(modifiers, 'defenseIgnoreAdd', source, target, skill, ctx) + (kind === DamageKind.Physical
       ? source.statuses.reduce((sum, status) => sum + (ctx.statusDefs.get(status.id)?.physicalDefenseIgnore ?? 0), 0)
       : 0),
-    origin,
   })
   const strikeInput = { ...input, origin, defenseIgnore: defenseIgnoreHook.defenseIgnore }
   let raw = computeBase(ctx, source, target, src, dst, strikeInput, fury)
@@ -190,35 +202,30 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
   // intermediate rounding (e.g. a 2x strike becoming exactly 3x on a critical).
   const resultCritFactor = crit && input.critMultiplier !== undefined ? criticalMultiplier : 1
   raw = crit && input.critMultiplier === undefined ? Math.floor(raw * criticalMultiplier) : raw
-  if (input.kind !== DamageKind.Fixed) raw = applyFluctuation(ctx, raw, input.kind, source)
+  if (kind !== DamageKind.Fixed) raw = applyFluctuation(ctx, raw, kind, source)
   if (input.healInstead) {
-    ctx.emit({ type: EventType.Hit, sourceId: source.id, targetId: target.id, kind: input.kind, crit, fury })
-    applyHeal(ctx, source, target, raw * resultFactor * resultCritFactor, { fixedBase: true })
+    emitHit(ctx, source, target, kind, crit, fury)
+    recoverHp(ctx, source, target, raw * resultFactor * resultCritFactor, { mode: 'heal', fixedBase: true })
     return { outcome: 'converted-to-healing' }
   }
-  const defendFactor = input.kind === DamageKind.Physical && target.flags.defending
+  const defendFactor = kind === DamageKind.Physical && target.flags.defending
     ? input.defendFactor ?? ctx.rules.formulas.defendPhysicalFactor : undefined;
   if (defendFactor !== undefined) raw = floorAtLeast(MIN_DAMAGE, raw * defendFactor);
-  raw = floorAtLeast(MIN_DAMAGE, raw * damageTakenFactor(target, input.kind))
+  raw = floorAtLeast(MIN_DAMAGE, raw * damageTakenFactor(target, kind))
   raw *= modifiers.reduce((factor, modifier) => Math.min(factor, modifier.damagePenaltyFactor ?? 1), 1)
 
   const hooked = ctx.hooks.emit(HookName.OnHitCalc, {
+    ...strikeContext,
     percentageDamage: input.percentageDamage,
-    source,
-    target,
     damage: raw,
-    kind: input.kind,
-    skillId,
-    isPrimary,
-    origin,
   })
   const action = ctx.currentAction;
-  if (origin === DamageOrigin.ActionDirect && input.kind !== DamageKind.Fixed && source.side !== target.side) {
+  if (origin === DamageOrigin.ActionDirect && kind !== DamageKind.Fixed && source.side !== target.side) {
     const matched = [source, target].flatMap(owner => owner.statuses.flatMap(status => {
       const def = ctx.statusDefs.get(status.id)?.directStrikeFactor;
       const snapshot = status.directStrikeFactor;
       if (!def || !snapshot || Boolean(def.incoming) !== (owner === target) ||
-          (def.requireKind !== undefined && def.requireKind !== input.kind) ||
+          (def.requireKind !== undefined && def.requireKind !== kind) ||
           (def.ownApplicationOnly && owner.id !== status.sourceId) ||
           (action?.targetIds.length ?? 1) < snapshot.minTargets) return [];
       return [{ status, snapshot, consume: !!def.consumeAfterAction }];
@@ -228,10 +235,10 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
       if (consume && action?.sourceId === source.id) (action.damageFactorStatusesUsed ??= new Set()).add(status);
     }
   }
-  const repeatFactor = input.kind === DamageKind.Spell && ctx.currentAction?.sourceId === source.id
+  const repeatFactor = kind === DamageKind.Spell && ctx.currentAction?.sourceId === source.id
     ? ctx.currentAction.spellRepeatFactor ?? 1 : 1
   let relationFactor = 1
-  if (input.kind === DamageKind.Physical || input.kind === DamageKind.Spell) {
+  if (kind === DamageKind.Physical || kind === DamageKind.Spell) {
     const sourcePassives = passiveSkills(ctx.skills, source)
     const targetPassives = passiveSkills(ctx.skills, target)
     if (targetPassives.some(s => s.innate?.delayedRevivalRounds))
@@ -240,45 +247,35 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
       for (const s of targetPassives) relationFactor *= s.innate?.damageFromDelayedRevival ?? 1
   }
   let dealtFactor = 1
-  if (input.kind !== DamageKind.Fixed) {
+  if (kind !== DamageKind.Fixed) {
     for (const status of source.statuses) {
       const def = ctx.statusDefs.get(status.id)
-      dealtFactor *= (input.kind === DamageKind.Physical ? def?.damageDealtPhysical : def?.damageDealtSpell) ?? 1
+      dealtFactor *= (kind === DamageKind.Physical ? def?.damageDealtPhysical : def?.damageDealtSpell) ?? 1
     }
   }
   const sourceBoundFactor = sourceBoundDamageTakenFactor(ctx, target, source)
-  const incomingFactor = Math.max(0, 1 + modifierValue(defenseModifiers, 'damageTakenBonus', target, source, skill, ctx))
-  const incomingAdd = modifierValue(defenseModifiers, 'damageTakenAdd', target, source, skill, ctx)
   const damageResultFactor = modifiers.reduce((factor, modifier) => factor * evalExpr(modifier.damageResultFactor ?? 1, { source, target, state: ctx.state, actionTargetIds: ctx.currentAction?.targetIds, skills: ctx.skills, statusDefs: ctx.statusDefs, skillLevel: input.skillLevel ?? source.level, targets: input.targetCount ?? 1 }), 1)
   const scaledResult = ((hooked.damage ?? raw) * (1 + modifierValue(modifiers, 'damageBonus', source, target, skill, ctx)) + modifierValue(modifiers, 'damageAdd', source, target, skill, ctx)) * repeatFactor * relationFactor * dealtFactor * sourceBoundFactor * resultFactor * resultCritFactor * burstFactor * damageResultFactor;
   const result = input.resultPercent === undefined ? scaledResult : scaledResult * input.resultPercent / 100;
-  const takenFactor = damageTakenFactor(target, input.kind);
+  const takenFactor = damageTakenFactor(target, kind);
   const flatResult = input.resultAddBeforeMitigation ?? 0;
   // Physical result additions share the strike’s mitigation without triggering a second hit.
-  const physicalMitigation = input.kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
+  const physicalMitigation = kind === DamageKind.Physical ? (defendFactor ?? 1) * sourceBoundFactor : 1;
   const flatBeforeMitigation = flatResult * takenFactor * physicalMitigation;
-  const amount = floorAtLeast(MIN_DAMAGE, ((result + flatBeforeMitigation) * incomingFactor + incomingAdd +
-    (hooked.finalDamageAdd ?? 0)) * (hooked.damageResultFactor ?? 1));
+  const received = incomingDamage(ctx, source, target, skill, defenseModifiers, result + flatBeforeMitigation);
+  const amount = floorAtLeast(MIN_DAMAGE, (received + (hooked.finalDamageAdd ?? 0)) * (hooked.damageResultFactor ?? 1));
+  emitHit(ctx, source, target, kind, crit, fury)
 
-  ctx.emit({
-    type: EventType.Hit,
-    sourceId: source.id,
-    targetId: target.id,
-    kind: input.kind,
-    crit,
-    fury,
-  })
-
-  const damage = { kind: input.kind, origin, silent, cannotKill: input.cannotKill, percentageDamage: input.percentageDamage };
+  const damage = { kind, origin, silent, cannotKill: input.cannotKill, percentageDamage: input.percentageDamage };
   let targetAmount = amount
   if (protector) {
     const keep = ctx.rules.protectionTargetRatio ?? 0
-    settleDamage(ctx, source, protector, Math.floor(amount * (1 - keep)), damage);
+    settleDamage(ctx, source, protector, Math.floor(amount * (1 - keep)), { ...damage, route: 'protection' }, receipts);
     targetAmount = Math.floor(amount * keep * (1 + modifierValue(modifiers, 'protectedDamageBonus', source, target, skill, ctx)))
   }
   const barrierFactor = 1 + modifierValue(modifiers, 'barrierDamageBonus', source, target, skill, ctx)
   const barrierDrainBonus = modifierValue(modifiers, 'barrierDrainBonus', source, target, skill, ctx)
-  const directPhysical = input.kind === DamageKind.Physical && !silent && !input.percentageDamage &&
+  const directPhysical = kind === DamageKind.Physical && !silent && !input.percentageDamage &&
     !ctx.invocations?.length && source.side !== target.side &&
     ctx.currentAction?.sourceId === source.id;
   if (directPhysical) {
@@ -286,21 +283,21 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
     if (!hitTargets.includes(target.id)) hitTargets.push(target.id);
   }
   const settlement = settleDamage(ctx, source, target, targetAmount, {
-    ...damage, barrierFactor, barrierDrainBonus,
+    ...damage, route: 'target', barrierFactor, barrierDrainBonus,
     directPhysicalStrike: directPhysical ? { skillId, isPrimary } : undefined,
     hitResourceFactor: modifiers.reduce((factor, modifier) => factor * (modifier.hitResourceFactor ?? 1), 1),
-  });
+  }, receipts);
   const hpDamage = settlement?.hpDamage ?? 0;
   if (ctx.currentAction?.sourceId === source.id && origin === DamageOrigin.ActionDirect && !input.percentageDamage) {
     if (isPrimary) ctx.currentAction.primaryHpDamage = (ctx.currentAction.primaryHpDamage ?? 0) + hpDamage;
-    if (input.kind !== DamageKind.Fixed && hpDamage > 0) {
+    if (kind !== DamageKind.Fixed && hpDamage > 0) {
       const targets = (ctx.currentAction.incomingAttackTargetIds ??= []);
       if (!targets.includes(target.id)) targets.push(target.id);
     }
   }
   if (!silent) {
     // 溅射继承本击的最终结果；不重新命中、暴击、减防或递归触发溅射。
-    const derived: DamagePacket = { kind: input.kind, origin: DamageOrigin.HookDerived };
+    const derived: DamagePacket = { kind, origin: DamageOrigin.HookDerived, route: 'splash' };
     for (const modifier of modifiers) {
       if (modifier.splash) {
         const pool = ctx.state.units.filter(u => u.side !== source.side && u.id !== target.id && isStanding(u))
@@ -314,40 +311,29 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput): StrikeCon
         }
         for (const id of targetIds) {
           const recipient = ctx.state.units.find(u => u.id === id)!
-          settleDamage(ctx, source, recipient, Math.floor(amount * modifier.splash.factor), derived);
+          settleDamage(ctx, source, recipient, Math.floor(amount * modifier.splash.factor), derived, receipts);
         }
       }
       if (modifier.mirrorToTargetPet && target.kind === 'player') {
         for (const pet of ctx.state.units.filter(u => u.ownerId === target.id && u.kind === 'pet' && isStanding(u)))
-          settleDamage(ctx, source, pet, amount, derived);
+          settleDamage(ctx, source, pet, amount, derived, receipts);
       }
     }
   }
   if (input.mpDamageRatio !== undefined && hpDamage > 0) {
-    const lost = Math.min(target.attrs.mp, Math.max(0, Math.floor(hpDamage * input.mpDamageRatio)));
-    if (lost > 0) {
-      target.attrs.mp -= lost;
-      ctx.emit({ type: EventType.MpDamage, sourceId: source.id, targetId: target.id, amount: lost, mpAfter: target.attrs.mp });
-    }
+    changeResource(ctx, source, target, { kind: 'mp', operation: 'drain', amount: hpDamage * input.mpDamageRatio, allowDowned: true });
   }
   if (!silent) {
-    const hit = {
-      source,
-      target,
-      damage: amount,
-      unprotectedDamage: targetAmount,
-      crit,
-      hpDamage,
-      kind: input.kind,
-      skillId,
-      isPrimary,
-      origin,
-      percentageDamage: input.percentageDamage,
-    }
+    const hit = { ...strikeContext, damage: amount, unprotectedDamage: targetAmount, crit, hpDamage,
+      percentageDamage: input.percentageDamage };
     ctx.hooks.emit(HookName.AfterStrike, { ...hit })
     if (hpDamage > 0) ctx.hooks.emit(HookName.AfterHit, hit)
   }
-  return { outcome: 'hit', damage: settlement, dispelledBeforeImpact, impactDispelLimit };
+  return { outcome: 'hit', targetDamage: settlement, dispelledBeforeImpact, impactDispelLimit };
+}
+
+function emitHit(ctx: BattleContext, source: Unit, target: Unit, kind: DamageKindType, crit: boolean, fury: boolean): void {
+  ctx.emit({ type: EventType.Hit, sourceId: source.id, targetId: target.id, kind, crit, fury });
 }
 
 /** A guard stops one landed segment; an effect returned by it cannot trigger another guard. */
@@ -476,21 +462,15 @@ function computeBase(
         ? FormulaFamily.Physical
         : FormulaFamily.Spell)
   const defenseIgnore = Math.min(1, Math.max(0, input.defenseIgnore ?? 0))
-  const targetAttrs = { ...dst,
-    physicalDef: input.kind === DamageKind.Physical
-      ? Math.max(0, dst.physicalDef - Math.max(0, input.defenseSubtract ?? 0)) : dst.physicalDef }
-  const effectiveTarget =
-    (input.kind === DamageKind.Physical || input.kind === DamageKind.Spell) && defenseIgnore > 0
-      ? withAttrs(target, {
-          ...targetAttrs,
-          physicalDef: input.kind === DamageKind.Physical
-            ? Math.floor(targetAttrs.physicalDef * (1 - defenseIgnore))
-            : targetAttrs.physicalDef,
-          magicDef: input.kind === DamageKind.Spell
-            ? Math.floor(dst.magicDef * (1 - defenseIgnore))
-            : dst.magicDef,
-        })
-      : withAttrs(target, targetAttrs)
+  const physicalDef = input.kind === DamageKind.Physical
+    ? Math.max(0, dst.physicalDef - Math.max(0, input.defenseSubtract ?? 0)) : dst.physicalDef;
+  const effectiveTarget = withAttrs(target, {
+    ...dst,
+    physicalDef: input.kind === DamageKind.Physical && defenseIgnore > 0
+      ? Math.floor(physicalDef * (1 - defenseIgnore)) : physicalDef,
+    magicDef: input.kind === DamageKind.Spell && defenseIgnore > 0
+      ? Math.floor(dst.magicDef * (1 - defenseIgnore)) : dst.magicDef,
+  });
   return ctx.rules.formulas.baseDamage({
     percentageDamage: input.percentageDamage,
     origin: input.origin,
@@ -537,10 +517,8 @@ function absorbDamageWithMp(ctx: BattleContext, target: Unit, amount: number): n
     if (candidate > ratio) { ratio = Math.min(1, candidate); statusId = status.id }
   }
   const absorbed = Math.min(Math.floor(Math.max(0, amount) * ratio), Math.max(0, Math.floor(target.attrs.mp)))
-  if (absorbed > 0) {
-    target.attrs.mp -= absorbed
-    ctx.emit({ type: EventType.MpCost, unitId: target.id, amount: absorbed, mpAfter: target.attrs.mp, absorbedDamage: absorbed, statusId })
-  }
+  if (absorbed > 0)
+    changeResource(ctx, target, target, { kind: 'mp', operation: 'pay', amount: absorbed, absorption: { statusId } });
   return amount - absorbed
 }
 
@@ -554,6 +532,12 @@ function sourceBoundDamageTakenFactor(ctx: BattleContext, target: Unit, source: 
     (status.sourceId === source.id ? ctx.statusDefs.get(status.id)?.damageTakenFromSource ?? 1 : 1), 1)
 }
 
+function incomingDamage(ctx: BattleContext, source: Unit, target: Unit, skill: SkillDef | undefined,
+  modifiers: CombatModifier[], damage: number): number {
+  const factor = Math.max(0, 1 + modifierValue(modifiers, 'damageTakenBonus', target, source, skill, ctx));
+  return damage * factor + modifierValue(modifiers, 'damageTakenAdd', target, source, skill, ctx);
+}
+
 /** Apply an already rolled result with the recipient's own damage reductions and absorption. */
 export function applySplashDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number, kind: DamageKindType): void {
   const origin = DamageOrigin.HookDerived
@@ -561,33 +545,33 @@ export function applySplashDamage(ctx: BattleContext, source: Unit, target: Unit
   const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined
   const modifiers = combatModifiers(ctx, target, { target: source, skill, skillId, kind, origin })
   const typedDamage = Math.floor(amount * damageTakenFactor(target, kind))
-  const incomingFactor = Math.max(0, 1 + modifierValue(modifiers, 'damageTakenBonus', target, source, skill, ctx))
-  const incomingAdd = modifierValue(modifiers, 'damageTakenAdd', target, source, skill, ctx)
-  const reduced = Math.floor(typedDamage * sourceBoundDamageTakenFactor(ctx, target, source) * incomingFactor + incomingAdd)
+  const reduced = Math.floor(incomingDamage(ctx, source, target, skill, modifiers,
+    typedDamage * sourceBoundDamageTakenFactor(ctx, target, source)));
   if (reduced <= 0) return;
   settleDamage(ctx, source, target, reduced, { kind, origin, notifyDamageReceived: true });
 }
 
 function settleDamage(
-  ctx: BattleContext, source: Unit, target: Unit, amount: number, packet: DamagePacket,
-): HpDamageResult | undefined {
+  ctx: BattleContext, source: Unit, target: Unit, amount: number, packet: DamagePacket, receipts?: DamageReceipt[],
+): TargetDamage | undefined {
   if (!isStanding(target)) return;
   const { kind, origin, percentageDamage = false } = packet;
   const skill = ctx.currentAction?.skillId ? skillOf(ctx.skills, source, ctx.currentAction.skillId) : undefined
   const finalModifiers = combatModifiers(ctx, target, { target: source, skill, skillId: skill?.id, kind, origin, percentageDamage })
   const received = Math.max(0, Math.floor(amount * Math.max(0, 1 + modifierValue(finalModifiers, 'allDamageTakenBonus', target, source, skill, ctx))))
-  const kept = redirectOverflow(ctx, source, target, received, kind, origin)
-  return settleDamagePortion(ctx, source, target, kept, packet, finalModifiers.some(modifier => modifier.deferFatalRetaliation));
+  const kept = redirectOverflow(ctx, source, target, received, kind, origin, receipts)
+  return settleDamagePortion(ctx, source, target, kept, packet, receipts, finalModifiers.some(modifier => modifier.deferFatalRetaliation));
 }
 
 /** Apply an allocated amount once. Status sharing starts here, after allocation and recipient modifiers. */
 function settleDamagePortion(
   ctx: BattleContext, source: Unit, target: Unit, amount: number, packet: DamagePacket,
-  mayDeferFatal = false,
-): HpDamageResult | undefined {
+  receipts?: DamageReceipt[], mayDeferFatal = false,
+): TargetDamage | undefined {
   const { kind, origin, silent = origin !== DamageOrigin.ActionDirect, cannotKill,
     barrierFactor, barrierDrainBonus, dotAffectsBarriers, directPhysicalStrike,
-    percentageDamage = false, hitResourceFactor = 1, notifyDamageReceived, redirected } = packet;
+    percentageDamage = false, hitResourceFactor = 1, notifyDamageReceived, route } = packet;
+  const redirected = route === 'status-share' || route === 'quiet-share';
   const direct = !redirected && origin === DamageOrigin.ActionDirect;
   const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? amount
     : absorbBarriers(ctx, target, amount, barrierFactor, barrierDrainBonus, source, direct, kind);
@@ -603,27 +587,26 @@ function settleDamagePortion(
     enteringHp >= target.attrs.hp;
   if (deferFatal && !target.pendingRetaliationFatal)
     target.pendingRetaliationFatal = { sourceId: source.id, skillId: ctx.currentAction?.skillId }
+  const hpBefore = target.attrs.hp;
   const appliedToHp = deferFatal || cannotKill
-    ? Math.min(enteringHp, Math.max(0, target.attrs.hp - MIN_HP))
+    ? Math.min(enteringHp, Math.max(0, hpBefore - MIN_HP))
     : enteringHp
-  if (!redirected) ctx.lastStrikeDamage = enteringHp;
-  const hpAfter = Math.max(0, target.attrs.hp - appliedToHp);
-  const impact = absorbedBeforeHp + target.attrs.hp - hpAfter;
+  const hpAfter = Math.max(0, hpBefore - appliedToHp);
+  const hpDamage = hpBefore - hpAfter;
   if (action) {
     if (absorbedBeforeHp > 0 || appliedToHp > 0) {
       if (kind !== DamageKind.Fixed) action.hasPhysicalOrSpellImpact = true;
       if (!ctx.invocations?.length && source.side !== target.side)
         (source.combatFacts ??= {}).lastDamagingActionRound = ctx.state.round;
     }
+    const impact = absorbedBeforeHp + hpBefore - hpAfter;
     if (impact > 0 || spellHit) {
       const total = action.impacts[target.id] ??= { amount: 0, spellHits: 0 };
       if (impact > 0) total.amount += impact;
       if (spellHit) total.spellHits++;
     }
   }
-  if (appliedToHp <= 0) return;
-
-  const outcome = commitHpDamage(ctx, source, target, hpAfter, enteringHp, kind, redirected === 'quiet' ? undefined : (hpDamage) => {
+  const defeated = appliedToHp <= 0 ? false : commitHpDamage(ctx, source, target, hpAfter, enteringHp, kind, route === 'quiet-share' ? undefined : () => {
     const received = { source, target, damage: enteringHp, hpDamage, kind, origin, skillId: ctx.currentAction?.skillId,
       ...(!redirected && { percentageDamage, retaliationDamage }) };
     if (!redirected && (!silent || notifyDamageReceived)) {
@@ -636,11 +619,24 @@ function settleDamagePortion(
     ctx.hooks.emit(HookName.AfterDamage, received);
     if (!redirected) breakStatusesOnDamage(ctx, target, hpDamage);
   }, redirected ? undefined : { kind, origin, directPhysical: !!directPhysicalStrike });
-  if (directPhysicalStrike && outcome.defeated) {
+  if (directPhysicalStrike && defeated) {
     (source.combatFacts ??= {}).lastDirectPhysicalKillRound = ctx.state.round;
     ctx.hooks.emit(HookName.OnDirectPhysicalKill, { source, target, kind, origin, ...directPhysicalStrike });
   }
-  return outcome;
+  if (route !== 'target' && !receipts) return;
+  const result = { hpDamage: appliedToHp <= 0 ? 0 : hpDamage, defeated,
+    overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
+  receipts?.push({
+    ...result,
+    targetId: target.id,
+    route: redirected ? 'status-share' : route ?? 'target',
+    origin,
+    enteringHp,
+    ordinaryBarrierAbsorbed: amount - afterBarriers,
+    mpAbsorbed: afterBarriers - afterMp,
+    controlBarrierAbsorbed: afterMp - enteringHp,
+  });
+  return result;
 }
 
 /** Complete a previously deferred reflected fatal hit after the attacker's action. */
@@ -656,23 +652,19 @@ export function settleDeferredRetaliationFatal(ctx: BattleContext, target: Unit)
 
 function commitHpDamage(
   ctx: BattleContext, source: Unit | undefined, target: Unit, hpAfter: number, enteringHp: number,
-  kind: DamageKindType, onDamage?: (hpDamage: number) => void,
-  fatal?: { skillId?: string; kind?: DamageKindType; origin?: DamageOriginType; directPhysical?: boolean },
-): HpDamageResult {
-  const hpBefore = target.attrs.hp;
-  const hpDamage = hpBefore - hpAfter;
+  kind: DamageKindType, onDamage?: () => void, fatal?: Omit<FatalHit, 'source'>,
+): boolean {
+  const hpDamage = target.attrs.hp - hpAfter;
   target.attrs.hp = hpAfter;
   recordHpDamage(ctx, target, hpDamage, source);
   if (source) ctx.emit({ type: EventType.Damage, sourceId: source.id, targetId: target.id, amount: enteringHp, hpAfter, kind });
-  onDamage?.(hpDamage);
-  let defeated = false;
-  if (hpAfter <= 0 && !target.flags.downed && !target.flags.dead) {
-    const skillId = fatal && 'skillId' in fatal ? fatal.skillId : ctx.currentAction?.skillId;
-    const defeat = ctx.applyHpZero(target, { ...fatal, source, skillId });
-    defeated = target.flags.downed || target.flags.dead;
-    if (fatal?.directPhysical && defeated && defeat?.outcome === 'defeated') defeat.outcome = 'directPhysical';
-  }
-  return { hpDamage, defeated, overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
+  onDamage?.();
+  if (!(hpAfter <= 0) || target.flags.downed || target.flags.dead) return false;
+  const skillId = fatal && 'skillId' in fatal ? fatal.skillId : ctx.currentAction?.skillId;
+  const defeat = ctx.applyHpZero(target, { ...fatal, source, skillId });
+  const defeated = target.flags.downed || target.flags.dead;
+  if (fatal?.directPhysical && defeated && defeat?.outcome === 'defeated') defeat.outcome = 'directPhysical';
+  return defeated;
 }
 
 function recordHpDamage(ctx: BattleContext, target: Unit, amount: number, source?: Unit): void {
@@ -693,6 +685,7 @@ function redirectOverflow(
   amount: number,
   kind: DamageKindType,
   origin: DamageOriginType,
+  receipts?: DamageReceipt[],
 ): number {
   const inst = target.statuses.find((s) => ctx.statusDefs.get(s.id)?.redirectTaken)
   const spec = inst ? ctx.statusDefs.get(inst.id)?.redirectTaken : undefined
@@ -704,29 +697,24 @@ function redirectOverflow(
   const kept = atLeast(0, Math.floor(amount * spec.keep))
   const bounced = atLeast(0, Math.floor(amount * spec.toCaster))
   if (caster && isStanding(caster) && caster.id !== target.id && bounced > 0)
-    settleDamagePortion(ctx, source, caster, bounced, { kind, origin, redirected: spec.activeHostileOnly ? 'quiet' : 'after-damage' });
+    settleDamagePortion(ctx, source, caster, bounced, { kind, origin, route: spec.activeHostileOnly ? 'quiet-share' : 'status-share' }, receipts);
   return kept
 }
 
-/** 倒地单位不受治疗，只能走 revive。 */
-export function applyHeal(ctx: BattleContext, source: Unit, target: Unit, power: number, {
-  fixedBase = false, includeHealPower = true,
-  origin = effectOrigin(ctx),
-}: { fixedBase?: boolean; includeHealPower?: boolean; origin?: DamageOriginType } = {}) {
-  if (target.flags.dead || target.flags.escaped || target.flags.downed) return { accepted: false, restored: 0, netHpGain: 0 }
-  if (passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery)) return { accepted: false, restored: 0, netHpGain: 0 }
+type HealPolicy = { mode: 'heal'; fixedBase?: boolean; includeHealPower?: boolean; origin?: DamageOriginType };
+type RecoveryPolicy = HealPolicy | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } | { mode: 'revive'; natural?: boolean };
+type RecoveryResult = Readonly<{ accepted: boolean; restored: number; netHpGain: number; revived: boolean }>;
+const noRecovery: RecoveryResult = Object.freeze({ accepted: false, restored: 0, netHpGain: 0, revived: false });
 
-  const hpBefore = target.attrs.hp
+function healingPower(ctx: BattleContext, source: Unit, target: Unit, power: number, policy: HealPolicy, isPrimary: boolean): number {
   // 独立治疗公式可自行计入治疗能力，同时仍接受通用施疗与受疗修正。
-  const rawAmount = floorAtLeast(MIN_DAMAGE, power + (fixedBase || !includeHealPower ? 0 : effectiveAttrs(source).healPower))
+  const rawAmount = floorAtLeast(MIN_DAMAGE, power + (policy.fixedBase || policy.includeHealPower === false ? 0 : effectiveAttrs(source).healPower))
   const calculationOrigin = effectOrigin(ctx);
   const dealtAdd = calculationOrigin === DamageOrigin.HookDerived
     ? 0
     : passiveSkills(ctx.skills, source).reduce((sum, skill) => sum + (skill.innate?.healDealtAdd ?? 0), 0)
   const amount = rawAmount * (1 + dealtAdd)
-  const isPrimary =
-    ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId
-  const taken = healTakenFactor(target) * (fixedBase ? 1 : healDealtFactor(source))
+  const taken = healTakenFactor(target) * (policy.fixedBase ? 1 : healDealtFactor(source))
   const hooked = ctx.hooks.emit(HookName.OnHealCalc, {
     origin: calculationOrigin,
     source,
@@ -736,99 +724,65 @@ export function applyHeal(ctx: BattleContext, source: Unit, target: Unit, power:
     skillId: ctx.currentAction?.skillId,
     isPrimary,
   })
-  const finalHeal = floorAtLeast(0, (fixedBase ? amount * taken : hooked.heal ?? amount * taken) * (ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1))
-  const remainingHeal = absorbControlBarrier(ctx, target, finalHeal, StatusRemoveReason.BarrierMelted)
-  const hpAfter = Math.min(recoverableHp(target), target.attrs.hp + remainingHeal);
-  const restored = commitHealing(ctx, source, target, hpAfter, origin, isPrimary);
-  return { accepted: finalHeal > 0, restored, netHpGain: target.attrs.hp - hpBefore }
+  return policy.fixedBase ? amount * taken : hooked.heal ?? amount * taken;
 }
 
-function commitHealing(ctx: BattleContext, source: Unit, target: Unit, hpAfter: number,
-  origin: DamageOriginType, isPrimary?: boolean): number {
-  const restored = Math.max(0, hpAfter - target.attrs.hp);
-  target.attrs.hp = hpAfter;
-  if (restored > 0) {
-    ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter });
-    ctx.hooks.emit(HookName.AfterHeal, {
-      source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin, isPrimary,
-    });
-  }
-  return restored;
+function allowsRecovery(ctx: BattleContext, target: Unit, natural = false): boolean {
+  return !target.flags.escaped && (natural || !passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery));
 }
 
-function needsRevive(ctx: BattleContext, target: Unit, natural: boolean): boolean {
-  if (target.flags.escaped) return false
-  if (!natural && passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery)) return false
-  return target.flags.downed || target.flags.dead || target.attrs.hp <= 0
+function needsRevive(target: Unit): boolean {
+  return target.flags.downed || target.flags.dead || target.attrs.hp <= 0;
 }
 
 export function canRevive(ctx: BattleContext, target: Unit, natural = false): boolean {
-  return needsRevive(ctx, target, natural) && !isReviveBlocked(ctx, target)
+  return allowsRecovery(ctx, target, natural) && needsRevive(target) && !isReviveBlocked(ctx, target);
 }
 
-export function applyRevive(ctx: BattleContext, source: Unit, target: Unit, hp: number, natural = false): boolean {
-  if (!needsRevive(ctx, target, natural)) return false
-  if (isReviveBlocked(ctx, target)) {
-    failAction(ctx, source.id, FailReason.ReviveBlocked)
-    return false
-  }
-  restoreRevivedHp(ctx, source, target, hp * (ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1))
-  return true
-}
+/** Compute the policy-specific input, then settle one recovery and its ordered events. */
+export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power: number, policy: RecoveryPolicy): RecoveryResult {
+  const { mode } = policy;
+  if ((mode === 'heal' && (target.flags.dead || target.flags.downed)) ||
+    !allowsRecovery(ctx, target, mode === 'revive' && policy.natural)) return noRecovery;
+  const hpBefore = target.attrs.hp;
+  const revived = mode === 'revive' ? needsRevive(target) : mode === 'restore' && !!policy.revive && hpBefore <= 0;
+  if (mode === 'revive' && !revived) return noRecovery;
 
-function restoreRevivedHp(ctx: BattleContext, source: Unit, target: Unit, amount: number): number {
-  const restored = Math.max(MIN_HP, Math.min(recoverableHp(target), Math.floor(amount)))
-  target.attrs.hp = restored
-  target.flags.downed = false
-  target.flags.dead = false
-  target.flags.revivedRound = ctx.state.round
-  ctx.emit({ type: EventType.UnitRevived, unitId: target.id, hp: restored })
-  ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter: restored })
-  return restored
-}
-
-/** 精确恢复气血：不读取 healPower 与施疗/受疗倍率，仍受规则级恢复倍率影响。 */
-export function applyHpRestore(
-  ctx: BattleContext,
-  source: Unit,
-  target: Unit,
-  amount: number,
-  options: { revive?: boolean; clearStatuses?: boolean; allowFatal?: boolean } = {},
-): number {
-  if (target.flags.escaped) return 0
-  if (passiveSkills(ctx.skills, target).some(s => s.innate?.rejectHpRecovery)) return 0
-  amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1
-  if (options.revive && target.attrs.hp <= 0) {
+  const isPrimary = mode === 'heal' ? ctx.currentAction?.primaryTargetId === target.id : undefined;
+  const healOrigin = mode === 'heal' ? policy.origin ?? effectOrigin(ctx) : undefined;
+  let amount = mode === 'heal' ? healingPower(ctx, source, target, power, policy, isPrimary === true) : power;
+  if (mode !== 'revive') amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
+  if (revived) {
     if (isReviveBlocked(ctx, target)) {
-      failAction(ctx, source.id, FailReason.ReviveBlocked)
-      return 0
+      failAction(ctx, source.id, FailReason.ReviveBlocked);
+      return noRecovery;
     }
-    if (options.clearStatuses) clearCombatStatuses(ctx, target)
-    return restoreRevivedHp(ctx, source, target, amount)
+    if (mode === 'restore' && policy.clearStatuses) clearCombatStatuses(ctx, target);
+    if (mode === 'revive') amount *= ctx.rules.hpRecoveryMultiplier?.(ctx.state) ?? 1;
   }
-  if (!isStanding(target) && !(options.allowFatal && target.attrs.hp <= 0 && !target.flags.downed && !target.flags.dead && !target.flags.benched)) return 0
-  const restored = Math.max(0, Math.min(recoverableHp(target) - target.attrs.hp, Math.floor(amount)))
-  if (restored <= 0) return 0
-  return commitHealing(ctx, source, target, target.attrs.hp + restored, effectOrigin(ctx));
-}
-
-/** Cost paid directly by the affected unit without triggering hit reactions. */
-export function spendNonlethalHp(ctx: BattleContext, unit: Unit, amount: number): number {
-  const spend = Math.min(Math.max(0, unit.attrs.hp - 1), Math.max(0, Math.floor(amount)));
-  if (spend <= 0) return 0;
-  unit.attrs.hp -= spend;
-  recordHpLoss(ctx, unit, spend);
-  ctx.emit({ type: EventType.HpCost, unitId: unit.id, amount: spend, hpAfter: unit.attrs.hp });
-  return spend;
-}
-
-export function applyMpDamage(ctx: BattleContext, source: Unit, target: Unit, amount: number): void {
-  if (!isStanding(target)) return
-  const lost = Math.max(0, Math.min(target.attrs.mp, Math.floor(amount)))
-  target.attrs.mp -= lost
-  if (lost > 0) {
-    ctx.emit({ type: EventType.MpDamage, sourceId: source.id, targetId: target.id, amount: lost, mpAfter: target.attrs.mp })
+  if (mode === 'restore' && !revived && !isStanding(target)) return noRecovery;
+  const finalHeal = mode === 'heal' ? floorAtLeast(0, amount) : Math.floor(amount);
+  const available = mode === 'heal' ? absorbControlBarrier(ctx, target, finalHeal, StatusRemoveReason.BarrierMelted) : finalHeal;
+  const hp = target.attrs.hp;
+  const cap = recoverableHp(target);
+  const hpAfter = revived ? Math.max(MIN_HP, Math.min(cap, available))
+    : mode === 'heal' ? Math.min(cap, hp + available) : hp + Math.max(0, Math.min(cap - hp, available));
+  const restored = revived ? hpAfter : Math.max(0, hpAfter - hp);
+  if (mode === 'restore' && restored <= 0) return noRecovery;
+  target.attrs.hp = hpAfter;
+  if (revived) {
+    target.flags.downed = false;
+    target.flags.dead = false;
+    target.flags.revivedRound = ctx.state.round;
+    ctx.emit({ type: EventType.UnitRevived, unitId: target.id, hp: restored });
   }
+  if (revived || restored > 0) {
+    ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter });
+    if (!revived) ctx.hooks.emit(HookName.AfterHeal, {
+      source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin: healOrigin ?? effectOrigin(ctx), isPrimary,
+    });
+  }
+  return { accepted: mode === 'heal' ? finalHeal > 0 : restored > 0, restored, netHpGain: target.attrs.hp - hpBefore, revived };
 }
 
 /** 中立伤势增减入口；正数增加、负数恢复，均不视为伤害或治疗。 */
@@ -848,9 +802,7 @@ export function resolveAliveTarget(
   ctx: BattleContext,
   source: Unit,
   targetId: string | undefined,
-  _skill?: SkillDef,
 ): Unit | undefined {
-  void _skill
   const current = targetId ? tryUnit(ctx.state, targetId) : undefined
   if (
     current &&
@@ -864,10 +816,7 @@ export function resolveAliveTarget(
   const fallback = ctx.state.units
     .filter((u) => u.side !== source.side && isStanding(u) && !isUntargetableBy(ctx, source, u))
     .sort((a, b) => a.slot - b.slot)[0]
-  if (fallback && current && current.id !== fallback.id) {
-    ctx.emit({ type: EventType.Retarget, unitId: source.id, from: current.id, to: fallback.id })
-  } else if (fallback && !current && targetId) {
+  if (fallback && targetId && targetId !== fallback.id)
     ctx.emit({ type: EventType.Retarget, unitId: source.id, from: targetId, to: fallback.id })
-  }
   return fallback
 }

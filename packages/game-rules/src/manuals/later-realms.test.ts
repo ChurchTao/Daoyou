@@ -52,7 +52,7 @@ function projection(names: string[], level = 9, guaranteedChance = false) {
 }
 
 const strikeId = 'lingxiao.skill.triple';
-function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.PhysicalHit }]): SkillDef {
+function controlledStrike(effects: SkillDef['effects'] = [{ type: EffectType.Strike, kind: 'physical' }]): SkillDef {
   const skill = realSkill(strikeId);
   return {
     ...skill, tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy, count: 1 },
@@ -121,7 +121,7 @@ describe('later realm manual battle contracts', () => {
         power: 100,
         targeting: { side: TargetSide.Self },
       },
-      { type: EffectType.PhysicalHit, healInstead: true },
+      { type: EffectType.Strike, kind: 'physical', healInstead: true },
       { type: EffectType.Revive, hpRatio: 0.5 },
     ] satisfies SkillDef['effects']) {
       const skill = controlledStrike([effect]);
@@ -188,7 +188,7 @@ describe('later realm manual battle contracts', () => {
 
   it('杀戮 and 梵圣 include spell copies in one shared action budget, without treating each copy or segment as a new action', () => {
     const spell = realSkill('tianyan.skill.fire');
-    spell.effects = [{ type: EffectType.SpellHit, hits: 3 }];
+    spell.effects = [{ type: EffectType.Strike, kind: 'spell', hits: 3 }];
     spell.costMp = undefined;
     const repeat: SkillDef = { id: 'fixture.repeat', name: 'repeat', tags: [SkillTag.Passive],
       targeting: { side: TargetSide.Self }, effects: [], innate: { spellRepeat: { chance: 1, factor: 1 } } };
@@ -204,22 +204,22 @@ describe('later realm manual battle contracts', () => {
   });
 
   it('古神 reduces only the excess of large physical or spell hits, before shields, and leaves ordinary fixed damage unchanged', () => {
-    for (const effect of [EffectType.PhysicalHit, EffectType.SpellHit] as const) {
-      const small = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: effect }])] }).battle;
+    for (const kind of ['physical', 'spell'] as const) {
+      const small = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind }])] }).battle;
       cast(small);
       expect(small.unit('b').attrs.hp).toBe(9000);
-      const large = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: effect, coeff: 3 }])] }).battle;
+      const large = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind, coeff: 3 }])] }).battle;
       shield(large, 'b', 500);
       cast(large);
       expect(large.unit('b').attrs.hp).toBe(8025);
     }
-    const fixed = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.FixedHit, power: 3000 }])] }).battle;
+    const fixed = setup({ targetNames: ['古神诀'], skills: [controlledStrike([{ type: EffectType.Strike, kind: 'fixed', power: 3000 }])] }).battle;
     cast(fixed);
     expect(fixed.unit('b').attrs.hp).toBe(7000);
   });
 
   it('金刚 prepares on defend, weakens the next enemy whole attack after a next-round hit, and consumes the effect only once', () => {
-    const twice = controlledStrike([{ type: EffectType.PhysicalHit, hits: 2 }]);
+    const twice = controlledStrike([{ type: EffectType.Strike, kind: 'physical', hits: 2 }]);
     const { battle } = setup({ names: ['金刚仙天功'], skills: [twice] });
     battle.submit('a', { type: CommandType.Defend });
     battle.lockAndResolve();
@@ -244,7 +244,7 @@ describe('later realm manual battle contracts', () => {
       [9, 7360],
     ] as const) {
       const triple = controlledStrike([
-        { type: EffectType.PhysicalHit, hits: 3 },
+        { type: EffectType.Strike, kind: 'physical', hits: 3 },
       ]);
       const { battle } = setup({
         targetNames: ['九天十地经'],
@@ -340,7 +340,7 @@ describe('later realm manual battle contracts', () => {
   });
 
   it('原始 does not recognize later segments of the first use, but resists the next whole repeated attack', () => {
-    const triple = controlledStrike([{ type: EffectType.PhysicalHit, hits: 3 }]);
+    const triple = controlledStrike([{ type: EffectType.Strike, kind: 'physical', hits: 3 }]);
     const { battle } = setup({ targetNames: ['原始真解'], skills: [triple] });
     cast(battle);
     expect(battle.unit('b').attrs.hp).toBe(7000);

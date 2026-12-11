@@ -89,14 +89,14 @@ const spell: SkillDef = {
   name: '法术',
   tags: ['spell'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'spellHit', power: 100 }],
+  effects: [{ type: 'strike', kind: 'spell', power: 100 }],
 };
 const fixed: SkillDef = {
   id: 'fixed',
   name: '固定伤害',
   tags: ['spell'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'fixedHit', power: 100 }],
+  effects: [{ type: 'strike', kind: 'fixed', power: 100 }],
 };
 const ruleset = {
   ...daoyouRulesetV6,

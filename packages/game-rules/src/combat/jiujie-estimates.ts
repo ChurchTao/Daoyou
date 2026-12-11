@@ -11,7 +11,7 @@ function jiujieSkill(skillId: string) {
 export function jiujieDispellableBuffs(defs: ReadonlyMap<string, StatusDef>, unit: Unit) {
   const branch = jiujieSkill(Skill.Absorb)?.effects.find(effect => effect.type === EffectType.ChooseEffects);
   const selector = branch?.choices.flatMap(choice => choice.effects)
-    .filter(effect => effect.type === EffectType.SpellHit)
+    .filter(effect => (effect.type === EffectType.Strike && effect.kind === 'spell'))
     .find(effect => effect.beforeImpact?.dispel)?.beforeImpact?.dispel;
   return selector ? ordinaryBuffsForDispel(defs, unit, selector) : [];
 }

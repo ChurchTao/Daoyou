@@ -1,6 +1,6 @@
 {
-  "$schema": "./wuxiang-combat.schema.json",
-  "formatVersion": 1,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 12,
   "baseSkillIds": [
     "wuxiang.skill.mind",
@@ -126,7 +126,7 @@
                   "name": "寂念溢出"
                 },
                 {
-                  "type": "spellHit",
+                  "type": "strike", "kind": "spell",
                   "origin": "hook-derived",
                   "coeff": 0.8,
                   "power": "0.70 * skillLevel",
@@ -144,7 +144,7 @@
                   "name": "烈念溢出"
                 },
                 {
-                  "type": "spellHit",
+                  "type": "strike", "kind": "spell",
                   "origin": "hook-derived",
                   "coeff": 0.44,
                   "power": "0.60 * skillLevel",
@@ -260,7 +260,7 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand)",
           "coeff": 0.8,
           "power": "0.70 * skillLevel"
@@ -358,7 +358,7 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
           "coeff": 0.44,
           "power": "0.60 * skillLevel",
@@ -431,7 +431,7 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(skillLevel >= 90, 0.10, if(skillLevel >= 70, 0.06, if(skillLevel >= 60, 0.03, 0))) + 0.03 * resource.wuxiang.resource.still * known.wuxiang.passive.compassion.piercing + if(targets >= 5, 0.06, 0) * known.wuxiang.passive.compassion.wide)",
           "coeff": 0.9,
           "power": "0.85 * skillLevel",
@@ -523,7 +523,7 @@
       },
       "effects": [
         {
-          "type": "spellHit",
+          "type": "strike", "kind": "spell",
           "defenseIgnore": "min(0.35, if(statusRounds.wuxiang.open_vessel > 0, 0.12, 0) + 0.02 * statusStacks.wuxiang.brand + if(resource.wuxiang.resource.still > 0, 0.05, 0) * known.wuxiang.passive.wrath.mix)",
           "coeff": 0.45,
           "power": "0.60 * skillLevel",
@@ -707,7 +707,7 @@
               "omitTarget": true
             },
             {
-              "type": "spellHit",
+              "type": "strike", "kind": "spell",
               "coeff": 0.50,
               "power": "sampleValue.power",
               "defenseIgnore": "sampleValue.ignoreDefense",
@@ -715,7 +715,7 @@
               "expandTargets": { "count": "sampleCount", "recordActionTargets": true }
             },
             {
-              "type": "spellHit",
+              "type": "strike", "kind": "spell",
               "coeff": 0.34,
               "power": "sampleValue.power",
               "defenseIgnore": "sampleValue.ignoreDefense",

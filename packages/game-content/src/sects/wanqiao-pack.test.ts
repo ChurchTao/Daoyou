@@ -18,13 +18,13 @@ describe('万窍山内容契约', () => {
     expect(() => loadWanqiaoCombatPack(formula)).toThrow('未知表达式');
     const known = structuredClone(combat);
     known.skills[0].costMp = '30+known.wanqiao.passive.missing';
-    expect(() => loadWanqiaoCombatPack(known)).toThrow('引用不存在');
+    expect(() => loadWanqiaoCombatPack(known)).toThrow('未知表达式引用');
   });
 
   it('拒绝非法数值边界及越权覆盖技能心法归属', () => {
     const resource = structuredClone(combat);
     resource.resources[0].current = resource.resources[0].max + 1;
-    expect(() => loadWanqiaoCombatPack(resource)).toThrow('初始资源超过上限');
+    expect(() => loadWanqiaoCombatPack(resource)).toThrow('初始值超过上限');
     expect(() => loadWanqiaoCombatPack({ ...combat, skills: [
       { ...combat.skills[0], effects: [{ type: 'rule', rule: 'wanqiao.unknown' }] },
       ...combat.skills.slice(1),

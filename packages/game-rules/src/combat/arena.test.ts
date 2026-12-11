@@ -102,7 +102,7 @@ describe('arena public host', () => {
           tags: [],
           costMp: 5,
           targeting: { side: 'enemy' },
-          effects: [{ type: 'fixedHit', power: 55 }],
+          effects: [{ type: 'strike', kind: 'fixed', power: 55 }],
         },
       );
       runtime.units[0].skills = ['cleanse'];

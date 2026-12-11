@@ -9,16 +9,16 @@ type Definitions = { skills: SkillDef[]; statuses: StatusDef[] };
 function attack(
   id: string,
   name: string,
-  type: 'physicalHit' | 'spellHit',
+  kind: 'physical' | 'spell',
   count: number,
   coeff: number,
 ): SkillDef {
   return {
     id,
     name,
-    tags: [type === 'physicalHit' ? 'physical' : 'spell'],
+    tags: [kind],
     targeting: { side: 'enemy', count },
-    effects: [{ type, coeff }],
+    effects: [{ type: 'strike', kind, coeff }],
   };
 }
 
@@ -63,7 +63,7 @@ function chargedAttack(
       {
         id,
         name,
-        tags: [hit.type === 'physicalHit' ? 'physical' : 'spell'],
+        tags: [(hit.type === 'strike' && hit.kind === 'physical') ? 'physical' : 'spell'],
         targeting: { side: 'enemy', mode: 'all', count: 8 },
         effects: [
           hit,
@@ -138,19 +138,19 @@ const bundles = [
     damageDealtSpell: 1.2,
   }),
   chargedAttack('enemy.charged-spell', '裂阵冲击', '裂阵蓄势', {
-    type: 'spellHit',
+    type: 'strike', kind: 'spell',
     coeff: 1.4,
     power: 'level * 1.4',
   }),
   chargedAttack('enemy.charged-sweep', '震阵横扫', '震阵蓄势', {
-    type: 'physicalHit',
+    type: 'strike', kind: 'physical',
     coeff: 0.9,
   }),
 ];
 
 export const STANDARD_ENEMY_SKILLS: SkillDef[] = [
-  attack('enemy.cleave', '横扫', 'physicalHit', 2, 0.65),
-  attack('enemy.volley', '群焰', 'spellHit', 3, 0.63),
+  attack('enemy.cleave', '横扫', 'physical', 2, 0.65),
+  attack('enemy.volley', '群焰', 'spell', 3, 0.63),
   seal(sealId, '禁术咒', 1),
   seal('enemy.triple-seal', '三才缄灵咒', 3, 3),
   {
@@ -166,7 +166,7 @@ export const STANDARD_ENEMY_SKILLS: SkillDef[] = [
     tags: ['physical'],
     targeting: { side: 'enemy' },
     effects: [
-      { type: 'physicalHit', coeff: 0.8, defenseIgnore: 0.25 },
+      { type: 'strike', kind: 'physical', coeff: 0.8, defenseIgnore: 0.25 },
       { type: 'applyStatus', statusId: armorId, duration: 2 },
     ],
   },
@@ -176,7 +176,7 @@ export const STANDARD_ENEMY_SKILLS: SkillDef[] = [
     tags: ['spell'],
     targeting: { side: 'enemy' },
     effects: [
-      { type: 'spellHit', coeff: 0.7 },
+      { type: 'strike', kind: 'spell', coeff: 0.7 },
       { type: 'applyStatus', statusId: slowId, duration: 2 },
     ],
   },

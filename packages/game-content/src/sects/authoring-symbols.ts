@@ -22,7 +22,7 @@ import wuxiangPaths from './data/wuxiang-paths.json' with { type: 'json' };
 import xiaoyuePaths from './data/xiaoyue-paths.json' with { type: 'json' };
 import youduPaths from './data/youdu-paths.json' with { type: 'json' };
 import type { SECT_SKILL_LEARNING } from './skill-learning.js';
-import { statusIdsIn, visitCombatRecords } from './status-references.js';
+import { statusIdsIn, statusKindsIn, visitCombatRecords } from './status-references.js';
 
 export type ContentPath = (string | number)[];
 export type ContentIssue = (path: ContentPath, message: string) => void;
@@ -39,8 +39,11 @@ function records(value: unknown): Section[] {
 const combatPacks = [bailu, daleiyin, jiujie, lingxiao, tianyan, wanqiao, wuxiang, xiaoyue, youdu];
 const pathPacks = [bailuPaths, daleiyinPaths, jiujiePaths, lingxiaoPaths, tianyanPaths, wanqiaoPaths, wuxiangPaths, xiaoyuePaths, youduPaths];
 const assetSkills = [...Object.values(BUILTIN_SKILL_ID), ...beasts.skills.map(skill => skill.id), ...equipment.arts.map(art => art.skillId)];
+const assetStatuses = [...records(beasts.statuses), ...equipment.arts.flatMap(art => records(art.statuses))];
+const assetStatusIds = assetStatuses.flatMap(status => typeof status.id === 'string' ? [status.id] : []);
+const assetStatusKinds = assetStatuses.flatMap(status => typeof status.kind === 'string' ? [status.kind] : []);
 const declaredFacts = new Set([
-  'isBeast', 'bailu_still_level', 'bailu_confusion_level',
+  'isBeast', 'isCharacter', 'strength', 'magic', 'defenseTraining', 'bailu_still_level', 'bailu_confusion_level',
   'spiritPoints', 'lingyaoMagicAtk', 'metalWindThunderEquipmentCount', 'thunderMethodLevel',
   'beltMaxHp', 'beltPhysicalDef', 'weaponDamage', 'weaponXuanfengLevel', 'weaponXuanfengAttack',
   'metalFireWindEquipmentCount', 'woodEquipmentCount', 'fireEquipmentCount', 'changshengMaxHp',
@@ -71,8 +74,8 @@ for (const pack of [...combatPacks, ...pathPacks]) visitCombatRecords(pack, data
 
 export function combatSymbols(pack: unknown, learning: typeof SECT_SKILL_LEARNING, extraStatuses?: ReadonlySet<string>) {
   const skills = new Set([...assetSkills, ...Object.keys(learning.skills)]);
-  const statuses = new Set(extraStatuses);
-  const kinds = new Set(extraStatuses);
+  const statuses = new Set([...assetStatusIds, ...extraStatuses ?? []]);
+  const kinds = new Set([...assetStatusKinds, ...extraStatuses ?? []]);
   const resources = new Set<string>([DAO_RAGE_RESOURCE_ID]);
   const actions = new Set(actionFacts);
   const persistent = new Set(declaredFacts);
@@ -107,6 +110,9 @@ const labels = { skills: '技能', resources: '资源' } as const;
 export function validateCombatReferences(data: Section, path: ContentPath, symbols: ReturnType<typeof combatSymbols>, issue: ContentIssue): void {
   statusIdsIn(data, path, (id, location) => {
     if (!symbols.statuses.has(id)) issue(location, '状态引用不存在：' + id);
+  });
+  statusKindsIn(data, path, (kind, location) => {
+    if (!symbols.kinds.has(kind)) issue(location, '状态类型引用不存在：' + kind);
   });
   for (const kind of ['skills', 'resources'] as const) {
     for (const field of references[kind]) {

@@ -1,6 +1,6 @@
 {
-  "$schema": "./lingxiao-combat.schema.json",
-  "formatVersion": 1,
+  "$schema": "./combat-pack.schema.json",
+  "formatVersion": 2,
   "contentRevision": 15,
   "baseSkillIds": [
     "lingxiao.skill.triple",
@@ -25,7 +25,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "attackFactors": [
             1,
             1.1,
@@ -106,7 +106,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "power": "skillLevel",
           "targetResultFactors": [
             1,
@@ -133,7 +133,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "checkHit": true
         },
         {
@@ -181,7 +181,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "attackFactors": [
             1.2
           ],
@@ -213,7 +213,7 @@
       },
       "effects": [
         {
-          "type": "physicalHit",
+          "type": "strike", "kind": "physical",
           "hits": "5 + (hp * 5 <= maxHp * 4) + (hp * 5 <= maxHp * 3) + (hp * 5 <= maxHp * 2) + (hp * 5 <= maxHp)",
           "resultFactor": 0.6,
           "checkHit": true

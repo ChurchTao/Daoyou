@@ -1,6 +1,6 @@
 {
   "$schema": "./skills.schema.json",
-  "formatVersion": 1,
+  "formatVersion": 2,
   "contentRevision": 22,
   "skills": [
     {
@@ -8,1245 +8,3138 @@
       "name": "灵火",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellHit",
-        "costMp": 10,
-        "coefficient": 1,
-        "powerBase": 10,
-        "powerPerLevel": 1
-      },
       "icon": "🔥",
-      "flavorText": "以灵火攻击一个目标，造成法术伤害。"
+      "flavorText": "以灵火攻击一个目标，造成法术伤害。",
+      "effectDescription": "消耗 10 点法力，攻击 1 名敌人。法术伤害系数为 100%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 10,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 1,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.combo",
       "name": "连击",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "combo",
-        "chance": 0.45,
-        "coefficient": 1,
-        "physicalFactor": 0.75
-      },
       "icon": "icon:beast-skill-combo",
-      "flavorText": "普通攻击命中后有机会追加一击，但自身造成的物理伤害会降低。"
+      "flavorText": "普通攻击命中后有机会追加一击，但自身造成的物理伤害会降低。",
+      "effectDescription": "普通攻击命中后，有 45% 概率向原目标追加一次普攻；自身所有物理伤害降低 25%。遇到反震或高级反震时，连击被阻止。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "enemy"
+        },
+        "effects": [],
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.75,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ],
+        "hooks": [
+          {
+            "on": "afterHit",
+            "followUpCommand": "attack",
+            "sourceIsSelf": true,
+            "when": {
+              "skillIds": [
+                "attack"
+              ],
+              "targetAbsentSkillIds": [
+                "beast.reflection",
+                "beast.advanced-reflection"
+              ]
+            },
+            "requireKind": "physical",
+            "chance": 0.45,
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "coeff": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-combo",
       "name": "高级连击",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "combo",
-        "chance": 0.55,
-        "coefficient": 1,
-        "physicalFactor": 0.8
-      },
       "icon": "icon:beast-skill-combo",
-      "flavorText": "普通攻击命中后有机会追加一击，但自身造成的物理伤害会降低。"
+      "flavorText": "普通攻击命中后有机会追加一击，但自身造成的物理伤害会降低。",
+      "effectDescription": "普通攻击命中后，有 55% 概率向原目标追加一次普攻；自身所有物理伤害降低 20%。遇到反震或高级反震时，连击被阻止。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "enemy"
+        },
+        "effects": [],
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ],
+        "hooks": [
+          {
+            "on": "afterHit",
+            "followUpCommand": "attack",
+            "sourceIsSelf": true,
+            "when": {
+              "skillIds": [
+                "attack"
+              ],
+              "targetAbsentSkillIds": [
+                "beast.reflection",
+                "beast.advanced-reflection"
+              ]
+            },
+            "requireKind": "physical",
+            "chance": 0.55,
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "coeff": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.counter",
       "name": "反击",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "counter",
-        "chance": 0.3,
-        "coefficient": 0.5
-      },
       "icon": "icon:beast-skill-counter",
-      "flavorText": "受到物理攻击并损失气血时，有机会反击攻击者。"
+      "flavorText": "受到物理攻击并损失气血时，有机会反击攻击者。",
+      "effectDescription": "受到直接物理攻击并损失气血时，有 30% 概率反击，伤害系数为普攻的 50%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "coeff": 0.5
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-counter",
       "name": "高级反击",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "counter",
-        "chance": 0.3,
-        "coefficient": 1
-      },
       "icon": "icon:beast-skill-counter",
-      "flavorText": "受到物理攻击并损失气血时，有机会反击攻击者。"
+      "flavorText": "受到物理攻击并损失气血时，有机会反击攻击者。",
+      "effectDescription": "受到直接物理攻击并损失气血时，有 30% 概率反击，伤害系数为普攻的 100%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "coeff": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.critical",
       "name": "必杀",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "critical",
-        "kind": "physical",
-        "chance": 0.1
-      },
       "icon": "icon:beast-skill-critical",
-      "flavorText": "物理攻击更容易打出暴击。"
+      "flavorText": "物理攻击更容易打出暴击。",
+      "effectDescription": "物理暴击率加 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onCritRoll",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "add": 0.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-critical",
       "name": "高级必杀",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "critical",
-        "kind": "physical",
-        "chance": 0.2
-      },
       "icon": "icon:beast-skill-critical",
-      "flavorText": "物理攻击更容易打出暴击。"
+      "flavorText": "物理攻击更容易打出暴击。",
+      "effectDescription": "物理暴击率加 20%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onCritRoll",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "add": 0.2
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.spell-critical",
       "name": "灵法会心",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "critical",
-        "kind": "spell",
-        "chance": 0.1
-      },
       "icon": "icon:beast-skill-spell-critical",
-      "flavorText": "法术攻击更容易打出暴击。"
+      "flavorText": "法术攻击更容易打出暴击。",
+      "effectDescription": "法术暴击率加 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onCritRoll",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "add": 0.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-spell-critical",
       "name": "高级灵法会心",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "critical",
-        "kind": "spell",
-        "chance": 0.15
-      },
       "icon": "icon:beast-skill-spell-critical",
-      "flavorText": "法术攻击更容易打出暴击。"
+      "flavorText": "法术攻击更容易打出暴击。",
+      "effectDescription": "法术暴击率加 15%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onCritRoll",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "add": 0.15
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.regeneration",
       "name": "自愈",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "regeneration",
-        "resource": "hp",
-        "levelDivisor": 2
-      },
       "icon": "icon:beast-skill-regeneration",
-      "flavorText": "每回合结束时恢复自身气血。"
+      "flavorText": "每回合结束时恢复自身气血。",
+      "effectDescription": "在场且存活时，每回合末恢复气血。回复量为自身等级除以 2，向下取整。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onRoundEnd",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "restoreHp",
+                "power": "floor(source.level / 2)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-regeneration",
       "name": "高级自愈",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "regeneration",
-        "resource": "hp",
-        "levelDivisor": 1
-      },
       "icon": "icon:beast-skill-regeneration",
-      "flavorText": "每回合结束时恢复自身气血。"
+      "flavorText": "每回合结束时恢复自身气血。",
+      "effectDescription": "在场且存活时，每回合末恢复气血。回复量为自身等级。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onRoundEnd",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "restoreHp",
+                "power": "floor(source.level / 1)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.meditation",
       "name": "回灵",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "regeneration",
-        "resource": "mp",
-        "levelDivisor": 4
-      },
       "icon": "icon:beast-skill-meditation",
-      "flavorText": "每回合结束时恢复自身法力。"
+      "flavorText": "每回合结束时恢复自身法力。",
+      "effectDescription": "在场且存活时，每回合末恢复法力。回复量为自身等级除以 4，向下取整。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onRoundEnd",
+            "aim": "self",
+            "effects": [
+              {
+                "use": "common.restoreMp",
+                "args": {
+                  "power": "floor(source.level / 4)"
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-meditation",
       "name": "高级回灵",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "regeneration",
-        "resource": "mp",
-        "levelDivisor": 3
-      },
       "icon": "icon:beast-skill-meditation",
-      "flavorText": "每回合结束时恢复自身法力。"
+      "flavorText": "每回合结束时恢复自身法力。",
+      "effectDescription": "在场且存活时，每回合末恢复法力。回复量为自身等级除以 3，向下取整。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onRoundEnd",
+            "aim": "self",
+            "effects": [
+              {
+                "use": "common.restoreMp",
+                "args": {
+                  "power": "floor(source.level / 3)"
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.agility",
       "name": "迅捷",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "speed",
-        "factor": 1.1
-      },
       "icon": "icon:beast-skill-agility",
-      "flavorText": "提高自身速度。"
+      "flavorText": "提高自身速度。",
+      "effectDescription": "自身速度提高 10%。",
+      "panel": {
+        "speedFactor": 1.1
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.advanced-agility",
       "name": "高级迅捷",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "speed",
-        "factor": 1.2
-      },
       "icon": "icon:beast-skill-agility",
-      "flavorText": "提高自身速度。"
+      "flavorText": "提高自身速度。",
+      "effectDescription": "自身速度提高 20%。",
+      "panel": {
+        "speedFactor": 1.2
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.spell-mastery",
       "name": "灵法精通",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellBoost",
-        "factor": 1.1
-      },
       "icon": "icon:beast-skill-spell-mastery",
-      "flavorText": "提高自身造成的法术伤害。"
+      "flavorText": "提高自身造成的法术伤害。",
+      "effectDescription": "造成的法术伤害提高 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-spell-mastery",
       "name": "高级灵法精通",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "spellBoost",
-        "factor": 1.2
-      },
       "icon": "icon:beast-skill-spell-mastery",
-      "flavorText": "提高自身造成的法术伤害。"
+      "flavorText": "提高自身造成的法术伤害。",
+      "effectDescription": "造成的法术伤害提高 20%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.2
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.sluggish",
       "name": "迟钝",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "speed",
-        "factor": 0.8
-      },
       "icon": "icon:beast-skill-sluggish",
-      "flavorText": "降低自身速度。"
+      "flavorText": "降低自身速度。",
+      "effectDescription": "自身速度降低 20%。",
+      "panel": {
+        "speedFactor": 0.8
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.thunder",
       "name": "雷击",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellHit",
-        "costMp": 10,
-        "coefficient": 1,
-        "powerBase": 10,
-        "powerPerLevel": 1
-      },
       "icon": "⚡",
-      "flavorText": "以雷光攻击一个目标，造成法术伤害。"
+      "flavorText": "以雷光攻击一个目标，造成法术伤害。",
+      "effectDescription": "消耗 10 点法力，攻击 1 名敌人。法术伤害系数为 100%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 10,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 1,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.falling-rock",
       "name": "落岩",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellHit",
-        "costMp": 10,
-        "coefficient": 1,
-        "powerBase": 10,
-        "powerPerLevel": 1
-      },
       "icon": "🪨",
-      "flavorText": "以落岩攻击一个目标，造成法术伤害。"
+      "flavorText": "以落岩攻击一个目标，造成法术伤害。",
+      "effectDescription": "消耗 10 点法力，攻击 1 名敌人。法术伤害系数为 100%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 10,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 1,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.water-attack",
       "name": "水击",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellHit",
-        "costMp": 10,
-        "coefficient": 1,
-        "powerBase": 10,
-        "powerPerLevel": 1
-      },
       "icon": "icon:beast-skill-water-attack",
-      "flavorText": "以水流攻击一个目标，造成法术伤害。"
+      "flavorText": "以水流攻击一个目标，造成法术伤害。",
+      "effectDescription": "消耗 10 点法力，攻击 1 名敌人。法术伤害系数为 100%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 10,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 1,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.lifesteal",
       "name": "噬血",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "lifesteal",
-        "ratio": 0.25
-      },
       "icon": "icon:beast-skill-lifesteal",
-      "flavorText": "物理攻击使目标损失气血时，按伤害量恢复自身气血。"
+      "flavorText": "物理攻击使目标损失气血时，按伤害量恢复自身气血。",
+      "effectDescription": "直接物理攻击使目标损失气血时，自身回复该次气血损失的 25%，向下取整，最多回复至可恢复气血上限。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "afterHit",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "targetWithoutDelayedRevival": true
+            },
+            "aim": "self",
+            "effects": [
+              {
+                "type": "restoreHp",
+                "power": "floor(hpDamage * 0.25)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-lifesteal",
       "name": "高级噬血",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "lifesteal",
-        "ratio": 0.3
-      },
       "icon": "icon:beast-skill-lifesteal",
-      "flavorText": "物理攻击使目标损失气血时，按伤害量恢复自身气血。"
+      "flavorText": "物理攻击使目标损失气血时，按伤害量恢复自身气血。",
+      "effectDescription": "直接物理攻击使目标损失气血时，自身回复该次气血损失的 30%，向下取整，最多回复至可恢复气血上限。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "afterHit",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "targetWithoutDelayedRevival": true
+            },
+            "aim": "self",
+            "effects": [
+              {
+                "type": "restoreHp",
+                "power": "floor(hpDamage * 0.3)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.reflection",
       "name": "反震",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "reflection",
-        "kind": "physical",
-        "chance": 0.3,
-        "ratio": 0.25
-      },
       "icon": "icon:beast-skill-reflection",
-      "flavorText": "受到物理攻击并损失气血时，有机会将部分伤害反震给攻击者。"
+      "flavorText": "受到物理攻击并损失气血时，有机会将部分伤害反震给攻击者。",
+      "effectDescription": "受到直接物理攻击并损失气血时，有 30% 概率对攻击者造成固定伤害，数值为该次气血损失的 25%，最低 1 点。同时阻止敌方对自身发动连击。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "fixed",
+                "power": "floor(hpDamage * 0.25)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-reflection",
       "name": "高级反震",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "reflection",
-        "kind": "physical",
-        "chance": 0.3,
-        "ratio": 0.5
-      },
       "icon": "icon:beast-skill-reflection",
-      "flavorText": "受到物理攻击并损失气血时，有机会将部分伤害反震给攻击者。"
+      "flavorText": "受到物理攻击并损失气血时，有机会将部分伤害反震给攻击者。",
+      "effectDescription": "受到直接物理攻击并损失气血时，有 30% 概率对攻击者造成固定伤害，数值为该次气血损失的 50%，最低 1 点。同时阻止敌方对自身发动连击。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "fixed",
+                "power": "floor(hpDamage * 0.5)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.divine-revival",
       "name": "涅槃重生",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "divineRevival",
-        "chance": 0.2,
-        "hpRatio": 0.6
-      },
       "icon": "🪷",
-      "flavorText": "受到致命伤害时，有机会复生并恢复气血。"
+      "flavorText": "受到致命伤害时，有机会复生并恢复气血。",
+      "effectDescription": "每次受到致命伤害时，有 20% 概率复生，恢复至最大气血的 60%，受可恢复上限和禁复活状态限制。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial",
+          "beast.ghost",
+          "beast.advanced-ghost"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onFatal",
+            "divineRevival": true,
+            "targetIsSelf": true,
+            "chance": 0.2,
+            "aim": "self",
+            "effects": [
+              {
+                "type": "revive",
+                "hpRatio": 0.6
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-divine-revival",
       "name": "高级涅槃重生",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "divineRevival",
-        "chance": 0.3,
-        "hpRatio": 1
-      },
       "icon": "🪷",
-      "flavorText": "受到致命伤害时，有机会复生并恢复气血。"
+      "flavorText": "受到致命伤害时，有机会复生并恢复气血。",
+      "effectDescription": "每次受到致命伤害时，有 30% 概率复生，恢复至最大气血的 100%，受可恢复上限和禁复活状态限制。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial",
+          "beast.ghost",
+          "beast.advanced-ghost"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onFatal",
+            "divineRevival": true,
+            "targetIsSelf": true,
+            "chance": 0.3,
+            "aim": "self",
+            "effects": [
+              {
+                "type": "revive",
+                "hpRatio": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.spell-reflection",
       "name": "灵法反震",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "reflection",
-        "kind": "spell",
-        "chance": 0.3,
-        "ratio": 0.25
-      },
       "icon": "icon:beast-skill-spell-reflection",
-      "flavorText": "受到法术攻击并损失气血时，有机会将部分伤害反震给施术者。"
+      "flavorText": "受到法术攻击并损失气血时，有机会将部分伤害反震给施术者。",
+      "effectDescription": "受到直接法术攻击并损失气血时，有 30% 概率对攻击者造成固定伤害，数值为该次气血损失的 25%，最低 1 点。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "fixed",
+                "power": "floor(hpDamage * 0.25)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-spell-reflection",
       "name": "高级灵法反震",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "reflection",
-        "kind": "spell",
-        "chance": 0.3,
-        "ratio": 0.5
-      },
       "icon": "icon:beast-skill-spell-reflection",
-      "flavorText": "受到法术攻击并损失气血时，有机会将部分伤害反震给施术者。"
+      "flavorText": "受到法术攻击并损失气血时，有机会将部分伤害反震给施术者。",
+      "effectDescription": "受到直接法术攻击并损失气血时，有 30% 概率对攻击者造成固定伤害，数值为该次气血损失的 50%，最低 1 点。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onBeHit",
+            "retaliation": true,
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "chance": 0.3,
+            "aim": "hookSource",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "fixed",
+                "power": "floor(hpDamage * 0.5)"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.wisdom",
       "name": "慧根",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "wisdom",
-        "factor": 0.75
-      },
       "icon": "icon:beast-skill-wisdom",
-      "flavorText": "施展法术消耗的法力减少。"
+      "flavorText": "施展法术消耗的法力减少。",
+      "effectDescription": "法术技能的法力消耗降低 25%，与其他减耗相乘后向下取整。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellMpCostFactor": 0.75
+        }
+      }
     },
     {
       "id": "beast.advanced-wisdom",
       "name": "高级慧根",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "wisdom",
-        "factor": 0.5
-      },
       "icon": "icon:beast-skill-wisdom",
-      "flavorText": "施展法术消耗的法力减少。"
+      "flavorText": "施展法术消耗的法力减少。",
+      "effectDescription": "法术技能的法力消耗降低 50%，与其他减耗相乘后向下取整。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellMpCostFactor": 0.5
+        }
+      }
     },
     {
       "id": "beast.sneak-attack",
       "name": "偷袭",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "sneakAttack",
-        "factor": 1.05
-      },
       "icon": "icon:beast-skill-sneak-attack",
-      "flavorText": "提高自身物理伤害，物理攻击不会触发目标的反击或反震。"
+      "flavorText": "提高自身物理伤害，物理攻击不会触发目标的反击或反震。",
+      "effectDescription": "物理伤害提高 5%，物理攻击不触发目标的反击与反震。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "suppressPhysicalRetaliation": true
+        },
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.05
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-sneak-attack",
       "name": "高级偷袭",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "sneakAttack",
-        "factor": 1.1
-      },
       "icon": "icon:beast-skill-sneak-attack",
-      "flavorText": "提高自身物理伤害，物理攻击不会触发目标的反击或反震。"
+      "flavorText": "提高自身物理伤害，物理攻击不会触发目标的反击或反震。",
+      "effectDescription": "物理伤害提高 10%，物理攻击不触发目标的反击与反震。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "suppressPhysicalRetaliation": true
+        },
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.spell-resistance",
       "name": "御法",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellResistance",
-        "takenFactor": 0.95,
-        "physicalFactor": 0.9
-      },
       "icon": "icon:beast-skill-spell-resistance",
-      "flavorText": "降低所受法术伤害，但自身造成的物理伤害也会降低。"
+      "flavorText": "降低所受法术伤害，但自身造成的物理伤害也会降低。",
+      "effectDescription": "受到的法术伤害降低 5%，自身造成的物理伤害降低 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.9,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.95
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-spell-resistance",
       "name": "高级御法",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "spellResistance",
-        "takenFactor": 0.9,
-        "physicalFactor": 0.9
-      },
       "icon": "icon:beast-skill-spell-resistance",
-      "flavorText": "降低所受法术伤害，但自身造成的物理伤害也会降低。"
+      "flavorText": "降低所受法术伤害，但自身造成的物理伤害也会降低。",
+      "effectDescription": "受到的法术伤害降低 10%，自身造成的物理伤害降低 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.9,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.9
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.parry",
       "name": "招架",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "parry",
-        "factor": 0.9
-      },
       "icon": "icon:beast-skill-parry",
-      "flavorText": "每回合首次被物理攻击命中时，减轻该次伤害。"
+      "flavorText": "每回合首次被物理攻击命中时，减轻该次伤害。",
+      "effectDescription": "每回合首次被可招架的物理攻击命中时，伤害降低 10%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "parry": true,
+            "when": {
+              "oncePerRound": true
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.9
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-parry",
       "name": "高级招架",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "parry",
-        "factor": 0.8
-      },
       "icon": "icon:beast-skill-parry",
-      "flavorText": "每回合首次被物理攻击命中时，减轻该次伤害。"
+      "flavorText": "每回合首次被物理攻击命中时，减轻该次伤害。",
+      "effectDescription": "每回合首次被可招架的物理攻击命中时，伤害降低 20%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "parry": true,
+            "when": {
+              "oncePerRound": true
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.8
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.defense",
       "name": "铁骨",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "defenseTraining",
-        "perLevel": 0.6,
-        "spellFactor": 0.9
-      },
       "icon": "icon:beast-skill-defense",
-      "flavorText": "物理防御随等级提高，但自身造成的法术伤害降低。"
+      "flavorText": "物理防御随等级提高，但自身造成的法术伤害降低。",
+      "effectDescription": "物理防御增加自身等级的 60%，向下取整。自身法术伤害降低 10%。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "physicalDef",
+            "basis": "level",
+            "factor": 0.6,
+            "fact": "defenseTraining"
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.9
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-defense",
       "name": "高级铁骨",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "defenseTraining",
-        "perLevel": 0.8,
-        "spellFactor": 0.95
-      },
       "icon": "icon:beast-skill-defense",
-      "flavorText": "物理防御随等级提高，但自身造成的法术伤害降低。"
+      "flavorText": "物理防御随等级提高，但自身造成的法术伤害降低。",
+      "effectDescription": "物理防御增加自身等级的 80%，向下取整。自身法术伤害降低 5%。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "physicalDef",
+            "basis": "level",
+            "factor": 0.8,
+            "fact": "defenseTraining"
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.95
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.strength",
       "name": "蛮力",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "strengthTraining",
-        "perLevel": 0.4,
-        "versusDefenseFactor": 0.8
-      },
       "icon": "💪",
-      "flavorText": "物理攻击随等级提高，能够破开招架。"
+      "flavorText": "物理攻击随等级提高，能够破开招架。",
+      "effectDescription": "物理攻击增加自身等级的 40%，向下取整。攻击时无视招架，攻击拥有铁骨或高级铁骨的目标时物理伤害降低 20%。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "physicalAtk",
+            "basis": "level",
+            "factor": 0.4
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "ignoreParry": true
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "targetSkillIds": [
+                "beast.defense",
+                "beast.advanced-defense"
+              ],
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-strength",
       "name": "高级蛮力",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "strengthTraining",
-        "perLevel": 0.55,
-        "versusDefenseFactor": 0.8
-      },
       "icon": "💪",
-      "flavorText": "物理攻击随等级提高，能够破开招架。"
+      "flavorText": "物理攻击随等级提高，能够破开招架。",
+      "effectDescription": "物理攻击增加自身等级的 55%，向下取整。攻击时无视招架，攻击拥有铁骨或高级铁骨的目标时物理伤害降低 20%。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "physicalAtk",
+            "basis": "level",
+            "factor": 0.55
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "ignoreParry": true
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "targetSkillIds": [
+                "beast.defense",
+                "beast.advanced-defense"
+              ],
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.thunderstorm",
       "name": "九霄神雷",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "groupSpell",
-        "costMp": 20,
-        "coefficient": 0.8,
-        "powerBase": 10,
-        "powerPerLevel": 1,
-        "levelsPerTarget": 30,
-        "maxTargets": 3
-      },
       "icon": "🌩️",
-      "flavorText": "雷光扫过敌方，造成法术伤害；等级越高，可攻击的目标越多。"
+      "flavorText": "雷光扫过敌方，造成法术伤害；等级越高，可攻击的目标越多。",
+      "effectDescription": "消耗 20 点法力，初始攻击 1 名敌人。每满 30 级增加 1 名目标，最多 3 名。法术伤害系数为 80%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 20,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": "min(3, floor(skillLevel / 30) + 1)"
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 0.8,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.mountain-crush",
       "name": "山崩地裂",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "groupSpell",
-        "costMp": 20,
-        "coefficient": 0.8,
-        "powerBase": 10,
-        "powerPerLevel": 1,
-        "levelsPerTarget": 30,
-        "maxTargets": 3
-      },
       "icon": "⛰️",
-      "flavorText": "山石砸向敌方，造成法术伤害；等级越高，可攻击的目标越多。"
+      "flavorText": "山石砸向敌方，造成法术伤害；等级越高，可攻击的目标越多。",
+      "effectDescription": "消耗 20 点法力，初始攻击 1 名敌人。每满 30 级增加 1 名目标，最多 3 名。法术伤害系数为 80%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 20,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": "min(3, floor(skillLevel / 30) + 1)"
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 0.8,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.flood",
       "name": "翻江倒海",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "groupSpell",
-        "costMp": 20,
-        "coefficient": 0.8,
-        "powerBase": 10,
-        "powerPerLevel": 1,
-        "levelsPerTarget": 30,
-        "maxTargets": 3
-      },
       "icon": "🌊",
-      "flavorText": "巨浪冲向敌方，造成法术伤害；等级越高，可攻击的目标越多。"
+      "flavorText": "巨浪冲向敌方，造成法术伤害；等级越高，可攻击的目标越多。",
+      "effectDescription": "消耗 20 点法力，初始攻击 1 名敌人。每满 30 级增加 1 名目标，最多 3 名。法术伤害系数为 80%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 20,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": "min(3, floor(skillLevel / 30) + 1)"
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 0.8,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.wildfire",
       "name": "红莲业火",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "groupSpell",
-        "costMp": 20,
-        "coefficient": 0.8,
-        "powerBase": 10,
-        "powerPerLevel": 1,
-        "levelsPerTarget": 30,
-        "maxTargets": 3
-      },
       "icon": "icon:beast-skill-wildfire",
-      "flavorText": "烈焰席卷敌方，造成法术伤害；等级越高，可攻击的目标越多。"
+      "flavorText": "烈焰席卷敌方，造成法术伤害；等级越高，可攻击的目标越多。",
+      "effectDescription": "消耗 20 点法力，初始攻击 1 名敌人。每满 30 级增加 1 名目标，最多 3 名。法术伤害系数为 80%，附伤为 10 点加自身等级。",
+      "combat": {
+        "costMp": 20,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": "min(3, floor(skillLevel / 30) + 1)"
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 0.8,
+            "power": "10 + skillLevel"
+          }
+        ]
+      }
     },
     {
       "id": "beast.spell-combo",
       "name": "灵法连击",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellRepeat",
-        "chance": 0.2,
-        "factor": 0.5
-      },
       "icon": "icon:beast-skill-spell-combo",
-      "flavorText": "施放伤害法术后，有机会对原目标再施放一次同一法术。"
+      "flavorText": "施放伤害法术后，有机会对原目标再施放一次同一法术。",
+      "effectDescription": "施放直接造成伤害的法术后，有 20% 概率对原目标免费追加一次。追加伤害为正常值的 50%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellRepeat": {
+            "chance": 0.2,
+            "factor": 0.5
+          }
+        }
+      }
     },
     {
       "id": "beast.advanced-spell-combo",
       "name": "高级灵法连击",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "spellRepeat",
-        "chance": 0.3,
-        "factor": 0.5
-      },
       "icon": "icon:beast-skill-spell-combo",
-      "flavorText": "施放伤害法术后，有机会对原目标再施放一次同一法术。"
+      "flavorText": "施放伤害法术后，有机会对原目标再施放一次同一法术。",
+      "effectDescription": "施放直接造成伤害的法术后，有 30% 概率对原目标免费追加一次。追加伤害为正常值的 50%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellRepeat": {
+            "chance": 0.3,
+            "factor": 0.5
+          }
+        }
+      }
     },
     {
       "id": "beast.spell-fluctuation",
       "name": "法威无常",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "spellFluctuation",
-        "min": 0.8,
-        "max": 1.25,
-        "suppressReflection": false
-      },
       "icon": "icon:beast-skill-spell-fluctuation",
-      "flavorText": "法术伤害忽高忽低。"
+      "flavorText": "法术伤害忽高忽低。",
+      "effectDescription": "法术伤害在正常值的 80%～125% 之间波动。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellFluctuation": {
+            "min": 0.8,
+            "max": 1.25
+          },
+          "suppressSpellRetaliation": false
+        }
+      }
     },
     {
       "id": "beast.advanced-spell-fluctuation",
       "name": "高级法威无常",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "spellFluctuation",
-        "min": 0.5,
-        "max": 1.6,
-        "suppressReflection": true
-      },
       "icon": "icon:beast-skill-spell-fluctuation",
-      "flavorText": "法术伤害起伏更大，法术攻击也不会触发灵法反震。"
+      "flavorText": "法术伤害起伏更大，法术攻击也不会触发灵法反震。",
+      "effectDescription": "法术伤害在正常值的 50%～160% 之间波动。免于触发目标的灵法反震。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "spellFluctuation": {
+            "min": 0.5,
+            "max": 1.6
+          },
+          "suppressSpellRetaliation": true
+        }
+      }
     },
     {
       "id": "beast.stealth",
       "name": "隐身",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "stealth",
-        "minDuration": 2,
-        "maxDuration": 3,
-        "physicalFactor": 0.8
-      },
       "icon": "🌫️",
-      "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。"
+      "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。",
+      "effectDescription": "每场首次出战时隐身 2～3 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 20%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "entryStatus": {
+            "statusId": "beast.stealth.status",
+            "minDuration": 2,
+            "maxDuration": 3
+          }
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "requireStatusIds": [
+                "beast.stealth.status"
+              ],
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-stealth",
       "name": "高级隐身",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "stealth",
-        "minDuration": 3,
-        "maxDuration": 5,
-        "physicalFactor": 0.85
-      },
       "icon": "🌫️",
-      "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。"
+      "flavorText": "首次出战时隐身数回合，期间不能施法，造成的物理伤害降低。",
+      "effectDescription": "每场首次出战时隐身 3～5 回合（含入场回合），使没有灵觉或看破效果的敌人无法攻击自身。期间不能施法，自身造成的物理伤害降低 15%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "entryStatus": {
+            "statusId": "beast.advanced-stealth.status",
+            "minDuration": 3,
+            "maxDuration": 5
+          }
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.85,
+            "when": {
+              "requireStatusIds": [
+                "beast.advanced-stealth.status"
+              ],
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.perception",
       "name": "灵觉",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "perception",
-        "dodgeBonus": 0
-      },
       "icon": "👁️",
-      "flavorText": "能看破隐身，攻击隐身目标。"
+      "flavorText": "能看破隐身，攻击隐身目标。",
+      "effectDescription": "能看破隐身，攻击隐身目标。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "revealStealth": true
+        }
+      }
     },
     {
       "id": "beast.advanced-perception",
       "name": "高级灵觉",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "perception",
-        "dodgeBonus": 10
-      },
       "icon": "👁️",
-      "flavorText": "能看破隐身并攻击隐身目标，自身躲避也会提高。"
+      "flavorText": "能看破隐身并攻击隐身目标，自身躲避也会提高。",
+      "effectDescription": "能看破隐身，攻击隐身目标。躲避增加 10 点。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "dodge",
+            "basis": "constant",
+            "factor": 10
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "revealStealth": true
+        }
+      }
     },
     {
       "id": "beast.poison",
       "name": "毒性",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "poison",
-        "chance": 0.15,
-        "duration": 3,
-        "hpRatio": 0.02,
-        "mpRatio": 0.01,
-        "immune": false
-      },
       "icon": "☠️",
-      "flavorText": "普攻伤到目标后，有机会使其中毒，持续损失气血和法力。"
+      "flavorText": "普攻伤到目标后，有机会使其中毒，持续损失气血和法力。",
+      "effectDescription": "普通攻击使目标实际损失气血且目标仍存活时，有 15% 概率使其中毒 3 回合；中毒期间每回合损失其最大气血的 2% 和最大法力的 1%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "afterHit",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "skillIds": [
+                "attack"
+              ],
+              "targetHpRatioAbove": 0
+            },
+            "chance": 0.15,
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "applyStatus",
+                "statusId": "beast.poison.status",
+                "duration": 3
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-poison",
       "name": "高级毒性",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "poison",
-        "chance": 0.2,
-        "duration": 3,
-        "hpRatio": 0.02,
-        "mpRatio": 0.01,
-        "immune": true
-      },
       "icon": "☠️",
-      "flavorText": "普攻伤到目标后，有机会使其中毒，持续损失气血和法力；自身免疫此毒。"
+      "flavorText": "普攻伤到目标后，有机会使其中毒，持续损失气血和法力；自身免疫此毒。",
+      "effectDescription": "普通攻击使目标实际损失气血且目标仍存活时，有 20% 概率使其中毒 3 回合；中毒期间每回合损失其最大气血的 2% 和最大法力的 1%。自身免疫此毒。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "immuneStatusKinds": [
+            "beast.poison",
+            "youdu.poison"
+          ]
+        },
+        "hooks": [
+          {
+            "on": "afterHit",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "skillIds": [
+                "attack"
+              ],
+              "targetHpRatioAbove": 0
+            },
+            "chance": 0.2,
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "applyStatus",
+                "statusId": "beast.advanced-poison.status",
+                "duration": 3
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.miracle",
       "name": "解厄",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "miracle",
-        "immune": false
-      },
       "icon": "icon:beast-skill-miracle",
-      "flavorText": "每回合结束时解除自身可驱散的控制、减益和持续伤害。"
+      "flavorText": "每回合结束时解除自身可驱散的控制、减益和持续伤害。",
+      "effectDescription": "回合末解除可驱散的控制、减益和持续伤害状态。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onRoundEnd",
+            "aim": "self",
+            "effects": [
+              {
+                "type": "dispel",
+                "categories": [
+                  "control",
+                  "debuff",
+                  "dot"
+                ],
+                "excludeStatusFlags": [
+                  "blocksRevive"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-miracle",
       "name": "高级避厄",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "miracle",
-        "immune": true
-      },
       "icon": "icon:beast-skill-miracle",
-      "flavorText": "免疫可驱散的控制、减益和持续伤害。"
+      "flavorText": "免疫可驱散的控制、减益和持续伤害。",
+      "effectDescription": "免疫可驱散的控制、减益和持续伤害状态。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "immuneStatusCategories": [
+            "control",
+            "debuff",
+            "dot"
+          ]
+        }
+      }
     },
     {
       "id": "beast.concentration",
       "name": "定神",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "concentration",
-        "physicalFactor": 0.8,
-        "dodgeBonus": 0
-      },
       "icon": "icon:beast-skill-concentration",
-      "flavorText": "免疫可驱散的控制，但自身造成的物理伤害降低。"
+      "flavorText": "免疫可驱散的控制，但自身造成的物理伤害降低。",
+      "effectDescription": "免疫可驱散的控制状态，自身造成的物理伤害降低 20%。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "immuneStatusCategories": [
+            "control"
+          ]
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-concentration",
       "name": "高级定神",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "concentration",
-        "physicalFactor": 0.8,
-        "dodgeBonus": 10
-      },
       "icon": "icon:beast-skill-concentration",
-      "flavorText": "免疫可驱散的控制，提高自身躲避，但造成的物理伤害降低。"
+      "flavorText": "免疫可驱散的控制，提高自身躲避，但造成的物理伤害降低。",
+      "effectDescription": "免疫可驱散的控制状态，自身造成的物理伤害降低 20%。躲避增加 10 点。多项灵兽技能的自身物伤代价同时生效时，只取最大降幅。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "dodge",
+            "basis": "constant",
+            "factor": 10
+          }
+        ]
+      },
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "immuneStatusCategories": [
+            "control"
+          ]
+        },
+        "modifiers": [
+          {
+            "damagePenaltyFactor": 0.8,
+            "when": {
+              "requireKind": "physical",
+              "sourceStanding": true
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.eternity",
       "name": "灵效绵长",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "eternity",
-        "factor": 1.5,
-        "maxExtra": 3
-      },
       "icon": "icon:beast-skill-eternity",
-      "flavorText": "自身获得的部分增益持续更久。"
+      "flavorText": "自身获得的部分增益持续更久。",
+      "effectDescription": "获得可延长的增益时，持续时间增加 50%，向下取整，最多额外 3 回合。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "buffDuration": {
+            "factor": 1.5,
+            "maxExtra": 3
+          }
+        }
+      }
     },
     {
       "id": "beast.advanced-eternity",
       "name": "高级灵效绵长",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "eternity",
-        "factor": 2,
-        "maxExtra": 6
-      },
       "icon": "icon:beast-skill-eternity",
-      "flavorText": "自身获得的部分增益持续更久。"
+      "flavorText": "自身获得的部分增益持续更久。",
+      "effectDescription": "获得可延长的增益时，持续时间增加 100%，向下取整，最多额外 6 回合。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "buffDuration": {
+            "factor": 2,
+            "maxExtra": 6
+          }
+        }
+      }
     },
     {
       "id": "beast.ghost",
       "name": "灵魂体",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "ghost",
-        "delay": 5
-      },
       "icon": "icon:beast-skill-ghost",
-      "flavorText": "死亡后等待数回合复活，但无法接受普通气血恢复。"
+      "flavorText": "死亡后等待数回合复活，但无法接受普通气血恢复。",
+      "effectDescription": "死亡后第 5 个回合开始复活，气血恢复至可恢复上限。无法接受普通气血恢复，免疫控制、减益和持续伤害；涅槃重生失效。被镇魂击杀后无法复活，等待期间不计存活。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "delayedRevivalRounds": 5,
+          "rejectHpRecovery": true,
+          "immuneStatusCategories": [
+            "control",
+            "debuff",
+            "dot"
+          ]
+        }
+      }
     },
     {
       "id": "beast.advanced-ghost",
       "name": "高级灵魂体",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "ghost",
-        "delay": 5
-      },
       "icon": "icon:beast-skill-ghost",
-      "flavorText": "死亡后等待数回合复活，但无法接受普通气血恢复。"
+      "flavorText": "死亡后等待数回合复活，但无法接受普通气血恢复。",
+      "effectDescription": "死亡后第 5 个回合开始复活，气血恢复至可恢复上限。无法接受普通气血恢复，免疫控制、减益和持续伤害；涅槃重生失效。被镇魂击杀后无法复活，等待期间不计存活。",
+      "combat": {
+        "conflicts": [
+          "beast.denial",
+          "beast.advanced-denial"
+        ],
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "delayedRevivalRounds": 5,
+          "rejectHpRecovery": true,
+          "immuneStatusCategories": [
+            "control",
+            "debuff",
+            "dot"
+          ]
+        }
+      }
     },
     {
       "id": "beast.exorcism",
       "name": "镇魂",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "exorcism",
-        "factor": 1.5
-      },
       "icon": "icon:beast-skill-exorcism",
-      "flavorText": "攻击灵魂体目标时伤害提高，击杀后阻止其复活。"
+      "flavorText": "攻击灵魂体目标时伤害提高，击杀后阻止其复活。",
+      "effectDescription": "对灵魂体目标的物理和法术伤害提高 50%，击杀后阻止其本次复活。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "preventDelayedRevival": true,
+          "damageToDelayedRevival": 1.5
+        }
+      }
     },
     {
       "id": "beast.advanced-exorcism",
       "name": "高级镇魂",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "exorcism",
-        "factor": 2
-      },
       "icon": "icon:beast-skill-exorcism",
-      "flavorText": "攻击灵魂体目标时伤害提高，击杀后阻止其复活。"
+      "flavorText": "攻击灵魂体目标时伤害提高，击杀后阻止其复活。",
+      "effectDescription": "对灵魂体目标的物理和法术伤害提高 100%，击杀后阻止其本次复活。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "preventDelayedRevival": true,
+          "damageToDelayedRevival": 2
+        }
+      }
     },
     {
       "id": "beast.denial",
       "name": "绝灵",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "denial",
-        "ghostDamageFactor": 1.2,
-        "spellFactor": 1
-      },
       "icon": "icon:beast-skill-denial",
-      "flavorText": "免疫控制、减益和持续伤害，无法获得增益；更怕灵魂体攻击。"
+      "flavorText": "免疫控制、减益和持续伤害，无法获得增益；更怕灵魂体攻击。",
+      "effectDescription": "免疫控制、减益和持续伤害，无法获得增益；灵魂体、涅槃重生、定神（均含高级版）及解厄、高级避厄失效。受到灵魂体造成的物理与法术伤害增加 20%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "rejectBuffs": true,
+          "damageFromDelayedRevival": 1.2,
+          "immuneStatusCategories": [
+            "control",
+            "debuff",
+            "dot"
+          ]
+        },
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-denial",
       "name": "高级绝灵",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "denial",
-        "ghostDamageFactor": 1.2,
-        "spellFactor": 0.8
-      },
       "icon": "icon:beast-skill-denial",
-      "flavorText": "免疫控制、减益和持续伤害，无法获得增益；减轻法术伤害，却更怕灵魂体攻击。"
+      "flavorText": "免疫控制、减益和持续伤害，无法获得增益；减轻法术伤害，却更怕灵魂体攻击。",
+      "effectDescription": "免疫控制、减益和持续伤害，无法获得增益；灵魂体、涅槃重生、定神（均含高级版）及解厄、高级避厄失效。受到灵魂体造成的物理与法术伤害增加 20%。所受法术伤害降低 20%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "rejectBuffs": true,
+          "damageFromDelayedRevival": 1.2,
+          "immuneStatusCategories": [
+            "control",
+            "debuff",
+            "dot"
+          ]
+        },
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "targetIsSelf": true,
+            "requireKind": "spell",
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 0.8
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.all-seeing",
       "name": "观照万象",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "allSeeing",
-        "cooldownRounds": 150
-      },
       "icon": "icon:beast-skill-all-seeing",
-      "flavorText": "观照自身所掌握的攻伐本领，在一次行动中依次施展。"
+      "flavorText": "观照自身所掌握的攻伐本领，在一次行动中依次施展。",
+      "effectDescription": "以随机顺序施展自身已学的攻击技能，逐招选靶并结算原费用。法力不足时结束连招。冷却 150 回合。",
+      "combat": {
+        "cooldownRounds": 150,
+        "tags": [
+          "spell"
+        ],
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "invokeAttackSkills"
+          }
+        ]
+      }
     },
     {
       "id": "beast.mountain-breaker",
       "name": "摧山",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "mountainBreaker",
-        "costMpBase": 20
-      },
       "icon": "icon:beast-skill-mountain-breaker",
-      "flavorText": "奋力重击一个目标，双方物理攻击之差影响威力。"
+      "flavorText": "奋力重击一个目标，双方物理攻击之差影响威力。",
+      "effectDescription": "消耗自身等级 + 20 法力，攻击 1 个目标。伤害按双方物理攻击之差计算，正差增益上限为自身等级 × 8。",
+      "combat": {
+        "costMp": "level + 20",
+        "tags": [
+          "physical"
+        ],
+        "formula": "attackDifference",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "coeff": 1,
+            "power": "level * 8"
+          }
+        ]
+      }
     },
     {
       "id": "beast.karmic-retribution",
       "name": "善恶有报",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "karmicRetribution",
-        "costMpBase": 10,
-        "evilChance": 0.7,
-        "evilFactor": 2,
-        "goodFactor": 0.5
-      },
       "icon": "icon:beast-skill-karmic-retribution",
-      "flavorText": "一击贯注异息，或重创敌人，或反为其恢复气血。"
+      "flavorText": "一击贯注异息，或重创敌人，或反为其恢复气血。",
+      "effectDescription": "消耗自身等级 + 10 法力，攻击 1 个目标。70% 概率触发恶报，造成普通物理伤害的 200%；恶报暴击为普通物理伤害的 300%。其余概率触发善报，为目标恢复普通物理伤害的 50%；善报暴击恢复 100%。",
+      "combat": {
+        "costMp": "level + 10",
+        "tags": [
+          "physical"
+        ],
+        "formula": "physical",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "randomBranch",
+            "branchId": "beast.karmic-retribution.karma",
+            "chance": 0.7,
+            "successEffects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "resultFactors": [
+                  2
+                ],
+                "critMultiplier": 1.5
+              }
+            ],
+            "failureEffects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "resultFactors": [
+                  0.5
+                ],
+                "critMultiplier": 2,
+                "healInstead": true
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.radiant-barrier",
       "name": "凝光炼彩",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "radiantBarrier",
-        "chance": 0.25,
-        "ratio": 0.5,
-        "maxHpRatio": 0.3,
-        "decayRatio": 0.15
-      },
       "icon": "icon:beast-skill-radiant-barrier",
-      "flavorText": "受伤时有机会凝聚灵光化作护盾，护盾会逐渐消散。"
+      "flavorText": "受伤时有机会凝聚灵光化作护盾，护盾会逐渐消散。",
+      "effectDescription": "受到伤害并损失气血时，有 25% 概率获得本次气血损失 50% 的护盾。护盾可叠加至最大气血的 30%，每回合末衰减 15%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "afterDamage",
+            "targetIsSelf": true,
+            "chance": 0.25,
+            "when": {
+              "sourceHpRatioAbove": 0
+            },
+            "aim": "self",
+            "effects": [
+              {
+                "type": "applyBarrier",
+                "id": "beast.radiant-barrier.barrier",
+                "kind": "beast.radiant-barrier",
+                "name": "凝光炼彩",
+                "power": "hpDamage * 0.5",
+                "duration": 1,
+                "untilBattleEnd": true,
+                "stack": true,
+                "maxPower": "maxHp * 0.3",
+                "decayPerRound": 0.15
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.auspicious-vitality",
       "name": "瑞气盈身",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "constitutionGrowthHp",
-        "multiplier": 2
-      },
       "icon": "icon:beast-skill-auspicious-vitality",
-      "flavorText": "血肉间瑞气充盈，体质与成长额外增加气血上限。"
+      "flavorText": "血肉间瑞气充盈，体质与成长额外增加气血上限。",
+      "effectDescription": "气血上限额外增加「体质 × 成长」的 200%，向下取整。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "maxHp",
+            "basis": "constitution",
+            "factor": 2,
+            "growth": true
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.bloodthirsty-pursuit",
       "name": "嗜血追击",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "bloodthirstyPursuit",
-        "factor": 0.5
-      },
       "icon": "icon:beast-skill-bloodthirsty-pursuit",
-      "flavorText": "普通攻击将目标气血击空后，继续追击另一个敌人。"
+      "flavorText": "普通攻击将目标气血击空后，继续追击另一个敌人。",
+      "effectDescription": "普攻或连击使目标气血降至 0 时，追击另一名存活敌人。追击造成普通物理伤害的 50%，可暴击，每回合最多一次。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "afterAction",
+            "followUpCommand": "attack",
+            "sourceIsSelf": true,
+            "when": {
+              "skillIds": [
+                "attack"
+              ],
+              "actionReducedTargetToZero": true,
+              "oncePerRound": true
+            },
+            "aim": "others",
+            "effects": [
+              {
+                "type": "strike",
+                "kind": "physical",
+                "resultFactors": [
+                  0.5
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.surprise-spell",
       "name": "出奇制胜",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "surpriseSpell",
-        "factor": 1.25
-      },
       "icon": "icon:beast-skill-surprise-spell",
-      "flavorText": "入场时收敛灵息，首道法术出其不意，威力更强。"
+      "flavorText": "入场时收敛灵息，首道法术出其不意，威力更强。",
+      "effectDescription": "第 2 回合或以后入场时，入场后首次主动法术伤害提高 25%，覆盖整次群攻及其法术连击。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "when": {
+              "expression": "if(entryRound >= 2, spellActionsSinceEntry == 0, 0)"
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.25
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.innate-wisdom",
       "name": "灵慧天成",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "magicAttributeBoost",
-        "multiplier": 0.4
-      },
       "icon": "icon:beast-skill-innate-wisdom",
-      "flavorText": "天生灵慧，内蕴灵息澄澈凝实，施展术法时威力更盛。"
+      "flavorText": "天生灵慧，内蕴灵息澄澈凝实，施展术法时威力更盛。",
+      "effectDescription": "法术攻击增加完整魔力属性的 40%，向下取整。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "magicAtk",
+            "basis": "magic",
+            "factor": 0.4
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.overwhelming-might",
       "name": "凶威滔天",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "strengthGrowthTradeoff",
-        "attackMultiplier": 0.2,
-        "defenseMultiplier": 0.2
-      },
       "icon": "icon:beast-skill-overwhelming-might",
-      "flavorText": "凶威贯入筋骨，攻势愈发猛烈，护身之势却随之减弱。"
+      "flavorText": "凶威贯入筋骨，攻势愈发猛烈，护身之势却随之减弱。",
+      "effectDescription": "物理攻击增加「完整力量 × 成长」的 20%，物理防御降低完整力量的 20%，分别向下取整。",
+      "panel": {
+        "bonuses": [
+          {
+            "attr": "physicalAtk",
+            "basis": "strength",
+            "factor": 0.2,
+            "growth": true
+          },
+          {
+            "attr": "physicalDef",
+            "basis": "strength",
+            "factor": -0.2
+          }
+        ]
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.spirit-guard",
       "name": "灵罡护体",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "spellDefense",
-        "costMpBase": 50,
-        "costMpLevelDivisor": 2,
-        "takenFactor": 0.35,
-        "duration": 6
-      },
       "icon": "icon:beast-skill-spirit-guard",
-      "flavorText": "收拢灵息，凝成护体灵罡，抵御袭来的术法。"
+      "flavorText": "收拢灵息，凝成护体灵罡，抵御袭来的术法。",
+      "effectDescription": "为自身施加护体灵罡，所受法术伤害降低 65%，持续 6 回合。法力消耗为自身等级除以 2 后向下取整，再加 50 点。",
+      "combat": {
+        "costMp": "floor(level / 2) + 50",
+        "tags": [
+          "spell"
+        ],
+        "targeting": {
+          "side": "self",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "beast.spirit-guard.status",
+            "duration": 6
+          }
+        ]
+      }
     },
     {
       "id": "beast.wind-strike",
       "name": "凌风掠影",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "swiftStrike",
-        "costMpBase": 50,
-        "costMpLevelDivisor": 2,
-        "strengthMultiplier": 1.5,
-        "speedDivisor": 3,
-        "playerFactor": 0.5
-      },
       "icon": "icon:beast-skill-wind-strike",
-      "flavorText": "身形疾掠，一击即逝，将筋骨之力与疾行之势凝于一瞬。"
+      "flavorText": "身形疾掠，一击即逝，将筋骨之力与疾行之势凝于一瞬。",
+      "effectDescription": "必中一名敌人，固定伤害为完整力量的 150% 加当前速度除以 3。对人物造成 50% 的伤害。法力消耗为自身等级除以 2 后向下取整，再加 50 点。",
+      "combat": {
+        "costMp": "floor(level / 2) + 50",
+        "tags": [
+          "spell"
+        ],
+        "formula": "fixed",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "fixed",
+            "power": "(fact.strength * 1.5 + effective.speed / 3) * if(targetIsPlayer + targetFact.isCharacter, 0.5, 1)"
+          }
+        ]
+      }
     },
     {
       "id": "beast.barrier-breaker",
       "name": "壁垒击破",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "barrierBreaker",
-        "costMpBase": 10,
-        "defendFactor": 1.5,
-        "powerPerLevel": 1
-      },
       "icon": "icon:beast-skill-barrier-breaker",
-      "flavorText": "迎着守势猛击，破开坚甲之力；对手收势防守时，此击更为猛烈。"
+      "flavorText": "迎着守势猛击，破开坚甲之力；对手收势防守时，此击更为猛烈。",
+      "effectDescription": "消耗自身等级加 10 点法力，必中一名敌人。忽视铁骨或高级铁骨提供的物防。攻击执行防御指令的目标时，基础物理伤害提高至 150%，再附加自身等级的 100% 作为威力。",
+      "combat": {
+        "costMp": "level + 10",
+        "tags": [
+          "physical"
+        ],
+        "formula": "guardBreak",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "coeff": 1.5,
+            "power": "level * 1",
+            "defenseSubtract": "targetFact.defenseTraining",
+            "defendFactor": 1
+          }
+        ]
+      }
     },
     {
       "id": "beast.mind-shatter",
       "name": "摧心裂魄",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "mindShatter",
-        "costMpBase": 10,
-        "costMpLevelDivisor": 2,
-        "physicalFactor": 0.9,
-        "mpDamageFactor": 1.25,
-        "mpDamageDivisor": 10,
-        "mpLevelDivisor": 2,
-        "periodicStrengthDivisor": 12,
-        "periodicBase": 1
-      },
       "icon": "icon:beast-skill-mind-shatter",
-      "flavorText": "凶猛一击震乱目标灵息，伤其气血，并使法力继续流失。"
+      "flavorText": "凶猛一击震乱目标灵息，伤其气血，并使法力继续流失。",
+      "effectDescription": "必中一名敌人，造成普通物理伤害的 90%，同时削减目标法力。即时削减量取「本次气血损失 ÷ 10 + 自身等级 ÷ 2」的 125%。下回合再削减「完整力量 ÷ 12 + 1」点法力。两次削减均向下取整，后续削减保留较高值。法力消耗为自身等级除以 2 后向下取整，再加 10 点。",
+      "combat": {
+        "costMp": "floor(level / 2) + 10",
+        "tags": [
+          "physical"
+        ],
+        "formula": "physical",
+        "targeting": {
+          "side": "enemy",
+          "count": 1
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "resultFactors": [
+              0.9
+            ]
+          }
+        ],
+        "hooks": [
+          {
+            "on": "afterStrike",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "skillIds": [
+                "beast.mind-shatter"
+              ],
+              "targetHpRatioAbove": 0
+            },
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "damageMp",
+                "power": "(hpDamage / 10 + level / 2) * 1.25"
+              },
+              {
+                "type": "applyStatus",
+                "statusId": "beast.mind-shatter.status",
+                "duration": 1
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.unanticipated",
       "name": "出其不意",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "unanticipated",
-        "factor": 1.15
-      },
       "icon": "icon:beast-skill-unanticipated",
-      "flavorText": "灵息倏变，攻势难料，以同伴尚未施展的本领突袭敌人。"
+      "flavorText": "灵息倏变，攻势难料，以同伴尚未施展的本领突袭敌人。",
+      "effectDescription": "使用本回合己方灵兽尚未施展过的技能时，伤害提高 15%，覆盖本次群攻及其法术连击。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "physical",
+            "when": {
+              "expression": "allyPetSkillUnused",
+              "damageOrigins": [
+                "action-direct"
+              ]
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.15
+              }
+            ]
+          },
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "when": {
+              "expression": "allyPetSkillUnused",
+              "damageOrigins": [
+                "action-direct"
+              ]
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.15
+              }
+            ]
+          },
+          {
+            "on": "onHitCalc",
+            "sourceIsSelf": true,
+            "requireKind": "fixed",
+            "when": {
+              "expression": "allyPetSkillUnused",
+              "damageOrigins": [
+                "action-direct"
+              ]
+            },
+            "effects": [
+              {
+                "type": "modifyStrike",
+                "factor": 1.15
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.flight",
       "name": "飞行",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "flight",
-        "hitFactor": 1.2,
-        "dodgeFactor": 1.2,
-        "evasionChance": 0.05
-      },
       "icon": "🪽",
-      "flavorText": "身形腾起，借空中之势扑击，也更易避开袭来的锋芒。"
+      "flavorText": "身形腾起，借空中之势扑击，也更易避开袭来的锋芒。",
+      "effectDescription": "命中提高 20%，躲避提高 20%。对手判定物理攻击命中时，最终命中率按原值的 95% 计算。",
+      "panel": {
+        "hitFactor": 1.2,
+        "dodgeFactor": 1.2
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitRoll",
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "factor": 0.95
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-flight",
       "name": "高级飞行",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "flight",
-        "hitFactor": 1.2,
-        "dodgeFactor": 1.3,
-        "evasionChance": 0.1
-      },
       "icon": "🪽",
-      "flavorText": "身形腾起，扑击更稳，也更易避开袭来的锋芒。"
+      "flavorText": "身形腾起，扑击更稳，也更易避开袭来的锋芒。",
+      "effectDescription": "命中提高 20%，躲避提高 30%。对手判定物理攻击命中时，最终命中率按原值的 90% 计算。",
+      "panel": {
+        "hitFactor": 1.2,
+        "dodgeFactor": 1.3
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "hooks": [
+          {
+            "on": "onHitRoll",
+            "targetIsSelf": true,
+            "requireKind": "physical",
+            "effects": [
+              {
+                "type": "modifyChance",
+                "factor": 0.9
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "beast.fortune",
       "name": "幸运",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "fortune",
-        "criticalExtraFactor": 0.75
-      },
       "icon": "🌟",
-      "flavorText": "福气护身，遭逢凶猛一击时，所受重创有所减轻。"
+      "flavorText": "福气护身，遭逢凶猛一击时，所受重创有所减轻。",
+      "effectDescription": "受到物理或法术暴击时，暴击的额外伤害降低 25%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "criticalExtraTakenFactor": 0.75
+        }
+      }
     },
     {
       "id": "beast.advanced-fortune",
       "name": "高级幸运",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "fortune",
-        "criticalExtraFactor": 0.5
-      },
       "icon": "🌟",
-      "flavorText": "福气护身，遭逢凶猛一击时，所受重创大为减轻。"
+      "flavorText": "福气护身，遭逢凶猛一击时，所受重创大为减轻。",
+      "effectDescription": "受到物理或法术暴击时，暴击的额外伤害降低 50%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "criticalExtraTakenFactor": 0.5
+        }
+      }
     },
     {
       "id": "beast.coordination",
       "name": "号令",
       "book": true,
       "advanced": false,
-      "effect": {
-        "type": "coordination",
-        "levelDivisor": 5.5,
-        "sealTakenFactor": 1.1
-      },
       "icon": "🚩",
-      "flavorText": "号令异种同伴，灵息相应，攻势更盛，却也更易被封住灵息。"
+      "flavorText": "号令异种同伴，灵息相应，攻势更盛，却也更易被封住灵息。",
+      "effectDescription": "己方每多一种在场、存活且与自身不同种的灵兽，物理伤害增加自身等级除以 5.5 的数值，合计后向下取整。自身被封概率按原值的 110% 计算。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "sealHitTakenFactor": 1.1
+        },
+        "modifiers": [
+          {
+            "damageAdd": "floor(level * allyDistinctOtherTagCount.beastSpecies / 5.5)",
+            "when": {
+              "requireKind": "physical"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.advanced-coordination",
       "name": "高级号令",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "coordination",
-        "levelDivisor": 4,
-        "sealTakenFactor": 1.1
-      },
       "icon": "🚩",
-      "flavorText": "号令异种同伴，灵息齐鸣，攻势更盛，却也更易被封住灵息。"
+      "flavorText": "号令异种同伴，灵息齐鸣，攻势更盛，却也更易被封住灵息。",
+      "effectDescription": "己方每多一种在场、存活且与自身不同种的灵兽，物理伤害增加自身等级除以 4 的数值，合计后向下取整。自身被封概率按原值的 110% 计算。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "sealHitTakenFactor": 1.1
+        },
+        "modifiers": [
+          {
+            "damageAdd": "floor(level * allyDistinctOtherTagCount.beastSpecies / 4)",
+            "when": {
+              "requireKind": "physical"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.sweeping-strike",
       "name": "横扫四方",
       "book": true,
       "advanced": true,
-      "effect": {
-        "type": "sweepingStrike",
-        "hpRatio": 0.1,
-        "primaryFactor": 0.65,
-        "secondaryFactor": 0.35
-      },
       "icon": "icon:beast-skill-sweeping-strike",
-      "flavorText": "耗去一分气血，横扫眼前敌人，余势再袭另两名对手。"
+      "flavorText": "耗去一分气血，横扫眼前敌人，余势再袭另两名对手。",
+      "effectDescription": "消耗当前气血的 10%，至少保留 1 点。必中所选目标及另外两名随机敌人，主目标受到普通物理伤害的 65%，副目标各受到 35%。",
+      "combat": {
+        "costHp": "hp * 0.1",
+        "tags": [
+          "physical"
+        ],
+        "formula": "physical",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": 3,
+          "maxSelected": 1,
+          "randomFill": true
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "physical",
+            "resultFactors": [
+              0.65
+            ],
+            "when": {
+              "targetSlot": "primary"
+            }
+          },
+          {
+            "type": "strike",
+            "kind": "physical",
+            "resultFactors": [
+              0.35
+            ],
+            "when": {
+              "targetSlot": "secondary"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.spirit-surge",
       "name": "灵息激发",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "spiritSurge",
-        "magicDivisor": 2.2,
-        "costMpBase": 50,
-        "costMpLevelDivisor": 2,
-        "duration": 5
-      },
       "icon": "icon:beast-skill-spirit-surge",
-      "flavorText": "激发体内积蓄的灵息，暂时增强施展术法的威力。"
+      "flavorText": "激发体内积蓄的灵息，暂时增强施展术法的威力。",
+      "effectDescription": "提升法攻，数值为完整魔力属性除以 2.2，向下取整，持续 5 回合。重施刷新持续时间。法力消耗为自身等级除以 2 后向下取整，再加 50 点。",
+      "combat": {
+        "costMp": "floor(level / 2) + 50",
+        "tags": [
+          "spell"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [
+          {
+            "type": "applyStatus",
+            "statusId": "beast.spirit-surge.status",
+            "duration": 5
+          }
+        ]
+      }
     },
     {
       "id": "beast.spirit-conversion",
       "name": "宝相庄严",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "spiritConversion",
-        "growthSubtract": 0.3,
-        "manaContributionFactor": 0.5
-      },
       "icon": "icon:beast-skill-spirit-conversion",
-      "flavorText": "灵息内蕴，宝相自成；魔力化入护身之相，增强法防，但不再增加基础法攻，对法力上限的贡献减半。"
+      "flavorText": "灵息内蕴，宝相自成；魔力化入护身之相，增强法防，但不再增加基础法攻，对法力上限的贡献减半。",
+      "effectDescription": "魔力的基础法攻加成转为法防。每点魔力增加的法防为成长减 0.3，最低为 0。魔力提供原法力上限加成的 50%。",
+      "panel": {
+        "magicConversion": {
+          "growthSubtract": 0.3,
+          "manaContributionFactor": 0.5
+        }
+      },
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": []
+      }
     },
     {
       "id": "beast.wind-pursuit",
       "name": "风起龙游",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "windPursuit",
-        "factor": 1.1
-      },
       "icon": "icon:beast-skill-wind-pursuit",
-      "flavorText": "借疾行之势追击较慢的敌人，伤害更盛。"
+      "flavorText": "借疾行之势追击较慢的敌人，伤害更盛。",
+      "effectDescription": "攻击速度低于自身的目标时，物理、法术和主动固定伤害提高 10%。群攻按每个目标的速度判断。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "modifiers": [
+          {
+            "damageResultFactor": 1.1,
+            "when": {
+              "requireKind": "physical",
+              "expression": "effective.speed > targetEffective.speed"
+            }
+          },
+          {
+            "damageResultFactor": 1.1,
+            "when": {
+              "requireKind": "spell",
+              "expression": "effective.speed > targetEffective.speed"
+            }
+          },
+          {
+            "damageResultFactor": 1.1,
+            "when": {
+              "requireKind": "fixed",
+              "expression": "effective.speed > targetEffective.speed",
+              "damageOrigins": [
+                "action-direct"
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "beast.golden-strike",
       "name": "招财进宝",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "goldenStrike",
-        "chance": 0.08,
-        "factor": 4
-      },
       "icon": "icon:beast-skill-golden-strike",
-      "flavorText": "福运临身，物理攻击时偶有威力骤盛的一击。"
+      "flavorText": "福运临身，物理攻击时偶有威力骤盛的一击。",
+      "effectDescription": "普通攻击、连击追加攻击或直接主动物理攻击命中时，有 8% 概率打出普通非暴击伤害的 400%。",
+      "combat": {
+        "tags": [
+          "passive"
+        ],
+        "targeting": {
+          "side": "self"
+        },
+        "effects": [],
+        "innate": {
+          "physicalBurst": {
+            "chance": 0.08,
+            "factor": 4,
+            "derivedSkillIds": [
+              "beast.combo",
+              "beast.advanced-combo"
+            ]
+          }
+        }
+      }
     },
     {
       "id": "beast.eightfold-flame",
       "name": "十日横空",
       "book": false,
       "advanced": true,
-      "effect": {
-        "type": "eightfoldFlame",
-        "costMp": 30,
-        "coefficient": 1,
-        "powerBase": 10,
-        "powerPerLevel": 1,
-        "maxTargets": 3,
-        "weakenChance": 0.4,
-        "weakenRatio": 0.1,
-        "duration": 3
-      },
       "icon": "icon:beast-skill-eightfold-flame",
-      "flavorText": "灼日之辉横空，烈阳涤荡浊息，压制数名敌人的攻守与灵息。"
+      "flavorText": "灼日之辉横空，烈阳涤荡浊息，压制数名敌人的攻守与灵息。",
+      "effectDescription": "消耗 30 点法力，法术攻击至多 3 名敌人。法术伤害系数为 100%，附伤为 10 点加技能等级的 100%。直接命中存活目标时，有 40% 概率随机降低其物攻、物防、速度或法攻与法防中的一组 10%，持续 3 回合。再次削弱时替换并刷新。",
+      "combat": {
+        "costMp": 30,
+        "tags": [
+          "spell"
+        ],
+        "formula": "spell",
+        "targeting": {
+          "side": "enemy",
+          "mode": "fill",
+          "count": 3
+        },
+        "effects": [
+          {
+            "type": "strike",
+            "kind": "spell",
+            "coeff": 1,
+            "power": "10 + skillLevel * 1"
+          }
+        ],
+        "hooks": [
+          {
+            "on": "afterStrike",
+            "sourceIsSelf": true,
+            "requireKind": "spell",
+            "chance": 0.4,
+            "when": {
+              "excludeSpellRepeat": true,
+              "skillIds": [
+                "beast.eightfold-flame"
+              ],
+              "targetHpRatioAbove": 0
+            },
+            "aim": "hookTarget",
+            "effects": [
+              {
+                "type": "randomBranch",
+                "branchId": "beast.eightfold-flame.weakness.0",
+                "chance": 0.25,
+                "successEffects": [
+                  {
+                    "type": "applyStatus",
+                    "statusId": "beast.eightfold-flame.physicalAtk",
+                    "duration": 3
+                  }
+                ],
+                "failureEffects": [
+                  {
+                    "type": "randomBranch",
+                    "branchId": "beast.eightfold-flame.weakness.1",
+                    "chance": 0.3333333333333333,
+                    "successEffects": [
+                      {
+                        "type": "applyStatus",
+                        "statusId": "beast.eightfold-flame.physicalDef",
+                        "duration": 3
+                      }
+                    ],
+                    "failureEffects": [
+                      {
+                        "type": "randomBranch",
+                        "branchId": "beast.eightfold-flame.weakness.2",
+                        "chance": 0.5,
+                        "successEffects": [
+                          {
+                            "type": "applyStatus",
+                            "statusId": "beast.eightfold-flame.speed",
+                            "duration": 3
+                          }
+                        ],
+                        "failureEffects": [
+                          {
+                            "type": "applyStatus",
+                            "statusId": "beast.eightfold-flame.spirit",
+                            "duration": 3
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "families": [
@@ -1377,6 +3270,140 @@
     {
       "normal": "beast.coordination",
       "advanced": "beast.advanced-coordination"
+    }
+  ],
+  "effectImports": [
+    "common"
+  ],
+  "statuses": [
+    {
+      "id": "beast.stealth.status",
+      "name": "隐身",
+      "kind": "beast.stealth",
+      "description": "无法被没有灵觉或看破效果的敌人选为目标；期间不能施法，造成的物理伤害降低 20%。",
+      "category": "buff",
+      "untargetable": true,
+      "selfRestriction": "spells",
+      "expireSameRound": true
+    },
+    {
+      "id": "beast.advanced-stealth.status",
+      "name": "高级隐身",
+      "kind": "beast.stealth",
+      "description": "无法被没有灵觉或看破效果的敌人选为目标；期间不能施法，造成的物理伤害降低 15%。",
+      "category": "buff",
+      "untargetable": true,
+      "selfRestriction": "spells",
+      "expireSameRound": true
+    },
+    {
+      "id": "beast.poison.status",
+      "name": "中毒",
+      "description": "每回合结束损失最大气血的 2% 和最大法力的 1%。",
+      "kind": "beast.poison",
+      "category": "dot",
+      "dispelClass": "hp-dot",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "ratioOfMaxHp": 0.02,
+        "ratioOfMaxMp": 0.01
+      }
+    },
+    {
+      "id": "beast.advanced-poison.status",
+      "name": "中毒",
+      "description": "每回合结束损失最大气血的 2% 和最大法力的 1%。",
+      "kind": "beast.poison",
+      "category": "dot",
+      "dispelClass": "hp-dot",
+      "ticks": "roundEnd",
+      "onTick": {
+        "type": "dot",
+        "ratioOfMaxHp": 0.02,
+        "ratioOfMaxMp": 0.01
+      }
+    },
+    {
+      "id": "beast.spirit-guard.status",
+      "name": "灵罡护体",
+      "kind": "beast.spell-defense",
+      "description": "受到的法术伤害降低 65%。",
+      "category": "buff",
+      "dispelClass": "numeric-buff",
+      "damageTakenSpell": 0.35,
+      "expireSameRound": true
+    },
+    {
+      "id": "beast.mind-shatter.status",
+      "name": "灵息震乱",
+      "description": "每回合开始损失法力，数值为施术者当时完整力量属性 ÷ 12 + 1，向下取整。同类效果取最高值。",
+      "kind": "beast.mp-drain",
+      "category": "dot",
+      "ticks": "roundStart",
+      "priority": "floor(fact.strength / 12 + 1)",
+      "onTick": {
+        "type": "dot",
+        "mpPower": "floor(fact.strength / 12 + 1)",
+        "snapshot": true
+      }
+    },
+    {
+      "id": "beast.spirit-surge.status",
+      "name": "灵息激发",
+      "kind": "beast.spirit-surge",
+      "description": "法术攻击增加施术者完整魔力属性 ÷ 2.2，向下取整。",
+      "category": "buff",
+      "dispelClass": "numeric-buff",
+      "expireSameRound": true,
+      "attrMods": {
+        "magicAtk": "floor(fact.magic * 10 / 22)"
+      }
+    },
+    {
+      "id": "beast.eightfold-flame.physicalAtk",
+      "name": "焰蚀·削攻",
+      "description": "物理攻击降低 10%。再次削弱时替换并刷新。",
+      "kind": "beast.eightfold-weakness",
+      "category": "debuff",
+      "dispelClass": "numeric-debuff",
+      "attrMods": {
+        "physicalAtk": "target.physicalAtk * -0.1"
+      }
+    },
+    {
+      "id": "beast.eightfold-flame.physicalDef",
+      "name": "焰蚀·削防",
+      "description": "物理防御降低 10%。再次削弱时替换并刷新。",
+      "kind": "beast.eightfold-weakness",
+      "category": "debuff",
+      "dispelClass": "numeric-debuff",
+      "attrMods": {
+        "physicalDef": "target.physicalDef * -0.1"
+      }
+    },
+    {
+      "id": "beast.eightfold-flame.speed",
+      "name": "焰蚀·迟滞",
+      "description": "速度降低 10%。再次削弱时替换并刷新。",
+      "kind": "beast.eightfold-weakness",
+      "category": "debuff",
+      "dispelClass": "numeric-debuff",
+      "attrMods": {
+        "speed": "target.speed * -0.1"
+      }
+    },
+    {
+      "id": "beast.eightfold-flame.spirit",
+      "name": "焰蚀·扰灵",
+      "description": "法术攻击与法术防御降低 10%。再次削弱时替换并刷新。",
+      "kind": "beast.eightfold-weakness",
+      "category": "debuff",
+      "dispelClass": "numeric-debuff",
+      "attrMods": {
+        "magicAtk": "target.magicAtk * -0.1",
+        "magicDef": "target.magicDef * -0.1"
+      }
     }
   ]
 }

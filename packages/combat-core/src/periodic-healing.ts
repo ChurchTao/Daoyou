@@ -1,5 +1,5 @@
 import type { BattleContext } from './context.js';
-import { applyHeal } from './damage.js';
+import { recoverHp } from './damage.js';
 import { DamageOrigin, StatusRemoveReason } from './enums.js';
 import { evalExpr } from './expr.js';
 import { removeStatus } from './status-removal.js';
@@ -29,7 +29,7 @@ export function rememberPeriodicHealGroup(source: Unit, kind: string, appliedRou
 }
 
 export function healFromStatus(ctx: BattleContext, def: StatusDef, source: Unit, target: Unit, power: number) {
-  applyHeal(ctx, source, target, power, { includeHealPower: false, origin: def.periodicHeal?.origin ?? DamageOrigin.Status });
+  recoverHp(ctx, source, target, power, { mode: 'heal', includeHealPower: false, origin: def.periodicHeal?.origin ?? DamageOrigin.Status });
 }
 
 const groupKey = (sourceId: string, kind: string, appliedRound: number) => JSON.stringify([sourceId, kind, appliedRound]);

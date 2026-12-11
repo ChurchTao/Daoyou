@@ -1,13 +1,9 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { DamageKind, DamageOrigin, EffectType, SealScope, SkillTag, StatusCategory, StatusTick, TickKind } from '@daoyou/combat-core/enums';
+import { CommandPolicy, DamageKind, DamageOrigin, EffectType, SealScope, SkillTag, StatusCategory, StatusTick, TickKind } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
-import { combatExpression, configuredEffect, resultModifier, revive } from './combat-effect-shapes.js';
+import { combatExpression, combatModifier, configuredEffect, resultModifier, revive } from './combat-effect-shapes.js';
 
-export const damageTakenModifier = z.strictObject({
-  when: z.strictObject({ requireKind: z.enum(DamageKind).optional(), damageOrigins: z.array(z.enum(DamageOrigin)).optional(),
-    expression: combatExpression.optional() }).optional(),
-  allDamageTakenBonus: combatExpression,
-});
+const ratio = z.number().min(0).max(1);
 
 export const combatStatusShape = z.strictObject({
   id: z.string().min(1),
@@ -50,9 +46,30 @@ export const combatStatusShape = z.strictObject({
   persistWhenDowned: z.boolean().optional(),
   priority: combatExpression.optional(),
   priorityTie: z.literal('replace').optional(),
+  physicalGuard: z.strictObject({
+    barrierId: z.string().min(1).optional(), chance: ratio, slowerChance: ratio.optional(),
+  }).optional(),
+  physicalKillFollowUp: ratio.optional(),
+  healTaken: ratio.optional(),
+  healDealt: z.number().nonnegative().optional(),
+  damageTakenPhysical: z.number().nonnegative().optional(),
+  damageTakenSpell: z.number().nonnegative().optional(),
+  damageDealtPhysical: z.number().nonnegative().optional(),
+  damageDealtSpell: z.number().nonnegative().optional(),
+  immuneToSeal: z.boolean().optional(),
+  blocksRevive: z.boolean().optional(),
+  consumeOnSkippedAction: z.boolean().optional(),
+  untargetable: z.boolean().optional(),
+  revealStealth: z.boolean().optional(),
+  commandPolicy: z.enum(CommandPolicy).optional(),
+  randomSkillTargets: z.boolean().optional(),
+  interceptHostileAction: z.boolean().optional(),
+  interceptDamageAndSealsOnly: z.boolean().optional(),
+  transferable: z.boolean().optional(),
+  redirectTaken: z.strictObject({ keep: ratio, toCaster: ratio, activeHostileOnly: z.boolean().optional() }).optional(),
   damageTakenSnapshot: z.strictObject({ physical: combatExpression.optional(), spell: combatExpression.optional() }).optional(),
   snapshotModifiers: z.boolean().optional(),
-  modifiers: z.array(damageTakenModifier).optional(),
+  modifiers: z.array(combatModifier).optional(),
   onOwnerDowned: z.strictObject({ consume: z.boolean().optional(), effects: z.array(revive).min(1) }).optional(),
   directStrikeFactor: z.strictObject({
     factor: combatExpression, minTargets: combatExpression.optional(), requireKind: z.enum(DamageKind).optional(),

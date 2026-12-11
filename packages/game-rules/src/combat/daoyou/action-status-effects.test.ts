@@ -8,7 +8,7 @@ const attack: SkillDef = {
   name: '打击',
   tags: ['spell'],
   targeting: { side: 'enemy' },
-  effects: [{ type: 'spellHit', coeff: 1, power: 0 }],
+  effects: [{ type: 'strike', kind: 'spell', coeff: 1, power: 0 }],
 };
 function setup(
   skills: SkillDef[] = [attack],

@@ -165,7 +165,7 @@ describe('灵兽特殊技能首轮战斗', () => {
       name: '留一血',
       tags: ['physical'],
       targeting: { side: 'enemy' },
-      effects: [{ type: 'fixedHit', power: 1000, cannotKill: true }],
+      effects: [{ type: 'strike', kind: 'fixed', power: 1000, cannotKill: true }],
     };
     const session = battle(
       { skills: [hit.id] },
