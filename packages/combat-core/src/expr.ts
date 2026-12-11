@@ -4,6 +4,7 @@ import { statusesOf } from './effect-instances.js';
  * 例：floor(skillLevel / 25) + 1、maxHp * 0.1。
  */
 import { ATTR_NAMES } from "./constants.js"
+import { actionDefeatIds, hasActionDefeat } from './context.js';
 import { ExprFn, ExprVar } from "./enums.js"
 import type { EffectWhen, Expr, ExprEnv, SkillEffect, SpellStrikeOverrides, Unit } from "./types.js"
 import { effectiveAttrs, isStanding } from './units.js'
@@ -35,9 +36,8 @@ const resultReaders = {
   },
   action: {
     [ExprVar.PhysicalStrikeAttempts]: env => env.physicalStrikeAttempts ?? 0,
-    [ExprVar.DirectPhysicalDefeatCount]: env => env.actionDefeats?.filter(defeat => defeat.outcome === 'directPhysical').length ?? 0,
-    [ExprVar.DirectPhysicalDefeatedTarget]: env => Number(Boolean(env.target &&
-      env.actionDefeats?.some(defeat => defeat.targetId === env.target?.id && defeat.outcome === 'directPhysical'))),
+    [ExprVar.DirectPhysicalDefeatCount]: env => env.actionDefeats ? actionDefeatIds(env.actionDefeats, 'directPhysical').length : 0,
+    [ExprVar.DirectPhysicalDefeatedTarget]: env => Number(!!env.target && hasActionDefeat(env.actionDefeats, 'directPhysical', env.target.id)),
   },
   statusChanges: {
     [ExprVar.ChangedStatusCount]: env => env.changedStatuses?.count ?? 0,
@@ -415,7 +415,7 @@ function lookup(name: string, env: ExprEnv): number {
     const pet = env.state?.units.find(u => u.kind === 'pet' && u.ownerId === env.source.id && isStanding(u))
     return pet ? pet.attrs[name === 'ownPetHp' ? 'hp' : 'maxHp'] : 0
   }
-  if (name === 'actionKillsTarget') return env.target && env.actionDefeats?.some(defeat => defeat.targetId === env.target?.id && defeat.outcome !== 'zero') ? 1 : 0
+  if (name === 'actionKillsTarget') return Number(!!env.target && hasActionDefeat(env.actionDefeats, 'defeated', env.target.id));
   if (name === 'normalTarget') return env.target && env.normalTargetIds?.includes(env.target.id) ? 1 : 0
   if (name === 'targetIsPet') return env.target?.kind === 'pet' ? 1 : 0
   if (name === 'targetIsPlayer') return env.target?.kind === 'player' ? 1 : 0

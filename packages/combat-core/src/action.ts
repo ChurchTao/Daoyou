@@ -13,7 +13,7 @@ import {
   rememberCommand,
 } from './commands.js';
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
-import { failAction, type BattleContext } from './context.js';
+import { actionDefeatIds, failAction, hasActionDefeat, type BattleContext } from './context.js';
 import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
 import { snapshotUnitMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
@@ -794,8 +794,9 @@ function executeSkillCast(
   }
   if (resolutionEffects.length) {
     action.beforeSpellRepeat = {
-      impacts: Object.fromEntries(Object.entries(action.impacts).map(([id, impact]) => [id, { ...impact }])),
-      defeatedIds: action.defeats?.filter(defeat => defeat.outcome !== 'zero').map(defeat => defeat.targetId) ?? [],
+      impacts: Object.fromEntries(Object.entries(action.impacts).flatMap(([id, { amount, spellHits }]) =>
+        amount || spellHits ? [[id, { amount, spellHits }]] : [])),
+      defeatedIds: actionDefeatIds(action.defeats, 'defeated'),
       resourceBalances: Object.fromEntries(unit.resources.map(resource => [resource.id, resource.current])),
     };
   }
@@ -820,7 +821,7 @@ function executeSkillCast(
   if (isStanding(unit) && resolutionEffects.length) settle(resolutionEffects, true);
   if (action.failed) return;
   const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id, target: targets[0], kind });
-  if (skill.cooldownRounds && !(action.defeats?.some(defeat => defeat.outcome !== 'zero') && modifiers.some(m => m.resetCooldownOnKill))) {
+  if (skill.cooldownRounds && !(hasActionDefeat(action.defeats, 'defeated') && modifiers.some(m => m.resetCooldownOnKill))) {
     (unit.cooldowns ??= {})[skill.id] = ctx.state.round + skill.cooldownRounds;
   }
   const skipChance = modifierValue(modifiers, 'recoverySkipChance', unit, targets[0], skill);
@@ -896,7 +897,7 @@ function finishOffensiveAction(
       history.lastAttackTargetId = action.primaryTargetId;
       history.lastAttackKind = kind;
       for (const target of ctx.state.units) {
-        if (!action.incomingAttackTargetIds?.includes(target.id)) continue;
+        if (!action.impacts[target.id]?.receivedDirectHpDamage) continue;
         (target.actionHistory ??= {}).lastIncomingAttack = { sourceId: unit.id, skillId: action.skillId };
       }
     } else clearAttackMemory(unit);

@@ -245,14 +245,14 @@ export class BattleSession {
    * 先触发 onFatal（涅槃重生等可在此把气血拉回正），仍 <=0 才倒地/死亡。
    * 人物倒地可被复活；召唤兽/NPC 本场死亡，不能再召。
    */
-  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): ActionDefeat | undefined {
+  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): void {
     if (unit.flags.dead || unit.flags.downed) return
     const action = this.ctx.currentAction;
     const defeat: ActionDefeat = { targetId: unit.id, outcome: 'zero' };
     if (action && source?.id === action.sourceId) (action.defeats ??= []).push(defeat);
     const event = { source, target: unit, skillId, kind, origin };
     this.ctx.hooks.emit(HookName.OnFatal, { ...event, directPhysical });
-    if (unit.attrs.hp > 0) return defeat
+    if (unit.attrs.hp > 0) return
     const delay = passiveSkills(this.ctx.skills, unit).find(s => s.innate?.delayedRevivalRounds)?.innate?.delayedRevivalRounds
     const ban = source && passiveSkills(this.ctx.skills, source).some(s => s.innate?.preventDelayedRevival)
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
@@ -276,7 +276,8 @@ export class BattleSession {
       this.afterDown(unit);
     }
     this.finishIfNeeded(ResultReason.Wipe)
-    return defeat
+    // Downed reactions may revive the unit after its defeat was confirmed.
+    if (directPhysical && (unit.flags.downed || unit.flags.dead)) defeat.outcome = 'directPhysical';
   }
 
   private finishIfNeeded(preferred?: BattleResult["reason"]): void {

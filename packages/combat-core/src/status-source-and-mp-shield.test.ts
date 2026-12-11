@@ -2,7 +2,7 @@ import { readMemory } from './memory.js';
 import { barriersOf, placeBarrierInstance, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import type { BattleContext } from './context.js';
-import { recoverHp, resolveStrike, type DamageReceipt } from './damage.js';
+import { recoverHp, resolveStrike } from './damage.js';
 import {
   CommandType, DamageKind, DamageOrigin, EffectType, EventType, HookAim, HookName,
   HpZeroOutcome, SkillTag, StatusCategory, StatusTick, TargetMode, TargetSide, TickKind,
@@ -245,7 +245,7 @@ describe('MP-funded damage absorption', () => {
   const shield: StatusDef = { id: 'mp-shield', name: 'mp-shield', kind: 'mp-shield', category: StatusCategory.Buff, mpShieldRatio: 0.5 };
   const hit = skill('hit', [{ type: EffectType.Strike, kind: 'fixed', power: 101 }]);
 
-  it('reports ordered damage portions and isolates the selected target for follow-up effects', () => {
+  it('settles protection, sharing and shields in order and returns only the selected target result', () => {
     const redirect: StatusDef = { id: 'redirect', name: 'redirect', kind: 'redirect',
       redirectTaken: { keep: 0.6, toCaster: 0.4, activeHostileOnly: true } };
     const input = config([], [shield, redirect]);
@@ -271,28 +271,28 @@ describe('MP-funded damage absorption', () => {
       rng: new SeededRng(input.seed), hooks: battle.hooks, skills: new Map(),
       statusDefs: new Map([[shield.id, shield], [redirect.id, redirect]]),
       emit: event => damageEvents.push(event),
-      applyHpZero: unit => {
-        unit.flags.downed = true;
-        return { targetId: unit.id, outcome: 'defeated' };
-      },
+      applyHpZero: unit => { unit.flags.downed = true; },
       checkEnd: () => {}, invokeAttackSkills: () => {},
     };
-    const receipts: DamageReceipt[] = [];
     const result = resolveStrike(ctx, { source, target, kind: DamageKind.Physical, coeff: 1, power: 100,
-      trackTargetBalance: true }, receipts);
+      trackTargetBalance: true });
     if (result.outcome !== 'hit') throw new Error(`Expected a confirmed hit, got ${result.outcome}`);
     expect(result.targetBalanceLoss).toBe(15);
-    expect(receipts).toEqual([
-      { targetId: 'ally', route: 'protection', origin: DamageOrigin.ActionDirect, enteringHp: 25,
-        ordinaryBarrierAbsorbed: 0, mpAbsorbed: 0, controlBarrierAbsorbed: 0, hpDamage: 20, defeated: true, overkill: 5 },
-      { targetId: 'b', route: 'status-share', origin: DamageOrigin.ActionDirect, enteringHp: 30,
-        ordinaryBarrierAbsorbed: 0, mpAbsorbed: 0, controlBarrierAbsorbed: 0, hpDamage: 30, defeated: false, overkill: 0 },
-      { targetId: 'target', route: 'target', origin: DamageOrigin.ActionDirect, enteringHp: 8,
-        ordinaryBarrierAbsorbed: 10, mpAbsorbed: 17, controlBarrierAbsorbed: 10, hpDamage: 5, defeated: true, overkill: 3 },
-    ]);
     expect(result.targetDamage).toEqual({ hpDamage: 5, defeated: true, overkill: 3 });
-    expect(damageEvents.filter(event => event.type === EventType.Damage).map(event => event.targetId))
-      .toEqual(['ally', 'b', 'target']);
+    expect(damageEvents).toMatchObject([
+      { type: EventType.ProtectTrigger, protectorId: 'ally', originalTargetId: 'target' },
+      { type: EventType.Hit, sourceId: 'a', targetId: 'target' },
+      { type: EventType.Damage, targetId: 'ally', amount: 25, hpAfter: 0 },
+      { type: EventType.Damage, targetId: 'b', amount: 30, hpAfter: 970 },
+      { type: EventType.BarrierChanged, unitId: 'target', barrierId: 'ordinary', before: 10, after: 0, reason: 'absorbed' },
+      { type: EventType.MpCost, unitId: 'target', amount: 17, mpAfter: 3, absorbedDamage: 17, statusId: shield.id },
+      { type: EventType.BarrierChanged, unitId: 'target', barrierId: 'control', before: 10, after: 0, reason: 'absorbed' },
+      { type: EventType.Damage, targetId: 'target', amount: 8, hpAfter: 0 },
+    ]);
+    expect([protector, battle.unit('b'), target].map(unit => unit.hpDamageThisRound?.amount)).toEqual([20, 30, 5]);
+    expect(protector.flags.downed).toBe(true);
+    expect(target.flags.downed).toBe(true);
+    expect(barriersOf(target)).toEqual([]);
   });
 
   it('counts a linked control barrier removed by the interception reaction in the segment group', () => {
@@ -315,6 +315,21 @@ describe('MP-funded damage absorption', () => {
     expect(battle.unit('target').attrs.hp).toBe(1000);
     expect(barriersOf(battle.unit('target'))).toEqual([]);
     expect(readMemory(battle.unit('a'), 'segments')).toBe(1);
+  });
+
+  it('distinguishes ordinary and control absorption in the segment group when HP stays full', () => {
+    const probe = skill('probe', [{ type: EffectType.Strike, kind: 'spell', power: 100,
+      afterHits: [{ type: EffectType.ModifyFact, key: 'segments', value: 'resolvedHits' }] }]);
+    for (const absorbsHealing of [false, true]) {
+      const battle = createBattle(config([probe]));
+      const target = battle.unit('target');
+      placeBarrierInstance(target, { id: 'barrier', kind: 'barrier', name: 'barrier', current: 200,
+        remainingRounds: 3, appliedRound: 1, absorbsHealing });
+      cast(battle, probe.id);
+      expect(target.attrs.hp).toBe(1000);
+      expect(barriersOf(target)[0].current).toBe(100);
+      expect(readMemory(battle.unit('a'), 'segments')).toBe(absorbsHealing ? 1 : 0);
+    }
   });
 
   it('spends available MP at most once', () => {
@@ -351,16 +366,29 @@ describe('MP-funded damage absorption', () => {
   });
 
   it('charges nominal overkill damage and lets the existing fatal rescue run exactly once', () => {
-    const battle = createBattle(config([hit], [shield]));
+    const strike = skill('measured-hit', [{
+      type: EffectType.Strike, kind: 'fixed', power: 101,
+      afterStrike: [
+        { type: EffectType.ModifyFact, key: 'actual-loss', value: 'hpDamage' },
+        { type: EffectType.ModifyFact, key: 'overkill', value: 'strikeOverkill' },
+        { type: EffectType.ModifyFact, key: 'defeated', value: 'strikeDefeated' },
+      ],
+    }]);
+    const battle = createBattle(config([strike], [shield]));
     battle.unit('target').attrs.hp = 10;
     battle.applyStatus('target', shield.id, 4);
-    let fatalities = 0;
-    battle.hooks.on(HookName.OnFatal, h => { if (h.target?.id === 'target') { fatalities++; h.target.attrs.hp = 7; } });
-    cast(battle, hit.id);
+    const fatalHp: number[] = [];
+    battle.hooks.on(HookName.OnFatal, h => {
+      if (h.target?.id !== 'target') return;
+      fatalHp.push(h.target.attrs.hp);
+      h.target.attrs.hp = 7;
+    });
+    cast(battle, strike.id);
     expect(battle.unit('target').attrs.hp).toBe(7);
     expect(battle.unit('target').attrs.mp).toBe(250);
-    expect(fatalities).toBe(1);
+    expect(fatalHp).toEqual([0]);
     expect(battle.unit('target').flags.downed).toBe(false);
+    expect(['actual-loss', 'overkill', 'defeated'].map(key => readMemory(battle.unit('a'), key))).toEqual([10, 0, 0]);
   });
 
   it('applies independently to both recipients of redirected damage and to DOT', () => {
@@ -420,6 +448,10 @@ describe('MP-funded damage absorption', () => {
   it('funds each critical/native repeat strike once and leaves paid HP costs unchanged', () => {
     const spell = skill('spell', [{ type: EffectType.Strike, kind: 'spell', power: 100 }]);
     spell.costHp = 100;
+    spell.resolutionEffects = [
+      { type: EffectType.ModifyFact, key: 'native-hits', value: 'nativeSpellHits' },
+      { type: EffectType.ModifyFact, key: 'native-impact', value: 'nativeImpactDamage' },
+    ];
     const repeat: SkillDef = { ...skill('repeat', []), tags: [SkillTag.Passive], innate: { spellRepeat: { chance: 1, factor: 0.4 } } };
     const input = config([spell, repeat], [shield]);
     input.units[0]!.passives = [repeat.id];
@@ -430,6 +462,7 @@ describe('MP-funded damage absorption', () => {
     cast(battle, spell.id);
     expect([battle.unit('target').attrs.hp, battle.unit('target').attrs.mp]).toEqual([860, 160]);
     expect([battle.unit('a').attrs.hp, battle.unit('a').attrs.mp]).toEqual([900, 300]);
+    expect(['native-hits', 'native-impact'].map(key => readMemory(battle.unit('a'), key))).toEqual([1, 200]);
   });
 });
 

@@ -6,7 +6,7 @@ import { queueCapacity, resourceQueue } from './resources.js'
 /**
  * 钩子/效果条件匹配。只认标签、状态、技能 id 列表和数值门槛，不认门派。
  */
-import type { BattleContext } from "./context.js"
+import { hasActionDefeat, type BattleContext } from "./context.js"
 import { SkillTag } from './enums.js'
 import type { DamageKind, DamageOrigin, StatusCategory, StatusFlag } from "./enums.js"
 import type { EffectWhen, ExprEnv, SkillDef, SkillId, StatusDef, Unit } from "./types.js"
@@ -204,16 +204,20 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.targetHasSeal !== undefined && (!scope.target || statusesOf(scope.target).some(s => ctx.statusDefs.get(s.id)?.isSeal) !== when.targetHasSeal)) return false
   if (when.actionSucceeded && (!ctx.currentAction || ctx.currentAction.failed)) return false
   if (when.actionHealedTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.healedTargetIds?.includes(scope.target.id)) !== when.actionHealedTarget)) return false
+  const targetId = scope.target?.id;
+  const defeats = ctx.currentAction?.defeats;
   if (when.actionDirectPhysicalKill !== undefined &&
-      Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id && defeat.outcome === 'directPhysical')) !== when.actionDirectPhysicalKill) return false
+      (targetId !== undefined && hasActionDefeat(defeats, 'directPhysical', targetId)) !== when.actionDirectPhysicalKill) return false
   if (when.actionPhysicalHit !== undefined &&
-      Boolean(scope.target && ctx.currentAction?.physicalHitTargets?.includes(scope.target.id)) !== when.actionPhysicalHit) return false
+      Boolean(targetId !== undefined && ctx.currentAction?.impacts[targetId]?.directPhysicalHit) !== when.actionPhysicalHit) return false
   const previousIdle = ctx.currentAction?.sourceId === scope.source.id ? ctx.currentAction.previousRoundIdle : undefined
   if (when.afterIdleRound && !(previousIdle ?? previousRoundIdle(scope.source, ctx.state.round))) return false
   if (when.sourceBarrierId && !barriersOf(scope.source).some(barrier => barrier.id === when.sourceBarrierId &&
       barrier.current > 0 && barrier.sourceId === scope.source.id)) return false
-  if (when.actionKilledTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id && defeat.outcome !== 'zero')) !== when.actionKilledTarget)) return false
-  if (when.actionReducedTargetToZero !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id)) !== when.actionReducedTargetToZero)) return false
+  if (when.actionKilledTarget !== undefined &&
+      (targetId !== undefined && hasActionDefeat(defeats, 'defeated', targetId)) !== when.actionKilledTarget) return false
+  if (when.actionReducedTargetToZero !== undefined &&
+      (targetId !== undefined && hasActionDefeat(defeats, 'zero', targetId)) !== when.actionReducedTargetToZero) return false
   const initialHpRatio = ctx.currentAction?.initialHpRatio ?? hpRatio(scope.source)
   if (when.sourceInitialHpRatioMin !== undefined && initialHpRatio < when.sourceInitialHpRatioMin) return false
   if (when.sourceInitialHpRatioBelow !== undefined && initialHpRatio >= when.sourceInitialHpRatioBelow) return false

@@ -4,7 +4,7 @@ import { barriersOf, statusesOf } from './effect-instances.js';
  */
 import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.js';
 import { DEFAULT_HITS } from "./constants.js"
-import { effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
+import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
@@ -59,7 +59,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     const selected = effect.select === 'primary' ? (primary ? [primary] : []) :
       effect.select === 'groupPrimary' ? targets.slice(0, 1) :
       effect.select === 'directPhysicalDefeats' ? (ctx.currentAction?.sourceId === source.id
-        ? ctx.currentAction.defeats?.filter(defeat => defeat.outcome === 'directPhysical').map(defeat => defeat.targetId) ?? [] : [])
+        ? actionDefeatIds(ctx.currentAction.defeats, 'directPhysical') : [])
         .flatMap(id => ctx.state.units.find(unit => unit.id === id) ?? []) :
       effect.select ? select(effect.select, excluded) : targets.slice();
     if (selected.length && effect.additional) selected.push(...select(effect.additional, selected.map(target => target.id)));

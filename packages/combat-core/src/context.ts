@@ -34,7 +34,7 @@ export type BattleContext = {
   statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
   emit: (event: BattleEvent) => void
-  applyHpZero: (unit: Unit, cause: FatalHit) => ActionDefeat | undefined
+  applyHpZero: (unit: Unit, cause: FatalHit) => void
   checkEnd: (reason?: BattleResult["reason"]) => void
   reactions?: ({ definition: object; ownerId: UnitId } & ReactionPolicy)[]
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
@@ -62,7 +62,6 @@ export type BattleContext = {
     paidMpCost?: number
     previousRoundIdle?: boolean
     defeats?: ActionDefeat[]
-    physicalHitTargets?: UnitId[]
     physicalStrikeAttempts?: number
     marks?: Record<string, number | boolean>
     physicalSegments?: Array<import('./damage.js').StrikeInput>
@@ -77,7 +76,7 @@ export type BattleContext = {
     hpRestoreGains: Record<string, number>
     /** Valid direct healing effects, including healing an already full target. */
     healedTargetIds?: UnitId[]
-    impacts: Record<UnitId, ActionImpact>
+    impacts: Record<UnitId, ActionImpact & { directPhysicalHit?: true; receivedDirectHpDamage?: true }>
     beforeSpellRepeat?: {
       impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>
       defeatedIds: UnitId[]
@@ -85,7 +84,6 @@ export type BattleContext = {
     }
     /** 本次主目标非比例、非派生直接伤害的实际扣血。 */
     primaryHpDamage?: number
-    incomingAttackTargetIds?: UnitId[]
     hasPhysicalOrSpellImpact?: boolean
     damageFactorStatusesUsed?: Set<import('./types.js').StatusInstance>
     initialTargetStatuses: Record<UnitId, readonly { id?: StatusId; kind: string }[]>
@@ -117,4 +115,18 @@ export function effectOrigin(ctx: BattleContext): DamageOrigin {
 export function failAction(ctx: BattleContext, unitId: UnitId, reason: string): void {
   if (ctx.currentAction?.sourceId === unitId) ctx.currentAction.failed = true;
   ctx.emit({ type: EventType.ActionFailed, unitId, reason });
+}
+
+function reachedOutcome(outcome: ActionDefeat['outcome'], minimum: ActionDefeat['outcome']): boolean {
+  return minimum === 'zero' || (minimum === 'defeated' ? outcome !== 'zero' : outcome === 'directPhysical');
+}
+
+export function hasActionDefeat(rows: readonly ActionDefeat[] | undefined, minimum: ActionDefeat['outcome'], targetId?: UnitId): boolean {
+  return rows?.some(row => (targetId === undefined || row.targetId === targetId) && reachedOutcome(row.outcome, minimum)) ?? false;
+}
+
+export function actionDefeatIds(rows: readonly ActionDefeat[] | undefined, minimum: ActionDefeat['outcome']): UnitId[] {
+  const ids: UnitId[] = [];
+  for (const row of rows ?? []) if (reachedOutcome(row.outcome, minimum)) ids.push(row.targetId);
+  return ids;
 }
