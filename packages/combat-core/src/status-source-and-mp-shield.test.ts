@@ -1,3 +1,5 @@
+import { readMemory } from './memory.js';
+import { barriersOf, placeBarrierInstance, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import type { BattleContext } from './context.js';
 import { recoverHp, resolveStrike, type DamageReceipt } from './damage.js';
@@ -71,13 +73,13 @@ describe('shared recovery and resource settlement', () => {
     target.attrs.hp = 400;
     target.wound = 100;
     const control = { id: 'control', kind: 'control', name: 'control', current: 30, remainingRounds: 3, appliedRound: 1, absorbsHealing: true };
-    target.barriers.push(control);
+    placeBarrierInstance(target, control);
     expect(recoverHp(ctx, source, target, 40, { mode: 'heal' }))
       .toEqual({ accepted: true, restored: 40, netHpGain: 40, revived: false });
 
-    target.barriers.push({ ...control, current: 15 });
+    placeBarrierInstance(target, { ...control, current: 15 });
     expect(recoverHp(ctx, source, target, 40, { mode: 'restore' }).restored).toBe(20);
-    expect(target.barriers[0]?.current).toBe(15);
+    expect(barriersOf(target)[0]?.current).toBe(15);
 
     target.attrs.hp = 0;
     target.flags.downed = true;
@@ -125,7 +127,7 @@ describe('source-bound status lifecycle', () => {
     cast(battle, 'apply', 'b');
     cast(battle, 'apply');
     const target = battle.unit('target');
-    expect(target.statuses.map(s => [s.sourceId, s.stacks, s.appliedSkillLevel])).toEqual([['a', 2, 50], ['b', 1, 80]]);
+    expect(statusesOf(target).map(s => [s.sourceId, s.stacks, s.appliedSkillLevel])).toEqual([['a', 2, 50], ['b', 1, 80]]);
     expect(evalExpr('ownedTargetStatusStacks.owned_dot', { source: battle.unit('a'), target, skillLevel: 0, targets: 1 })).toBe(2);
     expect(evalExpr('ownedTargetStatusRounds.owned_dot', { source: battle.unit('b'), target, skillLevel: 0, targets: 1 })).toBe(2);
     expect(evalExpr('targetStatusAge.owned_dot', { source: battle.unit('a'), target, skillLevel: 0, targets: 1, state: battle.state })).toBe(1);
@@ -151,10 +153,10 @@ describe('source-bound status lifecycle', () => {
     cast(battle, 'apply', 'b');
     const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
     cast(restored, 'dispel', 'ally');
-    expect(restored.unit('target').statuses.map(s => s.sourceId)).toEqual(['b']);
-    expect(restored.unit('a').combatFacts?.refund).toBe(150);
+    expect(statusesOf(restored.unit('target')).map(s => s.sourceId)).toEqual(['b']);
+    expect(readMemory(restored.unit('a'), 'refund')).toBe(150);
     cast(restored, 'dispel', 'ally');
-    expect(restored.unit('target').statuses).toEqual([]);
+    expect(statusesOf(restored.unit('target'))).toEqual([]);
     expect(restored.log().filter(e => e.type === EventType.StatusRemoved && e.reason === 'dispel').map(e => e.sourceId)).toEqual(['a', 'b']);
   });
 
@@ -167,7 +169,7 @@ describe('source-bound status lifecycle', () => {
     battle.applyStatus('ally', dot.id, 4, 'a');
     battle.applyStatus('ally', dot.id, 4, 'b');
     cast(battle, copy.id);
-    expect(Object.fromEntries(battle.unit('ally').statuses.map(s => [s.sourceId, s.stacks]))).toEqual({ a: 2, b: 1 });
+    expect(Object.fromEntries(statusesOf(battle.unit('ally')).map(s => [s.sourceId, s.stacks]))).toEqual({ a: 2, b: 1 });
   });
 });
 
@@ -190,10 +192,10 @@ describe('MP-funded damage absorption', () => {
     target.attrs.mp = 20;
     battle.applyStatus('target', redirect.id, 4, 'b');
     battle.applyStatus('target', shield.id, 4);
-    target.barriers.push(
+    for (const barrier of [
       { id: 'ordinary', kind: 'ordinary', name: 'ordinary', current: 10, remainingRounds: 3, appliedRound: 1 },
-      { id: 'control', kind: 'control', name: 'control', current: 10, remainingRounds: 3, appliedRound: 1, absorbsHealing: true },
-    );
+      { id: 'control', kind: 'control', name: 'control', current: 10, remainingRounds: 3, appliedRound: 1, absorbsHealing: true }
+    ]) placeBarrierInstance(target, barrier);
     const damageEvents: BattleEvent[] = [];
     const ctx: BattleContext = {
       state: battle.state,
@@ -239,12 +241,12 @@ describe('MP-funded damage absorption', () => {
     input.units[2]!.passives = [consume.id];
     const battle = createBattle(input);
     battle.applyStatus('target', guard.id, 3, 'target');
-    battle.unit('target').barriers.push({ id: 'guard-barrier', kind: 'guard', name: 'guard', current: 10,
+    placeBarrierInstance(battle.unit('target'), { id: 'guard-barrier', kind: 'guard', name: 'guard', current: 10,
       sourceId: 'target', linkedStatusId: guard.id, absorbsHealing: true, remainingRounds: 3, appliedRound: 1 });
     cast(battle, probe.id);
     expect(battle.unit('target').attrs.hp).toBe(1000);
-    expect(battle.unit('target').barriers).toEqual([]);
-    expect(battle.unit('a').combatFacts?.segments).toBe(1);
+    expect(barriersOf(battle.unit('target'))).toEqual([]);
+    expect(readMemory(battle.unit('a'), 'segments')).toBe(1);
   });
 
   it('spends available MP at most once', () => {
@@ -316,10 +318,10 @@ describe('MP-funded damage absorption', () => {
     const battle = createBattle(input);
     for (const id of ['target', 'ally']) {
       battle.applyStatus(id, shield.id, 4);
-      battle.unit(id).barriers.push(
-        { id: 'ordinary', kind: 'ordinary', name: 'ordinary', current: 10, remainingRounds: 3, appliedRound: 1 },
-        { id: 'control', kind: 'control', name: 'control', current: 8, remainingRounds: 3, appliedRound: 1, absorbsHealing: true },
-      );
+      for (const barrier of [
+      { id: 'ordinary', kind: 'ordinary', name: 'ordinary', current: 10, remainingRounds: 3, appliedRound: 1 },
+      { id: 'control', kind: 'control', name: 'control', current: 8, remainingRounds: 3, appliedRound: 1, absorbsHealing: true }
+    ]) placeBarrierInstance(battle.unit(id), barrier);
     }
     battle.applyStatus('target', redirect.id, 4, 'ally');
     const restored = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
@@ -339,8 +341,8 @@ describe('MP-funded damage absorption', () => {
     expect(battle.log().filter(event => event.type === 'damage').map(event => [event.targetId, event.amount])).toEqual([
       ['ally', 20], ['target', 12],
     ]);
-    expect(battle.unit('ally').barriers.map(barrier => [barrier.id, barrier.current])).toEqual([['control', 8]]);
-    expect(battle.unit('target').barriers).toEqual([]);
+    expect(barriersOf(battle.unit('ally')).map(barrier => [barrier.id, barrier.current])).toEqual([['control', 8]]);
+    expect(barriersOf(battle.unit('target'))).toEqual([]);
     expect([battle.unit('ally').attrs.mp, battle.unit('target').attrs.mp]).toEqual([280, 280]);
     expect(observe(restored)).toEqual(reactions);
     expect(restored.log()).toEqual(battle.log());
@@ -373,23 +375,28 @@ describe('barrier lifetime', () => {
     const battle = createBattle(input);
     battle.applyStatus('target', timed.id, 2, 'a');
     cast(battle, 'first');
-    expect(battle.unit('target').barriers[0]).toMatchObject({ id: 'first', instance: 1, current: 100, remainingRounds: 1 });
+    expect(barriersOf(battle.unit('target'))[0]).toMatchObject({ id: 'first', instance: 1, current: 100, remainingRounds: 1 });
     battle.applyStatus('target', reduce.id, 2);
-    const restored = restoreBattle(input, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
+    const snapshot = JSON.parse(JSON.stringify(battle.snapshot())) as typeof battle.state;
+    expect(snapshot.units.find(unit => unit.id === 'target')?.effectInstances).toMatchObject([
+      { status: { id: timed.id, sourceId: 'a' }, barriers: [{ id: 'first', instance: 1, current: 100 }] },
+      { status: { id: reduce.id } },
+    ]);
+    const restored = restoreBattle(input, snapshot, battle.log());
     const checkpoint = battle.log().length;
 
     for (const session of [battle, restored]) {
       session.submit('a', { type: CommandType.Skill, skillId: 'refresh', targets: ['target'] });
       let refreshed = false;
       session.lockAndResolve(state => {
-        const barrier = state.units.find(unit => unit.id === 'target')?.barriers[0];
+        const barrier = barriersOf(state.units.find(unit => unit.id === 'target'))[0];
         if (barrier?.current !== 120) return;
         expect(barrier).toMatchObject({ id: 'first', instance: 1, linkedStatusId: timed.id });
         refreshed = true;
       });
       expect(refreshed).toBe(true);
-      expect(session.unit('target').barriers).toEqual([]);
-      expect(session.unit('target').statuses.map(status => status.id)).toEqual([reduce.id]);
+      expect(barriersOf(session.unit('target'))).toEqual([]);
+      expect(statusesOf(session.unit('target')).map(status => status.id)).toEqual([reduce.id]);
     }
     expect(battle.log().slice(checkpoint).flatMap(event => {
       if (event.type === 'barrierChanged') return [[event.reason, event.barrierId, event.before, event.after]];
@@ -405,8 +412,19 @@ describe('barrier lifetime', () => {
     const shield = skill('shield', [{ type: EffectType.ApplyBarrier, id: 'shield', kind: 'shield', name: 'shield',
       power: 20, duration: 1, decayPerRound: 1, expireSameRound: true }]);
     const battle = createBattle(config([shield]));
-    cast(battle, shield.id);
-    expect(battle.unit('target').barriers).toEqual([]);
+    battle.submit('a', { type: CommandType.Skill, skillId: shield.id, targets: ['target'] });
+    let installed = false;
+    battle.lockAndResolve(state => {
+      if (installed) return;
+      const target = state.units.find(unit => unit.id === 'target');
+      if (!barriersOf(target)?.length) return;
+      expect(target?.effectInstances).toMatchObject([
+        { barrier: { id: 'shield', instance: 1, current: 20 } },
+      ]);
+      installed = true;
+    });
+    expect(installed).toBe(true);
+    expect(barriersOf(battle.unit('target'))).toEqual([]);
     expect(battle.log().filter(event => event.type === 'barrierChanged').map(event => [event.reason, event.before, event.after]))
       .toEqual([['applied', 0, 20], ['decayed', 20, 0], ['expired', 0, 0]]);
   });

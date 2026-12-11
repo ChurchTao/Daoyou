@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { describe, expect, it } from "vitest"
 import { CommandType, EffectType, EventType, HookName, HpZeroOutcome, SkillTag, TargetSide } from './enums.js';
 import { createBattle, restoreBattle } from './session.js';
@@ -141,7 +142,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
       ],
     });
     battle.applyStatus('a', 'first', 3);
-    expect(battle.unit('a').statuses.map(status => status.id)).toEqual(['first', 'second']);
+    expect(statusesOf(battle.unit('a')).map(status => status.id)).toEqual(['first', 'second']);
   });
 
   it('bounds recursive resource overflow and exposes the result for effect conditions', () => {
@@ -195,7 +196,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
     battle.submit('a', { type: 'skill', skillId: reduce.id, targets: ['a'] });
     battle.submit('b', { type: 'defend' });
     battle.lockAndResolve();
-    const status = battle.unit('a').statuses.find(instance => instance.id === statusId);
+    const status = statusesOf(battle.unit('a')).find(instance => instance.id === statusId);
     expect(status).toMatchObject({ stacks: 1, attrMods: { physicalAtk: 15 } });
     expect(status?.damageTakenPhysical).toBeCloseTo(0.8);
   });

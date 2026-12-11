@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 /**
  * 技能数值表达式。只认 ATTR_NAMES 与 ExprVar/ExprFn，不要 eval。
  * 例：floor(skillLevel / 25) + 1、maxHp * 0.1。
@@ -8,27 +9,38 @@ import type { EffectWhen, Expr, ExprEnv, SkillEffect, SpellStrikeOverrides, Unit
 import { effectiveAttrs, isStanding } from './units.js'
 import { injuredAllyTargets } from './unit-query.js'
 import { borrowedPassiveIds, skillOf } from './skills.js'
+import { readMemory } from './memory.js';
 
 type Expression = (env: ExprEnv) => number;
 const expressions = new Map<string, Expression>();
 const expressionCacheLimit = 8192;
+const zero: Expression = () => 0;
 
-export function evalExpr(expr: Expr | undefined, env: ExprEnv): number {
-  if (expr === undefined) return 0;
-  if (typeof expr === 'number') return expr;
+export function compileExpr(expr: Expr | undefined): Expression {
+  if (expr === undefined) return zero;
+  if (typeof expr === 'number') return () => expr;
   let evaluate = expressions.get(expr);
   if (!evaluate) {
     const parser = new Parser(tokenize(expr));
-    evaluate = parser.parseExpr();
+    const resolve = parser.parseExpr();
     parser.expectEnd();
+    evaluate = env => {
+      const value = resolve(env);
+      return Number.isFinite(value) ? value : 0;
+    };
     if (expressions.size >= expressionCacheLimit) {
       const oldest = expressions.keys().next();
       if (!oldest.done) expressions.delete(oldest.value);
     }
     expressions.set(expr, evaluate);
   }
-  const value = evaluate(env);
-  return Number.isFinite(value) ? value : 0;
+  return evaluate;
+}
+
+export function evalExpr(expr: Expr | undefined, env: ExprEnv): number {
+  if (expr === undefined) return 0;
+  if (typeof expr === 'number') return expr;
+  return compileExpr(expr)(env);
 }
 
 export function skillLevelOf(unit: Unit, skillId: string): number {
@@ -91,12 +103,13 @@ export function strikeCoefficient(coeff: Expr | number[] | undefined, segment: n
 export function fixedHitPower(
   effect: Extract<SkillEffect, { type: 'strike', kind: 'fixed' }>,
   env: ExprEnv,
+  evaluate: typeof evalExpr = evalExpr,
 ): number {
   const fraction = effect.targetHpFraction;
-  if (!fraction) return evalExpr(effect.power, env);
+  if (!fraction) return evaluate(effect.power, env);
   if (!env.target) return 0;
   const hp = fraction.basis === 'max' ? env.target.attrs.maxHp : env.target.attrs.hp;
-  const cap = fraction.cap === undefined ? Infinity : evalExpr(fraction.cap, env);
+  const cap = fraction.cap === undefined ? Infinity : evaluate(fraction.cap, env);
   return Math.max(0, Math.floor(Math.min(hp * fraction.ratio, cap)));
 }
 
@@ -287,7 +300,7 @@ function lookup(name: string, env: ExprEnv): number {
   }
   if (name.startsWith('borrowedPassive.')) {
     const [key, ...candidate] = name.slice('borrowedPassive.'.length).split('.');
-    return Number(Boolean(env.source.combatFacts?.[`${key}:${candidate.join('.')}`]));
+    return Number(Boolean(readMemory(env.source, key, candidate.join('.'))));
   }
   if (name === 'actionTargetCount') return env.actionTargetIds?.length ?? 0
   if (name === 'actionTargetIndex') return env.target ? env.actionTargetIds?.indexOf(env.target.id) ?? -1 : -1
@@ -300,7 +313,7 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'statusDuration') return env.statusDuration ?? 0
   if (name === 'removedStatusRounds') return env.removedStatusRounds ?? 0
   if (name === 'removedStatusSkillLevel') return env.removedStatusSkillLevel ?? 0
-  if (name === 'reviveBlocked') return env.source.statuses.some(s => env.statusDefs?.get(s.id)?.blocksRevive) ? 1 : 0
+  if (name === 'reviveBlocked') return statusesOf(env.source).some(s => env.statusDefs?.get(s.id)?.blocksRevive) ? 1 : 0
   if (name === 'targetDelayedRevival') return env.target?.passives.some(id => (env.target?.skillOverrides[id] ?? env.skills?.get(id))?.innate?.delayedRevivalRounds) ? 1 : 0
   if (name.startsWith('knownSkillLevel.')) {
     const id = name.slice('knownSkillLevel.'.length)
@@ -315,16 +328,16 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'enemyPlayerCount') return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player').length ?? 0
   if (name.startsWith('ownedEnemyStatusCount.')) {
     const kind = name.slice('ownedEnemyStatusCount.'.length)
-    return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player' && u.statuses.some(s => s.kind === kind && s.sourceId === env.source.id)).length ?? 0
+    return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player' && statusesOf(u).some(s => s.kind === kind && s.sourceId === env.source.id)).length ?? 0
   }
   if (name.startsWith('targetStatusAge.')) {
     const kind = name.slice('targetStatusAge.'.length)
-    const status = env.target?.statuses.find(s => s.kind === kind && s.sourceId === env.source.id)
+    const status = statusesOf(env.target)?.find(s => s.kind === kind && s.sourceId === env.source.id)
     return status && env.state ? Math.max(0, env.state.round - status.appliedRound) : 0
   }
-  if (name === 'targetSpellAttackedBySourceThisRound') return env.state && env.target?.combatFacts?.[`spellAttackedRound:${env.source.id}`] === env.state.round ? 1 : 0
-  if (name === 'targetSpellHitBySourceThisRound') return env.state && env.target?.combatFacts?.[`spellHitRound:${env.source.id}`] === env.state.round ? 1 : 0
-  if (name.startsWith('hasStatus.')) return env.source.statuses.some(s => s.id === name.slice(10)) ? 1 : 0
+  if (name === 'targetSpellAttackedBySourceThisRound') return env.state && readMemory(env.target, 'spellAttackedRound', env.source.id) === env.state.round ? 1 : 0
+  if (name === 'targetSpellHitBySourceThisRound') return env.state && readMemory(env.target, 'spellHitRound', env.source.id) === env.state.round ? 1 : 0
+  if (name.startsWith('hasStatus.')) return statusesOf(env.source).some(s => s.id === name.slice(10)) ? 1 : 0
   if (name.startsWith('allyDistinctOtherTagCount.')) {
     const prefix = `${name.slice(26)}.`
     const own = new Set(env.source.tags.filter(tag => tag.startsWith(prefix)))
@@ -351,12 +364,12 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'targetIsPet') return env.target?.kind === 'pet' ? 1 : 0
   if (name === 'targetIsPlayer') return env.target?.kind === 'player' ? 1 : 0
   if (name === 'targetIsNpc') return env.target?.kind === 'npc' ? 1 : 0
-  if (name === 'targetUntargetable') return env.target?.statuses.some(status => env.statusDefs?.get(status.id)?.untargetable) ? 1 : 0
+  if (name === 'targetUntargetable') return statusesOf(env.target)?.some(status => env.statusDefs?.get(status.id)?.untargetable) ? 1 : 0
   if (name === 'targetDefending') return env.target?.flags.defending ? 1 : 0
-  if (name.startsWith('targetFact.')) return env.target?.combatFacts?.[name.slice(11)] ?? 0
+  if (name.startsWith('targetFact.')) return readMemory(env.target, name.slice(11)) ?? 0
   if (name.startsWith('targetFactFromSource.')) {
     const key = name.slice('targetFactFromSource.'.length);
-    return env.target?.combatFacts?.[`${key}:${env.source.id}`] ?? 0;
+    return readMemory(env.target, key, env.source.id) ?? 0;
   }
   if (name.startsWith('sourceTag.')) return env.source.tags.includes(name.slice('sourceTag.'.length)) ? 1 : 0
   if (name.startsWith('targetResource.')) return env.target?.resources.find(resource => resource.id === name.slice(15))?.current ?? 0
@@ -368,32 +381,32 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith('allyTagCount.')) return env.state?.units.filter(u => u.side === env.source.side && u.kind === 'player' && u.tags.includes(name.slice(13))).length ?? 0
   if (name.startsWith('known.')) return [...env.source.skills, ...env.source.passives].includes(name.slice(6)) ? 1 : 0
   if (name.startsWith('statusAge.')) {
-    const status = env.source.statuses.find(s => s.kind === name.slice('statusAge.'.length) && s.sourceId === env.source.id)
+    const status = statusesOf(env.source).find(s => s.kind === name.slice('statusAge.'.length) && s.sourceId === env.source.id)
     return status && env.state ? Math.max(0, env.state.round - status.appliedRound) : 0
   }
-  if (name.startsWith('statusStacks.')) return env.source.statuses.find(s => s.kind === name.slice('statusStacks.'.length))?.stacks ?? 0
-  if (name.startsWith('statusRounds.')) return env.source.statuses.find(s => s.kind === name.slice(13))?.remainingRounds ?? 0
-  if (name.startsWith('targetStatusRounds.')) return env.target?.statuses.find(s => s.kind === name.slice(19))?.remainingRounds ?? 0
-  if (name.startsWith('targetStatusTickLevel.')) return env.target?.statuses
-    .find(status => status.kind === name.slice('targetStatusTickLevel.'.length))?.tickSkillLevel ?? 0
-  if (name.startsWith('ownedTargetStatus.')) return env.target?.statuses.some(s => s.kind === name.slice(18) && s.sourceId === env.source.id) ? 1 : 0
+  if (name.startsWith('statusStacks.')) return statusesOf(env.source).find(s => s.kind === name.slice('statusStacks.'.length))?.stacks ?? 0
+  if (name.startsWith('statusRounds.')) return statusesOf(env.source).find(s => s.kind === name.slice(13))?.remainingRounds ?? 0
+  if (name.startsWith('targetStatusRounds.')) return statusesOf(env.target)?.find(s => s.kind === name.slice(19))?.remainingRounds ?? 0
+  if (name.startsWith('targetStatusTickLevel.')) return statusesOf(env.target)
+    ?.find(status => status.kind === name.slice('targetStatusTickLevel.'.length))?.tickSkillLevel ?? 0
+  if (name.startsWith('ownedTargetStatus.')) return statusesOf(env.target)?.some(s => s.kind === name.slice(18) && s.sourceId === env.source.id) ? 1 : 0
   if (name.startsWith('initialOwnedTargetStatus.')) return env.target &&
     env.initialOwnedStatusKindsByTarget?.[env.target.id]?.includes(name.slice('initialOwnedTargetStatus.'.length)) ? 1 : 0
   if (name.startsWith('paidBarrier.')) return env.paidBarrierId === name.slice('paidBarrier.'.length) ? 1 : 0
   if (name === 'targetMatchesRequestedPrimary') return env.requestedPrimaryId === undefined ||
     env.target?.id === env.requestedPrimaryId ? 1 : 0
-  if (name.startsWith('ownedTargetStatusStacks.')) return env.target?.statuses
-    .filter(s => s.kind === name.slice('ownedTargetStatusStacks.'.length) && s.sourceId === env.source.id)
+  if (name.startsWith('ownedTargetStatusStacks.')) return statusesOf(env.target)
+    ?.filter(s => s.kind === name.slice('ownedTargetStatusStacks.'.length) && s.sourceId === env.source.id)
     .reduce((sum, status) => sum + status.stacks, 0) ?? 0
-  if (name.startsWith('ownedTargetStatusRounds.')) return env.target?.statuses
-    .find(s => s.kind === name.slice('ownedTargetStatusRounds.'.length) && s.sourceId === env.source.id)?.remainingRounds ?? 0
-  if (name.startsWith('ownedTargetStatusSkillLevel.')) return env.target?.statuses
-    .find(s => s.kind === name.slice('ownedTargetStatusSkillLevel.'.length) && s.sourceId === env.source.id)?.appliedSkillLevel ?? 0
+  if (name.startsWith('ownedTargetStatusRounds.')) return statusesOf(env.target)
+    ?.find(s => s.kind === name.slice('ownedTargetStatusRounds.'.length) && s.sourceId === env.source.id)?.remainingRounds ?? 0
+  if (name.startsWith('ownedTargetStatusSkillLevel.')) return statusesOf(env.target)
+    ?.find(s => s.kind === name.slice('ownedTargetStatusSkillLevel.'.length) && s.sourceId === env.source.id)?.appliedSkillLevel ?? 0
   if (name === 'allyDownedPlayers') return env.state?.units.filter(u => u.side === env.source.side && u.kind === 'player' && u.flags.downed && !u.flags.escaped).length ?? 0
   if (name === 'allyMaxMagicAtk') return Math.max(0, ...(env.state?.units.filter(u => u.side === env.source.side && u.id !== env.source.id && u.kind === 'player').map(u => u.attrs.magicAtk) ?? []))
   if (name === 'targetDeployedPets') return env.state?.units.filter(u => u.kind === 'pet' && u.ownerId === env.target?.id && u.marks.includes('battle:deployed')).length ?? 0
   if (name === 'actionInitialSpeed') return env.actionInitialSpeed ?? effectiveAttrs(env.source).speed
-  if (name === 'lastDirectPhysicalKillRound') return env.source.combatFacts?.lastDirectPhysicalKillRound ?? -100
+  if (name === 'lastDirectPhysicalKillRound') return readMemory(env.source, 'lastDirectPhysicalKillRound') ?? -100
   if (name === "round") return env.state?.round ?? 0
   if (name === "entryRound") return env.source.entryRound ?? 0
   if (name === "spellActionsSinceEntry") return env.source.spellActionsSinceEntry ?? 0
@@ -401,7 +414,7 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith("enemyStatus.") || name.startsWith("allyStatus.")) {
     const enemy = name.startsWith("enemyStatus.")
     const kind = name.slice(enemy ? 12 : 11)
-    return env.state?.units.filter(u => (u.side !== env.source.side) === enemy && !u.flags.dead && !u.flags.escaped && !u.flags.benched && (!enemy || !u.flags.downed) && u.statuses.some(s => s.kind === kind)).length ?? 0
+    return env.state?.units.filter(u => (u.side !== env.source.side) === enemy && !u.flags.dead && !u.flags.escaped && !u.flags.benched && (!enemy || !u.flags.downed) && statusesOf(u).some(s => s.kind === kind)).length ?? 0
   }
   if (name === "originalResourceCost") return env.originalResourceCost ?? 0
   if (name.startsWith('originalResourceCost.')) return env.originalResourceCosts?.find(cost =>
@@ -412,9 +425,12 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith("resource.")) return env.source.resources.find(r => r.id === name.slice(9))?.current ?? 0
 if (name.startsWith('resourceMax.')) return env.source.resources.find(r => r.id === name.slice('resourceMax.'.length))?.max ?? 0
 if (name.startsWith('nativeResource.')) return env.nativeResourceBalances?.[name.slice('nativeResource.'.length)] ?? 0
-  if (name.startsWith("fact.")) return env.source.combatFacts?.[name.slice(5)] ?? 0
+  if (name.startsWith("fact.")) return readMemory(env.source, name.slice(5)) ?? 0
   if (name.startsWith('actionFact.')) return Number(env.actionFacts?.[name.slice('actionFact.'.length)] ?? 0)
-  if (name.startsWith('initialFact.')) return (env.initialSourceFacts ?? env.source.combatFacts)?.[name.slice('initialFact.'.length)] ?? 0
+  if (name.startsWith('initialFact.')) {
+    const key = name.slice('initialFact.'.length);
+    return (env.initialSourceFacts ? env.initialSourceFacts[key] : readMemory(env.source, key)) ?? 0;
+  }
   if (name.startsWith("uses.")) return env.source.skillUses?.[name.slice(5)] ?? 0
   if (name === ExprVar.SkillLevel) return env.skillLevel
   if (name === ExprVar.Targets) return env.targets

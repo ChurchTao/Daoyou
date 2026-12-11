@@ -1,8 +1,9 @@
+import { readMemory, storeMemory } from '@daoyou/combat-core/memory';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle } from '@daoyou/combat-core/session';
 import { SeededRng } from '@daoyou/combat-core/rng';
-import { effectiveAttrs } from '@daoyou/combat-core/units';
+import { barriersOf, effectiveAttrs, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { createDaoRageGainPassive, DAO_RAGE_RESOURCE } from '@daoyou/game-content/equipment/special';
 import type { Command, CreateBattleInput, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import {
@@ -88,7 +89,7 @@ function round(battle: Battle, commands: Record<string, Command> = {}) {
 }
 const cast = (id: string, targets = ['t0']): Command => ({ type: 'skill', skillId: id, targets });
 const chime = (battle: Battle, id = 's') => battle.unit(id).resources.find(r => r.id === resourceId.Chime)!;
-const active = (battle: Battle, actor: string, status: string) => battle.unit(actor).statuses.find(s => s.id === status);
+const active = (battle: Battle, actor: string, status: string) => statusesOf(battle.unit(actor)).find(s => s.id === status);
 const spellDamage = (battle: Battle, cursor = 0) => battle.log().slice(cursor)
   .filter(e => e.type === 'damage' && e.sourceId === 's' && e.kind === 'spell');
 const roll = (...successes: number[]) => vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(p => p >= 1 || successes.includes(p));
@@ -124,7 +125,7 @@ describe('万窍山手游神通与经脉', () => {
     `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
-        "95c63094380e579938eb552f9a43e467b754d6626fa3715c7b71b91365c7506f",
+        "7c3fa200606028d514ac5b97afb38908934c455efe853bc0d4f3874192f1de82",
         "6c764af3aefab9f46e1b16e0f7db92aa7224bb30c8323e0b6fc8862b737dffcd",
         1831565962,
         0,
@@ -159,7 +160,7 @@ describe('万窍山手游神通与经脉', () => {
       if (q === 7) {
         battle.applyStatus('s', statusId.Gathered, 1);
         battle.applyStatus('s', statusId.Echo, 1);
-        source.combatFacts.wanqiao_blood_attack = 28;
+        storeMemory(source, 'wanqiao_blood_attack', 28, 1, 'battle');
       }
       if (mode === 'chorus' || mode === 'answer') {
         nodes('resonance', ['opening', 'tide', 'solo', 'hundred', 'voices', 'wind_boost', 'long_song']);
@@ -168,7 +169,7 @@ describe('万窍山手游神通与经脉', () => {
         battle.applyStatus('s', statusId.Harmony, 2);
         battle.applyStatus('s', statusId.Hundred, 1);
         active(battle, 's', statusId.Hundred)!.attrMods.magicAtk = 36;
-        if (mode === 'answer') source.combatFacts.wanqiao_answer = 1;
+        if (mode === 'answer') storeMemory(source, 'wanqiao_answer', true, 1, 'battle');
       }
       if (mode === 'hold') nodes('resonance', ['hold']);
       if (mode === 'pierce' || mode === 'followSave') {
@@ -182,13 +183,13 @@ describe('万窍山手游神通与经脉', () => {
       if (mode === 'resonate' || mode === 'ultimate') {
         nodes('resonance', ['answer', 'encore']);
         nodes('subtlety', ['wave_shock', 'cloud_break', 'refill']);
-        battle.unit('t5').barriers.push({ id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100,
+        placeBarrierInstance(battle.unit('t5'), { id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100,
           remainingRounds: 3, sourceId: 't5', appliedRound: 1 });
         battle.hooks.on('afterDown', ({ target }) => {
           if (target?.id === 't0') battle.unit('t1').attrs.speed = 10_000;
         });
       }
-      if (mode === 'fullShield') target.barriers.push({ id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100_000,
+      if (mode === 'fullShield') placeBarrierInstance(target, { id: 'test.shield', kind: 'test.shield', name: '护盾', current: 100_000,
         remainingRounds: 3, sourceId: 't0', appliedRound: 1 });
       if (mode === 'guard') battle.applyStatus('t0', 'test.guard', 3);
       const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
@@ -209,7 +210,11 @@ describe('万窍山手游神通与经脉', () => {
       // The pre-migration state had no separate per-stack attribute snapshot.
       const units = snapshot.units.map(unit => ({
         ...unit, skillOverrides: {},
-        statuses: unit.statuses.map(({ stackAttrMods: _stackAttrMods, ...status }) => status),
+        effectInstances: unit.effectInstances.map(entry => {
+          if (!('status' in entry)) return entry;
+          const { stackAttrMods: _stackAttrMods, ...status } = entry.status;
+          return { ...entry, status };
+        }),
       }));
       return [mode, hash({ ...snapshot, units }), hash(battle.log()), hash(timeline)];
     });
@@ -217,56 +222,56 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "chorus",
-          "68ad2352fef4c80ac4edfb98c35df8b5d22d171e45a91eeb24c8a9aa73ed6f4d",
-          "b703208431b9ce7a790ee6e0b4d63fd6fad450932b037b9ac0634452ef66fad0",
+          "0c09a0773c62204cc7f51c43814f07558d4536cb6f520520b954e12bd8d8b885",
+          "c58cf90e59eb4adb07009d5272dded89623c8aa24c41b4d46a3b4981e096bb82",
           "09f5c82fb8648b83fb6df29c56a2835003449a0b1eb2af85029cb0c6e743e71e",
         ],
         [
           "answer",
-          "d2b6458cc6ad4cb9f0c9880c08f3965553e4be625667a5032968594a22ea0f1b",
-          "814e311dfa704f2cbb20a60d1430fe16c6a989e9b55190c58699a2fbd1897d67",
+          "30eaa264baf8039c74d0835fe879f98e1ec4ae24cedd65d34d8f70d632631616",
+          "c2d8c07d61361a27fe39f3bd95987322200ed91913d98a5a8dc8a0a42634e719",
           "67ce1dd1dd900bdeb41d3ed8a345c9e7081ebf18a8f42ad337d744dcc1db0166",
         ],
         [
           "hold",
-          "d7691d69b34c50072f8817b22d636df76fccfe30c0fc48f6fd62028bc9e5f2ba",
-          "42f93ffa4e43663f3b329ec95cd254b4b4d783c47cac486a53adb4bbb1cb72b2",
+          "88e92ca416de68417dae3cf76dac9a965245fee9665c750f2452d278bb658d43",
+          "c9b9c4d98bdf43c5005b1fc5aea4025dcb37efcbce955efd1cc589ef41273354",
           "243a92a5fa7b38566be191235c5cc3891c6f05ec680bf91aaa1c54a8ed98f13a",
         ],
         [
           "pierce",
-          "80b5c5c4d267cbb1b7abc1966977ef7ca6d81cecffe3d20d5a2a367e2802599f",
-          "7f1aedd8e26f74dc030dc27bf383d104c3ec6152ef355d048c207cdc23ed1198",
+          "a40c60770c9ff722f90ea5d564674759e18d7785f696ecafe0d4637e82450b9b",
+          "06dbe631adb3d170a690681d554df57e0dd092656a0c605e6c2f09a4ef426050",
           "a3bc3855cb9675643e5e242947656107ae23eeaa198bc87c2fc3d90da96c13cd",
         ],
         [
           "followSave",
-          "70bd9565dc71dd4a08283037625130c5423050f90eb8b146ffeee580f2df306c",
-          "977ec114b2027227a1ad7cf888b18a0622a3f6833f177c6df3ce43cbcf5000e0",
+          "7206540f74a717f79ea0f58c237656db4bc181895b35afbc3a392fb71488c194",
+          "242d76bb4376a2753567652d78fc4b3bb669b0ad5732d33400c8765165af763b",
           "df10132ed9b79578c0a7e62650a8e327ab2f842f892224a5480d50d7e8f3d93b",
         ],
         [
           "resonate",
-          "94b8cc8c838b8de4850da52f77fecd5d7e3028ae327ea425a0c468363e3ceae8",
-          "7b11a4b03dbdd0fc7e87d4b7061440fc9b555c07d4138c86a497da3df2ebd4e6",
+          "0556e5f0615ee25a31ad3211fd6e86f8e78caf9bcf0140484a554364a5427a34",
+          "e8c39c1bbf73823a9abb71d535b26667045a3d952fd1a18598bd3deb5be1aefe",
           "d6b93e9332f8931412c5b84618bd9e2a4342bb22edf99abda1c32c3635e66741",
         ],
         [
           "ultimate",
-          "8965975e3db412c99c5ee52f268ea69ce971f7c4d28787de1c5ea6ce71992fb7",
-          "cf0819c6c4f5cac885b82ef00fccd82269e3900f63bd14e3bfe259bacda9a8a2",
+          "4318db486a577b22e117c1ef9f14e5f0d70fcfc38efc328a84744858ac05d4e0",
+          "d6315c6f2082bf38d685b814db1cb40f3d34c648566e3373ff122a00999a81ab",
           "0936e3914221a4be6e57f89ea77dde1cdfb534508fc921caf31f309f6170ef90",
         ],
         [
           "fullShield",
-          "7f01ad0737469916977102fa43d260a5a384a78a2a9d6c2dadfdde37bb4177ae",
-          "7d79c1f4a6e1c2b716fba10cf8579a853897fd54efe35ae76feedf17394cff68",
+          "7f0b253e585cbc12133b04581089fd76e000bf6daef39d3a7bab0104e8bfc79f",
+          "f15f697578d5f69b85a6574493276a819aab3780451e997d13adaac4a01e0d11",
           "75d0d42ed2c6fe851a09c160099cc6de9b60408067a4215837ade92a0f6c3c94",
         ],
         [
           "guard",
-          "3df9d12fd99a0eef22a6fdd6b54133c507def71a8143b58ec457c6ca7c7585fa",
-          "f2b069084200ecacc1e22fab71349ab4e243665cc181779ad950536e77260989",
+          "558b4b95c1737eba81717f3c8e3c2addd8607ba2fdb5a90e921f87c6ce40d0fe",
+          "846c11508bafe116093e4491b522ebd2eadc5d062e2d3463a4f8ac67009cc2a1",
           "b5731aadb4205580eac5a5c8b257164650579d2da745fe41fce664d77e835731",
         ],
       ]
@@ -320,19 +325,19 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "solo",
-          "afd993929769162ebd08e3abafa816e7319ef72663e20af897d1c0efa21b5544",
+          "948b68140574f56ce9560886b97170d6a6ad32c9f2b4c65073bb94e2eeea40a3",
           "7ad9ef70f6ef6c88c2828cc6dbd06e336fea0c2796e4e05c75edd8d37398b229",
           43,
         ],
         [
           "return",
-          "e0609aa7f960e7852b553a163192c216b68701a8658a97cd3528ec424aefdade",
+          "f31fdfe984025b9ae46313084ea2dc4542f648212ac6cefa08f60b4f5993ee63",
           "fc9bd308c5561cc452a415d524c9cfb2614addb83b407aff966a5912a6af4103",
           1831565856,
         ],
         [
           "death",
-          "27b8878638b9af835aa4133431f79d6b2ab549680fd7d8d0cecead7e19bd0e30",
+          "1c98953c0b0d80884d07168df3276e9de54d616a097e169f263e9ee4e92cf24a",
           "3d6225d8ca1637ac8e8e43516bbaa44321d47f1413fbc955ff12d8abb54dfd33",
           43,
         ],
@@ -406,7 +411,7 @@ describe('万窍山手游神通与经脉', () => {
     round(battle, { s: cast(skillId.Refill, []) });
     expect(source.attrs.hp).toBe(1);
     expect(chime(battle).current).toBe(7);
-    expect(source.combatFacts?.wanqiao_blood_attack).toBe(125);
+    expect(readMemory(source, 'wanqiao_blood_attack')).toBe(125);
   });
 
   it('飞流吟和朔风斩采用双方常驻面板快照，状态可共存且排除自身目标', () => {
@@ -515,7 +520,7 @@ describe('万窍山手游神通与经脉', () => {
     input.skills.push(ragePassive);
     const battle = createBattle(input);
     round(battle, { s: cast(skillId.Refill, []) });
-    battle.unit('t0').barriers.push({
+    placeBarrierInstance(battle.unit('t0'), {
       id: 'test-shield', kind: 'test-shield', name: '护盾', current: 1000,
       remainingRounds: 3, sourceId: 't0', appliedRound: 1,
     });
@@ -550,7 +555,7 @@ describe('万窍山手游神通与经脉', () => {
       battle.applyStatus('t5', spellWard.id, 3);
       battle.applyStatus('t4', spellWard.id, 3);
       for (const [id, current] of [['t5', 200], ['t2', 5000]] as const) {
-        battle.unit(id).barriers.push({ id: 'test-shield', kind: 'test-shield', name: '护盾',
+        placeBarrierInstance(battle.unit(id), { id: 'test-shield', kind: 'test-shield', name: '护盾',
           current, remainingRounds: 3, sourceId: id, appliedRound: 1 });
       }
       round(battle, { s: cast(skill) });
@@ -561,7 +566,7 @@ describe('万窍山手游神通与经脉', () => {
         { targetId: 't3', amount: base },
         ...(skill === skillId.Ultimate ? [{ targetId: 't1', amount: base }] : []),
       ]);
-      expect(battle.unit('t2').barriers[0].current).toBe(5000 - base);
+      expect(barriersOf(battle.unit('t2'))[0].current).toBe(5000 - base);
     }
   });
 

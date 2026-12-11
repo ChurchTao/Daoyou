@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
 import { injuredAllyTargets, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
@@ -105,7 +106,7 @@ export function chooseStrategyCandidate(
       { type: 'selfStatus' | 'targetStatus' | 'allyStatus' }
     >,
   ) =>
-    unit.statuses.some(
+    statusesOf(unit).some(
       (status) =>
         status.kind === condition.kind &&
         (!condition.statusId || status.id === condition.statusId) &&

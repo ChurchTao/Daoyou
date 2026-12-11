@@ -1,3 +1,4 @@
+import { readMemory } from './memory.js';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from './session.js';
 import type { CreateBattleInput, Ruleset, SkillDef } from './types.js';
@@ -51,7 +52,7 @@ describe('deferred fatal fixed retaliation', () => {
     resumed.lockAndResolve();
     expect(b.log().filter(event => event.type === 'damage' && event.sourceId === 'attacker')).toHaveLength(2);
     expect(b.unit('attacker').flags.downed).toBe(true);
-    expect(b.unit('attacker').combatFacts?.reflectGain).toBe(4);
+    expect(readMemory(b.unit('attacker'), 'reflectGain')).toBe(4);
     expect(afterAction.units.find(unit => unit.id === 'attacker')?.pendingRetaliationFatal).toBeUndefined();
     expect(afterAction.units.find(unit => unit.id === 'attacker')?.flags.downed).toBe(true);
     expect(resumed.log()).toEqual(b.log());

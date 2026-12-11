@@ -1,3 +1,4 @@
+import { barriersOf, statusesOf } from './effect-instances.js';
 /**
  * 单次打击：命中 → 公式 → 必杀/波动/防御 → 扣血。
  * 修炼、师门项、分灵都在 rules.baseDamage 里算，这里只把 skillLevel / 人数传过去。
@@ -5,6 +6,7 @@
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
+import { readMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
 import { skillOf, passiveSkills } from "./skills.js"
 import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
@@ -108,7 +110,7 @@ export function resolveStrike(ctx: BattleContext, input: StrikeInput, receipts?:
 }
 
 function targetBalance(target: Unit): number {
-  return target.barriers.reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), target.attrs.hp);
+  return barriersOf(target).reduce((total, barrier) => total + (barrier.absorbsHealing ? barrier.current : 0), target.attrs.hp);
 }
 
 function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt[]): StrikeResult {
@@ -125,7 +127,7 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
     ctx.currentAction.physicalStrikeAttempts = (ctx.currentAction.physicalStrikeAttempts ?? 0) + 1
   const spellAttack = !silent && !ctx.invocations?.includes('attack-sequence') && !input.healInstead && source.side !== target.side &&
     skill?.tags.includes(SkillTag.Spell) && !skill.tags.includes(SkillTag.Physical);
-  if (spellAttack) (target.combatFacts ??= {})[`spellAttackedRound:${source.id}`] = ctx.state.round;
+  if (spellAttack) storeMemory(target, 'spellAttackedRound', ctx.state.round, ctx.state.round, 2, source.id);
   if (!input.healInstead && (input.segmentIndex ?? 0) === 0 && interceptHostileAction(ctx, source, target, skillId, origin, kind))
     return { outcome: 'intercepted' };
   let dispelledBeforeImpact: number | undefined;
@@ -168,7 +170,7 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
   if (kind === DamageKind.Physical && !input.healInstead && !input.percentageDamage && !silent &&
       !ctx.invocations?.length && source.side !== target.side &&
       guardPhysicalSegment(ctx, input)) return { outcome: 'guarded' }
-  if (spellAttack) (target.combatFacts ??= {})[`spellHitRound:${source.id}`] = ctx.state.round;
+  if (spellAttack) storeMemory(target, 'spellHitRound', ctx.state.round, ctx.state.round, 1, source.id);
 
   const fury = kind === DamageKind.Physical && ctx.rng.chance(src.physicalFuryRate + modifierValue(modifiers, 'physicalFuryChanceAdd', source, target, skill, ctx))
   const critChance = kind === DamageKind.Fixed ? 0 : kind === DamageKind.Physical ? src.critRate : src.spellCritRate
@@ -190,7 +192,7 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
     ...strikeContext,
     percentageDamage: input.percentageDamage,
     defenseIgnore: (input.defenseIgnore ?? 0) + modifierValue(modifiers, 'defenseIgnoreAdd', source, target, skill, ctx) + (kind === DamageKind.Physical
-      ? source.statuses.reduce((sum, status) => sum + (ctx.statusDefs.get(status.id)?.physicalDefenseIgnore ?? 0), 0)
+      ? statusesOf(source).reduce((sum, status) => sum + (ctx.statusDefs.get(status.id)?.physicalDefenseIgnore ?? 0), 0)
       : 0),
   })
   const strikeInput = { ...input, origin, defenseIgnore: defenseIgnoreHook.defenseIgnore }
@@ -221,7 +223,7 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
   })
   const action = ctx.currentAction;
   if (origin === DamageOrigin.ActionDirect && kind !== DamageKind.Fixed && source.side !== target.side) {
-    const matched = [source, target].flatMap(owner => owner.statuses.flatMap(status => {
+    const matched = [source, target].flatMap(owner => statusesOf(owner).flatMap(status => {
       const def = ctx.statusDefs.get(status.id)?.directStrikeFactor;
       const snapshot = status.directStrikeFactor;
       if (!def || !snapshot || Boolean(def.incoming) !== (owner === target) ||
@@ -248,7 +250,7 @@ function strike(ctx: BattleContext, input: StrikeInput, receipts?: DamageReceipt
   }
   let dealtFactor = 1
   if (kind !== DamageKind.Fixed) {
-    for (const status of source.statuses) {
+    for (const status of statusesOf(source)) {
       const def = ctx.statusDefs.get(status.id)
       dealtFactor *= (kind === DamageKind.Physical ? def?.damageDealtPhysical : def?.damageDealtSpell) ?? 1
     }
@@ -341,7 +343,7 @@ function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
   const action = ctx.currentAction;
   if (!action) return false;
   const { source: attacker, target: defender } = input;
-  const guards = defender.statuses.flatMap(status => {
+  const guards = statusesOf(defender).flatMap(status => {
     const def = ctx.statusDefs.get(status.id);
     return def?.physicalGuard ? [{ def, guard: def.physicalGuard }] : [];
   }).sort((a, b) => Number(Boolean(b.guard.barrierId)) - Number(Boolean(a.guard.barrierId)));
@@ -349,9 +351,9 @@ function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
   const modifiers = combatModifiers(ctx, defender, { target: attacker, kind: DamageKind.Physical });
   for (const { def, guard } of guards) {
     const key = 'physicalGuard:' + def.id;
-    if (defender.combatFacts?.[key] === ctx.state.round) continue;
+    if (readMemory(defender, key) === ctx.state.round) continue;
     if (guard.barrierId) {
-      if (!defender.barriers.some(barrier => barrier.id === guard.barrierId && barrier.current > 0)) continue;
+      if (!barriersOf(defender).some(barrier => barrier.id === guard.barrierId && barrier.current > 0)) continue;
     } else {
       const attempt = `physicalGuardAttempt:${defender.id}:${def.id}`;
       const marks = (action.marks ??= {});
@@ -362,7 +364,7 @@ function guardPhysicalSegment(ctx: BattleContext, input: StrikeInput): boolean {
         modifierValue(modifiers, 'physicalGuardChanceAdd', defender, attacker, undefined, ctx));
       if (!recordChance(ctx, def.id, defender, chance, attacker)) continue;
     }
-    (defender.combatFacts ??= {})[key] = ctx.state.round;
+    storeMemory(defender, key, ctx.state.round, ctx.state.round, 1);
     ctx.emit({ type: EventType.MechanicTriggered, mechanicId: def.id, name: def.name,
       sourceId: defender.id, targetId: attacker.id });
     if (!commandRestrictions(ctx, defender, 'attack').current && isStanding(attacker)) {
@@ -383,7 +385,7 @@ export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, ski
       skill?.excludeKillFollowUp || (skill && (skill.targeting.side !== TargetSide.Enemy ||
         skill.targeting.mode === TargetMode.Fill || skill.targeting.mode === TargetMode.All ||
         action.targetIds.length !== 1 || targetCount(source, skill, 1, ctx) !== 1))) return;
-  const followUp = source.statuses.flatMap(status => {
+  const followUp = statusesOf(source).flatMap(status => {
     const def = ctx.statusDefs.get(status.id);
     return def?.physicalKillFollowUp ? [{ def, factor: def.physicalKillFollowUp }] : [];
   })[0];
@@ -405,7 +407,7 @@ export function finishPhysicalKillFollowUp(ctx: BattleContext, source: Unit, ski
 function findProtector(ctx: BattleContext, target: Unit): Unit | undefined {
   if (!isStanding(target)) return undefined
   return alliesOf(ctx.state, target).find(
-    (ally) => (ally.flags.protecting === target.id || target.statuses.some(s => s.sourceId === ally.id && ctx.statusDefs.get(s.id)?.protectsTarget)) && isStanding(ally) && ally.id !== target.id,
+    (ally) => (ally.flags.protecting === target.id || statusesOf(target).some(s => s.sourceId === ally.id && ctx.statusDefs.get(s.id)?.protectsTarget)) && isStanding(ally) && ally.id !== target.id,
   )
 }
 
@@ -512,7 +514,7 @@ function applyFluctuation(ctx: BattleContext, raw: number, kind: DamageKindType,
 function absorbDamageWithMp(ctx: BattleContext, target: Unit, amount: number): number {
   let ratio = 0
   let statusId: string | undefined
-  for (const status of target.statuses) {
+  for (const status of statusesOf(target)) {
     const candidate = ctx.statusDefs.get(status.id)?.mpShieldRatio ?? 0
     if (candidate > ratio) { ratio = Math.min(1, candidate); statusId = status.id }
   }
@@ -528,7 +530,7 @@ export function applyDotDamage(ctx: BattleContext, source: Unit, target: Unit, a
 }
 
 function sourceBoundDamageTakenFactor(ctx: BattleContext, target: Unit, source: Unit): number {
-  return target.statuses.reduce((factor, status) => factor *
+  return statusesOf(target).reduce((factor, status) => factor *
     (status.sourceId === source.id ? ctx.statusDefs.get(status.id)?.damageTakenFromSource ?? 1 : 1), 1)
 }
 
@@ -597,7 +599,7 @@ function settleDamagePortion(
     if (absorbedBeforeHp > 0 || appliedToHp > 0) {
       if (kind !== DamageKind.Fixed) action.hasPhysicalOrSpellImpact = true;
       if (!ctx.invocations?.length && source.side !== target.side)
-        (source.combatFacts ??= {}).lastDamagingActionRound = ctx.state.round;
+        storeMemory(source, 'lastDamagingActionRound', ctx.state.round, ctx.state.round, 2);
     }
     const impact = absorbedBeforeHp + hpBefore - hpAfter;
     if (impact > 0 || spellHit) {
@@ -620,7 +622,7 @@ function settleDamagePortion(
     if (!redirected) breakStatusesOnDamage(ctx, target, hpDamage);
   }, redirected ? undefined : { kind, origin, directPhysical: !!directPhysicalStrike });
   if (directPhysicalStrike && defeated) {
-    (source.combatFacts ??= {}).lastDirectPhysicalKillRound = ctx.state.round;
+    storeMemory(source, 'lastDirectPhysicalKillRound', ctx.state.round, ctx.state.round, 6);
     ctx.hooks.emit(HookName.OnDirectPhysicalKill, { source, target, kind, origin, ...directPhysicalStrike });
   }
   if (route !== 'target' && !receipts) return;
@@ -687,7 +689,7 @@ function redirectOverflow(
   origin: DamageOriginType,
   receipts?: DamageReceipt[],
 ): number {
-  const inst = target.statuses.find((s) => ctx.statusDefs.get(s.id)?.redirectTaken)
+  const inst = statusesOf(target).find((s) => ctx.statusDefs.get(s.id)?.redirectTaken)
   const spec = inst ? ctx.statusDefs.get(inst.id)?.redirectTaken : undefined
   if (!inst || !spec) return amount
   const caster = tryUnit(ctx.state, inst.sourceId)

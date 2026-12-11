@@ -44,6 +44,16 @@ it('在效果块的实际使用位置检查阶段变量', () => {
   expect(() => parseCombatPack(content, 'practice', learning)).toThrow(/skills\.0\.effects\.0\.duration.*当前阶段无法读取 hpDamage/);
 });
 
+it('校验记忆槽的作用域、期限、类型与同名声明', () => {
+  const write = { type: 'modifyFact', key: 'practice.opened', value: 1, valueType: 'flag', lifetime: 2 };
+  expect(() => parseCombatPack(pack(write), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...write, lifetime: 'action' }), 'practice', learning)).toThrow('记忆期限与作用域不一致');
+  expect(() => parseCombatPack(pack({ ...write, value: 2 }), 'practice', learning)).toThrow('记忆值与声明类型不一致');
+  expect(() => parseCombatPack(pack({
+    type: 'withTargets', effects: [write, { ...write, lifetime: 1 }],
+  }), 'practice', learning)).toThrow('同一作用域的记忆槽声明冲突');
+});
+
 it('拒绝悬空、循环和携带覆盖参数的效果块引用', () => {
   const inputs = [
     [pack({ use: 'missing' }), '未知效果块'],

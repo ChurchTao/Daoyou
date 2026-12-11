@@ -1,3 +1,5 @@
+import { readMemory } from './memory.js';
+import { appendStatusInstance, barriersOf, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import { createBattle } from './session.js';
 import type { LineupUnit, Ruleset, SkillDef } from './types.js';
@@ -24,7 +26,7 @@ function fixture(skill = strike, mp = 150, enemies: Partial<LineupUnit>[] = []) 
     ...Array.from({ length: 5 }, (_, i): LineupUnit => ({ id: `enemy${i}`, name: `enemy${i}`, kind: 'npc', side: 1, attrs: { hp: 1000, speed: 10 + i }, ...enemies[i] })),
   ] });
   function mark(index: number, owner = 'source') {
-    b.state.units[index + 1].statuses.push({ id: 'marker', kind: 'marker', sourceId: owner, stacks: 1, remainingRounds: 3, appliedRound: 1, speedMod: 0, attrMods: {}, damageTakenPhysical: 1, damageTakenSpell: 1, healTaken: 1, healDealt: 1 });
+    appendStatusInstance(b.state.units[index + 1], { id: 'marker', kind: 'marker', sourceId: owner, stacks: 1, remainingRounds: 3, appliedRound: 1, speedMod: 0, attrMods: {}, damageTakenPhysical: 1, damageTakenSpell: 1, healTaken: 1, healDealt: 1 });
   }
   function cast(primary = 'enemy0') {
     b.submit('source', { type: 'skill', skillId: skill.id, targets: [primary] });
@@ -140,9 +142,9 @@ describe('attached recovery targeting', () => {
     battle.submit('source', { type: 'skill', skillId: skill.id, targets: ['enemy'] });
     battle.lockAndResolve();
     expect(battle.finished).toBe(true);
-    expect(battle.unit('source').combatFacts.injured_snapshot).toBe(1);
+    expect(readMemory(battle.unit('source'), 'injured_snapshot')).toBe(1);
     expect(battle.unit('source').attrs.hp).toBe(90);
-    expect(battle.unit('source').statuses).toEqual([]);
+    expect(statusesOf(battle.unit('source'))).toEqual([]);
   });
 });
 
@@ -170,7 +172,7 @@ describe('frozen action target expressions', () => {
     b.submit('source', { type: 'skill', skillId: skill.id, targets: ['enemy0'] });
     b.lockAndResolve();
     expect(b.unit('enemy0').flags.dead).toBe(true);
-    expect(b.unit('source').barriers[0].current).toBe(2);
+    expect(barriersOf(b.unit('source'))[0].current).toBe(2);
     const hits = b.log().filter(event => event.type === 'damage' && event.targetId === 'enemy1');
     expect(hits.map(event => event.type === 'damage' ? event.amount : 0)).toEqual([1, 14, 12]);
   });

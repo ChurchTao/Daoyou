@@ -111,7 +111,7 @@
             "expression": "known.youdu.skill.wither * (1 - actionFact.youdu_poison_strike)"
           },
           "effects": [
-            { "type": "modifyFact", "scope": "action", "key": "youdu_poison_strike", "value": 1 },
+            { "type": "modifyFact", "scope": "action", "key": "youdu_poison_strike", "valueType": "flag", "lifetime": "action", "value": 1 },
             {
               "type": "randomBranch", "branchId": "youdu.poison_strike", "chance": 0.20,
               "successEffects": [
@@ -201,7 +201,7 @@
             "expression": "ownedTargetStatus.youdu.poison * (fact.youdu_poison_finisher < round)"
           },
           "effects": [
-            { "type": "modifyFact", "key": "youdu_poison_finisher", "value": "round" },
+            { "type": "modifyFact", "key": "youdu_poison_finisher", "valueType": "integer", "lifetime": 1, "value": "round" },
             { "type": "strike", "kind": "fixed", "formula": "fixed", "origin": "hook-derived", "power": "floor(1.4 * level)",
               "when": { "expression": "floor(1.4 * level) > 0" } }
           ]

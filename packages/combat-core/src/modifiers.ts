@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance, spendRoundFact } from './chance.js';
 import { evalExpr, skillLevelOf } from './expr.js';
@@ -19,7 +20,7 @@ export function bindResultModifiers(ctx: BattleContext): void {
         (modifier.phase === phase || (phase === 'strike' && modifier.phase === 'strikeBase')) && modifier.holder === holder;
       const held = (unit: Unit, holder: ResultModifier['holder']) => [
         ...passiveSkills(ctx.skills, unit).flatMap(skill => skill.resultModifiers?.filter(modifier => matchesHolder(modifier, holder)) ?? []),
-        ...unit.statuses.flatMap(status => ctx.statusDefs.get(status.id)?.resultModifiers?.filter(modifier =>
+        ...statusesOf(unit).flatMap(status => ctx.statusDefs.get(status.id)?.resultModifiers?.filter(modifier =>
           matchesHolder(modifier, holder) && (!modifier.applierPassive || ctx.state.units.some(applier =>
             applier.id === status.sourceId && applier.passives.includes(modifier.applierPassive!)))) ?? []),
       ].map(modifier => ({ modifier, unit }));
@@ -71,7 +72,7 @@ export function combatModifiers(ctx: BattleReadContext, source: Unit, scope: Omi
       }
     }
   }
-  for (const status of source.statuses) {
+  for (const status of statusesOf(source)) {
     for (const modifier of status.snapshotModifiers ?? ctx.statusDefs.get(status.id)?.modifiers ?? [])
       if (matchesWhen(ctx, modifier.when, { ...scope, source })) result.push(modifier);
   }
@@ -87,13 +88,13 @@ export function modifierValue(modifiers: CombatModifier[], key: keyof CombatModi
 }
 
 export function isReviveBlocked(ctx: BattleReadContext, target: Unit): boolean {
-  return !combatModifiers(ctx, target).some(m => m.ignoreReviveBlock) && target.statuses.some(s => ctx.statusDefs.get(s.id)?.blocksRevive);
+  return !combatModifiers(ctx, target).some(m => m.ignoreReviveBlock) && statusesOf(target).some(s => ctx.statusDefs.get(s.id)?.blocksRevive);
 }
 
 export function sealHitTakenFactor(ctx: Pick<BattleContext, 'skills' | 'statusDefs'>, target: Unit, ignoredKinds: string[] = []): number {
   const factors = [
     ...passiveSkills(ctx.skills, target).map(s => s.innate?.sealHitTakenFactor ?? 1),
-    ...target.statuses.filter(s => !ignoredKinds.includes(s.kind)).map(s => ctx.statusDefs.get(s.id)?.sealHitTakenFactor ?? 1),
+    ...statusesOf(target).filter(s => !ignoredKinds.includes(s.kind)).map(s => ctx.statusDefs.get(s.id)?.sealHitTakenFactor ?? 1),
   ];
   return factors.reduce((factor, value) => factor * value, 1);
 }

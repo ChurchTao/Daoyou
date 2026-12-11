@@ -47,7 +47,7 @@
                     {
                       "type": "withTargets",
                       "effects": [
-                        {"type": "modifyFact", "key": "bailu_repel", "value": "round"},
+                        {"type": "modifyFact", "key": "bailu_repel", "valueType": "integer", "lifetime": 1, "value": "round"},
                         {
                           "type": "modifyResource",
                           "resourceId": "combat.resource.rage",
@@ -123,7 +123,7 @@
                   "statusSkill": {"id": "bailu.skill.dingshen", "name": "定身！", "tags": ["spell", "seal"],"sealBase": 70},
                   "sealBaseAdd": "(-(fact.bailu_still_penalty == round) * (20 - 5 * known.bailu.passive.edict.steady)) + (known.bailu.passive.edict.dawn * sourceIsFirstStandingPlayer * (2 + targetIsPlayer))",
                   "afterResolved": [
-                    {"type": "modifyFact", "key": "bailu_still_penalty", "value": "round + 1"},
+                    {"type": "modifyFact", "key": "bailu_still_penalty", "valueType": "integer", "lifetime": 2, "value": "round + 1"},
                     {"use": "moonReflection"},
                     {"use": "applyThunder"},
                     {"use": "reviewSeal"}
@@ -176,7 +176,7 @@
                   "afterApplied": [
                     {
                       "type": "modifyFact",
-                      "key": "bailu_confusion",
+                      "key": "bailu_confusion", "valueType": "integer", "lifetime": "battle",
                       "value": "min(3, targetFactFromSource.bailu_confusion + 1)",
                       "scope": "targetFromSource"
                     }
@@ -419,7 +419,7 @@
                     {
                       "type": "withTargets",
                       "effects": [
-                        {"type": "modifyFact", "key": "bailu_trail", "value": "round"},
+                        {"type": "modifyFact", "key": "bailu_trail", "valueType": "integer", "lifetime": 1, "value": "round"},
                         {
                           "type": "applyStatus",
                           "statusId": "bailu.status.trail",
@@ -687,7 +687,7 @@
     "moonReflection": {
       "type": "withTargets",
       "effects": [
-        {"type": "modifyFact", "key": "bailu_moon", "value": "round"},
+        {"type": "modifyFact", "key": "bailu_moon", "valueType": "integer", "lifetime": 1, "value": "round"},
         {
           "type": "applyStatus",
           "statusId": "bailu.status.moon",

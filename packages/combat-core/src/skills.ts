@@ -1,15 +1,17 @@
+import { statusesOf } from './effect-instances.js';
 /**
  * 技能表按单位解析。底表是整场一份；经脉等补丁挂在单位的 skillOverrides 上。
  * 查找不要直接 ctx.skills.get，否则两个单位会抢同一条技能定义。
  */
 import { prepareBattleDefinition } from './definitions.js'
+import { readMemory } from './memory.js';
 import { skillDomain } from './seal.js';
 import { EffectType, SkillTag } from './enums.js';
 import type { PassiveBorrowing, SkillDef, SkillEffect, SkillId, StrikeEffect, Unit } from "./types.js"
 
 export function borrowedPassiveIds(unit: Unit, pool: PassiveBorrowing | undefined) {
   return pool?.candidates.flatMap(candidate =>
-    unit.combatFacts?.[pool.factKey + ':' + candidate.skillId] ? [candidate.skillId] : []) ?? [];
+    readMemory(unit, pool.factKey, candidate.skillId) ? [candidate.skillId] : []) ?? [];
 }
 
 export function isStrikeEffect(effect: SkillEffect): effect is StrikeEffect {
@@ -54,7 +56,7 @@ export function commandSkill(skills: ReadonlyMap<SkillId, SkillDef>, unit: Unit,
   const skill = skillOf(skills, unit, id)
   const fallback = skill?.fallbackWithoutStatus
   if (!fallback || !unit.skills.includes(id) || !unit.skills.includes(fallback.skillId) ||
-      unit.statuses.some(status => status.kind === fallback.kind)) return skill
+      statusesOf(unit).some(status => status.kind === fallback.kind)) return skill
   return skillOf(skills, unit, fallback.skillId) ?? skill
 }
 

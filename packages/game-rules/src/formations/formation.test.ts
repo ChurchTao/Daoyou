@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { LineupUnit, SkillDef } from '@daoyou/combat-core/types';
 import { formationManual } from '@daoyou/game-content/formations';
@@ -188,7 +189,7 @@ it('首发与备宠独立吃主人阵效，收回换上及恢复都不会重乘'
   battle.applyStatus('lead', 'temporary', 8);
   battle.submit(owner, { type: 'recall' });
   battle.lockAndResolve();
-  expect(battle.unit('lead').statuses).toEqual([]);
+  expect(statusesOf(battle.unit('lead'))).toEqual([]);
   battle.submit(owner, { type: 'summon', petId: 'reserve' });
   battle.lockAndResolve();
   expect(strike(battle, 'reserve', 'spell')).toMatchObject({ amount: 110 });

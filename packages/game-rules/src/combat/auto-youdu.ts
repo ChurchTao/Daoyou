@@ -1,5 +1,7 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { dispelCandidates, effectiveAttrs, isStanding, skillOf } from '@daoyou/combat-core';
 import { CommandType, SkillTag, UnitKind } from '@daoyou/combat-core/enums';
+import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { YOUDU_PATH_ID as Path, YOUDU_SKILL_ID as Skill } from '@daoyou/game-content/sects/youdu';
@@ -13,7 +15,7 @@ export function youduDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefine
 
 const hpRatio = (unit: Unit) => unit.attrs.hp / Math.max(1, unit.attrs.maxHp);
 const lowHpFirst = (a: Unit, b: Unit) => hpRatio(a) - hpRatio(b) || a.slot - b.slot;
-const hasStatus = (unit: Unit, kind: string) => unit.statuses.some(status => status.kind === kind);
+const hasStatus = (unit: Unit, kind: string) => statusesOf(unit).some(status => status.kind === kind);
 type YouduCommand = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 
 export function chooseYouduDefault(
@@ -36,10 +38,13 @@ export function chooseYouduDefault(
   if (witherTargets[0] && players.some(unit => hpRatio(unit) < 0.45)) return cast(Skill.Wither, witherTargets[0]);
   if (policy === Path.SoulJudge) {
     const seal = targetsFor(Skill.SoulSeal).filter(unit => unit.kind === UnitKind.Player && hpRatio(unit) < 0.40 &&
-      hasStatus(unit, 'youdu.poison') && !unit.statuses.some(status => statuses.get(status.id)?.blocksRevive)).sort(lowHpFirst)[0];
+      hasStatus(unit, 'youdu.poison') && !statusesOf(unit).some(status => statuses.get(status.id)?.blocksRevive)).sort(lowHpFirst)[0];
     if (seal) return cast(Skill.SoulSeal, seal);
-    const effect = skillOf(skills, source, Skill.Dispel)?.effects
-      .flatMap(effect => effect.type === 'withTargets' ? effect.effects : [effect]).find(effect => effect.type === 'dispel');
+    const definition = skillOf(skills, source, Skill.Dispel);
+    const model = definition && skillReadModel(definition);
+    const effect = model && model.action.ordered.flatMap(effect =>
+      effect.type === 'withTargets' ? model.list(effect.effects).all('dispel') : effect.type === 'dispel' ? [effect] : [],
+    )[0];
     const dispel = effect && targetsFor(Skill.Dispel)
       .map(target => ({ target, buffs: dispelCandidates(statuses, target, effect, state.units) }))
       .filter(({ buffs }) => buffs.length >= 2 || buffs.some(buff => statuses.get(buff.id)?.dispelClass === 'art'))

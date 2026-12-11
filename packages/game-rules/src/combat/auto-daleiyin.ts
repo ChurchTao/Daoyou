@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import {
   effectiveSpeed,
   isOrdinarySchoolSeal,
@@ -59,7 +60,7 @@ export function chooseDaleiyinDefault(
   );
   const enemies = standing.filter((unit) => unit.side !== source.side);
   const protectable = (target: Unit) =>
-    !target.statuses.some((status) => status.kind === Status.Guard);
+    !statusesOf(target).some((status) => status.kind === Status.Guard);
   const canAct = (target: Unit) =>
     !target.flags.skipNextAction && (pending?.has(target.id) ?? true);
   const sortHp = (a: Unit, b: Unit) => ratio(a) - ratio(b) || a.slot - b.slot;
@@ -161,7 +162,7 @@ export function chooseDaleiyinDefault(
         : selectable(Skill.Speed)
             .filter(
               (unit) =>
-                !unit.statuses.some((status) => status.kind === Status.Speed) &&
+                !statusesOf(unit).some((status) => status.kind === Status.Speed) &&
                 order.indexOf(unit.id) > fastestEnemy,
             )
             .sort(

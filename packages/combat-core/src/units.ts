@@ -3,6 +3,8 @@ import { DamageKind } from "./enums.js"
 import { clamp01, finiteOr } from "./math.js"
 import { overridesFrom } from "./skills.js"
 import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit } from "./types.js"
+import { statusesOf } from './effect-instances.js';
+export { appendStatusInstance, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
 
 /** 入场缺省属性。命中默认 100，保证木桩对打不因 0 命中而全空。 */
 export const DEFAULT_ATTRS: Attrs = {
@@ -62,9 +64,8 @@ export function createUnit(input: LineupUnit, index: number): Unit {
     skillUses: {},
     cooldowns: {},
     resources: normalizeResources(input.resources),
-    barriers: [],
     marks: [],
-    statuses: [],
+    effectInstances: [],
     flags: {
       defending: false,
       auto: false,
@@ -133,9 +134,9 @@ export function emptyStatusMods(): Pick<
 }
 
 /** 面板 + 状态加减。出手速度、伤害计算都走这里，不要直接读 unit.attrs.speed。 */
-export function effectiveAttrs(unit: Unit): Attrs {
+export function effectiveAttrs(unit: Unit, statuses = statusesOf(unit)): Attrs {
   const attrs = { ...unit.attrs }
-  for (const status of unit.statuses) {
+  for (const status of statuses) {
     attrs.speed += status.speedMod
     for (const [key, value] of Object.entries(status.attrMods) as Array<[keyof Attrs, number]>) {
       // Maximum HP is already materialized by applyStatus/removeStatus.
@@ -152,7 +153,7 @@ export function effectiveSpeed(unit: Unit): number {
 export function damageTakenFactor(unit: Unit, kind: DamageKind): number {
   if (kind === DamageKind.Fixed) return DEFAULT_DAMAGE_TAKEN
   let factor = DEFAULT_DAMAGE_TAKEN
-  for (const status of unit.statuses) {
+  for (const status of statusesOf(unit)) {
     factor *= kind === DamageKind.Physical ? status.damageTakenPhysical : status.damageTakenSpell
   }
   return factor
@@ -161,13 +162,13 @@ export function damageTakenFactor(unit: Unit, kind: DamageKind): number {
 export function healTakenFactor(unit: Unit): number {
   let factor = DEFAULT_DAMAGE_TAKEN
   const kinds = new Map<string, number>()
-  for (const status of unit.statuses) kinds.set(status.kind, Math.min(kinds.get(status.kind) ?? status.healTaken, status.healTaken))
+  for (const status of statusesOf(unit)) kinds.set(status.kind, Math.min(kinds.get(status.kind) ?? status.healTaken, status.healTaken))
   for (const value of kinds.values()) factor *= value
   return factor
 }
 
 export function healDealtFactor(unit: Unit): number {
   let factor = DEFAULT_DAMAGE_TAKEN
-  for (const status of unit.statuses) factor *= status.healDealt
+  for (const status of statusesOf(unit)) factor *= status.healDealt
   return factor
 }

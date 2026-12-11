@@ -44,8 +44,7 @@ function unit(partial: Partial<Unit> & Pick<Unit, 'kind'>): Unit {
     tags: [],
     marks: [],
     resources: [],
-    barriers: [],
-    statuses: [],
+    effectInstances: [],
     flags: {
       dead: false,
       downed: false,

@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { SeededRng } from '@daoyou/combat-core/rng';
 import { XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -12,7 +13,7 @@ it('鹏击多个直接暴击后长空只做一次延形判定', () => {
   playRound(battle, cast(SKILL.EagleStrike));
   expect(battle.log().filter(event => event.type === 'hit' && event.sourceId === 's' && event.crit)).toHaveLength(4);
   expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId === 'xiaoyue.long_sky')).toHaveLength(1);
-  expect(battle.unit('s').statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(6);
+  expect(statusesOf(battle.unit('s')).find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(6);
 });
 
 it('力拔击倒保留兽形，未击倒额外扣三回合，两种均休息', () => {
@@ -20,7 +21,7 @@ it('力拔击倒保留兽形，未击倒额外扣三回合，两种均休息', (
     const { battle } = xiaoyueBattle({ branch: 1, slots: [2, 2, 2, 2, 2], enemyCount: 2 });
     if (kill) battle.unit('t0').attrs.hp = 1;
     playRound(battle, cast(SKILL.ChainStrike));
-    expect(battle.unit('s').statuses.find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(kill ? 5 : 2);
+    expect(statusesOf(battle.unit('s')).find(status => status.id === STATUS.Transform)?.remainingRounds).toBe(kill ? 5 : 2);
     expect(battle.unit('s').flags.skipNextAction).toBe(true);
   }
 });

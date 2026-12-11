@@ -1,3 +1,4 @@
+import { barriersOf, placeBarrierInstance } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { CommandType, DamageKind, EffectType, EventType, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
@@ -117,7 +118,7 @@ function resolve(
   b.lockAndResolve();
 }
 function barrier(b: ReturnType<typeof create>, id: string, power: number) {
-  b.unit(id).barriers.push({
+  placeBarrierInstance(b.unit(id), {
     id: 'test.shield',
     kind: 'test',
     name: '护盾',

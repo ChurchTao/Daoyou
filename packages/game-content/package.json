@@ -63,6 +63,7 @@
     "./items/mystery-bags": "./dist/items/mystery-bags.js",
     "./legacy/manual-migration": "./dist/legacy/manual-migration.js",
     "./manuals": "./dist/public/manuals.js",
+    "./manuals/combat": "./dist/manuals/combat.js",
     "./market": "./dist/market.js",
     "./mentorship": "./dist/mentorship.js",
     "./market/beast-pack": "./dist/market/beast-pack.js",

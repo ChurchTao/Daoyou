@@ -1,11 +1,11 @@
 import type { BattleContext } from './context.js';
 import { EventType } from './enums.js';
+import { readMemory, storeMemory } from './memory.js';
 import type { Unit } from './types.js';
 
 export function spendRoundFact(ctx: BattleContext, unit: Unit, key: string): boolean {
-  const facts = unit.combatFacts ??= {};
-  if (facts[key] === ctx.state.round) return false;
-  facts[key] = ctx.state.round;
+  if (readMemory(unit, key) === ctx.state.round) return false;
+  storeMemory(unit, key, ctx.state.round, ctx.state.round, 1);
   return true;
 }
 

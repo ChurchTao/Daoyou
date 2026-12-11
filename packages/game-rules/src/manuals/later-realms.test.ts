@@ -1,3 +1,4 @@
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { CommandPolicy, CommandType, DamageKind, EffectType, EventType, SkillTag, StatusCategory, TargetSide } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
@@ -10,7 +11,7 @@ import { CHARACTER_MANUALS_V1 } from '@daoyou/game-content/manuals';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
 import { compileCharacterManualsV1 } from './compiler.js';
-import { classifyManualStatuses } from './later-mechanisms.js';
+import { classifyManualStatuses } from './status-classification.js';
 
 const sects = Object.values(COMBAT_V6_SECT_DEFINITIONS);
 const sectSkills = sects.flatMap(sect => [
@@ -107,10 +108,10 @@ function cast(battle: BattleSession, skillId = strikeId, sourceId = 'a', targetI
   battle.lockAndResolve();
 }
 function shield(battle: BattleSession, unitId: string, current: number) {
-  battle.unit(unitId).barriers.push({ id: 'fixture', kind: 'fixture', name: 'fixture', current, sourceId: unitId, appliedRound: battle.state.round, remainingRounds: 5 });
+  placeBarrierInstance(battle.unit(unitId), { id: 'fixture', kind: 'fixture', name: 'fixture', current, sourceId: unitId, appliedRound: battle.state.round, remainingRounds: 5 });
 }
 function barrierTotal(battle: BattleSession, unitId: string) {
-  return battle.unit(unitId).barriers.reduce((sum, barrier) => sum + barrier.current, 0);
+  return barriersOf(battle.unit(unitId)).reduce((sum, barrier) => sum + barrier.current, 0);
 }
 
 describe('later realm manual battle contracts', () => {
@@ -173,7 +174,7 @@ describe('later realm manual battle contracts', () => {
     normal.submit('a', { type: CommandType.Defend });
     normal.lockAndResolve();
     expect(barrierTotal(normal, 'a')).toBe(700);
-    expect(normal.unit('a').barriers).toHaveLength(1);
+    expect(barriersOf(normal.unit('a'))).toHaveLength(1);
     const controlled = setup({ names: ['百脉炼宝决'] }).battle;
     controlled.applyStatus('a', 'lingxiao.status.recovery', 2, 'a');
     controlled.submit('a', { type: CommandType.Defend });
@@ -223,11 +224,11 @@ describe('later realm manual battle contracts', () => {
     const { battle } = setup({ names: ['金刚仙天功'], skills: [twice] });
     battle.submit('a', { type: CommandType.Defend });
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'character_manual.jingang_xian.ready')).toBe(true);
     battle.submit('a', { type: CommandType.Skill, skillId: strikeId, targets: ['b'] });
     cast(battle, strikeId, 'b', ['a']);
     expect(battle.unit('a').attrs.hp).toBe(8700);
-    expect(battle.unit('b').statuses.some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
+    expect(statusesOf(battle.unit('b')).some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
     cast(battle, strikeId, 'b', ['a']);
     expect(battle.unit('a').attrs.hp).toBe(6700);
     const blocked = setup({ names: ['金刚仙天功'] }).battle;
@@ -235,7 +236,7 @@ describe('later realm manual battle contracts', () => {
     blocked.lockAndResolve();
     shield(blocked, 'b', 5000);
     cast(blocked);
-    expect(blocked.unit('b').statuses.some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
+    expect(statusesOf(blocked.unit('b')).some(status => status.kind === 'character_manual.jingang_xian.weaken')).toBe(false);
   });
 
   it('九天保护后续伤害段并在下一回合重置', () => {
@@ -264,16 +265,16 @@ describe('later realm manual battle contracts', () => {
     battle.applyStatus('a', 'youdu.status.poison', 5, 'b');
     battle.applyStatus('a', 'tianyan.status.seal', 5, 'b');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.siphon')).toBe(false);
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(true);
-    expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.siphon')).toBe(false);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.poison')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(true);
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.some(status => status.id === 'youdu.status.poison')).toBe(false);
-    expect(battle.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(true);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'youdu.status.poison')).toBe(false);
+    expect(statusesOf(battle.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(true);
     battle.applyStatus('a', 'youdu.status.siphon', 5, 'a');
     battle.applyStatus('a', 'youdu.status.poison', 5, 'a');
     battle.lockAndResolve();
-    expect(battle.unit('a').statuses.filter(status => ['youdu.status.siphon', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
+    expect(statusesOf(battle.unit('a')).filter(status => ['youdu.status.siphon', 'youdu.status.poison'].includes(status.id))).toHaveLength(2);
   });
 
   it('不灭经 recovers missing HP on unhurt rounds at most three times, including rounds fully protected by shields', () => {
@@ -312,18 +313,18 @@ describe('later realm manual battle contracts', () => {
     friendly.unit('ally').skills = [cleanse.id];
     friendly.applyStatus('a', 'tianyan.status.seal', 3, 'b');
     cast(friendly, cleanse.id, 'ally', ['a']);
-    expect(friendly.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
+    expect(statusesOf(friendly.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
     const hostileCleanse = { ...cleanse, targeting: { side: TargetSide.Enemy, count: 1 } };
     const hostile = setup({ names: ['炼神术'], skills: [hostileCleanse] }).battle;
     hostile.applyStatus('a', 'tianyan.status.seal', 3, 'b');
     cast(hostile, cleanse.id, 'b', ['a']);
-    expect(hostile.unit('a').statuses.some(status => status.id === 'tianyan.status.seal')).toBe(false);
-    expect(hostile.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(hostile.unit('a')).some(status => status.id === 'tianyan.status.seal')).toBe(false);
+    expect(statusesOf(hostile.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
     const rest = setup({ names: ['炼神术'] }).battle;
     rest.applyStatus('a', 'lingxiao.status.recovery', 1, 'a');
     rest.lockAndResolve();
     rest.lockAndResolve();
-    expect(rest.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(rest.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
     // Confusion is a removable control via commandPolicy alone.
     const confusion = { id: 'test.confusion', kind: 'test.confusion', name: '混乱',
       category: StatusCategory.Control, commandPolicy: CommandPolicy.Random };
@@ -331,12 +332,12 @@ describe('later realm manual battle contracts', () => {
     confused.applyStatus('a', confusion.id, 1, 'b');
     confused.lockAndResolve();
     confused.lockAndResolve();
-    expect(confused.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
+    expect(statusesOf(confused.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(true);
     const selfApplied = setup({ names: ['炼神术'] }).battle;
     selfApplied.applyStatus('a', 'tianyan.status.seal', 1, 'a');
     selfApplied.lockAndResolve();
     selfApplied.lockAndResolve();
-    expect(selfApplied.unit('a').statuses.some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
+    expect(statusesOf(selfApplied.unit('a')).some(status => status.kind === 'character_manual.lianshen.respite')).toBe(false);
   });
 
   it('原始 does not recognize later segments of the first use, but resists the next whole repeated attack', () => {

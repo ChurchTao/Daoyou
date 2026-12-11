@@ -1,3 +1,5 @@
+import { readMemory } from '@daoyou/combat-core/memory';
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle, effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
@@ -10,7 +12,7 @@ import { WANQIAO_GATHER_PASSIVE_ID, WANQIAO_RESOURCE_ID, WANQIAO_V6_DEFINITION }
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { createEmptySectCombatProgressV6 } from '../sects/build-state.js';
 import { compileSectDefinitionV6 } from '../sects/compiler.js';
-import { compileLaterManualSkill, compileManualStatusDefs } from '../manuals/later-mechanisms.js';
+import { compileManualCombat } from '@daoyou/game-content/manuals/combat';
 import { automaticCommands } from './auto.js';
 import { daoyouRulesetV6 } from './daoyou/index.js';
 import { combatV6Units } from './presentation.js';
@@ -54,7 +56,7 @@ function fixture(pathIndex = 0, slots: number[] = [], enemyCount = 2, level = 12
 
 type Battle = ReturnType<typeof createBattle>;
 const cast = (id: string, ...targets: string[]): Command => ({ type: 'skill', skillId: id, targets });
-const active = (battle: Battle, unit: string, id: string) => battle.unit(unit).statuses.find(effect => effect.id === id);
+const active = (battle: Battle, unit: string, id: string) => statusesOf(battle.unit(unit)).find(effect => effect.id === id);
 
 function round(battle: Battle, commands: Record<string, Command> = {}): void {
   for (const unit of battle.state.units) {
@@ -107,14 +109,10 @@ describe('白鹿手游神通', () => {
       }
       const snapshot = battle.snapshot();
       const repeatedCasts: [string, string, number][] = [];
-      const units = snapshot.units.map(({ skillOverrides: _overrides, combatFacts, ...unit }) => {
-        const facts = Object.fromEntries(Object.entries(combatFacts ?? {}).filter(([key, value]) => {
-          if (key.startsWith('bailu.confusion:')) repeatedCasts.push([unit.id, key.slice('bailu.confusion:'.length), value]);
-          else if (key.startsWith('bailu_confusion:')) repeatedCasts.push([key.slice('bailu_confusion:'.length), unit.id, value]);
-          else return true;
-          return false;
-        }));
-        return { ...unit, combatFacts: facts };
+      const units = snapshot.units.map(({ skillOverrides: _overrides, memory, ...unit }) => {
+        for (const [source, slots] of Object.entries(memory?.fromSource ?? {}))
+          if (slots.bailu_confusion) repeatedCasts.push([source, unit.id, Number(slots.bailu_confusion.value)]);
+        return { ...unit, memory };
       });
       return {
         name, state: hash({ ...snapshot, units, repeatedCasts: repeatedCasts.sort() }),
@@ -128,37 +126,37 @@ describe('白鹿手游神通', () => {
           "events": "6996edc13f272420e0ec6dc8693399b665b0a3ddca9d29bcdfdbb0fa93c7f6fa",
           "name": "失魂的护甲快照、幻月、推拒与追击",
           "replay": "61ad0a09299abf222071a1debb2e77d8cd10d77160a3778473c0e7c3f0c4aa73",
-          "state": "25fab56b7ddca50e4dcde0a282283172291d1dff37ee9a6e0628c3ac335f397c",
+          "state": "7a9dc6930c9924d615c28c19a1f35f3197defab7c8d2f3d58d7dce306a28cb7e",
         },
         {
           "events": "b4e650a4ece087fd501f4a94e95c71071066116c50f817a0ee03f23b91ef8fc7",
           "name": "定身下回合惩罚与乱神逐目标累计",
           "replay": "4d44bd2b8f1eb04d24f00acbca4b44d6998cd3c71347c64d8150d56655f13512",
-          "state": "85b1f3bda86d7113fe899a058a7b6d0c7e9f34e2bf23d6983a4c1bfdb50fd3c4",
+          "state": "7e50fec37a7ea59f5c33172a46e0b6028b5808f7ebcb69e3b1b647fdf1c89a5b",
         },
         {
           "events": "2ef5334366df828de515f910af6a43f8cb2a0a7f4cdf18515417a3acd90329ef",
           "name": "未命中后的补封与失念快照",
           "replay": "8f23fa2da731dcb5eaf33b55c695d7767228e273adba4dafee1d6669fc73be96",
-          "state": "8189c51e38523887e7452e7794aee3fdbe2bae712d54ef1e2bec6ab66d16c2e7",
+          "state": "ae4af5ff65be6479d0a78945b27fb228b505d311f8885b767c097ad4ad748e33",
         },
         {
           "events": "e7cb4af14b9423c1c8103c26a115acaabcbd8a6757271f9dd525a986a7095eac",
           "name": "噤声八十九级分档与目标免疫",
           "replay": "42e6427c29492fd51ccbcf34f4cb4fefd6df78bdc3f5368f63b32baf060bbcdd",
-          "state": "59bf21b055c57c182b030d01483908dd449ca7c60e8011587a3fcda63fb9d724",
+          "state": "5cf2ba8e76b30a75fe0ac3ae3ac3ca727435341f0fbf0cea98aa876b7e390c2e",
         },
         {
           "events": "fd020cec04cf901f26b84da83b98b4b730981e70c6ae65b59d6695462ef71a37",
           "name": "噤声九十级分档与目标免疫",
           "replay": "f27c79b8d6c3595b54de15053e3f3e04abf4f74fd2e581de54f38883522a845c",
-          "state": "e19966afaa55bb4a334645ac74ee81525226f4b341821baf54114c4a7a5ce64f",
+          "state": "187c524ceae91a8949f4ba918ee2f65bb63c3e50773a591349166d2e618735ff",
         },
         {
           "events": "12c5cd9709610191ada5b79ef449ae930d13b572e78f4197d3f2a287b70e00c6",
           "name": "噤声一百二十级分档与目标免疫",
           "replay": "08c3d58b00e82b3f33e5357e19b5204eb247a8e6a9815f5a415d777c9270ea1b",
-          "state": "7172ccc18bcf2f505b465c659bac465356abd468d9273d8551ebca2969a299a1",
+          "state": "73e68136f46a6868f6cbdf0965e638adfd6599200c15aab86b2036f41cb32a68",
         },
       ]
     `);
@@ -196,7 +194,7 @@ describe('白鹿手游神通', () => {
     rolls.mockClear();
     round(battle, { s: cast(skill.Luanshen, 't0') });
     expect(rolls.mock.calls[0]?.[0]).toBeCloseTo(expectedHit('t0', 15));
-    expect(battle.unit('t0').combatFacts?.['bailu_confusion:s']).toBe(1);
+    expect(readMemory(battle.unit('t0'), 'bailu_confusion', 's')).toBe(1);
     rolls.mockClear();
     round(battle, { s: cast(skill.Luanshen, 't0') });
     expect(rolls.mock.calls[0]?.[0]).toBeCloseTo(expectedHit('t0', 27));
@@ -295,17 +293,17 @@ describe('白鹿手游神通', () => {
     round(battle, { s: planned[0]!.command });
     expect(active(battle, 's', status.Confusion)).toBeUndefined();
     expect(active(battle, 's', status.Clarity)?.remainingRounds).toBe(4);
-    expect(battle.unit('s').barriers[0]).toMatchObject({ current: 1800, remainingRounds: 5 });
+    expect(barriersOf(battle.unit('s'))[0]).toMatchObject({ current: 1800, remainingRounds: 5 });
     expect(battle.unit('s').cooldowns?.[skill.Qingxin]).toBe(10);
   });
 
   it('固定种子保留清心自净顺序和盾层回放', () => {
     const input = fixture(0, [2, 2, 2, 2, 2, 2, 2]);
     const manual = CHARACTER_MANUALS_V1.find(entry => entry.name === '炼神术')!;
-    const recovery = compileLaterManualSkill(manual, 0.25)!;
+    const { skills: [recovery], statuses } = compileManualCombat(manual, 0.25);
     input.skills!.push(recovery);
     input.units[0].passives!.push(recovery.id);
-    input.statusDefs!.push(...compileManualStatusDefs(manual, 0.25),
+    input.statusDefs!.push(...statuses,
       { id: 'test.dot', kind: 'test.dot', category: 'dot', name: '持续伤害' },
       { id: 'test.debuff', kind: 'test.debuff', category: 'debuff', name: '可净化减益' },
       { id: 'test.locked', kind: 'test.locked', category: 'debuff', name: '保留减益', dispellable: false });
@@ -319,13 +317,13 @@ describe('白鹿手游神通', () => {
     trace.finish(snapshot, battle.log().length - 1);
     expect(battle.log().flatMap(event => event.type === 'statusRemoved' && event.reason === 'dispel' ? [event.statusId] : []))
       .toEqual(['test.dot', status.Confusion, 'test.debuff']);
-    expect(battle.unit('s').statuses.map(instance => instance.kind)).not.toContain('character_manual.lianshen.respite');
-    expect(battle.unit('s').statuses.map(instance => instance.id)).toContain('test.locked');
+    expect(statusesOf(battle.unit('s')).map(instance => instance.kind)).not.toContain('character_manual.lianshen.respite');
+    expect(statusesOf(battle.unit('s')).map(instance => instance.id)).toContain('test.locked');
     expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), snapshot.rngState]).toMatchInlineSnapshot(`
       [
-        "e912083c23a48b8a058945e246e2d51690933aa3039058aacc2c4edea18c3b84",
+        "1261d8e4942d24f39b7247ee63321c3ba0ae9aa485b15727b2fbb73673448514",
         "dd9df3ad06ddc3ffd08d8d23a78221ccd8c427c6818f43f7a3390959efc05cfc",
         21,
       ]
@@ -384,7 +382,7 @@ describe('白鹿手游经脉联动', () => {
       const snapshot = battle.snapshot();
       trace.finish(snapshot, battle.log().length - 1);
       if (art) expect(battle.unit('s').resources[0].current).toBe(105);
-      if (mode === 'sole') expect(battle.unit('s').combatFacts?.bailu_solitary).toBe(1);
+      if (mode === 'sole') expect(readMemory(battle.unit('s'), 'bailu_solitary')).toBe(1);
       if (mode === 'shade') expect(active(battle, 's', status.Shade)).toBeDefined();
       if (mode === 'phantom') expect(battle.log()).toContainEqual(expect.objectContaining({ branchId: 'bailu.phantom' }));
       return {
@@ -397,28 +395,28 @@ describe('白鹿手游经脉联动', () => {
     expect(actual).toMatchInlineSnapshot(`
       [
         {
-          "events": "d9c266d8bd3aa98027c6b8398a56a2a25b2b9015ff18803bb7fb4fffdf9f849c",
+          "events": "39c0ca90e0ef0bcc0083cc4b48705a8badc81a1d825a9fe25707f2c3f3742ae7",
           "mode": "sole",
           "replay": "52105118b5c277cf431f477b31a7a536daf5ab28d88418799cffa40e171351b6",
-          "state": "15d3739ce0e629b313cb822bd90cac60a07cb3045dc22fb9dbf1f9f0eb1788de",
+          "state": "d495b55524cc4423f8f7a5d884b8afd75b4137d30bebd0149cfafef8d8db9475",
         },
         {
-          "events": "55fdd15a53a4346d59c9cac9b19c7983eb60c1925252f0b200720c0711d7ddf6",
+          "events": "2aa8ef61ceada0dd7f3e7127e4966a18031b618aa8a772375926dc2c2db9801b",
           "mode": "shade",
           "replay": "9b60e15d982fc27cb6cdbc92850078ab1d808c2630bcb3abb677966cadcd7dc6",
-          "state": "d29d91e4a7d22ae1e723fe6f826b84cac921f482fa3165ce7f7df1a48dfebaa0",
+          "state": "b4c43c6c06539be465afff9af5f41500a328d0a464ba59693f3f6ce281b66961",
         },
         {
-          "events": "6326ae50f5900b3ebb12a46eae004e66088d29b25ae72b8c18a7eaf1b759bb31",
+          "events": "91b2eac871f7b3504a2a3dcf5b4cdff60c20cd181bd2ba452f5cca0114b74576",
           "mode": "phantom",
           "replay": "64320e4bfae4b45fc933d8a0c9fc9b102e6d86ebda7ab181a1b2bf3ecefae9e5",
-          "state": "d1498c2d5be5bbbf35b29296ebe1ad0a3f22958b3d0f41f46c04bf456ec9f775",
+          "state": "43d9b4e26502e5a35c808553617553d433204b4b10d6b470553f775c5e9aefb9",
         },
         {
-          "events": "8b1e20803602bb75285425291e7662a05dd88c5198be564ea7e6722510268435",
+          "events": "85762a364d14c7a0fe357252ec8516c17b831764f38b12e88ded83c415ebb14c",
           "mode": "recollect",
           "replay": "84d606da622960f4238762f68989470f0365cee79eac071c06a3a09a26b75fb2",
-          "state": "ec87d243a3f875ef94cdcf13e5cb9e955d34187de98aa5807f473f6c7fed42c7",
+          "state": "56d16f58c09d301a621c8e10f8f25b216c84ae443ecd2121ee8b6fd12e6e61a6",
         },
       ]
     `);
@@ -457,56 +455,56 @@ describe('白鹿手游经脉联动', () => {
           "repeated": true,
           "replay": "204340c3b83a06ec81b468da678d202fee74d01ccf2e78450e637f9e207fba5a",
           "seed": 7,
-          "state": "98bcd93722e0cdcf5019b16813a01e9fd0d213c90d4f688943554755ff974dff",
+          "state": "b1493861d3ae5ade0d289621c42d187d8fda6f5dc3e1fb737eb6a0eddaaa6075",
         },
         {
           "events": "21f26bdce9155f86d117e3f8476167ba8f8d515e3a77ff65cc182447f5fc23f2",
           "repeated": true,
           "replay": "648282fbad71b5c7b2c73bce912dfb0eeb042f140992607f85116e2159b69376",
           "seed": 23,
-          "state": "5fedf9e8a74fb69fd713d93959153bb80030f4292675992d282ff31c910acadb",
+          "state": "55972e5fc59eec5f37bf0a0116485d9d129aa9344308813e183d44b588f90124",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 29,
-          "state": "349fc91e3215181e03b3b42ade22f0b802225422e88d8c91201684a30350b571",
+          "state": "b00ee1796d72b9d18be73660eaf1e7934ca041596385171733451f79ab3f287f",
         },
         {
           "events": "d14e8e989a617dec200796c9f719b5b275322cb89813cd21382b883c3f361d14",
           "repeated": false,
           "replay": "a92684bb0c14ca60b97e47c0635e7427ed0e7624c929fff46585e1f8d476dbed",
           "seed": 95,
-          "state": "8e5ae75129263309b006167872daefd0e95a85ab1ed79717675a6a3a354ba664",
+          "state": "45c8016c0b732bc67e1624fd22ea33338333c31f00e4054d16442cd674c1130c",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 123,
-          "state": "7c8e2f7448143210c4329e67359fca422566c9e0a16d923de81151bd8973f56b",
+          "state": "d8dc15a60f3331e75fe98f733038eeafddd1ce044dcea2f19acd02caf413b78e",
         },
         {
           "events": "c858c7bce2ecdd584e46832d18687b7eb7a52825a309e413640244b1e204d3bf",
           "repeated": false,
           "replay": "bd5a0ec9b7facbbea2bee9911711597df765af82db294b58285eecabb3b3becf",
           "seed": 144,
-          "state": "7415db192a577ed8aaa8dff85132628fa27ea1ef841c0412b893ea5f31519e85",
+          "state": "cea3e7561b5fa2877c1f9e2bc57aa1a14dbfd786ec33a26d0c83df63c22ffaf0",
         },
         {
           "events": "50dde5070c1a751516099510b4dcabf0ada9e5e1d17f65f0b6befdb7e4838b45",
           "repeated": false,
           "replay": "f65514189645cb98901cd715b3b30f577249f419e03bbba86acae11e9de8a351",
           "seed": 211,
-          "state": "ab2a088cf5e30dbb54b2798423039bf8721c4dbfd46f9f878119b2e9c9e83995",
+          "state": "77805fc8403abe7acefbc3c29e7740449dbdb6808044e2532c0f92e66ec0b1ed",
         },
         {
           "events": "e2fe9296d58122f65421068f0deaa29758d7866c3ac2cb52e1c743d5571f30b5",
           "repeated": false,
           "replay": "df61e3969bd27c313e775072534ea1b0d8fab95a96fb4e38e9408a01e5969e8f",
           "seed": 377,
-          "state": "27f60f8b3e9bb55f83bb8f6c215c35809e32fccc107ba199e7d25258b67853bb",
+          "state": "f98e697d7160dab545087db134ce8bbb272ad504144f70e064a13b6d9f0ec261",
         },
       ]
     `);
@@ -605,7 +603,7 @@ describe('白鹿手游经脉联动', () => {
     const battle = createBattle(input);
     round(battle, { t0: cast(kill.id, 's') });
     expect(battle.unit('s').attrs.hp).toBe(3500);
-    expect(battle.unit('s').combatFacts?.bailu_revives).toBe(1);
+    expect(readMemory(battle.unit('s'), 'bailu_revives')).toBe(1);
     expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId === 'bailu.revive')).toHaveLength(1);
   });
 
@@ -646,33 +644,33 @@ describe('白鹿手游经脉联动', () => {
         expect(active(battle, 'a', status.Soul)).toBeUndefined();
       }
       expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
-      return [hash(battle.log()), hash(timeline), snapshot.rngState, battle.unit('s').attrs.hp, battle.unit('s').combatFacts?.bailu_revives ?? 0];
+      return [hash(battle.log()), hash(timeline), snapshot.rngState, battle.unit('s').attrs.hp, readMemory(battle.unit('s'), 'bailu_revives') ?? 0];
     });
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "a82c81056126a32e1f8214eeb736d36786711879f5378b606259591e295c49a2",
+          "d0e42c4ba05dd20181608ac7851191a3835e50936c1dd89770d073312b72c3cc",
           "eaac09b7f33c423137db1963b4c72c1284ddb1d7ea8c7fb89da92cacb43cc188",
           1831565820,
           3500,
           1,
         ],
         [
-          "4057f05a2d719092c3a7862b1dd07c2f18ef81537c5cfaef40d8922edad4b347",
+          "bd122c486893921881bade25c0a26b523b9458d589561a11fae57716fc323846",
           "641627b2a59d2a23ca71c182687d003bcf91bdb92f088401faa03eec80d0bb98",
           1831565820,
           2000,
           1,
         ],
         [
-          "76faf18701563ecbd7538e4a8d5e46d901e2c854ea2a931060fb89ef827dc28f",
+          "cd989efa6dd9d59cd6ec5cb9f37b8186c54f0985d54d2a816a4ffa7be4802124",
           "d79ed41a532b8b204e8ef918b2ff8a7a0509f3be06ecb49671f041452d7ac211",
           7,
           0,
           0,
         ],
         [
-          "70826c2f8307dded855c618956db8f2453075f5563963c0b4d3cd26b63d8fe52",
+          "f19eadaf16babd3a003ae83edfadfdffe8d9d6d453045dda573297974c62bd3e",
           "43b7268ac8ae465aa5dfd16bca04d0d5ac992cef64671d14e7f9e8b1f644e949",
           3663131633,
           3500,

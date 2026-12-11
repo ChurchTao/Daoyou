@@ -1,3 +1,4 @@
+import { removeStatusInstances, statusesOf } from '@daoyou/combat-core/units';
 import { HookName } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit, SkillDef } from '@daoyou/combat-core/types';
@@ -158,7 +159,7 @@ it('横扫受连击全局代价但不触发普攻连击或毒，反震致死中�
   );
   resolve(session, cast('beast.sweeping-strike'));
   expect(damage(session).map((event) => event.amount)).toEqual([48, 26, 26]);
-  expect(session.unit('target').statuses).toEqual([]);
+  expect(statusesOf(session.unit('target'))).toEqual([]);
   const reflection = definition('beast.advanced-reflection');
   reflection.hooks![0].chance = 1;
   const lethal = createBattle(
@@ -182,7 +183,7 @@ it('灵息激发受绝灵拒绝，自动战斗仅在能支付后续法术时蓄�
     input({ skills: ['beast.spirit-surge'], passives: ['beast.denial'] }),
   );
   resolve(denied, cast('beast.spirit-surge', 'source'));
-  expect(denied.unit('source').statuses).toEqual([]);
+  expect(statusesOf(denied.unit('source'))).toEqual([]);
   const session = createBattle(
     input(
       {
@@ -210,7 +211,7 @@ it('灵息激发受绝灵拒绝，自动战斗仅在能支付后续法术时蓄�
     type: 'skill',
     skillId: 'beast.spirit-flame',
   });
-  session.unit('source').statuses = [];
+  removeStatusInstances(session.unit('source'), statusesOf(session.unit('source')));
   session.unit('source').attrs.mp = 60;
   expect(choose()).not.toMatchObject({
     type: 'skill',

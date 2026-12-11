@@ -148,7 +148,7 @@
             "expression": "1 - (round == fact.wuxiang_fracture)"
           },
           "effects": [
-            { "type": "modifyFact", "key": "wuxiang_fracture", "value": "round" },
+            { "type": "modifyFact", "key": "wuxiang_fracture", "valueType": "integer", "lifetime": 1, "value": "round" },
             {
               "type": "randomBranch",
               "branchId": "wuxiang.fracture",

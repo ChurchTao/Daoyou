@@ -1,7 +1,7 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { createUnit } from '@daoyou/combat-core/units';
 import { evalExpr } from '@daoyou/combat-core/expr';
-import { ExprFn, ExprVar } from '@daoyou/combat-core/enums';
+import { EffectType, ExprFn, ExprVar } from '@daoyou/combat-core/enums';
 import { combatSymbols, validateCombatReferences, validateStatusReactionCycles } from './authoring-symbols.js';
 import { SECT_SKILL_LEARNING } from './skill-learning.js';
 
@@ -9,7 +9,7 @@ const formulaFields = new Set(['applicationLevel', 'chanceFactor', 'sealBaseAdd'
 const allowedVariables = new Set<string>([
   'targetIsNpc', 'statusApplied', 'targetMatchesRequestedPrimary', 'targetUntargetable', 'entryRound', 'spellActionsSinceEntry', 'allyPetSkillUnused',
   ...ATTR_NAMES, ...Object.values(ExprVar), ...Object.values(ExprFn), 'resource.combat.resource.rage', 'targetResource.combat.resource.rage', 'allyStandingPlayers', 'allyStandingPets', 'ownStandingPet', 'ownPetHp', 'ownPetMaxHp', 'heal', 'healBase', 'actionTargetCount', 'actionTargetIndex', 'injuredAllyCount',
-  ...ATTR_NAMES.flatMap(attr => ['source.' + attr, 'target.' + attr, 'primaryTarget.' + attr, 'initialSource.' + attr]), 'enemyCount', 'source.level', 'target.level', 'originalResourceCost', 'round', 'roundHpDamage', 'enemyDownedPlayers', 'allyDownedPlayers', 'allyMaxMagicAtk', 'actionKillsTarget', 'targetDeployedPets', 'enemyPlayers', 'targetIsPet', 'targetIsPlayer', 'targetIsSelf', 'target.wound', 'normalTarget', 'enemyPlayerCount', 'guardUsedThisRound', 'targetGuardUsedThisRound', 'combatEnded', 'reviveBlocked', 'targetDelayedRevival', 'targetSpellAttackedBySourceThisRound', 'targetSpellHitBySourceThisRound', 'wound', 'statusDuration', 'removedStatusRounds', 'removedStatusSkillLevel', 'lastDirectPhysicalKillRound', 'actionInitialSpeed',
+  ...ATTR_NAMES.flatMap(attr => ['source.' + attr, 'target.' + attr, 'primaryTarget.' + attr, 'initialSource.' + attr]), 'enemyCount', 'source.level', 'target.level', 'originalResourceCost', 'round', 'roundHpDamage', 'roundHpLoss', 'enemyDownedPlayers', 'allyDownedPlayers', 'allyMaxMagicAtk', 'actionKillsTarget', 'targetDeployedPets', 'enemyPlayers', 'targetIsPet', 'targetIsPlayer', 'targetIsSelf', 'target.wound', 'normalTarget', 'enemyPlayerCount', 'guardUsedThisRound', 'targetGuardUsedThisRound', 'combatEnded', 'reviveBlocked', 'targetDelayedRevival', 'targetSpellAttackedBySourceThisRound', 'targetSpellHitBySourceThisRound', 'wound', 'statusDuration', 'removedStatusRounds', 'removedStatusSkillLevel', 'lastDirectPhysicalKillRound', 'actionInitialSpeed',
 ]);
 const expressionUnit = createUnit({ id: 'config-validation', name: '配置校验', kind: 'npc', side: 0, slot: 0, level: 180, attrs: { hp: 1000, maxHp: 1000, speed: 10, physicalAtk: 10, physicalDef: 10 } }, 0);
 
@@ -31,12 +31,13 @@ const phaseChildren: Record<string, readonly string[]> = {
   resolutionEffects: [ExprVar.NativeDefeatCount, ExprVar.NativePrimaryDefeated, ExprVar.NativeSpellHits, ExprVar.NativeImpactDamage],
 };
 const phaseHooks: Record<string, readonly string[]> = {
-  afterStrike: hitEvent, afterHit: hitEvent, afterAction: actionResult, onStatusResolved: ['statusDuration'],
+  afterStrike: hitEvent, afterHit: hitEvent, afterAction: [...actionResult, ExprVar.HpDamage], onStatusResolved: ['statusDuration'],
   afterDamage: [ExprVar.HpDamage], onBeHit: [ExprVar.HpDamage], onHpDamage: [ExprVar.HpDamage], afterHeal: ['heal'], onHealCalc: ['heal'],
 };
 
 export function validateSectExpressions(pack: unknown, issue: (path: (string | number)[], message: string) => void, learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>) {
   const symbols = combatSymbols(pack, learning, statusIds);
+  const declaredMemory = new Map<string, { lifetime: unknown; valueType: unknown }>();
   function walk(value: unknown, path: (string | number)[], formula = false, sampleNames?: ReadonlySet<string>, available: ReadonlySet<string> = new Set(), targetGroupNames?: ReadonlySet<string>) {
     if (typeof value === 'string' && formula) {
       try {
@@ -97,7 +98,24 @@ export function validateSectExpressions(pack: unknown, issue: (path: (string | n
       } catch (error) { issue(path, String(error)); }
     } else if (Array.isArray(value)) value.forEach((child, i) => walk(child, [...path, i], false, sampleNames, available, targetGroupNames));
     else if (value && typeof value === 'object') {
-      validateCombatReferences(value as Record<string, unknown>, path, symbols, issue);
+      const record = value as Record<string, unknown>;
+      validateCombatReferences(record, path, symbols, issue);
+      if (record.type === EffectType.ModifyFact) {
+        const action = record.scope === 'action';
+        const lifetime = record.lifetime ?? (action ? 'action' : 'battle');
+        const valueType = record.valueType ?? 'number';
+        const key = `${record.scope ?? 'unit'}:${record.key}`;
+        if ((lifetime === 'action') !== action) issue([...path, 'lifetime'], '记忆期限与作用域不一致');
+        if (typeof record.value === 'number' && ((valueType === 'integer' && !Number.isInteger(record.value)) ||
+          (valueType === 'flag' && record.value !== 0 && record.value !== 1)))
+          issue([...path, 'value'], '记忆值与声明类型不一致');
+        if (record.mode !== 'clear') {
+          const known = declaredMemory.get(key);
+          if (known && (lifetime !== known.lifetime || valueType !== known.valueType))
+            issue(path, '同一作用域的记忆槽声明冲突：' + String(record.key));
+          else declaredMemory.set(key, { lifetime, valueType });
+        }
+      }
       const hookFacts = 'on' in value && typeof value.on === 'string' ? phaseHooks[value.on] : undefined;
       const sampling = 'type' in value && value.type === 'sampleCount';
       const grouping = 'type' in value && value.type === 'withTargets';

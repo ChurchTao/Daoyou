@@ -1,5 +1,6 @@
+import { readMemory } from '@daoyou/combat-core/memory';
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { effectiveAttrs, isStanding, skillLevelOf, skillOf } from '@daoyou/combat-core';
-import { evalExpr, fixedHitPower } from '@daoyou/combat-core/expr';
 import { CommandType, DamageKind, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
@@ -10,7 +11,7 @@ import { observeAutoBattle } from './auto-observation.js';
 import { estimateVisibleResources } from './auto-scoring.js';
 import { jiujieDispellableBuffs, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
-import { commandGroupSpell, spellGroupParameters } from './spell-group.js';
+import { skillReadModel } from '@daoyou/combat-core/read-model';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
 import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 
@@ -33,7 +34,7 @@ function estimateEnemyHp(source: Unit, target: Unit, publicOnly: boolean) {
 }
 
 function barrierPoints(target: Unit, kind: DamageKind) {
-  return target.barriers.reduce((sum, barrier) =>
+  return barriersOf(target).reduce((sum, barrier) =>
     sum + (barrier.damageKinds && !barrier.damageKinds.includes(kind) ? 0 : barrier.current), 0);
 }
 
@@ -72,7 +73,7 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
   const level = skillLevelOf(source, skillId);
   const thunder = source.tags.includes('sect.jiujie.thunder');
   const ultimate = skillId === Skill.Tribulation;
-  const marked = (target: Unit) => target.statuses.some(status =>
+  const marked = (target: Unit) => statusesOf(target).some(status =>
     status.id === Status.Electric && status.sourceId === source.id);
 
   if (skillId === Skill.ThunderSlash) {
@@ -95,10 +96,11 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
     })];
   }
   if (skillId === Skill.Thunderstorm || ultimate) {
-    const groupSpell = !ultimate && skill ? commandGroupSpell(skill) : undefined;
+    const model = !ultimate && skill ? skillReadModel(skill) : undefined;
+    const groupSpell = model?.commandGroupSpell;
     if (!ultimate && !groupSpell) return [];
-    const parameters = groupSpell
-      ? spellGroupParameters(groupSpell, { source, skillLevel: level, targets: targets.length })
+    const parameters = model && groupSpell
+      ? model.spellGroupParameters(groupSpell, { source, skillLevel: level, targets: targets.length })
       : { coefficient: 0.70, power: 0.70 * level, postSplashPower: 0.40 * level };
     const addsMark = groupSpell ? groupSpell.afterStrike?.some(effect =>
       effect.type === 'applyStatus' && effect.statusId === Status.Electric)
@@ -161,7 +163,7 @@ export function chooseJiujieDefault(
   } else {
     group(Skill.Thunderstorm, false);
     add(Skill.Absorb, (target, _, level) => {
-      const marked = target.statuses.some(status => status.id === Status.Electric && status.sourceId === source.id);
+      const marked = statusesOf(target).some(status => status.id === Status.Electric && status.sourceId === source.id);
       const base = damageBudget(self, target, level, pvp, DamageKind.Spell, 1.80 * level);
       if (!marked && estimateEnemyHp(self, target, pvp) > base && choices.has(Skill.Thunderstorm)) return 0;
       return attacks(Skill.Absorb, [target])[0].score;
@@ -169,29 +171,31 @@ export function chooseJiujieDefault(
   }
   for (const id of choices.keys()) {
     const skill = skillOf(skills, source, id);
-    const effect = skill?.effects.find(candidate => (candidate.type === 'strike' && candidate.kind === 'fixed') && candidate.targetHpFraction !== undefined);
-    if ((effect?.type !== 'strike' || effect.kind !== 'fixed')) continue;
+    if (!skill) continue;
+    const model = skillReadModel(skill);
+    const effect = model.action.first('strike', candidate => candidate.kind === 'fixed' && candidate.targetHpFraction !== undefined);
+    if (effect?.kind !== 'fixed') continue;
     add(id, (target, _, level) => {
       const estimatedTarget = pvp ? estimateVisibleResources(self, target) : target;
       const env = { source: self, target: estimatedTarget, skillLevel: level, targets: 1 };
-      const fixed = fixedHitPower(effect, env);
+      const fixed = model.fixedPower(effect, env);
       const singleLevel = skillLevelOf(source, isLaw ? Skill.ThunderSlash : Skill.Absorb);
       const standard = damageBudget(self, target, singleLevel, pvp, isLaw ? DamageKind.Physical : DamageKind.Spell,
         singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? jiujieSlashIgnorePercent(self) / 100 : 0);
       if (fixed <= standard) return 0;
       const hit = impact(self, target, fixed, DamageKind.Fixed, pvp, effect.cannotKill);
       const scope = { source: self, target: estimatedTarget, skill, skillId: id, isPrimary: true, hpDamage: hit.hpDamage };
-      for (const followUp of effect.afterStrike ?? []) {
-        if (followUp.type === 'damageMp' && matchesWhen({ state: { round: state.round }, statusDefs: statuses }, followUp.when, scope))
-          hit.score += Math.min(estimatedTarget.attrs.mp, evalExpr(followUp.power, { ...env, hpDamage: hit.hpDamage })) * 0.25;
+      for (const followUp of model.list(effect.afterStrike).all('damageMp')) {
+        if (matchesWhen({ state: { round: state.round }, statusDefs: statuses }, followUp.when, scope))
+          hit.score += Math.min(estimatedTarget.attrs.mp, model.number(followUp.power, { ...env, hpDamage: hit.hpDamage })) * 0.25;
       }
       return hit.score;
     });
   }
   if (ward) group(Skill.Tribulation, true);
   const pressured = standing.some(unit => unit.side !== source.side &&
-    (source.combatFacts?.[`spellAttackedRound:${unit.id}`] ?? 0) >= state.round - 1 && state.round > 1);
-  if (pressured && hpRatio(source) <= 0.55 && !source.barriers.some(entry => entry.id === Status.Ward)) {
+    (readMemory(source, 'spellAttackedRound', unit.id) ?? 0) >= state.round - 1 && state.round > 1);
+  if (pressured && hpRatio(source) <= 0.55 && !barriersOf(source).some(entry => entry.id === Status.Ward)) {
     const profile = selfSpellWardProfile(self, skillOf(skills, source, Skill.DivineGuardian), statuses);
     if (profile) {
       // Normalize shield coverage to the three-turn horizon of the defensive scoring policy.

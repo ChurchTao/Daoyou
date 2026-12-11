@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-content/equipment/special';
 import { COMBAT_V6_SECT_DEFINITIONS } from '@daoyou/game-content/sects';
@@ -241,10 +242,10 @@ describe('当前场次托管', () => {
       { id: 'fire-mark', name: '火印', kind: 'element-mark' },
     ]);
     expect(
-      observed.units.find((unit) => unit.id === 'ally')?.statuses[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'ally'))[0].sourceId,
     ).toBe('pet');
     expect(
-      observed.units.find((unit) => unit.id === 'player')?.statuses[0].sourceId,
+      statusesOf(observed.units.find((unit) => unit.id === 'player'))[0].sourceId,
     ).toBe('');
   });
   it('新策略最多 10 条，旧版 11～12 条仍可读取', () => {

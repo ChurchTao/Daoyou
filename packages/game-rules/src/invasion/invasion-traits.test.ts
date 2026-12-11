@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { INVASION_ENEMY_CONTENT } from '@daoyou/game-content/invasion';
 import {
   YOUDU_SKILL_ID,
@@ -85,7 +86,7 @@ it('同波的物理怪独立抽取灵觉，只有抽中的怪能攻击幽影遁�
     battle.submit(npc.id, action);
     battle.lockAndResolve();
     expect(battle.unit(player.id).attrs.hp < player.attrs.hp).toBe(detects);
-    expect(battle.unit(player.id).statuses).toContainEqual(
+    expect(statusesOf(battle.unit(player.id))).toContainEqual(
       expect.objectContaining({ id: YOUDU_STATUS_ID.Stealth }),
     );
   }

@@ -18,7 +18,7 @@
 
 2026-10-28 同境界圆满、本境道装和法术灵兽可以在机制轮转前清场，封印套路对这类角色命中约三成。蜃楼整场生命再乘 `scaling.survivalScale`（1.8），只作用于幻境编译，不改预设敌人共用的 `damagePerRound`。缚梦幻师使用各境界 `sealHit`，按圆满法术构筑校准到约 65% 命中；其他敌人仍用目录里的默认封印命中。
 
-`enemies.json` 保存属性修正、词条兼容与行动周期；`mechanics.json`、`skills.ts` 保存既有机制参数和 V6 技能/状态；`generation.json` 保存候选、普通层、铺垫和后段周期引用。阵容份额在 `../formations.ts`。
+`enemies.json` 保存属性修正、词条兼容与行动周期。`mechanics.json` 保存联动参数，`skills.json` 定义技能和状态，`normal-skill-adjustments.json` 定义普通层的数值覆盖，`blessing-strike.json` 按祝福层数绑定伤害系数。`generation.json` 保存候选、普通层、铺垫和后段周期引用。阵容份额在 `../formations.ts`。
 
 4/9/14/19 层铺垫关联下一关键层；14 层展示 15 层主周期，其他铺垫依配置介绍主敌或单个辅助。15/20 层通过已有技能的周期编排产生差异，无独立调息技能。辅助只携带自身显式词条。
 

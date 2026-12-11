@@ -1,3 +1,5 @@
+import { readMemory } from '@daoyou/combat-core/memory';
+import { barriersOf } from '@daoyou/combat-core/units';
 import {
   effectiveAttrs,
   injuredAllyTargets,
@@ -7,7 +9,7 @@ import {
   skillOf,
 } from '@daoyou/combat-core';
 import { DamageKind, FormulaFamily } from '@daoyou/combat-core/enums';
-import { evalExpr } from '@daoyou/combat-core/expr';
+import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type {
   BattleState,
   CombatV6CommandOptions,
@@ -77,7 +79,7 @@ function estimateTianyanHit(
       caster.attrs.maxHp *
       Math.max(0.5, Math.min(2, target.level / caster.level))
     : attrs.hp;
-  const shield = target.barriers
+  const shield = barriersOf(target)
     .filter(
       (barrier) =>
         !barrier.absorbsHealing &&
@@ -140,6 +142,7 @@ export function chooseTianyanDefault(
       const { skillId } = option;
       const skill = skillOf(skills, source, skillId);
       if (!skill) return [];
+      const model = skillReadModel(skill);
       const element = tianyanElementOf(skillId);
       const absolute = skillId === Skill.Ultimate;
       if (!element && !absolute) return [];
@@ -150,7 +153,7 @@ export function chooseTianyanDefault(
       );
       const level = skillLevelOf(caster, skillId);
       const reaction = element ? tianyanReactionOf(caster, element) : undefined;
-      const recovery = tianyanAfterAttackHealing(attack, wounded, {
+      const recovery = tianyanAfterAttackHealing(model, attack, wounded, {
         source, skillLevel: level, targets: 0, initialSourceAttrs: caster.attrs, state: { round: state.round, units: observed },
       })
         .reduce((sum, { target, amount }) => sum + Math.min(recoverableHp(target) - target.attrs.hp, amount) *
@@ -163,11 +166,11 @@ export function chooseTianyanDefault(
         const actionTargetIds = targets.map(recipient => recipient.id);
         const publicState = { round: state.round, units: observed };
         const env = { source: caster, target: first, skillLevel: level, targets: targets.length, actionTargetIds, state: publicState };
-        const drain = (skill.modifiers ?? []).reduce((sum, modifier) => modifier.when?.expression === undefined || evalExpr(modifier.when.expression, env)
-          ? sum + evalExpr(modifier.barrierDrainBonus, env) : sum, 0);
+        const drain = (skill.modifiers ?? []).reduce((sum, modifier) => modifier.when?.expression === undefined || model.number(modifier.when.expression, env)
+          ? sum + model.number(modifier.barrierDrainBonus, env) : sum, 0);
         let score = targets.reduce((sum, target) => {
           const strikeEnv = { ...env, target };
-          const hit = tianyanSpellValues(attack, strikeEnv);
+          const hit = tianyanSpellValues(model, attack, strikeEnv);
           return (
             sum +
             estimateTianyanHit(caster, target, level, hit, drain, pvp).score
@@ -177,12 +180,12 @@ export function chooseTianyanDefault(
         if (
           reaction?.kind === 'overcome' &&
           caster.passives.includes(tianyanNodePassive('control')) &&
-          (caster.combatFacts?.[Fact.ControlReady] ?? 0) <= state.round
+          (readMemory(caster, Fact.ControlReady) ?? 0) <= state.round
         ) {
           // A surviving primary lets the same counter be cast again next round.
           score += score * 0.15 * Math.min(1, ratio(first) * 2);
         }
-        return { skillId, first, score, absolute, heals: attack?.afterAttack?.some(effect => effect.type === 'heal') };
+        return { skillId, first, score, absolute, heals: !!model.list(attack.afterAttack).first('heal') };
       });
     })
     .sort(

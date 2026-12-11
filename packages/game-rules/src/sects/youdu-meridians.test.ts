@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
@@ -92,7 +93,7 @@ describe('幽都手游经脉和托管', () => {
       expect(battle.unit('a').flags.downed).toBe(blocked);
       expect(battle.unit('a').attrs.hp).toBe(blocked ? 0 : 3600);
       expect(effectiveAttrs(battle.unit('a')).physicalAtk).toBe(blocked ? 400 : 670);
-      expect(battle.unit('a').statuses.some(status => status.id === Status.SoulChase)).toBe(false);
+      expect(statusesOf(battle.unit('a')).some(status => status.id === Status.SoulChase)).toBe(false);
       if (!blocked) {
         round(battle, { t: cast(lethal.id, 'a') });
         expect(battle.unit('a').flags.downed).toBe(true);
@@ -101,12 +102,12 @@ describe('幽都手游经脉和托管', () => {
     expect(traces).toMatchInlineSnapshot(`
       [
         [
-          "1754ac75c03b4476c7b65b3a5a38d46dd68d658754c26f2c631901f636925c42",
+          "2e09dfa4acaff8e5ab0edcc317e5196df1e5b46b9bdc06792b24ee257e8a4285",
           "2018bfa55cedcc8a7eb1105444f509c92232da50240609aefcd2ea9bdbd24a37",
           31,
         ],
         [
-          "46ddf65cae02b393d179f97e4d90eaa934834023358dea3e210fcbf5a255c3fc",
+          "3f178b22210cfb14a222fe282f888378ca48fa89b8dcbae9a8b1944c3ab9aedf",
           "e518bf08cefac4cad87229dff9ba7033f9b9e2364a3a469510d8fa986cf6ca05",
           31,
         ],
@@ -123,8 +124,8 @@ describe('幽都手游经脉和托管', () => {
     expect(option().canExecuteNow).toBe(true);
     round(battle, { s: cast(Skill.Sacrifice, 'a') });
     expect(battle.unit('s').attrs.hp).toBe(1);
-    expect(battle.unit('s').statuses.find(status => status.id === Status.SacrificeLock)?.remainingRounds).toBe(3);
-    expect(battle.unit('a').statuses.find(status => status.id === Status.Sacrifice)?.remainingRounds).toBe(3);
+    expect(statusesOf(battle.unit('s')).find(status => status.id === Status.SacrificeLock)?.remainingRounds).toBe(3);
+    expect(statusesOf(battle.unit('a')).find(status => status.id === Status.Sacrifice)?.remainingRounds).toBe(3);
     expect(option().cooldownRemaining).toBe(7);
   });
 
@@ -134,12 +135,12 @@ describe('幽都手游经脉和托管', () => {
       const { battle } = fixture(Path.SoulJudge, [1, 1, 1, 1, 1, 1, 2]);
       for (const item of buffs) battle.applyStatus('t', item.id, 3);
       round(battle, { s: cast(Skill.Dispel, 't') });
-      const own = battle.unit('s').statuses.find(status => status.id === Status.Emptiness);
+      const own = statusesOf(battle.unit('s')).find(status => status.id === Status.Emptiness);
       expect(own?.stacks).toBe(1);
-      expect(battle.unit('t').statuses.some(status => status.id === Status.SoulSeal)).toBe(false);
+      expect(statusesOf(battle.unit('t')).some(status => status.id === Status.SoulSeal)).toBe(false);
       expect(roll.mock.calls.flat()).toEqual(expect.arrayContaining([0.73, 0.20]));
       round(battle, { s: cast(Skill.Dispel, 't') });
-      expect(battle.unit('t').statuses.find(status => status.id === Status.SoulSeal)?.remainingRounds).toBe(2);
+      expect(statusesOf(battle.unit('t')).find(status => status.id === Status.SoulSeal)?.remainingRounds).toBe(2);
       expect(roll.mock.calls.flat()).toContain(0.03);
     } finally {
       roll.mockRestore();
@@ -182,13 +183,13 @@ describe('幽都手游经脉和托管', () => {
       battle.lockAndResolve(trace.capture);
       const snapshot = battle.snapshot();
       trace.finish(snapshot, battle.log().length - 1);
-      const locks = battle.unit('t').statuses.find(status => status.id === Status.SoulSeal);
+      const locks = statusesOf(battle.unit('t')).find(status => status.id === Status.SoulSeal);
       if (mode === 'void') expect(locks).toMatchObject({ sourceId: 's', remainingRounds: 2 });
       if (mode === 'longerLock') expect(locks).toMatchObject({ sourceId: 'e', remainingRounds: 7 });
       if (mode === 'intercepted') expect(battle.unit('e').attrs.hp).toBe(20_000);
       for (const id of ['t', 'e']) {
         if (mode === 'zero' || mode === 'saturated' || mode === 'intercepted')
-          expect(battle.unit(id).statuses.some(status => status.id === 'test.locking_buff')).toBe(true);
+          expect(statusesOf(battle.unit(id)).some(status => status.id === 'test.locking_buff')).toBe(true);
       }
       expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
       return [mode, hash(snapshot), hash(battle.log()), hash(timeline)];
@@ -197,32 +198,32 @@ describe('幽都手游经脉和托管', () => {
       [
         [
           "zero",
-          "62216a50d890ad3b3e97108cbfe52a2f671a63a4491fb6bfebae7108b3202e8f",
-          "9a2c301d7442596a6d734b13b54c1d78d5bcc73498fca7bf27e04472331eaba7",
+          "b13d43b00548aa3416ee17e5e156f4b5e309291e05d29ee93f3fe9a9c5168fcd",
+          "0bef6a7d461f28a816e952f18b0f4435ac2d3d7d80f0bfc0e5d7079c97919db9",
           "f6a80cfcb5fac0dfc0841c348f92f8f652ad2759e1c9c7bffe539cc1932c685f",
         ],
         [
           "saturated",
-          "5508af9233086e4e3e44868185d92c6fc47adbec746ab3a0e94aa2c3f38f370b",
-          "8bfd4e07d5f6239f2698eea16b96bf775ff4ba1debfaa041003830383b90d9d8",
+          "5bcddf21efa0e0183f790556dda5644664b6ed2f355120835395628c9dafd9d5",
+          "69959aca79c2d1811afc50763cf4b989cab5e273fbdcc74cf1442ce5fac487aa",
           "a239ffcde3eacc0a883b417405ad90ad3d911154d7ad390e8da6750e9f944d07",
         ],
         [
           "intercepted",
-          "06af3ede8b2415e960c4df8b9d315a3c10be008a0f4515ea16446c513dba9bbc",
-          "d783902c94d280c9c0b038a00434a3b95d0b0b6d054cb64bc7d5bbc0772c5578",
+          "b4e48d7b322dd2f782e65e1ef84ae12875ee08b13662a60e810abd0db1ff6997",
+          "3ea8e0c1c8a6d7c0f59fbd896de3cc77c80901b44d8cc8c0eb18563200fdc3d0",
           "9bd88653bf1a08f113fc454e3cc1a7ef918a66f7a33d2769662d3daf509c3c96",
         ],
         [
           "void",
-          "738e5e35d475710c9a053b1ec283f922bb4b6dbca48d6b09e625c7681362485d",
-          "062474c53091aff281b3e3e8c0f7374e74f3889fb91566b16f06c61da1e2e5b2",
+          "fae9deb47ed2b47fa62832a08117eb3e00664a9b2701f9b9bad03330aa15d599",
+          "5836cbf578b36ab910d3442825cae25af12cfd0dda85fe2c8060dd04461faca2",
           "0e2ea102aef1feb13b85f11a470e4d30c870808d86cfe0a122e5ebe5f7bb6f79",
         ],
         [
           "longerLock",
-          "5d39f64dc357df15905b2b9dab52400ad92de420085fb97c754a6634ff896726",
-          "0a9c73d0c0ee59f6fd31ac4c4504208e59a3d690684e22510df00b525e83b050",
+          "7638073cff758f22ae918740f6e7698f314f1f8e506fc693de7e55a68ccc06a5",
+          "989787f094043770ebbbf9a77388d2c24845cca42522bee8908fb1874ccd7fa2",
           "7975ca97e2f9172f39a7d289efb03e8f4b4a8c39a0ccdf0479b86b21e9021d04",
         ],
       ]
@@ -255,6 +256,6 @@ describe('幽都手游经脉和托管', () => {
     })[0].command;
     expect(command).toMatchObject({ type: 'skill', skillId: Skill.Siphon, targets: ['e3'] });
     round(battle, { s: command, a: { type: 'attack', target: 'e4' } });
-    expect(battle.unit('e4').statuses.some(status => status.id === Status.Siphon)).toBe(true);
+    expect(statusesOf(battle.unit('e4')).some(status => status.id === Status.Siphon)).toBe(true);
   });
 });

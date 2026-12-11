@@ -103,7 +103,7 @@
                 {
                   "when": { "expression": "ownedTargetStatus.youdu.poison * known.youdu.passive.poison_master.poison_tick * (fact.youdu_poison_tick < round)" },
                   "effects": [
-                    { "type": "modifyFact", "key": "youdu_poison_tick", "value": "round" },
+                    { "type": "modifyFact", "key": "youdu_poison_tick", "valueType": "integer", "lifetime": 1, "value": "round" },
                     {
                       "type": "advanceStatusTick",
                       "kind": "youdu.poison",
@@ -134,7 +134,7 @@
                   "effects": [
                     {
                       "type": "applyStatus", "statusId": "youdu.status.poison_mana", "duration": 5,
-                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "value": 1 }]
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "valueType": "flag", "lifetime": "action", "value": 1 }]
                     }
                   ]
                 },
@@ -142,7 +142,7 @@
                   "effects": [
                     {
                       "type": "applyStatus", "statusId": "youdu.status.poison", "duration": 5,
-                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "value": 1 }]
+                      "afterApplied": [{ "type": "modifyFact", "scope": "action", "key": "youdu_poison_applied", "valueType": "flag", "lifetime": "action", "value": 1 }]
                     }
                   ]
                 }
@@ -181,7 +181,7 @@
               "afterHealing": {
                 "when": { "expression": "(restoredPlayerCount >= 2) * known.youdu.passive.poison_master.rage_heal * (fact.youdu_rage_heal < round)" },
                 "effects": [
-                  { "type": "modifyFact", "key": "youdu_rage_heal", "value": "round" },
+                  { "type": "modifyFact", "key": "youdu_rage_heal", "valueType": "integer", "lifetime": 1, "value": "round" },
                   { "type": "modifyResource", "resourceId": "combat.resource.rage", "amount": 8 }
                 ]
               }
@@ -339,7 +339,7 @@
                         "expression": "(known.youdu.passive.soul_judge.emptiness + known.youdu.passive.soul_judge.void) * (changedStatusCount >= 2) * (targetGroupValue.layers < 5) * (fact.youdu_emptiness < round)"
                       },
                       "effects": [
-                        { "type": "modifyFact", "key": "youdu_emptiness", "value": "round" },
+                        { "type": "modifyFact", "key": "youdu_emptiness", "valueType": "integer", "lifetime": 1, "value": "round" },
                         { "type": "applyStatus", "statusId": "youdu.status.emptiness", "duration": 1, "self": true, "applicationLevel": 0, "delivery": "attached" }
                       ]
                     }
@@ -415,7 +415,7 @@
               "applicationLevel": 0,
               "when": { "expression": "targetStatusRounds.youdu.soul_seal <= 5 + (skillLevel >= 90) * targetGroupValue.poisoned" },
               "afterApplied": [
-                { "type": "modifyFact", "scope": "action", "key": "youdu_soul_seal_applied", "value": 1 }
+                { "type": "modifyFact", "scope": "action", "key": "youdu_soul_seal_applied", "valueType": "flag", "lifetime": "action", "value": 1 }
               ]
             },
             {

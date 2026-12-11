@@ -1,3 +1,5 @@
+import { storeMemory } from '@daoyou/combat-core/memory';
+import { barriersOf, placeBarrierInstance, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
@@ -90,7 +92,7 @@ function setup(pathId: string = Path.Law, level = 120, nodes: Record<number, num
 
 type Battle = ReturnType<typeof createBattle>;
 const quote = (battle: Battle, id: string) => battle.queryCommands('s').skills.find(skill => skill.skillId === id)!;
-const marked = (unit: Unit, owner: string) => unit.statuses.some(status => status.id === Status.Electric && status.sourceId === owner);
+const marked = (unit: Unit, owner: string) => statusesOf(unit).some(status => status.id === Status.Electric && status.sourceId === owner);
 function damage(battle: Battle, source = 's') {
   return battle.log().flatMap(event => event.type === 'damage' && event.sourceId === source ? [event.amount] : []);
 }
@@ -161,7 +163,7 @@ describe('九劫天宫手游化', () => {
       const actor = wardState.unit('s');
       actor.attrs.hp = 2500;
       actor.attrs.physicalAtk = 1280;
-      actor.combatFacts = { ...actor.combatFacts, 'spellAttackedRound:t0': 1 };
+      storeMemory(actor, 'spellAttackedRound', 1, 1, 2, 't0');
       const planned = automaticCommands(wardState.state, actor.id, input.skills, id => wardState.queryCommands(id),
         { statusDefs: input.statusDefs, strategies: { [actor.id]: defaultAutoStrategy(Path.Law) } })[0].command;
       return { battle: trace.battle, estimated, previews, planned, trace: trace.summary() };
@@ -177,8 +179,8 @@ describe('九劫天宫手游化', () => {
     expect(damage(changed.battle)[0]).toBe(damage(original.battle)[0]);
     expect(damage(changed.battle)[2]).toBe(damage(original.battle)[2]);
     expect(changed.battle.log()).toContainEqual(expect.objectContaining({ type: 'statusApplied', statusId: Status.Ward, duration: 6 }));
-    expect(changed.battle.unit('s').barriers.find(barrier => barrier.id === Status.Ward)?.remainingRounds)
-      .toBe((original.battle.unit('s').barriers.find(barrier => barrier.id === Status.Ward)?.remainingRounds ?? 0) + 3);
+    expect(barriersOf(changed.battle.unit('s')).find(barrier => barrier.id === Status.Ward)?.remainingRounds)
+      .toBe((barriersOf(original.battle.unit('s')).find(barrier => barrier.id === Status.Ward)?.remainingRounds ?? 0) + 3);
     expect(original.planned).toMatchObject({ skillId: Skill.ThunderSlash });
     expect(changed.planned).toMatchObject({ skillId: Skill.DivineGuardian });
     expect(run(authored).trace).toEqual(changed.trace);
@@ -245,7 +247,7 @@ describe('九劫天宫手游化', () => {
         ['jiujie.queue.overflow', 't1'], ['damage', 't1'], [colors[1], 1], [colors[1], 0],
         ['jiujie.queue.drop', true], [colors[2], 0],
       ]);
-      expect(battle.unit('s').statuses.some(status => status.id === 'bailu.status.focus')).toBe(true);
+      expect(statusesOf(battle.unit('s')).some(status => status.id === 'bailu.status.focus')).toBe(true);
       return { state: battle.snapshot(), events: battle.log(), frames: timeline.frames, replay: replaySeeker(timeline)(timeline.frames.length) };
     };
     expect(run(true)).toEqual(run(false));
@@ -272,7 +274,7 @@ describe('九劫天宫手游化', () => {
         if (index !== 3) battle.applyStatus('t0', Status.Electric, 2, 's');
       }
       if (index === 2) battle.unit('t0').attrs.hp = 300;
-      if (index === 6) battle.unit('t0').barriers.push({
+      if (index === 6) placeBarrierInstance(battle.unit('t0'), {
         id: 'test.shield', kind: 'test.shield', sourceId: 't0', name: '测试盾',
         current: 2500, remainingRounds: 3, appliedRound: 1,
       });
@@ -289,43 +291,43 @@ describe('九劫天宫手游化', () => {
           "events": "8255bbaf09eb43430abfb990c747dfce8b5859a1c258bf03e88cdedd98dbbebe",
           "name": "独立电芒和刷新",
           "replay": "f5c1a2c1c08db42d0855c9f1fbfadbed22bb4bf26f34b334c7a6adf56a8992be",
-          "state": "a41a25a10df2c9e3f17ea32e9e772019a5b41794f986ba6f9a24ff276c674fcc",
+          "state": "ac5c66587d7b3e0c6f5574acfe9f303e39a57244fdaca98a8699b67adeeee955",
         },
         {
           "events": "edcba43482c0610b319698eb687290432c5f1922f6db53bfa18e925678de7ac5",
           "name": "消耗自身电芒和返还法力",
           "replay": "bde375a41f7c9e9368d6f4a0148724ce3a8144e0468e230217eb75130de54511",
-          "state": "66ecadea434354f3d9f879fe7487220f61192f307f576d7d5d00ea9d0cf13dbf",
+          "state": "f9e410648b1197b4d924ff7ac5fc8e36704cdc977c9a37cf8f46e81c902eac60",
         },
         {
           "events": "1b8ad67163b74c9d903d0634d417aa52b304b7e362654178b51a0136165ee525",
           "name": "击倒后的铺印",
           "replay": "088786922c2f97911eaa927f20a5187b97e51ecbe5c1ef62af3f922f892c4c49",
-          "state": "df9e622f6f64a1ac213c43fabbec86bf7018450d79de83d29be763b76a14ac89",
+          "state": "9b2822270fe078d8d5eaeda7c85a1bc2d51eeba65e8981373166421c432ca705",
         },
         {
           "events": "8db438974b710fb70108800d654d0a86fb028226498cda28eb3d6923ce57e9c3",
           "name": "仅有异源电芒",
           "replay": "5b170a637a0626ec67d7a825d89b6006bf09d7c820d1cdd1f5ac1d4c23729454",
-          "state": "8a3871d8e2f74e4b36a9e47a69852a40a49b1e9a6962d01e60ece008ca5d4039",
+          "state": "54acb1664862c7df0b9a767f09484435201842b5b0d2f4cf5e1ada627f31dc2a",
         },
         {
           "events": "37a664097e43ec45d6905308236df3ff7f844cbd400250d13afd3ef6a8a18db2",
           "name": "首次护盾和刷新",
           "replay": "527faf8355963fe3957740d8b26f727ec1cc956809b4d7febff9d04e7539601c",
-          "state": "b39f9e4ebf3c845c9e5b5ce348451dfe6680c1afd73358a3ee65cfc8853d2c08",
+          "state": "7cb682b2c660ec57b41396991f01384329491324f339932ac22705d3d7ef6c17",
         },
         {
           "events": "8c6d21c0aec6ce7e503e0277316717bc77ea818851b6e66b70d4737a86586048",
           "name": "消耗护盾转化战意",
           "replay": "08cf0d7dd4f554249bd63cd03d3f14e4d5685d7582919aa486fd30de6c7030f2",
-          "state": "6e15174a6552bd679a25a4902cbaf101d786c5fa8402dfab229e0c05bf0b35f9",
+          "state": "ce9cac996dbad77efc43606e8750bcd75d91c0d5ca6877675d0889f6fb698a1a",
         },
         {
           "events": "d365bfb43ff1991b17fef29cacb2d764e51369b486e314b9878f0f246722f56d",
           "name": "支付气血且全额吸收仍可铺印",
           "replay": "722120c81c22024ae9ae062aed8a3d292ad6ca17324411f5efcb4f394e4c1a3b",
-          "state": "e2ffd9cbd5ff9c61641d1bd8a3df90c04c729c12c7d4b1ad15e52b7ad7d61cdf",
+          "state": "346e8ac4d45a4698659a8a84547f24a395901de0bf9bc8d5ad874d6b49dcebbf",
         },
       ]
     `);
@@ -364,19 +366,19 @@ describe('九劫天宫手游化', () => {
           "events": "bce4cffb1cfc1754dfeeacd33f152773f92505d76c7968561b9c65bbfa0eac1f",
           "name": "蓄势击破并返还法力",
           "replay": "28c334fefe56eae61a21a5b4dd63f0f6e9ebd76809241d7eb0ae78020b058d69",
-          "state": "3683171828e0ec58e90fd4ec884c0bb42d5fb13594f8c842583d6284a2076821",
+          "state": "3fc11edf58ef1a09c50eb2104c341ede26c97e39551ac61870edb0914d246c13",
         },
         {
           "events": "f453d412bad99dac94ab36d01cab311d4a17c582c69b1cda8c831a8c8d618ab2",
           "name": "临时首目标击倒",
           "replay": "3cdf9fa1a1d88d71d63b8e8cc5974185f4f5fa69aca85b6877e8bdd071b452f2",
-          "state": "d054494991bab144209839986a98133709db8693cf5613a49bf4eb52f9371268",
+          "state": "e2da0be7607ef3ad317667da648d1f294c4878a41738a417ee1764e4e20ff6c0",
         },
         {
           "events": "5478b2ca3c42e2768f681ae029c611e9e4324c490dc50646434c25ba0aad1f46",
           "name": "蓄势暴击、连续追击与击倒",
           "replay": "1b10a628e853c78b8f5d83c8f1f8cfff157122a34a736a5530ea640d96c8df9d",
-          "state": "8ed9b5eb1b34f11c34cc67f600cb9afc308c9b95ddf1a7a491469c8a4b2d7f30",
+          "state": "ba9a6d0f140aa02b9c455cb0c8e684f2f5c29c4b5a771e319eccfbbc25dd2ea9",
         },
       ]
     `);
@@ -423,19 +425,19 @@ describe('九劫天宫手游化', () => {
           "events": "bd9c789f95ce9b727bf842b174934a37b0fbe194beef4f88014e168a5149bca9",
           "name": "余韵和普通双封优先净化",
           "replay": "a156dd7ef94a313dd0a00d7935216065a6e189c58b482b2d8dbd6b9ba80aec58",
-          "state": "7b647ec2bc64bc7e53df2857903ec30281239c9a0fa930c845bb56ea4e8d3b1a",
+          "state": "9616851371cde0ca9db28b7593497d4e7231334822b83be8f648ea5dd51e8a6b",
         },
         {
           "events": "7d677af12354028ebc341b374d4cd2103ad34a44ee3249c14d566e6e8f1e4161",
           "name": "摧灵斩伤害增益",
           "replay": "aba78b85b44126e9a008cf16c7538472861070e69e40f901338d917c79418ed8",
-          "state": "4691ad42aba922a101532b470cbddf0a2384f7575b6d275fe2fef09b067c3e7f",
+          "state": "73426e0f0ce1be9364308427cb9ac007cfefe9e75de7354f4822851c7afe28ac",
         },
         {
           "events": "827010dd7929046bc6ccd66f5529548426c043ad0130fa016ab27f9f5c2c6749",
           "name": "同回合仅首只灵兽获得感应",
           "replay": "70a32a1e2497a9f7066f494218ac33959a2a210478bb90bc08aee02d993911ef",
-          "state": "9dd6e952ab6fe127f5629926cd48c20e6352fb8da0b971956de40881bf71c1bb",
+          "state": "8afcd85174b52019b9eebb07f8aa9865afe8dd6c390df6e688a2ce70082dd873",
         },
       ]
     `);
@@ -506,7 +508,7 @@ describe('九劫天宫手游化', () => {
     expect(damage(battle).at(-1)).toBe(745);
     expect(marked(battle.unit('t0'), 's')).toBe(false);
     expect(marked(battle.unit('t0'), 't1')).toBe(true);
-    expect(battle.unit('t0').statuses.some(status => status.id === ordinaryBuff)).toBe(false);
+    expect(statusesOf(battle.unit('t0')).some(status => status.id === ordinaryBuff)).toBe(false);
     for (const target of ['t1', 't2']) expect(marked(battle.unit(target), 's')).toBe(true);
   });
 
@@ -554,12 +556,12 @@ describe('九劫天宫手游化', () => {
     round(battle, { s: cast(Skill.FiveThunder, 't0') });
     expect(damage(battle)).toEqual([1800]);
     round(battle, { s: cast(Skill.DivineGuardian) });
-    expect(battle.unit('s').barriers[0].current).toBe(1080);
+    expect(barriersOf(battle.unit('s'))[0].current).toBe(1080);
     round(battle, { t0: cast(physicalHit, 's'), t1: cast(fixedHit, 's'), t2: cast(spellHit, 's') });
-    expect(battle.unit('s').barriers[0].current).toBe(480);
+    expect(barriersOf(battle.unit('s'))[0].current).toBe(480);
     expect(battle.unit('s').attrs.hp).toBe(2250);
     round(battle);
-    expect(battle.unit('s').barriers).toEqual([]);
+    expect(barriersOf(battle.unit('s'))).toEqual([]);
   });
 
   it('渡劫锁定后，破盾即取消且保留原有战意与血费，快照恢复保持锁定', () => {
@@ -568,7 +570,7 @@ describe('九劫天宫手游化', () => {
     expect(quote(battle, Skill.Tribulation).costs).toMatchObject({ hp: 0, barrier: { id: Status.Ward } });
     battle.submit('s', cast(Skill.Tribulation, 't0'));
     const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
-    restored.unit('s').barriers[0].current = 20;
+    barriersOf(restored.unit('s'))[0].current = 20;
     const resolve = (b: Battle) => {
       round(b, { t0: cast(spellHit, 's') });
       expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', unitId: 's', reason: 'barrier-cost-lost' }));
@@ -608,7 +610,7 @@ describe('九劫天宫手游化', () => {
     battle.submit('s', cast(Skill.Tribulation, 't0'));
     round(battle, { t1: cast(setShield) });
     expect(battle.unit('s').attrs.hp).toBe(4500);
-    expect(battle.unit('s').barriers[0].current).toBe(1080);
+    expect(barriersOf(battle.unit('s'))[0].current).toBe(1080);
     expect(battle.unit('s').resources.find(resource => resource.id === rage)?.current).toBe(20);
     expect(damage(battle)).toEqual([673, 505, 421]);
     expect(battle.log()).toContainEqual(expect.objectContaining({ type: 'damage', kind: 'spell', sourceId: 's' }));
@@ -624,18 +626,18 @@ describe('九劫天宫手游化', () => {
     battle.applyStatus('t0', 'test.aaa_buff', 5);
     battle.applyStatus('t0', Status.Electric, 3, 's');
     round(battle, { s: cast(Skill.Absorb, 't0') });
-    expect(battle.unit('t0').statuses.map(status => status.id)).toEqual(['test.aaa_buff']);
+    expect(statusesOf(battle.unit('t0')).map(status => status.id)).toEqual(['test.aaa_buff']);
   });
 
   it('雷霆汹涌对护盾全吸收但确认命中的存活目标仍铺电芒', () => {
     const { battle } = setup(Path.Thunder, 120, { 4: 1 });
-    battle.unit('t0').barriers.push({
+    placeBarrierInstance(battle.unit('t0'), {
       id: 'test.shield', kind: 'test.shield', sourceId: 't0', name: '测试盾',
       current: 2500, remainingRounds: 3, appliedRound: 1,
     });
     round(battle, { s: cast(Skill.Tribulation, 't0') });
     expect(battle.unit('t0').attrs.hp).toBe(5000);
-    expect(battle.unit('t0').barriers[0].current).toBe(1827);
+    expect(barriersOf(battle.unit('t0'))[0].current).toBe(1827);
     expect(marked(battle.unit('t0'), 's')).toBe(true);
   });
 
@@ -657,11 +659,11 @@ describe('九劫天宫手游化', () => {
     battle.applyStatus('s', sealId, 4, 't0');
     battle.applyStatus('s', specialSealId, 4, 't0');
     round(battle, { t0: cast(fixedHit, 's') });
-    expect(battle.unit('s').statuses.map(s => s.id)).toEqual([specialSealId]);
+    expect(statusesOf(battle.unit('s')).map(s => s.id)).toEqual([specialSealId]);
     expect(battle.log()).toContainEqual(expect.objectContaining({ mechanicId: 'jiujie.suxing' }));
     battle.applyStatus('s', sealId, 4, 't0');
     round(battle, { t0: cast(fixedHit, 's') });
-    expect(battle.unit('s').statuses.map(s => s.id)).toContain(sealId);
+    expect(statusesOf(battle.unit('s')).map(s => s.id)).toContain(sealId);
   });
 
   it('自定义战术的收益最高识别飞霆击破，且不读取对手隐私面板', () => {

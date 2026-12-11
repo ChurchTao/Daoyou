@@ -1,9 +1,10 @@
 import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { normalizeCombatAuthoring } from './combat-authoring.js';
+export { bindCombatParameters } from './combat-authoring.js';
 import { configuredEffect } from './combat-effect-shapes.js';
 import { combatSkillShape } from './combat-skill-shape.js';
 import { combatStatusShape } from './combat-status-shape.js';
@@ -17,7 +18,8 @@ export function normalizeAssetCombat(data: unknown, filename: string): unknown {
   }
 }
 
-function validate<T>(shape: z.ZodType<T>, data: unknown, path: string): T {
+/** Preserve declaration order after checking content that already has its runtime field names. */
+export function validateCombatContent<T>(shape: z.ZodType<T>, data: unknown, path: string): T {
   const result = shape.safeParse(data);
   if (!result.success) throw new Error(formatContentPackErrors(path, data, result.error.issues));
   return data as T;
@@ -31,11 +33,11 @@ export function compileAssetSkill(
   identity: Pick<SkillDef, 'id' | 'name' | 'resourceCosts'>,
   path: string,
 ): SkillDef {
-  return prepareBattleDefinition({ ...identity, ...validate(shape, data, path) });
+  return prepareBattleDefinition({ ...identity, ...validateCombatContent(shape, data, path) });
 }
 
 export function compileAssetStatuses(input: readonly unknown[], path: string): StatusDef[] {
-  const statuses = input.map((status, index) => validate(combatStatusShape, status, `${path}.${index}`));
+  const statuses = input.map((status, index) => validateCombatContent(combatStatusShape, status, `${path}.${index}`));
   const seen = new Set<string>();
   for (const status of statuses) {
     if (seen.has(status.id)) throw new Error(`${path} · 状态 ID 重复：${status.id}`);
@@ -52,4 +54,19 @@ export function validateAssetCombat(skills: readonly SkillDef[], statuses: reado
   validatePackStatuses(pack, namespace, new Set(statuses.map(status => status.id)), issue);
   validateSectExpressions(pack, issue);
   if (issues.length) throw new Error(formatContentPackErrors(filename, pack, issues));
+}
+
+export const combatDefinitionsShape = z.strictObject({
+  $schema: z.string().optional(),
+  formatVersion: z.literal(1),
+  skills: z.array(combatSkillShape).min(1),
+  statuses: z.array(combatStatusShape),
+});
+
+export function loadCombatDefinitions(data: unknown, filename: string, namespace: string) {
+  const { skills, statuses } = validateCombatContent(combatDefinitionsShape, normalizeAssetCombat(data, filename), filename);
+  if (new Set(skills.map(skill => skill.id)).size !== skills.length ||
+      new Set(statuses.map(status => status.id)).size !== statuses.length) throw new Error(`${filename} · 战斗定义 ID 重复`);
+  validateAssetCombat(skills, statuses, filename, namespace);
+  return { skills: skills.map(prepareBattleDefinition), statuses: statuses.map(prepareBattleDefinition) };
 }

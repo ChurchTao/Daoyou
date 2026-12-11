@@ -3,7 +3,7 @@ import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
 
 import { playerAppearances } from '../combat/unit-appearance.js';
 
-import { TOWER_BLESSINGS_PACK } from '@daoyou/game-content/tower';
+import { TOWER_BLESSINGS_PACK, compileTowerBlessingStrike } from '@daoyou/game-content/tower';
 
 import {
   TOWER_CONTENT_VERSION,
@@ -66,29 +66,6 @@ function scaleAttribute(unit: BlessingUnit, key: keyof Attrs, factor: number) {
   if (key === 'maxHp') unit.attrs.hp = next;
 }
 
-function strikePassive(
-  id: string,
-  name: string,
-  incoming: boolean,
-  factor: number,
-): SkillDef {
-  return {
-    id,
-    name,
-    tags: ['passive'],
-    targeting: { side: 'self' },
-    effects: [],
-    hooks: [
-      {
-        on: 'onHitCalc',
-        sourceIsSelf: !incoming,
-        targetIsSelf: incoming,
-        effects: [{ type: 'modifyStrike', factor }],
-      },
-    ],
-  };
-}
-
 /** Stacks add within a blessing. Different blessings stay active together. */
 export function applyTowerBlessings(
   player: BlessingUnit,
@@ -122,7 +99,7 @@ export function applyTowerBlessings(
       ? 1 - stacks * effect.perStack
       : 1 + stacks * effect.perStack;
     for (const unit of units) rememberPassive(unit, id);
-    skills.push(strikePassive(id, rule.name, incoming, factor));
+    skills.push(compileTowerBlessingStrike(id, rule.name, incoming, factor));
   }
   return skills;
 }

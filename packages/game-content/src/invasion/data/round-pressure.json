@@ -1,7 +1,49 @@
 {
-  "id": "invasion.pressure",
-  "name": "魔势",
-  "warningName": "魔势将至",
-  "warningRound": 24,
-  "increment": 0.15
+  "$schema": "../../combat/data/combat-definitions.schema.json",
+  "formatVersion": 1,
+  "skills": [
+    {
+      "id": "invasion.pressure",
+      "name": "魔势",
+      "tags": [
+        "passive"
+      ],
+      "targeting": {
+        "side": "self"
+      },
+      "effects": [],
+      "modifiers": [
+        {
+          "damageResultFactor": "1 + max(0, round - 24) * 0.15"
+        }
+      ],
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "when": {
+            "expression": "round == 24"
+          },
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "invasion.pressure.warning",
+              "duration": 2,
+              "self": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "id": "invasion.pressure.warning",
+      "kind": "invasion.pressure.warning",
+      "name": "魔势将至",
+      "category": "buff",
+      "description": "第 25 回合起，造成的物理与法术伤害每回合增加 15%（按原伤害累加）。不可驱散。",
+      "dispellable": false
+    }
+  ]
 }

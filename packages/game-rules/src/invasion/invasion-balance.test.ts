@@ -4,7 +4,7 @@ import type {
   SkillDef,
   StatusDef,
 } from '@daoyou/combat-core/types';
-import { canCollectCommand, isStanding } from '@daoyou/combat-core/units';
+import { statusesOf, canCollectCommand, isStanding } from '@daoyou/combat-core/units';
 import type { RealmType } from '@daoyou/constants/realms';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
 import {
@@ -137,7 +137,7 @@ function submitReferenceCommands(
     (entry) => entry.side === 1 && isStanding(entry),
   );
   const charged = foes.some((entry) =>
-    entry.statuses.some(({ id }) => id === 'enemy.charged-sweep.ready'),
+    statusesOf(entry).some(({ id }) => id === 'enemy.charged-sweep.ready'),
   );
   for (const owner of state.units.filter(
     (unit) => unit.side === 0 && unit.kind === 'player',
@@ -156,7 +156,7 @@ function submitReferenceCommands(
       const unit = state.units.find(({ id }) => id === unitId)!;
       if (mode === 'deliberate' && encounter && isStanding(unit)) {
         const options = battle.queryCommands(unitId);
-        const marked = unit.statuses.some(({ id }) => id === 'hunt.demon.mark');
+        const marked = statusesOf(unit).some(({ id }) => id === 'hunt.demon.mark');
         if (
           options.canDefend &&
           (marked || charged) &&
@@ -189,7 +189,7 @@ function submitReferenceCommands(
               (action) => action.tags ?? [],
             ),
           );
-          const preparing = target.statuses.some(
+          const preparing = statusesOf(target).some(
             ({ id }) =>
               id === 'enemy.charged-spell.ready' ||
               id === 'enemy.charged-sweep.ready',

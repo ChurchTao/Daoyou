@@ -7,6 +7,8 @@
     "./definitions": "./dist/definitions.js",
     "./enums": "./dist/enums.js",
     "./expr": "./dist/expr.js",
+    "./memory": "./dist/memory.js",
+    "./read-model": "./dist/read-model.js",
     ".": "./dist/index.js",
     "./rng": "./dist/rng.js",
     "./seal": "./dist/seal.js",

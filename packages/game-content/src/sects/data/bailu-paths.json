@@ -115,7 +115,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_shade",
+              "key": "bailu_shade", "valueType": "integer", "lifetime": 1,
               "value": "round"
             },
             {
@@ -157,7 +157,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_recollect",
+              "key": "bailu_recollect", "valueType": "integer", "lifetime": 1,
               "value": "round"
             },
             {
@@ -195,7 +195,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_solitary",
+              "key": "bailu_solitary", "valueType": "flag", "lifetime": "battle",
               "value": 1
             }
           ]
@@ -217,7 +217,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_downed",
+              "key": "bailu_downed", "valueType": "integer", "lifetime": 1,
               "value": "round"
             }
           ]
@@ -242,7 +242,7 @@
               "afterRevived": [
                 {
                   "type": "modifyFact",
-                  "key": "bailu_revives",
+                  "key": "bailu_revives", "valueType": "integer", "lifetime": "battle",
                   "value": "fact.bailu_revives + 1"
                 }
               ]
@@ -280,7 +280,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_phantom",
+              "key": "bailu_phantom", "valueType": "integer", "lifetime": 1,
               "value": "round"
             },
             {
@@ -496,7 +496,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "bailu_solitary",
+              "key": "bailu_solitary", "valueType": "flag", "lifetime": "battle",
               "value": 1
             }
           ]

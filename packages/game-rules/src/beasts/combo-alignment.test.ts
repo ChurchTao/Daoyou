@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { CommandType, EventType, HookName } from '@daoyou/combat-core/enums';
 import { createBattle } from '@daoyou/combat-core/session';
 import { type SkillDef } from '@daoyou/combat-core/types';
@@ -117,7 +118,7 @@ it('连击和其他物理代价共同生效时只取最大降幅', () => {
       'beast.spell-resistance',
     ];
     const battle = run(passives);
-    expect(battle.unit('a').statuses.map((status) => status.id)).toContain(
+    expect(statusesOf(battle.unit('a')).map((status) => status.id)).toContain(
       `${stealth}.status`,
     );
     expect(

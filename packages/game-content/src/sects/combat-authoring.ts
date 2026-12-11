@@ -21,6 +21,7 @@ const referenceShape = z.strictObject({
   args: z.record(parameterName, z.unknown()).optional(),
 });
 const parameterReferenceShape = z.strictObject({ param: parameterName });
+const formatReferenceShape = z.strictObject({ format: z.string() });
 const MAX_EFFECT_DEPTH = 48;
 const MAX_EXPANDED_VALUES = 100_000;
 
@@ -89,6 +90,25 @@ function boundParameter(value: unknown, bindings: Bindings, path: Path): Binding
   const binding = bindings.get(param);
   if (!binding) issue(path, '未声明效果块参数：' + param);
   return binding;
+}
+
+/** Bind content parameters such as names and rank values before runtime shape validation. */
+export function bindCombatParameters(data: unknown, values: Readonly<Record<string, Scalar>>): unknown {
+  const bindings: Bindings = new Map(Object.entries(values).map(([name, value]) => [
+    name, bindArgument(typeof value as Exclude<ParameterType, 'expression'>, value, new Map(), [name]),
+  ]));
+  function visit(value: unknown, path: Path): unknown {
+    if (Array.isArray(value)) return value.map((child, index) => visit(child, [...path, index]));
+    if (!isRecord(value)) return value;
+    if (Object.hasOwn(value, 'param')) return boundParameter(value, bindings, path).value;
+    if (Object.hasOwn(value, 'format')) {
+      const { format } = at(formatReferenceShape, value, path, '文本参数绑定');
+      return format.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,
+        (_whole, param: string) => String(boundParameter({ param }, bindings, path).value));
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, visit(child, [...path, key])]));
+  }
+  return visit(data, []);
 }
 
 function bindArgument(type: ParameterType, value: unknown, bindings: Bindings, path: Path): Binding {

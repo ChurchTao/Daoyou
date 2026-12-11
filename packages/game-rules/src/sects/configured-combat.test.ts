@@ -1,3 +1,4 @@
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { Command, CreateBattleInput } from '@daoyou/combat-core/types';
 import {
@@ -104,7 +105,7 @@ describe('宗门效果配置迁移', () => {
       if (event.type === 'actionSkip' && event.unitId === 'ally') return [[event.type, event.reason]];
       return [];
     })).toEqual([[WUXIANG_STATUS_ID.Ice, 'consumed'], ['actionSkip', 'seal-all'], [JIUJIE_STATUS_ID.Electric, 'dispel']]);
-    expect(state.units.find(unit => unit.id === 'ally')?.statuses).toEqual([]);
+    expect(statusesOf(state.units.find(unit => unit.id === 'ally'))).toEqual([]);
   });
 
   it('三世往生尊重幽都禁复活，解禁后先复活再挂分伤', () => {
@@ -152,7 +153,7 @@ describe('宗门效果配置迁移', () => {
       battle.unit('ally').wound = 1000;
       if (poisoned) {
         battle.applyStatus('ally', YOUDU_STATUS_ID.Poison, 3, 'judge');
-        battle.unit('ally').statuses.find(status => status.id === YOUDU_STATUS_ID.Poison)!.tickSkillLevel = 120;
+        statusesOf(battle.unit('ally')).find(status => status.id === YOUDU_STATUS_ID.Poison)!.tickSkillLevel = 120;
       }
     }, { monk: cast(DALEIYIN_SKILL_ID.Heal, 'ally') });
     const healing = (events: ReturnType<typeof mixedRound>['events']) => events.filter(event => event.type === 'heal').find(event => event.targetId === 'ally');
@@ -243,7 +244,7 @@ describe('宗门效果配置迁移', () => {
       ['damage', 'primary'], ['mechanicTriggered', 'sword'], ['barrierChanged', 'sword'],
       ['mechanicTriggered', 'protector'], ['damage', 'protector'],
     ]);
-    expect(state.units.find(unit => unit.id === 'sword')?.barriers[0]?.current).toBeLessThan(2400);
+    expect(barriersOf(state.units.find(unit => unit.id === 'sword'))[0]?.current).toBeLessThan(2400);
   });
 
   it('保留固定伤、状态施加与百兽自身降速的固定种子战报及回放', () => {
@@ -329,7 +330,7 @@ describe('宗门效果配置迁移', () => {
     `);
 
     expect(snapshot.rngState).toMatchInlineSnapshot(`3031296272`);
-    expect(battle.unit('beast').statuses.find(status => status.id === XIAOYUE_STATUS_ID.Slow)?.attrMods.speed).toBe(-70);
+    expect(statusesOf(battle.unit('beast')).find(status => status.id === XIAOYUE_STATUS_ID.Slow)?.attrMods.speed).toBe(-70);
     expect(replaySeeker(timeline)(timeline.frames.length)).toMatchObject({
       units: combatV6Units(snapshot, statusDefs),
       visibleSeq: battle.log().length - 1,
@@ -616,8 +617,8 @@ describe('宗门效果配置迁移', () => {
     const spell = log.findIndex(event => event.type === 'hit' && event.kind === 'spell');
     expect(dispel).toBeGreaterThanOrEqual(0);
     expect(dispel).toBeLessThan(spell);
-    expect(battle.unit('t').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
-    expect(battle.unit('s').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
+    expect(statusesOf(battle.unit('t'))).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
+    expect(statusesOf(battle.unit('s'))).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
 
     const before = battle.log().length;
     battle.submit('s', cast(authored.groupSpell.id, 't'));
@@ -625,7 +626,7 @@ describe('宗门效果配置迁移', () => {
     expect(battle.unit('s').attrs.mp).toBe(470);
     expect(battle.log().slice(before).filter(event => event.type === 'hit' && event.sourceId === 's'))
       .toEqual(['t', 'u'].map(targetId => expect.objectContaining({ targetId, kind: 'spell' })));
-    expect(battle.unit('u').statuses).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
+    expect(statusesOf(battle.unit('u'))).toEqual([expect.objectContaining({ id: authored.status.id, sourceId: 's' })]);
   });
 
 });

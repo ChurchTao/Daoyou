@@ -1,3 +1,4 @@
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { isInvokableAttackSkill } from '@daoyou/combat-core';
 import { createBattle } from '@daoyou/combat-core/session';
 import type { Ruleset } from '@daoyou/combat-core/types';
@@ -193,7 +194,7 @@ it.each(fixture.sectors)('%s 只补 JSON 就能注册并结算新神通、状态
   expect(battle.unit('u').attrs.hp).toBe(994);
   expect(battle.unit('a').attrs.hp).toBe(515);
   expect(battle.unit('b').attrs.hp).toBe(595);
-  expect(battle.unit('a').barriers).toEqual([expect.objectContaining({ current: 100, damageKinds: ['physical', 'spell'] })]);
-  expect(battle.unit('s').statuses.some(instance => instance.id === status.id)).toBe(true);
-  expect(battle.unit('t').statuses.some(instance => instance.id === status.id)).toBe(true);
+  expect(barriersOf(battle.unit('a'))).toEqual([expect.objectContaining({ current: 100, damageKinds: ['physical', 'spell'] })]);
+  expect(statusesOf(battle.unit('s')).some(instance => instance.id === status.id)).toBe(true);
+  expect(statusesOf(battle.unit('t')).some(instance => instance.id === status.id)).toBe(true);
 });

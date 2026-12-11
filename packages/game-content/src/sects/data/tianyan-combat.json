@@ -51,7 +51,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "滋荣"}
                   ],
                   "afterStrike": [
@@ -67,7 +67,7 @@
                     }
                   ],
                   "afterAttack": [
-                    {"type": "modifyFact", "key": "tianyan_generate_round", "value": "round"},
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
                     {
                       "type": "withTargets",
                       "select": {"side": "ally", "mode": "lowestHp", "count": 1,"recoveryTarget": "healable", "preferGreaterHpDeficit": true},
@@ -119,7 +119,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "裂土"}
                   ],
                   "afterStrike": [
@@ -151,8 +151,8 @@
                         "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
                       },
                       "effects": [
-                        {"type": "modifyFact", "key": "tianyan_overcome_round", "value": "round", "when": {"expression": "attackPrimaryHit"}},
-                        {"type": "modifyFact", "key": "tianyan_retain", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
                         {"use": "showRetainOnKill"},
                         {"use": "setRetainCooldown"},
                         {"use": "showRetainOnLiving"},
@@ -187,7 +187,7 @@
                   "origin": "action-direct",
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
-                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "value": 1}],
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
                   "afterStrike": [
                     {
                       "type": "withTargets",
@@ -272,7 +272,7 @@
                     }
                   ],
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "燎原"}
                   ],
                   "afterStrike": [
@@ -291,7 +291,7 @@
                     }
                   ],
                   "afterAttack": [
-                    {"type": "modifyFact", "key": "tianyan_generate_round", "value": "round"},
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
                     {"use": "extendRampart"},
                     {"use": "returnManaOnKill"}
                   ],
@@ -321,7 +321,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "熔锋"}
                   ],
                   "afterStrike": [
@@ -359,8 +359,8 @@
                         "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
                       },
                       "effects": [
-                        {"type": "modifyFact", "key": "tianyan_overcome_round", "value": "round", "when": {"expression": "attackPrimaryHit"}},
-                        {"type": "modifyFact", "key": "tianyan_retain", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
                         {"use": "showRetainOnKill"},
                         {"use": "setRetainCooldown"},
                         {"use": "showRetainOnLiving"},
@@ -395,7 +395,7 @@
                   "origin": "action-direct",
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
-                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "value": 1}],
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
                   "afterAttempt": [
                     {
                       "type": "applyStatus",
@@ -454,7 +454,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "烬垒"}
                   ],
                   "afterStrike": [
@@ -486,7 +486,7 @@
                     }
                   ],
                   "afterAttack": [
-                    {"type": "modifyFact", "key": "tianyan_generate_round", "value": "round"},
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
                     {
                       "type": "withTargets",
                       "select": {"side": "ally", "mode": "lowestHp", "count": 1,"excludeSelf": true,"preferGreaterHpDeficit": true},
@@ -561,7 +561,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "截流"}
                   ],
                   "afterStrike": [
@@ -607,8 +607,8 @@
                         "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
                       },
                       "effects": [
-                        {"type": "modifyFact", "key": "tianyan_overcome_round", "value": "round", "when": {"expression": "attackPrimaryHit"}},
-                        {"type": "modifyFact", "key": "tianyan_retain", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
                         {"use": "showRetainOnKill"},
                         {"use": "setRetainCooldown"},
                         {"use": "showRetainOnLiving"},
@@ -643,7 +643,7 @@
                   "origin": "action-direct",
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
-                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "value": 1}],
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
                   "afterStrike": [
                     {
                       "type": "withTargets",
@@ -730,7 +730,7 @@
                   "completeAfterSourceDown": true,
                   "strikeOverrides": [{"defenseIgnore": 0.12}],
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "淬锋"}
                   ],
                   "afterStrike": [
@@ -741,7 +741,7 @@
                     }
                   ],
                   "afterAttack": [
-                    {"type": "modifyFact", "key": "tianyan_generate_round", "value": "round"},
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
                     {"use": "extendRampart"},
                     {"use": "returnManaOnKill"}
                   ],
@@ -783,13 +783,13 @@
                     }
                   },
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "断枝"}
                   ],
                   "afterStrike": [
                     {
                       "type": "modifyFact",
-                      "key": "tianyan_extra_strip",
+                      "key": "tianyan_extra_strip", "valueType": "flag", "lifetime": "battle",
                       "value": 1,
                       "when": {"expression": "(strikeDispelLimit > 1) * (strikeDispelCount > 0)", "targetSlot": "primary"}
                     },
@@ -813,8 +813,8 @@
                         "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
                       },
                       "effects": [
-                        {"type": "modifyFact", "key": "tianyan_overcome_round", "value": "round", "when": {"expression": "attackPrimaryHit"}},
-                        {"type": "modifyFact", "key": "tianyan_retain", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
                         {"use": "showRetainOnKill"},
                         {"use": "setRetainCooldown"},
                         {"use": "showRetainOnLiving"},
@@ -849,7 +849,7 @@
                   "origin": "action-direct",
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
-                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "value": 1}],
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
                   "afterAttempt": [
                     {
                       "type": "applyStatus",
@@ -913,7 +913,7 @@
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.generate", "name": "凝露"}
                   ],
                   "afterStrike": [
@@ -924,7 +924,7 @@
                     }
                   ],
                   "afterAttack": [
-                    {"type": "modifyFact", "key": "tianyan_generate_round", "value": "round"},
+                    {"type": "modifyFact", "key": "tianyan_generate_round", "valueType": "integer", "lifetime": 2, "value": "round"},
                     {
                       "type": "heal",
                       "power": "if(targets == 2, floor(healBase * 75 / 100), healBase)",
@@ -969,7 +969,7 @@
                   "completeAfterSourceDown": true,
                   "strikeOverrides": [{"resultFactor": "1 + 0.18"},{"coeff": 1.15,"expression": "known.tianyan.passive.mobile.focus"}],
                   "beforeAttack": [
-                    {"type": "modifyFact", "key": "tianyan_started", "value": 1},
+                    {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
                     {"type": "emitMechanic", "mechanicId": "tianyan.reaction.overcome", "name": "蒸腾"}
                   ],
                   "afterAttempt": [
@@ -981,8 +981,8 @@
                         "retainLiving": "attackPrimaryHit * targetStanding * known.tianyan.passive.mobile.control * (fact.tianyan_control_ready <= round)"
                       },
                       "effects": [
-                        {"type": "modifyFact", "key": "tianyan_overcome_round", "value": "round", "when": {"expression": "attackPrimaryHit"}},
-                        {"type": "modifyFact", "key": "tianyan_retain", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
+                        {"type": "modifyFact", "key": "tianyan_overcome_round", "valueType": "integer", "lifetime": 2, "value": "round", "when": {"expression": "attackPrimaryHit"}},
+                        {"type": "modifyFact", "key": "tianyan_retain", "valueType": "flag", "lifetime": "battle", "value": 1,"when": {"expression": "targetGroupValue.retainOnKill"}},
                         {"use": "showRetainOnKill"},
                         {"use": "setRetainCooldown"},
                         {"use": "showRetainOnLiving"},
@@ -1017,7 +1017,7 @@
                   "origin": "action-direct",
                   "formulaTargets": 1,
                   "completeAfterSourceDown": true,
-                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "value": 1}],
+                  "beforeAttack": [{"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1}],
                   "afterAttempt": [
                     {
                       "type": "applyStatus",
@@ -1057,12 +1057,12 @@
             {
               "targetCondition": "targetIsSelf * known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)",
               "take": [{"sealScope": "skills"}],
-              "afterChanged": [{"type": "modifyFact", "key": "tianyan_self_cleanse", "value": 1}]
+              "afterChanged": [{"type": "modifyFact", "key": "tianyan_self_cleanse", "valueType": "flag", "lifetime": "battle", "value": 1}]
             },
             {
               "targetCondition": "(1 - targetIsSelf) * targetPendingAction * known.tianyan.passive.mobile.rescue * (1 - fact.tianyan_rescue)",
               "take": [{"sealScope": "skills"}],
-              "afterChanged": [{"type": "modifyFact", "key": "tianyan_rescue", "value": 1}]
+              "afterChanged": [{"type": "modifyFact", "key": "tianyan_rescue", "valueType": "flag", "lifetime": "battle", "value": 1}]
             },
             {
               "targetCondition": "(1 - targetIsSelf) * known.tianyan.passive.mobile.clean_pair",
@@ -1356,7 +1356,7 @@
     },
     "setRetainCooldown": {
       "type": "modifyFact",
-      "key": "tianyan_control_ready",
+      "key": "tianyan_control_ready", "valueType": "integer", "lifetime": 4,
       "value": "round + 3",
       "when": {
         "expression": "(1 - targetGroupValue.retainOnKill) * targetGroupValue.retainLiving"
@@ -1373,7 +1373,7 @@
     "heavenFollowUp": {
       "type": "withTargets",
       "effects": [
-        {"type": "modifyFact", "key": "tianyan_heaven_round", "value": "round"},
+        {"type": "modifyFact", "key": "tianyan_heaven_round", "valueType": "integer", "lifetime": 1, "value": "round"},
         {"type": "emitMechanic", "mechanicId": "tianyan.heaven", "name": "天人·追加"},
         {
           "type": "strike",
@@ -1428,8 +1428,8 @@
     "stealRage": {
       "type": "withTargets",
       "effects": [
-        {"type": "modifyFact", "key": "tianyan_take_rage", "value": 1},
-        {"type": "modifyFact", "key": "tianyan_take_rage_round", "value": "round", "affectTarget": true},
+        {"type": "modifyFact", "key": "tianyan_take_rage", "valueType": "flag", "lifetime": "battle", "value": 1},
+        {"type": "modifyFact", "key": "tianyan_take_rage_round", "valueType": "integer", "lifetime": 1, "value": "round", "affectTarget": true},
         {"type": "modifyResource", "resourceId": "combat.resource.rage", "amount": -20,"affectTarget": true}
       ],
       "when": {

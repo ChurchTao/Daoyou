@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import {
   CommandType,
   DamageKind,
@@ -166,7 +167,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
     expect(first).toBeLessThan(roundStart);
     expect(second).toBeGreaterThan(roundStart);
     resolve(session);
-    expect(session.unit('target').statuses).toEqual([]);
+    expect(statusesOf(session.unit('target'))).toEqual([]);
     expect(mpDamages(session).map((event) => event.amount)).toEqual([20, 21]);
   });
 
@@ -195,7 +196,7 @@ describe('灵兽特殊技能第二轮战斗', () => {
       expect(mpDamages(session).map((event) => event.amount)).toEqual([
         20, 20, 41,
       ]);
-      expect(session.unit('target').statuses).toMatchObject([
+      expect(statusesOf(session.unit('target'))).toMatchObject([
         { priority: 41, tickMpPower: 41, remainingRounds: 1 },
       ]);
       const restored = restoreBattle(data, session.snapshot(), [

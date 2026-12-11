@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue, isReviveBlocked } from './modifiers.js';
 import { DEFAULT_TARGET_COUNT } from './constants.js';
 import type { BattleContext, BattleReadContext } from './context.js';
@@ -31,9 +32,9 @@ export function canSelect(
   skill: SkillDef,
 ): boolean {
   if (skill.targeting.excludeSelf && source.id === target.id) return false;
-  if (target.statuses.some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
-  if (target.statuses.some(status => status.sourceId === source.id && skill.targeting.excludeOwnedStatusKinds?.includes(status.kind))) return false;
-  if (skill.targeting.excludeSealed && target.statuses.some(status => ctx.statusDefs.get(status.id)?.isSeal)) return false;
+  if (statusesOf(target).some(status => skill.targeting.excludeStatusKinds?.includes(status.kind))) return false;
+  if (statusesOf(target).some(status => status.sourceId === source.id && skill.targeting.excludeOwnedStatusKinds?.includes(status.kind))) return false;
+  if (skill.targeting.excludeSealed && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.isSeal)) return false;
   if (skill.targeting.requireKind && target.kind !== skill.targeting.requireKind) return false;
   if (skill.targeting.requireKinds && !skill.targeting.requireKinds.includes(target.kind)) return false;
   if (skill.targeting.requireOwnedPet && (target.kind !== 'pet' || target.ownerId !== source.id)) return false;
@@ -78,14 +79,14 @@ export function canSelect(
   if (
     skill.targeting.requireStatusIds?.length &&
     !skill.targeting.requireStatusIds.some((id) =>
-      target.statuses.some((status) => status.id === id),
+      statusesOf(target).some((status) => status.id === id),
     )
   )
     return false;
   if (
     skill.targeting.requireStatusKinds?.length &&
     !skill.targeting.requireStatusKinds.some((kind) =>
-      target.statuses.some((status) => status.kind === kind),
+      statusesOf(target).some((status) => status.kind === kind),
     )
   )
     return false;
@@ -265,10 +266,10 @@ function selectBaseTargets(
   if (mode === TargetMode.Explicit) return picked;
 
   const remaining = pool.filter(unit => !seen.has(unit.id) &&
-    !unit.statuses.some(status => skill.targeting.excludeFillStatusKinds?.includes(status.kind)));
+    !statusesOf(unit).some(status => skill.targeting.excludeFillStatusKinds?.includes(status.kind)));
   const preferredMissingKind = skill.targeting.fillWithoutStatusKind;
   if (preferredMissingKind) {
-    const covered = (unit: Unit) => Number(unit.statuses.some(status => status.kind === preferredMissingKind));
+    const covered = (unit: Unit) => Number(statusesOf(unit).some(status => status.kind === preferredMissingKind));
     remaining.sort((a, b) => covered(a) - covered(b));
   }
   const fill = skill.targeting.randomFill && rng

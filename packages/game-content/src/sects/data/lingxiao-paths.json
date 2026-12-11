@@ -173,7 +173,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "lingxiao_keen_edge",
+              "key": "lingxiao_keen_edge", "valueType": "integer", "lifetime": "battle",
               "value": "min(3, fact.lingxiao_keen_edge + 1)"
             }
           ],
@@ -189,7 +189,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "lingxiao_keen_edge",
+              "key": "lingxiao_keen_edge", "valueType": "integer", "lifetime": "battle",
               "value": 0
             }
           ],
@@ -452,7 +452,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "lingxiao_mad_blade",
+              "key": "lingxiao_mad_blade", "valueType": "integer", "lifetime": "battle",
               "value": "min(5, fact.lingxiao_mad_blade + 1)"
             }
           ],
@@ -474,7 +474,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "lingxiao_mad_blade",
+              "key": "lingxiao_mad_blade", "valueType": "integer", "lifetime": "battle",
               "value": 0
             }
           ],

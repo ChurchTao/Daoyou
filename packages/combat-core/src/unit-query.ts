@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { oppositeSide } from './enums.js';
 import type { BattleState, SkillDef, StatusDef, Unit, UnitId } from './types.js';
 import type { Side } from './enums.js';
@@ -10,12 +11,12 @@ type VisibilityContext = {
 };
 
 export function sourceRevealsStealth(ctx: VisibilityContext, source: Unit): boolean {
-  return source.statuses.some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
+  return statusesOf(source).some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
     source.passives.some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
 }
 
 export function isUntargetableBy(ctx: VisibilityContext, source: Unit, target: Unit): boolean {
-  return !sourceRevealsStealth(ctx, source) && target.statuses.some(status => ctx.statusDefs.get(status.id)?.untargetable);
+  return !sourceRevealsStealth(ctx, source) && statusesOf(target).some(status => ctx.statusDefs.get(status.id)?.untargetable);
 }
 
 /** Ordinary standing ally pool, before skill-specific restrictions. */

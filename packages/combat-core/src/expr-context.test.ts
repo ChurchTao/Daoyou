@@ -1,3 +1,4 @@
+import { appendStatusInstance, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import { createUnit } from './units.js';
 import { evalExpr } from './expr.js';
@@ -63,8 +64,8 @@ describe('contextual expressions', () => {
     const valid = ally('valid');
     const blocked = ally('blocked'); blocked.passives = [reject.id];
     const wounded = ally('wounded'); wounded.wound = 90;
-    const hidden = ally('hidden'); hidden.statuses.push({ ...mark(source.id, 1), id: 'hidden' });
-    const noHeal = ally('no-heal'); noHeal.statuses.push({ ...mark(source.id, 1), id: 'no-heal', healTaken: 0 });
+    const hidden = ally('hidden'); appendStatusInstance(hidden, { ...mark(source.id, 1), id: 'hidden' });
+    const noHeal = ally('no-heal'); appendStatusInstance(noHeal, { ...mark(source.id, 1), id: 'no-heal', healTaken: 0 });
     const downed = ally('downed'); downed.flags.downed = true;
     const dead = ally('dead'); dead.flags.dead = true;
     const escaped = ally('escaped'); escaped.flags.escaped = true;
@@ -88,16 +89,16 @@ describe('contextual expressions', () => {
   it('counts owned enemy player marks including downed units, without borrowing another source', () => {
     const { source, target, env } = fixture();
     target.flags.downed = true;
-    target.statuses.push(mark(source.id, 1));
+    appendStatusInstance(target, mark(source.id, 1));
     const other = createUnit({ id: 'other', name: 'other', side: 1, kind: 'player', level: 180, attrs: { hp: 100, maxHp: 100 } }, 2);
-    other.statuses.push(mark('another-caster', 1));
+    appendStatusInstance(other, mark('another-caster', 1));
     const pet = createUnit({ id: 'pet', name: 'pet', side: 1, kind: 'pet', level: 180, attrs: { hp: 100, maxHp: 100 } }, 3);
-    pet.statuses.push(mark(source.id, 1));
+    appendStatusInstance(pet, mark(source.id, 1));
     env.state!.units.push(other, pet);
     expect(evalExpr('enemyPlayerCount', env)).toBe(2);
     expect(evalExpr('ownedEnemyStatusCount.mark', env)).toBe(1);
     expect(evalExpr('targetStatusAge.mark', env)).toBe(2);
-    target.statuses[0].sourceId = 'another-caster';
+    statusesOf(target)[0].sourceId = 'another-caster';
     expect(evalExpr('targetStatusAge.mark', env)).toBe(0);
   });
 
@@ -105,7 +106,7 @@ describe('contextual expressions', () => {
     const { source, target, env } = fixture();
     const definitions: StatusDef[] = [{ id: 'block', kind: 'arbitrary', name: 'block', blocksRevive: true }];
     env.statusDefs = new Map(definitions.map(def => [def.id, def]));
-    source.statuses.push({ ...mark(source.id, 1), id: 'block' });
+    appendStatusInstance(source, { ...mark(source.id, 1), id: 'block' });
     const ghost: SkillDef = { id: 'delayed', name: 'delayed', tags: ['passive'], targeting: { side: 'self' }, effects: [], innate: { delayedRevivalRounds: 5 } };
     target.passives.push(ghost.id);
     env.skills = new Map([[ghost.id, ghost]]);

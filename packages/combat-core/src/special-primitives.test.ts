@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import {
   CommandType,
@@ -326,13 +327,13 @@ describe('generic special-skill primitives', () => {
       targets: ['target'],
     });
     battle.lockAndResolve((state) => {
-      if (!state.units.find((u) => u.id === 'target')?.statuses.length) return;
+      if (!statusesOf(state.units.find((u) => u.id === 'target'))?.length) return;
       expect(state.units.find((u) => u.id === 'target')?.attrs.mp).toBe(200);
     });
     expect(battle.unit('target').attrs.mp).toBe(189);
-    expect(battle.unit('target').statuses[0]?.tickMpPower).toBe(11);
-    expect(battle.unit('target').statuses[0]?.priority).toBe(11);
-    expect(battle.unit('target').statuses[0]?.tickMpPower).toBe(11);
+    expect(statusesOf(battle.unit('target'))[0]?.tickMpPower).toBe(11);
+    expect(statusesOf(battle.unit('target'))[0]?.priority).toBe(11);
+    expect(statusesOf(battle.unit('target'))[0]?.tickMpPower).toBe(11);
     const restored = restoreBattle(
       input,
       JSON.parse(JSON.stringify(battle.snapshot())),
@@ -341,7 +342,7 @@ describe('generic special-skill primitives', () => {
     battle.lockAndResolve();
     restored.lockAndResolve();
     expect(battle.unit('target').attrs.mp).toBe(189);
-    expect(battle.unit('target').statuses).toEqual([]);
+    expect(statusesOf(battle.unit('target'))).toEqual([]);
     expect(restored.snapshot()).toEqual(battle.snapshot());
     expect(restored.log()).toEqual(battle.log());
   });

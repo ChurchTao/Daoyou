@@ -3,11 +3,10 @@ import type {
   CombatV6ProjectionDiagnostic,
   CultivatorBaseCombatInput,
 } from '@daoyou/game-domain/combat';
-import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
 import { manualAttributeValue } from './attributes.js';
 import { CHARACTER_MANUALS_V1, manualRule } from '@daoyou/game-content/manuals';
-import { compileManualSkill, manualMechanismValue } from './mechanism.js';
-import { compileManualStatusDefs } from './later-mechanisms.js';
+import { compileManualCombat } from '@daoyou/game-content/manuals/combat';
+import { manualMechanismValue } from './mechanism-value.js';
 import { MANUAL_REALMS } from '@daoyou/game-domain/manuals/authoring';
 import type {
   CharacterManualDefV1,
@@ -175,25 +174,21 @@ export function compileCharacterManualsV1(
       projection.attributeBonuses[effect.attribute] =
         (projection.attributeBonuses[effect.attribute] ?? 0) +
         manualAttributeValue(effect, level);
-    projection.skills.push(compileManualSkill(def, level));
-    projection.statusDefs.push(...compileManualStatusDefs(def, manualMechanismValue(def.mechanism, level)));
-    if (def.mechanism.type === 'sealResist')
-      projection.panel.push({
-        attr: 'sealResist',
-        mode: 'add',
-        value:
-          manualMechanismValue(def.mechanism, level) *
-          DaoyouRule.hitChanceScale,
-      });
-    projection.passiveSkillIds.push(def.skill.id);
-    projection.skillLevels[def.skill.id] = level;
+    const value = manualMechanismValue(def.mechanism, level);
+    const combat = compileManualCombat(def, value);
+    const skill = combat.skills[0]!;
+    projection.skills.push(skill);
+    projection.statusDefs.push(...combat.statuses);
+    projection.panel.push(...combat.panel);
+    projection.passiveSkillIds.push(skill.id);
+    projection.skillLevels[skill.id] = level;
     projection.capabilities.push({
       capabilityKey: def.id,
       sourceType: 'manual',
       sourceId: def.id,
       stackPolicy: 'stack',
       priority: 0,
-      passiveIds: [def.skill.id],
+      passiveIds: [skill.id],
     });
   }
   return { ok: true, projection };

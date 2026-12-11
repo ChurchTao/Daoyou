@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { CommandType, EventType, TargetMode } from '@daoyou/combat-core/enums';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import { BEAST_SKILLS, BEAST_STATUS_DEFS } from '@daoyou/game-content/beasts';
@@ -72,7 +73,7 @@ it('隐身计入入场回合，禁法与物理代价随之结束', () => {
     ['beast.advanced-stealth', 3, 5, 85],
   ] as const) {
     const b = createBattle(input(id));
-    const duration = b.unit('pet').statuses[0].remainingRounds;
+    const duration = statusesOf(b.unit('pet'))[0].remainingRounds;
     expect(duration).toBeGreaterThanOrEqual(min);
     expect(duration).toBeLessThanOrEqual(max);
     expect(b.queryCommands('pet').skills[0].canExecuteNow).toBe(false);
@@ -82,7 +83,7 @@ it('隐身计入入场回合，禁法与物理代价随之结束', () => {
     b.lockAndResolve();
     expect(b.unit('enemy').attrs.hp).toBe(10000 - damage);
     for (let i = 1; i < duration; i++) defend(b);
-    expect(b.unit('pet').statuses).toHaveLength(0);
+    expect(statusesOf(b.unit('pet'))).toHaveLength(0);
     expect(b.queryCommands('pet').skills[0].canExecuteNow).toBe(true);
   }
 });
@@ -118,11 +119,11 @@ it('群法选敌的各类目标模式均不能绕过隐身', () => {
 it('后备首次召出才隐身，召回再出战不重复触发，恢复快照不重抽', () => {
   const data = input('beast.stealth', [], true);
   const b = createBattle(data);
-  expect(b.unit('pet').statuses).toHaveLength(0);
+  expect(statusesOf(b.unit('pet'))).toHaveLength(0);
   b.submit('owner', { type: CommandType.Summon, petId: 'pet' });
   b.submit('enemy', { type: CommandType.Defend });
   b.lockAndResolve();
-  expect(b.unit('pet').statuses).toHaveLength(1);
+  expect(statusesOf(b.unit('pet'))).toHaveLength(1);
   const restored = restoreBattle(data, b.snapshot(), b.log());
   expect(restored.snapshot()).toEqual(b.snapshot());
   expect(restored.log()).toEqual(b.log());
@@ -134,7 +135,7 @@ it('后备首次召出才隐身，召回再出战不重复触发，恢复快照�
     session.submit('owner', { type: CommandType.Summon, petId: 'pet' });
     session.submit('enemy', { type: CommandType.Defend });
     session.lockAndResolve();
-    expect(session.unit('pet').statuses).toHaveLength(0);
+    expect(statusesOf(session.unit('pet'))).toHaveLength(0);
     expect(
       session
         .log()

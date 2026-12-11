@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue } from './modifiers.js';
 import { applyEntryStatuses } from "./status.js"
 /**
@@ -14,6 +15,7 @@ import {
 import { BUILTIN_SKILL_ID, MIN_HP, NORMAL_ATTACK_COEFF } from './constants.js';
 import { failAction, type BattleContext } from './context.js';
 import { finishPhysicalKillFollowUp, resolveAliveTarget, resolveStrike, settleDeferredRetaliationFatal } from './damage.js';
+import { snapshotUnitMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
 import { executeEffects, makeEnv } from './effects.js';
 import {
@@ -218,10 +220,10 @@ function beginAction(ctx: BattleContext, unit: Unit, beforeActionCompleted = fal
   const skipReason = commandRestrictions(ctx, unit, unit.command?.type ?? CommandType.Defend, selfCleanse).turnSkip;
   if (skipReason) {
     if (unit.flags.skipNextAction) {
-      (unit.combatFacts ??= {}).lastRestRound = ctx.state.round;
+      storeMemory(unit, 'lastRestRound', ctx.state.round, ctx.state.round, 2);
       clearActionRest(ctx, unit);
     }
-    for (const status of [...unit.statuses]) {
+    for (const status of [...statusesOf(unit)]) {
       if (ctx.statusDefs.get(status.id)?.consumeOnSkippedAction)
         removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
     }
@@ -398,7 +400,7 @@ function applyCommandPolicy(ctx: BattleContext, unit: Unit): void {
 }
 
 function randomizeSkillTarget(ctx: BattleContext, unit: Unit, command: Extract<Command, { type: 'skill' }>): void {
-  if (!unit.statuses.some(status => ctx.statusDefs.get(status.id)?.randomSkillTargets)) return;
+  if (!statusesOf(unit).some(status => ctx.statusDefs.get(status.id)?.randomSkillTargets)) return;
   const skill = skillOf(ctx.skills, unit, command.skillId);
   if (!skill || skillDomain(skill) === 'other' || skill.targeting.side === TargetSide.Self ||
       skill.targeting.mode === TargetMode.All || skill.targeting.mode === TargetMode.Random) return;
@@ -481,7 +483,7 @@ function recallPet(ctx: BattleContext, owner: Unit, pet: Unit): void {
   pet.flags.benched = true;
   pet.flags.reviveAtRound = undefined;
   clearRoundFlags(pet);
-  for (const status of [...pet.statuses])
+  for (const status of [...statusesOf(pet)])
     if (!ctx.statusDefs.get(status.id)?.persistWhenBenched)
       removeStatus(ctx, pet, status.id, StatusRemoveReason.Recalled);
   clearBarriers(ctx, pet);
@@ -724,12 +726,12 @@ function executeSkillCast(
   }
 
   ctx.hooks.emit(HookName.BeforeSkillEffects, { source: unit, target: targets[0], skillId: skill.id });
-  for (const status of unit.statuses) {
+  for (const status of statusesOf(unit)) {
     if (ctx.statusDefs.get(status.id)?.consumeBeforeSkills?.some(tag => skill.tags.includes(tag)))
       removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
   }
   action.initialSourceAttrs = effectiveAttrs(unit);
-  action.initialSourceFacts = { ...unit.combatFacts };
+  action.initialSourceFacts = snapshotUnitMemory(unit);
 
   // Lock before the effects: one group spell/repeat shares the same decision,
   // while invoked child skills each enter their own paid action scope.
@@ -840,11 +842,11 @@ function resolveOffensiveAction(
       ? unit.command.targets[0] : undefined,
     targetIds: targets.map(target => target.id),
     normalTargetIds,
-    initialSourceStatusIds: unit.statuses.map(status => status.id),
+    initialSourceStatusIds: statusesOf(unit).map(status => status.id),
     initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [
-      target.id, target.statuses.filter(status => status.sourceId === unit.id).map(status => status.kind),
+      target.id, statusesOf(target).filter(status => status.sourceId === unit.id).map(status => status.kind),
     ])),
-    initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, target.statuses.map(({ id, kind }) => ({ id, kind }))])),
+    initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, statusesOf(target).map(({ id, kind }) => ({ id, kind }))])),
     initialHpRatio: skill ? unit.attrs.hp / unit.attrs.maxHp : undefined,
     previousRoundIdle: skill ? previousRoundIdle(unit, ctx.state.round) : undefined,
     resourceGains: {},
@@ -949,6 +951,6 @@ function consumeDamagingActionStatuses(ctx: BattleContext, unit: Unit): void {
 
 function consumeDamageFactorStatuses(ctx: BattleContext, unit: Unit): void {
   for (const status of ctx.currentAction?.damageFactorStatusesUsed ?? []) {
-    if (unit.statuses.includes(status)) removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
+    if (statusesOf(unit).includes(status)) removeStatus(ctx, unit, status.id, StatusRemoveReason.Consumed, status.sourceId);
   }
 }

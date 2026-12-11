@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { createBattle } from '@daoyou/combat-core/session';
 import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
@@ -230,7 +231,7 @@ describe('自动战术的状态、回合与本宠条件', () => {
       const battle = fixture([]);
       battle.applyStatus(targetId, 'mark', 3, 'player');
       battle.applyStatus(targetId, 'mark', 1, 'ally');
-      const statuses = battle.unit(targetId).statuses;
+      const statuses = statusesOf(battle.unit(targetId));
       expect(statuses).toHaveLength(2);
       statuses[0].stacks = 4;
       const condition: Condition = {

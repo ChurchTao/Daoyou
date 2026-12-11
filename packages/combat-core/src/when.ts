@@ -1,5 +1,7 @@
+import { barriersOf, statusesOf } from './effect-instances.js';
 import { passiveSkills } from "./skills.js"
 import { evalExpr, skillLevelOf } from './expr.js'
+import { readMemory } from './memory.js';
 import { queueCapacity, resourceQueue } from './resources.js'
 /**
  * 钩子/效果条件匹配。只认标签、状态、技能 id 列表和数值门槛，不认门派。
@@ -65,24 +67,24 @@ function hpRatio(unit: Unit): number {
 }
 
 function hasId(unit: Unit, ids: string[]): boolean {
-  return ids.some((id) => unit.statuses.some((s) => s.id === id))
+  return ids.some((id) => statusesOf(unit).some((s) => s.id === id))
 }
 
 function hasKind(unit: Unit, kinds: string[]): boolean {
-  return kinds.some((kind) => unit.statuses.some((s) => s.kind === kind))
+  return kinds.some((kind) => statusesOf(unit).some((s) => s.kind === kind))
 }
 
 type StatusContext = { statusDefs: ReadonlyMap<string, StatusDef> };
 
 function hasCategory(ctx: StatusContext, unit: Unit, categories: import("./enums.js").StatusCategory[]): boolean {
-  return unit.statuses.some((status) => {
+  return statusesOf(unit).some((status) => {
     const category = ctx.statusDefs.get(status.id)?.category
     return category !== undefined && categories.includes(category)
   })
 }
 
 function hasDispelClass(ctx: StatusContext, unit: Unit, classes: string[], enemyApplied = false, units: Unit[] = [], categories?: StatusCategory[]): boolean {
-  return unit.statuses.some(status => {
+  return statusesOf(unit).some(status => {
     if (enemyApplied && !units.some(other => other.id === status.sourceId && other.side !== unit.side)) return false
     const def = ctx.statusDefs.get(status.id)
     if (categories && (!def?.category || !categories.includes(def.category))) return false
@@ -97,7 +99,7 @@ export function targetStatusStacks(
 ): number {
   const spec = when?.targetStatusStack
   if (!spec || !target) return 0
-  return target.statuses
+  return statusesOf(target)
     .filter((status) =>
       (spec.statusId === undefined || status.id === spec.statusId) &&
       (spec.kind === undefined || status.kind === spec.kind),
@@ -203,8 +205,8 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.targetDowned !== undefined && scope.target?.flags.downed !== when.targetDowned) return false
   if (when.targetDead !== undefined && scope.target?.flags.dead !== when.targetDead) return false
   if (when.excludeFoeKinds && (!scope.target || when.excludeFoeKinds.includes(scope.target.kind))) return false
-  if (when.targetOwnedStatus && !scope.target?.statuses.some(s => s.kind === when.targetOwnedStatus!.kind && s.sourceId === scope.source.id && (!when.targetOwnedStatus!.appliedThisRound || s.appliedRound === ctx.state.round))) return false
-  if (when.enemyStatusCount && units.filter(u => u.side !== scope.source.side && isStanding(u) && u.statuses.some(s => s.kind === when.enemyStatusCount!.kind)).length < when.enemyStatusCount.min) return false
+  if (when.targetOwnedStatus && !statusesOf(scope.target)?.some(s => s.kind === when.targetOwnedStatus!.kind && s.sourceId === scope.source.id && (!when.targetOwnedStatus!.appliedThisRound || s.appliedRound === ctx.state.round))) return false
+  if (when.enemyStatusCount && units.filter(u => u.side !== scope.source.side && isStanding(u) && statusesOf(u).some(s => s.kind === when.enemyStatusCount!.kind)).length < when.enemyStatusCount.min) return false
   if (when.oncePerActionTarget) {
     const key = actionTargetMark(when, scope);
     if (!key || !ctx.currentAction || ctx.currentAction.marks?.[key]) return false;
@@ -221,8 +223,8 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
     const owner = units.find(u => u.id === scope.target?.ownerId)
     if (scope.target?.kind !== 'pet' || !owner || !when.targetOwnerStatusKinds.some(kind => hasKind(owner, [kind]))) return false
   }
-  if (when.targetStatusFromSourceOwnerKinds?.length && (!scope.source.ownerId || !scope.target?.statuses.some(s => s.sourceId === scope.source.ownerId && when.targetStatusFromSourceOwnerKinds!.includes(s.kind)))) return false
-  if (when.targetHasSeal !== undefined && (!scope.target || scope.target.statuses.some(s => ctx.statusDefs.get(s.id)?.isSeal) !== when.targetHasSeal)) return false
+  if (when.targetStatusFromSourceOwnerKinds?.length && (!scope.source.ownerId || !statusesOf(scope.target)?.some(s => s.sourceId === scope.source.ownerId && when.targetStatusFromSourceOwnerKinds!.includes(s.kind)))) return false
+  if (when.targetHasSeal !== undefined && (!scope.target || statusesOf(scope.target).some(s => ctx.statusDefs.get(s.id)?.isSeal) !== when.targetHasSeal)) return false
   if (when.actionSucceeded && (!ctx.currentAction || ctx.currentAction.failed)) return false
   if (when.actionHealedTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.healedTargetIds?.includes(scope.target.id)) !== when.actionHealedTarget)) return false
   if (when.actionDirectPhysicalKill !== undefined &&
@@ -231,7 +233,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
       Boolean(scope.target && ctx.currentAction?.physicalHitTargets?.includes(scope.target.id)) !== when.actionPhysicalHit) return false
   const previousIdle = ctx.currentAction?.sourceId === scope.source.id ? ctx.currentAction.previousRoundIdle : undefined
   if (when.afterIdleRound && !(previousIdle ?? previousRoundIdle(scope.source, ctx.state.round))) return false
-  if (when.sourceBarrierId && !scope.source.barriers.some(barrier => barrier.id === when.sourceBarrierId &&
+  if (when.sourceBarrierId && !barriersOf(scope.source).some(barrier => barrier.id === when.sourceBarrierId &&
       barrier.current > 0 && barrier.sourceId === scope.source.id)) return false
   if (when.actionKilledTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id && defeat.outcome !== 'zero')) !== when.actionKilledTarget)) return false
   if (when.actionReducedTargetToZero !== undefined && (Boolean(scope.target && ctx.currentAction?.defeats?.some(defeat => defeat.targetId === scope.target?.id)) !== when.actionReducedTargetToZero)) return false
@@ -248,12 +250,12 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   const mpRatio = scope.source.attrs.mp / Math.max(1, scope.source.attrs.maxMp)
   if (when.sourceMpRatioBelow !== undefined && mpRatio >= when.sourceMpRatioBelow) return false
   if (when.sourceMpRatioAbove !== undefined && mpRatio <= when.sourceMpRatioAbove) return false
-  if (when.sourceHasBarrier !== undefined && scope.source.barriers.some(b => b.current > 0) !== when.sourceHasBarrier) return false
-  if (when.targetHasBarrier !== undefined && (!scope.target || scope.target.barriers.some(b => b.current > 0) !== when.targetHasBarrier)) return false
+  if (when.sourceHasBarrier !== undefined && barriersOf(scope.source).some(b => b.current > 0) !== when.sourceHasBarrier) return false
+  if (when.targetHasBarrier !== undefined && (!scope.target || barriersOf(scope.target).some(b => b.current > 0) !== when.targetHasBarrier)) return false
   if (when.sourceStatusCategories && !hasCategory(ctx, scope.source, when.sourceStatusCategories)) return false
   if (when.sourceStatusDispelClasses && !hasDispelClass(ctx, scope.source, when.sourceStatusDispelClasses, when.sourceStatusEnemyApplied, units, when.sourceStatusCategories)) return false
-  if (when.sourceSealed !== undefined && (scope.source?.statuses.some(status => ctx.statusDefs.get(status.id)?.isSeal) ?? false) !== when.sourceSealed) return false
-  if (when.sourceRemovableControl && !scope.source.statuses.some(s => {
+  if (when.sourceSealed !== undefined && (statusesOf(scope.source)?.some(status => ctx.statusDefs.get(status.id)?.isSeal) ?? false) !== when.sourceSealed) return false
+  if (when.sourceRemovableControl && !statusesOf(scope.source).some(s => {
     const def = ctx.statusDefs.get(s.id)
     return def?.category === 'control' && def.dispellable !== false && !def.blocksRevive
   })) return false
@@ -344,7 +346,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
 export function consumeWhen(ctx: BattleContext, when: EffectWhen | undefined, scope: WhenScope): void {
   if (!when) return
   const actionKey = when.oncePerActionTarget && actionTargetMark(when, scope);
-  if (actionKey && ctx.currentAction) (ctx.currentAction.marks ??= {})[actionKey] = true;
+  if (actionKey && ctx.currentAction) (ctx.currentAction.marks ??= Object.create(null))[actionKey] = true;
   const key = markName(scope, ctx.state.round, when)
   if (key && !scope.source.marks.includes(key)) scope.source.marks.push(key)
 }
@@ -367,6 +369,6 @@ export function claimEffectGroup(ctx: BattleContext, when: EffectWhen | undefine
 }
 
 export function previousRoundIdle(source: Unit, round: number): boolean {
-  return round > 1 && (source.combatFacts?.lastDamagingActionRound ?? 0) < round - 1 &&
-    source.combatFacts?.lastRestRound !== round - 1
+  return round > 1 && (readMemory(source, 'lastDamagingActionRound') ?? 0) < round - 1 &&
+    readMemory(source, 'lastRestRound') !== round - 1
 }

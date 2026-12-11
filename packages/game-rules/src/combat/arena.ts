@@ -17,7 +17,7 @@ import {
   type Command,
 } from '@daoyou/combat-core/types';
 import { selfRestriction } from '@daoyou/combat-core/seal';
-import { canCollectCommand } from '@daoyou/combat-core/units';
+import { statusesOf, canCollectCommand } from '@daoyou/combat-core/units';
 import { INVASION_ROUND_LIMIT } from '@daoyou/game-domain/invasion';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import { daoyouRulesetV6 } from './daoyou/index.js';
@@ -82,7 +82,7 @@ export function arenaDefaultCommand(
   unitId: string,
 ): Command {
   const unit = runtime.state.units.find((u) => u.id === unitId)!;
-  if (unit.statuses.some(instance => {
+  if (statusesOf(unit).some(instance => {
     const def = runtime.statusDefs.find(status => status.id === instance.id);
     return def && selfRestriction(def, 'attack');
   })) return { type: 'defend' };
@@ -235,7 +235,7 @@ export function arenaView(
       .flatMap((u) => u.skills),
   );
   const visibleStatuses = new Set(
-    state.units.flatMap((u) => u.statuses.map((s) => s.id)),
+    state.units.flatMap((u) => statusesOf(u).map((s) => s.id)),
   );
   for (const { event } of events)
     if ('statusId' in event && event.statusId) visibleStatuses.add(event.statusId);

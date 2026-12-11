@@ -1,3 +1,5 @@
+import { readMemory, snapshotUnitMemory } from './memory.js';
+import { barriersOf, placeBarrierInstance, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import {
   CommandType, DamageKind, DamageOrigin, EffectType, HookName,
@@ -47,6 +49,36 @@ function input(skills: SkillDef[] = []): CreateBattleInput {
 }
 
 describe('generic action lifecycle and damage facts', () => {
+  it('keeps typed memory in its declared scope and expires it across a restored round', () => {
+    const skill = active('remember', [
+      { type: EffectType.ModifyFact, key: 'opened', scope: 'action', lifetime: 'action', valueType: 'flag', value: 1 },
+      { type: EffectType.ModifyFact, key: 'flash', lifetime: 1, valueType: 'flag', value: 'actionFact.opened' },
+      { type: EffectType.ModifyFact, key: 'mark', scope: 'targetFromSource', lifetime: 2, valueType: 'integer', value: 2 },
+      { type: EffectType.ModifyFact, key: 'seen', lifetime: 'battle', valueType: 'flag', value: 'actionFact.opened' },
+    ]);
+    const setup = input([skill]);
+    let battle = createBattle(setup);
+    battle.submit('a', { type: CommandType.Skill, skillId: skill.id, targets: ['b'] });
+    let captured = false;
+    battle.lockAndResolve(checkpoint => {
+      const actor = checkpoint.units[0];
+      if (readMemory(actor, 'seen') !== 1) return;
+      captured = true;
+      expect(actor.memory?.unit?.flash).toEqual({ value: true, expiresAfterRound: 1 });
+      expect(readMemory(actor, 'opened')).toBeUndefined();
+    });
+    expect(captured).toBe(true);
+    expect(readMemory(battle.unit('a'), 'flash')).toBeUndefined();
+    expect(readMemory(battle.unit('b'), 'mark', 'a')).toBe(2);
+    expect(readMemory(battle.unit('b'), 'mark', 'b')).toBeUndefined();
+
+    battle = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), [...battle.log()]);
+    battle.submit('a', { type: CommandType.Defend });
+    battle.lockAndResolve();
+    expect(readMemory(battle.unit('b'), 'mark', 'a')).toBeUndefined();
+    expect(readMemory(battle.unit('a'), 'seen')).toBe(1);
+  });
+
   it('preserves resource eligibility priority and the separate fallback rule for an unaffordable cost', () => {
     for (const requiresResource of [true, false]) {
       const strike = active('resource-strike', [{ type: EffectType.Strike, kind: 'fixed', power: 40 }]);
@@ -93,7 +125,7 @@ describe('generic action lifecycle and damage facts', () => {
     battle.submit('a', { type: CommandType.Skill, skillId: skill.id, targets: ['b', 'c'] });
     const restored = restoreBattle(setup, JSON.parse(JSON.stringify(battle.snapshot())), battle.log());
     for (const session of [battle, restored]) session.lockAndResolve();
-    expect(['b', 'c', 'd'].map(id => battle.unit(id).combatFacts)).toEqual([{ cast: 1 }, { child: 1 }, { reaction: 1 }]);
+    expect(['b', 'c', 'd'].map(id => snapshotUnitMemory(battle.unit(id)))).toEqual([{ cast: 1 }, { child: 1 }, { reaction: 1 }]);
     expect(restored.log()).toEqual(battle.log());
     expect(restored.snapshot()).toEqual(battle.snapshot());
   });
@@ -195,8 +227,8 @@ describe('generic action lifecycle and damage facts', () => {
     for (const session of [battle, resumed]) session.lockAndResolve();
     expect(battle.log().filter(event => event.type === 'actionSkip')).toEqual([{ type: 'actionSkip', unitId: 'a', reason }]);
     expect(battle.unit('a').flags.skipNextAction).toBe(false);
-    expect(battle.unit('a').statuses).toEqual([]);
-    expect(battle.unit('a').combatFacts.lastRestRound).toBe(forced ? 1 : undefined);
+    expect(statusesOf(battle.unit('a'))).toEqual([]);
+    expect(readMemory(battle.unit('a'), 'lastRestRound')).toBe(forced ? 1 : undefined);
     expect(resumed.log()).toEqual(battle.log());
     expect(resumed.snapshot()).toEqual(battle.snapshot());
   });
@@ -212,7 +244,7 @@ describe('generic action lifecycle and damage facts', () => {
     const setup = input([strike]);
     setup.units.push({ id: 'c', name: 'c', side: 1, kind: 'player', attrs: { hp: 1000, speed: 1, physicalAtk: 1, physicalDef: 0 } });
     const battle = createBattle(setup);
-    battle.unit('b').barriers.push({ id: 'shield', kind: 'shield', name: 'shield', current: 50, remainingRounds: 3, appliedRound: 1 });
+    placeBarrierInstance(battle.unit('b'), { id: 'shield', kind: 'shield', name: 'shield', current: 50, remainingRounds: 3, appliedRound: 1 });
     const flags: boolean[] = [];
     let total = 0;
     battle.hooks.on(HookName.AfterHit, h => { if (h.source?.id === 'a') flags.push(Boolean(h.percentageDamage)); });
@@ -274,12 +306,12 @@ describe('generic action lifecycle and damage facts', () => {
     setup.units[1]!.passives = ['dot-resist'];
     setup.statusDefs!.push({ id: 'poison', name: 'poison', kind: 'poison', category: StatusCategory.Dot, ticks: StatusTick.RoundEnd, onTick: { type: TickKind.Dot, ratioOfMaxHp: 0.1, hpCap: 40, ratioOfMaxMp: 0.1 } });
     const battle = createBattle(setup);
-    battle.unit('b').barriers.push({ id: 'shield', kind: 'shield', name: 'shield', current: 500, remainingRounds: 3, appliedRound: 1 });
+    placeBarrierInstance(battle.unit('b'), { id: 'shield', kind: 'shield', name: 'shield', current: 500, remainingRounds: 3, appliedRound: 1 });
     battle.applyStatus('b', 'poison', 2, 'a');
     battle.lockAndResolve();
     expect(battle.unit('b').attrs.hp).toBe(940);
     expect(battle.unit('b').attrs.mp).toBe(90);
-    expect(battle.unit('b').barriers[0]!.current).toBe(500);
+    expect(barriersOf(battle.unit('b'))[0]!.current).toBe(500);
   });
 
   it('records HP costs and self-loss even when later recovery restores full HP', () => {
@@ -337,8 +369,8 @@ describe('generic action lifecycle and damage facts', () => {
     battle.applyStatus('b', 'locked-numeric', 3);
     battle.submit('a', { type: CommandType.Skill, skillId: cleanse.id, targets: ['a'] });
     battle.lockAndResolve();
-    expect(battle.unit('a').combatFacts!.numeric).toBe(1);
-    expect(battle.unit('a').statuses.map(s => s.id)).toEqual(['rule', 'locked-numeric']);
+    expect(readMemory(battle.unit('a'), 'numeric')).toBe(1);
+    expect(statusesOf(battle.unit('a')).map(s => s.id)).toEqual(['rule', 'locked-numeric']);
     battle.submit('a', { type: CommandType.Attack, target: 'b' });
     battle.lockAndResolve();
     expect(battle.unit('b').attrs.hp).toBe(900);
@@ -375,9 +407,9 @@ describe('generic action lifecycle and damage facts', () => {
       if (event.type === 'chanceResolved') return ['roll.' + event.branchId.split('.').at(-1)];
       return [];
     })).toEqual(expected);
-    expect(battle.unit('b').statuses).toHaveLength(0);
-    expect(battle.unit('c').statuses.map(status => status.id)).toEqual(['guard']);
-    expect(battle.unit('a').combatFacts.dispelledDirectly).toBe(1);
+    expect(statusesOf(battle.unit('b'))).toHaveLength(0);
+    expect(statusesOf(battle.unit('c')).map(status => status.id)).toEqual(['guard']);
+    expect(readMemory(battle.unit('a'), 'dispelledDirectly')).toBe(1);
     expect(resumed.log()).toEqual(battle.log());
     expect(JSON.parse(JSON.stringify(resumed.snapshot()))).toEqual(JSON.parse(JSON.stringify(battle.snapshot())));
   });

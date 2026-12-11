@@ -465,7 +465,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "xiaoyue_drain",
+              "key": "xiaoyue_drain", "valueType": "flag", "lifetime": "action",
               "value": 1,
               "scope": "action"
             },

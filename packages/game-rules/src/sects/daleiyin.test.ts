@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { createBattle, effectiveAttrs } from '@daoyou/combat-core';
 import type {
@@ -245,9 +246,9 @@ describe('大雷音宗', () => {
     round(battle, { s: cast(Skill.Guard, 'b') });
     expect(effectiveAttrs(battle.unit('a')).physicalDef).toBe(608);
     expect(
-      battle
+      statusesOf(battle
         .unit('a')
-        .statuses.filter((status) => status.kind === Status.Guard),
+        ).filter((status) => status.kind === Status.Guard),
     ).toHaveLength(1);
   });
 
@@ -304,7 +305,7 @@ describe('大雷音宗', () => {
       costs: { mp: 100 },
     });
     play(Skill.Transfer);
-    expect(battle.unit('s').statuses).toEqual(
+    expect(statusesOf(battle.unit('s'))).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: special.id,
@@ -318,7 +319,7 @@ describe('大雷音宗', () => {
         }),
       ]),
     );
-    expect(battle.unit('a').statuses.map((status) => status.id)).toEqual([
+    expect(statusesOf(battle.unit('a')).map((status) => status.id)).toEqual([
       lock.id,
     ]);
     expect(
@@ -332,7 +333,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "20574f3762ba23566b6df48b2dc7910fb3a12fb3b267258ccf9cc84aac38bb46",
+        "eddb4b16ac531c3d11f8954fc4149f51fcfb5e7456c0e914f27a87ea9dc7c1dd",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -389,7 +390,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "383678e05893bbda9b02101ab7aa353cbadbc6bb898e520a96f49ac0258e44ee",
+            "640cb75b48656dd32a9a9a3d6b8f24852fdf4d8d1ea3e21eae4902b0f14cafaf",
             "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
             31,
           ],
@@ -400,7 +401,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "3387137e7dffdacfbb229a3931d1f0501ec6ac4fef6500a357576e95e3fabba2",
+            "fa59c88a78b4208592c7fc794409a7771e1a0e7be27bdc09aeef19658e2cdb8d",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],

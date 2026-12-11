@@ -1,7 +1,7 @@
 import { AUTO_POLICY_VERSION } from './auto-policy.js';
 import type { CombatV6VersionStamp } from '@daoyou/combat-core/types';
 
-const engineVersion = 'combat-v6.3';
+const engineVersion = 'combat-v6.4';
 
 /** Base projection stamp; copy values into snapshots rather than mutating it. */
 export const COMBAT_V6_BASE_PROJECTION_VERSIONS: CombatV6VersionStamp = Object.freeze({

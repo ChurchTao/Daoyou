@@ -1,3 +1,4 @@
+import { removeStatusInstances, statusesOf } from './effect-instances.js';
 import { consumeBarrier, detachStatusBarrier } from './barriers.js';
 import { MIN_MAX_HP } from './constants.js';
 import type { BattleContext } from './context.js';
@@ -14,7 +15,7 @@ export function removeStatus(
   sourceId?: string,
   remover?: Unit,
 ): void {
-  const instances = unit.statuses.filter(
+  const instances = statusesOf(unit).filter(
     (s) => s.id === statusId && (!sourceId || s.sourceId === sourceId),
   );
   for (const instance of instances) removeStatusInstance(ctx, unit, instance, reason, remover);
@@ -23,7 +24,7 @@ export function removeStatus(
 export function removeStatusInstance(
   ctx: BattleContext, unit: Unit, inst: StatusInstance, reason: string, remover?: Unit,
 ): void {
-  if (!unit.statuses.includes(inst)) return;
+  if (!statusesOf(unit).includes(inst)) return;
   if (inst.attrMods.maxHp) {
     unit.attrs.maxHp = Math.max(
       MIN_MAX_HP,
@@ -35,7 +36,7 @@ export function removeStatusInstance(
       unit.attrs.hp = recoverableHp(unit);
     recordHpLoss(ctx, unit, hpBefore - unit.attrs.hp);
   }
-  unit.statuses = unit.statuses.filter((s) => s !== inst);
+  removeStatusInstances(unit, [inst]);
   const def = ctx.statusDefs.get(inst.id);
   detachStatusBarrier(ctx, unit, inst.id, inst.sourceId, reason);
   if (def?.physicalGuard?.barrierId && reason === StatusRemoveReason.Dispel)
@@ -66,7 +67,7 @@ export function removeStatusInstance(
 }
 
 export function breakStatusesOnDamage(ctx: BattleContext, unit: Unit, hpDamage = 1): void {
-  const broken = unit.statuses.filter(
+  const broken = statusesOf(unit).filter(
     (s) => {
       const def = ctx.statusDefs.get(s.id);
       return def?.breakOnDamage && hpDamage > (def.breakOnDamageAbove ?? 0);
@@ -78,7 +79,7 @@ export function breakStatusesOnDamage(ctx: BattleContext, unit: Unit, hpDamage =
 
 /** 倒地清异常；persistWhenDowned（锢魂）留下。 */
 export function clearCombatStatuses(ctx: BattleContext, unit: Unit): void {
-  for (const inst of [...unit.statuses]) {
+  for (const inst of [...statusesOf(unit)]) {
     if (ctx.statusDefs.get(inst.id)?.persistWhenDowned) continue;
     removeStatus(ctx, unit, inst.id, StatusRemoveReason.Downed, inst.sourceId);
   }

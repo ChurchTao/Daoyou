@@ -36,18 +36,18 @@
           "beforeEffects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_slash_round",
+              "key": "jiujie_slash_round", "valueType": "integer", "lifetime": 2,
               "value": "round"
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_slash_round",
+              "key": "jiujie_slash_round", "valueType": "integer", "lifetime": 2,
               "value": "round",
               "scope": "targetFromSource"
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_store_until",
+              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
               "value": 0,
               "when": {
                 "expression": "targetGroupValue.stored"
@@ -55,7 +55,7 @@
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_echo_until",
+              "key": "jiujie_echo_until", "valueType": "integer", "lifetime": 3,
               "value": 0,
               "when": {
                 "expression": "targetGroupValue.echo"
@@ -79,7 +79,7 @@
                   "effects": [
                     {
                       "type": "modifyFact",
-                      "key": "jiujie_kill_rage_round",
+                      "key": "jiujie_kill_rage_round", "valueType": "integer", "lifetime": 1,
                       "value": "round"
                     },
                     {
@@ -124,7 +124,7 @@
           "beforeEffects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_store_until",
+              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
               "value": 0,
               "when": {
                 "expression": "targetGroupValue.stored"
@@ -140,7 +140,7 @@
               "afterStrike": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_broke_primary",
+                  "key": "jiujie_broke_primary", "valueType": "flag", "lifetime": "action",
                   "value": 1,
                   "scope": "action",
                   "when": {
@@ -194,7 +194,7 @@
               "beforeAttack": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_storm_streak",
+                  "key": "jiujie_storm_streak", "valueType": "integer", "lifetime": 2,
                   "value": "1 + fact.jiujie_storm_streak * (fact.jiujie_storm_round == round - 1)",
                   "when": {
                     "expression": "1 - (fact.jiujie_storm_round == round)"
@@ -202,12 +202,12 @@
                 },
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_storm_round",
+                  "key": "jiujie_storm_round", "valueType": "integer", "lifetime": 2,
                   "value": "round"
                 },
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_storm_cast",
+                  "key": "jiujie_storm_cast", "valueType": "flag", "lifetime": "battle",
                   "value": 1
                 }
               ],
@@ -380,7 +380,7 @@
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_ward_cast",
+              "key": "jiujie_ward_cast", "valueType": "flag", "lifetime": "battle",
               "value": 1
             }
           ]
@@ -441,7 +441,7 @@
           "beforeEffects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_paid_hp",
+              "key": "jiujie_paid_hp", "valueType": "flag", "lifetime": "battle",
               "value": 1,
               "when": {
                 "expression": "paidHpCost > 0"
@@ -455,7 +455,7 @@
               "effects": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_ward_rage",
+                  "key": "jiujie_ward_rage", "valueType": "flag", "lifetime": "battle",
                   "value": 1
                 },
                 {
@@ -510,7 +510,7 @@
                       "afterStrike": [
                         {
                           "type": "modifyFact",
-                          "key": "jiujie_broke_primary",
+                          "key": "jiujie_broke_primary", "valueType": "flag", "lifetime": "action",
                           "value": 1,
                           "scope": "action",
                           "when": {

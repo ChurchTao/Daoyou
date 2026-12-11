@@ -1,6 +1,9 @@
+import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory, storeMemory } from '@daoyou/combat-core/memory';
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
-import type { ActionImpact, AttackOutcome, CombatV6CommandOptions, Command, ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
+import type { ActionImpact, AttackOutcome, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { captureTargetGroup, evalExpr, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
+import { skillReadModel } from '@daoyou/combat-core/read-model';
 import { dispelCandidates, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, ordinaryBuffsForDispel,
   poolFor, quoteEffectTargets, selectEffectBranch } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
@@ -65,6 +68,15 @@ export function rankAutoActions(
   const source = observation.units.find((unit) => unit.id === sourceId)!;
   const definitions = new Map(statusDefs.map((status) => [status.id, status]));
   const skillDefinitions = new Map(skills.map((skill) => [skill.id, skill]));
+  const models = new Map<SkillDef, ReturnType<typeof skillReadModel>>();
+  const read = (skill: SkillDef) => {
+    let model = models.get(skill);
+    if (!model) {
+      model = skillReadModel(skill);
+      models.set(skill, model);
+    }
+    return model;
+  };
   const weights = { offense: 1, survival: 1.2, control: 1, economy: 0.5 };
   const candidates: AutoCandidate[] = [];
   const formulas = daoyouFormulasV3;
@@ -80,7 +92,7 @@ export function rankAutoActions(
     if (target.side === source.side || largestHpHit <= 0 ||
       !observation.units.some(unit => unit.id !== target.id && unit.side !== source.side && alive(unit))) return 0;
     const sleeping = [
-      ...target.statuses.map(status => ({ definition: definitions.get(status.id), rounds: status.remainingRounds })),
+      ...statusesOf(target).map(status => ({ definition: definitions.get(status.id), rounds: status.remainingRounds })),
       ...planned(target).flatMap(intent => intent.statuses.map(id => ({ definition: definitions.get(id), rounds: 1 }))),
     ];
     const lostRounds = sleeping.reduce((rounds, { definition, rounds: remaining }) =>
@@ -92,7 +104,7 @@ export function rankAutoActions(
     target: Unit,
     key: 'damageTakenPhysical' | 'damageTakenSpell' | 'healTaken' | 'healDealt',
   ) =>
-    target.statuses.reduce(
+    statusesOf(target).reduce(
       (factor, status) => factor * (definitions.get(status.id)?.[key] ?? 1),
       1,
     );
@@ -117,9 +129,11 @@ export function rankAutoActions(
     skill: SkillDef,
     selected: Unit[],
   ): { benefits: Benefits; notes: string[]; intentions: AutoIntent[] } {
+    const model = read(skill);
     // Evaluate preparatory facts on a private actor copy, never on the observation.
     const actor = observation.units.find(unit => unit.id === sourceId)!;
-    const source = { ...actor, combatFacts: { ...actor.combatFacts } };
+    const source = { ...actor, memory: copyMemory(actor.memory) };
+    const initialSourceFacts = snapshotUnitMemory(actor);
     const nativeSpell = {
       impacts: {} as Record<string, ActionImpact>,
       defeatedIds: [], resourceBalances: {},
@@ -129,7 +143,7 @@ export function rankAutoActions(
       sourceId: source.id, skillId: skill.id, primaryTargetId: selected[0]?.id,
       targetIds: selected.map(target => target.id),
       resourceGains: {}, hpRestoreGains: {}, impacts: {},
-      initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, target.statuses.map(({ kind }) => ({ kind }))])),
+      initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, statusesOf(target).map(({ kind }) => ({ kind }))])),
       beforeSpellRepeat: nativeSpell,
       marks: {} as Record<string, number | boolean>,
       failed: false,
@@ -139,7 +153,7 @@ export function rankAutoActions(
     function expressionEnv(target?: Unit, targets = selected.length): ExprEnv {
       return { state: candidateContext.state, skills: skillDefinitions, statusDefs: definitions,
         source, target, skillLevel: skillLevelOf(source, skill.id), targets, actionTargetIds: action.targetIds, nativeSpell,
-        initialSourceAttrs: actor.attrs, initialSourceFacts: actor.combatFacts, actionFacts: action.marks };
+        initialSourceAttrs: actor.attrs, initialSourceFacts, actionFacts: action.marks };
     }
     const ownPassives = source.passives.flatMap(id =>
       (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
@@ -154,13 +168,13 @@ export function rankAutoActions(
       });
     }
     function sealChance(target: Unit, def: StatusDef | undefined, chanceFactor: number, sealBase = skill.sealBase, forced = false) {
-      if (target.statuses.some(status => definitions.get(status.id)?.immuneToSeal)) return 0;
+      if (statusesOf(target).some(status => definitions.get(status.id)?.immuneToSeal)) return 0;
       if (forced) return 1;
       const scope = { source, target, skill, skillId: skill.id, statusKind: def?.kind, statusHit: 'seal' as const };
       const applicable = [
         ...(skill.modifiers ?? []),
         ...source.passives.flatMap(id => (source.skillOverrides[id] ?? skills.find(entry => entry.id === id))?.modifiers ?? []),
-        ...source.statuses.flatMap(status => definitions.get(status.id)?.modifiers ?? []),
+        ...statusesOf(source).flatMap(status => definitions.get(status.id)?.modifiers ?? []),
       ].filter(modifier => {
         const when = modifier.when;
         if (target.side !== source.side &&
@@ -177,18 +191,18 @@ export function rankAutoActions(
         ? formulas.sealHitChance(actor, target, env.skillLevel, sealBase, sum('sealChanceAdd'), ceiling)
         : visibleSealHitChance(actor, target.level, env.skillLevel, sealBase, sum('sealChanceAdd'), ceiling);
       const ownFactor = applicable.reduce((factor, modifier) => factor * evalExpr(modifier.sealChanceFactor ?? 1, env), 1);
-      const targetFactor = target.statuses.reduce((factor, status) => factor * (definitions.get(status.id)?.sealHitTakenFactor ?? 1), 1);
+      const targetFactor = statusesOf(target).reduce((factor, status) => factor * (definitions.get(status.id)?.sealHitTakenFactor ?? 1), 1);
       return Math.min(ceiling, Math.max(0, base * ownFactor * targetFactor)) * Math.max(0, Math.min(1, chanceFactor));
     }
     const benefits = empty();
     const wakingPenalties = new Map<string, number>();
     const intentions: AutoIntent[] = [];
     const notes = new Set<string>(['不可见的对方面板不进入估分；不推演被动连锁']);
-    const skipsNextAction = skill.effects.some(
-      effect => effect.type === 'skipNextAction' && matchesWhen(candidateContext, effect.when, { source, skill, skillId: skill.id }),
+    const skipsNextAction = model.action.all('skipNextAction').some(
+      effect => matchesWhen(candidateContext, effect.when, { source, skill, skillId: skill.id }),
     );
     function effects(
-      values: readonly SkillEffect[],
+      phase: ReturnType<typeof model.list>,
       initial: Unit[],
       probability = 1,
       inheritedTargets = selected.length,
@@ -196,12 +210,12 @@ export function rankAutoActions(
       scope: Pick<ExprEnv, 'attackOutcome' | 'targetGroupValues' | 'targetGroupMemberValues' | 'targetGroupIds' | 'strike'> = {},
     ) {
       const effectEnv = (target?: Unit, targets?: number) => ({ ...expressionEnv(target, targets), ...scope, sample });
-      for (const effect of values) {
+      for (const effect of phase.ordered) {
         let targets = initial;
         if (effect.type === 'applyStatus' && effect.self) targets = [source];
         if (effect.expandTargets) {
           targets = expandTargetSelection(targets, poolFor(candidateContext, source, skill),
-            evalExpr(effect.expandTargets.count, effectEnv(targets[0], inheritedTargets)));
+            model.number(effect.expandTargets.count, effectEnv(targets[0], inheritedTargets)));
         } else if (effect.targeting) {
           targets = quoteEffectTargets(candidateContext, { ...skill, targeting: effect.targeting, effects: [effect] },
             initial.map(target => target.id), effectEnv(initial[0], inheritedTargets));
@@ -221,7 +235,7 @@ export function rankAutoActions(
         const effectTargetCount = effect.targeting || effect.expandTargets ? targets.length : inheritedTargets;
         if (effect.type === 'chooseEffects') {
           const choice = selectEffectBranch(candidateContext, source, skill, effect, targets[0], effectEnv(targets[0], effectTargetCount));
-          if (choice) effects(choice.effects, targets, probability, effectTargetCount, sample, scope);
+          if (choice) effects(model.list(choice.effects), targets, probability, effectTargetCount, sample, scope);
           continue;
         }
         if (effect.type === 'withTargets') {
@@ -242,17 +256,23 @@ export function rankAutoActions(
           if (!picked.length && effect.fallback === 'self') picked.push(source);
           const { targetGroupIds, targetGroupValues, targetGroupMemberValues } = captureTargetGroup(effect, env, picked);
           const groupScope = { ...scope, targetGroupIds, targetGroupValues, targetGroupMemberValues };
-          if (effect.beforeEffects) effects(effect.beforeEffects, targets, probability, effectTargetCount, sample, groupScope);
+          if (effect.beforeEffects) effects(model.list(effect.beforeEffects), targets, probability, effectTargetCount, sample, groupScope);
+          const child = model.list(effect.effects);
           if (effect.perTarget) {
-            for (const target of picked) effects(effect.effects, [target], probability, 1, sample, groupScope);
-          } else if (picked.length) effects(effect.effects, picked, probability, picked.length, sample, groupScope);
+            for (const target of picked) effects(child, [target], probability, 1, sample, groupScope);
+          } else if (picked.length) effects(child, picked, probability, picked.length, sample, groupScope);
           continue;
         }
         if (effect.type === 'modifyFact') {
           if (!targets.length) continue;
-          const facts = effect.scope === 'action' ? action.marks : source.combatFacts;
-          if (effect.mode === 'clear') delete facts[effect.key];
-          else facts[effect.key] = evalExpr(effect.value, effectEnv(targets[0], effectTargetCount));
+          const value = effect.mode === 'clear' ? undefined :
+            memoryValue(model.number(effect.value, effectEnv(targets[0], effectTargetCount)), effect.valueType);
+          if (effect.scope === 'action') {
+            if (value === undefined) delete action.marks[effect.key];
+            else action.marks[effect.key] = value;
+          } else if (value === undefined) clearMemory(source, effect.key);
+          else storeMemory(source, effect.key, value, observation.round,
+            typeof effect.lifetime === 'number' ? effect.lifetime : 'battle');
           continue;
         }
         if (effect.type === 'invokeAttackSkills') {
@@ -287,24 +307,24 @@ export function rankAutoActions(
         if (effect.type === 'repeat') {
           // Deterministic midpoint estimate; no RNG or actual damage is performed.
           for (let i = 0; i < Math.round((effect.min + effect.max) / 2); i++)
-            effects(effect.effects, targets, probability, effectTargetCount, sample, scope);
+            effects(model.list(effect.effects), targets, probability, effectTargetCount, sample, scope);
           continue;
         }
         if (effect.type === 'sampleCount') {
           const env = effectEnv(targets[0], effectTargetCount);
           const { total, chance } = sampleCountParameters(effect, env);
           const sampled = sampleCountEnv(effect, env, Math.round(total * chance), total);
-          effects(effect.effects, targets, probability, effectTargetCount, sampled.sample, scope);
+          effects(model.list(effect.effects), targets, probability, effectTargetCount, sampled.sample, scope);
           continue;
         }
         if (effect.type === 'sampleEffects') {
           for (const group of effect.perTarget ? targets.map(target => [target]) : [targets]) {
-            const before = { ...source.combatFacts };
+            const before = copyMemory(source.memory);
             for (const choice of effect.choices) {
-              source.combatFacts = { ...before };
-              effects(choice, group, probability / effect.choices.length, group.length, sample, scope);
+              source.memory = copyMemory(before);
+              effects(model.list(choice), group, probability / effect.choices.length, group.length, sample, scope);
             }
-            source.combatFacts = before;
+            source.memory = before;
           }
           continue;
         }
@@ -313,20 +333,20 @@ export function rankAutoActions(
             0,
             Math.min(
               1,
-              evalExpr(effect.chance, effectEnv(targets[0], effectTargetCount)),
+              model.number(effect.chance, effectEnv(targets[0], effectTargetCount)),
             ),
           );
-          const before = { ...source.combatFacts };
-          effects(effect.successEffects, targets, probability * chance, effectTargetCount, sample, scope);
-          const success = source.combatFacts;
-          source.combatFacts = { ...before };
-          effects(effect.failureEffects, targets, probability * (1 - chance), effectTargetCount, sample, scope);
-          if (chance >= 0.5) source.combatFacts = success;
+          const before = copyMemory(source.memory);
+          effects(model.list(effect.successEffects), targets, probability * chance, effectTargetCount, sample, scope);
+          const success = source.memory;
+          source.memory = copyMemory(before);
+          effects(model.list(effect.failureEffects), targets, probability * (1 - chance), effectTargetCount, sample, scope);
+          if (chance >= 0.5) source.memory = success;
           continue;
         }
         const strike = isStrikeEffect(effect) ? effect : undefined;
         if (targets.length && strike?.beforeAttack?.length)
-          effects(strike.beforeAttack, targets, probability, effectTargetCount, sample, scope);
+          effects(model.list(strike.beforeAttack), targets, probability, effectTargetCount, sample, scope);
         const outcome: AttackOutcome | undefined = strike?.afterAttack?.length || strike?.afterAttempt?.length
           ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] } : undefined;
         const healBase = effect.type === 'heal' ? healingBase(effect, effectEnv(targets[0], effectTargetCount)) : undefined;
@@ -340,8 +360,7 @@ export function rankAutoActions(
               target,
             ),
           };
-          const value = (expr: number | string | undefined) =>
-            evalExpr(expr, env);
+          const value = (expr: number | string | undefined) => model.number(expr, env);
           const friendly = target.side === source.side;
           let offense = 0,
             survival = 0,
@@ -404,7 +423,7 @@ export function rankAutoActions(
             const percentageDamage = effect.kind === 'fixed' ? Boolean(fraction || effect.percentageDamage) : undefined;
             const powerExpr = profile ? profile.power : effect.power;
             const power = effect.kind === 'fixed' && fraction
-              ? fixedHitPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
+              ? model.fixedPower(effect, { ...env, target: friendly ? target : estimateVisibleResources(source, target) })
               : typeof powerExpr === 'string' &&
               !friendly &&
               expressionReadsHiddenTarget(powerExpr)
@@ -483,7 +502,7 @@ export function rankAutoActions(
                   ? taken(target, 'damageTakenSpell')
                   : 1;
             damage *= Math.max(0, 1 + modifier('damageBonus'));
-            const barrier = target.barriers.reduce((sum, b) =>
+            const barrier = barriersOf(target).reduce((sum, b) =>
               sum + (b.damageKinds && !b.damageKinds.includes(kind) ? 0 : b.current), 0);
             const barrierFactor = Math.max(1, 1 + modifier('barrierDamageBonus'));
             const absorbedBarrier = Math.min(barrier, damage * barrierFactor);
@@ -527,7 +546,7 @@ export function rankAutoActions(
               const dispel = !spell?.beforeImpact?.primaryOnly || target.id === action.primaryTargetId ? spell?.beforeImpact?.dispel : undefined;
               const strikeDispelLimit = dispel && Math.max(0, Math.floor(value(dispel.maxCount)));
               const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0, ordinaryBuffsForDispel(definitions, target, dispel).length);
-              effects(effect.afterStrike, [target], probability, effectTargetCount, sample, {
+              effects(model.list(effect.afterStrike), [target], probability, effectTargetCount, sample, {
                 ...scope, strike: {
                   dispelledBeforeImpact: strikeDispelCount, impactDispelLimit: strikeDispelLimit,
                   targetDamage: { hpDamage, defeated, overkill: defeated ? Math.max(0, hpDamage - target.attrs.hp) : 0 },
@@ -537,7 +556,7 @@ export function rankAutoActions(
           } else if (effect.type === 'splashDamage') {
             const reduced = effect.kind === 'fixed' ? 1 : effect.kind === 'spell' ? taken(target, 'damageTakenSpell') : taken(target, 'damageTakenPhysical');
             const amount = Math.max(0, value(effect.power) * reduced);
-            const barrier = target.barriers.reduce((sum, layer) =>
+            const barrier = barriersOf(target).reduce((sum, layer) =>
               sum + (layer.damageKinds && !layer.damageKinds.includes(effect.kind) ? 0 : layer.current), 0);
             const hpDamage = Math.max(0, amount - barrier);
             offense = (friendly ? -1 : 1) * damageValue(target, hpDamage);
@@ -549,7 +568,7 @@ export function rankAutoActions(
             if (
               (target.flags.downed || target.flags.dead) &&
               !target.flags.escaped &&
-              !target.statuses.some((s) => definitions.get(s.id)?.blocksRevive)
+              !statusesOf(target).some((s) => definitions.get(s.id)?.blocksRevive)
             ) {
               const hp =
                 effect.type === 'restoreHp'
@@ -574,7 +593,7 @@ export function rankAutoActions(
                 target.attrs.maxHp - target.wound - target.attrs.hp - incoming,
               );
               const power =
-                evalExpr(effect.power, env) +
+                model.number(effect.power, env) +
                 (effect.type === 'heal' && effect.includeHealPower !== false ? source.attrs.healPower : 0);
               const adjustedPower = recoveryFactor * (
                 effect.type === 'heal'
@@ -599,16 +618,16 @@ export function rankAutoActions(
                 Math.max(1, target.attrs.maxHp)) *
               50;
           } else if (effect.type === 'applyStatus') {
-            const linkedBarrier = linkedBarrierEffect(effect);
+            const linkedBarrier = linkedBarrierEffect(model, effect);
             if (friendly && linkedBarrier?.type === 'applyBarrier') {
-              const prior = target.barriers.find(barrier => barrier.id === linkedBarrier.id)?.current ?? 0;
-              const { amount, duration } = linkedBarrierProfile(effect, linkedBarrier, definitions.get(effect.statusId), env);
+              const prior = barriersOf(target).find(barrier => barrier.id === linkedBarrier.id)?.current ?? 0;
+              const { amount, duration } = linkedBarrierProfile(model, effect, linkedBarrier, definitions.get(effect.statusId), env);
               const points = Math.max(0, amount - prior);
               benefits.survival += points / Math.max(1, target.attrs.maxHp) * 90 * probability * duration / 3;
               continue;
             }
             const def = definitions.get(effect.statusId);
-            const duplicate = target.statuses.some(
+            const duplicate = statusesOf(target).some(
               (s) => s.id === effect.statusId || (def && s.kind === def.kind),
             );
             if (!duplicate && alive(target)) {
@@ -657,7 +676,7 @@ export function rankAutoActions(
                 chance * coordination;
               if (!friendly && def?.sealScope === 'all' && def.breakOnDamage &&
                 !observation.units.some(unit => unit.id !== target.id && unit.side !== source.side && alive(unit) &&
-                  !unit.statuses.some(status => {
+                  !statusesOf(unit).some(status => {
                     const other = definitions.get(status.id);
                     return other?.sealScope === 'all' && other.breakOnDamage;
                   }) && !planned(unit).some(intent => intent.statuses.some(id => {
@@ -666,7 +685,7 @@ export function rankAutoActions(
                   })))) control = 0;
               if (def?.interceptHostileAction && friendly) {
                 const threats = observation.units.filter(unit => unit.side !== source.side && alive(unit) &&
-                  !unit.statuses.some(status => definitions.get(status.id)?.sealScope === 'all')).length;
+                  !statusesOf(unit).some(status => definitions.get(status.id)?.sealScope === 'all')).length;
                 const rounds = Math.max(0, duration - Number(target.flags.hostileActionGuardRound === observation.round));
                 survival += rounds * (1 - ratio(target)) * Math.min(2, threats) * 10;
               }
@@ -676,25 +695,25 @@ export function rankAutoActions(
               if (probability * chance >= 0.5)
                 intent.statuses.push(effect.statusId);
               if (def && probability * chance >= 0.5 && effect.afterApplied)
-                effects(effect.afterApplied.filter(child => child.type === 'modifyFact' && child.scope === 'action'),
+                effects(model.list(model.list(effect.afterApplied).all('modifyFact').filter(child => child.scope === 'action')),
                   [target], probability, effectTargetCount, sample, scope);
               if (!def)
                 notes.add(`状态 ${effect.statusId} 缺少定义，使用低置信估值`);
             }
           } else if (effect.type === 'changeStatuses' && effect.operation === 'dispel' && effect.firstMatching && friendly) {
             if (options.skills.find(option => option.skillId === skill.id)?.targetNotes?.[target.id])
-              control += target.statuses.some(status => definitions.get(status.id)?.sealScope) ? 12 : 4;
+              control += statusesOf(target).some(status => definitions.get(status.id)?.sealScope) ? 12 : 4;
           } else if (
             effect.type === 'dispel' ||
             effect.type === 'removeStatus'
           ) {
             const candidates = effect.type === 'dispel' ? dispelCandidates(definitions, target, effect, observation.units) :
-              target.statuses.filter(status => (!effect.ownedOnly || status.sourceId === source.id) &&
+              statusesOf(target).filter(status => (!effect.ownedOnly || status.sourceId === source.id) &&
                 (effect.statusIds?.includes(status.id) || effect.kinds?.includes(status.kind)));
             const matched = candidates.slice(
                 0,
                 effect.maxCount === undefined
-                  ? target.statuses.length
+                  ? statusesOf(target).length
                   : Math.max(0, value(effect.maxCount)),
               );
             for (const status of matched) {
@@ -709,7 +728,7 @@ export function rankAutoActions(
             }
           } else if (effect.type === 'applyBarrier') {
             const existing =
-              target.barriers.find((barrier) => barrier.id === effect.id)
+              barriersOf(target).find((barrier) => barrier.id === effect.id)
                 ?.current ?? 0;
             const pool = friendly ? target.attrs.maxHp : source.attrs.maxHp;
             const bonus = modifiers(target, 'physical').reduce((sum, mod) => sum + value(mod.barrierPowerAdd), 0);
@@ -722,7 +741,7 @@ export function rankAutoActions(
               ) *
               60;
           } else if (effect.type === 'damageBarrier') {
-            const eligible = target.barriers.filter(barrier => !barrier.absorbsHealing &&
+            const eligible = barriersOf(target).filter(barrier => !barrier.absorbsHealing &&
               (!barrier.damageKinds || barrier.damageKinds.includes(effect.damageKind)));
             const removed = Math.min(Math.max(0, value(effect.power)), eligible.reduce((sum, barrier) => sum + barrier.current, 0));
             offense = (friendly ? -1 : 1) * removed / Math.max(1, source.attrs.maxHp) * 60;
@@ -741,7 +760,7 @@ export function rankAutoActions(
           } else if (effect.type === 'damageMp' || effect.type === 'wound') {
             if (effect.type === 'damageMp' && scope.strike && !friendly) {
               const estimatedTarget = estimateVisibleResources(source, target);
-              const lost = Math.min(estimatedTarget.attrs.mp, evalExpr(effect.power, { ...env, target: estimatedTarget }));
+              const lost = Math.min(estimatedTarget.attrs.mp, model.number(effect.power, { ...env, target: estimatedTarget }));
               offense = Math.max(0, lost) / Math.max(1, estimatedTarget.attrs.maxMp) * 30;
             } else if (friendly)
               offense =
@@ -771,36 +790,40 @@ export function rankAutoActions(
         if (strike && outcome) {
           const settlement = { ...scope, attackOutcome: outcome };
           if (outcome.hitCount && strike.afterAttack?.length)
-            effects(strike.afterAttack, targets, probability, effectTargetCount, sample, settlement);
+            effects(model.list(strike.afterAttack), targets, probability, effectTargetCount, sample, settlement);
           if (strike.afterAttempt?.length)
-            effects(strike.afterAttempt, targets, probability, effectTargetCount, sample, settlement);
+            effects(model.list(strike.afterAttempt), targets, probability, effectTargetCount, sample, settlement);
         }
       }
     }
-    if (skill.preparation) {
-      effects(skill.preparation.effects, selected);
-      const count = Math.max(1, Math.floor(evalExpr(skill.preparation.targetCount, expressionEnv(selected[0]))));
+    if (model.prepareTargetCount !== undefined) {
+      effects(model.preparation, selected);
+      const count = Math.max(1, Math.floor(model.number(model.prepareTargetCount, expressionEnv(selected[0]))));
       selected = selected.slice(0, count);
       action.targetIds = selected.map(target => target.id);
       action.primaryTargetId = selected[0]?.id;
     }
-    effects(skill.effects, selected);
-    effects(skill.successEffects ?? [], selected);
+    effects(model.action, selected);
+    effects(model.success, selected);
     resolvingAction = true;
-    effects(skill.resolutionEffects ?? [], selected);
+    effects(model.resolution, selected);
     // One direct-hit layer only: value the authored on-hit statuses without
     // recursively simulating attacks, deaths, retaliation or random outcomes.
-    const hit = skill.effects.find(effect => (effect.type === 'strike' && effect.kind === 'physical') || (effect.type === 'strike' && effect.kind === 'spell'));
+    const hit = model.action.first('strike', effect => effect.kind !== 'fixed');
     if (hit) for (const id of [...source.passives, skill.id]) {
       const ownerSkill = source.skillOverrides[id] ?? skills.find(s => s.id === id);
-      for (const hook of ownerSkill?.hooks ?? []) {
+      if (!ownerSkill) continue;
+      const ownerModel = read(ownerSkill);
+      for (const hook of ownerModel.hooks) {
         if (hook.on !== 'afterStrike' || !hook.sourceIsSelf || hook.targeting || (hook.aim && hook.aim !== 'hookTarget')) continue;
+        const phases = ownerModel.list(hook.effects.filter(effect =>
+          effect.type === 'applyStatus' || effect.type === 'removeStatus' || effect.type === 'randomBranch'));
         for (const target of selected) {
-          const kind = (hit.type === 'strike' && hit.kind === 'physical') ? 'physical' : 'spell';
+          const kind = hit.kind === 'physical' ? 'physical' : 'spell';
           if (hook.requireKind && hook.requireKind !== kind) continue;
           if (!matchesWhen(candidateContext, hook.when, { source, target, skill, skillId: skill.id, kind, isPrimary: target.id === action.primaryTargetId })) continue;
-          const chance = Math.min(1, Math.max(0, evalExpr(hook.chance ?? 1, expressionEnv(target))));
-          effects(hook.effects.filter(e => ['applyStatus', 'removeStatus', 'randomBranch'].includes(e.type)), [target], chance);
+          const chance = Math.min(1, Math.max(0, ownerModel.number(hook.chance ?? 1, expressionEnv(target))));
+          effects(phases, [target], chance);
         }
       }
     }
@@ -846,7 +869,7 @@ export function rankAutoActions(
             targetCount: 1,
           })) *
       taken(target, 'damageTakenPhysical');
-    const removedBarrier = Math.min(damage, target.barriers.reduce((sum, barrier) => sum + barrier.current, 0));
+    const removedBarrier = Math.min(damage, barriersOf(target).reduce((sum, barrier) => sum + barrier.current, 0));
     const hpDamage = Math.max(0, damage - removedBarrier);
     add(
       { type: 'attack', target: id },
@@ -863,17 +886,18 @@ export function rankAutoActions(
       skills.find((s) => s.id === resolved);
     if (!skill || skill.capture || !option.canExecuteNow)
       continue;
+    const { targeting } = read(skill);
     const pool = option.selectableTargetIds
       .flatMap((id) => observation.units.filter((u) => u.id === id))
       // The query also offers prospective targets for manual coordination
       // after a revival. AUTO only plans targets this skill can affect now.
       .filter(unit => alive(unit) ||
-        (unit.flags.downed && skill.targeting.includeDowned) ||
-        (unit.flags.dead && skill.targeting.includeDead))
+        (unit.flags.downed && targeting.includeDowned) ||
+        (unit.flags.dead && targeting.includeDead))
       .sort(stable);
     if (!pool.length) continue;
     const count = Math.min(pool.length, option.targetCount);
-    const limitedFill = option.targetMode === 'fill' && skill.targeting.maxSelected !== undefined;
+    const limitedFill = option.targetMode === 'fill' && targeting.maxSelected !== undefined;
     const ranked = pool
       .map((unit) => ({ unit, value: evaluate(skill, [unit]).benefits }))
       .sort(
@@ -945,7 +969,7 @@ export function rankAutoActions(
         {
           type: 'skill',
           skillId: option.skillId,
-          targets: targets.slice(0, Math.min(count, skill.targeting.maxSelected ?? count)).map((target) => target.id),
+          targets: targets.slice(0, Math.min(count, targeting.maxSelected ?? count)).map((target) => target.id),
         },
         benefits,
         notes,
@@ -957,9 +981,9 @@ export function rankAutoActions(
     // Value immediate barriers and one explicit prepare -> attack -> weaken
     // structure; no arbitrary passive chain or enemy panel is simulated.
     const defender = { ...source, flags: { ...source.flags, defending: true } };
-    const barriers = new Map(source.barriers.map(barrier => [barrier.kind, barrier.current]));
+    const barriers = new Map(barriersOf(source).map(barrier => [barrier.kind, barrier.current]));
     const maxHp = Math.max(1, source.attrs.maxHp);
-    let uncovered = Math.max(0, maxHp - source.attrs.hp - source.barriers.reduce((sum, barrier) => sum + barrier.current, 0));
+    let uncovered = Math.max(0, maxHp - source.attrs.hp - barriersOf(source).reduce((sum, barrier) => sum + barrier.current, 0));
     let barrierValue = 0;
     const preparations = new Map<string, number>();
     const recentDamage = [source.hpDamageThisRound, source.hpLossThisRound].find(
@@ -968,49 +992,58 @@ export function rankAutoActions(
     for (const id of new Set(source.passives)) {
       const passive = source.skillOverrides[id] ?? skills.find(skill => skill.id === id);
       if (!passive || passive.conflicts?.some(other => source.passives.includes(other) || source.skills.includes(other))) continue;
-      for (const [hookIndex, hook] of (passive.hooks ?? []).entries()) {
+      const passiveModel = read(passive);
+      for (const [hookIndex, hook] of passiveModel.hooks.entries()) {
         if (hook.on !== HookName.AfterDefend || !hook.sourceIsSelf || hook.sourceIsEnemy || hook.sourceIsOwnedPet || hook.requireKind || hook.aim === 'others' || (hook.targeting && hook.targeting.side !== 'self')) continue;
         const scope = { source: defender, target: defender, markKey: `${id}:${hookIndex}` };
         if (!matchesWhen(context, hook.when, scope)) continue;
         const env = { state: context.state, source: defender, target: defender, skillLevel: skillLevelOf(source, id), targets: 1 };
-        const chance = Math.max(0, Math.min(1, evalExpr(hook.chance ?? 1, env)));
-        for (const [effectIndex, effect] of hook.effects.entries()) {
+        const chance = Math.max(0, Math.min(1, passiveModel.number(hook.chance ?? 1, env)));
+        const phase = passiveModel.list(hook.effects);
+        for (const [effectIndex, effect] of phase.ordered.entries()) {
           if (effect.type === 'applyStatus' && (!effect.targeting || effect.targeting.side === 'self') && recentDamage > 0 && uncovered > 0 && !source.flags.skipNextAction && matchesWhen(context, effect.when, scope)) {
             const ready = definitions.get(effect.statusId);
-            if (!ready || ready.category !== 'buff' || evalExpr(effect.duration, env) < 1 || source.statuses.some(status => status.id === ready.id || status.kind === ready.kind)) continue;
-            const prepared = { ...defender, flags: { ...defender.flags, defending: false }, combatFacts: { ...defender.combatFacts }, statuses: [...defender.statuses, {
+            if (!ready || ready.category !== 'buff' || passiveModel.number(effect.duration, env) < 1 || statusesOf(source).some(status => status.id === ready.id || status.kind === ready.kind)) continue;
+            const prepared = { ...defender, flags: { ...defender.flags, defending: false }, memory: copyMemory(defender.memory), effectInstances: [...defender.effectInstances, { status: {
               id: ready.id, kind: ready.kind, remainingRounds: 1, stacks: 1, sourceId: source.id,
               appliedRound: observation.round, speedMod: 0, attrMods: {},
               damageTakenPhysical: 1, damageTakenSpell: 1, healTaken: 1, healDealt: 1,
-            }] };
+            } }] };
             // Only the direct preparation hook's declared facts are copied.
-            for (const fact of hook.effects) if (fact.type === 'modifyFact' && matchesWhen(context, fact.when, scope)) {
-              prepared.combatFacts[fact.key] = evalExpr(fact.value, { ...env, source: prepared });
+            for (const fact of phase.all('modifyFact')) {
+              if (fact.scope === 'action' || !matchesWhen(context, fact.when, scope)) continue;
+              const fromSource = fact.scope === 'targetFromSource' ? source.id : undefined;
+              if (fact.mode === 'clear') clearMemory(prepared, fact.key, fromSource);
+              else storeMemory(prepared, fact.key, memoryValue(passiveModel.number(fact.value, { ...env, source: prepared }), fact.valueType),
+                observation.round, typeof fact.lifetime === 'number' ? fact.lifetime : 'battle', fromSource);
             }
-            const future = { ...context, state: { ...context.state, round: observation.round + 1 } };
+            const futureRound = observation.round + 1;
+            expireMemory(prepared, futureRound);
+            const future = { ...context, state: { ...context.state, round: futureRound } };
             let value = 0;
             for (const followupOption of options.skills) {
               const followup = source.skillOverrides[followupOption.skillId] ?? skills.find(entry => entry.id === followupOption.skillId);
               if (!followup || !followupOption.canExecuteNow || followup.preparation || !isActiveAttackSkill(followup)) continue;
-              const hit = followup.effects.find(entry => (entry.type === 'strike' && entry.kind === 'spell') || ((entry.type === 'strike' && entry.kind === 'physical') && !entry.healInstead));
+              const hit = read(followup).action.first('strike', entry => entry.kind === 'spell' || (entry.kind === 'physical' && !entry.healInstead));
               if (!hit) continue;
-              const kind = (hit.type === 'strike' && hit.kind === 'physical') ? 'physical' : 'spell';
+              const kind = hit.kind === 'physical' ? 'physical' : 'spell';
               for (const targetId of followupOption.selectableTargetIds) {
                 const target = observation.units.find(unit => unit.id === targetId);
                 if (!target || target.side === source.side || !alive(target) || !evaluate(followup, [target]).intentions.some(intent => intent.targetId === target.id && intent.damage > 0)) continue;
-                for (const [followupIndex, followupHook] of (passive.hooks ?? []).entries()) {
+                for (const [followupIndex, followupHook] of passiveModel.hooks.entries()) {
                   if (followupHook.on !== HookName.AfterHit || !followupHook.sourceIsSelf || followupHook.targeting || (followupHook.aim && followupHook.aim !== 'hookTarget') ||
                     (followupHook.requireKind && followupHook.requireKind !== kind) || !followupHook.when?.requireStatusIds?.includes(ready.id)) continue;
                   const hitScope: Parameters<typeof matchesWhen>[2] = { source: prepared, target, skill: followup, skillId: followup.id, kind, origin: 'action-direct', isPrimary: true, markKey: `${id}:${followupIndex}` };
                   if ((typeof followupHook.when.expression === 'string' && expressionReadsHiddenTarget(followupHook.when.expression)) ||
                     (typeof followupHook.chance === 'string' && expressionReadsHiddenTarget(followupHook.chance)) || !matchesWhen(future, followupHook.when, hitScope)) continue;
-                  const followupChance = Math.max(0, Math.min(1, evalExpr(followupHook.chance ?? 1, { state: future.state, source: prepared, target, skillLevel: skillLevelOf(source, id), targets: 1 })));
-                  for (const debuff of followupHook.effects) {
-                    if (debuff.type !== 'applyStatus' || debuff.self || debuff.hit || debuff.targeting ||
+                  const followupEnv = { state: future.state, source: prepared, target, skillLevel: skillLevelOf(source, id), targets: 1 };
+                  const followupChance = Math.max(0, Math.min(1, passiveModel.number(followupHook.chance ?? 1, followupEnv)));
+                  for (const debuff of passiveModel.list(followupHook.effects).all('applyStatus')) {
+                    if (debuff.self || debuff.hit || debuff.targeting ||
                       (typeof debuff.when?.expression === 'string' && expressionReadsHiddenTarget(debuff.when.expression)) ||
                       (typeof debuff.duration === 'string' && expressionReadsHiddenTarget(debuff.duration)) || !matchesWhen(future, debuff.when, hitScope)) continue;
                     const def = definitions.get(debuff.statusId);
-                    if (!def?.consumeAfterDamagingAction || evalExpr(debuff.duration, { state: future.state, source: prepared, target, skillLevel: skillLevelOf(source, id), targets: 1 }) < 1 || target.statuses.some(status => status.id === def.id || status.kind === def.kind)) continue;
+                    if (!def?.consumeAfterDamagingAction || passiveModel.number(debuff.duration, followupEnv) < 1 || statusesOf(target).some(status => status.id === def.id || status.kind === def.kind)) continue;
                     const reduction = Math.max(0, Math.min(1, 1 - Math.max(def.damageDealtPhysical ?? 1, def.damageDealtSpell ?? 1)));
                     // The delayed status may be dispelled or affect a different attacker.
                     // Credit only 35% of visible recent loss.
@@ -1023,7 +1056,7 @@ export function rankAutoActions(
             continue;
           }
           if (effect.type !== 'applyBarrier' || effect.stack || (effect.targeting && effect.targeting.side !== 'self') || !matchesWhen(context, effect.when, { ...scope, markKey: `${scope.markKey}:${effectIndex}` })) continue;
-          const amount = Math.max(0, Math.min(Math.floor(evalExpr(effect.power, env)), effect.maxPower === undefined ? Infinity : Math.floor(evalExpr(effect.maxPower, env))));
+          const amount = Math.max(0, Math.min(Math.floor(passiveModel.number(effect.power, env)), effect.maxPower === undefined ? Infinity : Math.floor(passiveModel.number(effect.maxPower, env))));
           const previous = barriers.get(effect.kind) ?? 0;
           const gain = chance * Math.min(uncovered, Math.max(0, amount - previous));
           barriers.set(effect.kind, Math.max(previous, amount));

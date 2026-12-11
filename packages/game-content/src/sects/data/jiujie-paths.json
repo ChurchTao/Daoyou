@@ -47,7 +47,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_store_until",
+              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
               "value": "round + 2"
             }
           ]
@@ -76,7 +76,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_echo_until",
+              "key": "jiujie_echo_until", "valueType": "integer", "lifetime": 3,
               "value": "round + 2"
             }
           ]
@@ -151,19 +151,19 @@
               "effects": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_damage_round",
+                  "key": "jiujie_damage_round", "valueType": "integer", "lifetime": 1,
                   "value": "round"
                 },
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_damage",
+                  "key": "jiujie_damage", "valueType": "integer", "lifetime": 1,
                   "value": 0
                 }
               ]
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_damage",
+              "key": "jiujie_damage", "valueType": "integer", "lifetime": 1,
               "value": "fact.jiujie_damage + hpDamage"
             }
           ]
@@ -201,7 +201,7 @@
               "afterChanged": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_suxing",
+                  "key": "jiujie_suxing", "valueType": "flag", "lifetime": "battle",
                   "value": 1
                 },
                 {
@@ -334,13 +334,13 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_pet_round",
+              "key": "jiujie_pet_round", "valueType": "integer", "lifetime": 1,
               "value": "round",
               "affectTarget": true
             },
             {
               "type": "modifyFact",
-              "key": "jiujie_resonance",
+              "key": "jiujie_resonance", "valueType": "flag", "lifetime": "action",
               "value": 1,
               "scope": "action"
             }

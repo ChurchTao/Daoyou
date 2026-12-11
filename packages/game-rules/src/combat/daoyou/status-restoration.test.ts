@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import { SeededRng } from '@daoyou/combat-core/rng';
@@ -43,7 +44,7 @@ describe('当回合状态到期时序', () => {
         session.submit('s', { type: 'defend' }); session.submit('t', { type: 'defend' }); session.lockAndResolve();
       }
       expect(b.unit('s').attrs.hp).toBe(575);
-      expect(b.unit('s').statuses.map(s => s.id)).toEqual(expected);
+      expect(statusesOf(b.unit('s')).map(s => s.id)).toEqual(expected);
       expect(restored.snapshot()).toEqual(b.snapshot());
       expect(restored.log()).toEqual(b.log());
     }
@@ -87,6 +88,6 @@ describe('宗门状态驱散边界', () => {
     });
     for (const status of statuses) b.applyStatus('t', status.id, 5);
     b.submit('s', { type: 'skill', skillId: skill.id, targets: ['t'] }); b.submit('t', { type: 'defend' }); b.lockAndResolve();
-    expect(b.unit('t').statuses.map(s => s.id)).toEqual(['item', 'form', 'debuff']);
+    expect(statusesOf(b.unit('t')).map(s => s.id)).toEqual(['item', 'form', 'debuff']);
   });
 });

@@ -1,3 +1,5 @@
+import { readMemory } from '@daoyou/combat-core/memory';
+import { appendStatusInstance, barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core';
@@ -94,7 +96,7 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "8fd39fdbef4c87ce4e3636332467eb5391ba7705c7a4bd86fceb6a61e9f08271",
+        "97f147c427abbdb20165509e276d13b7320b5da06f18e7c6d0fc4f1dfe0cbc1c",
         "b96e5e5a92a2ebf6ca30a4840d7a302417477cc79ac8b2e8ac1bdfe70197c632",
         1199730214,
       ]
@@ -119,12 +121,12 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "b2992542c19f2fafacdf15317ac9904df55be9ec1aaa22320d3418320c24a574",
+          "f096fb83ac9c1cced434d31d7adafc94399806dbb6301de6895f0ddc65b03238",
           "1572b0cc78a8d76510db857ff9ba39b1ece242535e5cbf0a6c35893689a585a1",
           4167085743,
         ],
         [
-          "ed04a39d833696f523d2d67ed738962302a1569a001c2c7d17e1bb21806bc4a2",
+          "293d4215986c32b02ebda61c5c60572049854bd8f4f2e36591106d3ffabc393a",
           "f1e086e359b8a1b13707c3e36c43f30d018d995c79cae26910f821c59f3f358f",
           1703684260,
         ],
@@ -149,7 +151,7 @@ describe('无相禅宗手游规则', () => {
       const battle = createBattle(input);
       if (scenario === 'alreadyFrozen') {
         round(battle, cast(SKILL.Strike, 'e'));
-        expect(battle.unit('e').statuses.map(status => status.id)).toContain(STATUS.Ice);
+        expect(statusesOf(battle.unit('e')).map(status => status.id)).toContain(STATUS.Ice);
         battle.unit('s').attrs.magicAtk = 2000;
         battle.unit('s').attrs.speed = 2000;
         sealHitChance.mockClear();
@@ -174,17 +176,17 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "ef66e662c6e787728e039d7aba6d60a1612c78d22e6e77f414a31ce7a3f55860",
+          "f7134f77d1ba1047a48da367190f6d2da6888f5b2835ed576b688800fad06c01",
           "863bf50bd0db7780f451c656ed079620334624279ce8644456daf016830d3e44",
           71,
         ],
         [
-          "73711e60e1d87f06ce7eb1b710cc1a3ad0fb8e35213b3ad996cf1cb805c79770",
+          "bb8bd14cb50ffd7d2c3b472b1883ff944ef68fbe34c42a378bb2c67b771d1dfc",
           "f7b72cc0bac6f682f4f2466abe7dc9e18cbb3b9ecbfda6d90455337b8525cb2d",
           2335519160,
         ],
         [
-          "863911b688641b82d29de87c4bbf057a81a35b5373f2a1916ed448c04508e0e9",
+          "164add18d0a250abe845a1c810ef17b48a81df3af0b1ed7ad472eb733358aa1f",
           "58cea67d360d092a870dcb41e895b9c8b3d9e293300a2a57b161772581ce5b2f",
           71,
         ],
@@ -230,17 +232,17 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "322601d18b1d0dcfa24e2dd2a7261c1c9647335d8042a84288a1c82ba309b6b4",
+          "a28196e5c5ed9e34e1f3bbc66288cd32b6de3f6c8f3fa8d0ad8bb478c2ebc835",
           "caa4e05287fe5ee0c141d2c596ec51ec440e2b959a8fddcd61b54b88b59738f9",
           1767624645,
         ],
         [
-          "33f1fdcde1087cc47d414053d54c0444d928d3344307790796504c0a85341847",
+          "2ccd3c62a00bf5e28b5063d68fb5707b8cad682e70c2678fc163fb579baaef9f",
           "4827c8f52e036b7d8e24a6e0b414f5c54bfb10b57fda99082241c48dc7352654",
           3599190500,
         ],
         [
-          "8a621996abbb55f889ab643b2c831abc714cf1c242e27ed863ae858e10c9b840",
+          "6ea9f6cdee8e065fc1e0630c02159ce0ea64935144d9753d2d581d4810569b2d",
           "18bb14be9f195cc51f0eb6597eb835c582c427350f19ed9ac12deeafda554fb7",
           1135790992,
         ],
@@ -262,9 +264,9 @@ describe('无相禅宗手游规则', () => {
     expect(count(restored, RESOURCE.Fierce).positions).toEqual([0, 1]);
     expect(events.some(event => event.type === 'mechanicTriggered' && event.name === '寂念溢出')).toBe(true);
     round(restored, cast(SKILL.Ward, 'a'));
-    const ward = restored.unit('a').statuses.find(effect => effect.id === STATUS.Ward);
+    const ward = statusesOf(restored.unit('a')).find(effect => effect.id === STATUS.Ward);
     expect(ward?.damageTakenSpell).toBeCloseTo(0.9);
-    expect(restored.unit('a').barriers[0]?.current).toBe(1050);
+    expect(barriersOf(restored.unit('a'))[0]?.current).toBe(1050);
     expect(count(restored, RESOURCE.Fierce).current).toBe(2);
   });
 
@@ -283,7 +285,7 @@ describe('无相禅宗手游规则', () => {
   it('已有冰封与休息重合时，同一次主行动消耗冰封', () => {
     const battle = createBattle(setup());
     round(battle, cast(SKILL.Strike, 'e'));
-    expect(battle.unit('e').statuses.some(effect => effect.id === STATUS.Ice)).toBe(true);
+    expect(statusesOf(battle.unit('e')).some(effect => effect.id === STATUS.Ice)).toBe(true);
     battle.unit('e').flags.skipNextAction = true;
 
     const events = round(battle, { type: 'defend' });
@@ -352,7 +354,7 @@ describe('无相禅宗手游规则', () => {
       id: STATUS.Fire, kind: 'wuxiang.fire_mark', sourceId: 'a', remainingRounds: 4, stacks: 1,
       appliedRound: 1, speedMod: 0, attrMods: {}, damageTakenPhysical: 1, damageTakenSpell: 1, healTaken: 1, healDealt: 1,
     };
-    target.statuses.push(fire);
+    appendStatusInstance(target, fire);
     expect(offense()).toBe(baseline);
 
     fire.sourceId = source.id;
@@ -391,7 +393,7 @@ describe('无相禅宗手游规则', () => {
       const battle = createBattle(input);
       round(battle, cast(SKILL.Open, 's'));
       round(battle, cast(SKILL.Strike, 'e'));
-      expect(battle.unit('e').statuses.some(s => s.id === STATUS.Ice)).toBe(true);
+      expect(statusesOf(battle.unit('e')).some(s => s.id === STATUS.Ice)).toBe(true);
       if (!observedMelt) {
         const healing = createBattle(input);
         round(healing, cast(SKILL.Strike, 'e'));
@@ -426,7 +428,7 @@ describe('无相禅宗手游规则', () => {
       for (const unit of battle.state.units)
         battle.submit(unit.id, unit.id === 's' ? cast(SKILL.Burn, 'e') : { type: 'defend' });
       battle.lockAndResolve();
-      expect(battle.unit('e').statuses.some(status => status.id === STATUS.SpenderIce)).toBe(true);
+      expect(statusesOf(battle.unit('e')).some(status => status.id === STATUS.SpenderIce)).toBe(true);
       const timeline = startReplayTimeline(battle.state, input.statusDefs, battle.log().length - 1);
       for (const unit of battle.state.units) {
         const command = unit.id === 'a' && scenario === 'break' ? cast(breaker.id, 'e') :
@@ -436,7 +438,11 @@ describe('无相禅宗手游规则', () => {
       }
       const cursor = battle.log().length;
       const trace = replayRound(timeline, battle.state, input.statusDefs, cursor - 1);
-      battle.lockAndResolve(trace.capture);
+      let fractureRound = 0;
+      battle.lockAndResolve((state, seq) => {
+        trace.capture(state, seq);
+        fractureRound = readMemory(state.units.find(unit => unit.id === 's'), 'wuxiang_fracture') ?? fractureRound;
+      });
       const snapshot = battle.snapshot();
       trace.finish(snapshot, battle.log().length - 1);
       const events = battle.log().slice(cursor);
@@ -445,18 +451,19 @@ describe('无相禅宗手游规则', () => {
       expect(count(battle, RESOURCE.Fierce).current).toBe(scenario === 'break' ? 1 : 0);
       if (scenario === 'break') expect(events).toContainEqual(expect.objectContaining({ type: 'statusApplied', statusId: STATUS.FollowUpIce }));
       expect(replaySeeker(timeline)(timeline.frames.length).units).toEqual(combatV6Units(snapshot, input.statusDefs));
-      return [hash(battle.log()), hash(timeline), snapshot.rngState, battle.unit('s').combatFacts?.wuxiang_fracture ?? 0];
+      expect(readMemory(battle.unit('s'), 'wuxiang_fracture')).toBeUndefined();
+      return [hash(battle.log()), hash(timeline), snapshot.rngState, fractureRound];
     });
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "3c7edcff05778d18a468afe49893f46350f914efae16948062203d7ee2dfb2ec",
+          "3a82b1833539ba7c49e83eaa36657e0e04aa05e185890c2f90a1efb88b9f0549",
           "136814476a0e30abc928d0ba12e5545aead48bbce30274bfab40327a38cfd3ff",
           3663131633,
           2,
         ],
         [
-          "59644a8dcdf217d408e194770d1fd0c0d05136cf89cd6e4fbb2073876a6ec4b2",
+          "d0fb642d6dae81aafedb95effbd413abd51c24125401576963e85da528d38014",
           "0d10e51ff98a7a9fccab903d4ba05e2119ddf7c5827676f869ae1a60e2cda288",
           3663131633,
           0,

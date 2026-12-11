@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import type { Unit } from '@daoyou/combat-core/types';
 import { TIANYAN_ELEMENTS, TIANYAN_MARK_IDS, TIANYAN_REACTIONS, TIANYAN_SKILL_ELEMENTS } from './tianyan-pack.js';
 export { TIANYAN_ELEMENTS, TIANYAN_REACTIONS, TIANYAN_STATUSES } from './tianyan-pack.js';
@@ -19,7 +20,7 @@ export const tianyanElementOf = (id: string) =>
   TIANYAN_SKILL_ELEMENTS.get(id);
 export const tianyanMarkOf = (unit: Unit) =>
   TIANYAN_ELEMENTS.find((element) =>
-    unit.statuses.some((status) => status.id === tianyanMarkId(element)),
+    statusesOf(unit).some((status) => status.id === tianyanMarkId(element)),
   );
 export function tianyanReactionOf(unit: Unit, element: TianyanElement) {
   const mark = tianyanMarkOf(unit);

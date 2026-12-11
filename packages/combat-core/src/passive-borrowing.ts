@@ -1,6 +1,7 @@
 import type { BattleContext } from './context.js';
 import { EventType } from './enums.js';
 import { resolveChance } from './chance.js';
+import { clearMemory, storeMemory } from './memory.js';
 import { evalExpr } from './expr.js';
 import { borrowedPassiveIds, skillOf, passiveSkills } from './skills.js';
 import type { ExprEnv, SkillEffect, Unit } from './types.js';
@@ -25,7 +26,7 @@ export function borrowPassives(ctx: BattleContext, owner: Unit, donor: Unit,
   for (const { skillId } of selected) {
     const skill = skillOf(ctx.skills, owner, skillId);
     if (!skill) continue;
-    (owner.combatFacts ??= {})[pool.factKey + ':' + skillId] = 1;
+    storeMemory(owner, pool.factKey, true, ctx.state.round, 'battle', skillId);
     owner.passives.push(skillId);
     ctx.emit({ type: EventType.MechanicTriggered, mechanicId: skillId,
       name: pool.eventNames.grantPrefix + skill.name, sourceId: owner.id, targetId: donor.id });
@@ -40,7 +41,7 @@ export function releaseBorrowedPassives(ctx: BattleContext, owner: Unit,
   if (!known.length) return;
   const selected = effect.mode === 'randomOne' ? [known[Math.floor(ctx.rng.next() * known.length)]] : known;
   for (const id of selected) {
-    delete owner.combatFacts?.[pool.factKey + ':' + id];
+    clearMemory(owner, pool.factKey, id);
     owner.passives = owner.passives.filter(passive => passive !== id);
     ctx.emit({ type: EventType.MechanicTriggered, mechanicId: id,
       name: pool.eventNames.releasePrefix + (skillOf(ctx.skills, owner, id)?.name ?? id), sourceId: owner.id });

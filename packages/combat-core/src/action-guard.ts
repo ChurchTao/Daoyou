@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 import { effectOrigin, type BattleContext } from './context.js';
 import { DamageKind, DamageOrigin, EventType, HookName } from './enums.js';
 import type { SkillId, Unit } from './types.js';
@@ -20,11 +21,11 @@ export function interceptHostileAction(
   if (action.sourceId !== source.id) return false;
   const intercepted = action.interceptedTargetIds ??= [];
   if (intercepted.includes(target.id)) {
-    const selective = target.statuses.some(instance => ctx.statusDefs.get(instance.id)?.interceptDamageAndSealsOnly);
+    const selective = statusesOf(target).some(instance => ctx.statusDefs.get(instance.id)?.interceptDamageAndSealsOnly);
     return !selective || kind === undefined;
   }
   if (target.flags.hostileActionGuardRound === ctx.state.round) return false;
-  const status = target.statuses.find(instance => {
+  const status = statusesOf(target).find(instance => {
     const def = ctx.statusDefs.get(instance.id);
     return def?.interceptHostileAction && (!def.interceptDamageAndSealsOnly ||
       kind === DamageKind.Physical || kind === DamageKind.Spell || seal);

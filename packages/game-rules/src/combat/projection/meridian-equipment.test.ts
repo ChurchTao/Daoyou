@@ -1,3 +1,4 @@
+import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { ELEMENT_VALUES } from '@daoyou/constants/elements';
 import { generateForgedEquipment } from '../../equipment/forging.js';
@@ -50,7 +51,7 @@ describe('杀意和杀伐的装备条件投影', () => {
       expect(result.ok).toBe(true);
       if (!result.ok) continue;
       const count = [first, second].filter(element => ['金', '火', '风'].includes(element)).length;
-      expect(result.unit.combatFacts?.metalFireWindEquipmentCount).toBe(count);
+      expect(readMemory(result.unit, 'metalFireWindEquipmentCount')).toBe(count);
       expect(result.unit.tags?.includes('equipment.weapon_armor.metal_fire_wind')).toBe(count === 2);
     }
   });
@@ -66,7 +67,7 @@ describe('幽都克敌与阎罗装备投影', () => {
       if (!result.ok) continue;
       expect(result.unit.tags?.includes('equipment.weapon.water_ice_earth')).toBe(['水', '冰', '土'].includes(element));
       const ownDamage = weapon.instance.baseStats.filter(r => r.attr === 'physicalAtk').reduce((sum, r) => sum + r.value, 0);
-      expect(result.unit.combatFacts?.weaponDamage).toBe(ownDamage);
+      expect(readMemory(result.unit, 'weaponDamage')).toBe(ownDamage);
     }
   });
 });

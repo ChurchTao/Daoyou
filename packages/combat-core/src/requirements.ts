@@ -1,3 +1,4 @@
+import { barriersOf } from './effect-instances.js';
 import type { BattleContext } from './context.js';
 import { FailReason, SkillTag, failDetail } from './enums.js';
 import { evalExpr } from './expr.js';
@@ -61,7 +62,7 @@ export function skillCostsAndConditions(
     randomHpSpend(unit, randomCost.basis, randomCost.maxPercent),
   ] as const : undefined;
   const payment = skill.barrierAlternativeCost ? lockedPayment ?? quoteSkillPayment(ctx, unit, skill) : undefined;
-  const barrier = payment?.type === 'barrier' ? unit.barriers.find(candidate =>
+  const barrier = payment?.type === 'barrier' ? barriersOf(unit).find(candidate =>
     candidate.id === payment.id && candidate.sourceId === unit.id &&
     candidate.instance === payment.instance && candidate.current > 0) : undefined;
   const hpCost = payment
@@ -122,7 +123,7 @@ export function skillCostsAndConditions(
 
 export function quoteSkillPayment(ctx: BattleContext, unit: Unit, skill: SkillDef): SkillPayment | undefined {
   if (!skill.barrierAlternativeCost) return;
-  const barrier = unit.barriers.find(candidate =>
+  const barrier = barriersOf(unit).find(candidate =>
     candidate.id === skill.barrierAlternativeCost && candidate.sourceId === unit.id && candidate.current > 0);
   if (barrier) return { type: 'barrier', id: barrier.id, instance: barrier.instance };
   const amount = evalExpr(skill.costHp ?? 0, {
@@ -156,7 +157,7 @@ function mpCostFactor(ctx: BattleContext, unit: Unit, skill: SkillDef): number {
 export function lowHpBarrier(ctx: BattleContext, unit: Unit, skill: SkillDef): string | undefined {
   const ids = combatModifiers(ctx, unit, { skill, skillId: skill.id }).flatMap(modifier =>
     modifier.lowHpBarrierId ? [modifier.lowHpBarrierId] : []);
-  return unit.barriers.find(barrier => ids.includes(barrier.id) && barrier.sourceId === unit.id && barrier.current > 0)?.id;
+  return barriersOf(unit).find(barrier => ids.includes(barrier.id) && barrier.sourceId === unit.id && barrier.current > 0)?.id;
 }
 
 export function randomHpSpend(unit: Unit, basis: 'current' | 'max', percent: number): number {

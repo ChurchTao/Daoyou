@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
 import type { Command } from '@daoyou/combat-core/types';
@@ -50,19 +51,19 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
         "events": "4f3aab23687e09753b2ebadf4c8106cd7377596d1294126cb47058ddd0db61e3",
         "replay": "71336eeae8480ddef5672802ac73365ff84c3c5c000588234dcc2d57c08011f0",
         "seed": 25,
-        "state": "773bfee5478d650a5922178def57945fef01e949ccca4d40d79953644aeed3dc",
+        "state": "157f6880c30e6e4ba99fdb13dbb0bc2e2177931ab6a3a4e48e89cc82c643ebd2",
       },
       {
         "events": "abb7ff8113c39503bdebcee8d8c3c9bbf10f1b494a6becc6eafcd9631700eab2",
         "replay": "41d47991ef5f8f66cb5d9a512e643ec837baed94fd950ae09bc0d315b9943b0d",
         "seed": 34,
-        "state": "eee12314aaa7eb62bc816d236ca5237b6ba9cfdf7201f74acfb710b446ffbb77",
+        "state": "16daa8681879c97c664ea3122079d816de02c2c639b4119d5acbf27da4b36b84",
       },
       {
         "events": "d5c1773c4df2398e5ea923af4ecbb5d11c5c1a28cdcc82641246fbb193e3650e",
         "replay": "89e32ef234245107ec54dde02019396af11cb506aa1af67d31e92259261a3ad4",
         "seed": 91,
-        "state": "4643ae79ad57fa1261a5e48cf5e9370837230764fbaf6ec7c3df5f5b3d0a16e1",
+        "state": "192a606c80bb31b095cf064da9e7689926f441fb817efb9b73d8b07948b7989c",
       },
     ]
   `);
@@ -116,14 +117,14 @@ it('合息无宠不可用，蓄羽清宠借用同一白名单并实际触发普�
   vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate === 0.8 || rate === 0.15 || rate >= 1);
   playRound(battle, cast(SKILL.LionStrike, 'foe-pet'));
   expect(battle.unit('s').passives.filter(id => id.startsWith('beast.'))).toEqual(['beast.poison']);
-  expect(battle.unit('s').statuses.find(status => status.id === STATUS.Gather)?.stacks).toBe(1);
+  expect(statusesOf(battle.unit('s')).find(status => status.id === STATUS.Gather)?.stacks).toBe(1);
   playRound(battle, { type: 'attack', target: 't0' });
-  expect(battle.unit('t0').statuses.some(status => status.id === 'beast.poison.status')).toBe(true);
+  expect(statusesOf(battle.unit('t0')).some(status => status.id === 'beast.poison.status')).toBe(true);
   playRound(battle, cast(SKILL.RageEagle));
-  expect(battle.unit('s').statuses.some(status => status.id === STATUS.Gather)).toBe(true);
+  expect(statusesOf(battle.unit('s')).some(status => status.id === STATUS.Gather)).toBe(true);
   playRound(battle);
   playRound(battle, cast(SKILL.EagleStrike));
-  expect(battle.unit('s').statuses.some(status => status.id === STATUS.Gather)).toBe(false);
+  expect(statusesOf(battle.unit('s')).some(status => status.id === STATUS.Gather)).toBe(false);
 });
 
 it('合息沿用普通回灵与自愈，末轮结算一次，续载没有重复挂钩', () => {

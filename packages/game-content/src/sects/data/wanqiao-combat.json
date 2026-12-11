@@ -173,7 +173,7 @@
       "effects": [
         {
           "type": "modifyFact",
-          "key": "wanqiao_blood_attack",
+          "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle",
           "value": "floor(0.025 * paidHpCost)",
           "when": {"expression": "known.wanqiao.passive.subtlety.blood_saver"}
         },
@@ -212,7 +212,7 @@
           "applicationLevel": "floor(min(0.30 * primaryTarget.speed, 1.10 * skillLevel))",
           "self": true,
           "delivery": "attached",
-          "afterApplied": [{"type": "modifyFact", "key": "wanqiao_flow_slow_ally", "value": "primaryTarget.speed < source.speed"}]
+          "afterApplied": [{"type": "modifyFact", "key": "wanqiao_flow_slow_ally", "valueType": "flag", "lifetime": "battle", "value": "primaryTarget.speed < source.speed"}]
         },
         {
           "type": "modifyResource",
@@ -425,9 +425,9 @@
           "targetIsSelf": true,
           "effects": [
             {"type": "modifyResource", "resourceId": "wanqiao.resource.chime", "amount": 0,"mode": "set"},
-            {"type": "modifyFact", "key": "wanqiao_held_chime", "mode": "clear"},
-            {"type": "modifyFact", "key": "wanqiao_blood_attack", "mode": "clear"},
-            {"type": "modifyFact", "key": "wanqiao_answer", "mode": "clear"}
+            {"type": "modifyFact", "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle", "mode": "clear"},
+            {"type": "modifyFact", "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle", "mode": "clear"},
+            {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "mode": "clear"}
           ]
         },
         {
@@ -444,7 +444,7 @@
             },
             {
               "type": "modifyFact",
-              "key": "wanqiao_held_chime",
+              "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
               "when": {"expression": "fact.wanqiao_held_chime"},
               "mode": "clear"
             },
@@ -593,10 +593,10 @@
     }
   ],
   "effectBlocks": {
-    "clearChorusAnswer": {"type": "modifyFact", "key": "wanqiao_answer", "when": {"expression": "targetGroupValue.chorus"},"mode": "clear"},
+    "clearChorusAnswer": {"type": "modifyFact", "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle", "when": {"expression": "targetGroupValue.chorus"},"mode": "clear"},
     "clearBloodRefill": {
       "type": "modifyFact",
-      "key": "wanqiao_blood_attack",
+      "key": "wanqiao_blood_attack", "valueType": "integer", "lifetime": "battle",
       "when": {"expression": "targetGroupValue.gathered"},
       "mode": "clear"
     },
@@ -609,7 +609,7 @@
     },
     "saveAttackProfile": {
       "type": "modifyFact",
-      "key": "wanqiao_cast_result",
+      "key": "wanqiao_cast_result", "valueType": "number", "lifetime": "action",
       "value": "if(targetGroupValue.chorus, (1 + 0.035 * targetGroupValue.q) * (1 + 0.02 * targetGroupValue.q * known.wanqiao.passive.resonance.tide) * if(known.wanqiao.passive.resonance.solo * (allyStandingPassiveCount.wanqiao.passive.gathering == 1), 1.03, 1), 1) * if((1 - targetGroupValue.gathered) * known.wanqiao.passive.resonance.hold, 1.04, 1) * if(hasStatus.wanqiao.status.flow_self * fact.wanqiao_flow_slow_ally * known.wanqiao.passive.resonance.crossing, 1.05, 1)",
       "scope": "action"
     },
@@ -629,7 +629,7 @@
           "chance": 0.15,
           "omitTarget": true,
           "when": {"expression": "known.wanqiao.passive.subtlety.wave_shock"},
-          "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_wave", "value": 1,"scope": "action"}],
+          "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_wave", "valueType": "flag", "lifetime": "action", "value": 1,"scope": "action"}],
           "failureEffects": []
         },
         {
@@ -695,13 +695,13 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "wanqiao_answer",
+              "key": "wanqiao_answer", "valueType": "flag", "lifetime": "battle",
               "value": 1,
               "when": {"expression": "(targetGroupValue.q == 7) * known.wanqiao.passive.resonance.answer"}
             },
             {
               "type": "modifyFact",
-              "key": "wanqiao_cast_gain",
+              "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action",
               "value": "if(targetGroupValue.q == 7, known.wanqiao.passive.subtlety.refill, 1 + targetGroupValue.harmonized)",
               "scope": "action"
             },
@@ -719,7 +719,7 @@
                             "expression": "targetGroupValue.chorus * known.wanqiao.passive.resonance.hundred * (fact.wanqiao_round_hundred < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_hundred", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_hundred", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "applyStatus",
                               "statusId": "wanqiao.status.hundred_echoes",
@@ -762,7 +762,7 @@
                             "expression": "known.wanqiao.passive.resonance.voices * (targetGroupValue.hadAid + targetGroupValue.harmonized > 0) * (fact.wanqiao_round_voices < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_voices", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_voices", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "applyStatus",
                               "statusId": "wanqiao.status.many_voices",
@@ -784,7 +784,7 @@
                             "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.returning_tide * (fact.wanqiao_round_accumulated < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_accumulated", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_accumulated", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "applyStatus",
                               "statusId": "wanqiao.status.stacking_echo",
@@ -806,13 +806,13 @@
                             "expression": "targetGroupValue.pierce * known.wanqiao.passive.subtlety.hunter * (fact.wanqiao_round_hunter < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_hunter", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_hunter", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "randomBranch",
                               "branchId": "wanqiao.hunter",
                               "chance": 0.12,
                               "omitTarget": true,
-                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
+                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
                               "failureEffects": []
                             }
                           ]
@@ -827,13 +827,13 @@
                             "expression": "(targetGroupValue.q < 7) * targetGroupValue.harmonized * (known.wanqiao.passive.resonance.long_song + known.wanqiao.passive.subtlety.long_song > 0) * (fact.wanqiao_round_long_song < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_long_song", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_long_song", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "randomBranch",
                               "branchId": "wanqiao.long_song",
                               "chance": 0.8,
                               "omitTarget": true,
-                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
+                              "successEffects": [{"type": "modifyFact", "key": "wanqiao_cast_gain", "valueType": "number", "lifetime": "action", "value": "actionFact.wanqiao_cast_gain + 1", "scope": "action"}],
                               "failureEffects": []
                             }
                           ]
@@ -848,7 +848,7 @@
                             "expression": "known.wanqiao.passive.resonance.wind_boost * (statusRounds.wanqiao.status.wind_self > 0) * (statusRounds.wanqiao.status.wind_self < 6) * (fact.wanqiao_round_wind_extend < round)"
                           },
                           "effects": [
-                            {"type": "modifyFact", "key": "wanqiao_round_wind_extend", "value": "round"},
+                            {"type": "modifyFact", "key": "wanqiao_round_wind_extend", "valueType": "integer", "lifetime": 1, "value": "round"},
                             {
                               "type": "randomBranch",
                               "branchId": "wanqiao.wind_extend",
@@ -938,7 +938,7 @@
                   "effects": [
                     {
                       "type": "modifyFact",
-                      "key": "wanqiao_held_chime",
+                      "key": "wanqiao_held_chime", "valueType": "number", "lifetime": "battle",
                       "value": "fact.wanqiao_held_chime + actionFact.wanqiao_cast_gain"
                     }
                   ]

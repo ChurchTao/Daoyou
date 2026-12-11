@@ -3,7 +3,7 @@ import { recoverHp } from "./damage.js"
 import { applyEntryStatuses } from "./status.js"
 import { materializeCommand, rememberCommand } from "./commands.js"
 import type { BattleContext, FatalHit } from "./context.js"
-import { freezeDefinition, prepareBattleDefinition } from "./definitions.js"
+import { freezeBattleDefinition, prepareBattleDefinition } from "./definitions.js"
 import { BattlePhase, EventType, HookName, HpZeroOutcome, MatchWinner, ResultReason, StatusTick, Team } from "./enums.js"
 import { BattleError, ErrorCode } from "./errors.js"
 import { HookBus } from "./hooks.js"
@@ -12,6 +12,7 @@ import { resolveRoundActions } from './pipeline.js';
 import { commandOptions } from './query.js';
 import { teamFled, teamWiped, unitById } from './unit-query.js';
 import { SeededRng } from "./rng.js"
+import { expireMemory } from './memory.js';
 import { bindDataHooks, bindStatusReactions } from "./passives.js"
 import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
@@ -52,8 +53,8 @@ export class BattleSession {
     const restoredState = restored && structuredClone(restored.state)
     const units = restoredState?.units ?? input.units.map(createUnit)
     for (const unit of units) {
-      if (restored) freezeDefinition(unit.skillOverrides)
-      else Object.freeze(unit.skillOverrides)
+      if (restored) for (const definition of Object.values(unit.skillOverrides)) freezeBattleDefinition(definition)
+      Object.freeze(unit.skillOverrides)
     }
     const skills = new Map<string, SkillDef>((input.skills ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
     const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
@@ -210,7 +211,10 @@ export class BattleSession {
     }
 
     this.ctx.state.round += 1
-    for (const unit of this.ctx.state.units) clearRoundFlags(unit)
+    for (const unit of this.ctx.state.units) {
+      expireMemory(unit, this.ctx.state.round);
+      clearRoundFlags(unit);
+    }
     this.ctx.state.phase = BattlePhase.Command
     this.ctx.emit({ type: EventType.RoundStart, round: this.ctx.state.round })
     for (const unit of this.ctx.state.units) {

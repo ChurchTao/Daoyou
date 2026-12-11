@@ -1,3 +1,4 @@
+import { barriersOf } from '@daoyou/combat-core/units';
 import {
   CommandType,
   EventType,
@@ -186,7 +187,7 @@ describe('灵兽特殊技能首轮战斗', () => {
             event.type === 'barrierChanged' && event.reason === 'applied',
         ),
     ).toMatchObject({ after: 49 });
-    expect(session.unit('target').barriers[0].current).toBe(41);
+    expect(barriersOf(session.unit('target'))[0].current).toBe(41);
   });
 
   it('托管预检观照整条随机序列所需法力', () => {

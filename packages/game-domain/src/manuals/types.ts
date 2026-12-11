@@ -41,7 +41,6 @@ export interface CharacterManualDefV1 {
     valueAt1: number;
     valuePerLevel: number;
   }>;
-  skill: SkillDef;
 }
 
 export interface CharacterManualProjectionV1 {

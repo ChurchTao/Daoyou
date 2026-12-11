@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 
 
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
@@ -189,7 +190,7 @@ export function automaticCommands(
         !target.flags.dead &&
         !target.flags.downed &&
         !target.flags.escaped &&
-        target.statuses.some(
+        statusesOf(target).some(
           (status) =>
             statusIds.includes(status.id) && status.sourceId === unit.id,
         ),
@@ -256,7 +257,7 @@ function chooseBeastCandidate(
     const buffs = skill.effects.flatMap(effect => effect.type === 'applyStatus'
       ? statusDefs.filter(status => status.id === effect.statusId && status.category === 'buff' && status.attrMods?.magicAtk !== undefined)
       : []);
-    if (!buffs.length || unit.statuses.some(status => buffs.some(buff => status.kind === buff.kind))) return false;
+    if (!buffs.length || statusesOf(unit).some(status => buffs.some(buff => status.kind === buff.kind))) return false;
     return options.skills.some(option => {
       const attackSkill = overrides[option.skillId] ?? skills.find(item => item.id === option.skillId);
       return option.canExecuteNow && attackSkill?.tags.includes('spell') && isActiveAttackSkill(attackSkill) &&

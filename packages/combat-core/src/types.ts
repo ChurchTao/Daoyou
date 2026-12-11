@@ -2,6 +2,7 @@
  * 战斗领域类型。字符串枚举的取值见 enums.ts，这里只描述结构。
  */
 import type { AttrName } from './constants.js';
+import type { BattleMemory, MemoryLifetime, MemoryValueType } from './memory.js';
 import type {
   BattlePhase,
   CommandPolicy,
@@ -118,7 +119,16 @@ export type CombatResourceState = {
   positions?: number[];
 };
 
-export type BarrierState = {
+/** Shared attribution and round clock of a combat effect instance. */
+type TimedEffect = {
+  id: string;
+  kind: string;
+  remainingRounds: number;
+  sourceId: UnitId;
+  appliedRound: number;
+};
+
+export type BarrierState = TimedEffect & {
   instance?: number;
   damageKinds?: DamageKind[];
   linkedStatusId?: StatusId;
@@ -127,13 +137,8 @@ export type BarrierState = {
   expireSameRound?: boolean;
   untilBattleEnd?: boolean;
   decayPerRound?: number;
-  id: string;
-  kind: string;
   name: string;
   current: number;
-  remainingRounds: number;
-  sourceId: UnitId;
-  appliedRound: number;
 };
 
 /** 数值或表达式。可用 skillLevel / targets / 单位属性 / floor min max。 */
@@ -167,7 +172,7 @@ export type BattleResult = {
 export type CombatV6VersionStamp = {
   /** Optional on archived battles predating the shared AUTO policy. */
   autoPolicyVersion?: string;
-  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3';
+  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3' | 'combat-v6.4';
   rulesetVersion:
     | 'daoyou_rules_v1'
     | 'daoyou_rules_v2'
@@ -245,7 +250,7 @@ export type CombatV6VersionStamp = {
 };
 
 /** 场上一条状态。kind 是覆盖键（失心和定身 kind 不同，可并存）。 */
-export type StatusInstance = {
+export type StatusInstance = TimedEffect & {
   snapshotModifiers?: CombatModifier[];
   directStrikeFactor?: { factor: number; minTargets: number };
   lastDamageReactionRound?: number;
@@ -259,11 +264,6 @@ export type StatusInstance = {
   };
   /** A periodic tick was advanced to an earlier point in this round. */
   advancedTickRound?: number;
-  id: StatusId;
-  kind: string;
-  remainingRounds: number;
-  sourceId: UnitId;
-  appliedRound: number;
   speedMod: number;
   attrMods: Partial<Attrs>;
   stackAttrMods?: Partial<Omit<Attrs, 'maxHp'>>;
@@ -280,6 +280,11 @@ export type StatusInstance = {
   healDealt: number;
   stacks: number;
 };
+
+/** A protection payload belongs to its controlling status or occupies its own instance. */
+export type EffectInstance =
+  | { status: StatusInstance; barriers?: readonly BarrierState[] }
+  | { barrier: BarrierState };
 
 export type UnitFlags = {
   /** Shared by hostile-action guards; refreshing a status cannot reset this round's use. */
@@ -321,7 +326,9 @@ export type Unit = {
   skillOverrides: Record<SkillId, SkillDef>;
   /** 单位标签（鬼魂系等），给 when.foeTags 用，不是门派 id。 */
   tags: string[];
+  /** Inputs projected from the build. In-battle writes use memory slots. */
   combatFacts?: Record<string, number>;
+  memory?: BattleMemory;
   /** 最近一次实际入场及该次入场后已完成的主动法术数。 */
   entryRound?: number;
   spellActionsSinceEntry?: number;
@@ -340,10 +347,9 @@ export type Unit = {
   skillsUsedThisRound?: { round: number; skillIds: SkillId[] };
   cooldowns?: Record<string, number>;
   resources: CombatResourceState[];
-  barriers: BarrierState[];
   /** 本场/本回合「只触发一次」的键。 */
   marks: string[];
-  statuses: StatusInstance[];
+  effectInstances: readonly EffectInstance[];
   periodicHealGroups?: { kind: string; appliedRound: number; recipients: UnitId[] }[];
   flags: UnitFlags;
   /** A reflected fatal hit completes only after this unit's current action. */
@@ -703,7 +709,8 @@ type EffectCore =
       effects: SkillEffect[];
     }
   | { type: typeof EffectType.SampleEffects; perTarget?: boolean; choices: SkillEffect[][] }
-  | { type: typeof EffectType.ModifyFact; key: string; affectTarget?: boolean; scope?: 'action' | 'targetFromSource' } & (
+  | { type: typeof EffectType.ModifyFact; key: string; affectTarget?: boolean; scope?: 'action' | 'targetFromSource';
+      valueType?: MemoryValueType; lifetime?: MemoryLifetime } & (
       | { mode?: 'set'; value: Expr }
       | { mode: 'clear'; value?: never }
     )

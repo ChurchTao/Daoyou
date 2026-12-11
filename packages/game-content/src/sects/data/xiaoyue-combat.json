@@ -34,7 +34,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "xiaoyue_last_form",
+              "key": "xiaoyue_last_form", "valueType": "integer", "lifetime": "battle",
               "value": "if(known.xiaoyue.passive.mobile.renew, min(10, if(fact.xiaoyue_last_form > 0, fact.xiaoyue_last_form, 6) + 1), 6)"
             },
             {
@@ -123,7 +123,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "xiaoyue_physical_crit",
+              "key": "xiaoyue_physical_crit", "valueType": "flag", "lifetime": "action",
               "value": 1,
               "scope": "action"
             }
@@ -607,7 +607,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "xiaoyue_lion_hit",
+              "key": "xiaoyue_lion_hit", "valueType": "flag", "lifetime": "action",
               "value": 1,
               "scope": "action"
             }
@@ -817,7 +817,7 @@
               "afterApplied": [
                 {
                   "type": "modifyFact",
-                  "key": "xiaoyue_breath_mana",
+                  "key": "xiaoyue_breath_mana", "valueType": "integer", "lifetime": "battle",
                   "value": "max(targetGroupValue.previousMp, 20 + floor(skillLevel / 2) + known.xiaoyue.passive.mobile.breath_mana * floor(skillLevel / 4))",
                   "affectTarget": true
                 }
@@ -825,7 +825,7 @@
             },
             {
               "type": "modifyFact",
-              "key": "xiaoyue_breath_round",
+              "key": "xiaoyue_breath_round", "valueType": "integer", "lifetime": 1,
               "value": "round"
             }
           ]
@@ -884,7 +884,7 @@
               "successEffects": [
                 {
                   "type": "modifyFact",
-                  "key": "xiaoyue_extend_form",
+                  "key": "xiaoyue_extend_form", "valueType": "flag", "lifetime": "action",
                   "value": 1,
                   "scope": "action"
                 }
@@ -994,7 +994,7 @@
           "effects": [
             {
               "type": "modifyFact",
-              "key": "xiaoyue_union_attack",
+              "key": "xiaoyue_union_attack", "valueType": "integer", "lifetime": "battle",
               "value": "floor(targetEffective.physicalAtk * 0.05)"
             },
             {

@@ -1,7 +1,8 @@
+import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
 import type { Command, LineupUnit, SkillDef, StatusDef } from '@daoyou/combat-core/types';
-import { effectiveAttrs, healTakenFactor } from '@daoyou/combat-core/units';
+import { barriersOf, statusesOf, effectiveAttrs, healTakenFactor } from '@daoyou/combat-core/units';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { LINGXIAO_V6_DEFINITION } from '@daoyou/game-content/sects/lingxiao';
 import { createDaoyouRuleset } from '../combat/daoyou/index.js';
@@ -51,7 +52,7 @@ const defend: Command = { type: 'defend' };
 const attack = (target = 's'): Command => ({ type: 'attack', target });
 const cast = (name: string, target = 't0'): Command => ({ type: 'skill', skillId: S(name), targets: [target] });
 const option = (b: Battle, name: string) => b.queryCommands('s').skills.find(skill => skill.skillId === S(name))!;
-const status = (b: Battle, id: string, name: string) => b.unit(id).statuses.find(status => status.id === T(name));
+const status = (b: Battle, id: string, name: string) => statusesOf(b.unit(id)).find(status => status.id === T(name));
 const damage = (b: Battle, source: string, target: string) =>
   b.log().flatMap(event => event.type === 'damage' && event.sourceId === source && event.targetId === target ? [event.amount] : []);
 const round = (b: Battle, command = defend, others: Record<string, Command> = {}) => {
@@ -96,10 +97,10 @@ describe('红尘剑宗手游机制', () => {
     const recoveryTurn = b.log().slice(cursor);
     expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 's', reason: 'rest' }));
     expect(recoveryTurn).toContainEqual(expect.objectContaining({ type: 'miss', sourceId: 't0', targetId: 's', kind: 'seal' }));
-    expect(b.unit('s').statuses.some(effect => effect.id === sealed.id)).toBe(false);
+    expect(statusesOf(b.unit('s')).some(effect => effect.id === sealed.id)).toBe(false);
 
     round(b, defend, { t0: sealCommand });
-    expect(b.unit('s').statuses.some(effect => effect.id === sealed.id)).toBe(true);
+    expect(statusesOf(b.unit('s')).some(effect => effect.id === sealed.id)).toBe(true);
   });
 
   it('无敌替换整组倍率，山河每次施放仅判一次且保持三段', () => {
@@ -141,7 +142,7 @@ describe('红尘剑宗手游机制', () => {
   it('惊雷每回合挡一段，敌方法术击破后使用施放等级和持守时长', () => {
     const { b, input } = setup({ nodes: ['hold_guard', 'sheathe', 'return_blade'] });
     round(b, cast('waiting', 's'), { t0: attack(), t1: attack() });
-    expect(b.unit('s').barriers[0]).toMatchObject({ current: 2740, remainingRounds: 3 });
+    expect(barriersOf(b.unit('s'))[0]).toMatchObject({ current: 2740, remainingRounds: 3 });
     expect(damage(b, 't0', 's')).toEqual([]);
     expect(damage(b, 's', 't0')).toHaveLength(1);
     const restored = restoreBattle(input, structuredClone(b.snapshot()), [...b.log()]);
@@ -150,7 +151,7 @@ describe('红尘剑宗手游机制', () => {
     };
     for (const session of [b, restored]) {
       round(session, defend, replies);
-      expect(session.unit('s').barriers).toEqual([]);
+      expect(barriersOf(session.unit('s'))).toEqual([]);
       expect(effectiveAttrs(session.unit('s')).physicalAtk).toBe(1240);
       expect(status(session, 's', 'waiting_break')?.remainingRounds).toBe(2);
       expect(status(session, 's', 'waiting')).toBeUndefined();
@@ -191,7 +192,7 @@ describe('红尘剑宗手游机制', () => {
     expect(damage(b, 't0', 's')).toHaveLength(0);
     round(b);
     round(b);
-    expect(b.unit('s').barriers).toEqual([]);
+    expect(barriersOf(b.unit('s'))).toEqual([]);
     expect(status(b, 's', 'waiting_break')).toBeUndefined();
   });
 
@@ -215,7 +216,7 @@ describe('红尘剑宗手游机制', () => {
     expect(option(b, 'triple').canExecuteNow).toBe(true);
     round(b, cast('triple'));
     expect(b.unit('s').attrs.hp).toBe(1);
-    expect(b.unit('s').barriers).toEqual([]);
+    expect(barriersOf(b.unit('s'))).toEqual([]);
     expect(status(b, 's', 'waiting_break')).toBeUndefined();
   });
 
@@ -230,7 +231,7 @@ describe('红尘剑宗手游机制', () => {
     expect(damage(b, 's', 't1')).toEqual([570, 626]);
     expect(damage(b, 's', 't2')).toEqual([]);
     expect(b.unit('t1').flags.downed).toBe(true);
-    expect(b.unit('s').combatFacts?.lastDirectPhysicalKillRound).toBe(2);
+    expect(readMemory(b.unit('s'), 'lastDirectPhysicalKillRound')).toBe(2);
     for (let i = 0; i < 5; i++) round(b);
     expect(b.state.round).toBe(8);
     expect(option(b, 'long_drive').executionReasons).toContain('skill-condition');

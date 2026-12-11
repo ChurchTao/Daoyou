@@ -1,3 +1,4 @@
+import { statusesOf } from './effect-instances.js';
 /**
  * 把技能表里的 hooks 绑到 HookBus。连击/反击/反震走这里，不要在引擎里写传承灵印 id。
  * 派生反应的打击不再触发 afterHit/onBeHit，防止连击、反击和反震互相递归。
@@ -190,10 +191,10 @@ export function bindStatusReactions(ctx: BattleContext): (owner: Unit) => void {
   function settle(phase: Phase, owner: Unit, hpDamage?: number): void {
     const reactions = byPhase.get(phase)!;
     if (!reactions.size) return;
-    for (const status of [...owner.statuses]) {
+    for (const status of [...statusesOf(owner)]) {
       if (phase === HookName.AfterDown && !owner.flags.downed) break;
       const reaction = reactions.get(status.id);
-      if (!reaction || !owner.statuses.includes(status) ||
+      if (!reaction || !statusesOf(owner).includes(status) ||
           (reaction.oncePerRound && status.lastDamageReactionRound === ctx.state.round)) continue;
       if (reaction.consume) removeStatusInstance(ctx, owner, status, StatusRemoveReason.Consumed);
       const source = ctx.state.units.find(unit => unit.id === status.sourceId);

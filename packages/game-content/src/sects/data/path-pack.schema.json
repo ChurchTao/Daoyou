@@ -56,11 +56,11 @@
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/$defs/__schema173"
+              "$ref": "#/$defs/__schema186"
             }
           },
           "ownedPetProtection": {
-            "$ref": "#/$defs/__schema174"
+            "$ref": "#/$defs/__schema187"
           }
         },
         "required": [
@@ -74,10 +74,10 @@
       "type": "array",
       "prefixItems": [
         {
-          "$ref": "#/$defs/__schema175"
+          "$ref": "#/$defs/__schema188"
         },
         {
-          "$ref": "#/$defs/__schema175"
+          "$ref": "#/$defs/__schema188"
         }
       ],
       "items": false,
@@ -153,7 +153,7 @@
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z0-9_]+)+$"
     },
-    "__schema173": {
+    "__schema186": {
       "type": "object",
       "properties": {
         "phase": {
@@ -184,7 +184,7 @@
           "$ref": "./combat-pack.schema.json#/$defs/combatCondition"
         },
         "actionRoll": {
-          "$ref": "#/$defs/__schema174"
+          "$ref": "#/$defs/__schema187"
         },
         "when": {
           "$ref": "./combat-pack.schema.json#/$defs/combatCondition"
@@ -197,7 +197,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema174": {
+    "__schema187": {
       "type": "object",
       "properties": {
         "chance": {
@@ -219,7 +219,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema175": {
+    "__schema188": {
       "type": "object",
       "properties": {
         "id": {
@@ -246,29 +246,29 @@
           }
         },
         "resources": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "panel": {
-          "$ref": "#/$defs/__schema177"
+          "$ref": "#/$defs/__schema190"
         },
         "foundationPassives": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "grantSkills": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "revokeSkillIds": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "patches": {
-          "$ref": "#/$defs/__schema178"
+          "$ref": "#/$defs/__schema191"
         },
         "nodes": {
           "minItems": 21,
           "maxItems": 21,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema180"
+            "$ref": "#/$defs/__schema193"
           }
         }
       },
@@ -281,13 +281,13 @@
       ],
       "additionalProperties": false
     },
-    "__schema176": {
+    "__schema189": {
       "type": "array",
       "items": {
         "$ref": "#/$defs/__schema1"
       }
     },
-    "__schema177": {
+    "__schema190": {
       "type": "array",
       "items": {
         "type": "object",
@@ -344,7 +344,7 @@
         "additionalProperties": false
       }
     },
-    "__schema178": {
+    "__schema191": {
       "type": "array",
       "items": {
         "oneOf": [
@@ -404,7 +404,7 @@
                 "minItems": 1,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema179"
+                  "$ref": "#/$defs/__schema192"
                 }
               }
             },
@@ -464,7 +464,7 @@
         ]
       }
     },
-    "__schema179": {
+    "__schema192": {
       "type": "string",
       "enum": [
         "physical",
@@ -475,7 +475,7 @@
         "art"
       ]
     },
-    "__schema180": {
+    "__schema193": {
       "type": "object",
       "properties": {
         "id": {
@@ -511,19 +511,19 @@
           "type": "boolean"
         },
         "panel": {
-          "$ref": "#/$defs/__schema177"
+          "$ref": "#/$defs/__schema190"
         },
         "passives": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "grantSkills": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "revokeSkillIds": {
-          "$ref": "#/$defs/__schema176"
+          "$ref": "#/$defs/__schema189"
         },
         "patches": {
-          "$ref": "#/$defs/__schema178"
+          "$ref": "#/$defs/__schema191"
         }
       },
       "required": [

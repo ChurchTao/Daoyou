@@ -53,7 +53,7 @@ export const combatSkillShape = z.strictObject({
   passiveBorrowing: passiveBorrowing.optional(),
   resourceQueues: z.array(resourceQueueDefinition).min(1).optional(),
   resourceGainReactions: z.array(resourceGainReaction).min(1).optional(),
-  hooks: z.array(configuredHook).min(1).optional(),
+  hooks: z.array(configuredHook).optional(),
   preparation: z.strictObject({ effects: z.array(configuredEffect).min(1), targetCount: expression }).optional(),
   effects: z.array(configuredEffect),
   resolutionEffects: z.array(configuredEffect).min(1).optional(),
@@ -79,6 +79,7 @@ export const combatSkillShape = z.strictObject({
     entryStatus: z.strictObject({ statusId: id, minDuration: positiveInteger, maxDuration: positiveInteger })
       .refine(entry => entry.minDuration <= entry.maxDuration, '持续时间下界不得超过上界').optional(),
     revealStealth: z.boolean().optional(),
+    mpCostFactor: ratio.optional(),
     spellMpCostFactor: ratio.optional(),
     spellRepeat: z.strictObject({ chance: ratio, factor: z.number().positive() }).optional(),
     spellFluctuation: z.strictObject({ min: z.number().positive(), max: z.number().positive() })

@@ -1,3 +1,4 @@
+import { statusesOf } from '@daoyou/combat-core/units';
 import { describe, expect, it } from 'vitest';
 import { type TowerKeyFormation } from '@daoyou/game-domain/tower';
 import { getTowerSeasonMeta } from './season.js';
@@ -172,9 +173,9 @@ describe('幻境常驻状态与可恢复机制', () => {
         ),
     ).toHaveLength(1);
     expect(
-      again.state.units
+      statusesOf(again.state.units
         .find((u) => u.side === 1)!
-        .statuses.some((s) => s.id === 'tower.fury'),
+        ).some((s) => s.id === 'tower.fury'),
     ).toBe(true);
   });
 });
@@ -200,14 +201,14 @@ describe('多敌阵容', () => {
       42,
     );
     const cover = (h: TowerHost) =>
-      h.state.units
+      statusesOf(h.state.units
         .find((u) => u.id === 'tower.enemy.0')!
-        .statuses.find((s) => s.id === 'tower.mirror-cover')?.stacks ?? 0;
+        ).find((s) => s.id === 'tower.mirror-cover')?.stacks ?? 0;
     expect(cover(host)).toBe(2);
     expect(
       host.state.units
         .filter((u) => u.id !== 'tower.enemy.0')
-        .flatMap((u) => u.statuses)
+        .flatMap((u) => statusesOf(u))
         .some((s) => s.id === 'tower.mirror-cover'),
     ).toBe(false);
     const snapshot = host.runtimeSnapshot();
