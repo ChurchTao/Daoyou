@@ -9,33 +9,16 @@ import { queueCapacity, resourceQueue } from './resources.js'
 import type { BattleContext } from "./context.js"
 import { SkillTag } from './enums.js'
 import type { DamageKind, DamageOrigin, StatusCategory, StatusFlag } from "./enums.js"
-import type { ChangedStatuses, EffectWhen, HealingOutcome, SkillDef, SkillId, StatusApplyResult, StatusDef, Unit } from "./types.js"
+import type { EffectWhen, ExprEnv, SkillDef, SkillId, StatusDef, Unit } from "./types.js"
 import { isStanding, resourceOf } from "./units.js"
 
-export type WhenScope = {
-  strikeCrit?: boolean
-  unprotectedDamage?: number
-  attackOutcome?: import('./types.js').AttackOutcome
-  strike?: import('./types.js').StrikeFacts
-  sample?: import('./types.js').ExprEnv['sample']
-  targetGroupValues?: import('./types.js').ExprEnv['targetGroupValues']
-  targetGroupMemberValues?: import('./types.js').ExprEnv['targetGroupMemberValues']
-  targetGroupIds?: import('./types.js').ExprEnv['targetGroupIds']
-  resolvedHits?: number
-  resourceOverflow?: number
-  statusImproved?: boolean
-  healingOutcome?: HealingOutcome
-  changedStatuses?: ChangedStatuses
+export type WhenScope = Partial<ExprEnv> & {
+  values?: ExprEnv
   statusId?: string
   statusKind?: string
   statusHit?: import('./enums.js').StatusHit
-  statusResult?: StatusApplyResult
-  statusChance?: number
-  statusDuration?: number
   removedStatusKind?: string
   removedStatusId?: string
-  removedStatusRounds?: number
-  removedStatusSkillLevel?: number
   removedStatusCategory?: StatusCategory
   removedStatusDispellable?: boolean
   removedStatusWasSeal?: boolean
@@ -43,8 +26,6 @@ export type WhenScope = {
   statusRemovedByAlly?: boolean
   dotStatusId?: string
   statusRemoveReason?: string
-  originalResourceCost?: number
-  originalResourceCosts?: import('./types.js').ExprEnv['originalResourceCosts']
   petEntryKind?: 'initial' | 'switch'
   source: Unit
   target?: Unit
@@ -55,9 +36,6 @@ export type WhenScope = {
   isPrimary?: boolean
   percentageDamage?: boolean
   retaliationDamage?: boolean
-  damage?: number
-  hpDamage?: number
-  heal?: number
   /** 写入 marks 的前缀，通常是被动技能 id + 钩子下标 */
   markKey?: string
 }
@@ -121,6 +99,22 @@ function actionTargetMark(when: EffectWhen, scope: WhenScope): string | undefine
   return key && scope.target ? `action-target:${scope.source.id}:${key}:${scope.target.id}` : undefined;
 }
 
+export function bindActionExpressionFacts(env: ExprEnv, action: BattleContext['currentAction'], captured = false): void {
+  env.actionFacts = action?.marks;
+  env.initialSourceAttrs = (captured ? env.initialSourceAttrs : undefined) ?? action?.initialSourceAttrs;
+  env.initialSourceFacts = (captured ? env.initialSourceFacts : undefined) ?? action?.initialSourceFacts;
+  env.nativeSpell = (captured ? env.nativeSpell : undefined) ?? action?.beforeSpellRepeat;
+  env.initialOwnedStatusKindsByTarget = action?.initialOwnedStatusKindsByTarget;
+  env.paidBarrierId = action?.paidBarrierId;
+  env.requestedPrimaryId = action?.requestedPrimaryId;
+  env.primaryTargetId = action?.primaryTargetId;
+  env.paidHpCost = action?.paidHpCost;
+  env.paidMpCost = action?.paidMpCost;
+  env.allyPetSkillUnused = action?.allyPetSkillUnused ?? false;
+  env.actionDefeats = action?.defeats;
+  env.physicalStrikeAttempts = action?.physicalStrikeAttempts;
+}
+
 export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAction'> & Partial<Pick<BattleContext, 'skills' | 'invocations' | 'pendingActionIds' | 'firstStandingPlayerId'>> & { state: Pick<BattleContext['state'], 'round'> & Partial<Pick<BattleContext['state'], 'units' | 'result'>> }, when: EffectWhen | undefined, scope: WhenScope): boolean {
   if (!when) return true
   if (when.currentActionSource !== undefined && (ctx.currentAction?.sourceId === scope.source.id) !== when.currentActionSource) return false
@@ -158,36 +152,19 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.expression !== undefined) {
     const action = ctx.currentAction
     const ownAction = action?.sourceId === scope.source.id ? action : undefined
-    if (!evalExpr(when.expression, {
-      actionTargetIds: action?.targetIds, primaryTargetId: action?.primaryTargetId, paidMpCost: action?.paidMpCost,
-      paidHpCost: ownAction?.paidHpCost, paidBarrierId: ownAction?.paidBarrierId,
-      requestedPrimaryId: ownAction?.requestedPrimaryId,
-      initialOwnedStatusKindsByTarget: ownAction?.initialOwnedStatusKindsByTarget,
-      actionFacts: ownAction?.marks,
-      actionDefeats: ownAction?.defeats, physicalStrikeAttempts: ownAction?.physicalStrikeAttempts,
-      strikeCrit: scope.strikeCrit, unprotectedDamage: scope.unprotectedDamage,
-      nativeDefeatedIds: action?.beforeSpellRepeat?.defeatedIds, nativeResourceBalances: action?.beforeSpellRepeat?.resourceBalances,
-      nativeSpell: ownAction?.beforeSpellRepeat,
-      initialSourceAttrs: ownAction?.initialSourceAttrs,
-      initialSourceFacts: ownAction?.initialSourceFacts,
-      firstStandingPlayerId: ctx.firstStandingPlayerId,
-      sample: scope.sample,
-      targetGroupValues: scope.targetGroupValues,
-      targetGroupMemberValues: scope.targetGroupMemberValues,
-      targetGroupIds: scope.targetGroupIds,
-      attackOutcome: scope.attackOutcome, strike: scope.strike,
+    const env: ExprEnv = {
+      ...(scope.values ?? scope), source: scope.source, target: scope.target,
+      actionTargetIds: action?.targetIds, firstStandingPlayerId: ctx.firstStandingPlayerId,
       targetPendingAction: scope.target && ctx.pendingActionIds?.has(scope.target.id),
       targetAlreadyActed: scope.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(scope.target.id),
-      resolvedHits: scope.resolvedHits, resourceOverflow: scope.resourceOverflow,
-      healingOutcome: scope.healingOutcome, changedStatuses: scope.changedStatuses,
-      statusDuration: scope.statusDuration, statusChance: scope.statusChance, removedStatusRounds: scope.removedStatusRounds,
-      originalResourceCost: scope.originalResourceCost, originalResourceCosts: scope.originalResourceCosts,
-      removedStatusSkillLevel: scope.removedStatusSkillLevel, statusDefs: ctx.statusDefs, skills: ctx.skills,
-      allyPetSkillUnused: ownAction?.allyPetSkillUnused ?? false, source: scope.source, target: scope.target,
-      damage: scope.damage, hpDamage: scope.hpDamage, heal: scope.heal,
+      statusDefs: ctx.statusDefs, skills: ctx.skills,
       skillLevel: scope.source.skillLevels[scope.skillId ?? ''] ?? scope.source.level,
-      targets: 1, state: { ...ctx.state, units: ctx.state.units ?? [] },
-    })) return false
+      targets: 1, state: { round: ctx.state.round, result: ctx.state.result, units: ctx.state.units ?? [] },
+    };
+    bindActionExpressionFacts(env, ownAction);
+    env.paidMpCost = action?.paidMpCost;
+    env.primaryTargetId = action?.primaryTargetId;
+    if (!evalExpr(when.expression, env)) return false;
   }
   const units = ctx.state.units ?? []
   if (when.removedStatusKind && scope.removedStatusKind !== when.removedStatusKind) return false

@@ -3,24 +3,21 @@
  * cancelled / damage 是钩子回写通道（跳过出手、改最终伤害）。
  */
 import type { DamageKind, DamageOrigin, HookName, StatusCategory, StatusFlag } from "./enums.js"
-import type { BattleEvent, SkillId, StatusApplyResult, Unit } from "./types.js"
+import type { BattleEvent, ExprEnv, SkillId, Unit } from "./types.js"
 
 export type { HookName }
 
-export type HookContext = {
+export type HookContext = Pick<ExprEnv,
+  'statusResult' | 'statusChance' | 'statusDuration' | 'removedStatusRounds' | 'removedStatusSkillLevel' |
+  'damage' | 'hpDamage' | 'unprotectedDamage' | 'hitResourceFactor' | 'heal' | 'healBase'> & {
   statusId?: string
   statusKind?: string
   statusCategory?: StatusCategory
   statusHit?: import('./enums.js').StatusHit
-  statusResult?: StatusApplyResult
-  statusChance?: number
-  statusDuration?: number
   statusReason?: string
   removedStatusKind?: string
   removedStatusId?: string
   removedStatusSourceId?: string
-  removedStatusRounds?: number
-  removedStatusSkillLevel?: number
   removedStatusCategory?: StatusCategory
   removedStatusDispellable?: boolean
   removedStatusWasSeal?: boolean
@@ -34,23 +31,12 @@ export type HookContext = {
   event?: BattleEvent
   /** BeforeAction cancellation, or a terminal AfterActionWindow closure with no data effects. */
   cancelled?: boolean
-  /** 钩子可改最终伤害 */
-  damage?: number
   /** Multiplier applied to the final strike result before protection and absorption. */
   damageResultFactor?: number
   /** Flat addition after all result multipliers. */
   finalDamageAdd?: number
-  /** 本次伤害实际扣除的气血，不包含过量部分。 */
-  hpDamage?: number
-  /** Landed damage allocated to the selected target before barriers. */
-  unprotectedDamage?: number
-  hitResourceFactor?: number
   /** 钩子可改物理忽防比例，最终由伤害入口夹取到 0～1。 */
   defenseIgnore?: number
-  /** 钩子可改治疗量 */
-  heal?: number
-  /** 受疗倍率之前的治疗基数。 */
-  healBase?: number
   /** 钩子可改护盾量。 */
   barrier?: number
   /** 钩子可改疗伤量。 */

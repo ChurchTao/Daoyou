@@ -168,7 +168,7 @@ export function parsePathPack(data: unknown, school: string, combat: CombatPack,
       }
     });
     validatePackStatuses(pack, school, statusIds, issue);
-    validateSectExpressions(pack, issue, learning, statusIds);
+    validateSectExpressions(normalizedPathPackShape, pack, issue, learning, statusIds);
   }).safeParse(normalized);
   if (!result.success) throw new Error(formatContentPackErrors(filename, normalized, result.error.issues));
   return result.data;

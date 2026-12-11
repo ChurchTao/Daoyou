@@ -1,6 +1,7 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { effectiveAttrs, isStanding, skillLevelOf, skillOf, statusCandidates } from '@daoyou/combat-core';
+import { fixedHitPower } from '@daoyou/combat-core/expr';
 import { CommandType, DamageKind, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
@@ -181,7 +182,7 @@ export function chooseJiujieDefault(
     add(id, (target, _, level) => {
       const estimatedTarget = pvp ? estimateVisibleResources(self, target) : target;
       const env = { source: self, target: estimatedTarget, skillLevel: level, targets: 1 };
-      const fixed = model.fixedPower(effect, env);
+      const fixed = fixedHitPower(effect, env);
       const singleLevel = skillLevelOf(source, isLaw ? Skill.ThunderSlash : Skill.Absorb);
       const standard = damageBudget(self, target, singleLevel, pvp, isLaw ? DamageKind.Physical : DamageKind.Spell,
         singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? jiujieSlashIgnorePercent(self) / 100 : 0);

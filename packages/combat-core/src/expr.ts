@@ -12,35 +12,97 @@ import { borrowedPassiveIds, skillOf } from './skills.js'
 import { readMemory } from './memory.js';
 
 type Expression = (env: ExprEnv) => number;
-const expressions = new Map<string, Expression>();
-const expressionCacheLimit = 8192;
-const zero: Expression = () => 0;
 
-export function compileExpr(expr: Expr | undefined): Expression {
-  if (expr === undefined) return zero;
-  if (typeof expr === 'number') return () => expr;
-  let evaluate = expressions.get(expr);
-  if (!evaluate) {
-    const parser = new Parser(tokenize(expr));
-    const resolve = parser.parseExpr();
-    parser.expectEnd();
-    evaluate = env => {
+const resultReaders = {
+  strike: {
+    [ExprVar.StrikeDispelCount]: env => env.strike?.dispelledBeforeImpact ?? 0,
+    [ExprVar.StrikeDispelLimit]: env => env.strike?.impactDispelLimit ?? 0,
+    [ExprVar.StrikeOverkill]: env => env.strike?.targetDamage?.overkill ?? 0,
+    [ExprVar.StrikeDefeated]: env => Number(Boolean(env.strike?.targetDamage?.defeated)),
+  },
+  contact: {
+    [ExprVar.StrikeCrit]: env => Number(Boolean(env.strikeCrit)),
+    [ExprVar.UnprotectedDamage]: env => env.unprotectedDamage ?? 0,
+  },
+  damage: { [ExprVar.HpDamage]: env => (env.strike ? env.strike.targetDamage?.hpDamage : env.hpDamage) ?? 0 },
+  hits: { [ExprVar.ResolvedHits]: env => env.resolvedHits ?? 0 },
+  attack: {
+    [ExprVar.AttackHitCount]: env => env.attackOutcome?.hitCount ?? 0,
+    [ExprVar.AttackDefeatCount]: env => env.attackOutcome?.defeatCount ?? 0,
+    [ExprVar.AttackPrimaryHit]: env => Number(Boolean(env.attackOutcome?.primaryHit)),
+    [ExprVar.AttackPrimaryDefeated]: env => Number(Boolean(env.attackOutcome?.primaryDefeated)),
+    [ExprVar.AttackPrimaryHpDamage]: env => env.attackOutcome?.primaryHpDamage ?? 0,
+  },
+  action: {
+    [ExprVar.PhysicalStrikeAttempts]: env => env.physicalStrikeAttempts ?? 0,
+    [ExprVar.DirectPhysicalDefeatCount]: env => env.actionDefeats?.filter(defeat => defeat.outcome === 'directPhysical').length ?? 0,
+    [ExprVar.DirectPhysicalDefeatedTarget]: env => Number(Boolean(env.target &&
+      env.actionDefeats?.some(defeat => defeat.targetId === env.target?.id && defeat.outcome === 'directPhysical'))),
+  },
+  statusChanges: {
+    [ExprVar.ChangedStatusCount]: env => env.changedStatuses?.count ?? 0,
+    [ExprVar.TargetChangedStatusCount]: env => env.target ? env.changedStatuses?.byTarget?.get(env.target.id) ?? 0 : 0,
+    [ExprVar.ChangedOrdinarySealCount]: env => env.changedStatuses?.ordinarySealCount ?? 0,
+    [ExprVar.ChangedCurrentRoundSealCount]: env => env.changedStatuses?.currentRoundSealCount ?? 0,
+  },
+  statusDuration: { statusDuration: env => env.statusDuration ?? 0 },
+  heal: { heal: env => env.heal ?? 0 },
+  healing: {
+    [ExprVar.RestoredCount]: env => env.healingOutcome?.restoredCount ?? 0,
+    [ExprVar.RestoredPlayerCount]: env => env.healingOutcome?.restoredPlayerCount ?? 0,
+  },
+  overflow: { [ExprVar.ResourceOverflow]: env => env.resourceOverflow ?? 0 },
+  nativeSpell: {
+    [ExprVar.NativeDefeatCount]: env => env.nativeSpell?.defeatedIds?.length ?? 0,
+    [ExprVar.NativePrimaryDefeated]: env => Number(Boolean(env.primaryTargetId && env.nativeSpell?.defeatedIds?.includes(env.primaryTargetId))),
+    [ExprVar.NativeSpellHits]: env => env.target ? env.nativeSpell?.impacts[env.target.id]?.spellHits ?? 0 : 0,
+    [ExprVar.NativeImpactDamage]: env => env.target ? env.nativeSpell?.impacts[env.target.id]?.amount ?? 0 : 0,
+  },
+} satisfies Record<string, Record<string, Expression>>;
+
+const resultSlots = {
+  afterStrike: ['strike', 'damage'], afterHits: ['hits'], afterAttack: ['attack'], afterAttempt: ['attack'],
+  afterChanged: ['statusChanges'], afterDispel: ['statusChanges'], afterHealing: ['healing'], afterHealed: ['heal'],
+  afterApplied: ['statusDuration'], afterOwnerDamaged: ['damage'], resourceGainReactions: ['overflow'],
+  resolutionEffects: ['nativeSpell'],
+  'hook:afterStrike': ['contact', 'damage'], 'hook:afterHit': ['contact', 'damage'], 'hook:afterAction': ['action', 'damage'],
+  'hook:afterDamage': ['damage'], 'hook:onBeHit': ['damage'], 'hook:onHpDamage': ['damage'],
+  'hook:onStatusResolved': ['statusDuration'], 'hook:afterHeal': ['heal'], 'hook:onHealCalc': ['heal'],
+} satisfies Record<string, (keyof typeof resultReaders)[]>;
+
+const readers = new Map<string, Expression>(Object.values(resultReaders).flatMap(group => Object.entries(group)));
+const fieldsAtSlot = new Map(Object.entries(resultSlots).map(([slot, groups]) =>
+  [slot, Object.freeze(groups.flatMap(group => Object.keys(resultReaders[group])))]));
+
+export const requiresResultPhase = (name: string): boolean => readers.has(name);
+export const resultFieldsAt = (slot: string, hook = false): readonly string[] => fieldsAtSlot.get(hook ? `hook:${slot}` : slot) ?? [];
+
+const expressions = new Map<string, { evaluate: Expression; references: readonly string[] }>();
+
+function compile(expr: string) {
+  const cached = expressions.get(expr);
+  if (cached) return cached;
+  const parser = new Parser(tokenize(expr));
+  const resolve = parser.parseExpr();
+  parser.expectEnd();
+  const compiled = {
+    references: Object.freeze([...parser.references]),
+    evaluate(env: ExprEnv) {
       const value = resolve(env);
       return Number.isFinite(value) ? value : 0;
-    };
-    if (expressions.size >= expressionCacheLimit) {
-      const oldest = expressions.keys().next();
-      if (!oldest.done) expressions.delete(oldest.value);
-    }
-    expressions.set(expr, evaluate);
-  }
-  return evaluate;
+    },
+  };
+  if (expressions.size >= 8192) expressions.delete(expressions.keys().next().value!);
+  expressions.set(expr, compiled);
+  return compiled;
+}
+
+export function expressionReferences(expr: string): readonly string[] {
+  return compile(expr).references;
 }
 
 export function evalExpr(expr: Expr | undefined, env: ExprEnv): number {
-  if (expr === undefined) return 0;
-  if (typeof expr === 'number') return expr;
-  return compileExpr(expr)(env);
+  return typeof expr === 'string' ? compile(expr).evaluate(env) : expr ?? 0;
 }
 
 export function skillLevelOf(unit: Unit, skillId: string): number {
@@ -103,13 +165,12 @@ export function strikeCoefficient(coeff: Expr | number[] | undefined, segment: n
 export function fixedHitPower(
   effect: Extract<SkillEffect, { type: 'strike', kind: 'fixed' }>,
   env: ExprEnv,
-  evaluate: typeof evalExpr = evalExpr,
 ): number {
   const fraction = effect.targetHpFraction;
-  if (!fraction) return evaluate(effect.power, env);
+  if (!fraction) return evalExpr(effect.power, env);
   if (!env.target) return 0;
   const hp = fraction.basis === 'max' ? env.target.attrs.maxHp : env.target.attrs.hp;
-  const cap = fraction.cap === undefined ? Infinity : evaluate(fraction.cap, env);
+  const cap = fraction.cap === undefined ? Infinity : evalExpr(fraction.cap, env);
   return Math.max(0, Math.floor(Math.min(hp * fraction.ratio, cap)));
 }
 
@@ -163,6 +224,7 @@ function tokenize(input: string): Tok[] {
 
 class Parser {
   private i = 0;
+  readonly references = new Set<string>();
 
   constructor(private readonly tokens: Tok[]) {}
 
@@ -234,7 +296,8 @@ class Parser {
     if (tok.kind === 'id') {
       this.i++;
       if (this.op() === '(') return this.callFn(tok.value);
-      return env => lookup(tok.value, env);
+      this.references.add(tok.value);
+      return readers.get(tok.value) ?? (env => lookup(tok.value, env));
     }
     if (tok.kind === 'op' && tok.value === '(') {
       this.i++;
@@ -286,12 +349,6 @@ class Parser {
 }
 
 function lookup(name: string, env: ExprEnv): number {
-  if (name === ExprVar.StrikeCrit) return Number(Boolean(env.strikeCrit));
-  if (name === ExprVar.UnprotectedDamage) return env.unprotectedDamage ?? 0;
-  if (name === ExprVar.PhysicalStrikeAttempts) return env.physicalStrikeAttempts ?? 0;
-  if (name === ExprVar.DirectPhysicalDefeatCount) return env.actionDefeats?.filter(defeat => defeat.outcome === 'directPhysical').length ?? 0;
-  if (name === ExprVar.DirectPhysicalDefeatedTarget)
-    return Number(Boolean(env.target && env.actionDefeats?.some(defeat => defeat.targetId === env.target?.id && defeat.outcome === 'directPhysical')));
   if (name === ExprVar.SkippingAction) return Number(Boolean(env.source.flags.skipNextAction));
   if (name.startsWith('borrowedPassiveCount.')) {
     const id = name.slice('borrowedPassiveCount.'.length);
@@ -310,7 +367,6 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'targetGuardUsedThisRound') return env.state && env.target?.flags.hostileActionGuardRound === env.state.round ? 1 : 0
   if (name === 'statusChance') return env.statusChance ?? 0
   if (name === 'statusApplied') return env.statusResult === 'applied' ? 1 : 0
-  if (name === 'statusDuration') return env.statusDuration ?? 0
   if (name === 'removedStatusRounds') return env.removedStatusRounds ?? 0
   if (name === 'removedStatusSkillLevel') return env.removedStatusSkillLevel ?? 0
   if (name === 'reviveBlocked') return statusesOf(env.source).some(s => env.statusDefs?.get(s.id)?.blocksRevive) ? 1 : 0
@@ -325,7 +381,8 @@ function lookup(name: string, env: ExprEnv): number {
   }
   if (name.startsWith('sourceSkillLevel.')) return skillLevelOf(env.source, name.slice('sourceSkillLevel.'.length))
   if (name.startsWith('targetBeforeRefresh.')) return env.targetBeforeRefresh?.[name.slice('targetBeforeRefresh.'.length) as keyof Unit['attrs']] ?? 0
-  if (name === 'enemyPlayerCount') return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player').length ?? 0
+  if (name === 'enemyPlayerCount' || name === 'enemyPlayers')
+    return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player').length ?? 0
   if (name.startsWith('ownedEnemyStatusCount.')) {
     const kind = name.slice('ownedEnemyStatusCount.'.length)
     return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player' && statusesOf(u).some(s => s.kind === kind && s.sourceId === env.source.id)).length ?? 0
@@ -360,7 +417,6 @@ function lookup(name: string, env: ExprEnv): number {
   }
   if (name === 'actionKillsTarget') return env.target && env.actionDefeats?.some(defeat => defeat.targetId === env.target?.id && defeat.outcome !== 'zero') ? 1 : 0
   if (name === 'normalTarget') return env.target && env.normalTargetIds?.includes(env.target.id) ? 1 : 0
-  if (name === 'enemyPlayers') return env.state?.units.filter(u => u.side !== env.source.side && u.kind === 'player').length ?? 0
   if (name === 'targetIsPet') return env.target?.kind === 'pet' ? 1 : 0
   if (name === 'targetIsPlayer') return env.target?.kind === 'player' ? 1 : 0
   if (name === 'targetIsNpc') return env.target?.kind === 'npc' ? 1 : 0
@@ -420,11 +476,10 @@ function lookup(name: string, env: ExprEnv): number {
   if (name.startsWith('originalResourceCost.')) return env.originalResourceCosts?.find(cost =>
     cost.resourceId === name.slice('originalResourceCost.'.length))?.amount ?? 0
   if (name === "resourceCost") return env.resourceCost ?? 0
-  if (name === "heal") return env.heal ?? 0
   if (name === "healBase") return env.healBase ?? 0
   if (name.startsWith("resource.")) return env.source.resources.find(r => r.id === name.slice(9))?.current ?? 0
-if (name.startsWith('resourceMax.')) return env.source.resources.find(r => r.id === name.slice('resourceMax.'.length))?.max ?? 0
-if (name.startsWith('nativeResource.')) return env.nativeResourceBalances?.[name.slice('nativeResource.'.length)] ?? 0
+  if (name.startsWith('resourceMax.')) return env.source.resources.find(r => r.id === name.slice('resourceMax.'.length))?.max ?? 0
+  if (name.startsWith('nativeResource.')) return env.nativeSpell?.resourceBalances?.[name.slice('nativeResource.'.length)] ?? 0
   if (name.startsWith("fact.")) return readMemory(env.source, name.slice(5)) ?? 0
   if (name.startsWith('actionFact.')) return Number(env.actionFacts?.[name.slice('actionFact.'.length)] ?? 0)
   if (name.startsWith('initialFact.')) {
@@ -436,29 +491,11 @@ if (name.startsWith('nativeResource.')) return env.nativeResourceBalances?.[name
   if (name === ExprVar.Targets) return env.targets
   if (name === ExprVar.Damage) return env.damage ?? 0
   if (name === ExprVar.HitResourceFactor) return env.hitResourceFactor ?? 1
-  if (name === ExprVar.ResourceOverflow) return env.resourceOverflow ?? 0
   if (name === ExprVar.PaidHpCost) return env.paidHpCost ?? 0
   if (name === ExprVar.PaidMpCost) return env.paidMpCost ?? 0
-  if (name === ExprVar.NativeDefeatCount) return env.nativeDefeatedIds?.length ?? 0
-  if (name === ExprVar.NativePrimaryDefeated) return env.primaryTargetId && env.nativeDefeatedIds?.includes(env.primaryTargetId) ? 1 : 0
-  if (name === ExprVar.NativeSpellHits) return env.target ? env.nativeSpell?.impacts[env.target.id]?.spellHits ?? 0 : 0
-  if (name === ExprVar.NativeImpactDamage) return env.target ? env.nativeSpell?.impacts[env.target.id]?.amount ?? 0 : 0
-  if (name === ExprVar.ChangedStatusCount) return env.changedStatuses?.count ?? 0
-  if (name === ExprVar.TargetChangedStatusCount) return env.target ? env.changedStatuses?.byTarget?.get(env.target.id) ?? 0 : 0
-  if (name === ExprVar.ChangedOrdinarySealCount) return env.changedStatuses?.ordinarySealCount ?? 0
-  if (name === ExprVar.ChangedCurrentRoundSealCount) return env.changedStatuses?.currentRoundSealCount ?? 0
   if (name === ExprVar.TargetPendingAction) return env.targetPendingAction ? 1 : 0
   if (name === ExprVar.TargetAlreadyActed) return env.targetAlreadyActed ? 1 : 0
   if (name === ExprVar.TargetStanding) return env.target && isStanding(env.target) ? 1 : 0
-  if (name === ExprVar.AttackHitCount) return env.attackOutcome?.hitCount ?? 0
-  if (name === ExprVar.AttackDefeatCount) return env.attackOutcome?.defeatCount ?? 0
-  if (name === ExprVar.AttackPrimaryHit) return env.attackOutcome?.primaryHit ? 1 : 0
-  if (name === ExprVar.AttackPrimaryDefeated) return env.attackOutcome?.primaryDefeated ? 1 : 0
-  if (name === ExprVar.AttackPrimaryHpDamage) return env.attackOutcome?.primaryHpDamage ?? 0
-  if (name === ExprVar.StrikeDispelCount) return env.strike?.dispelledBeforeImpact ?? 0
-  if (name === ExprVar.StrikeDispelLimit) return env.strike?.impactDispelLimit ?? 0
-  if (name === ExprVar.StrikeOverkill) return env.strike?.targetDamage?.overkill ?? 0
-  if (name === ExprVar.StrikeDefeated) return env.strike?.targetDamage?.defeated ? 1 : 0
   if (name === ExprVar.SampleCount) return env.sample?.count ?? 0
   if (name === ExprVar.SampleTotal) return env.sample?.total ?? 0
   if (name.startsWith('sampleValue.')) return env.sample?.values?.[name.slice('sampleValue.'.length)] ?? 0
@@ -468,14 +505,10 @@ if (name.startsWith('nativeResource.')) return env.nativeResourceBalances?.[name
     return member?.[key] ?? env.targetGroupValues?.[key] ?? 0;
   }
   if (name === 'targetGroupIndex') return env.target ? env.targetGroupIds?.indexOf(env.target.id) ?? -1 : -1
-  if (name === ExprVar.ResolvedHits) return env.resolvedHits ?? 0
   if (name === ExprVar.SourceIsDowned) return env.source.flags.downed ? 1 : 0
   if (name === ExprVar.SourceIsFirstStandingPlayer) return env.firstStandingPlayerId === env.source.id ? 1 : 0
   if (name === ExprVar.AllyStandingCount) return env.state?.units.filter(unit => unit.side === env.source.side && isStanding(unit)).length ?? 0
-  if (name === ExprVar.RestoredCount) return env.healingOutcome?.restoredCount ?? 0
-  if (name === ExprVar.RestoredPlayerCount) return env.healingOutcome?.restoredPlayerCount ?? 0
   if (name === 'targetIsSelf') return env.target?.id === env.source.id ? 1 : 0
-  if (name === ExprVar.HpDamage) return (env.strike ? env.strike.targetDamage?.hpDamage : env.hpDamage) ?? 0
   if (name === "roundHpDamage") {
     const loss = env.source.hpDamageThisRound
     return loss && loss.round === env.state?.round ? loss.amount : 0

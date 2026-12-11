@@ -1,6 +1,6 @@
 import { compareLowestHp, effectTargetCount, makeEnv, selectEffectBranch } from '@daoyou/combat-core';
-import { healingBase, resolveSpellStrike, strikeCoefficient } from '@daoyou/combat-core/expr';
-import { skillReadModel } from '@daoyou/combat-core/read-model';
+import { evalExpr, healingBase, resolveSpellStrike, strikeCoefficient } from '@daoyou/combat-core/expr';
+import type { skillReadModel } from '@daoyou/combat-core/read-model';
 import type { ExprEnv, SkillDef, SkillEffect, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
 
@@ -8,10 +8,10 @@ type SpellEffect = Extract<SkillEffect, { type: 'strike', kind: 'spell' }>;
 type HealEffect = Extract<SkillEffect, { type: 'heal' }>;
 type ReadModel = ReturnType<typeof skillReadModel>;
 
-export function tianyanAttack(source: Unit, skill: SkillDef, round: number, statusDefs: ReadonlyMap<string, StatusDef>): SpellEffect | undefined {
+export function tianyanAttack(source: Unit, skill: SkillDef, model: ReadModel,
+  round: number, statusDefs: ReadonlyMap<string, StatusDef>): SpellEffect | undefined {
   const env = { ...makeEnv(source, skill, []), state: { round, units: [source] } };
   const context = { state: env.state, statusDefs, currentAction: undefined };
-  const model = skillReadModel(skill);
   for (const effect of model.action.ordered) {
     if (effect.type === 'chooseEffects') {
       const choice = selectEffectBranch(context, source, skill, effect, undefined, env);
@@ -31,24 +31,23 @@ export function tianyanSpellValues(model: ReadModel, effect: SpellEffect, env: E
   };
 }
 
-export function tianyanAfterAttackHealing(model: ReadModel, attack: SpellEffect, wounded: Unit[], env: ExprEnv) {
-  return model.list(attack.afterAttack).all('heal').flatMap(effect => {
+export function tianyanAfterAttackHealing(healing: readonly HealEffect[], wounded: Unit[], env: ExprEnv) {
+  return healing.flatMap(effect => {
     if (!effect.targeting) return [];
     const targeting = effect.targeting;
     const targets = wounded.slice().sort((a, b) => compareLowestHp(a, b, targeting.preferGreaterHpDeficit))
       .slice(0, effectTargetCount(targeting, env));
-    return targets.map(target => ({ target, amount: configuredHealAmount(model, effect, { ...env, target, targets: targets.length }) }));
+    return targets.map(target => ({ target, amount: configuredHealAmount(effect, { ...env, target, targets: targets.length }) }));
   });
 }
 
-function configuredHealAmount(model: ReadModel, effect: HealEffect, env: ExprEnv): number {
-  return model.number(effect.power, { ...env, healBase: healingBase(effect, env) });
+function configuredHealAmount(effect: HealEffect, env: ExprEnv): number {
+  return evalExpr(effect.power, { ...env, healBase: healingBase(effect, env) });
 }
 
-export function tianyanUltimateHeal(source: Unit, skill: SkillDef, model: ReadModel, attack: SpellEffect) {
-  const heal = model.list(attack.afterAttack).first('heal');
+export function tianyanUltimateHeal(source: Unit, skill: SkillDef, heal: HealEffect | undefined) {
   if (!heal) return;
   const env = makeEnv(source, skill, []);
   const count = heal.targeting ? effectTargetCount(heal.targeting, env) : 1;
-  return { count, amount: configuredHealAmount(model, heal, { ...env, targets: count }) };
+  return { count, amount: configuredHealAmount(heal, { ...env, targets: count }) };
 }

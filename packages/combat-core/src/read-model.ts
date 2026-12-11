@@ -1,5 +1,5 @@
-import { compileExpr, fixedHitPower, strikeCoefficient } from './expr.js';
-import type { Expr, ExprEnv, SkillDef, SkillEffect, SkillHook } from './types.js';
+import { evalExpr, strikeCoefficient } from './expr.js';
+import type { ExprEnv, SkillDef, SkillEffect } from './types.js';
 
 type EffectOf<K extends SkillEffect['type']> = Extract<SkillEffect, { type: K }>;
 type SpellStrike = Extract<EffectOf<'strike'>, { kind: 'spell' }>;
@@ -37,25 +37,22 @@ class EffectReadList {
  */
 class SkillReadModel {
   private readonly lists = new WeakMap<readonly SkillEffect[], EffectReadList>();
-  private readonly expressions = new Map<string, ReturnType<typeof compileExpr>>();
-  readonly action: EffectReadList;
-  readonly preparation: EffectReadList;
-  readonly success: EffectReadList;
-  readonly resolution: EffectReadList;
-  readonly targeting: SkillDef['targeting'];
-  readonly prepareTargetCount: Expr | undefined;
-  readonly hooks: readonly SkillHook[];
-  readonly commandGroupSpell: SpellStrike | undefined;
+  private repeatable?: boolean;
 
-  constructor(skill: SkillDef) {
-    this.action = this.list(skill.effects);
-    this.preparation = this.list(skill.preparation?.effects);
-    this.success = this.list(skill.successEffects);
-    this.resolution = this.list(skill.resolutionEffects);
-    this.targeting = skill.targeting;
-    this.prepareTargetCount = skill.preparation?.targetCount;
-    this.hooks = skill.hooks ?? [];
-    this.commandGroupSpell = commandGroupSpell(this.action.ordered);
+  constructor(private readonly skill: SkillDef) {}
+
+  get action() { return this.list(this.skill.effects); }
+  get preparation() { return this.list(this.skill.preparation?.effects); }
+  get success() { return this.list(this.skill.successEffects); }
+  get resolution() { return this.list(this.skill.resolutionEffects); }
+  get targeting() { return this.skill.targeting; }
+  get prepareTargetCount() { return this.skill.preparation?.targetCount; }
+  get hooks() { return this.skill.hooks ?? []; }
+  get commandGroupSpell() { return commandGroupSpell(this.skill.effects); }
+  get repeatableSpell() {
+    const effects = this.skill.effects;
+    return this.repeatable ??= effects.length > 0 &&
+      effects.every(effect => effect.type === 'strike' && effect.kind === 'spell' && !effect.targeting);
   }
 
   list(effects: readonly SkillEffect[] = empty): EffectReadList {
@@ -67,15 +64,7 @@ class SkillReadModel {
     return group;
   }
 
-  number(expression: Expr | undefined, env: ExprEnv): number {
-    if (typeof expression !== 'string') return expression ?? 0;
-    let read = this.expressions.get(expression);
-    if (!read) {
-      read = compileExpr(expression);
-      this.expressions.set(expression, read);
-    }
-    return read(env);
-  }
+  readonly number = evalExpr;
 
   spellGroupParameters(hit: SpellStrike, env: ExprEnv) {
     return {
@@ -83,10 +72,6 @@ class SkillReadModel {
       power: this.number(hit.power, env),
       postSplashPower: this.number(hit.postSplashPower, env),
     };
-  }
-
-  fixedPower(hit: Extract<EffectOf<'strike'>, { kind: 'fixed' }>, env: ExprEnv) {
-    return fixedHitPower(hit, env, (expression, scope) => this.number(expression, scope));
   }
 }
 

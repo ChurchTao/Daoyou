@@ -2,8 +2,9 @@ import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { DamageKind, DamageOrigin, EffectType, FormulaFamily, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
 import type { ResourceGainReaction, SkillEffect, SkillHook } from '@daoyou/combat-core/types';
 import { z } from 'zod';
+import { expressionChildScopes, expressionField, expressionScope, resultScope } from './combat-expression-schema.js';
 
-export const combatExpression = z.union([z.number().finite(), z.string().min(1).max(2000)]);
+export const combatExpression = expressionField(z.union([z.number().finite(), z.string().min(1).max(2000)]));
 export const countsAsAttack = z.literal(false).optional();
 const expression = combatExpression;
 const id = z.string().min(1);
@@ -217,7 +218,7 @@ const statusApplication = z.strictObject({
   statusId: z.string().min(1),
   duration: expression,
   durationBonus: z.strictObject({ branchId: z.string().min(1), chance: expression, amount: expression }).optional(),
-  applicationLevel: expression.optional(),
+  applicationLevel: expressionScope(expression.optional(), { beforeRefresh: true }),
   self: z.boolean().optional(),
   allowDowned: z.boolean().optional(),
   hit: z.enum(StatusHit).optional(),
@@ -232,12 +233,12 @@ const statusApplication = z.strictObject({
     id: z.string().min(1), name: z.string().min(1), tags: z.array(z.enum(SkillTag)).min(1),
     sealBase: z.number().optional(), sealChanceCeil: z.number().min(0).max(1).optional(),
   }).optional(),
-  appliedSnapshot: z.strictObject({
+  appliedSnapshot: expressionScope(z.strictObject({
     attrMods: z.partialRecord(z.enum(ATTR_NAMES.filter(attr => attr !== 'maxHp')), expression).optional(),
     modifiers: z.array(z.strictObject({ sealResistanceAdd: expression })).min(1).optional(),
     includePhysicalDefenseModifiers: z.literal(true).optional(),
     when: condition.optional(),
-  }).optional(),
+  }).optional(), { beforeRefresh: true }),
   skipIfImmune: z.literal(true).optional(),
   delivery: z.literal('attached').optional(),
   refreshEqualPriority: z.boolean().optional(),
@@ -312,7 +313,7 @@ const barrierApplication = z.strictObject({
 
 const linkedBarrier = barrierApplication.omit({ linkedStatusId: true }).extend({ linkToAppliedStatus: z.literal(true) });
 const statusApplicationWithFollowUp = statusApplication.extend({
-  afterApplied: z.array(z.union([linkedBarrier, z.lazy(() => configuredEffect)])).min(1).max(24).optional(),
+  afterApplied: resultScope('afterApplied', z.array(z.union([linkedBarrier, z.lazy(() => configuredEffect)])).min(1).max(24).optional()),
   afterResolved: effectSequence.optional(),
 });
 
@@ -330,7 +331,7 @@ const dispelByCategory = z.strictObject({
   deprioritizeStatusIds: z.array(z.string().min(1)).min(1).optional(),
   attributeToCaster: z.literal(false).optional(),
   maxCount: expression.optional(),
-  chance: z.union([z.number().min(0).max(1), z.string().min(1).max(2000)]).optional(),
+  chance: expressionField(z.union([z.number().min(0).max(1), z.string().min(1).max(2000)])).optional(),
   chanceByClass: z.record(z.string().min(1), expression).optional(),
   chanceBranch: z.union([
     z.strictObject({ branchId: z.string().min(1), omitTarget: z.boolean().optional() }),
@@ -346,10 +347,10 @@ const damageMp = z.strictObject({
 });
 const strikePhases = {
   beforeAttack: effectSequence.optional(),
-  afterStrike: effectSequence.optional(),
-  afterHits: effectSequence.optional(),
-  afterAttack: effectSequence.optional(),
-  afterAttempt: effectSequence.optional(),
+  afterStrike: resultScope('afterStrike', effectSequence.optional()),
+  afterHits: resultScope('afterHits', effectSequence.optional()),
+  afterAttack: resultScope('afterAttack', effectSequence.optional()),
+  afterAttempt: resultScope('afterAttempt', effectSequence.optional()),
 };
 const fixedStrike = z.strictObject({
   type: z.literal(EffectType.Strike),
@@ -435,7 +436,7 @@ const statusChange = z.strictObject({
   maxCount: z.number().int().positive().max(16),
   requireCandidates: z.boolean().optional(),
   targetCondition: expression.optional(),
-  afterChanged: effectSequence.optional(),
+  afterChanged: resultScope('afterChanged', effectSequence.optional()),
 });
 const changeStatuses = z.union([
   statusChange.extend({ operation: z.enum(['dispel', 'transferToSource']),
@@ -448,7 +449,7 @@ const changeStatuses = z.union([
         z.strictObject({ category: z.enum(StatusCategory) }), z.strictObject({ sealScope: z.enum(SealScope) }),
         z.strictObject({ ordinarySeal: z.literal(true), sealScope: z.enum(SealScope).optional() }),
       ])).min(1).max(16),
-      afterChanged: effectSequence.optional(),
+      afterChanged: resultScope('afterChanged', effectSequence.optional()),
     })).min(1).max(16),
   }),
 ]);
@@ -532,11 +533,11 @@ const configuredHealing = directHeal.extend({
   self: z.boolean().optional(),
   recordActionTargets: z.boolean().optional(),
   targeting: combatTargeting.optional(),
-  afterHealed: effectSequence.optional(),
-  afterHealing: z.strictObject({
+  afterHealed: resultScope('afterHealed', effectSequence.optional()),
+  afterHealing: resultScope('afterHealing', z.strictObject({
     when: condition.optional(),
     effects: effectSequence,
-  }).optional(),
+  }).optional()),
 });
 
 const barrierWithFollowUp = barrierApplication.extend({
@@ -570,9 +571,9 @@ const withTargets = z.strictObject({
   additional: z.union([lowestHpSelection, allSelection]).optional(),
   fallback: z.literal('self').optional(),
   snapshots: expressionMap.optional(),
-  memberSnapshots: expressionMap.optional(),
-  beforeEffects: effectSequence.optional(),
-  effects: z.array(z.lazy(() => configuredEffect)).max(24),
+  memberSnapshots: expressionScope(expressionMap.optional(), { capture: 'targetMembers' }),
+  beforeEffects: expressionScope(effectSequence.optional(), { capture: 'targets' }),
+  effects: expressionScope(z.array(z.lazy(() => configuredEffect)).max(24), { capture: 'targets' }),
   when: condition.optional(),
 }).refine(effect => effect.effects.length > 0 || effect.beforeEffects !== undefined, {
   path: ['effects'], message: '目标组至少须有一个结算阶段',
@@ -607,12 +608,12 @@ const stagedSpell = spellDamage.extend({
 
 const skipNextAction = z.strictObject({ type: z.literal(EffectType.SkipNextAction), when: condition.optional() });
 
-const sampleCount = z.strictObject({
-  type: z.literal(EffectType.SampleCount), trials: z.union([z.number().int().min(0).max(20), z.string().min(1).max(2000)]),
+const sampleCount = expressionChildScopes(z.strictObject({
+  type: z.literal(EffectType.SampleCount), trials: expressionField(z.union([z.number().int().min(0).max(20), z.string().min(1).max(2000)])),
   chance: expression, snapshots: expressionMap.optional(),
   when: condition.optional(),
   effects: effectSequence,
-});
+}), { snapshots: { capture: 'sampleSnapshot' }, effects: { capture: 'sample' } });
 
 const randomBranch: z.ZodType<Extract<SkillEffect, { type: 'randomBranch' }>> = z.strictObject({
   type: z.literal(EffectType.RandomBranch), branchId: z.string().min(1), chance: expression,
@@ -633,7 +634,7 @@ const sampleEffects = z.strictObject({
 });
 
 const dispelWithFollowUp: z.ZodType<Extract<SkillEffect, { type: 'dispel' }>> = dispelByCategory.extend({
-  afterDispel: effectSequence.optional(),
+  afterDispel: resultScope('afterDispel', effectSequence.optional()),
 }).refine(effect => effect.kinds !== undefined || effect.categories !== undefined || effect.dispelClasses !== undefined, {
   path: ['categories'], message: '驱散须声明状态类别或类型',
 });
@@ -666,9 +667,9 @@ export const configuredEffect: z.ZodType<SkillEffect> = z.union([fixedDamage, ph
   z.strictObject({ type: z.literal(EffectType.ModifyStatusStacks), statusId: z.string().min(1), stacks: expression,
     removeReason: z.enum(StatusRemoveReason).optional(), when: condition.optional() })]);
 
-export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
+export const configuredHook: z.ZodType<SkillHook> = expressionScope(z.strictObject({
   on: z.enum(HookName),
-  chance: z.union([ratio, z.string().min(1).max(2000)]).optional(),
+  chance: expressionField(z.union([ratio, z.string().min(1).max(2000)])).optional(),
   targeting: combatTargeting.optional(),
   limitConsumption: z.enum(['onAttempt', 'onSuccess']).optional(),
   order: z.number().int().optional(),
@@ -701,4 +702,4 @@ export const configuredHook: z.ZodType<SkillHook> = z.strictObject({
   return hook.followUpCommand === 'invokedSkill' ? topLevelCasts === 1 : topLevelCasts === 0;
 }, {
   path: ['effects'], message: '追加施法须声明 invokedSkill 并指定一个顶层 invokeSkill 效果',
-});
+}), { hook: true });

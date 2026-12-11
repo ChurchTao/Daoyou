@@ -5,13 +5,14 @@ import { z } from 'zod';
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { DamageOrigin, EffectType, FormulaFamily, SkillTag, StatusCategory, StatusTick, TargetSide, TickKind, UnitKind } from '@daoyou/combat-core/enums';
 import { validateSectExpressions } from '../../sects/authoring-expressions.js';
+import { expressionField } from '../../sects/combat-expression-schema.js';
 import type { CombatV6TrainingContentV1, PveCombatantDefV1 } from '@daoyou/game-domain/combat';
 import raw from './data/training.json' with { type: 'json' };
 
 const id = z.string().regex(/^combat\.training\.[a-z][a-z0-9.-]*$/);
 const text = z.string().min(1).max(200);
 const number = z.number().min(0).max(1000000);
-const expression = z.union([number, text]);
+const expression = expressionField(z.union([number, text]));
 const tier = z.union([z.literal(60), z.literal(120), z.literal(180)]);
 export const TrainingPackShape = z.strictObject({
   $schema: z.string().optional(),
@@ -163,7 +164,7 @@ export function loadTrainingPack(data: unknown) {
       });
       if (!encounter.participants.some(p => p.side === 1)) issue(['encounters', i, encounter.id], '至少需要一个敌方单位');
     });
-    validateSectExpressions(pack, issue);
+    validateSectExpressions(TrainingPackShape, pack, issue);
     for (const unit of compileTrainingContent(pack).combatants) {
       if (unit.attrs.maxHp < 1 || unit.attrs.hp > unit.attrs.maxHp || unit.attrs.mp > unit.attrs.maxMp) issue(['templates', unit.id, unit.level, 'attrs'], '初始资源超出上限');
       for (const key of ['critRate', 'spellCritRate', 'physicalFuryRate'] as const) if (unit.attrs[key] > 1) issue(['templates', unit.id, unit.level, key], '概率必须在0到1之间');

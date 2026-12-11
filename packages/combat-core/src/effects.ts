@@ -23,7 +23,7 @@ import { resolveChance, spendRoundFact } from './chance.js';
 import { clearMemory, memoryValue, readMemory, storeMemory } from './memory.js';
 import type { AttackOutcome, ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
 import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
-import { claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
+import { bindActionExpressionFacts, claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
 type EffectHandler<T extends SkillEffect = SkillEffect> = (
   ctx: BattleContext,
@@ -307,12 +307,8 @@ function handleRandomBranch(
 }
 
 function effectScope(source: Unit, skill: SkillDef, target: Unit | undefined, env: ExprEnv): WhenScope {
-  return { source, target, skill, skillId: skill.id, markKey: `${skill.id}:effect`, hpDamage: env.hpDamage, heal: env.heal,
-    strikeCrit: env.strikeCrit, unprotectedDamage: env.unprotectedDamage, changedStatuses: env.changedStatuses,
-    statusImproved: env.statusImproved, statusResult: env.statusResult, statusDuration: env.statusDuration, sample: env.sample, targetGroupValues: env.targetGroupValues,
-    targetGroupMemberValues: env.targetGroupMemberValues,
-    targetGroupIds: env.targetGroupIds, resolvedHits: env.resolvedHits, resourceOverflow: env.resourceOverflow,
-    attackOutcome: env.attackOutcome, strike: env.strike };
+  return { source, target, skill, skillId: skill.id, markKey: `${skill.id}:effect`, values: env,
+    statusImproved: env.statusImproved, statusResult: env.statusResult };
 }
 
 export function selectEffectBranch(ctx: Parameters<typeof matchesWhen>[0], source: Unit, skill: SkillDef,
@@ -500,7 +496,9 @@ const calculationValues = {
   [EffectType.ModifyStrike]: 'damage', [EffectType.ModifyDefenseIgnore]: 'defenseIgnore',
   [EffectType.ModifyHeal]: 'heal', [EffectType.ModifyBarrier]: 'barrier',
   [EffectType.ModifyWound]: 'wound', [EffectType.ModifyChance]: 'chance',
+  [EffectType.SetCrit]: 'crit',
 } as const;
+type CalculationEffect = Extract<SkillEffect, { type: Exclude<keyof typeof calculationValues, 'setCrit'> }>;
 
 function applyEffect(
   ctx: BattleContext,
@@ -511,7 +509,8 @@ function applyEffect(
   env: ExprEnv,
   calculation?: HookContext,
 ): void {
-  if (!calculation || !(effect.type in calculationValues || effect.type === EffectType.SetCrit)) {
+  const field = calculation && calculationValues[effect.type as keyof typeof calculationValues];
+  if (!field) {
     const hostile = effect.type === EffectType.DamageMp || effect.type === EffectType.Wound ||
       (effect.type === EffectType.RemoveStatus && !effect.ownedOnly);
     if (hostile && targets.length) {
@@ -524,32 +523,28 @@ function applyEffect(
     }
   }
   if (effect.roundFactKey && !spendRoundFact(ctx, source, effect.roundFactKey)) return;
-  if (calculation) switch (effect.type) {
-    case EffectType.ModifyStrike:
-    case EffectType.ModifyDefenseIgnore:
-    case EffectType.ModifyHeal:
-    case EffectType.ModifyBarrier:
-    case EffectType.ModifyWound:
-    case EffectType.ModifyChance: {
-      const key = calculationValues[effect.type];
-      calculation[key] = (calculation[key] ?? 0) * evalExpr(effect.factor ?? 1, env) + evalExpr(effect.add ?? 0, env);
+  if (calculation && field) {
+    if (field === 'crit') calculation.crit = true;
+    else {
+      const { factor, add } = effect as CalculationEffect;
+      calculation[field] = (calculation[field] ?? 0) * evalExpr(factor ?? 1, env) + evalExpr(add, env);
       if (effect.type === EffectType.ModifyStrike && effect.finalAdd !== undefined)
         calculation.finalDamageAdd = (calculation.finalDamageAdd ?? 0) + evalExpr(effect.finalAdd, env);
-      return;
     }
-    case EffectType.SetCrit:
-      calculation.crit = true;
-      return;
+    return;
   }
   const action = ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
-  const primaryTarget = action?.primaryTargetId === undefined ? env.primaryTarget : ctx.state.units.find(unit => unit.id === action.primaryTargetId);
-  env = { ...env, primaryTarget, actionFacts: action?.marks, initialSourceAttrs: env.initialSourceAttrs ?? action?.initialSourceAttrs,
-    initialSourceFacts: env.initialSourceFacts ?? action?.initialSourceFacts,
-    initialOwnedStatusKindsByTarget: action?.initialOwnedStatusKindsByTarget, paidBarrierId: action?.paidBarrierId,
-    requestedPrimaryId: action?.requestedPrimaryId,
-    targetPendingAction: env.target && ctx.pendingActionIds?.has(env.target.id),
-    targetAlreadyActed: env.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(env.target.id),
-    paidHpCost: action?.paidHpCost, paidMpCost: action?.paidMpCost, state: ctx.state, skills: ctx.skills, statusDefs: ctx.statusDefs, actionTargetIds: ctx.currentAction?.targetIds, allyPetSkillUnused: action?.allyPetSkillUnused ?? false, normalTargetIds: ctx.currentAction?.normalTargetIds, actionDefeats: ctx.currentAction?.defeats, nativeSpell: env.nativeSpell ?? action?.beforeSpellRepeat, firstStandingPlayerId: ctx.firstStandingPlayerId }
+  bindActionExpressionFacts(env, action, true);
+  if (action?.primaryTargetId !== undefined) env.primaryTarget = ctx.state.units.find(unit => unit.id === action.primaryTargetId);
+  env.targetPendingAction = env.target && ctx.pendingActionIds?.has(env.target.id);
+  env.targetAlreadyActed = env.target && ctx.pendingActionIds && !ctx.pendingActionIds.has(env.target.id);
+  env.state = ctx.state;
+  env.skills = ctx.skills;
+  env.statusDefs = ctx.statusDefs;
+  env.actionTargetIds = ctx.currentAction?.targetIds;
+  env.normalTargetIds = ctx.currentAction?.normalTargetIds;
+  env.actionDefeats = ctx.currentAction?.defeats;
+  env.firstStandingPlayerId = ctx.firstStandingPlayerId;
   const handler = handlers[effect.type] as EffectHandler
   handler?.(ctx, source, skill, effect, targets, env)
 }

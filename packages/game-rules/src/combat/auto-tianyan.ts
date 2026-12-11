@@ -137,6 +137,7 @@ export function chooseTianyanDefault(
     statuses,
   );
   const commands = options.skills.filter((option) => option.canExecuteNow);
+  const publicState = { round: state.round, units: observed };
   const candidates = commands
     .flatMap((option) => {
       const { skillId } = option;
@@ -146,15 +147,16 @@ export function chooseTianyanDefault(
       const element = tianyanElementOf(skillId);
       const absolute = skillId === Skill.Ultimate;
       if (!element && !absolute) return [];
-      const attack = tianyanAttack(source, skill, state.round, statuses);
+      const attack = tianyanAttack(source, skill, model, state.round, statuses);
       if (!attack) return [];
       const legal = enemies.filter((enemy) =>
         option.selectableTargetIds.includes(enemy.id),
       );
       const level = skillLevelOf(caster, skillId);
       const reaction = element ? tianyanReactionOf(caster, element) : undefined;
-      const recovery = tianyanAfterAttackHealing(model, attack, wounded, {
-        source, skillLevel: level, targets: 0, initialSourceAttrs: caster.attrs, state: { round: state.round, units: observed },
+      const healing = model.list(attack.afterAttack).all('heal');
+      const recovery = tianyanAfterAttackHealing(healing, wounded, {
+        source, skillLevel: level, targets: 0, initialSourceAttrs: caster.attrs, state: publicState,
       })
         .reduce((sum, { target, amount }) => sum + Math.min(recoverableHp(target) - target.attrs.hp, amount) *
           (ratio(target) < 0.45 ? 1.4 : 0.75), 0);
@@ -164,7 +166,6 @@ export function chooseTianyanDefault(
           ...legal.filter((enemy) => enemy !== first),
         ].slice(0, option.targetCount);
         const actionTargetIds = targets.map(recipient => recipient.id);
-        const publicState = { round: state.round, units: observed };
         const env = { source: caster, target: first, skillLevel: level, targets: targets.length, actionTargetIds, state: publicState };
         const drain = (skill.modifiers ?? []).reduce((sum, modifier) => modifier.when?.expression === undefined || model.number(modifier.when.expression, env)
           ? sum + model.number(modifier.barrierDrainBonus, env) : sum, 0);
@@ -185,7 +186,7 @@ export function chooseTianyanDefault(
           // A surviving primary lets the same counter be cast again next round.
           score += score * 0.15 * Math.min(1, ratio(first) * 2);
         }
-        return { skillId, first, score, absolute, heals: !!model.list(attack.afterAttack).first('heal') };
+        return { skillId, first, score, absolute, heals: healing.length > 0 };
       });
     })
     .sort(

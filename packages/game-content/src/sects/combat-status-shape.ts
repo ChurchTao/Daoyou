@@ -2,6 +2,7 @@ import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { CommandPolicy, DamageKind, DamageOrigin, EffectType, SealScope, SkillTag, StatusCategory, StatusTick, TickKind } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { combatExpression, combatModifier, configuredEffect, resultModifier, revive } from './combat-effect-shapes.js';
+import { resultScope } from './combat-expression-schema.js';
 
 const ratio = z.number().min(0).max(1);
 
@@ -78,13 +79,13 @@ export const combatStatusShape = z.strictObject({
     factor: combatExpression, minTargets: combatExpression.optional(), requireKind: z.enum(DamageKind).optional(),
     incoming: z.boolean().optional(), ownApplicationOnly: z.boolean().optional(), consumeAfterAction: z.boolean().optional(),
   }).optional(),
-  afterOwnerDamaged: z.strictObject({
+  afterOwnerDamaged: resultScope('afterOwnerDamaged', z.strictObject({
     skillId: z.string().min(1),
     oncePerRound: z.boolean().optional(),
     when: z.strictObject({ expression: combatExpression.optional(), sourceStanding: z.boolean().optional() }).optional(),
     effects: z.array(z.strictObject({ type: z.literal(EffectType.Heal), power: combatExpression,
       includeHealPower: z.boolean().optional(), origin: z.enum(DamageOrigin).optional() })).min(1),
-  }).optional(),
+  }).optional()),
   keepLongestDuration: z.boolean().optional(),
   speedMod: combatExpression.optional(),
   attrMods: z.partialRecord(z.enum(ATTR_NAMES), combatExpression).optional(),

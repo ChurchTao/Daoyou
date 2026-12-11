@@ -3,8 +3,10 @@ import { normalizeCombatAuthoring } from './combat-authoring.js';
 import { createCombatEditorSchema } from './combat-editor-schema.js';
 import { compileCombatPack, normalizedCombatPackShape, parseCombatPack } from './combat-pack.js';
 import combatEditorSchema from './data/combat-pack.schema.json' with { type: 'json' };
+import jiujiePathData from './data/jiujie-paths.json' with { type: 'json' };
 import pathEditorSchema from './data/path-pack.schema.json' with { type: 'json' };
-import { normalizedPathPackShape } from './path-pack.js';
+import { JIUJIE_COMBAT } from './jiujie-pack.js';
+import { normalizedPathPackShape, parsePathPack } from './path-pack.js';
 
 const skillId = 'practice.skill.group';
 const statusId = 'practice.status.guard';
@@ -42,6 +44,46 @@ it('在效果块的实际使用位置检查阶段变量', () => {
     guard: { type: 'applyStatus', statusId, duration: '1 + (hpDamage > 0)' },
   });
   expect(() => parseCombatPack(content, 'practice', learning)).toThrow(/skills\.0\.effects\.0\.duration.*当前阶段无法读取 hpDamage/);
+});
+
+it('按声明的公式字段和钩子阶段校验同名结果', () => {
+  const modifier = { type: 'modifyStrike', add: 'hpDamage' };
+  expect(() => parseCombatPack(pack(modifier), 'practice', learning))
+    .toThrow(/skills\.0\.effects\.0\.add.*当前阶段无法读取 hpDamage/);
+
+  const content = pack({ type: 'strike', kind: 'fixed', power: 10 });
+  const hook = { on: 'afterDamage', effects: [{ type: 'restoreMp', power: 'floor(hpDamage / 2)' }] };
+  const withHook = (on: string) => ({
+    ...content, skills: [{ ...content.skills[0], hooks: [{ ...hook, on }] }],
+  });
+  expect(() => parseCombatPack(withHook('afterDamage'), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(withHook('beforeSkillEffects'), 'practice', learning))
+    .toThrow(/skills\.0\.hooks\.0\.effects\.0\.power.*当前阶段无法读取 hpDamage/);
+});
+
+it('仅在对应的抽样和目标组内开放快照', () => {
+  const read = { type: 'restoreMp', power: 'sampleValue.roll + targetGroupValue.gain' };
+  const sample = { type: 'sampleCount', trials: 2, chance: 1, snapshots: { roll: 'sampleCount' }, effects: [read] };
+  const group = {
+    type: 'withTargets', snapshots: { base: 1 }, memberSnapshots: { gain: 'targetGroupValue.base + 1' }, effects: [sample],
+  };
+  expect(() => parseCombatPack(pack(group), 'practice', learning)).not.toThrow();
+  expect(() => parseCombatPack(pack({ ...sample, snapshots: { roll: 'sampleValue.roll' } }), 'practice', learning))
+    .toThrow(/skills\.0\.effects\.0\.snapshots\.roll.*未知抽样快照引用/);
+  expect(() => parseCombatPack(pack({ ...group, memberSnapshots: { gain: 'targetGroupValue.gain' } }), 'practice', learning))
+    .toThrow(/skills\.0\.effects\.0\.memberSnapshots\.gain.*未知目标组快照引用/);
+});
+
+it('经脉补丁按操作字段区分数值表达式和普通文字', () => {
+  const withPatch = (operation: string) => ({
+    ...jiujiePathData,
+    paths: jiujiePathData.paths.map((path, index) => index === 0 ? {
+      ...path, patches: [{ skillId: 'jiujie.skill.thunder_slash', operation, value: 'hpDamage' }],
+    } : path),
+  });
+  expect(() => parsePathPack(withPatch('setDescription'), 'jiujie', JIUJIE_COMBAT)).not.toThrow();
+  expect(() => parsePathPack(withPatch('setCostMp'), 'jiujie', JIUJIE_COMBAT))
+    .toThrow(/paths\.0\.patches\.0\.value.*当前阶段无法读取 hpDamage/);
 });
 
 it('校验记忆槽的作用域、期限、类型与同名声明', () => {

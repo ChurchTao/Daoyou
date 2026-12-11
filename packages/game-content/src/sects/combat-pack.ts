@@ -100,7 +100,7 @@ export function parseCombatPack(data: unknown, school: string, learning = SECT_S
     });
     const statusIds = new Set(pack.statuses.map(status => status.id));
     validatePackStatuses(pack, school, statusIds, issue, new Set(pack.statuses.map(status => status.kind)));
-    validateSectExpressions(pack, issue, learning, statusIds);
+    validateSectExpressions(normalizedCombatPackShape, pack, issue, learning, statusIds);
   }).safeParse(normalized);
   if (!result.success)
     throw new Error(formatContentPackErrors(filename, normalized, result.error.issues));

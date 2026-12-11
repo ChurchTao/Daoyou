@@ -23,7 +23,6 @@ import {
   CommandType,
   DamageKind,
   DamageOrigin,
-  EffectType,
   EventType,
   failDetail,
   FailReason,
@@ -39,6 +38,7 @@ import {
   UnitKind,
 } from './enums.js';
 import { evalExpr } from './expr.js';
+import { skillReadModel } from './read-model.js';
 import { atLeast } from './math.js';
 import { commandPolicyView } from './query.js';
 import { standingUnits } from './unit-query.js';
@@ -680,14 +680,17 @@ function executeSkillCast(
 ): void {
   const { skill, targetIds, quote: { mpCost, hpCost, hpRange, barrierCost, resourceCosts } } = cast;
   const action = ctx.currentAction!;
+  const model = skillReadModel(skill);
+  const { ordered: actionEffects } = model.action;
+  const { ordered: resolutionEffects } = model.resolution;
   const env = { ...makeEnv(unit, skill, targets), actionInitialSpeed: effectiveSpeed(unit) };
-  const settle = (effects: SkillDef['effects'], settling?: boolean) => {
+  const settle = (effects: readonly SkillDef['effects'][number][], settling?: boolean) => {
     executeEffects(ctx, unit, skill, effects, targets, env, { commandTargets: targetIds, settling });
   };
   let settledMpCost = mpCost;
   if (skill.preparation) {
-    settle(skill.preparation.effects);
-    const count = Math.max(1, Math.floor(evalExpr(skill.preparation.targetCount, { ...env, state: ctx.state })));
+    settle(model.preparation.ordered);
+    const count = Math.max(1, Math.floor(model.number(model.prepareTargetCount, { ...env, state: ctx.state })));
     targets.splice(count);
     normalTargetIds.splice(count);
     env.targets = targets.length;
@@ -777,9 +780,9 @@ function executeSkillCast(
       failAction(ctx, unit.id, FailReason.CaptureFailed);
     }
   }
-  if (!skill.preparation || isStanding(unit)) settle(skill.effects);
+  if (!skill.preparation || isStanding(unit)) settle(actionEffects);
   if (action.failed) return;
-  if (skill.successEffects?.length) settle(skill.successEffects);
+  if (model.success.ordered.length) settle(model.success.ordered);
   if (action.failed) return;
 
   if (isStanding(unit) && (skill.successCostHp !== undefined || skill.successCostMp !== undefined)) {
@@ -789,7 +792,7 @@ function executeSkillCast(
     changeResource(ctx, unit, unit, { kind: 'hp', operation: 'pay', amount: hp });
     changeResource(ctx, unit, unit, { kind: 'mp', operation: 'pay', amount: mp });
   }
-  if (skill.resolutionEffects?.length) {
+  if (resolutionEffects.length) {
     action.beforeSpellRepeat = {
       impacts: Object.fromEntries(Object.entries(action.impacts).map(([id, impact]) => [id, { ...impact }])),
       defeatedIds: action.defeats?.filter(defeat => defeat.outcome !== 'zero').map(defeat => defeat.targetId) ?? [],
@@ -799,8 +802,7 @@ function executeSkillCast(
   // Repeat only a direct damaging spell; do not repeat utility effects or costs.
   if (isStanding(unit) && !ctx.state.result &&
       skill.tags.includes(SkillTag.Spell) &&
-      !commandBlockReason(ctx, unit, actionCommand) && skill.effects.length > 0 &&
-      skill.effects.every(effect => (effect.type === EffectType.Strike && effect.kind === 'spell') && !effect.targeting)) {
+      !commandBlockReason(ctx, unit, actionCommand) && model.repeatableSpell) {
     for (const passiveId of unit.passives) {
       const passive = skillOf(ctx.skills, unit, passiveId);
       const repeat = passive?.innate?.spellRepeat;
@@ -808,14 +810,14 @@ function executeSkillCast(
       if (targets.some(isStanding) && ctx.rng.chance(repeat.chance)) {
         ctx.emit({ type: EventType.MechanicTriggered, mechanicId: passiveId, name: passive!.name, sourceId: unit.id, targetId: targets[0]?.id });
         action.spellRepeatFactor = repeat.factor;
-        settle(skill.effects);
+        settle(actionEffects);
         action.spellRepeatFactor = undefined;
       }
       break;
     }
   }
   if (action.failed) return;
-  if (isStanding(unit) && skill.resolutionEffects?.length) settle(skill.resolutionEffects, true);
+  if (isStanding(unit) && resolutionEffects.length) settle(resolutionEffects, true);
   if (action.failed) return;
   const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id, target: targets[0], kind });
   if (skill.cooldownRounds && !(action.defeats?.some(defeat => defeat.outcome !== 'zero') && modifiers.some(m => m.resetCooldownOnKill))) {

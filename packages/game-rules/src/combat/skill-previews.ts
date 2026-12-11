@@ -1,6 +1,6 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { selectEffectBranch, skillOf } from '@daoyou/combat-core';
-import { sampleCountParameters, skillLevelOf } from '@daoyou/combat-core/expr';
+import { sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type {
   BattleState,
@@ -35,8 +35,6 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
   state: BattleState, statusDefs: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
   const env = { source: actor, skillLevel: level, targets: option.targetCount, state };
-  const group = model.action.first('withTargets');
-  const branch = (group ? model.list(group.effects) : model.action).first('chooseEffects');
   const effects: string[] = [];
   switch (skill.id) {
     case JIUJIE_SKILL_ID.ThunderSlash:
@@ -55,10 +53,12 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
       effects.push(`心法附伤 +${model.number(strike.power, env)}。收印先驱散至多 ${selector.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
       break;
     }
-    case JIUJIE_SKILL_ID.Tribulation:
+    case JIUJIE_SKILL_ID.Tribulation: {
       effects.push(option.costs.barrier
         ? '施放时消耗整层天罡护体。若下令时锁定的护盾失效，渡劫取消。'
         : `本次施放需支付 ${option.costs.hp} 点气血。`);
+      const group = model.action.first('withTargets');
+      const branch = (group ? model.list(group.effects) : model.action).first('chooseEffects');
       if (branch) {
         const selected = selectEffectBranch({ state, statusDefs }, actor, skill, branch, undefined, env);
         const strike = model.list(selected?.effects).first('strike', effect => effect.kind !== 'fixed');
@@ -70,6 +70,7 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
         effects.push(`以${spell ? '三目标万钧雷狱' : '飞霆的单人'}为基准，依序造成 ${factors.join('／')} ${spell ? '法术' : '物理'}伤害。`);
       }
       break;
+    }
   }
   return { effects };
 }
@@ -83,8 +84,8 @@ function spellGroupPreview(actor: Unit, skill: SkillDef, model: SkillReadModel, 
       hit.formulaTargets !== 1 || Array.isArray(hit.coeff) || hit.postSplashPower === undefined) return;
   const env = { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
   const counts = Array.from({ length: option.targetCount }, (_, index) => index + 1);
-  const factors = counts.map(targets => percent(model.spellGroupParameters(hit, { ...env, targets }).coefficient));
-  const { postSplashPower } = model.spellGroupParameters(hit, env);
+  const factors = counts.map(targets => percent(strikeCoefficient(hit.coeff, 0, { ...env, targets })));
+  const postSplashPower = model.number(hit.postSplashPower, env);
   const names = model.list(hit.afterStrike).all('applyStatus').flatMap(effect => {
     if (!effect.when?.targetStanding) return [];
     const status = statuses.get(effect.statusId);
@@ -271,8 +272,8 @@ function previewTianyan(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
   const effects: string[] = [];
   const element = tianyanElementOf(skill.id);
   if (skill.id === TIANYAN_SKILL_ID.Ultimate) {
-    const attack = tianyanAttack(actor, skill, round, statusDefs);
-    const heal = attack && tianyanUltimateHeal(actor, skill, model, attack);
+    const attack = tianyanAttack(actor, skill, model, round, statusDefs);
+    const heal = attack && tianyanUltimateHeal(actor, skill, model.list(attack.afterAttack).first('heal'));
     if (heal) effects.push(`生式：最多 ${option.targetCount} 名敌人，命中后立即治疗至多 ${heal.count} 名伤员，每人基础恢复 ${heal.amount} 点气血。`);
     else if (attack) {
       const ignore = model.number(attack.defenseIgnore, { source: actor, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount });

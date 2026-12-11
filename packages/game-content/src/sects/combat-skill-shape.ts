@@ -4,12 +4,13 @@ import {
   combatExpression, combatModifier, combatTargeting, configuredEffect, configuredHook, countsAsAttack,
   ownedPetProtection, passiveBorrowing, resourceGainReaction, resourceQueueDefinition, resultModifier,
 } from './combat-effect-shapes.js';
+import { expressionField, resultScope } from './combat-expression-schema.js';
 
 const id = z.string().min(1);
 const positiveInteger = z.number().int().positive();
 const ratio = z.number().min(0).max(1);
 const expression = combatExpression;
-const nonnegativeExpression = z.union([z.number().nonnegative(), expression.options[1]]);
+const nonnegativeExpression = expressionField(z.union([z.number().nonnegative(), expression.options[1]]));
 
 const resourceCost = z.strictObject({ resourceId: id, amount: nonnegativeExpression });
 export const combatSkillShape = z.strictObject({
@@ -52,11 +53,11 @@ export const combatSkillShape = z.strictObject({
   ownedPetProtection,
   passiveBorrowing: passiveBorrowing.optional(),
   resourceQueues: z.array(resourceQueueDefinition).min(1).optional(),
-  resourceGainReactions: z.array(resourceGainReaction).min(1).optional(),
+  resourceGainReactions: resultScope('resourceGainReactions', z.array(resourceGainReaction).min(1).optional()),
   hooks: z.array(configuredHook).optional(),
   preparation: z.strictObject({ effects: z.array(configuredEffect).min(1), targetCount: expression }).optional(),
   effects: z.array(configuredEffect),
-  resolutionEffects: z.array(configuredEffect).min(1).optional(),
+  resolutionEffects: resultScope('resolutionEffects', z.array(configuredEffect).min(1).optional()),
   successEffects: z.array(configuredEffect).min(1).optional(),
   successCostHp: expression.optional(),
   successCostMp: expression.optional(),

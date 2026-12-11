@@ -20,6 +20,7 @@ import type { HookAim as HookAimType } from './enums.js';
 import type { SkillDef, SkillHook, StatusReaction, Unit } from './types.js';
 import { claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 import { isStanding } from "./units.js"
+import { skillReadModel } from "./read-model.js"
 
 const ordinaryAttack: SkillDef = {
   id: BUILTIN_SKILL_ID.Attack, name: '普通攻击', tags: [SkillTag.Physical], targeting: { side: TargetSide.Enemy }, effects: [],
@@ -39,7 +40,7 @@ export function bindDataHooks(ctx: BattleContext): void {
     for (const id of known) {
       const skill = skillOf(ctx.skills, unit, id)
       if (!skill?.hooks?.length) continue
-      skill.hooks.forEach((hook, hookIndex) => {
+      skillReadModel(skill).hooks.forEach((hook, hookIndex) => {
         const invoked = hook.effects.find(effect => effect.type === EffectType.InvokeSkill);
         const followUp = hook.followUpCommand;
         const trigger = (hctx: HookContext) => runReaction(ctx, hook, unit.id, () => {
@@ -102,21 +103,8 @@ export function bindDataHooks(ctx: BattleContext): void {
             .map(cost => ({ resourceId: cost.resourceId, amount: evalExpr(cost.amount, costEnv!) }));
           const originalResourceCost = originalResourceCosts.reduce((sum, cost) => sum + cost.amount, 0);
           const resourceCost = (actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
-          const reactionValues = {
-            removedStatusRounds: hctx.removedStatusRounds,
-            removedStatusSkillLevel: hctx.removedStatusSkillLevel,
-            statusChance: hctx.statusChance,
-            statusDuration: hctx.statusDuration,
-            damage: hctx.damage,
-            hpDamage: hctx.hpDamage,
-            strikeCrit: hctx.crit,
-            unprotectedDamage: hctx.unprotectedDamage,
-            heal: hctx.heal,
-            originalResourceCost,
-            originalResourceCosts,
-          };
+          const reactionValues = { ...hctx, strikeCrit: hctx.crit, originalResourceCost, originalResourceCosts };
           const scope: WhenScope = {
-            ...hctx,
             ...reactionValues,
             source: unit,
             skill: actionSkill,

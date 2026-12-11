@@ -1678,6 +1678,8 @@ export type ExprEnv = {
   appliedStatusId?: StatusId;
   nativeSpell?: {
     impacts: Readonly<Record<UnitId, Readonly<ActionImpact>>>;
+    defeatedIds?: readonly UnitId[];
+    resourceBalances?: Readonly<Record<string, number>>;
   };
   targetPendingAction?: boolean;
   targetAlreadyActed?: boolean;
@@ -1685,8 +1687,6 @@ export type ExprEnv = {
   paidBarrierId?: string;
   requestedPrimaryId?: UnitId;
   initialOwnedStatusKindsByTarget?: Readonly<Record<UnitId, readonly string[]>>;
-  nativeDefeatedIds?: readonly UnitId[];
-  nativeResourceBalances?: Readonly<Record<string, number>>;
   primaryTargetId?: UnitId;
   statusImproved?: boolean;
   statusResult?: StatusApplyResult;

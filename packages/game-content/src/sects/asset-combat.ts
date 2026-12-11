@@ -52,7 +52,7 @@ export function validateAssetCombat(skills: readonly SkillDef[], statuses: reado
   const pack = { skills, statuses };
   const issue = (path: (string | number)[], message: string) => issues.push({ path, message });
   validatePackStatuses(pack, namespace, new Set(statuses.map(status => status.id)), issue);
-  validateSectExpressions(pack, issue);
+  validateSectExpressions(combatDefinitionsShape, pack, issue);
   if (issues.length) throw new Error(formatContentPackErrors(filename, pack, issues));
 }
 
