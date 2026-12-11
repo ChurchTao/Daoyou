@@ -66,8 +66,10 @@ describe('compiled combat read model', () => {
   it('uses the ordered cleanse candidates for its quote, AUTO and settlement', () => {
     const skill: SkillDef = {
       id: 'cleanse', name: '净化', tags: ['support'], targeting: { side: 'ally' },
-      effects: [{ type: 'changeStatuses', operation: 'dispel', maxCount: 1, requireCandidates: true,
-        firstMatching: [{ take: [{ category: 'debuff' }] }] }],
+      effects: [{ type: 'changeStatuses', requireCandidates: true,
+        selection: { maxCount: 1, choices: [{ take: [
+          { match: { categories: ['debuff'], dispellable: true, excludeStatusFlags: ['isSeal', 'sealScope'] }, order: 'longest' },
+        ] }] } }],
     };
     const statusDefs: StatusDef[] = [
       { id: 'short', kind: 'short', name: '短效', category: 'debuff' },

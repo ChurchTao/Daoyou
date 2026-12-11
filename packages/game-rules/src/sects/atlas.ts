@@ -194,7 +194,7 @@ function displayValue(value: number | string, key: string): string {
 const expressionSource = createUnit({ id: 'sect-atlas', name: '图鉴预览', side: 0, kind: 'player', attrs: { hp: 1, speed: 0, physicalAtk: 0, physicalDef: 0 } }, 0);
 const sectionLabels: Record<string, string> = { effects: '效果', successEffects: '成功效果', failureEffects: '失败效果', hooks: '触发规则', modifiers: '条件修正', resourceCosts: '资源费用', resourceRequirements: '资源门槛', countByResource: '资源目标门槛', coeff: '攻击段系数', resultFactors: '攻击段倍率' };
 const eventLabels: Record<string, string> = { beforeAction: '行动前', afterAction: '行动后', afterHit: '命中后', afterStrike: '打击后', onHitCalc: '命中结算时', onDeath: '倒地时', roundStart: '回合开始', roundEnd: '回合结束' };
-const effectLabels: Record<string, string> = { applyStatus: '施加状态', removeStatus: '移除状态', restoreHp: '恢复气血', restoreMp: '恢复法力', heal: '治疗', applyBarrier: '护盾', modifyResource: '调整资源', randomBranch: '随机分支', wound: '伤势', repeat: '连续效果' };
+const effectLabels: Record<string, string> = { applyStatus: '施加状态', restoreHp: '恢复气血', restoreMp: '恢复法力', heal: '治疗', applyBarrier: '护盾', modifyResource: '调整资源', randomBranch: '随机分支', wound: '伤势', repeat: '连续效果' };
 const strikeLabels: Record<string, string> = { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' };
 
 /** Resolve only expressions whose complete input is known; absent battle facts never become zero. */
@@ -202,8 +202,10 @@ function numericFields(value: unknown, skillLevel?: number, path = '', parent = 
   if (Array.isArray(value)) return value.flatMap((child, index) => {
     const section = sectionLabels[path.split('.').at(-1)!] ?? '规则';
     const detail = child && typeof child === 'object' ? child as Record<string, unknown> : {};
+    const change = detail.change as { reason?: string } | undefined;
     const name = typeof detail.on === 'string' ? eventLabels[detail.on]
       : detail.type === 'strike' && typeof detail.kind === 'string' ? strikeLabels[detail.kind]
+      : detail.type === 'changeStatuses' && change?.reason === 'consumed' ? '移除状态'
       : typeof detail.type === 'string' ? effectLabels[detail.type] : undefined;
     return numericFields(child, skillLevel, `${path}[${index}]`, parent, source, `${contextLabel} / ${section}第${index + 1}项${name ? `·${name}` : ''}`, knownSkillLevels);
   });

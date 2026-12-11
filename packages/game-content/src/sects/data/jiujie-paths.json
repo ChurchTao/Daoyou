@@ -179,36 +179,21 @@
           "effects": [
             {
               "type": "changeStatuses",
-              "operation": "dispel",
-              "maxCount": 1,
-              "firstMatching": [
-                {
-                  "take": [
-                    {
-                      "ordinarySeal": true,
-                      "sealScope": "all"
-                    },
-                    {
-                      "ordinarySeal": true,
-                      "sealScope": "attackAndSkills"
-                    },
-                    {
-                      "ordinarySeal": true
-                    }
-                  ]
-                }
-              ],
+              "selection": {
+                "maxCount": 1,
+                "choices": [
+                  {
+                    "take": [
+                      { "match": { "seal": "ordinary", "sealScope": "all" }, "order": "age" },
+                      { "match": { "seal": "ordinary", "sealScope": "attackAndSkills" }, "order": "age" },
+                      { "match": { "seal": "ordinary" }, "order": "age" }
+                    ]
+                  }
+                ]
+              },
               "afterChanged": [
-                {
-                  "type": "modifyFact",
-                  "key": "jiujie_suxing", "valueType": "flag", "lifetime": "battle",
-                  "value": 1
-                },
-                {
-                  "type": "emitMechanic",
-                  "mechanicId": "jiujie.suxing",
-                  "name": "苏醒"
-                }
+                { "type": "modifyFact", "key": "jiujie_suxing", "valueType": "flag", "lifetime": "battle", "value": 1 },
+                { "type": "emitMechanic", "mechanicId": "jiujie.suxing", "name": "苏醒" }
               ]
             }
           ]

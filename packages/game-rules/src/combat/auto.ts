@@ -166,11 +166,12 @@ export function automaticCommands(
       // A transfer skill removes this caster's old status before applying it
       // elsewhere. An absent-status target alone must not trigger recasting.
       const transferredKinds = skill.effects.flatMap((effect) =>
-        effect.type === 'removeStatus' &&
-        effect.ownedOnly &&
+        effect.type === 'changeStatuses' &&
+        effect.change?.operation === 'remove' && effect.change.reason === 'consumed' &&
+        effect.selection.match?.source === 'caster' &&
         effect.targeting?.side === 'ally' &&
         effect.targeting.mode === 'all'
-          ? effect.kinds ?? []
+          ? effect.selection.match.kinds ?? []
           : [],
       );
       if (!transferredKinds.length) return true;

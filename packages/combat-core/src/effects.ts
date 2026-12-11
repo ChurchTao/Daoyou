@@ -13,7 +13,7 @@ import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
-import { resolveSelectedStatuses, statusCandidates } from './status-selection.js';
+import { findStatus, matchesStatus, resolveSelectedStatuses, statusCandidates } from './status-selection.js';
 import type { HookContext } from './hooks.js';
 import { expandTargetSelection, poolFor, resolveSkillTargets } from "./targeting.js"
 import { passiveSkills, skillOf } from './skills.js';
@@ -124,7 +124,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   },
   [EffectType.ModifyStatusStacks]: (ctx, _source, _skill, effect, targets, env) => {
     for (const target of targets) {
-      const status = statusesOf(target).find(entry => entry.id === effect.statusId);
+      const status = findStatus(ctx, target, { statusIds: [effect.statusId] });
       if (!status) continue;
       changeStatusInstances(ctx, target, [status], {
         operation: 'update', stacks: evalExpr(effect.stacks, { ...env, target }), removeReason: effect.removeReason ?? StatusRemoveReason.Consumed,
@@ -132,23 +132,21 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     }
   },
   [EffectType.AdvanceStatusTick]: (ctx, source, skill, effect, targets, env) => {
+    const match = { kinds: [effect.kind], source: effect.ownedOnly ? 'caster' as const : undefined };
     for (const target of targets) {
-      const status = statusesOf(target).find(status => status.kind === effect.kind && (!effect.ownedOnly || status.sourceId === source.id));
+      const status = findStatus(ctx, target, match, source);
       if (status && advanceRoundEndDot(ctx, target, status) && effect.afterAdvanced)
         executeEffects(ctx, source, skill, effect.afterAdvanced, [target], { ...env, target });
     }
   },
   [EffectType.ModifyStatusDuration]: (ctx, source, _skill, effect, targets, env) => {
+    const match = { source: effect.ownedOnly ? 'caster' as const : undefined, anyOf: [
+      ...(effect.kinds ? [{ kinds: effect.kinds }] : []),
+      ...(effect.categories ? [{ categories: effect.categories, dispellable: true as const }] : []),
+    ] };
     for (const target of effect.self ? [source] : targets) {
-      const statuses = statusesOf(target).filter(status => {
-        const def = ctx.statusDefs.get(status.id)
-        return (!effect.ownedOnly || status.sourceId === source.id) &&
-          (effect.kinds?.includes(status.kind) || (def?.dispellable !== false && def?.category && effect.categories?.includes(def.category)))
-      })
-      if (effect.random) for (let i = statuses.length - 1; i > 0; i--) {
-        const j = Math.floor(ctx.rng.next() * (i + 1));
-        [statuses[i], statuses[j]] = [statuses[j], statuses[i]]
-      }
+      const statuses = statusesOf(target).filter(status => matchesStatus(ctx, target, status, match, source));
+      if (effect.random) ctx.rng.shuffle(statuses);
       changeStatusInstances(ctx, target, statuses.slice(0, effect.maxCount), {
         operation: 'update',
         duration: status => Math.min(effect.maxRemaining ?? Infinity,
@@ -185,8 +183,6 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
     source.flags.skipNextAction = true
   },
   [EffectType.ApplyStatus]: handleApplyStatus,
-  [EffectType.RemoveStatus]: handleStatusChange,
-  [EffectType.CopyStatus]: handleCopyStatus,
   [EffectType.ChangeStatuses]: handleStatusChange,
   [EffectType.EmitMechanic]: (ctx, source, _skill, effect, targets, env) => {
     const { nameValues } = effect;
@@ -194,7 +190,6 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       Object.hasOwn(nameValues, key) ? String(evalExpr(nameValues[key], env)) : placeholder) : effect.name
     ctx.emit({ type: EventType.MechanicTriggered, mechanicId: effect.mechanicId, name, sourceId: source.id, targetId: effect.omitTarget ? undefined : targets[0]?.id })
   },
-  [EffectType.Dispel]: handleStatusChange,
   [EffectType.Heal]: handleHeal,
   [EffectType.RestoreHp]: handleRestoreHp,
   [EffectType.RestoreMp]: handleRestoreMp,
@@ -342,7 +337,6 @@ function canSettleAfterBattle(effect: SkillEffect, settling = false): boolean {
 const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' | 'reaction'>> = {
   [EffectType.ApplyStatus]: 'always',
   [EffectType.ClearSkipNextAction]: 'always',
-  [EffectType.Dispel]: 'always',
   [EffectType.ModifyChance]: 'always',
   [EffectType.ModifyDefenseIgnore]: 'always',
   [EffectType.ModifyFact]: 'always',
@@ -355,11 +349,9 @@ const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' 
   [EffectType.ModifyBarrier]: 'reaction',
   [EffectType.ModifyWound]: 'reaction',
   [EffectType.ChooseEffects]: 'effect',
-  [EffectType.CopyStatus]: 'effect',
   [EffectType.EmitMechanic]: 'effect',
   [EffectType.InvokeAttackSkills]: 'effect',
   [EffectType.RandomBranch]: 'effect',
-  [EffectType.RemoveStatus]: 'effect',
   [EffectType.Repeat]: 'effect',
   [EffectType.SampleCount]: 'effect',
   [EffectType.SampleEffects]: 'effect',
@@ -367,6 +359,9 @@ const emptyTargetRules: Partial<Record<SkillEffect['type'], 'always' | 'effect' 
 };
 
 function acceptsNoTargets(effect: SkillEffect, phase: 'effect' | 'reaction'): boolean {
+  if (effect.type === EffectType.ChangeStatuses)
+    return !!effect.fallbackSelf || phase === 'effect' &&
+      (effect.change?.operation === 'copy' || effect.change?.operation === 'remove' && effect.change.reason === 'consumed');
   const rule = emptyTargetRules[effect.type];
   return rule === 'always' || rule === phase;
 }
@@ -512,7 +507,7 @@ function applyEffect(
   const field = calculation && calculationValues[effect.type as keyof typeof calculationValues];
   if (!field) {
     const hostile = effect.type === EffectType.DamageMp || effect.type === EffectType.Wound ||
-      (effect.type === EffectType.RemoveStatus && !effect.ownedOnly);
+      (effect.type === EffectType.ChangeStatuses && effect.guard === 'effect');
     if (hostile && targets.length) {
       targets = targets.filter(target => !interceptHostileAction(ctx, source, target, skill.id));
       if (!targets.length) return;
@@ -550,26 +545,33 @@ function applyEffect(
 }
 
 function handleStatusChange(ctx: BattleContext, source: Unit, skill: SkillDef,
-  effect: Extract<SkillEffect, { type: 'changeStatuses' | 'dispel' | 'removeStatus' }>, targets: Unit[], env: ExprEnv,
+  effect: Extract<SkillEffect, { type: 'changeStatuses' }>, targets: Unit[], env: ExprEnv,
 ): void {
-  const dispel = effect.type === 'dispel' ? effect : undefined;
-  const dest = dispel && !targets.length ? [source] : targets;
-  const eligible = dispel && !dispel.resolvePerTarget
-    ? dest.filter(target => !interceptHostileAction(ctx, source, target, skill.id)) : dest;
-  const afterGroup = dispel?.afterDispel;
+  const { selection, change, guard, fallbackSelf, afterStatusGroup: afterGroup } = effect;
+  if (change?.operation === 'copy') {
+    const primary = ctx.state.units.find(unit => unit.id === ctx.currentAction?.primaryTargetId);
+    if (!primary) return;
+    const selected = statusCandidates(ctx, primary, selection, { source, env });
+    const durationAdd = Math.floor(evalExpr(change.durationAdd ?? 0, env));
+    for (const target of targets) if (target !== primary)
+      changeStatusInstances(ctx, target, selected, { operation: 'copy', source, durationAdd });
+    return;
+  }
+  const dest = fallbackSelf && !targets.length ? [source] : targets;
+  const guarded = (target: Unit) => interceptHostileAction(ctx, source, target, skill.id);
+  const eligible = guard === 'group' ? dest.filter(target => !guarded(target)) : dest;
   const changed: StatusInstance[] | undefined = afterGroup && [];
   const byTarget = afterGroup && new Map<string, number>();
   for (const target of eligible) {
-    if (dispel?.resolvePerTarget && interceptHostileAction(ctx, source, target, skill.id)) continue;
-    const result = resolveSelectedStatuses(ctx, target, effect, {
-      source, skill, env: effect.type === 'changeStatuses' ? undefined : { ...env, target },
-    });
+    if (guard === 'target' && guarded(target)) continue;
+    const result = resolveSelectedStatuses(ctx, target, { selection, change }, { source, skill, env: { ...env, target } });
     if (!result.changed.length) continue;
     if (changed) {
       changed.push(...result.changed);
       byTarget!.set(target.id, result.changed.length);
-    } else if (result.after) {
-      executeEffects(ctx, source, skill, result.after, [target], {
+    } else {
+      const after = result.after ?? effect.afterChanged;
+      if (after) executeEffects(ctx, source, skill, after, [target], {
         ...env, target, changedStatuses: describeStatusChanges(ctx, result.changed),
       });
     }
@@ -584,25 +586,6 @@ function describeStatusChanges(ctx: BattleContext, changed: readonly StatusInsta
   const seals = changed.filter(status => isOrdinarySchoolSeal(ctx.statusDefs.get(status.id)));
   return { count: changed.length, ordinarySealCount: seals.length,
     currentRoundSealCount: seals.filter(status => status.appliedRound === ctx.state.round).length };
-}
-
-function handleCopyStatus(
-  ctx: BattleContext,
-  source: Unit,
-  _skill: SkillDef,
-  effect: Extract<SkillEffect, { type: typeof EffectType.CopyStatus }>,
-  targets: Unit[],
-  env: ExprEnv,
-): void {
-  const primaryId = ctx.currentAction?.primaryTargetId
-  const primary = primaryId ? ctx.state.units.find((unit) => unit.id === primaryId) : undefined
-  if (!primary) return
-  const statuses = statusCandidates(ctx, primary, effect, { env });
-  const durationAdd = Math.floor(evalExpr(effect.durationAdd ?? 0, env))
-  for (const target of targets) {
-    if (target.id === primary.id) continue
-    changeStatusInstances(ctx, target, statuses, { operation: 'copy', source, durationAdd });
-  }
 }
 
 function handleModifyResource(

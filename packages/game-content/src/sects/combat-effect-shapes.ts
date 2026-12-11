@@ -1,6 +1,6 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
 import { DamageKind, DamageOrigin, EffectType, FormulaFamily, HookAim, HookName, SealScope, SkillTag, StatusCategory, StatusFlag, StatusHit, StatusRemoveReason, TargetMode, TargetSide, UnitKind } from '@daoyou/combat-core/enums';
-import type { ResourceGainReaction, SkillEffect, SkillHook } from '@daoyou/combat-core/types';
+import type { ResourceGainReaction, SkillEffect, SkillHook, StatusFilter } from '@daoyou/combat-core/types';
 import { z } from 'zod';
 import { expressionChildScopes, expressionField, expressionScope, resultScope } from './combat-expression-schema.js';
 
@@ -46,18 +46,54 @@ export const combatTargeting = z.strictObject({
 });
 
 const expressionMap = z.record(z.string().regex(/^[a-z][a-zA-Z0-9_]*$/), expression);
-const spellImpact = z.strictObject({
+const statusFilter: z.ZodType<StatusFilter> = z.strictObject({
+  statusIds: z.array(id).min(1).optional(), kinds: z.array(id).min(1).optional(),
+  categories: z.array(z.enum(StatusCategory)).min(1).optional(), dispelClasses: z.array(id).min(1).optional(),
+  excludeClasses: z.array(id).min(1).optional(), excludePrefixes: z.array(id).min(1).optional(),
+  includeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(), excludeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(),
+  dispellable: z.literal(true).optional(), schoolOnly: z.literal(true).optional(), source: z.enum(['caster', 'enemy']).optional(),
+  temporary: z.literal(true).optional(), unlinked: z.literal(true).optional(),
+  sealScope: z.enum(SealScope).optional(), seal: z.enum(['ordinary', 'transferable']).optional(),
+  anyOf: z.array(z.lazy(() => statusFilter)).min(1).max(16).optional(),
+}).refine(filter => Object.keys(filter).length > 0, '须声明状态匹配条件');
+const statusRule = z.strictObject({
+  match: statusFilter,
+  order: z.enum(['oldest', 'age', 'newest', 'longest', 'category', 'cleanse', 'defense']).optional(),
+  deprioritizeStatusIds: z.array(id).min(1).optional(),
+  categoryPriority: z.array(z.enum(StatusCategory)).min(1)
+    .refine(categories => new Set(categories).size === categories.length, '状态类别优先级不能重复').optional(),
+  random: z.literal(true).optional(),
+});
+const maxStatusCount = expressionField(z.union([z.number().finite().nonnegative(), z.string().min(1).max(2000)]));
+const statusSelection = statusRule.partial({ match: true }).extend({
+  maxCount: maxStatusCount.optional(), targetCondition: expression.optional(),
+  choices: z.array(z.strictObject({
+    targetCondition: expression.optional(), take: z.array(statusRule).min(1).max(16),
+    afterChanged: resultScope('afterChanged', effectSequence.optional()),
+  })).min(1).max(16).optional(),
+}).refine(({ choices, match, order, deprioritizeStatusIds, categoryPriority, random }) => choices
+  ? !(match || order || deprioritizeStatusIds || categoryPriority || random) : !!match, '单项匹配与优先候选组须任选其一');
+const statusRemoval = z.strictObject({
+  operation: z.literal('remove'), reason: z.literal('consumed').optional(), matchReplacement: z.literal(true).optional(),
+  attributeToCaster: z.literal(false).optional(), immunityRounds: z.number().int().nonnegative().optional(),
+  chance: expressionField(z.union([ratio, z.string().min(1).max(2000)])).optional(),
+  chanceByClass: z.record(id, expression).optional(),
+  chanceBranch: z.union([
+    z.strictObject({ branchId: id, omitTarget: z.boolean().optional() }),
+    z.strictObject({ branchIdPrefix: id, omitTarget: z.boolean().optional() }),
+  ]).optional(),
+});
+const statusMutation = z.discriminatedUnion('operation', [statusRemoval,
+  z.strictObject({ operation: z.literal('transfer') }),
+  z.strictObject({ operation: z.literal('copy'), durationAdd: expression.optional() }),
+]);
+export const spellImpact = z.strictObject({
   primaryOnly: z.literal(true).optional(),
-  consumeOwnedStatusIds: z.array(z.string().min(1)).min(1).optional(),
-  dispel: z.strictObject({
-    maxCount: expression,
-    excludedClasses: z.array(z.string().min(1)).optional(),
-    excludedPrefixes: z.array(z.string().min(1)).optional(),
-    preserveLinkedBarriers: z.boolean().optional(),
-    defensiveFirst: z.boolean().optional(),
-    defensiveResultAdd: expression.optional(),
-    resultFactorCeil: z.number().positive().optional(),
-  }).optional(),
+  changes: z.array(z.strictObject({
+    selection: statusRule.extend({ maxCount: maxStatusCount.optional() }),
+    change: statusRemoval.omit({ chance: true, chanceByClass: true, chanceBranch: true }).optional(), report: z.literal(true).optional(),
+    defensiveResultAdd: expression.optional(), resultFactorCeil: z.number().positive().optional(),
+  })).min(1).max(16),
 });
 const condition = z.strictObject({
   currentActionSource: z.boolean().optional(),
@@ -317,29 +353,6 @@ const statusApplicationWithFollowUp = statusApplication.extend({
   afterResolved: effectSequence.optional(),
 });
 
-const dispelByCategory = z.strictObject({
-  type: z.literal(EffectType.Dispel),
-  categories: z.array(z.enum(StatusCategory)).min(1).optional(),
-  kinds: z.array(z.string().min(1)).min(1).optional(),
-  requireCategories: z.array(z.enum(StatusCategory)).min(1).optional(),
-  dispelClasses: z.array(id).min(1).optional(),
-  enemyAppliedOnly: z.boolean().optional(),
-  includeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(),
-  excludeStatusFlags: z.array(z.enum(StatusFlag)).min(1).optional(),
-  resolvePerTarget: z.literal(true).optional(),
-  order: z.enum(['application', 'newest', 'longest']).optional(),
-  deprioritizeStatusIds: z.array(z.string().min(1)).min(1).optional(),
-  attributeToCaster: z.literal(false).optional(),
-  maxCount: expression.optional(),
-  chance: expressionField(z.union([z.number().min(0).max(1), z.string().min(1).max(2000)])).optional(),
-  chanceByClass: z.record(z.string().min(1), expression).optional(),
-  chanceBranch: z.union([
-    z.strictObject({ branchId: z.string().min(1), omitTarget: z.boolean().optional() }),
-    z.strictObject({ branchIdPrefix: z.string().min(1), omitTarget: z.boolean().optional() }),
-  ]).optional(),
-  when: condition.optional(),
-});
-
 const damageMp = z.strictObject({
   type: z.literal(EffectType.DamageMp),
   power: expression,
@@ -430,29 +443,22 @@ const resourceChange = z.strictObject({
 
 const selfTargeting = z.strictObject({ side: z.literal('self') });
 
-const statusChange = z.strictObject({
+const changeStatuses = z.strictObject({
   type: z.literal(EffectType.ChangeStatuses),
-  when: condition.optional(),
-  maxCount: z.number().int().positive().max(16),
-  requireCandidates: z.boolean().optional(),
-  targetCondition: expression.optional(),
+  selection: statusSelection, change: statusMutation.optional(),
+  guard: z.enum(['effect', 'group', 'target']).optional(), fallbackSelf: z.literal(true).optional(),
+  requireCandidates: z.boolean().optional(), selfCleanseWhen: expression.optional(),
+  when: condition.optional(), targeting: combatTargeting.optional(),
   afterChanged: resultScope('afterChanged', effectSequence.optional()),
-});
-const changeStatuses = z.union([
-  statusChange.extend({ operation: z.enum(['dispel', 'transferToSource']),
-    category: z.enum(StatusCategory).optional(), excludeSeals: z.boolean().optional() }),
-  statusChange.extend({ operation: z.literal('dispel'),
-    selfCleanseWhen: expression.optional(),
-    firstMatching: z.array(z.strictObject({
-      targetCondition: expression.optional(),
-      take: z.array(z.union([
-        z.strictObject({ category: z.enum(StatusCategory) }), z.strictObject({ sealScope: z.enum(SealScope) }),
-        z.strictObject({ ordinarySeal: z.literal(true), sealScope: z.enum(SealScope).optional() }),
-      ])).min(1).max(16),
-      afterChanged: resultScope('afterChanged', effectSequence.optional()),
-    })).min(1).max(16),
-  }),
-]);
+  afterStatusGroup: resultScope('afterStatusGroup', effectSequence.optional()),
+}).refine(({ afterStatusGroup, afterChanged, selection }) => !afterStatusGroup ||
+  (!afterChanged && !selection.choices?.some(choice => choice.afterChanged)), '逐目标与整组状态后续不能同时声明')
+  .refine(({ change, selection }) => change?.operation !== 'transfer' || !selection.choices, '转移须使用直接候选规则')
+  .refine(({ change, selfCleanseWhen }) => selfCleanseWhen === undefined || !change ||
+    (change.operation === 'remove' && !change.reason), '受封自净须使用驱散结算')
+  .refine(({ change, selection, guard, fallbackSelf, requireCandidates, afterChanged, afterStatusGroup }) =>
+    change?.operation !== 'copy' || (!selection.choices && !guard && !fallbackSelf && !requireCandidates && !afterChanged && !afterStatusGroup),
+  '复制从行动主目标读取状态，不接受目标驱散规则与回执');
 
 export const revive = z.strictObject({
   type: z.literal(EffectType.Revive),
@@ -594,11 +600,6 @@ const splashDamage = z.strictObject({
   type: z.literal(EffectType.SplashDamage), kind: z.enum(DamageKind), power: expression,
   beforeDamage: effectSequence.optional(), when: condition.optional(),
 });
-const removeStatus = z.strictObject({
-  type: z.literal(EffectType.RemoveStatus), statusIds: z.array(z.string().min(1)).min(1),
-  targeting: selfTargeting.optional(), attributeToCaster: z.literal(false).optional(),
-  ownedOnly: z.literal(true).optional(), when: condition.optional(),
-});
 const damageBarrier = z.strictObject({ type: z.literal(EffectType.DamageBarrier), power: expression, damageKind: z.enum(DamageKind), when: condition.optional() });
 const extendBarrier = z.strictObject({ type: z.literal(EffectType.ExtendBarrier), kind: z.string().min(1), amount: expression,
   appliedRoundsAgo: z.number().int().nonnegative().optional(), ownedOnly: z.literal(true).optional(), allUnits: z.literal(true).optional(), when: condition.optional() });
@@ -633,21 +634,15 @@ const sampleEffects = z.strictObject({
   choices: z.array(effectSequence).min(1).max(24), when: condition.optional(),
 });
 
-const dispelWithFollowUp: z.ZodType<Extract<SkillEffect, { type: 'dispel' }>> = dispelByCategory.extend({
-  afterDispel: resultScope('afterDispel', effectSequence.optional()),
-}).refine(effect => effect.kinds !== undefined || effect.categories !== undefined || effect.dispelClasses !== undefined, {
-  path: ['categories'], message: '驱散须声明状态类别或类型',
-});
-
 const modifyCooldown = z.strictObject({
   type: z.literal(EffectType.ModifyCooldown), skillId: id, amount: expression,
   timing: z.literal('afterCommand').optional(), when: condition.optional(),
 });
 
 export const configuredEffect: z.ZodType<SkillEffect> = z.union([fixedDamage, physicalDamage, stagedSpell, statusApplicationWithFollowUp,
-  randomBranch, dispelWithFollowUp, revive, changeStatuses, resourceChange, resourceQueueChange, configuredHealing, sampleCount,
+  randomBranch, revive, changeStatuses, resourceChange, resourceQueueChange, configuredHealing, sampleCount,
   barrierWithFollowUp, withTargets, emitMechanic, skipNextAction, effectChoices, damageBarrier, extendBarrier,
-  advanceStatusTick, factChange, clearFact, damageMp, restoreMp, splashDamage, removeStatus, modifyStatusDuration,
+  advanceStatusTick, factChange, clearFact, damageMp, restoreMp, splashDamage, modifyStatusDuration,
   borrowPassives, releaseBorrowedPassives, sampleEffects, modifyCooldown,
   z.strictObject({ type: z.literal(EffectType.SpendHp), power: expression, when: condition.optional() }),
   z.strictObject({ type: z.literal(EffectType.LoseHp), power: expression, when: condition.optional() }),

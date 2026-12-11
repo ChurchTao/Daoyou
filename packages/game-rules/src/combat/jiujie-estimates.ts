@@ -13,9 +13,10 @@ export function jiujieImpactDispel(skill = jiujieSkill(Skill.Absorb)) {
   const group = model.action.first('withTargets');
   const branch = (group ? model.list(group.effects) : model.action).first('chooseEffects');
   for (const choice of branch?.choices ?? []) {
-    const strike = model.list(choice.effects).first('strike', effect => effect.kind === 'spell' && !!effect.beforeImpact?.dispel);
-    if (strike?.kind === 'spell' && strike.beforeImpact?.dispel)
-      return { strike, selector: strike.beforeImpact.dispel };
+    for (const strike of model.list(choice.effects).all('strike')) {
+      const dispel = strike.kind === 'spell' && strike.beforeImpact?.changes.find(change => change.report);
+      if (dispel) return { strike, selection: dispel.selection };
+    }
   }
 }
 

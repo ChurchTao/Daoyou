@@ -117,7 +117,8 @@ export function commandOptions(
     if (counts) statusChangeCounts?.set(skillId, counts);
     const targetNotes = statusChange?.type === 'changeStatuses'
       ? Object.fromEntries(displayedTargets.flatMap(target => {
-        const candidates = statusCandidates(ctx, target, statusChange, { source: unit, skill });
+        const candidates = statusCandidates(ctx, target, statusChange.selection,
+          { source: unit, skill, transfer: statusChange.change?.operation === 'transfer' });
         counts?.set(target.id, candidates.length);
         const note = candidates
           .map(status => ctx.statusDefs.get(status.id)?.name ?? status.id).join('、');

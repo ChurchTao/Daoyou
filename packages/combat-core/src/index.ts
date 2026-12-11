@@ -10,7 +10,7 @@ export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, healTakenFac
 export { passiveSkills, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, skillOf } from "./skills.js"
 export { makeEnv, selectEffectBranch } from "./effects.js"
 export { isStatusImmune, isCleansableStatus, isOrdinarySchoolSeal } from "./status.js"
-export { statusCandidates } from './status-selection.js'
+export { findStatus, matchesStatus, statusCandidates } from './status-selection.js'
 export { standingUnits, enemiesOf, alliesOf, unitById } from "./query.js"
 export { acceptsHpRecovery } from './unit-query.js'
 export { compareLowestHp, effectTargetCount, injuredAllyTargets, selectableAllyTargets, expandTargetSelection, poolFor, quoteEffectTargets, rankTargets } from './targeting.js'

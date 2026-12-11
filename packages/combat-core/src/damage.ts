@@ -16,7 +16,7 @@ import { DamageKind, DamageOrigin, EventType, FailReason, FormulaFamily, HookNam
 import { interceptHostileAction } from './action-guard.js';
 import { atLeast, floorAtLeast } from "./math.js"
 import { alliesOf, tryUnit } from "./unit-query.js"
-import { breakStatusesOnDamage, clearCombatStatuses, removeStatus } from "./status-removal.js"
+import { breakStatusesOnDamage, clearCombatStatuses } from "./status-removal.js"
 import { recordChance, resolveChance, spendRoundFact } from './chance.js';
 import { commandRestrictions, envFor } from './status.js';
 import { resolveSelectedStatuses } from './status-selection.js';
@@ -128,19 +128,15 @@ function strike(ctx: BattleContext, input: StrikeInput): StrikeResult {
   const isPrimary = input.isPrimary ?? (ctx.currentAction?.primaryTargetId !== undefined && target.id === ctx.currentAction.primaryTargetId)
   const strikeContext = { source, target, kind, skillId, isPrimary, origin };
   if (!input.checkHit && kind === DamageKind.Spell && input.beforeSpellImpact && (!input.beforeSpellImpact.primaryOnly || isPrimary)) {
-    const impact = input.beforeSpellImpact;
-    for (const id of impact.consumeOwnedStatusIds ?? []) removeStatus(ctx, target, id, StatusRemoveReason.Consumed, source.id, source);
-    if (impact.dispel) {
-      const env = { ...envFor(source, skillId ?? '', 1, target), skillLevel: input.skillLevel ?? source.level, state: ctx.state };
-      const dispel = impact.dispel;
-      const result = resolveSelectedStatuses(ctx, target, dispel, {
-        source, env, beforeChange(defensiveCandidate) {
-          const bonus = evalExpr(dispel.defensiveResultAdd, env);
-          if (bonus && defensiveCandidate) resultFactor = Math.min(dispel.resultFactorCeil ?? Infinity, resultFactor + bonus);
+    const env = { ...envFor(source, skillId ?? '', 1, target), skillLevel: input.skillLevel ?? source.level, state: ctx.state };
+    for (const change of input.beforeSpellImpact.changes) {
+      const result = resolveSelectedStatuses(ctx, target, change, {
+        source, skill, env, beforeChange: change.defensiveResultAdd === undefined ? undefined : defensiveCandidate => {
+          const bonus = evalExpr(change.defensiveResultAdd, env);
+          if (bonus && defensiveCandidate) resultFactor = Math.min(change.resultFactorCeil ?? Infinity, resultFactor + bonus);
         },
       });
-      dispelledBeforeImpact = result.selected;
-      impactDispelLimit = result.limit;
+      if (change.report) ({ selected: dispelledBeforeImpact, limit: impactDispelLimit } = result);
     }
   }
   const src = effectiveAttrs(source)

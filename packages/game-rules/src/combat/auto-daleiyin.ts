@@ -19,6 +19,7 @@ import {
   DALEIYIN_PATH_ID as Path,
   DALEIYIN_SKILL_ID as Skill,
   DALEIYIN_STATUS_ID as Status,
+  DALEIYIN_V6_DEFINITION,
 } from '@daoyou/game-content/sects/daleiyin';
 import {
   AutoStrategySchema,
@@ -43,6 +44,8 @@ export function daleiyinDefaultPolicy(
 
 type DefaultCommand = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 const ratio = (unit: Unit) => unit.attrs.hp / recoverableHp(unit);
+const cleanseSkill = DALEIYIN_V6_DEFINITION.skills.find(entry => entry.definition.id === Skill.Cleanse)?.definition;
+const cleanseSelection = cleanseSkill?.effects.find(effect => effect.type === 'changeStatuses')?.selection;
 
 export function chooseDaleiyinDefault(
   state: BattleState,
@@ -92,8 +95,8 @@ export function chooseDaleiyinDefault(
   const revive = downed(Skill.Revive);
   if (revive) return cast(Skill.Revive, revive);
 
-  const negativeStatuses = (target: Unit) => statusCandidates({ state, statusDefs }, target,
-    { type: 'changeStatuses', operation: 'dispel', maxCount: Infinity });
+  const negativeStatuses = (target: Unit) => cleanseSelection
+    ? statusCandidates({ state, statusDefs }, target, cleanseSelection, { source, skill: cleanseSkill, mode: 'ordered' }) : [];
   const sealed = (target: Unit) =>
     isStanding(target) &&
     target.kind === UnitKind.Player &&

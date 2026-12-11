@@ -352,7 +352,9 @@ describe('generic action lifecycle and damage facts', () => {
   });
 
   it('filters removable status classes without treating rule statuses or locked numeric states as ordinary debuffs', () => {
-    const cleanse = active('cleanse-numeric', [{ type: EffectType.Dispel, dispelClasses: ['numeric'], maxCount: 1 }]);
+    const cleanse = active('cleanse-numeric', [{ type: EffectType.ChangeStatuses, guard: 'group', fallbackSelf: true,
+      selection: { match: { dispelClasses: ['numeric'], dispellable: true }, order: 'category', maxCount: 1 },
+      change: { operation: 'remove', matchReplacement: true } }]);
     cleanse.targeting.side = TargetSide.Self;
     const observe: SkillDef = { id: 'observe', name: 'observe', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [], hooks: [
       { on: HookName.BeforeAction, sourceIsSelf: true, when: { sourceStatusDispelClasses: ['numeric'] }, effects: [{ type: EffectType.ModifyFact, key: 'numeric', value: 1 }] },
@@ -381,8 +383,10 @@ describe('generic action lifecycle and damage facts', () => {
     [true, ['roll.buff', 'buff', 'linked', 'guard']],
   ])('settles grouped dispel with the configured checks %s', (resolvePerTarget, expected) => {
     const dispel = active('dispel', [{
-      type: EffectType.Dispel, categories: [StatusCategory.Buff], chance: 1, resolvePerTarget,
-      afterDispel: [{ type: EffectType.ModifyFact, key: 'dispelledDirectly', value: 'changedStatusCount' }],
+      type: EffectType.ChangeStatuses, fallbackSelf: true, guard: resolvePerTarget ? 'target' : 'group',
+      selection: { match: { categories: [StatusCategory.Buff], dispellable: true }, order: 'category' },
+      change: { operation: 'remove', chance: 1, matchReplacement: resolvePerTarget ? undefined : true },
+      afterStatusGroup: [{ type: EffectType.ModifyFact, key: 'dispelledDirectly', value: 'changedStatusCount' }],
     }]);
     dispel.targeting = { side: TargetSide.Enemy, mode: 'all' };
     const setup = input([dispel]);

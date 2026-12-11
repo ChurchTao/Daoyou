@@ -2,6 +2,14 @@
   "$schema": "./path-pack.schema.json",
   "formatVersion": 2,
   "contentRevision": 6,
+  "effectBlocks": {
+    "consumeClearTone": {
+      "type": "changeStatuses",
+      "selection": { "match": { "statusIds": ["wanqiao.status.clear_tone"] }, "order": "oldest" },
+      "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+      "guard": "effect"
+    }
+  },
   "passives": [
     {
       "id": "wanqiao.passive.resonance.entry",
@@ -197,13 +205,7 @@
                 },
                 {
                   "effects": [
-                    {
-                      "type": "removeStatus",
-                      "statusIds": [
-                        "wanqiao.status.clear_tone"
-                      ],
-                      "attributeToCaster": false
-                    }
+                    { "use": "consumeClearTone" }
                   ]
                 }
               ]
@@ -242,13 +244,7 @@
                 },
                 {
                   "effects": [
-                    {
-                      "type": "removeStatus",
-                      "statusIds": [
-                        "wanqiao.status.clear_tone"
-                      ],
-                      "attributeToCaster": false
-                    }
+                    { "use": "consumeClearTone" }
                   ]
                 }
               ]
@@ -287,13 +283,7 @@
                 },
                 {
                   "effects": [
-                    {
-                      "type": "removeStatus",
-                      "statusIds": [
-                        "wanqiao.status.clear_tone"
-                      ],
-                      "attributeToCaster": false
-                    }
+                    { "use": "consumeClearTone" }
                   ]
                 }
               ]

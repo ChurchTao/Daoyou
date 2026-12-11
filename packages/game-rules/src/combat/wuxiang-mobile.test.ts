@@ -363,9 +363,10 @@ describe('无相禅宗手游规则', () => {
   });
 
   it('开藏扩为三格，终点与开藏只合并判一次，驱散保留最早两念', () => {
-    const dispel = { id: 'test.dispel', name: '驱散', tags: ['support' as const],
+    const dispel: SkillDef = { id: 'test.dispel', name: '驱散', tags: ['support'],
       targeting: { side: 'enemy' as const },
-      effects: [{ type: 'dispel' as const, statusIds: [STATUS.Open], maxCount: 1 }] };
+      effects: [{ type: 'changeStatuses', selection: { match: { statusIds: [STATUS.Open], dispellable: true }, order: 'category', maxCount: 1 },
+        change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }] };
     const input = setup(1, PATH.Compassion, [1, 1, 1, 1, 1, 1, 2]);
     input.skills.push(dispel);
     input.units[3].skills = [dispel.id];

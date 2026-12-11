@@ -3,6 +3,17 @@
   "formatVersion": 2,
   "contentRevision": 8,
   "effectImports": ["common"],
+  "effectBlocks": {
+    "expireSelfStatus": {
+      "params": { "statusId": "string" },
+      "effect": {
+        "type": "changeStatuses",
+        "selection": { "match": { "statusIds": [{ "param": "statusId" }] }, "order": "oldest" },
+        "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+        "guard": "effect", "targeting": { "side": "self" }
+      }
+    }
+  },
   "baseSkillIds": [
     "xiaoyue.skill.transform",
     "xiaoyue.skill.lion_strike",
@@ -179,16 +190,7 @@
                             "expression": "known.xiaoyue.passive.mobile.preserve == 0"
                           },
                           "effects": [
-                            {
-                              "type": "removeStatus",
-                              "statusIds": [
-                                "xiaoyue.status.transform"
-                              ],
-                              "attributeToCaster": false,
-                              "targeting": {
-                                "side": "self"
-                              }
-                            }
+                            { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.transform" } }
                           ]
                         },
                         {
@@ -196,16 +198,7 @@
                             "expression": "(directPhysicalDefeatedTarget == 0) * (statusRounds.xiaoyue.status.transform <= 3)"
                           },
                           "effects": [
-                            {
-                              "type": "removeStatus",
-                              "statusIds": [
-                                "xiaoyue.status.transform"
-                              ],
-                              "attributeToCaster": false,
-                              "targeting": {
-                                "side": "self"
-                              }
-                            }
+                            { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.transform" } }
                           ]
                         },
                         {
@@ -247,26 +240,8 @@
               "choices": [
                 {
                   "effects": [
-                    {
-                      "type": "removeStatus",
-                      "statusIds": [
-                        "xiaoyue.status.gather"
-                      ],
-                      "attributeToCaster": false,
-                      "targeting": {
-                        "side": "self"
-                      }
-                    },
-                    {
-                      "type": "removeStatus",
-                      "statusIds": [
-                        "xiaoyue.status.fury_wing"
-                      ],
-                      "attributeToCaster": false,
-                      "targeting": {
-                        "side": "self"
-                      }
-                    },
+                    { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.gather" } },
+                    { "use": "expireSelfStatus", "args": { "statusId": "xiaoyue.status.fury_wing" } },
                     {
                       "type": "randomBranch",
                       "branchId": "xiaoyue.long_sky",
@@ -391,17 +366,12 @@
               ]
             },
             {
-              "type": "removeStatus",
-              "statusIds": [
-                "xiaoyue.status.unbound"
-              ],
-              "attributeToCaster": false,
-              "targeting": {
-                "side": "self"
-              },
-              "when": {
-                "expression": "actionFact.xiaoyue_physical_crit"
-              }
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": ["xiaoyue.status.unbound"] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+              "guard": "effect",
+              "when": { "expression": "actionFact.xiaoyue_physical_crit" },
+              "targeting": { "side": "self" }
             },
             {
               "type": "chooseEffects",

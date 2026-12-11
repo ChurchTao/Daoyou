@@ -190,10 +190,10 @@ export function compileEquipmentEssence(
               when: { sourceRemovableControl: true },
               effects: [
                 {
-                  type: EffectType.Dispel,
-                  categories: [StatusCategory.Control],
-                  excludeStatusFlags: ['blocksRevive'],
-                  maxCount: 1,
+                  type: EffectType.ChangeStatuses, guard: 'group', fallbackSelf: true,
+                  selection: { match: { categories: [StatusCategory.Control], dispellable: true, excludeStatusFlags: ['blocksRevive'] },
+                    order: 'category', maxCount: 1 },
+                  change: { operation: 'remove', matchReplacement: true },
                 },
               ],
             },

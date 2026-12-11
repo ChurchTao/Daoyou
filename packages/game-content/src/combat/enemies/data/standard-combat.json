@@ -1,6 +1,7 @@
 {
   "$schema": "../../data/combat-definitions.schema.json",
   "formatVersion": 1,
+  "effectImports": ["common"],
   "skills": [
     {
       "id": "enemy.cleave",
@@ -213,15 +214,7 @@
           "coeff": 1.4,
           "power": "level * 1.4"
         },
-        {
-          "type": "removeStatus",
-          "statusIds": [
-            "enemy.charged-spell.ready"
-          ],
-          "targeting": {
-            "side": "self"
-          }
-        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "enemy.charged-spell.ready" } },
         {
           "type": "applyStatus",
           "statusId": "enemy.charged-spell.spent",
@@ -265,15 +258,7 @@
           "kind": "physical",
           "coeff": 0.9
         },
-        {
-          "type": "removeStatus",
-          "statusIds": [
-            "enemy.charged-sweep.ready"
-          ],
-          "targeting": {
-            "side": "self"
-          }
-        },
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "enemy.charged-sweep.ready" } },
         {
           "type": "applyStatus",
           "statusId": "enemy.charged-sweep.spent",

@@ -63,26 +63,22 @@
           },
           "effects": [
             {
-              "type": "dispel",
-              "categories": [
-                "control",
-                "debuff",
-                "dot"
-              ],
-              "includeStatusFlags": [
-                "isSeal"
-              ],
-              "order": "newest",
-              "deprioritizeStatusIds": [
-                "bailu.status.memory"
-              ],
-              "attributeToCaster": false,
-              "maxCount": 1,
-              "chance": 0.2,
-              "chanceBranch": {
-                "branchId": "bailu.bird",
-                "omitTarget": true
-              }
+              "type": "changeStatuses",
+              "selection": {
+                "match": { "dispellable": true, "includeStatusFlags": ["isSeal"], "categories": ["control", "debuff", "dot"] },
+                "order": "newest",
+                "maxCount": 1,
+                "deprioritizeStatusIds": ["bailu.status.memory"]
+              },
+              "change": {
+                "operation": "remove",
+                "matchReplacement": true,
+                "attributeToCaster": false,
+                "chance": 0.2,
+                "chanceBranch": { "branchId": "bailu.bird", "omitTarget": true }
+              },
+              "guard": "group",
+              "fallbackSelf": true
             }
           ]
         }

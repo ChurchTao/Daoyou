@@ -320,16 +320,20 @@
           "snapshots": { "layers": "statusStacks.youdu.emptiness" },
           "effects": [
             {
-              "type": "dispel",
-              "categories": ["buff"],
-              "excludeStatusFlags": ["blocksRevive"],
-              "resolvePerTarget": true,
-              "chance": "if(known.youdu.passive.soul_judge.clarity, 0.73, 0.65) * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)",
-              "chanceByClass": {
-                "art": "0.20 * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)"
+              "type": "changeStatuses",
+              "selection": {
+                "match": { "dispellable": true, "excludeStatusFlags": ["blocksRevive"], "categories": ["buff"] },
+                "order": "category"
               },
-              "chanceBranch": { "branchIdPrefix": "youdu.dispel." },
-              "afterDispel": [
+              "change": {
+                "operation": "remove",
+                "chance": "if(known.youdu.passive.soul_judge.clarity, 0.73, 0.65) * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)",
+                "chanceByClass": { "art": "0.20 * (1 + 0.20 * targetGroupValue.layers * known.youdu.passive.soul_judge.emptiness)" },
+                "chanceBranch": { "branchIdPrefix": "youdu.dispel." }
+              },
+              "guard": "target",
+              "fallbackSelf": true,
+              "afterStatusGroup": [
                 {
                   "type": "chooseEffects",
                   "choices": [
@@ -340,13 +344,21 @@
                       },
                       "effects": [
                         { "type": "modifyFact", "key": "youdu_emptiness", "valueType": "integer", "lifetime": 1, "value": "round" },
-                        { "type": "applyStatus", "statusId": "youdu.status.emptiness", "duration": 1, "self": true, "applicationLevel": 0, "delivery": "attached" }
+                        {
+                          "type": "applyStatus",
+                          "statusId": "youdu.status.emptiness",
+                          "duration": 1,
+                          "self": true,
+                          "applicationLevel": 0,
+                          "delivery": "attached"
+                        }
                       ]
                     }
                   ]
                 },
                 {
-                  "type": "strike", "kind": "fixed",
+                  "type": "strike",
+                  "kind": "fixed",
                   "origin": "hook-derived",
                   "completeAfterSourceDown": true,
                   "power": "min(3, targetChangedStatusCount) * floor(0.6 * skillLevel)",

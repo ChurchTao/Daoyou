@@ -2,6 +2,23 @@
   "$schema": "./equipment-special.schema.json",
   "formatVersion": 2,
   "contentRevision": 9,
+  "effectBlocks": {
+    "cleanseCommandControl": {
+      "type": "changeStatuses",
+      "selection": {
+        "match": {
+          "kinds": [
+            "lingxiao.confuse", "jiujie.control.suppress", "jiujie.control.confuse",
+            "jiujie.control.million_weapons", "tianyan.status.seal", "combat.training.status.control"
+          ],
+          "dispellable": true, "excludeStatusFlags": ["blocksRevive"]
+        },
+        "order": "category"
+      },
+      "change": { "operation": "remove", "matchReplacement": true },
+      "guard": "group", "fallbackSelf": true
+    }
+  },
   "essences": [
     {
       "id": "dao_equipment.essence.cangfeng",
@@ -539,20 +556,7 @@
           "count": 1
         },
         "effects": [
-          {
-            "type": "dispel",
-            "kinds": [
-              "lingxiao.confuse",
-              "jiujie.control.suppress",
-              "jiujie.control.confuse",
-              "jiujie.control.million_weapons",
-              "tianyan.status.seal",
-              "combat.training.status.control"
-            ],
-            "excludeStatusFlags": [
-              "blocksRevive"
-            ]
-          }
+          { "use": "cleanseCommandControl" }
         ]
       }
     },
@@ -572,20 +576,7 @@
           "count": 1
         },
         "effects": [
-          {
-            "type": "dispel",
-            "kinds": [
-              "lingxiao.confuse",
-              "jiujie.control.suppress",
-              "jiujie.control.confuse",
-              "jiujie.control.million_weapons",
-              "tianyan.status.seal",
-              "combat.training.status.control"
-            ],
-            "excludeStatusFlags": [
-              "blocksRevive"
-            ]
-          },
+          { "use": "cleanseCommandControl" },
           {
             "type": "heal",
             "power": "target.maxHp * 0.25",
@@ -610,20 +601,7 @@
           "mode": "all"
         },
         "effects": [
-          {
-            "type": "dispel",
-            "kinds": [
-              "lingxiao.confuse",
-              "jiujie.control.suppress",
-              "jiujie.control.confuse",
-              "jiujie.control.million_weapons",
-              "tianyan.status.seal",
-              "combat.training.status.control"
-            ],
-            "excludeStatusFlags": [
-              "blocksRevive"
-            ]
-          }
+          { "use": "cleanseCommandControl" }
         ]
       }
     },
@@ -643,20 +621,7 @@
           "mode": "all"
         },
         "effects": [
-          {
-            "type": "dispel",
-            "kinds": [
-              "lingxiao.confuse",
-              "jiujie.control.suppress",
-              "jiujie.control.confuse",
-              "jiujie.control.million_weapons",
-              "tianyan.status.seal",
-              "combat.training.status.control"
-            ],
-            "excludeStatusFlags": [
-              "blocksRevive"
-            ]
-          },
+          { "use": "cleanseCommandControl" },
           {
             "type": "heal",
             "power": "target.maxHp * 0.15",
@@ -1598,14 +1563,11 @@
         },
         "effects": [
           {
-            "type": "dispel",
-            "categories": [
-              "buff"
-            ],
-            "chance": 0.8,
-            "chanceByClass": {
-              "art": 0.2
-            }
+            "type": "changeStatuses",
+            "selection": { "match": { "dispellable": true, "categories": ["buff"] }, "order": "category" },
+            "change": { "operation": "remove", "matchReplacement": true, "chance": 0.8, "chanceByClass": { "art": 0.2 } },
+            "guard": "group",
+            "fallbackSelf": true
           }
         ]
       }

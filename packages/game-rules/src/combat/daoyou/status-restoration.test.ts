@@ -81,7 +81,9 @@ describe('宗门状态驱散边界', () => {
       { id: 'form', kind: 'form', name: '不可驱散形态', school: 'fixture', category: 'buff', dispellable: false },
       { id: 'debuff', kind: 'debuff', name: '减益', school: 'fixture', category: 'debuff' },
     ];
-    const skill: SkillDef = { id: 'dispel', name: '驱散', tags: ['spell'], targeting: { side: 'enemy' }, effects: [{ type: 'dispel', categories: ['buff'], schoolOnly: true }] };
+    const skill: SkillDef = { id: 'dispel', name: '驱散', tags: ['spell'], targeting: { side: 'enemy' },
+      effects: [{ type: 'changeStatuses', selection: { match: { categories: ['buff'], dispellable: true, schoolOnly: true }, order: 'category' },
+        change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }] };
     const b = createBattle({ seed: 1, versions, ruleset: createDaoyouRuleset(), skills: [skill], statusDefs: statuses,
       units: [{ id: 's', name: '施法者', kind: 'player', side: 0, attrs: { hp: 1000, speed: 100 }, skills: [skill.id] },
         { id: 't', name: '目标', kind: 'player', side: 1, attrs: { hp: 1000, speed: 1 } }],

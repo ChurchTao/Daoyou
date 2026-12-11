@@ -12,9 +12,7 @@ export function visitCombatRecords(value: unknown,
 
 const statusReferenceFields = new Set([
   'statusId', 'linkedStatusId', 'markStatusId', 'recoveryStatusId', 'statusIds', 'requireStatusIds',
-  'requireAbsentStatusIds', 'consumeOwnedStatusIds', 'removeLinkedStatuses', 'deprioritizeStatusIds',
-  'removedStatusIds', 'resolvedStatusIds', 'targetStatusIds', 'targetAbsentStatusIds', 'sourceInitialStatusIds',
-  'primaryTargetStatusIds', 'dotStatusId',
+  'removeLinkedStatuses', 'deprioritizeStatusIds', 'removedStatusIds', 'resolvedStatusIds', 'dotStatusId',
 ]);
 const statusKindReferenceFields = new Set([
   'fillWithoutStatusKind', 'excludeFillStatusKinds', 'excludeStatusKinds', 'excludeOwnedStatusKinds',

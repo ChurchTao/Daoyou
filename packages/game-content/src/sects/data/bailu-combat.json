@@ -547,7 +547,13 @@
       "tags": ["spell"],
       "targeting": {"side": "self"},
       "effects": [
-        {"type": "dispel", "categories": ["control", "debuff", "dot"],"order": "application", "attributeToCaster": false},
+        {
+          "type": "changeStatuses",
+          "selection": { "match": { "dispellable": true, "categories": ["control", "debuff", "dot"] } },
+          "change": { "operation": "remove", "matchReplacement": true, "attributeToCaster": false },
+          "guard": "group",
+          "fallbackSelf": true
+        },
         {
           "type": "applyStatus",
           "statusId": "bailu.status.clarity",

@@ -144,7 +144,7 @@ export function rankAutoActions(
       sourceId: source.id, skillId: skill.id, primaryTargetId: selected[0]?.id,
       targetIds: selected.map(target => target.id),
       resourceGains: {}, hpRestoreGains: {}, impacts: {},
-      initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, statusesOf(target).map(({ kind }) => ({ kind }))])),
+      initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, statusesOf(target).map(status => status.kind)])),
       beforeSpellRepeat: nativeSpell,
       marks: {} as Record<string, number | boolean>,
       failed: false,
@@ -551,10 +551,12 @@ export function rankAutoActions(
               }
             }
             if (effect.afterStrike?.length) {
-              const dispel = !spell?.beforeImpact?.primaryOnly || target.id === action.primaryTargetId ? spell?.beforeImpact?.dispel : undefined;
-              const strikeDispelLimit = dispel && Math.max(0, Math.floor(value(dispel.maxCount)));
-              const strikeDispelCount = dispel && Math.min(strikeDispelLimit ?? 0,
-                statusCandidates(candidateContext, target, dispel, { mode: 'ordered' }).length);
+              const impact = spell?.beforeImpact;
+              const dispel = (!impact?.primaryOnly || target.id === action.primaryTargetId) && impact?.changes.find(change => change.report);
+              const strikeDispelLimit = dispel ? (dispel.selection.maxCount === undefined ? Infinity :
+                Math.max(0, Math.floor(value(dispel.selection.maxCount)))) : undefined;
+              const strikeDispelCount = dispel ? Math.min(strikeDispelLimit ?? 0,
+                statusCandidates(candidateContext, target, dispel.selection, { source, mode: 'ordered' }).length) : undefined;
               effects(model.list(effect.afterStrike), [target], probability, effectTargetCount, sample, {
                 ...scope, strike: {
                   dispelledBeforeImpact: strikeDispelCount, impactDispelLimit: strikeDispelLimit,
@@ -709,27 +711,18 @@ export function rankAutoActions(
               if (!def)
                 notes.add(`状态 ${effect.statusId} 缺少定义，使用低置信估值`);
             }
-          } else if (effect.type === 'changeStatuses' && effect.operation === 'dispel' && effect.firstMatching && friendly) {
+          } else if (effect.type === 'changeStatuses' && effect.selection.choices && friendly) {
             if (options.skills.find(option => option.skillId === skill.id)?.targetNotes?.[target.id])
               control += statusesOf(target).some(status => definitions.get(status.id)?.sealScope) ? 12 : 4;
-          } else if (
-            effect.type === 'dispel' ||
-            effect.type === 'removeStatus'
-          ) {
-            const candidates = statusCandidates(candidateContext, target, effect, { source, mode: 'eligible' });
-            const matched = candidates.slice(
-                0,
-                effect.maxCount === undefined
-                  ? statusesOf(target).length
-                  : Math.max(0, value(effect.maxCount)),
-              );
+          } else if (effect.type === 'changeStatuses' && effect.change?.operation === 'remove' &&
+            (effect.change.reason === 'consumed' || effect.guard === 'group' || effect.guard === 'target')) {
+            const { selection, change } = effect;
+            const candidates = statusCandidates(candidateContext, target, selection, { source, mode: 'eligible' });
+            const matched = selection.maxCount === undefined ? candidates : candidates.slice(0, Math.max(0, value(selection.maxCount)));
             for (const status of matched) {
               const def = definitions.get(status.id);
-              const harmful =
-                def?.category === 'control' ||
-                def?.category === 'debuff' ||
-                def?.category === 'dot';
-              const rate = effect.type === 'dispel' ? (def?.dispelClass ? effect.chanceByClass?.[def.dispelClass] : undefined) ?? effect.chance : undefined;
+              const harmful = def?.category === 'control' || def?.category === 'debuff' || def?.category === 'dot';
+              const rate = (def?.dispelClass ? change.chanceByClass?.[def.dispelClass] : undefined) ?? change.chance;
               const chance = rate === undefined ? 1 : Math.min(1, Math.max(0, value(rate)));
               control += (harmful === friendly ? 1 : -1) * 20 * chance;
             }
@@ -824,7 +817,8 @@ export function rankAutoActions(
       for (const hook of ownerModel.hooks) {
         if (hook.on !== 'afterStrike' || !hook.sourceIsSelf || hook.targeting || (hook.aim && hook.aim !== 'hookTarget')) continue;
         const phases = ownerModel.list(hook.effects.filter(effect =>
-          effect.type === 'applyStatus' || effect.type === 'removeStatus' || effect.type === 'randomBranch'));
+          effect.type === 'applyStatus' || effect.type === 'randomBranch' ||
+          (effect.type === 'changeStatuses' && effect.change?.operation === 'remove' && effect.change.reason === 'consumed')));
         for (const target of selected) {
           const kind = hit.kind === 'physical' ? 'physical' : 'spell';
           if (hook.requireKind && hook.requireKind !== kind) continue;

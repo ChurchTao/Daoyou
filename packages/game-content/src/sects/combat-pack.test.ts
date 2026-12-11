@@ -202,6 +202,31 @@ it('检查未引用效果块中的确定字段，并限制块的展开深度和�
   expect(() => normalizeCombatAuthoring(pack(effect, wide))).toThrow('超过大小或深度限制');
 });
 
+it('以共同声明校验状态变更、承伤前选择及整组回执', () => {
+  const selection = { match: { statusIds: [statusId] }, order: 'category', maxCount: 1 };
+  const after = [{ type: 'restoreMp', power: 'changedStatusCount' }];
+  const change = { type: 'changeStatuses', selection, afterStatusGroup: after };
+  const parse = (effect: unknown) => parseCombatPack(pack(effect), 'practice', learning);
+  expect(parse(change).skills[0]!.effects).toEqual([change]);
+  const spell = { type: 'strike', kind: 'spell', power: 20 };
+  expect(parse({ ...spell, beforeImpact: { changes: [{ selection, report: true }] } }).skills[0]!.effects).toHaveLength(1);
+  for (const invalid of [
+    { type: 'dispel', categories: ['buff'] },
+    { type: 'removeStatus', statusIds: [statusId] },
+    { type: 'changeStatuses', operation: 'dispel', maxCount: 1 },
+    { ...change, selection: { ...selection, maxCount: -1 } },
+    { ...change, selection: { ...selection, categoryPriority: ['buff', 'buff'] } },
+    { ...change, selection: { ...selection, choices: [{ take: [selection] }] } },
+    { ...change, afterChanged: after },
+    { ...change, change: { operation: 'copy' } },
+    { ...change, change: { operation: 'transfer' }, selfCleanseWhen: 1 },
+    { ...spell, beforeImpact: { dispel: { maxCount: 1 } } },
+    { ...spell, beforeImpact: { changes: [{ selection, change: { operation: 'transfer' } }] } },
+  ]) expect(() => parse(invalid)).toThrow();
+  expect(() => parse({ ...change, selection: { match: { statusIds: ['practice.status.missing'] } } }))
+    .toThrow('状态引用不存在');
+});
+
 it('编辑器 Schema 由两种内容包的实际验证结构生成', () => {
   expect(combatEditorSchema).toEqual(createCombatEditorSchema(normalizedCombatPackShape, '宗门战斗配置'));
   expect(pathEditorSchema).toEqual(createCombatEditorSchema(normalizedPathPackShape, '宗门流派配置', './combat-pack.schema.json'));

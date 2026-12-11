@@ -1,6 +1,6 @@
 import { statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
-import { injuredAllyTargets, selectableAllyTargets } from '@daoyou/combat-core';
+import { injuredAllyTargets, matchesStatus, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 
 
@@ -99,18 +99,18 @@ export function chooseStrategyCandidate(
     ? selectableAllyTargets(recoveryContext.source, recoveryContext.allies, recoverySkills, recoveryStatuses)
         .sort((a, b) => hpPercent(a) - hpPercent(b) || a.slot - b.slot)[0]
     : undefined;
-  const matchesStatus = (
+  const matchesStatusRule = (
     unit: typeof source,
     condition: Extract<
       AutoStrategy['rules'][number]['conditions'][number],
       { type: 'selfStatus' | 'targetStatus' | 'allyStatus' }
     >,
-  ) =>
-    statusesOf(unit).some(
+  ) => {
+    const match = { kinds: [condition.kind], statusIds: condition.statusId ? [condition.statusId] : undefined,
+      source: 'ownedBySelf' in condition && condition.ownedBySelf ? 'caster' as const : undefined };
+    return statusesOf(unit).some(
       (status) =>
-        status.kind === condition.kind &&
-        (!condition.statusId || status.id === condition.statusId) &&
-        (!('ownedBySelf' in condition) || !condition.ownedBySelf || status.sourceId === sourceId) &&
+        matchesStatus({}, unit, status, match, source) &&
         (!condition.stacks || compareNumber(status.stacks, condition.stacks.amount, condition.stacks.comparison)) &&
         (!condition.remainingRounds || compareNumber(
           recoveryContext?.statusDefs.find(definition => definition.id === status.id)?.untilBattleEnd
@@ -119,6 +119,7 @@ export function chooseStrategyCandidate(
           condition.remainingRounds.comparison,
         )),
     );
+  };
   for (const rule of strategy.rules) {
     const targetConditions = rule.conditions.filter(
       (condition) =>
@@ -169,7 +170,7 @@ export function chooseStrategyCandidate(
         case 'allyStatus':
           return (
             allies.some(
-              (unit) => standing(unit) && matchesStatus(unit, condition),
+              (unit) => standing(unit) && matchesStatusRule(unit, condition),
             ) === condition.present
           );
         case 'enemyCountAtLeast':
@@ -187,7 +188,7 @@ export function chooseStrategyCandidate(
             autoComparison(condition),
           );
         case 'selfStatus':
-          return matchesStatus(source, condition) === condition.present;
+          return matchesStatusRule(source, condition) === condition.present;
         case 'targetStatus':
         case 'targetHpBelow':
           return true;
@@ -257,7 +258,7 @@ export function chooseStrategyCandidate(
                       condition.percent,
                       autoComparison(condition),
                     )
-                  : matchesStatus(target, condition) === condition.present,
+                  : matchesStatusRule(target, condition) === condition.present,
               )
             );
           })

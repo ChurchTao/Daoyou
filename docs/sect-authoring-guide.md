@@ -39,7 +39,7 @@
 - `attackHitCount`、`attackDefeatCount`、`attackPrimaryHit` 和 `attackPrimaryDefeated` 读取当前组本身的结果。`withTargets.select: "primary"` 读取原首目标，击倒后仍可据此结算。后着和抢势的条件用 `targetAlreadyActed` 与 `targetPendingAction` 区分目标在行动队列中的位置。
 - 法术打击可用 `primaryInGroup` 以当前目标组第一名为首目标。`groupPrimary` 选择该目标，`attackPrimaryHpDamage` 是该组对首目标实际扣除的气血。诛邪用出手前冻结的血线与本组实际扣血计算失魂概率，雷厉用同一套附效为新目标组重新判定。按技能匹配的打击覆盖可用 `resultFactorMultiplier` 乘当前已有的结果系数。
 - `afterStrike` 还可读本段的 `strikeDefeated` 和 `strikeOverkill`。`splashDamage` 将已算出的伤害按每名接收者自己的减伤与护盾结算。万窍余潮在首目标最终击倒且有正溢伤时选靶，按出手前冻结的速度排序。裂云用第一次追击的实际击倒决定是否再追。
-- `beforeImpact.dispel` 可限定首目标，并在拆除增益前根据候选中是否有防御增益调整伤害结果。`afterStrike` 可读本段的 `strikeDispelCount` 和 `strikeDispelLimit`。`damageBarrier` 只结算护盾损耗，`extendBarrier` 可按护盾类别、来源和施加回合延长持续时间。
+- `beforeImpact.changes` 在法术读取防御前依序使用状态选择与变更声明。`primaryOnly` 可限定首目标。条目使用 `defensiveResultAdd` 根据候选中的防御增益调整伤害。标记 `report: true` 的条目向 `afterStrike` 提供 `strikeDispelCount` 和 `strikeDispelLimit`。`damageBarrier` 只结算护盾损耗，`extendBarrier` 可按护盾类别、来源和施加回合延长持续时间。
 - `withTargets.excludeHitTargets` 重选时跳过本组已确认命中的目标，全额被护盾吸收也算命中。`excludeOwnedStatusKinds` 只排除带有本施术者指定状态的目标。`initialOwnedTargetStatus.<状态类别>` 读取出手前的同源状态。万钧雷狱借这些选项区分原目标、实际接触目标和剩余可铺印目标。
 - `applyStatus.delivery: "attached"` 用于已经确认接触后的附效，状态自身的免疫规则仍然生效。`refreshInPlace` 只更新同来源的现有状态期限，可用 `updateLevel` 同步施加等级，或用 `emit: false` 静默刷新。天罡护体在 `afterApplied` 用 `statusDuration` 读取实际状态时长，护盾、指令预览和托管估值共用这一声明。
 - `refreshInPlace.preserveAppliedRound` 保留原施加回合，`maxDuration` 限制施加和刷新时长。状态移除时，`removeLinkedStatuses` 同步移除同一持有者的关联状态。兽形据此续期，并在解除时卸除裂甲狂身。裂甲狂身施加时读取扣除旧状态后冻结的物防。
@@ -51,7 +51,7 @@
 - 状态的 `reduceNewBarrier` 在新盾创建并有实际扣减时结算，配置可限制伤害种类、排除控制盾并消耗状态。天衍拒护使用这个入口。
 - `applyStatus.duration` 可以逐目标计算。九龙驭风用 `ownedTargetStatus` 校验护持来源，决定该目标的时长。`applyBarrier.fixedBase` 直接采用配置算出的基础量，随后走共用的护盾创建与减量流程。舍命渡魂用血线条件限制该盾。
 - 治疗可用 `targeting.recoveryTarget: "injured"` 严格选择有可恢复缺口的伤员。`lowestHp` 按气血比例排序，`preferGreaterHpDeficit` 在比例相同时先选可恢复缺口较大的人。`targets` 读取本次实际选中的人数，`basePower` 先算基础量，再由 `power` 通过 `healBase` 计算分摊。`initialSource.<属性>` 读取付费和出手前状态处理完成时的有效面板。凝露与五气归元生式在命中组结束后才选伤员，包括完成终结一击后的治疗。
-- `withTargets` 一次选出目标供多个附效使用。`fallback: "self"` 在没有合格目标时以施法者为目标。`snapshots` 在第一项附效之前求值，后续附效通过 `targetGroupValue.<名称>` 读取。`applyBarrier.refreshIfNotWeaker` 仅在新盾量不少于同类旧盾时刷新。`afterAccepted` 响应通过该判定的正值护盾，受减盾状态扣减后也会结算。烬垒用这些原语冻结并盾条件，护周用 `dispel.order: "longest"` 净化剩余时间最长的持续伤害。
+- `withTargets` 一次选出目标供多个附效使用。`fallback: "self"` 在没有合格目标时以施法者为目标。`snapshots` 在第一项附效之前求值，后续附效通过 `targetGroupValue.<名称>` 读取。`applyBarrier.refreshIfNotWeaker` 仅在新盾量不少于同类旧盾时刷新。`afterAccepted` 响应通过该判定的正值护盾，受减盾状态扣减后也会结算。烬垒用这些原语冻结并盾条件，护周用 `selection.order: "longest"` 净化剩余时间最长的持续伤害。
 - `withTargets.additional` 从另一套筛选条件补足目标，已经选中的成员会跳过。`recoveryTarget: "healable"` 可选择能受疗的满血友方，`injured` 则要求存在可恢复气血缺口。`targetGroupIndex` 是目标在合并后的队列中的序号，从 0 起算。滋荣用 `initialFact.<名称>` 读取出手前的相生记录，再决定是否补选第二名伤员。
 - `withTargets.select` 可用 `rankBy` 按公式从高到低选目标，同分按站位。`excludeInherited` 在这次重选中排除原目标组。拘灵术从其他中魂毒的敌人里优先选剩余回合最多者。`modifyFact.scope: "action"` 保存本次行动内的结算量，`actionFact.<名称>` 读取该量。拘灵术只在成功施加禁锢后记录该结果，行动结束时记录失效。
 - `withTargets.memberSnapshots` 在第一项附效前为每个收效者冻结数值，也用 `targetGroupValue.<名称>` 读取。`beforeEffects` 在冻结目标组后，先对继承的目标结算。销魂蚀骨先冻结伤害预算及每名友方人物的血线，再对敌方结算魂毒和初伤，最后治疗原先选定的友方人物。
@@ -67,9 +67,10 @@
 - 状态移除响应可用 `timing: "afterCommand"` 延到当前指令结束。条件在该时点检查，队列余量从 `sourceQueueHasSpace` 读实际容量。指令尾的响应在本次队列内结算一次，响应期间产生的移除不会继续排入同一队列。破冰追击用 `afterHits` 在整组打击完成后读取 `resolvedHits`。一次打击使目标当前气血与可被治疗消磨的盾量之和下降，才计入这组有效段数。
 - 标量资源的 `resourceGainReactions` 可订阅首次达到上限或实际溢出。溢出效果通过 `resourceOverflow` 读取本次可用量，`maxUnitsPerRound` 限制回合累计。万窍的溢出按实际溢出的窍息计算回复。
 - `revive.afterRevived` 只在成功复活后执行。`revive.chance` 在复活资格通过后判定并记录战报。`natural` 使用内核的自然复活入口。持续状态的 `onOwnerDowned` 在真实倒地后按状态原施术者和施加等级结算，`consume` 在尝试前移除状态。`changeStatuses` 可净化敌方负面或把原状态转给施法者，`afterChanged` 只消费实际变动的数量与封印信息。
-- 净化可用 `changeStatuses.firstMatching` 按优先级依次尝试候选组。首个有候选的组生效，每个 `take` 条件选一项，合计受 `maxCount` 限制。按 `category` 选普通状态时优先选剩余时间最长的状态，按 `sealScope` 选封印时沿用状态施加顺序。`targetPendingAction` 在行动结算中反映目标是否还有待处理的行动，在选指令时按行动尚待处理计算。`selfCleanseWhen` 允许受封者尝试自净，受封时只允许选自己，并且所选状态必须是唯一阻挡该神通的封印。澄灵诀通过这些字段表达镇心、涤尘与解围。
+- 驱散、净化、消耗和转移使用 `changeStatuses`。`selection.match` 的字段同时生效，`anyOf` 中至少一项须成立。`order` 指定排序，省略时沿用施加顺序。`change` 省略时驱散实际选中的实例，也可指定消耗、转移或复制。`common.consumeSelfStatus` 接受状态 ID，用于移除自身的准备状态。
+- `selection.choices` 按声明顺序尝试候选组，首个有候选的组生效。每个 `take` 选一项，合计受 `maxCount` 限制。`targetPendingAction` 在行动中读取目标是否还有待处理的行动，在选指令时按行动尚待处理计算。`selfCleanseWhen` 允许受封者尝试自净，受封时只允许选自己，且所选状态须是唯一阻挡该神通的封印。
 - 按类别批量清除用 `dispel.categories`。`chanceByClass` 可覆盖单个类别的驱散公式，`excludeStatusFlags` 可排除禁复活等状态。`order: "application"` 依照当前状态列表处理，`order: "newest"` 优先处理较晚施加的状态。清心和飞鸟用 `attributeToCaster: false` 保留自净归因，飞鸟通过 `deprioritizeStatusIds` 最后考虑失念。
-- `dispel.afterDispel` 在原目标组逐个尝试完毕后执行一次。`changedStatusCount` 是整组实际驱散的数量，`targetChangedStatusCount` 是当前目标的数量。默认先检查全组的拦截，再按选出的候选掷骰。涤魂诀用 `resolvePerTarget` 逐人检查拦截，并跳过结算时已移除的候选。它按整组数量决定是否叠加皆空，再按各目标实际驱散的数量结算伤害，最后尝试给首目标附加死亡禁锢。
+- `afterChanged` 在单个目标实际发生状态变更后执行。`afterStatusGroup` 在原目标组全部尝试完毕后执行一次。`changedStatusCount` 和 `targetChangedStatusCount` 读取对应作用域的实际数量。`guard: "group"` 在第一笔变更前检查全组拦截，`guard: "target"` 在每个目标结算前检查。涤魂诀逐个目标检查拦截，跳过结算时已移除的候选，再按整组和各目标的实际驱散数结算附效。
 - 同一钩子的 `order` 越小越先结算，未填写时按 0 处理。同值沿用绑定顺序。轮末普通结算先执行，白鹿回生和飞鸟在顺序 10 执行，现有轮末持续恢复等规则在顺序 20 执行。回生用 `sourceIsFirstStandingPlayer` 读取本轮行动排序快照，成功后才登记次数。
 - `onHpDamage` 响应实际扣血，可用 `sourceIsEnemy` 和 `targetIsSelf` 只统计持有者受到的敌方伤害。苏醒在轮末按封印范围优先选择 `ordinarySeal`，净化成功后记录本场已用次数。灵兽主人可用 `beforeSkillEffects` 与 `sourceIsOwnedPet` 为自己的灵兽登记本次行动条件，通过 `resultModifiers.holder: "sourceOwner"` 配置该条件下的结果倍率。
 - `onStatusResolved` 可用 `resolvedStatusWasSeal` 匹配封印模板，包含直接施加成功的封印。`originalResourceCost.<资源 ID>` 读取该项技能的原价。追思用它读取战意原价，并在当前指令成功后按回合限额补充战意。

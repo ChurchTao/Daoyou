@@ -86,7 +86,7 @@ export type BattleContext = {
     primaryHpDamage?: number
     hasPhysicalOrSpellImpact?: boolean
     damageFactorStatusesUsed?: Set<import('./types.js').StatusInstance>
-    initialTargetStatuses: Record<UnitId, readonly { id?: StatusId; kind: string }[]>
+    initialTargetStatuses: Record<UnitId, readonly string[]>
     /** 主效果产生 ActionFailed 后禁止 successEffects。 */
     spellRepeatFactor?: number
     failed: boolean

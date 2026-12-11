@@ -83,17 +83,10 @@ export type StrikeFacts = {
   targetDamage?: { hpDamage: number; overkill: number; defeated: boolean };
 };
 
-export type BuffDispelSelector = {
-  excludedClasses?: string[];
-  excludedPrefixes?: string[];
-  preserveLinkedBarriers?: boolean;
-  defensiveFirst?: boolean;
-};
-
 export type SpellImpactStatusEffects = {
   primaryOnly?: boolean;
-  consumeOwnedStatusIds?: StatusId[];
-  dispel?: BuffDispelSelector & { maxCount: Expr; defensiveResultAdd?: Expr; resultFactorCeil?: number };
+  changes: { selection: StatusSelection; change?: Extract<StatusMutationSpec, { operation: 'remove' }>;
+    report?: true; defensiveResultAdd?: Expr; resultFactorCeil?: number }[];
 };
 
 export type SpellStrikeOverrides = {
@@ -520,7 +513,6 @@ export type EffectWhen = {
   targetDead?: boolean;
   excludeFoeKinds?: UnitKind[];
   targetOwnedStatus?: { kind: string; appliedThisRound?: boolean };
-  enemyStatusCount?: { kind: string; min: number };
   removedStatusKind?: string;
   removedStatusIds?: StatusId[];
   removedStatusCategory?: StatusCategory;
@@ -543,11 +535,8 @@ export type EffectWhen = {
   targetHasStandingPet?: boolean;
   sourceHasStandingPet?: boolean;
   sourceKind?: UnitKind;
-  sourceOwnedPetStatusKinds?: string[];
-  targetOwnerStatusKinds?: string[];
   /** A target status applied by the attacking pet's owner. */
   targetStatusFromSourceOwnerKinds?: string[];
-  targetHasSeal?: boolean;
   petEntryKind?: 'initial' | 'switch';
   actionSucceeded?: boolean;
   actionHealedTarget?: boolean;
@@ -579,31 +568,21 @@ export type EffectWhen = {
   skillTags?: SkillTag[];
   requireStatusIds?: StatusId[];
   requireStatusKinds?: string[];
-  requireAbsentStatusIds?: StatusId[];
   requireAbsentStatusKinds?: string[];
   targetWithoutDelayedRevival?: boolean;
   targetSkillIds?: SkillId[];
   targetAbsentSkillIds?: SkillId[];
-  targetStatusIds?: StatusId[];
-  targetStatusKinds?: string[];
-  targetAbsentStatusIds?: StatusId[];
   targetAbsentStatusKinds?: string[];
   targetStatusCategories?: StatusCategory[];
   targetStatusDispelClasses?: string[];
   targetStatusEnemyApplied?: boolean;
-  targetAbsentStatusCategories?: StatusCategory[];
   targetStatusStack?: {
     statusId?: StatusId;
     kind?: string;
     min?: number;
     max?: number;
   };
-  initialTargetStatusKinds?: string[];
   initialTargetAbsentStatusKinds?: string[];
-  initialTargetOwnedStatus?: string;
-  sourceInitialStatusIds?: StatusId[];
-  primaryTargetStatusIds?: StatusId[];
-  primaryTargetStatusKinds?: string[];
   sourceHpRatioBelow?: number;
   sourceHpRatioAbove?: number;
   targetHpRatioBelow?: number;
@@ -621,7 +600,6 @@ export type EffectWhen = {
   sourceResource?: { id: string; min?: number; max?: number };
   sourceQueueHasSpace?: string;
   /** 召唤者身上须带有其中一种状态。 */
-  ownerStatusKinds?: string[];
   sourceDefending?: boolean;
   damageOrigins?: DamageOrigin[];
   retaliationDamage?: boolean;
@@ -812,51 +790,7 @@ type EffectCore =
       applicationLevel?: Expr;
       durationBonus?: { branchId: string; chance: Expr; amount: Expr };
     }
-  | {
-      type: typeof EffectType.RemoveStatus;
-      statusIds?: StatusId[];
-      kinds?: string[];
-      maxCount?: Expr;
-      ownedOnly?: boolean;
-      attributeToCaster?: boolean;
-    }
-  | {
-      type: typeof EffectType.CopyStatus;
-      statusIds?: StatusId[];
-      kinds?: string[];
-      maxCount?: Expr;
-      durationAdd?: Expr;
-    }
   | { type: typeof EffectType.EmitMechanic; mechanicId: string; name: string; nameValues?: Record<string, Expr>; omitTarget?: boolean }
-  | {
-      type: typeof EffectType.Dispel;
-      enemyAppliedOnly?: boolean;
-      /** Additional category restriction; selectors below remain a union. */
-      requireCategories?: StatusCategory[];
-      kinds?: string[];
-      statusIds?: StatusId[];
-      categories?: StatusCategory[];
-      maxCount?: Expr;
-      order?: 'application' | 'newest' | 'longest';
-      deprioritizeStatusIds?: StatusId[];
-      attributeToCaster?: boolean;
-      categoryPriority?: StatusCategory[];
-      random?: boolean;
-      /** Check each target's guard and each candidate's presence at the time of resolution. */
-      resolvePerTarget?: boolean;
-      chance?: Expr;
-      chanceBranch?: ({ branchId: string } | { branchIdPrefix: string }) & { omitTarget?: boolean };
-      chanceByClass?: Record<string, Expr>;
-      /** Runs once after all original targets have attempted dispel. */
-      afterDispel?: SkillEffect[];
-      dispelClasses?: string[];
-      includeStatusFlags?: StatusFlag[];
-      excludeStatusFlags?: StatusFlag[];
-      /** 仅驱散由宗门内容定义的状态。 */
-      schoolOnly?: boolean;
-      preventReapplyThisRound?: boolean;
-      immunityRounds?: number;
-    }
   | { type: typeof EffectType.SkipNextAction }
   | { type: typeof EffectType.DamageMp; power?: Expr }
   | { type: typeof EffectType.SplashDamage; power: Expr; kind: DamageKind; beforeDamage?: SkillEffect[] }
@@ -935,26 +869,57 @@ type EffectCore =
   | { type: typeof EffectType.SurviveFatal }
   | { type: typeof EffectType.ClearSkipNextAction };
 
-export type StatusChangeEffect = {
-  type: typeof EffectType.ChangeStatuses;
-  category?: StatusCategory;
-  excludeSeals?: boolean;
-  maxCount: number;
-  requireCandidates?: boolean;
+export type StatusFilter = {
+  statusIds?: readonly StatusId[];
+  kinds?: readonly string[];
+  categories?: readonly StatusCategory[];
+  dispelClasses?: readonly string[];
+  excludeClasses?: readonly string[];
+  excludePrefixes?: readonly string[];
+  includeStatusFlags?: readonly StatusFlag[];
+  excludeStatusFlags?: readonly StatusFlag[];
+  dispellable?: true;
+  schoolOnly?: true;
+  source?: 'caster' | 'enemy';
+  temporary?: true;
+  unlinked?: true;
+  sealScope?: SealScope;
+  seal?: 'ordinary' | 'transferable';
+  anyOf?: readonly StatusFilter[];
+};
+
+export type StatusRule = {
+  match?: StatusFilter;
+  order?: 'oldest' | 'age' | 'newest' | 'longest' | 'category' | 'cleanse' | 'defense';
+  deprioritizeStatusIds?: readonly StatusId[];
+  categoryPriority?: readonly StatusCategory[];
+  random?: true;
+};
+
+export type StatusSelection = StatusRule & {
+  maxCount?: Expr;
   targetCondition?: Expr;
+  choices?: { targetCondition?: Expr; take: StatusRule[]; afterChanged?: SkillEffect[] }[];
+};
+
+type StatusMutationSpec =
+  | { operation: 'remove'; reason?: 'consumed'; matchReplacement?: true; attributeToCaster?: false;
+      immunityRounds?: number; chance?: Expr; chanceByClass?: Record<string, Expr>;
+      chanceBranch?: ({ branchId: string } | { branchIdPrefix: string }) & { omitTarget?: boolean } }
+  | { operation: 'transfer' }
+  | { operation: 'copy'; durationAdd?: Expr };
+
+export type StatusChange = { selection: StatusSelection; change?: StatusMutationSpec };
+
+export type StatusChangeEffect = StatusChange & {
+  type: typeof EffectType.ChangeStatuses;
+  guard?: 'effect' | 'group' | 'target';
+  fallbackSelf?: true;
+  requireCandidates?: boolean;
+  selfCleanseWhen?: Expr;
   afterChanged?: SkillEffect[];
-} & (
-  | { operation: 'transferToSource' }
-  | {
-      operation: 'dispel';
-      selfCleanseWhen?: Expr;
-      firstMatching?: {
-        targetCondition?: Expr;
-        take: ({ category: StatusCategory } | { sealScope: SealScope } | { ordinarySeal: true; sealScope?: SealScope })[];
-        afterChanged?: SkillEffect[];
-      }[];
-    }
-);
+  afterStatusGroup?: SkillEffect[];
+};
 
 export type SkillEffect = EffectCore & {
   roundFactKey?: string;

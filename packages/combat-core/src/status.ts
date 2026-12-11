@@ -563,7 +563,7 @@ export function changeStatusInstances(
 }
 
 function selfCleanseEffects(ctx: BattleReadContext, source: Unit, skill: SkillDef): StatusChangeEffect[] {
-  return skill.effects.filter((effect): effect is StatusChangeEffect => effect.type === EffectType.ChangeStatuses && effect.operation === 'dispel' &&
+  return skill.effects.filter((effect): effect is StatusChangeEffect => effect.type === EffectType.ChangeStatuses &&
     effect.selfCleanseWhen !== undefined && !!evalExpr(effect.selfCleanseWhen, statusSelectionEnv(ctx, source, source, skill)));
 }
 
@@ -579,5 +579,5 @@ export function allowsSelfCleanseTarget(ctx: BattleReadContext, source: Unit, ta
     return definition && sealRestriction(definition, 'skill', skill);
   });
   return !blocking.length || (target === source && blocking.length === 1 &&
-    effects.some(effect => statusCandidates(ctx, source, effect, { source, skill }).includes(blocking[0])));
+    effects.some(effect => statusCandidates(ctx, source, effect.selection, { source, skill }).includes(blocking[0])));
 }

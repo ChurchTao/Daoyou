@@ -522,11 +522,16 @@
                           "when": {"expression": "1 - targetIsSelf"},
                           "afterAccepted": [
                             {
-                              "type": "dispel",
-                              "categories": ["dot"],
-                              "order": "longest",
-                              "maxCount": 1,
-                              "when": {"expression": "known.tianyan.passive.mobile.shield_cleanse"}
+                              "type": "changeStatuses",
+                              "selection": {
+                                "match": { "dispellable": true, "categories": ["dot"] },
+                                "order": "longest",
+                                "maxCount": 1
+                              },
+                              "change": { "operation": "remove", "matchReplacement": true },
+                              "guard": "group",
+                              "fallbackSelf": true,
+                              "when": { "expression": "known.tianyan.passive.mobile.shield_cleanse" }
                             }
                           ]
                         }
@@ -772,15 +777,26 @@
                   "completeAfterSourceDown": true,
                   "beforeImpact": {
                     "primaryOnly": true,
-                    "dispel": {
-                      "maxCount": "1 + (1 - fact.tianyan_extra_strip) * known.tianyan.passive.mobile.strip_hard",
-                      "excludedClasses": ["art"],
-                      "excludedPrefixes": ["dao_equipment."],
-                      "preserveLinkedBarriers": true,
-                      "defensiveFirst": true,
-                      "defensiveResultAdd": "0.1 * known.tianyan.passive.mobile.exposed",
-                      "resultFactorCeil": 1.24
-                    }
+                    "changes": [
+                      {
+                        "selection": {
+                          "match": {
+                            "categories": ["buff"],
+                            "dispellable": true,
+                            "temporary": true,
+                            "excludeClasses": ["art"],
+                            "excludePrefixes": ["dao_equipment."],
+                            "unlinked": true
+                          },
+                          "order": "defense",
+                          "maxCount": "1 + (1 - fact.tianyan_extra_strip) * known.tianyan.passive.mobile.strip_hard"
+                        },
+                        "change": { "operation": "remove", "matchReplacement": true },
+                        "report": true,
+                        "defensiveResultAdd": "0.1 * known.tianyan.passive.mobile.exposed",
+                        "resultFactorCeil": 1.24
+                      }
+                    ]
                   },
                   "beforeAttack": [
                     {"type": "modifyFact", "key": "tianyan_started", "valueType": "flag", "lifetime": "battle", "value": 1},
@@ -1049,28 +1065,56 @@
       "effects": [
         {
           "type": "changeStatuses",
-          "maxCount": 2,
+          "selection": {
+            "maxCount": 2,
+            "choices": [
+              {
+                "targetCondition": "targetIsSelf * known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)",
+                "take": [{ "match": { "sealScope": "skills", "dispellable": true, "excludeStatusFlags": ["blocksRevive"] } }],
+                "afterChanged": [
+                  { "type": "modifyFact", "key": "tianyan_self_cleanse", "valueType": "flag", "lifetime": "battle", "value": 1 }
+                ]
+              },
+              {
+                "targetCondition": "(1 - targetIsSelf) * targetPendingAction * known.tianyan.passive.mobile.rescue * (1 - fact.tianyan_rescue)",
+                "take": [{ "match": { "sealScope": "skills", "dispellable": true, "excludeStatusFlags": ["blocksRevive"] } }],
+                "afterChanged": [
+                  { "type": "modifyFact", "key": "tianyan_rescue", "valueType": "flag", "lifetime": "battle", "value": 1 }
+                ]
+              },
+              {
+                "targetCondition": "(1 - targetIsSelf) * known.tianyan.passive.mobile.clean_pair",
+                "take": [
+                  {
+                    "match": { "categories": ["dot"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  },
+                  {
+                    "match": { "categories": ["debuff"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              },
+              {
+                "take": [
+                  {
+                    "match": { "categories": ["dot"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              },
+              {
+                "take": [
+                  {
+                    "match": { "categories": ["debuff"], "dispellable": true, "excludeStatusFlags": ["isSeal", "sealScope"] },
+                    "order": "longest"
+                  }
+                ]
+              }
+            ]
+          },
           "requireCandidates": true,
-          "operation": "dispel",
-          "selfCleanseWhen": "known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)",
-          "firstMatching": [
-            {
-              "targetCondition": "targetIsSelf * known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)",
-              "take": [{"sealScope": "skills"}],
-              "afterChanged": [{"type": "modifyFact", "key": "tianyan_self_cleanse", "valueType": "flag", "lifetime": "battle", "value": 1}]
-            },
-            {
-              "targetCondition": "(1 - targetIsSelf) * targetPendingAction * known.tianyan.passive.mobile.rescue * (1 - fact.tianyan_rescue)",
-              "take": [{"sealScope": "skills"}],
-              "afterChanged": [{"type": "modifyFact", "key": "tianyan_rescue", "valueType": "flag", "lifetime": "battle", "value": 1}]
-            },
-            {
-              "targetCondition": "(1 - targetIsSelf) * known.tianyan.passive.mobile.clean_pair",
-              "take": [{"category": "dot"},{"category": "debuff"}]
-            },
-            {"take": [{"category": "dot"}]},
-            {"take": [{"category": "debuff"}]}
-          ]
+          "selfCleanseWhen": "known.tianyan.passive.mobile.self_cleanse * (1 - fact.tianyan_self_cleanse)"
         }
       ]
     },

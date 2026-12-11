@@ -1166,15 +1166,11 @@
               "lifetime": 2
             },
             {
-              "type": "removeStatus",
-              "statusIds": [
-                {
-                  "format": "{manualId}.ready"
-                }
-              ],
-              "targeting": {
-                "side": "self"
-              }
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": [{ "format": "{manualId}.ready" }] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+              "guard": "effect",
+              "targeting": { "side": "self" }
             },
             {
               "type": "applyStatus",
@@ -1220,15 +1216,11 @@
               "lifetime": 2
             },
             {
-              "type": "removeStatus",
-              "statusIds": [
-                {
-                  "format": "{manualId}.ready"
-                }
-              ],
-              "targeting": {
-                "side": "self"
-              }
+              "type": "changeStatuses",
+              "selection": { "match": { "statusIds": [{ "format": "{manualId}.ready" }] }, "order": "oldest" },
+              "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+              "guard": "effect",
+              "targeting": { "side": "self" }
             },
             {
               "type": "applyStatus",
@@ -1568,18 +1560,15 @@
               "lifetime": 2
             },
             {
-              "type": "dispel",
-              "requireCategories": [
-                "buff"
-              ],
-              "dispelClasses": [
-                "numeric-buff",
-                "art"
-              ],
-              "maxCount": 1,
-              "chance": {
-                "param": "value"
-              }
+              "type": "changeStatuses",
+              "selection": {
+                "match": { "categories": ["buff"], "dispellable": true, "dispelClasses": ["numeric-buff", "art"] },
+                "order": "category",
+                "maxCount": 1
+              },
+              "change": { "operation": "remove", "matchReplacement": true, "chance": { "param": "value" } },
+              "guard": "group",
+              "fallbackSelf": true
             }
           ]
         }
@@ -1605,21 +1594,20 @@
           },
           "effects": [
             {
-              "type": "dispel",
-              "requireCategories": [
-                "debuff",
-                "dot"
-              ],
-              "dispelClasses": [
-                "numeric-debuff",
-                "hp-dot",
-                "art"
-              ],
-              "enemyAppliedOnly": true,
-              "maxCount": 1,
-              "chance": {
-                "param": "value"
-              }
+              "type": "changeStatuses",
+              "selection": {
+                "match": {
+                  "categories": ["debuff", "dot"],
+                  "dispellable": true,
+                  "source": "enemy",
+                  "dispelClasses": ["numeric-debuff", "hp-dot", "art"]
+                },
+                "order": "category",
+                "maxCount": 1
+              },
+              "change": { "operation": "remove", "matchReplacement": true, "chance": { "param": "value" } },
+              "guard": "group",
+              "fallbackSelf": true
             }
           ]
         }

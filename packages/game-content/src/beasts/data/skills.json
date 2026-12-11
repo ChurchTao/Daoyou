@@ -1837,15 +1837,18 @@
             "aim": "self",
             "effects": [
               {
-                "type": "dispel",
-                "categories": [
-                  "control",
-                  "debuff",
-                  "dot"
-                ],
-                "excludeStatusFlags": [
-                  "blocksRevive"
-                ]
+                "type": "changeStatuses",
+                "selection": {
+                  "match": {
+                    "dispellable": true,
+                    "excludeStatusFlags": ["blocksRevive"],
+                    "categories": ["control", "debuff", "dot"]
+                  },
+                  "order": "category"
+                },
+                "change": { "operation": "remove", "matchReplacement": true },
+                "guard": "group",
+                "fallbackSelf": true
               }
             ]
           }

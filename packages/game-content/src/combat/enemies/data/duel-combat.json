@@ -1,6 +1,7 @@
 {
   "$schema": "../../data/combat-definitions.schema.json",
   "formatVersion": 1,
+  "effectImports": ["common"],
   "skills": [
     {
       "id": "duel.poised",
@@ -53,15 +54,7 @@
             ]
           }
         },
-        {
-          "type": "removeStatus",
-          "statusIds": [
-            "duel.poised"
-          ],
-          "targeting": {
-            "side": "self"
-          }
-        }
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "duel.poised" } }
       ]
     },
     {

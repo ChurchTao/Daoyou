@@ -1,6 +1,7 @@
 {
   "$schema": "../../combat/data/combat-definitions.schema.json",
   "formatVersion": 1,
+  "effectImports": ["common"],
   "skills": [
     {
       "id": "hunt.python.coiled",
@@ -41,15 +42,7 @@
             ]
           }
         },
-        {
-          "type": "removeStatus",
-          "statusIds": [
-            "hunt.python.coiled"
-          ],
-          "targeting": {
-            "side": "self"
-          }
-        }
+        { "use": "common.consumeSelfStatus", "args": { "statusId": "hunt.python.coiled" } }
       ]
     },
     {
@@ -158,10 +151,10 @@
           "coeff": 2.2
         },
         {
-          "type": "removeStatus",
-          "statusIds": [
-            "hunt.demon.mark"
-          ]
+          "type": "changeStatuses",
+          "selection": { "match": { "statusIds": ["hunt.demon.mark"] }, "order": "oldest" },
+          "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true },
+          "guard": "effect"
         }
       ]
     },

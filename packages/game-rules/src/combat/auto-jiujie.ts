@@ -120,7 +120,7 @@ export function estimateJiujieAttack(source: Unit, skillId: string, targets: rea
     const boost = hasMark ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1;
     const hit = impact(source, first, base * boost, DamageKind.Spell, publicOnly);
     const dispel = hasMark && jiujieImpactDispel(skill);
-    if (dispel && statusCandidates({ statusDefs: statuses }, first, dispel.selector, { mode: 'ordered' }).length)
+    if (dispel && statusCandidates({ statusDefs: statuses }, first, dispel.selection, { source, mode: 'ordered' }).length)
       hit.score += base * 0.30;
     return [hit];
   }

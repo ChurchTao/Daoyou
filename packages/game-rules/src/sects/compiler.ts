@@ -129,21 +129,6 @@ function validateDefinition(
       if (effect.type === EffectType.Strike && effect.kind !== 'fixed' && typeof effect.defenseIgnore === "number" && (!Number.isFinite(effect.defenseIgnore) || effect.defenseIgnore < 0 || effect.defenseIgnore > 1)) {
         diagnostics.push(diagnostic("error", "INVALID_SPELL_DEFENSE_IGNORE", `技能 ${skill.definition.id} 的忽防值非法`, `skills.${skill.definition.id}.effects`))
       }
-      if (effect.type === EffectType.Dispel) {
-        const priority = effect.categoryPriority ?? []
-        if (
-          (typeof effect.maxCount === "number" && (!Number.isFinite(effect.maxCount) || effect.maxCount < 0)) ||
-          new Set(priority).size !== priority.length
-        ) {
-          diagnostics.push(diagnostic("error", "INVALID_DISPEL_POLICY", `技能 ${skill.definition.id} 的净化策略非法`, `skills.${skill.definition.id}.effects`))
-        }
-      }
-      if (effect.type === EffectType.RemoveStatus && !(effect.statusIds?.length || effect.kinds?.length)) {
-        diagnostics.push(diagnostic("error", "INVALID_STATUS_REMOVAL", `技能 ${skill.definition.id} 的状态消费缺少匹配条件`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.CopyStatus && !(effect.statusIds?.length || effect.kinds?.length)) {
-        diagnostics.push(diagnostic("error", "INVALID_STATUS_COPY", `技能 ${skill.definition.id} 的状态复制缺少匹配条件`, `skills.${skill.definition.id}.effects`))
-      }
       if (effect.type === EffectType.EmitMechanic && (!effect.mechanicId || !effect.name)) {
         diagnostics.push(diagnostic("error", "INVALID_MECHANIC_EVENT", `技能 ${skill.definition.id} 的机制事件定义非法`, `skills.${skill.definition.id}.effects`))
       }
@@ -160,7 +145,10 @@ function validateDefinition(
       if (effect.type === EffectType.ApplyStatus && effect.afterApplied) validateEffects(effect.afterApplied)
       if (effect.type === EffectType.ApplyBarrier && effect.afterAccepted) validateEffects(effect.afterAccepted)
       if (effect.type === EffectType.Revive && effect.afterRevived) validateEffects(effect.afterRevived)
-      if (effect.type === EffectType.ChangeStatuses && effect.afterChanged) validateEffects(effect.afterChanged)
+      if (effect.type === EffectType.ChangeStatuses) validateEffects([
+        ...(effect.afterChanged ?? []), ...(effect.afterStatusGroup ?? []),
+        ...(effect.selection.choices?.flatMap(choice => choice.afterChanged ?? []) ?? []),
+      ])
       if (effect.type === EffectType.Heal) validateEffects([...(effect.afterHealed ?? []), ...(effect.afterHealing?.effects ?? [])])
       if (effect.type === EffectType.Repeat) {
         if (effect.min > effect.max || effect.min < 1 || effect.max > 9) diagnostics.push(diagnostic("error", "INVALID_REPEAT_RANGE", "连续效果次数范围非法", `skills.${skill.definition.id}.effects`))

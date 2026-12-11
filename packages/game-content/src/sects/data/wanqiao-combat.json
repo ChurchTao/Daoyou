@@ -601,11 +601,12 @@
       "mode": "clear"
     },
     "exitGathered": {
-      "type": "removeStatus",
-      "statusIds": ["wanqiao.status.gathered"],
-      "targeting": {"side": "self"},
-      "attributeToCaster": false,
-      "when": {"expression": "targetGroupValue.gathered"}
+      "type": "changeStatuses",
+      "selection": { "match": { "statusIds": ["wanqiao.status.gathered"] }, "order": "oldest" },
+      "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true, "attributeToCaster": false },
+      "guard": "effect",
+      "when": { "expression": "targetGroupValue.gathered" },
+      "targeting": { "side": "self" }
     },
     "saveAttackProfile": {
       "type": "modifyFact",

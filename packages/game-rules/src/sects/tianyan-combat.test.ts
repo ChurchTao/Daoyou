@@ -54,7 +54,9 @@ const fixtureSkills: SkillDef[] = [
   },
   {
     id: 'test.dispel_regrowth', name: '移除滋荣', tags: ['support'],
-    targeting: { side: 'self' }, effects: [{ type: 'dispel', statusIds: [T('regrowth')] }],
+    targeting: { side: 'self' }, effects: [{ type: 'changeStatuses',
+      selection: { match: { statusIds: [T('regrowth')], dispellable: true }, order: 'category' },
+      change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }],
   },
   {
     id: 'test.new_barriers', name: '依次施盾', tags: ['support'],

@@ -2,6 +2,7 @@ import { barriersOf, statusesOf } from './effect-instances.js';
 import { passiveSkills } from "./skills.js"
 import { evalExpr, skillLevelOf } from './expr.js'
 import { readMemory } from './memory.js';
+import { findStatus, matchesStatus } from './status-selection.js';
 import { queueCapacity, resourceQueue } from './resources.js'
 /**
  * 钩子/效果条件匹配。只认标签、状态、技能 id 列表和数值门槛，不认门派。
@@ -44,45 +45,18 @@ function hpRatio(unit: Unit): number {
   return unit.attrs.hp / Math.max(1, unit.attrs.maxHp)
 }
 
-function hasId(unit: Unit, ids: string[]): boolean {
-  return ids.some((id) => statusesOf(unit).some((s) => s.id === id))
-}
-
-function hasKind(unit: Unit, kinds: string[]): boolean {
-  return kinds.some((kind) => statusesOf(unit).some((s) => s.kind === kind))
-}
-
 type StatusContext = { statusDefs: ReadonlyMap<string, StatusDef> };
 
-function hasCategory(ctx: StatusContext, unit: Unit, categories: import("./enums.js").StatusCategory[]): boolean {
-  return statusesOf(unit).some((status) => {
-    const category = ctx.statusDefs.get(status.id)?.category
-    return category !== undefined && categories.includes(category)
-  })
-}
-
-function hasDispelClass(ctx: StatusContext, unit: Unit, classes: string[], enemyApplied = false, units: Unit[] = [], categories?: StatusCategory[]): boolean {
-  return statusesOf(unit).some(status => {
-    if (enemyApplied && !units.some(other => other.id === status.sourceId && other.side !== unit.side)) return false
-    const def = ctx.statusDefs.get(status.id)
-    if (categories && (!def?.category || !categories.includes(def.category))) return false
-    return def?.dispellable !== false && def?.dispelClass !== undefined && classes.includes(def.dispelClass)
-  })
-}
-
 export function targetStatusStacks(
-  _ctx: StatusContext,
+  ctx: StatusContext,
   when: EffectWhen | undefined,
   target: Unit | undefined,
 ): number {
   const spec = when?.targetStatusStack
   if (!spec || !target) return 0
-  return statusesOf(target)
-    .filter((status) =>
-      (spec.statusId === undefined || status.id === spec.statusId) &&
-      (spec.kind === undefined || status.kind === spec.kind),
-    )
-    .reduce((sum, status) => sum + status.stacks, 0)
+  const match = { statusIds: spec.statusId === undefined ? undefined : [spec.statusId],
+    kinds: spec.kind === undefined ? undefined : [spec.kind] };
+  return statusesOf(target).reduce((sum, status) => sum + (matchesStatus(ctx, target, status, match) ? status.stacks : 0), 0)
 }
 
 function markName(scope: WhenScope, round: number, when: EffectWhen): string | undefined {
@@ -182,8 +156,13 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.targetDowned !== undefined && scope.target?.flags.downed !== when.targetDowned) return false
   if (when.targetDead !== undefined && scope.target?.flags.dead !== when.targetDead) return false
   if (when.excludeFoeKinds && (!scope.target || when.excludeFoeKinds.includes(scope.target.kind))) return false
-  if (when.targetOwnedStatus && !statusesOf(scope.target)?.some(s => s.kind === when.targetOwnedStatus!.kind && s.sourceId === scope.source.id && (!when.targetOwnedStatus!.appliedThisRound || s.appliedRound === ctx.state.round))) return false
-  if (when.enemyStatusCount && units.filter(u => u.side !== scope.source.side && isStanding(u) && statusesOf(u).some(s => s.kind === when.enemyStatusCount!.kind)).length < when.enemyStatusCount.min) return false
+  if (when.targetOwnedStatus) {
+    const { kind, appliedThisRound } = when.targetOwnedStatus;
+    const target = scope.target;
+    const match = { kinds: [kind], source: 'caster' as const };
+    if (!target || !statusesOf(target).some(status => matchesStatus(ctx, target, status, match, scope.source) &&
+      (!appliedThisRound || status.appliedRound === ctx.state.round))) return false;
+  }
   if (when.oncePerActionTarget) {
     const key = actionTargetMark(when, scope);
     if (!key || !ctx.currentAction || ctx.currentAction.marks?.[key]) return false;
@@ -195,13 +174,7 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.targetHasStandingPet !== undefined && (!scope.target || units.some(u => u.kind === 'pet' && u.ownerId === scope.target!.id && isStanding(u)) !== when.targetHasStandingPet)) return false
   if (when.sourceHasStandingPet !== undefined && units.some(u => u.kind === 'pet' && u.ownerId === scope.source.id && isStanding(u)) !== when.sourceHasStandingPet) return false
   if (when.sourceKind && scope.source.kind !== when.sourceKind) return false
-  if (when.sourceOwnedPetStatusKinds?.length && !units.some(u => u.kind === 'pet' && u.ownerId === scope.source.id && isStanding(u) && when.sourceOwnedPetStatusKinds!.some(kind => hasKind(u, [kind])))) return false
-  if (when.targetOwnerStatusKinds?.length) {
-    const owner = units.find(u => u.id === scope.target?.ownerId)
-    if (scope.target?.kind !== 'pet' || !owner || !when.targetOwnerStatusKinds.some(kind => hasKind(owner, [kind]))) return false
-  }
   if (when.targetStatusFromSourceOwnerKinds?.length && (!scope.source.ownerId || !statusesOf(scope.target)?.some(s => s.sourceId === scope.source.ownerId && when.targetStatusFromSourceOwnerKinds!.includes(s.kind)))) return false
-  if (when.targetHasSeal !== undefined && (!scope.target || statusesOf(scope.target).some(s => ctx.statusDefs.get(s.id)?.isSeal) !== when.targetHasSeal)) return false
   if (when.actionSucceeded && (!ctx.currentAction || ctx.currentAction.failed)) return false
   if (when.actionHealedTarget !== undefined && (Boolean(scope.target && ctx.currentAction?.healedTargetIds?.includes(scope.target.id)) !== when.actionHealedTarget)) return false
   const targetId = scope.target?.id;
@@ -233,13 +206,13 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.sourceMpRatioAbove !== undefined && mpRatio <= when.sourceMpRatioAbove) return false
   if (when.sourceHasBarrier !== undefined && barriersOf(scope.source).some(b => b.current > 0) !== when.sourceHasBarrier) return false
   if (when.targetHasBarrier !== undefined && (!scope.target || barriersOf(scope.target).some(b => b.current > 0) !== when.targetHasBarrier)) return false
-  if (when.sourceStatusCategories && !hasCategory(ctx, scope.source, when.sourceStatusCategories)) return false
-  if (when.sourceStatusDispelClasses && !hasDispelClass(ctx, scope.source, when.sourceStatusDispelClasses, when.sourceStatusEnemyApplied, units, when.sourceStatusCategories)) return false
-  if (when.sourceSealed !== undefined && (statusesOf(scope.source)?.some(status => ctx.statusDefs.get(status.id)?.isSeal) ?? false) !== when.sourceSealed) return false
-  if (when.sourceRemovableControl && !statusesOf(scope.source).some(s => {
-    const def = ctx.statusDefs.get(s.id)
-    return def?.category === 'control' && def.dispellable !== false && !def.blocksRevive
-  })) return false
+  if (when.sourceStatusDispelClasses
+    ? !findStatus(ctx, scope.source, { dispelClasses: when.sourceStatusDispelClasses, categories: when.sourceStatusCategories,
+      dispellable: true, source: when.sourceStatusEnemyApplied ? 'enemy' : undefined })
+    : when.sourceStatusCategories && !findStatus(ctx, scope.source, { categories: when.sourceStatusCategories })) return false;
+  if (when.sourceSealed !== undefined && !!findStatus(ctx, scope.source, { includeStatusFlags: ['isSeal'] }) !== when.sourceSealed) return false;
+  if (when.sourceRemovableControl && !findStatus(ctx, scope.source,
+    { categories: ['control'], dispellable: true, excludeStatusFlags: ['blocksRevive'] })) return false;
   const isPrimary =
     scope.isPrimary ??
     (scope.target !== undefined && scope.target.id === ctx.currentAction?.primaryTargetId)
@@ -251,17 +224,12 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
     if (!when.skillTags.some((tag) => skill.tags.includes(tag))) return false
   }
   if (when.requireKind && when.requireKind !== scope.kind) return false
-  if (when.requireStatusIds && !hasId(scope.source, when.requireStatusIds)) return false
-  if (when.requireStatusKinds && !hasKind(scope.source, when.requireStatusKinds)) return false
-  if (when.requireAbsentStatusIds && hasId(scope.source, when.requireAbsentStatusIds)) return false
-  if (when.requireAbsentStatusKinds && hasKind(scope.source, when.requireAbsentStatusKinds)) return false
+  if (when.requireStatusIds && !findStatus(ctx, scope.source, { statusIds: when.requireStatusIds })) return false
+  if (when.requireStatusKinds && !findStatus(ctx, scope.source, { kinds: when.requireStatusKinds })) return false
+  if (when.requireAbsentStatusKinds && findStatus(ctx, scope.source, { kinds: when.requireAbsentStatusKinds })) return false
   if (when.sourceHpRatioBelow !== undefined && hpRatio(scope.source) >= when.sourceHpRatioBelow) return false
   if (when.sourceHpRatioAbove !== undefined && hpRatio(scope.source) <= when.sourceHpRatioAbove) return false
   if (when.sourceTags?.length && !when.sourceTags.every((tag) => scope.source.tags.includes(tag))) return false
-  if (when.ownerStatusKinds?.length) {
-    const owner = units.find((unit) => unit.id === scope.source.ownerId)
-    if (!owner || !when.ownerStatusKinds.some((kind) => hasKind(owner, [kind]))) return false
-  }
   if (when.sourceDefending !== undefined && scope.source.flags.defending !== when.sourceDefending) return false
   if (when.sourceStanding !== undefined && isStanding(scope.source) !== when.sourceStanding) return false
   if (when.damageOrigins?.length && (!scope.origin || !when.damageOrigins.includes(scope.origin))) return false
@@ -286,27 +254,18 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.targetSlot === "primary" && !isPrimary) return false
   if (when.targetSlot === "secondary" && (isPrimary || !scope.target)) return false
   if (when.targetSlot === "normal" && (!scope.target || !ctx.currentAction?.normalTargetIds?.includes(scope.target.id))) return false
-  if (when.initialTargetOwnedStatus && (!scope.target || !ctx.currentAction?.initialOwnedStatusKindsByTarget?.[scope.target.id]?.includes(when.initialTargetOwnedStatus))) return false
   if (when.foeKind && foe?.kind !== when.foeKind) return false
-  if (when.targetStatusIds && (!foe || !hasId(foe, when.targetStatusIds))) return false
-  if (when.targetStatusKinds && (!foe || !hasKind(foe, when.targetStatusKinds))) return false
-  if (when.targetAbsentStatusIds && foe && hasId(foe, when.targetAbsentStatusIds)) return false
-  if (when.targetAbsentStatusKinds && foe && hasKind(foe, when.targetAbsentStatusKinds)) return false
-  if (when.targetStatusCategories && (!foe || !hasCategory(ctx, foe, when.targetStatusCategories))) return false
-  if (when.targetStatusDispelClasses && (!foe || !hasDispelClass(ctx, foe, when.targetStatusDispelClasses, when.targetStatusEnemyApplied, units, when.targetStatusCategories))) return false
-  if (when.targetAbsentStatusCategories && foe && hasCategory(ctx, foe, when.targetAbsentStatusCategories)) return false
+  if (when.targetAbsentStatusKinds && findStatus(ctx, foe, { kinds: when.targetAbsentStatusKinds })) return false
+  if (when.targetStatusDispelClasses
+    ? !findStatus(ctx, foe, { dispelClasses: when.targetStatusDispelClasses, categories: when.targetStatusCategories,
+      dispellable: true, source: when.targetStatusEnemyApplied ? 'enemy' : undefined })
+    : when.targetStatusCategories && !findStatus(ctx, foe, { categories: when.targetStatusCategories })) return false;
   if (when.targetStatusStack) {
     const stacks = targetStatusStacks(ctx, when, foe)
     if (when.targetStatusStack.min !== undefined && stacks < when.targetStatusStack.min) return false
     if (when.targetStatusStack.max !== undefined && stacks > when.targetStatusStack.max) return false
   }
-  if (when.sourceInitialStatusIds && !when.sourceInitialStatusIds.some(id => ctx.currentAction?.initialSourceStatusIds?.includes(id))) return false
-  if (when.initialTargetStatusKinds && (!scope.target || !ctx.currentAction?.initialTargetStatuses[scope.target.id]?.some(status => when.initialTargetStatusKinds!.includes(status.kind)))) return false
-  if (foe && ctx.currentAction?.initialTargetStatuses[foe.id]?.some(status => when.initialTargetAbsentStatusKinds?.includes(status.kind))) return false
-  const primaryId = ctx.currentAction?.primaryTargetId
-  const primaryStatuses = primaryId ? ctx.currentAction?.initialTargetStatuses[primaryId] : undefined;
-  if (when.primaryTargetStatusIds?.length && !primaryStatuses?.some(status => status.id && when.primaryTargetStatusIds!.includes(status.id))) return false
-  if (when.primaryTargetStatusKinds?.length && !primaryStatuses?.some(status => when.primaryTargetStatusKinds!.includes(status.kind))) return false
+  if (foe && ctx.currentAction?.initialTargetStatuses[foe.id]?.some(kind => when.initialTargetAbsentStatusKinds?.includes(kind))) return false
   if (when.foeTags?.length) {
     if (!foe || !when.foeTags.every((tag) => foe.tags.includes(tag))) return false
   }

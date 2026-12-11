@@ -282,15 +282,26 @@
                   "power": "1.80 * skillLevel",
                   "resultFactor": "if(known.jiujie.passive.mobile.thunder.5.2, 1.18, 1.12)",
                   "beforeImpact": {
-                    "consumeOwnedStatusIds": [
-                      "jiujie.status.electric"
-                    ],
-                    "dispel": {
-                      "maxCount": 1,
-                      "excludedPrefixes": [
-                        "dao_equipment."
-                      ]
-                    }
+                    "changes": [
+                      {
+                        "selection": { "match": { "statusIds": ["jiujie.status.electric"], "source": "caster" }, "maxCount": 1 },
+                        "change": { "operation": "remove", "reason": "consumed", "matchReplacement": true }
+                      },
+                      {
+                        "selection": {
+                          "match": {
+                            "categories": ["buff"],
+                            "dispellable": true,
+                            "temporary": true,
+                            "excludePrefixes": ["dao_equipment."]
+                          },
+                          "order": "longest",
+                          "maxCount": 1
+                        },
+                        "change": { "operation": "remove", "matchReplacement": true },
+                        "report": true
+                      }
+                    ]
                   },
                   "afterStrike": [
                     {

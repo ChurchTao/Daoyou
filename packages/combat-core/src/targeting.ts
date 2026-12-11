@@ -9,7 +9,7 @@ import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargeta
 import { passiveSkills } from './skills.js';
 import { checkSkillRequirements } from './requirements.js';
 import { allowsSelfCleanseTarget } from './status.js';
-import { statusCandidates } from './status-selection.js';
+import { findStatus, statusCandidates } from './status-selection.js';
 import type { Expr, ExprEnv, SkillDef, Unit } from './types.js';
 import { effectiveSpeed, isStanding, recoverableHp, resourceOf } from './units.js';
 
@@ -77,22 +77,11 @@ export function canSelect(
   if (side === TargetSide.Enemy && target.side === source.side) return false;
   if (side === TargetSide.Ally && target.side !== source.side) return false;
   if (!skill.targeting.includeUntargetable && isUntargetableBy(ctx, source, target)) return false;
-  if (
-    skill.targeting.requireStatusIds?.length &&
-    !skill.targeting.requireStatusIds.some((id) =>
-      statusesOf(target).some((status) => status.id === id),
-    )
-  )
-    return false;
-  if (
-    skill.targeting.requireStatusKinds?.length &&
-    !skill.targeting.requireStatusKinds.some((kind) =>
-      statusesOf(target).some((status) => status.kind === kind),
-    )
-  )
-    return false;
+  const { requireStatusIds, requireStatusKinds } = skill.targeting;
+  if (requireStatusIds?.length && !findStatus(ctx, target, { statusIds: requireStatusIds })) return false;
+  if (requireStatusKinds?.length && !findStatus(ctx, target, { kinds: requireStatusKinds })) return false;
   if (skill.effects.some(effect => effect.type === 'changeStatuses' && effect.requireCandidates &&
-      !statusCandidates(ctx, target, effect, { source, skill }).length)) return false;
+      !statusCandidates(ctx, target, effect.selection, { source, skill, transfer: effect.change?.operation === 'transfer' }).length)) return false;
   return allowsSelfCleanseTarget(ctx, source, target, skill);
 }
 

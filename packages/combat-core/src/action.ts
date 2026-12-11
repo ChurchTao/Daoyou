@@ -849,7 +849,7 @@ function resolveOffensiveAction(
     initialOwnedStatusKindsByTarget: Object.fromEntries(ctx.state.units.map(target => [
       target.id, statusesOf(target).filter(status => status.sourceId === unit.id).map(status => status.kind),
     ])),
-    initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, statusesOf(target).map(({ id, kind }) => ({ id, kind }))])),
+    initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, statusesOf(target).map(status => status.kind)])),
     initialHpRatio: skill ? unit.attrs.hp / unit.attrs.maxHp : undefined,
     previousRoundIdle: skill ? previousRoundIdle(unit, ctx.state.round) : undefined,
     resourceGains: {},

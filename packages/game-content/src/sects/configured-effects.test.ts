@@ -33,7 +33,10 @@ const fixture = vi.hoisted(() => {
         type: 'sampleCount', trials: 2, chance: 1, snapshots: { power: 5 },
         effects: [{
           type: 'strike', kind: 'spell', power: 'sampleValue.power', expandTargets: { count: 'sampleCount' },
-          beforeImpact: { dispel: { maxCount: 1, excludedClasses: ['art'] } },
+          beforeImpact: { changes: [{
+            selection: { match: { categories: ['buff'], dispellable: true, temporary: true, excludeClasses: ['art'] }, order: 'longest', maxCount: 1 },
+            change: { operation: 'remove', matchReplacement: true }, report: true,
+          }] },
           beforeAttack: [{ type: 'emitMechanic', mechanicId: `${sect}.mechanic.practice`, name: '试式起手' }],
           afterStrike: [{ type: 'splashDamage', kind: 'spell', power: '1 + strikeOverkill', when: { targetSlot: 'primary' } }],
           afterAttempt: [{ type: 'emitMechanic', mechanicId: `${sect}.mechanic.practice_complete`, name: '试式收势',
@@ -57,8 +60,10 @@ const fixture = vi.hoisted(() => {
         select: { side: 'enemy', mode: 'all', count: 1, rankBy: 'target.hp' },
         excludeInherited: true,
         effects: [{
-          type: 'dispel', categories: ['buff'], chance: 0, chanceByClass: { art: '1' },
-          afterDispel: [{
+          type: 'changeStatuses', guard: 'group', fallbackSelf: true,
+          selection: { match: { categories: ['buff'], dispellable: true }, order: 'category' },
+          change: { operation: 'remove', matchReplacement: true, chance: 0, chanceByClass: { art: '1' } },
+          afterStatusGroup: [{
             type: 'emitMechanic', mechanicId: `${sect}.mechanic.practice_dispel`, name: '试式驱散',
             when: { expression: '(changedStatusCount == 1) * (targetChangedStatusCount == 1)' },
           }],

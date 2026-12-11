@@ -48,9 +48,9 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
     case JIUJIE_SKILL_ID.Absorb: {
       const dispel = jiujieImpactDispel(skill);
       if (!dispel) break;
-      const { strike, selector } = dispel;
+      const { strike, selection } = dispel;
       const increase = percent(model.number(strike.resultFactor ?? 1, env) - 1);
-      effects.push(`心法附伤 +${model.number(strike.power, env)}。收印先驱散至多 ${selector.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
+      effects.push(`心法附伤 +${model.number(strike.power, env)}。收印先驱散至多 ${selection.maxCount} 项普通增益，本击伤害提高 ${increase}。`);
       break;
     }
     case JIUJIE_SKILL_ID.Tribulation: {

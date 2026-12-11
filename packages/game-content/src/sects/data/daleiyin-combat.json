@@ -240,8 +240,17 @@
       "effects": [
         {
           "type": "changeStatuses",
-          "operation": "dispel",
-          "maxCount": 1,
+          "selection": {
+            "maxCount": 1,
+            "targetCondition": "targetIsPlayer + targetIsPet * known.daleiyin.passive.pet_cleanse",
+            "match": {
+              "temporary": true,
+              "source": "enemy",
+              "dispellable": true,
+              "anyOf": [{ "seal": "ordinary", "categories": ["control", "debuff", "dot"] }, { "categories": ["debuff", "dot"] }]
+            },
+            "order": "cleanse"
+          },
           "requireCandidates": true,
           "afterChanged": [
             {
@@ -252,9 +261,7 @@
               "type": "randomBranch",
               "branchId": "daleiyin.wake.ward",
               "chance": 0.2,
-              "when": {
-                "expression": "changedCurrentRoundSealCount * known.daleiyin.passive.seal_ward"
-              },
+              "when": { "expression": "changedCurrentRoundSealCount * known.daleiyin.passive.seal_ward" },
               "successEffects": [
                 {
                   "type": "applyStatus",
@@ -266,8 +273,7 @@
               ],
               "failureEffects": []
             }
-          ],
-          "targetCondition": "targetIsPlayer + targetIsPet * known.daleiyin.passive.pet_cleanse"
+          ]
         }
       ],
       "tags": [
@@ -294,13 +300,18 @@
           "afterRecovery": [
             {
               "type": "changeStatuses",
-              "operation": "dispel",
-              "category": "debuff",
-              "excludeSeals": true,
-              "maxCount": 1,
-              "when": {
-                "expression": "known.daleiyin.passive.ultimate_dispel"
-              }
+              "selection": {
+                "maxCount": 1,
+                "match": {
+                  "temporary": true,
+                  "source": "enemy",
+                  "dispellable": true,
+                  "categories": ["debuff"],
+                  "excludeStatusFlags": ["isSeal"]
+                },
+                "order": "cleanse"
+              },
+              "when": { "expression": "known.daleiyin.passive.ultimate_dispel" }
             },
             {
               "type": "modifyResource",
@@ -396,47 +407,41 @@
       "effects": [
         {
           "type": "changeStatuses",
-          "operation": "transferToSource",
-          "maxCount": 3,
+          "selection": {
+            "maxCount": 3,
+            "match": {
+              "temporary": true,
+              "source": "enemy",
+              "anyOf": [{ "seal": "ordinary" }, { "seal": "transferable" }, { "categories": ["debuff", "dot"] }]
+            },
+            "order": "cleanse"
+          },
+          "change": { "operation": "transfer" },
           "requireCandidates": true,
           "afterChanged": [
-            {
-              "type": "emitMechanic",
-              "mechanicId": "daleiyin.skill.take_burdens",
-              "name": "我入地狱"
-            },
+            { "type": "emitMechanic", "mechanicId": "daleiyin.skill.take_burdens", "name": "我入地狱" },
             {
               "type": "heal",
               "power": "changedStatusCount * floor(0.15 * (20 + 2.4 * skillLevel + 0.65 * effective.healPower))",
               "includeHealPower": false,
               "origin": "hook-derived",
-              "targeting": {
-                "side": "self"
-              },
-              "when": {
-                "expression": "known.daleiyin.passive.transfer_heal"
-              }
+              "targeting": { "side": "self" },
+              "when": { "expression": "known.daleiyin.passive.transfer_heal" }
             },
             {
               "type": "modifyCooldown",
               "skillId": "daleiyin.skill.take_burdens",
               "amount": -1,
               "timing": "afterCommand",
-              "when": {
-                "expression": "changedOrdinarySealCount * known.daleiyin.passive.transfer_cooldown"
-              }
+              "when": { "expression": "changedOrdinarySealCount * known.daleiyin.passive.transfer_cooldown" }
             },
             {
               "type": "modifyResource",
               "resourceId": "combat.resource.rage",
               "amount": 12,
               "affectTarget": true,
-              "targeting": {
-                "side": "self"
-              },
-              "when": {
-                "expression": "(changedStatusCount >= 2) * known.daleiyin.passive.transfer_rage"
-              }
+              "targeting": { "side": "self" },
+              "when": { "expression": "(changedStatusCount >= 2) * known.daleiyin.passive.transfer_rage" }
             }
           ]
         }

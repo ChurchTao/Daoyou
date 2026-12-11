@@ -43,10 +43,10 @@ export function chooseYouduDefault(
     const definition = skillOf(skills, source, Skill.Dispel);
     const model = definition && skillReadModel(definition);
     const effect = model && model.action.ordered.flatMap(effect =>
-      effect.type === 'withTargets' ? model.list(effect.effects).all('dispel') : effect.type === 'dispel' ? [effect] : [],
-    )[0];
+      effect.type === 'withTargets' ? model.list(effect.effects).all('changeStatuses') : effect.type === 'changeStatuses' ? [effect] : [],
+    ).find(effect => effect.guard === 'group' || effect.guard === 'target');
     const dispel = effect && targetsFor(Skill.Dispel)
-      .map(target => ({ target, buffs: statusCandidates({ state, statusDefs: statuses }, target, effect, { mode: 'eligible' }) }))
+      .map(target => ({ target, buffs: statusCandidates({ state, statusDefs: statuses }, target, effect.selection, { source, mode: 'eligible' }) }))
       .filter(({ buffs }) => buffs.length >= 2 || buffs.some(buff => statuses.get(buff.id)?.dispelClass === 'art'))
       .sort((a, b) => b.buffs.length - a.buffs.length || a.target.slot - b.target.slot)[0];
     if (dispel) return cast(Skill.Dispel, dispel.target);

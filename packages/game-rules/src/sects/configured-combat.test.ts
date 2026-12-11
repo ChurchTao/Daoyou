@@ -517,7 +517,8 @@ describe('宗门效果配置迁移', () => {
           }]
         }, {
           "type": "strike", "kind": "spell", "coeff": 0, "power": 0,
-          "beforeImpact": { "dispel": { "maxCount": 1, "defensiveFirst": true } }
+          "beforeImpact": { "changes": [{ "selection": { "match": { "categories": ["buff"], "dispellable": true, "temporary": true },
+            "order": "defense", "maxCount": 1 }, "change": { "operation": "remove", "matchReplacement": true }, "report": true }] }
         }]
       },
       "groupSpell": {

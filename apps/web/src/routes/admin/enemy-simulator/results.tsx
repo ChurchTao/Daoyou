@@ -461,10 +461,8 @@ const effectLabels: Partial<Record<Skill['effects'][number]['type'], string>> =
     restoreMp: '恢复法力',
     damageMp: '削减法力',
     applyStatus: '施加状态',
-    removeStatus: '移除状态',
     applyBarrier: '施加护盾',
     revive: '复活',
-    dispel: '驱散',
   };
 
 function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
@@ -474,6 +472,12 @@ function SkillCard({ skill, passive }: { skill: Skill; passive: boolean }) {
         ...skill.effects,
         ...(skill.hooks ?? []).flatMap(({ effects: triggered }) => triggered),
       ].flatMap(effect => {
+        if (effect.type === 'changeStatuses') {
+          const { change } = effect;
+          if (change?.operation === 'transfer') return ['转移状态'];
+          if (change?.operation === 'copy') return ['复制状态'];
+          return [change?.reason === 'consumed' ? '移除状态' : '驱散'];
+        }
         const label = effect.type === 'strike'
           ? { physical: '物理伤害', spell: '法术伤害', fixed: '固定伤害' }[effect.kind]
           : effectLabels[effect.type];

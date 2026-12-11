@@ -94,7 +94,8 @@ describe('arena public host', () => {
           name: '解封',
           tags: ['support'],
           targeting: { side: 'ally' },
-          effects: [{ type: 'dispel', categories: ['control'] }],
+          effects: [{ type: 'changeStatuses', selection: { match: { categories: ['control'], dispellable: true }, order: 'category' },
+            change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }],
         },
         {
           id: 'bite',

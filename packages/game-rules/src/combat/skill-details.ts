@@ -37,10 +37,7 @@ const effectLabels: Record<SkillEffect['type'], string> = {
   restoreMp: '恢复法力',
   revive: '复活目标',
   applyStatus: '施加状态',
-  removeStatus: '移除状态',
-  copyStatus: '复制状态',
   emitMechanic: '触发附加效果',
-  dispel: '驱散状态',
   skipNextAction: '下一次行动休息',
   damageMp: '削减法力',
   wound: '造成伤势',
@@ -105,6 +102,10 @@ export function combatV6SkillDetails(
         statuses.find((status) => status.id === effect.statusId),
       );
       if (traits.length) text += `；${traits.join('；')}`;
+    } else if (effect.type === EffectType.ChangeStatuses) {
+      if (effect.change?.operation === 'copy') text = '复制状态';
+      else if (effect.change?.operation === 'remove' && effect.change.reason === 'consumed') text = '移除状态';
+      else if (effect.guard === 'group' || effect.guard === 'target') text = '驱散状态';
     } else if (effect.type === EffectType.ApplyBarrier) {
       text = `获得「${effect.name}」护盾`;
     } else if (effect.type === EffectType.RandomBranch) {

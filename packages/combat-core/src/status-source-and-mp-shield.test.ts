@@ -139,7 +139,9 @@ describe('source-bound status lifecycle', () => {
   it('dispels individual instances and exposes the removed snapshot to data hooks after restoration', () => {
     const buff: StatusDef = { id: 'buff', name: 'buff', kind: 'owned-buff', category: StatusCategory.Buff, sourceBound: true };
     const apply = skill('apply', [{ type: EffectType.ApplyStatus, statusId: 'buff', duration: 4 }]);
-    const dispel = skill('dispel', [{ type: EffectType.Dispel, statusIds: ['buff'], maxCount: 1 }]);
+    const dispel = skill('dispel', [{ type: EffectType.ChangeStatuses, guard: 'group', fallbackSelf: true,
+      selection: { match: { statusIds: ['buff'], dispellable: true }, maxCount: 1, order: 'category' },
+      change: { operation: 'remove', matchReplacement: true } }]);
     dispel.targeting.side = TargetSide.Any;
     const observe: SkillDef = {
       id: 'observe', name: 'observe', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [],
@@ -162,7 +164,8 @@ describe('source-bound status lifecycle', () => {
   });
 
   it('copies a selected snapshot without replacing the other caster on the recipient', () => {
-    const copy = skill('copy', [{ type: EffectType.CopyStatus, kinds: [dot.kind], maxCount: 1 }]);
+    const copy = skill('copy', [{ type: EffectType.ChangeStatuses,
+      selection: { match: { kinds: [dot.kind] }, maxCount: 1, order: 'oldest' }, change: { operation: 'copy' } }]);
     copy.targeting = { side: TargetSide.Enemy, mode: TargetMode.Fill, count: 2 };
     const battle = createBattle(config([copy], [dot]));
     battle.applyStatus('target', dot.id, 4, 'a');
@@ -176,10 +179,12 @@ describe('source-bound status lifecycle', () => {
 
 describe('status selection and settlement', () => {
   it('shuffles all eligible statuses before applying the cap and reports only successful removals', () => {
-    const effect: Extract<SkillDef['effects'][number], { type: 'dispel' }> = {
-      type: EffectType.Dispel, categories: [StatusCategory.Buff], order: 'application',
-      deprioritizeStatusIds: ['d-buff'], random: true, maxCount: 2, chance: 0.1,
-      afterDispel: [{ type: EffectType.ModifyFact, key: 'dispelled', value: 'changedStatusCount' }],
+    const effect: Extract<SkillDef['effects'][number], { type: 'changeStatuses' }> = {
+      type: EffectType.ChangeStatuses, guard: 'group', fallbackSelf: true,
+      selection: { match: { categories: [StatusCategory.Buff], dispellable: true },
+        deprioritizeStatusIds: ['d-buff'], random: true, maxCount: 2 },
+      change: { operation: 'remove', matchReplacement: true, chance: 0.1 },
+      afterStatusGroup: [{ type: EffectType.ModifyFact, key: 'dispelled', value: 'changedStatusCount' }],
     };
     const dispel = skill('dispel', [effect]);
     const statusDefs = ['a-buff', 'd-buff', 'b-buff', 'c-buff', 'kept'].map(id => ({
@@ -190,7 +195,7 @@ describe('status selection and settlement', () => {
 
     const initialRng = battle.snapshot().rngState;
     const statusContext = { statusDefs: new Map(statusDefs.map(def => [def.id, def])) };
-    expect(statusCandidates(statusContext, battle.unit('target'), effect, { mode: 'ordered' }).map(status => status.id))
+    expect(statusCandidates(statusContext, battle.unit('target'), effect.selection, { mode: 'ordered' }).map(status => status.id))
       .toEqual(['a-buff', 'b-buff', 'c-buff', 'd-buff']);
     expect(battle.snapshot().rngState).toBe(initialRng);
     cast(battle, dispel.id);
@@ -208,7 +213,9 @@ describe('status selection and settlement', () => {
 
   it('quotes the exact transferable instances and commits them with their original source and order', () => {
     const transfer = skill('transfer', [{
-      type: EffectType.ChangeStatuses, operation: 'transferToSource', maxCount: 2, requireCandidates: true,
+      type: EffectType.ChangeStatuses, requireCandidates: true,
+      selection: { match: { categories: ['debuff', 'dot'], source: 'enemy', temporary: true }, maxCount: 2, order: 'cleanse' },
+      change: { operation: 'transfer' },
     }]);
     transfer.targeting.side = TargetSide.Ally;
     const statusDefs = ['blocked', 'first', 'second'].map(id => ({
@@ -301,7 +308,8 @@ describe('MP-funded damage absorption', () => {
     const consume: SkillDef = {
       id: 'consume-guard', name: 'consume-guard', tags: [SkillTag.Passive], targeting: { side: TargetSide.Self },
       effects: [], hooks: [{ on: HookName.OnHostileActionIntercepted, targetIsSelf: true, aim: HookAim.Self,
-        effects: [{ type: EffectType.RemoveStatus, statusIds: [guard.id] }] }],
+        effects: [{ type: EffectType.ChangeStatuses, guard: 'effect', selection: { match: { statusIds: [guard.id] }, order: 'oldest' },
+          change: { operation: 'remove', reason: 'consumed', matchReplacement: true } }] }],
     };
     const probe = skill('probe', [{ type: EffectType.Strike, kind: 'spell', power: 100,
       afterHits: [{ type: EffectType.ModifyFact, key: 'segments', value: 'resolvedHits' }] }]);

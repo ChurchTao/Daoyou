@@ -98,7 +98,8 @@ describe('讨伐遭遇机制', () => {
         name: '驱散',
         tags: ['support'],
         targeting: { side: 'enemy' },
-        effects: [{ type: 'dispel', categories: ['buff'], maxCount: 1 }],
+        effects: [{ type: 'changeStatuses', selection: { match: { categories: ['buff'], dispellable: true }, order: 'category', maxCount: 1 },
+          change: { operation: 'remove', matchReplacement: true }, guard: 'group', fallbackSelf: true }],
       };
       input.units[0].skills = [dispel.id];
       const battle = createBattle({
