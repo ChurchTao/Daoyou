@@ -70,8 +70,6 @@ export type BattleContext = {
     primaryTargetId?: UnitId
     requestedPrimaryId?: UnitId
     targetIds: UnitId[]
-    /** 同步行动内的资源获取计数；行动结束即销毁。 */
-    resourceGains: Record<string, number>
     /** 独立气血恢复的行动内累计量；行动结束即销毁。 */
     hpRestoreGains: Record<string, number>
     /** Valid direct healing effects, including healing an already full target. */

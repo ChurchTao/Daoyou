@@ -245,42 +245,7 @@ describe("combat-v6 phase 3 generic primitives", () => {
     });
   });
 
-  it('exposes actual hp loss and caps repeated gains within one action', () => {
-    const capped = skill({
-      id: 'capped',
-      effects: [
-        {
-          type: EffectType.ModifyResource,
-          resourceId: 'sword_intent',
-          amount: 15,
-          maxGainPerAction: 30,
-        },
-        {
-          type: EffectType.ModifyResource,
-          resourceId: 'sword_intent',
-          amount: 15,
-          maxGainPerAction: 30,
-        },
-        {
-          type: EffectType.ModifyResource,
-          resourceId: 'sword_intent',
-          amount: 15,
-          maxGainPerAction: 30,
-        },
-      ],
-    });
-    const battle = battleWith(capped);
-    battle.unit('source').resources[0]!.current = 0;
-    battle.unit('source').resources[0]!.max = 100;
-    battle.submit('source', {
-      type: CommandType.Skill,
-      skillId: capped.id,
-      targets: ['target'],
-    });
-    battle.submit('target', { type: CommandType.Defend });
-    battle.lockAndResolve();
-    expect(battle.unit('source').resources[0]?.current).toBe(30);
-
+  it('exposes actual hp loss and preserves it in the battle snapshot', () => {
     const lethal = battleWith(
       skill({ effects: [{ type: EffectType.Strike, kind: 'physical', coeff: 10 }] }),
     );

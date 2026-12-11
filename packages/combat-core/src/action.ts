@@ -852,7 +852,6 @@ function resolveOffensiveAction(
     initialTargetStatuses: Object.fromEntries(targets.map(target => [target.id, statusesOf(target).map(status => status.kind)])),
     initialHpRatio: skill ? unit.attrs.hp / unit.attrs.maxHp : undefined,
     previousRoundIdle: skill ? previousRoundIdle(unit, ctx.state.round) : undefined,
-    resourceGains: {},
     hpRestoreGains: {},
     impacts: {},
     failed: false,

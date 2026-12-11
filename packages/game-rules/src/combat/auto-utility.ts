@@ -143,7 +143,7 @@ export function rankAutoActions(
     const action = {
       sourceId: source.id, skillId: skill.id, primaryTargetId: selected[0]?.id,
       targetIds: selected.map(target => target.id),
-      resourceGains: {}, hpRestoreGains: {}, impacts: {},
+      hpRestoreGains: {}, impacts: {},
       initialTargetStatuses: Object.fromEntries(selected.map(target => [target.id, statusesOf(target).map(status => status.kind)])),
       beforeSpellRepeat: nativeSpell,
       marks: {} as Record<string, number | boolean>,
@@ -384,13 +384,9 @@ export function rankAutoActions(
                 effect.mode === 'set'
                   ? value(effect.amount) - resource.current
                   : value(effect.amount);
-              const capped =
-                amount > 0 && effect.maxGainPerAction !== undefined
-                  ? Math.min(amount, value(effect.maxGainPerAction))
-                  : amount;
               const gain = Math.max(
                 -resource.current,
-                Math.min((resource.max ?? Number.MAX_SAFE_INTEGER) - resource.current, capped),
+                Math.min((resource.max ?? Number.MAX_SAFE_INTEGER) - resource.current, amount),
               );
               benefits.economy -=
                 ((probability * gain) / Math.max(1, resource.max ?? resource.current + 1)) * 30;

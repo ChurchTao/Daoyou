@@ -604,19 +604,10 @@ function handleModifyResource(
     ? combatModifiers(ctx, source, { skill, skillId: skill.id, target: env.target })
       .filter(modifier => modifier.resourceGain?.resourceId === resource.id)
     : []
-  let value = Math.floor(evalExpr(effect.amount, env) + bonuses.reduce((sum, modifier) =>
+  const value = Math.floor(evalExpr(effect.amount, env) + bonuses.reduce((sum, modifier) =>
     sum + evalExpr(modifier.resourceGain?.amount, env), 0))
-  const action = ctx.currentAction
-  const gainKey = `${recipient.id}:${resource.id}`
-  if (effect.mode !== "set" && value > 0 && effect.maxGainPerAction !== undefined && action) {
-    const cap = Math.max(0, Math.floor(evalExpr(effect.maxGainPerAction, env)))
-    value = Math.min(value, Math.max(0, cap - (action.resourceGains[gainKey] ?? 0)))
-  }
   const result = changeResource(ctx, source, recipient, { kind: 'scalar', resource, operation: effect.mode ?? 'add', amount: value });
   if (effect.mode === 'set' || value <= 0) return;
-  if (result.after > result.before && action) {
-    action.resourceGains[gainKey] = (action.resourceGains[gainKey] ?? 0) + result.after - result.before
-  }
   if (!result.reachedMax && !result.overflow) return;
   settleResourceGain(ctx, recipient, resource.id, result);
 }

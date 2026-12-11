@@ -848,8 +848,6 @@ type EffectCore =
       resourceId: string;
       amount: Expr;
       mode?: 'add' | 'set';
-      /** 正向增加时，同一次行动内该单位此资源最多获得多少。 */
-      maxGainPerAction?: Expr;
       affectTarget?: boolean;
     }
   | { type: typeof EffectType.ModifyChance; add?: Expr; factor?: Expr }
