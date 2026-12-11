@@ -34,8 +34,8 @@ import { useCultivatorIdentity } from '@app/lib/resources/player';
 import type {
   InventoryAction,
   InventoryView,
-  OpenMysteryBagResult,
 } from '@daoyou/contracts/inventory';
+import { findMysteryBag } from '@daoyou/game-content/items/mystery-bags';
 import type {
   DaoEquipmentInstanceV1,
   DaoEquipmentSlot,
@@ -50,16 +50,16 @@ import {
   itemDefinition,
   sortInventoryItems,
 } from '@daoyou/game-rules/inventory';
-import { formatFullGameNumber } from '@daoyou/game-rules/presentation/numbers';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { EquipmentComparisonPreview } from './EquipmentComparisonPreview';
 import { EquipmentAction, EquipmentRack } from './EquipmentRack';
+import { MysteryBagLotteryDialog } from './MysteryBagLotteryDialog';
 
 const endpoint = '/api/combat-v6/inventory';
 type Item = InventoryView['items'][number];
 type BagAction =
-  | Exclude<InventoryAction, { action: 'learn' }>
+  | Exclude<InventoryAction, { action: 'learn' | 'open_mystery_bag' }>
   | { action: 'use'; id: string; revision: number; quantity?: number };
 
 function inventoryActionMessage(action: BagAction) {
@@ -107,6 +107,11 @@ export default function InventoryV6() {
   const [confirmationDialog] = useState(() =>
     AlertDialog.createHandle<ReactNode>(),
   );
+  const [mysteryBag, setMysteryBag] = useState<{
+    bag: NonNullable<ReturnType<typeof findMysteryBag>>;
+    itemId: string;
+    cultivatorId: string;
+  }>();
   const { add: addToast } = Toast.useToastManager();
   const [pending, setPending] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -168,18 +173,7 @@ export default function InventoryV6() {
     reader.current?.abort();
     try {
       let message = inventoryActionMessage(action);
-      if (action.action === 'open_mystery_bag') {
-        const reward = await consumeResourceMutation<OpenMysteryBagResult>(
-          await apiFetch(endpoint, mutationBody(action)),
-        );
-        const destination =
-          reward.destination === 'storage'
-            ? '，已放入洞府储藏室'
-            : reward.destination === 'bag_and_storage'
-              ? '，部分已放入洞府储藏室'
-              : '';
-        message = `获得 ${reward.name} × ${formatFullGameNumber(reward.quantity)}${destination}。`;
-      } else if (action.action === 'study_formation') {
+      if (action.action === 'study_formation') {
         const result = await consumeResourceMutation<{ name: string }>(
           await apiFetch(endpoint, mutationBody(action)),
         );
@@ -334,6 +328,13 @@ export default function InventoryV6() {
         onDiscard={() => {
           close();
           confirmDiscard([entry]);
+        }}
+        onOpenMysteryBag={() => {
+          const definition = findMysteryBag(entry.definitionId);
+          const cultivatorId = character?.id;
+          if (!definition || !cultivatorId) return;
+          close();
+          setMysteryBag({ bag: definition, itemId: entry.id, cultivatorId });
         }}
       />
     );
@@ -639,6 +640,14 @@ export default function InventoryV6() {
       <AlertDialog.Root handle={confirmationDialog}>
         {({ payload }) => payload}
       </AlertDialog.Root>
+      {mysteryBag && mysteryBag.cultivatorId === character?.id ? (
+        <MysteryBagLotteryDialog
+          key={mysteryBag.itemId}
+          bag={mysteryBag.bag}
+          itemId={mysteryBag.itemId}
+          onClose={() => setMysteryBag(undefined)}
+        />
+      ) : null}
     </>
   );
 }
@@ -648,6 +657,7 @@ function ItemActions({
   pending,
   act,
   onDiscard,
+  onOpenMysteryBag,
   equipped,
   level,
 }: {
@@ -655,6 +665,7 @@ function ItemActions({
   pending: boolean;
   act: (action: BagAction) => Promise<void>;
   onDiscard: () => void;
+  onOpenMysteryBag: () => void;
   equipped: Item[];
   level?: number;
 }) {
@@ -683,18 +694,8 @@ function ItemActions({
         </Button>
       ) : null}
       {item.location === 'bag' && definition.kind === 'mystery_bag' ? (
-        <Button
-          variant="primary"
-          disabled={pending}
-          onClick={() =>
-            void act({
-              action: 'open_mystery_bag',
-              ...ref,
-              requestId: crypto.randomUUID(),
-            })
-          }
-        >
-          打开 1 个
+        <Button variant="primary" disabled={pending} onClick={onOpenMysteryBag}>
+          打开
         </Button>
       ) : null}
       {item.location === 'bag' && definition.kind === 'equipment' ? (
