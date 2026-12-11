@@ -297,6 +297,9 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
             <p>
               花费 <SpiritStones amount={expectedPrice} /> 灵石买 1 个。
             </p>
+            <p className="text-ink-secondary text-xs">
+              同款涨幅 {bag.purchaseMarkupPercent}%，最高 9,999 万灵石。
+            </p>
           </div>
         }
       </Dialog.Surface>,
@@ -551,9 +554,8 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
                 <section className="border-ink/15 space-y-2 border-t pt-3">
                   <h3 className="font-semibold">神秘储物袋</h3>
                   <p className="text-ink-secondary text-xs">
-                    每种袋子单独计价，全服每买 1 个涨价 8%，最高 9,999
-                    万灵石，可继续购买。每日 {closingTime(state.expiresAt)}{' '}
-                    恢复起售价。
+                    同款袋子按你本轮的购买量涨价，每日{' '}
+                    {closingTime(state.expiresAt)} 恢复起售价。
                   </p>
                   <div className="grid grid-cols-3 items-start gap-3">
                     {MYSTERY_BAGS.map((bag) => (

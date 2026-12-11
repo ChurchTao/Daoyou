@@ -2532,7 +2532,7 @@ export const towerWeeks = pgTable('wanjiedaoyou_tower_weeks', {
   createdAt: timestamp('created_at').notNull().defaultNow(),
 });
 
-/** @deprecated 随机上品传承灵印的旧销量表，保留供旧版本使用。新交易统一记入 wandererItemSales。 */
+/** @deprecated 随机上品传承灵印的旧销量表，保留供旧版本使用。 */
 export const wandererBookSales = pgTable(
   'wanjiedaoyou_wanderer_book_sales',
   {
@@ -2556,6 +2556,28 @@ export const wandererItemSales = pgTable(
   (table) => [
     primaryKey({ columns: [table.windowId, table.productId] }),
     check('wanderer_item_sales_count_check', sql`${table.sales} >= 0`),
+  ],
+);
+
+export const wandererBagPurchases = pgTable(
+  'wanjiedaoyou_wanderer_bag_purchases',
+  {
+    cultivatorId: uuid('cultivator_id').notNull(),
+    windowId: varchar('window_id', { length: 40 }).notNull(),
+    productId: varchar('product_id', { length: 160 }).notNull(),
+    purchases: integer('purchases').notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: 'wanderer_bag_purchases_pk',
+      columns: [table.cultivatorId, table.windowId, table.productId],
+    }),
+    foreignKey({
+      name: 'wanderer_bag_purchases_cultivator_fk',
+      columns: [table.cultivatorId],
+      foreignColumns: [cultivators.id],
+    }).onDelete('cascade'),
+    check('wanderer_bag_purchases_count_check', sql`${table.purchases} > 0`),
   ],
 );
 
