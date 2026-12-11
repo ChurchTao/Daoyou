@@ -3,7 +3,7 @@ import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance, spendRoundFact } from './chance.js';
 import { evalExpr, skillLevelOf } from './expr.js';
 import { HookName, UnitKind } from './enums.js';
-import { passiveSkills, skillOf } from './skills.js';
+import { passiveIds, passiveSkills, skillOf } from './skills.js';
 import type { CombatModifier, ExprEnv, ResultModifier, RoundChance, SkillDef, Unit } from './types.js';
 import { isStanding } from './units.js';
 import { matchesWhen, type WhenScope } from './when.js';
@@ -22,7 +22,7 @@ export function bindResultModifiers(ctx: BattleContext): void {
         ...passiveSkills(ctx.skills, unit).flatMap(skill => skill.resultModifiers?.filter(modifier => matchesHolder(modifier, holder)) ?? []),
         ...statusesOf(unit).flatMap(status => ctx.statusDefs.get(status.id)?.resultModifiers?.filter(modifier =>
           matchesHolder(modifier, holder) && (!modifier.applierPassive || ctx.state.units.some(applier =>
-            applier.id === status.sourceId && applier.passives.includes(modifier.applierPassive!)))) ?? []),
+            applier.id === status.sourceId && passiveIds(applier).includes(modifier.applierPassive!)))) ?? []),
       ].map(modifier => ({ modifier, unit }));
       const owner = source.kind === UnitKind.Pet && source.ownerId ? ctx.state.units.find(unit => unit.id === source.ownerId) : undefined;
       const modifiers = [...held(source, 'source'), ...held(target, 'target'), ...(owner ? held(owner, 'sourceOwner') : [])];

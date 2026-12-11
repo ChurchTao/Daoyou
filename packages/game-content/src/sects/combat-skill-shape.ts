@@ -91,3 +91,5 @@ export const combatSkillShape = z.strictObject({
   }).optional(),
 
 });
+
+export const sectCombatSkillShape = combatSkillShape.extend({ equipmentRageDiscount: z.literal(true).optional() });

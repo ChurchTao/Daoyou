@@ -4,7 +4,7 @@ import type {
   CombatV6PlaybackV1,
 } from '@daoyou/game-domain/combat';
 import type { BattleEvent, BattleState, SkillDef, StatusDef } from '@daoyou/combat-core/types';
-import { barriersOf, statusesOf, effectiveAttrs } from '@daoyou/combat-core/units';
+import { barrierRounds, barriersOf, statusesOf, effectiveAttrs, resourceView } from '@daoyou/combat-core/units';
 import { combatV6SkillDetails } from './skill-details.js';
 
 /** Keep the generation RNG output in the authority/archive, never in live playback. */
@@ -114,10 +114,10 @@ export function combatV6Units(
           id: b.id,
           name: b.name,
           current: b.current,
-          remainingRounds: b.remainingRounds,
+          remainingRounds: barrierRounds(u, b),
           ...(b.untilBattleEnd ? { untilBattleEnd: true } : {}),
         })),
-        resources: u.resources.map((r) => ({ ...r })),
+        resources: u.resources.map(resourceView),
       };
     });
 }

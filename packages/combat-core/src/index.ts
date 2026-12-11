@@ -6,8 +6,8 @@ export { createBattle, restoreBattle, BattleSession } from "./session.js"
 export { SeededRng } from "./rng.js"
 export { evalExpr, skillLevelOf } from "./expr.js"
 export { queueCapacity, resourceQueue } from './resources.js'
-export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, healTakenFactor, isStanding, isActionable, resourceOf, recoverableHp } from "./units.js"
-export { passiveSkills, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, skillOf } from "./skills.js"
+export { DEFAULT_ATTRS, createUnit, effectiveSpeed, effectiveAttrs, healTakenFactor, isStanding, resourceBalance, resourceOf, resourceView, recoverableHp } from "./units.js"
+export { passiveIds, passiveSkills, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect, skillOf } from "./skills.js"
 export { makeEnv, selectEffectBranch } from "./effects.js"
 export { isStatusImmune, isCleansableStatus, isOrdinarySchoolSeal } from "./status.js"
 export { findStatus, matchesStatus, statusCandidates } from './status-selection.js'

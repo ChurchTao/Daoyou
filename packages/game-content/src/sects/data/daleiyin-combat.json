@@ -1,6 +1,6 @@
 {
   "$schema": "./combat-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 6,
   "baseSkillIds": [
     "daleiyin.skill.rain_heal",

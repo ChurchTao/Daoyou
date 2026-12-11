@@ -2,9 +2,9 @@ import { DEFAULT_DAMAGE_TAKEN, DEFAULT_HIT, MIN_HP, MIN_MAX_HP } from "./constan
 import { DamageKind } from "./enums.js"
 import { clamp01, finiteOr } from "./math.js"
 import { overridesFrom } from "./skills.js"
-import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit } from "./types.js"
+import type { Attrs, CombatResourceState, LineupUnit, StatusInstance, Unit, UnitResource } from "./types.js"
 import { statusesOf } from './effect-instances.js';
-export { appendStatusInstance, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
+export { appendStatusInstance, barrierRounds, barrierStatusOf, barriersOf, placeBarrierInstance, removeBarrierInstances, removeStatusInstances, statusesOf } from './effect-instances.js';
 
 /** 入场缺省属性。命中默认 100，保证木桩对打不因 0 命中而全空。 */
 export const DEFAULT_ATTRS: Attrs = {
@@ -83,10 +83,6 @@ export function isStanding(unit: Unit): boolean {
   return !unit.flags.dead && !unit.flags.downed && !unit.flags.escaped && !unit.flags.benched
 }
 
-export function isActionable(unit: Unit): boolean {
-  return isStanding(unit)
-}
-
 export function canCollectCommand(unit: Unit, deferred = false): boolean {
   return isStanding(unit) || (deferred && unit.kind === 'player' && !unit.flags.dead && !unit.flags.escaped && !unit.flags.benched)
 }
@@ -98,21 +94,36 @@ export function snapshotUnit(unit: Unit): Unit {
   return snapshot;
 }
 
-function normalizeResources(resources: CombatResourceState[] | undefined): CombatResourceState[] {
+function normalizeResources(resources: CombatResourceState[] | undefined): UnitResource[] {
   const seen = new Set<string>()
-  const result: CombatResourceState[] = []
+  const result: UnitResource[] = []
   for (const resource of resources ?? []) {
     if (!resource.id || seen.has(resource.id)) continue
     seen.add(resource.id)
     const max = resource.max === null ? null : Math.max(0, Math.floor(finiteOr(resource.max, 0)))
     const current = Math.min(max ?? Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(finiteOr(resource.current, 0))))
-    result.push({ id: resource.id, name: resource.name, current, max, ...(resource.positions ? { positions: [...resource.positions] } : {}) })
+    result.push(resource.positions ? { id: resource.id, name: resource.name, max, positions: [...resource.positions] }
+      : { id: resource.id, name: resource.name, current, max })
   }
   return result
 }
 
-export function resourceOf(unit: Unit, id: string): CombatResourceState | undefined {
+export function resourceOf(unit: Unit, id: string): UnitResource | undefined {
   return unit.resources.find((resource) => resource.id === id)
+}
+
+export function resourceBalance(resource: UnitResource | undefined): number {
+  return resource?.positions?.length ?? resource?.current ?? 0;
+}
+
+export function resourceView(resource: UnitResource): CombatResourceState {
+  const { id, name, max, positions } = resource;
+  return { id, name, current: resourceBalance(resource), max, ...(positions && { positions: [...positions] }) };
+}
+
+export function restoreResourceBalances(unit: Unit): void {
+  // Prior snapshots stored both the ordered positions and their count.
+  for (const resource of unit.resources) if (resource.positions) delete resource.current;
 }
 
 export function recoverableHp(unit: Unit): number {

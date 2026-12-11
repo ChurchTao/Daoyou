@@ -14,6 +14,8 @@ import { teamFled, teamWiped, unitById } from './unit-query.js';
 import { SeededRng } from "./rng.js"
 import { expireMemory } from './memory.js';
 import { bindDataHooks, bindStatusReactions } from "./passives.js"
+import { restorePassiveGrants } from './passive-borrowing.js'
+import { restoreBarrierClocks } from './effect-instances.js'
 import { bindResultModifiers } from './modifiers.js';
 import { clearBarriers, tickBarriers } from "./barriers.js"
 import { advanceStatusClock, applyStatus } from './status.js';
@@ -32,7 +34,7 @@ import type {
   Unit,
   UnitId,
 } from "./types.js"
-import { createUnit, canCollectCommand, snapshotUnit } from "./units.js"
+import { createUnit, canCollectCommand, restoreResourceBalances, snapshotUnit } from "./units.js"
 import { validateLineup } from "./validate.js"
 
 /**
@@ -57,6 +59,11 @@ export class BattleSession {
       Object.freeze(unit.skillOverrides)
     }
     const skills = new Map<string, SkillDef>((input.skills ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
+    if (restored) for (const unit of units) {
+      restorePassiveGrants(unit, skills)
+      restoreResourceBalances(unit)
+      restoreBarrierClocks(unit)
+    }
     const statusDefs = new Map<string, StatusDef>((input.statusDefs ?? []).map(s => [s.id, prepareBattleDefinition(s)]))
     const events: BattleEvent[] = restored ? structuredClone(restored.events) : []
     this.events = events
@@ -245,14 +252,20 @@ export class BattleSession {
    * 先触发 onFatal（涅槃重生等可在此把气血拉回正），仍 <=0 才倒地/死亡。
    * 人物倒地可被复活；召唤兽/NPC 本场死亡，不能再召。
    */
-  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): void {
-    if (unit.flags.dead || unit.flags.downed) return
+  private applyHpZero(unit: Unit, { source, skillId, kind, origin, directPhysical }: FatalHit): boolean {
+    if (unit.flags.dead || unit.flags.downed) return false
     const action = this.ctx.currentAction;
     const defeat: ActionDefeat = { targetId: unit.id, outcome: 'zero' };
     if (action && source?.id === action.sourceId) (action.defeats ??= []).push(defeat);
     const event = { source, target: unit, skillId, kind, origin };
-    this.ctx.hooks.emit(HookName.OnFatal, { ...event, directPhysical });
-    if (unit.attrs.hp > 0) return
+    const previousFatalTarget = this.ctx.fatalTarget;
+    this.ctx.fatalTarget = unit;
+    try {
+      this.ctx.hooks.emit(HookName.OnFatal, { ...event, directPhysical });
+    } finally {
+      this.ctx.fatalTarget = previousFatalTarget;
+    }
+    if (unit.attrs.hp > 0) return false
     const delay = passiveSkills(this.ctx.skills, unit).find(s => s.innate?.delayedRevivalRounds)?.innate?.delayedRevivalRounds
     const ban = source && passiveSkills(this.ctx.skills, source).some(s => s.innate?.preventDelayedRevival)
     if (delay && !ban) unit.flags.reviveAtRound = this.ctx.state.round + delay
@@ -277,7 +290,9 @@ export class BattleSession {
     }
     this.finishIfNeeded(ResultReason.Wipe)
     // Downed reactions may revive the unit after its defeat was confirmed.
-    if (directPhysical && (unit.flags.downed || unit.flags.dead)) defeat.outcome = 'directPhysical';
+    const remainsDefeated = unit.flags.downed || unit.flags.dead;
+    if (directPhysical && remainsDefeated) defeat.outcome = 'directPhysical';
+    return remainsDefeated;
   }
 
   private finishIfNeeded(preferred?: BattleResult["reason"]): void {
@@ -325,10 +340,7 @@ export function restoreBattle(
   state: BattleState,
   events: BattleEvent[],
 ): BattleSession {
-  return new BattleSession(input, {
-    state: structuredClone(state),
-    events: structuredClone(events),
-  })
+  return new BattleSession(input, { state, events })
 }
 
 /** 开打入口。技能表同 id 后写覆盖（测试覆盖传承灵印概率）；单位 id 不可重复。 */

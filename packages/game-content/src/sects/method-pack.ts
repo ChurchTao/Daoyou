@@ -16,6 +16,7 @@ const methods = z.array(z.strictObject({
   name: z.string().trim().min(1).max(60),
   description: z.string().trim().min(1).max(500).optional(),
   isPrimary: z.boolean(),
+  levelFact: z.string().regex(/^[a-z][a-z0-9_]*$/).optional(),
   panel: panel.optional(),
   additionalPanels: z.array(panel).min(1).optional(),
 })).length(6);
@@ -36,6 +37,10 @@ export function loadSectMethodsPack(data: unknown) {
         if (!method.id.startsWith(sectId + '.method.')) issue([index, 'id'], '心法 ID 不属于当前宗门：' + method.id);
         if (entries.findIndex(m => m.id === method.id) !== index) issue([index, 'id'], '心法 ID 重复：' + method.id);
         if (entries.findIndex(m => m.slot === method.slot) !== index) issue([index, 'slot'], '心法槽位重复：' + method.id);
+        if (method.levelFact) {
+          if (!method.levelFact.startsWith(sectId + '_')) issue([index, 'levelFact'], '心法事实名须以宗门 ID 加下划线开头');
+          if (entries.findIndex(m => m.levelFact === method.levelFact) !== index) issue([index, 'levelFact'], '心法事实名重复：' + method.levelFact);
+        }
       });
     }
   }).safeParse(data);

@@ -3,16 +3,16 @@ import type { BattleContext } from './context.js';
 import { FailReason, SkillTag, failDetail } from './enums.js';
 import { evalExpr } from './expr.js';
 import { atLeast } from './math.js';
-import { invokesAttackSkills, isInvokableAttackSkill, skillOf } from './skills.js';
-import { commandRestrictions } from './status.js';
-import type { SkillDef, SkillPayment, Unit } from './types.js';
+import { passiveIds, invokesAttackSkills, isInvokableAttackSkill, skillOf } from './skills.js';
+import { commandRestrictions, envFor } from './status.js';
+import type { BarrierState, ExprEnv, SkillDef, SkillPayment, Unit } from './types.js';
 import { combatModifiers } from './modifiers.js';
-import { resourceOf } from './units.js';
+import { resourceBalance, resourceOf } from './units.js';
 
 export type SkillRequirementCheck = {
   mpCost: number;
   hpCost: number;
-  barrierCost?: { id: string; name: string };
+  barrierCost?: BarrierState;
   hpRange?: readonly [number, number];
   resourceCosts: Array<{ resourceId: string; amount: number }>;
   reasons: string[];
@@ -40,19 +40,8 @@ export function skillCostsAndConditions(
   targets: Unit[],
   lockedPayment?: SkillPayment,
 ): SkillRequirementCheck {
-  const env = {
-    state: ctx.state,
-    skillLevel: unit.skillLevels[skill.id] ?? unit.level,
-    targets: targets.length,
-    source: unit,
-    target: targets[0],
-  };
-  const mpCost = skill.capture
-    ? (skill.capture.targetMpCosts[targets[0]?.id] ?? 0)
-    : atLeast(
-        0,
-        Math.floor(evalExpr(skill.costMp ?? 0, env) * mpCostFactor(ctx, unit, skill)),
-      );
+  const env = { ...envFor(unit, skill.id, targets.length, targets[0]), state: ctx.state };
+  const mpCost = quoteSkillMpCost(ctx, skill, env);
   const modifiers = combatModifiers(ctx, unit, { skill, skillId: skill.id });
   const waivedHp = modifiers.some(m => m.waiveHpCostAndRequirement);
   const hpRequirement = modifiers.find(m => m.hpRequirement)?.hpRequirement;
@@ -96,7 +85,7 @@ export function skillCostsAndConditions(
 
   const missingRequirement = skill.resourceRequirements?.find(
     (requirement) =>
-      (resourceOf(unit, requirement.resourceId)?.current ?? 0) <
+      resourceBalance(resourceOf(unit, requirement.resourceId)) <
       requirement.min,
   );
   if (missingRequirement)
@@ -104,7 +93,10 @@ export function skillCostsAndConditions(
       failDetail(FailReason.ResourceRequirement, missingRequirement.resourceId),
     );
   const missingCost = resourceCosts.find(
-    (cost) => (resourceOf(unit, cost.resourceId)?.current ?? 0) < cost.amount,
+    cost => {
+      const resource = resourceOf(unit, cost.resourceId);
+      return resource?.positions !== undefined || resourceBalance(resource) < cost.amount;
+    },
   );
   if (missingCost)
     reasons.push(
@@ -116,7 +108,7 @@ export function skillCostsAndConditions(
     ? { resourceId: missingRequirement.resourceId, type: 'requirement' }
     : missingCost && { resourceId: missingCost.resourceId, type: 'cost' };
   return { mpCost, hpCost, ...(hpRange ? { hpRange } : {}),
-    ...(barrier ? { barrierCost: { id: barrier.id, name: barrier.name } } : {}),
+    ...(barrier ? { barrierCost: barrier } : {}),
     ...(missingResource && { missingResource }),
     resourceCosts, reasons: [...new Set(reasons)] };
 }
@@ -144,20 +136,22 @@ function resolveResourceCosts(
   return [...totals].map(([resourceId, amount]) => ({ resourceId, amount }));
 }
 
-function mpCostFactor(ctx: BattleContext, unit: Unit, skill: SkillDef): number {
+export function quoteSkillMpCost(ctx: BattleContext, skill: SkillDef, env: ExprEnv): number {
+  if (skill.capture) return skill.capture.targetMpCosts[env.target?.id ?? ''] ?? 0;
+  const base = evalExpr(skill.costMp ?? 0, env);
   let factor = 1;
-  for (const id of unit.passives) {
-    const innate = skillOf(ctx.skills, unit, id)?.innate;
+  for (const id of passiveIds(env.source)) {
+    const innate = skillOf(ctx.skills, env.source, id)?.innate;
     factor *= innate?.mpCostFactor ?? 1;
     if (skill.tags.includes(SkillTag.Spell)) factor *= innate?.spellMpCostFactor ?? 1;
   }
-  return factor;
+  return atLeast(0, Math.floor(base * factor));
 }
 
-export function lowHpBarrier(ctx: BattleContext, unit: Unit, skill: SkillDef): string | undefined {
+export function lowHpBarrier(ctx: BattleContext, unit: Unit, skill: SkillDef): BarrierState | undefined {
   const ids = combatModifiers(ctx, unit, { skill, skillId: skill.id }).flatMap(modifier =>
     modifier.lowHpBarrierId ? [modifier.lowHpBarrierId] : []);
-  return barriersOf(unit).find(barrier => ids.includes(barrier.id) && barrier.sourceId === unit.id && barrier.current > 0)?.id;
+  return barriersOf(unit).find(barrier => ids.includes(barrier.id) && barrier.sourceId === unit.id && barrier.current > 0);
 }
 
 export function randomHpSpend(unit: Unit, basis: 'current' | 'max', percent: number): number {

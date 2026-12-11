@@ -1,5 +1,4 @@
 import { ATTR_NAMES } from '@daoyou/combat-core/constants';
-import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import { EffectType, SkillTag, TargetSide } from '@daoyou/combat-core/enums';
 import type { SectPathDefV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
@@ -7,8 +6,8 @@ import { z } from 'zod';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { normalizeCombatAuthoring } from './combat-authoring.js';
 import { combatExpression, combatModifier, configuredEffect, configuredHook, passiveMechanics } from './combat-effect-shapes.js';
-import type { compileCombatPack } from './combat-pack.js';
-import { SECT_SKILL_LEARNING, sectSkillLearning } from './skill-learning.js';
+import { SECT_COMBAT_FORMAT_VERSION, type compileCombatPack } from './combat-pack.js';
+import { compileSectSkill, SECT_SKILL_LEARNING } from './skill-learning.js';
 import { validatePackStatuses, visitCombatRecords } from './status-references.js';
 
 const id = z.string().regex(/^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/);
@@ -56,7 +55,7 @@ const path = z.strictObject({
 });
 export const normalizedPathPackShape = z.strictObject({
   $schema: text.optional(),
-  formatVersion: z.literal(2),
+  formatVersion: z.literal(SECT_COMBAT_FORMAT_VERSION),
   contentRevision: z.number().int().positive(),
   passives: z.array(z.strictObject({
     ...identity,
@@ -168,7 +167,7 @@ export function parsePathPack(data: unknown, school: string, combat: CombatPack,
       }
     });
     validatePackStatuses(pack, school, statusIds, issue);
-    validateSectExpressions(normalizedPathPackShape, pack, issue, learning, statusIds);
+    validateSectExpressions(normalizedPathPackShape, pack, issue, learning, statusIds, school);
   }).safeParse(normalized);
   if (!result.success) throw new Error(formatContentPackErrors(filename, normalized, result.error.issues));
   return result.data;
@@ -178,13 +177,9 @@ export function compilePathPack(pack: PathPack, combat: CombatPack, learning = S
   const passives = new Map<string, SectSkillDefV6>(combat.skills.filter(skill => skill.kind !== 'active').map(skill =>
     [skill.definition.id, skill]));
   for (const { kind = 'passive', ...definition } of pack.passives) {
-    passives.set(definition.id, {
-      ...sectSkillLearning(definition.id, learning),
-      kind,
-      definition: prepareBattleDefinition({
-        ...definition, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [],
-      }),
-    });
+    passives.set(definition.id, compileSectSkill({
+      ...definition, tags: [SkillTag.Passive], targeting: { side: TargetSide.Self }, effects: [],
+    }, kind, learning));
   }
   const resources = new Map(combat.resources.map(resource => [resource.id, resource]));
   const compile = ({ nodes, foundationPassives, grantSkills, resources: resourceIds, ...path }: PathPack['paths'][number]): SectPathDefV6 => ({

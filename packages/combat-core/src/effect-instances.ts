@@ -39,14 +39,29 @@ export function barriersOf(unit: EffectOwner | undefined): readonly BarrierState
   return barriers;
 }
 
-function isHolder(status: StatusInstance, barrier: BarrierState): boolean {
-  return barrier.linkedStatusId === status.id && barrier.sourceId === status.sourceId;
+export function barrierStatusOf(unit: EffectOwner, barrier: BarrierState): StatusInstance | undefined {
+  const holder = unit.effectInstances.find(entry => 'status' in entry && entry.barriers?.includes(barrier));
+  return holder && 'status' in holder ? holder.status : undefined;
+}
+
+export function barrierRounds(unit: EffectOwner, barrier: BarrierState): number {
+  return barrierStatusOf(unit, barrier)?.remainingRounds ?? barrier.remainingRounds ?? 0;
+}
+
+function attachBarrier(barrier: BarrierState): void {
+  delete barrier.linkedStatusId;
+  delete barrier.remainingRounds;
+}
+
+export function restoreBarrierClocks(unit: EffectOwner): void {
+  for (const entry of unit.effectInstances) if ('status' in entry) entry.barriers?.forEach(attachBarrier);
 }
 
 export function appendStatusInstance(unit: EffectOwner, status: StatusInstance): void {
   const linked: BarrierState[] = [];
   const entries = unit.effectInstances.filter(entry => {
-    if (!('barrier' in entry) || !isHolder(status, entry.barrier)) return true;
+    if (!('barrier' in entry) || entry.barrier.linkedStatusId !== status.id || entry.barrier.sourceId !== status.sourceId) return true;
+    attachBarrier(entry.barrier);
     linked.push(entry.barrier);
     return false;
   });
@@ -58,7 +73,9 @@ export function appendStatusInstance(unit: EffectOwner, status: StatusInstance):
 export function removeStatusInstances(unit: EffectOwner, selected: readonly StatusInstance[]): void {
   const removed = new Set(selected);
   unit.effectInstances = unit.effectInstances.flatMap(entry =>
-    'status' in entry && removed.has(entry.status) ? (entry.barriers ?? []).map(barrier => ({ barrier })) : [entry]);
+    'status' in entry && removed.has(entry.status) ? (entry.barriers ?? []).map(barrier => ({
+      barrier: Object.assign(barrier, { linkedStatusId: entry.status.id, remainingRounds: entry.status.remainingRounds }),
+    })) : [entry]);
 }
 
 export function removeBarrierInstances(unit: EffectOwner, selected: readonly BarrierState[]): void {
@@ -73,8 +90,12 @@ export function removeBarrierInstances(unit: EffectOwner, selected: readonly Bar
 }
 
 export function placeBarrierInstance(unit: EffectOwner, barrier: BarrierState): void {
-  const holder = barrier.linkedStatusId && unit.effectInstances.find(entry => 'status' in entry && isHolder(entry.status, barrier));
   const former = unit.effectInstances.find(entry => 'barrier' in entry ? entry.barrier === barrier : entry.barriers?.includes(barrier));
+  const linkedStatusId = barrier.linkedStatusId ?? (former && 'status' in former ? former.status.id : undefined);
+  const holder = linkedStatusId && unit.effectInstances.find(entry =>
+    'status' in entry && entry.status.id === linkedStatusId && entry.status.sourceId === barrier.sourceId);
+  if (holder) attachBarrier(barrier);
+  else if (linkedStatusId) barrier.linkedStatusId = linkedStatusId;
   if (former && (holder ? former === holder : 'barrier' in former)) return;
   if (former) removeBarrierInstances(unit, [barrier]);
   unit.effectInstances = holder && 'status' in holder

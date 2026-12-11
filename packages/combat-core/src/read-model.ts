@@ -1,5 +1,22 @@
 import { evalExpr, strikeCoefficient } from './expr.js';
-import type { ExprEnv, SkillDef, SkillEffect } from './types.js';
+import type { AttackOutcome, ExprEnv, SkillDef, SkillEffect, StrikeFacts, UnitId } from './types.js';
+
+export function emptyAttackOutcome(): AttackOutcome {
+  return { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] };
+}
+
+/** Group facts consumed by after-attack effects, from live hits or observed estimates. */
+export function recordAttackHits(outcome: AttackOutcome, targetId: UnitId, primary: boolean,
+  damage?: Pick<NonNullable<StrikeFacts['targetDamage']>, 'defeated' | 'hpDamage'>, hitCount = 1): void {
+  outcome.hitCount += hitCount;
+  if (!outcome.hitTargetIds.includes(targetId)) outcome.hitTargetIds.push(targetId);
+  if (damage?.defeated) outcome.defeatCount++;
+  if (primary) {
+    outcome.primaryHit = true;
+    outcome.primaryDefeated ||= damage?.defeated === true;
+    outcome.primaryHpDamage += damage?.hpDamage ?? 0;
+  }
+}
 
 type EffectOf<K extends SkillEffect['type']> = Extract<SkillEffect, { type: K }>;
 type SpellStrike = Extract<EffectOf<'strike'>, { kind: 'spell' }>;

@@ -3,7 +3,7 @@ import { oppositeSide } from './enums.js';
 import type { BattleState, SkillDef, StatusDef, Unit, UnitId } from './types.js';
 import type { Side } from './enums.js';
 import { healTakenFactor, isStanding, recoverableHp } from './units.js';
-import { passiveSkills, skillOf } from './skills.js';
+import { passiveIds, passiveSkills, skillOf } from './skills.js';
 
 type VisibilityContext = {
   skills: ReadonlyMap<string, SkillDef>;
@@ -12,7 +12,7 @@ type VisibilityContext = {
 
 export function sourceRevealsStealth(ctx: VisibilityContext, source: Unit): boolean {
   return statusesOf(source).some(status => ctx.statusDefs.get(status.id)?.revealStealth) ||
-    source.passives.some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
+    passiveIds(source).some(id => skillOf(ctx.skills, source, id)?.innate?.revealStealth);
 }
 
 export function isUntargetableBy(ctx: VisibilityContext, source: Unit, target: Unit): boolean {

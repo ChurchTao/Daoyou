@@ -122,6 +122,10 @@
         "isPrimary": {
           "type": "boolean"
         },
+        "levelFact": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
         "panel": {
           "$ref": "#/$defs/__schema2"
         },

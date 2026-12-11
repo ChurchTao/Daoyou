@@ -17,10 +17,9 @@ export function interceptHostileAction(
   if (source.side === target.side || !isStanding(target) ||
       origin !== DamageOrigin.ActionDirect || effectOrigin(ctx) !== DamageOrigin.ActionDirect ||
       ctx.currentAction?.sourceId !== source.id) return false;
-  const action = ctx.hostileAction ?? ctx.currentAction;
-  if (action.sourceId !== source.id) return false;
-  const intercepted = action.interceptedTargetIds ??= [];
-  if (intercepted.includes(target.id)) {
+  if (ctx.commandScope && ctx.commandScope.sourceId !== source.id) return false;
+  const intercepted = ctx.commandScope?.interceptedTargetIds ?? (ctx.currentAction.standaloneInterceptions ??= new Set());
+  if (intercepted.has(target.id)) {
     const selective = statusesOf(target).some(instance => ctx.statusDefs.get(instance.id)?.interceptDamageAndSealsOnly);
     return !selective || kind === undefined;
   }
@@ -31,7 +30,7 @@ export function interceptHostileAction(
       kind === DamageKind.Physical || kind === DamageKind.Spell || seal);
   });
   if (!status) return false;
-  intercepted.push(target.id);
+  intercepted.add(target.id);
   target.flags.hostileActionGuardRound = ctx.state.round;
   const def = ctx.statusDefs.get(status.id)!;
   ctx.emit({ type: EventType.MechanicTriggered, mechanicId: status.id, name: def.name,

@@ -1,8 +1,12 @@
+import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
+import { EffectType } from '@daoyou/combat-core/enums';
+import type { SkillDef } from '@daoyou/combat-core/types';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
+import { visitCombatRecords } from './status-references.js';
 import { z } from 'zod';
 import raw from './data/skill-learning.json' with { type: 'json' };
 import { SECT_METHODS } from './method-pack.js';
-import type { SectDefinitionV6 } from '@daoyou/game-domain/combat';
+import type { SectDefinitionV6, SectSkillDefV6 } from '@daoyou/game-domain/combat';
 
 export const SectSkillLearningShape = z.strictObject({
   $schema: z.string().optional(),
@@ -29,6 +33,27 @@ export function sectSkillLearning(id: string, pack = SECT_SKILL_LEARNING) {
   const rule = pack.skills[id];
   if (!rule) throw new Error('content/data/skill-learning.json: skills.' + id + ': 缺少技能归属与解锁配置');
   return rule;
+}
+
+export function compileSectSkill(definition: SkillDef, kind: SectSkillDefV6['kind'],
+  learning: typeof SECT_SKILL_LEARNING, equipmentRageDiscount?: true): SectSkillDefV6 {
+  const resourceRequirements: NonNullable<SectSkillDefV6['resourceRequirements']> = [];
+  definition.resourceCosts?.forEach((cost, index) => {
+    resourceRequirements.push({ kind: 'scalar', id: cost.resourceId, path: `resourceCosts.${index}.resourceId` });
+  });
+  visitCombatRecords(definition, (effect, path) => {
+    if (effect.type === EffectType.ModifyResourceQueue && typeof effect.queueId === 'string')
+      resourceRequirements.push({ kind: 'queue', id: effect.queueId, path: [...path, 'queueId'].join('.') });
+    if (effect.type === EffectType.ModifyResource && !effect.affectTarget && typeof effect.resourceId === 'string')
+      resourceRequirements.push({ kind: 'scalar', id: effect.resourceId, path: [...path, 'resourceId'].join('.') });
+  });
+  return {
+    ...sectSkillLearning(definition.id, learning),
+    kind,
+    definition: prepareBattleDefinition(definition),
+    ...(equipmentRageDiscount && { equipmentRageDiscount }),
+    ...(resourceRequirements.length && { resourceRequirements }),
+  };
 }
 
 export function validateSectSkillLearningContent(definitions: SectDefinitionV6[]) {

@@ -328,8 +328,8 @@ const barrierApplication = z.strictObject({
   id: z.string().min(1),
   kind: z.string().min(1),
   name: z.string().min(1),
-  power: expression,
-  duration: expression,
+  power: expressionField(z.union([z.number().nonnegative(), expression.options[1]])),
+  duration: expressionField(z.union([z.number().min(1), expression.options[1]])),
   fixedBase: z.boolean().optional(),
   untilBattleEnd: z.boolean().optional(),
   stack: z.boolean().optional(),
@@ -400,7 +400,7 @@ const spellDamage = z.strictObject({
   postSplashPower: expression.optional(),
   critChanceAdd: expression.optional(),
   finalDamageAdd: expression.optional(),
-  defenseIgnore: expression.optional(),
+  defenseIgnore: expressionField(z.union([ratio, expression.options[1]])).optional(),
   origin: z.enum(DamageOrigin).optional(),
   targeting: combatTargeting.optional(),
   expandTargets: z.strictObject({ count: expression, recordActionTargets: z.boolean().optional() }).optional(),
@@ -617,7 +617,8 @@ const sampleCount = expressionChildScopes(z.strictObject({
 }), { snapshots: { capture: 'sampleSnapshot' }, effects: { capture: 'sample' } });
 
 const randomBranch: z.ZodType<Extract<SkillEffect, { type: 'randomBranch' }>> = z.strictObject({
-  type: z.literal(EffectType.RandomBranch), branchId: z.string().min(1), chance: expression,
+  type: z.literal(EffectType.RandomBranch), branchId: z.string().min(1),
+  chance: expressionField(z.union([ratio, expression.options[1]])),
   roundFactKey: z.string().min(1).optional(),
   omitTarget: z.boolean().optional(), when: condition.optional(),
   successEffects: effectSequence, failureEffects: z.array(z.lazy(() => configuredEffect)).max(24),

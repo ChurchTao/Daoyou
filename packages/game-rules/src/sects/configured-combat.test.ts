@@ -23,6 +23,7 @@ import { replayRound, replaySeeker, startReplayTimeline } from '../combat/replay
 
 import { createEmptySectCombatProgressV6 } from './build-state.js';
 import { compileSectDefinitionV6 } from './compiler.js';
+import { canSelectMeridianNode } from './meridian-selection.js';
 
 const cast = (skillId: string, ...targets: string[]): Command => ({ type: 'skill', skillId, targets });
 const interactionAttrs = { hp: 5000, maxHp: 5000, mp: 1000, maxMp: 1000, speed: 140, healPower: 200 };
@@ -84,6 +85,43 @@ const setup = () => {
 };
 
 describe('宗门效果配置迁移', () => {
+  it.each(Object.values(COMBAT_V6_SECT_DEFINITIONS))('$name 的每个经脉节点都有可编译构筑', definition => {
+    const methods = Object.fromEntries(definition.methods.map(({ id }) => [id, 180]));
+    for (const path of definition.paths) {
+      const routes = new Map<string, string[]>();
+      const nodes = [...path.nodes].sort((a, b) => a.layer - b.layer);
+      const terminal = nodes.find(node => node.layer === 7 && !node.automatic)!;
+      for (const node of nodes) {
+        if (node.automatic) continue;
+        const parent = node.layer === 1 ? [] : [...routes.values()].find(route =>
+          route.length === node.layer - 1 && canSelectMeridianNode(path, route, node));
+        expect(parent, node.id).toBeDefined();
+        routes.set(node.id, [...parent!, node.id]);
+      }
+      for (const node of nodes) {
+        const progress = createEmptySectCombatProgressV6(definition.id, path.id, methods);
+        const loadout = progress.meridianLoadouts.find(entry => entry.pathId === path.id)!;
+        progress.meridianDepth = node.layer;
+        loadout.nodeIds = routes.get(node.automatic ? terminal.id : node.id)!;
+        const compiled = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+        expect(compiled.ok, `${node.id}: ${JSON.stringify(compiled.ok ? [] : compiled.diagnostics)}`).toBe(true);
+        if (!compiled.ok) continue;
+        expect(compiled.projection.diagnostics.map(diagnostic => diagnostic.code), node.id)
+          .not.toContain('MERIDIAN_CONNECTION_INCOMPLETE');
+        for (const ability of [...(node.passives ?? []), ...(node.grantSkills ?? [])]) {
+          const id = ability.definition.id;
+          const revoked = path.revokeSkillIds?.includes(id) || nodes.some(selected =>
+            (selected.automatic ? selected.layer <= progress.meridianDepth &&
+              (!path.terminalRewardsOnSelection || loadout.nodeIds.includes(terminal.id)) : loadout.nodeIds.includes(selected.id)) &&
+            selected.revokeSkillIds?.includes(id));
+          if (revoked) continue;
+          expect(ability.kind === 'active' ? compiled.projection.activeSkillIds : compiled.projection.passiveSkillIds, node.id).toContain(id);
+          expect(compiled.projection.skillLevels[id], node.id).toBe(methods[ability.sourceMethodId]);
+        }
+      }
+    }
+  });
+
   it('无相冰封跳过行动后消耗，大雷音随后净化九劫电芒', () => {
     const { daleiyin, jiujie, wuxiang } = COMBAT_V6_SECT_DEFINITIONS;
     const { state, events } = mixedRound({

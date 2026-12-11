@@ -1,7 +1,7 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { effectiveAttrs, isStanding, skillLevelOf, skillOf, statusCandidates } from '@daoyou/combat-core';
-import { fixedHitPower } from '@daoyou/combat-core/expr';
+import { fixedHitPower, resolveSpellStrike, strikeCoefficient } from '@daoyou/combat-core/expr';
 import { CommandType, DamageKind, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums';
 import type { BattleState, CombatV6CommandOptions, Command, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { matchesWhen } from '@daoyou/combat-core/when';
@@ -10,7 +10,7 @@ import { JIUJIE_PATH_ID as Path, JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as S
 import { AutoStrategySchema, type AutoStrategy } from '@daoyou/game-domain/combat/auto';
 import { observeAutoBattle } from './auto-observation.js';
 import { estimateVisibleResources } from './auto-scoring.js';
-import { jiujieImpactDispel, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
+import { jiujieBranchStrike, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import { daoyouFormulasV3 } from './daoyou/formulas.js';
@@ -48,12 +48,14 @@ function damageBudget(source: Unit, target: Unit, level: number, publicOnly: boo
   return daoyouFormulasV3.baseDamage({
     family: kind === DamageKind.Physical ? FormulaFamily.Physical : FormulaFamily.Spell,
     kind, source,
-    target: { ...target, attrs: { ...attrs, physicalDef: Math.floor(attrs.physicalDef * (1 - ignore)) } },
+    target: { ...target, attrs: kind === DamageKind.Physical
+      ? { ...attrs, physicalDef: Math.floor(attrs.physicalDef * (1 - ignore)) }
+      : { ...attrs, magicDef: Math.floor(attrs.magicDef * (1 - ignore)) } },
     skillLevel: level, coeff, power, postSplashPower, fury: false,
   });
 }
 
-type EstimatedImpact = { target: Unit; hpDamage: number; score: number; defeated: boolean };
+type EstimatedImpact = { target: Unit; baseDamage: number; hpDamage: number; score: number; defeated: boolean };
 
 function impact(source: Unit, target: Unit, amount: number, kind: DamageKind, publicOnly: boolean, cannotKill = false): EstimatedImpact {
   const hp = Math.max(1, estimateEnemyHp(source, target, publicOnly));
@@ -61,70 +63,64 @@ function impact(source: Unit, target: Unit, amount: number, kind: DamageKind, pu
   const afterBarrier = Math.max(0, amount - barrier);
   const hpDamage = Math.min(cannotKill ? hp - 1 : hp, afterBarrier);
   const defeated = !cannotKill && afterBarrier >= hp;
-  return { target, hpDamage, defeated,
+  return { target, baseDamage: amount, hpDamage, defeated,
     score: hpDamage + Math.min(barrier, amount) * 0.25 + (defeated ? hp * 0.35 + 40 : 0),
   };
 }
 
 /** 两种战术共用伤害、击破及收印估分。公共观察只含对手公开战斗信息。 */
 export function estimateJiujieAttack(source: Unit, skillId: string, targets: readonly Unit[],
-  statuses: ReadonlyMap<string, StatusDef>, publicOnly: boolean, skill?: SkillDef): EstimatedImpact[] {
+  statuses: ReadonlyMap<string, StatusDef>, publicOnly: boolean, skill?: SkillDef, round = 1): EstimatedImpact[] {
   const first = targets[0];
-  if (!first) return [];
+  if (!first || !skill) return [];
   const level = skillLevelOf(source, skillId);
-  const thunder = source.tags.includes('sect.jiujie.thunder');
-  const ultimate = skillId === Skill.Tribulation;
-  const marked = (target: Unit) => statusesOf(target).some(status =>
-    status.id === Status.Electric && status.sourceId === source.id);
+  const state = { round, units: [source, ...targets] };
+  const context = { state, statusDefs: statuses };
+  const env = { source, skillLevel: level, targets: targets.length, state, statusDefs: statuses,
+    target: first, targetGroupIds: targets.map(target => target.id) };
 
   if (skillId === Skill.ThunderSlash) {
     const ignore = jiujieSlashIgnorePercent(source, skill) / 100;
     return [impact(source, first, damageBudget(source, first, level, publicOnly, DamageKind.Physical, level, 1, 0, ignore),
       DamageKind.Physical, publicOnly)];
   }
-  if (skillId === Skill.Sweep || (ultimate && !thunder)) {
-    const sweep = ultimate ? undefined : jiujieSweepFactors(source, skill);
-    if (!ultimate && !sweep) return [];
-    const terminal = ultimate && source.passives.includes('jiujie.passive.mobile.law.7.2');
-    const ignore = terminal ? 0.15 + (source.passives.includes('jiujie.passive.mobile.law.6.3') ? 0.04 : 0) : 0;
-    const head = impact(source, first, damageBudget(source, first, level, publicOnly, DamageKind.Physical, level, 1, 0, ignore)
-      * (sweep?.main ?? 1.50), DamageKind.Physical, publicOnly);
+  if (skillId === Skill.Sweep) {
+    const sweep = jiujieSweepFactors(source, skill);
+    if (!sweep) return [];
+    const base = (target: Unit) => damageBudget(source, target, level, publicOnly, DamageKind.Physical, level);
+    const head = impact(source, first, base(first) * sweep.main, DamageKind.Physical, publicOnly);
     return [head, ...targets.slice(1).map((target, index) => {
-      const factor = sweep ? head.defeated ? sweep.afterDefeat : index === 0 ? sweep.second : sweep.third
-        : index === 0 || (terminal && head.defeated) ? 0.90 : 0.60;
-      return impact(source, target, damageBudget(source, target, level, publicOnly, DamageKind.Physical, level) * factor,
-        DamageKind.Physical, publicOnly);
+      const factor = head.defeated ? sweep.afterDefeat : index === 0 ? sweep.second : sweep.third;
+      return impact(source, target, base(target) * factor, DamageKind.Physical, publicOnly);
     })];
   }
-  if (skillId === Skill.Thunderstorm || ultimate) {
-    const model = !ultimate && skill ? skillReadModel(skill) : undefined;
-    const groupSpell = model?.commandGroupSpell;
-    if (!ultimate && !groupSpell) return [];
-    const parameters = model && groupSpell
-      ? model.spellGroupParameters(groupSpell, { source, skillLevel: level, targets: targets.length })
-      : { coefficient: 0.70, power: 0.70 * level, postSplashPower: 0.40 * level };
-    const addsMark = groupSpell ? groupSpell.afterStrike?.some(effect =>
-      effect.type === 'applyStatus' && effect.statusId === Status.Electric)
-      : source.passives.includes('jiujie.passive.mobile.thunder.4.1');
-    return targets.map((target, index) => {
-      const base = damageBudget(source, target, level, publicOnly, DamageKind.Spell,
-        parameters.power, parameters.coefficient, parameters.postSplashPower);
-      const hit = impact(source, target, base * (ultimate ? [1.60, 1.20, 1][index] : 1), DamageKind.Spell, publicOnly);
-      if (addsMark && !hit.defeated && !marked(target)) hit.score += Math.min(base * 0.12, estimateEnemyHp(source, target, publicOnly) / 5);
-      return hit;
-    });
+  const model = skillReadModel(skill);
+  const strike = skillId === Skill.Thunderstorm ? model.commandGroupSpell : jiujieBranchStrike(skill, env, context);
+  if (!strike) return [];
+  const hits: EstimatedImpact[] = [];
+  for (const [index, target] of targets.entries()) {
+    const values = { ...env, target, actionFacts: { jiujie_broke_primary: !!hits[0]?.defeated } };
+    const scope = { source, target, skill, skillId, values, isPrimary: index === 0, kind: strike.kind, origin: strike.origin };
+    const matches = (when: Parameters<typeof matchesWhen>[1]) => matchesWhen(context, when, scope);
+    const spell = strike.kind === DamageKind.Spell ? resolveSpellStrike(strike, values, matches) : undefined;
+    const profile = spell ?? strike;
+    const base = damageBudget(source, target, level, publicOnly, strike.kind, model.number(profile.power, values),
+      strikeCoefficient(profile.coeff, 0, values), model.number(spell?.postSplashPower, values),
+      model.number(profile.defenseIgnore, values));
+    const hit = impact(source, target, base * model.number(profile.resultFactor ?? 1, values), strike.kind, publicOnly);
+    hit.baseDamage = base;
+    const appliesMark = !hit.defeated && model.list(strike.afterStrike).all('applyStatus')
+      .some(effect => effect.statusId === Status.Electric && matches(effect.when));
+    if (appliesMark && !statusesOf(target).some(status => status.id === Status.Electric && status.sourceId === source.id))
+      hit.score += Math.min(base * 0.12, estimateEnemyHp(source, target, publicOnly) / 5);
+    if (skillId === Skill.Absorb && strike.kind === DamageKind.Spell) {
+      const dispel = strike.beforeImpact?.changes.find(change => change.report);
+      if (dispel && statusCandidates(context, target, dispel.selection, { source, mode: 'ordered' }).length)
+        hit.score += base * 0.30;
+    }
+    hits.push(hit);
   }
-  if (skillId === Skill.Absorb) {
-    const base = damageBudget(source, first, level, publicOnly, DamageKind.Spell, 1.80 * level);
-    const hasMark = marked(first);
-    const boost = hasMark ? source.passives.includes('jiujie.passive.mobile.thunder.5.2') ? 1.18 : 1.12 : 1;
-    const hit = impact(source, first, base * boost, DamageKind.Spell, publicOnly);
-    const dispel = hasMark && jiujieImpactDispel(skill);
-    if (dispel && statusCandidates({ statusDefs: statuses }, first, dispel.selection, { source, mode: 'ordered' }).length)
-      hit.score += base * 0.30;
-    return [hit];
-  }
-  return [];
+  return hits;
 }
 
 export function chooseJiujieDefault(
@@ -154,23 +150,25 @@ export function chooseJiujieDefault(
       score: score(unit, eligible, skillLevelOf(source, skillId)),
     });
   };
-  const attacks = (id: string, targets: Unit[]) => estimateJiujieAttack(self, id, targets, statuses, pvp, skillOf(skills, source, id));
+  const attacks = (id: string, targets: Unit[]) => estimateJiujieAttack(self, id, targets, statuses, pvp, skillOf(skills, source, id), state.round);
   const group = (id: string, ultimate: boolean) => add(id, (first, legal) => {
-    const targets = [first, ...legal.filter(unit => unit !== first).sort((a, b) => a.slot - b.slot)].slice(0, 3);
+    const targets = [first, ...legal.filter(unit => unit !== first).sort((a, b) => a.slot - b.slot)]
+      .slice(0, choices.get(id)?.targetCount ?? 1);
     const hits = attacks(id, targets);
     return ultimate && isLaw && !hits[0]?.defeated ? 0 : hits.reduce((total, hit) => total + hit.score, 0);
   }, ultimate || isLaw ? 2 : 1);
 
   if (isLaw) {
     group(Skill.Sweep, false);
-    add(Skill.ThunderSlash, target => attacks(Skill.ThunderSlash, [target])[0].score);
+    add(Skill.ThunderSlash, target => attacks(Skill.ThunderSlash, [target])[0]?.score ?? 0);
   } else {
     group(Skill.Thunderstorm, false);
-    add(Skill.Absorb, (target, _, level) => {
+    add(Skill.Absorb, target => {
+      const hit = attacks(Skill.Absorb, [target])[0];
+      if (!hit) return 0;
       const marked = statusesOf(target).some(status => status.id === Status.Electric && status.sourceId === source.id);
-      const base = damageBudget(self, target, level, pvp, DamageKind.Spell, 1.80 * level);
-      if (!marked && estimateEnemyHp(self, target, pvp) > base && choices.has(Skill.Thunderstorm)) return 0;
-      return attacks(Skill.Absorb, [target])[0].score;
+      if (!marked && estimateEnemyHp(self, target, pvp) > hit.baseDamage && choices.has(Skill.Thunderstorm)) return 0;
+      return hit.score;
     });
   }
   for (const id of choices.keys()) {
@@ -183,9 +181,7 @@ export function chooseJiujieDefault(
       const estimatedTarget = pvp ? estimateVisibleResources(self, target) : target;
       const env = { source: self, target: estimatedTarget, skillLevel: level, targets: 1 };
       const fixed = fixedHitPower(effect, env);
-      const singleLevel = skillLevelOf(source, isLaw ? Skill.ThunderSlash : Skill.Absorb);
-      const standard = damageBudget(self, target, singleLevel, pvp, isLaw ? DamageKind.Physical : DamageKind.Spell,
-        singleLevel * (isLaw ? 1 : 1.8), 1, 0, isLaw ? jiujieSlashIgnorePercent(self) / 100 : 0);
+      const standard = attacks(isLaw ? Skill.ThunderSlash : Skill.Absorb, [target])[0]?.baseDamage ?? 0;
       if (fixed <= standard) return 0;
       const hit = impact(self, target, fixed, DamageKind.Fixed, pvp, effect.cannotKill);
       const scope = { source: self, target: estimatedTarget, skill, skillId: id, isPrimary: true, hpDamage: hit.hpDamage };

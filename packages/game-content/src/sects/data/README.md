@@ -1,6 +1,10 @@
 # 宗门内容数据包
 
-九宗的战斗包与经脉包使用 `formatVersion: 2`。战斗包声明主动神通、状态和资源，经脉包声明节点、被动和神通补丁。两者共用 `strike` 和效果块引用写法。 [战斗包 Schema](combat-pack.schema.json) · [经脉包 Schema](path-pack.schema.json)
+九宗的战斗包与经脉包使用 `formatVersion: 3`。战斗包声明主动神通、状态和资源，经脉包声明节点、被动和神通补丁。两者共用 `strike` 和效果块。 [战斗包 Schema](combat-pack.schema.json) · [经脉包 Schema](path-pack.schema.json)
+
+- 当前流派须提供已授予技能所需的队列和标量资源。把队列和依赖它的技能交给同一个流派或节点，且在流派中列全队列成员。队列成员通过队列操作写入。
+- 在主动技能的战意费用旁声明 `equipmentRageDiscount: true`，让该技能使用道装战意费用倍率。
+- 在 `methods.json` 的心法上声明 `levelFact` 可将当前心法等级暴露为 `fact.<名称>`。名称须以本宗门 ID 加下划线开头，并在宗门内唯一。
 
 ## 法力定价与 PvP 久战衰减
 

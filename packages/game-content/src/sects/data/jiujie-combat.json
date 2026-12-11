@@ -1,6 +1,6 @@
 {
   "$schema": "./combat-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 13,
   "baseSkillIds": [
     "jiujie.skill.thunder_slash",
@@ -541,6 +541,7 @@
       "requireFullHpCost": true,
       "requireCurrentCosts": true,
       "barrierAlternativeCost": "jiujie.status.ward",
+      "equipmentRageDiscount": true,
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",

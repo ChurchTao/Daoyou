@@ -1,6 +1,6 @@
 {
   "$schema": "./path-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 6,
   "effectBlocks": {
     "consumeClearTone": {
@@ -129,7 +129,7 @@
       "id": "wanqiao.passive.subtlety.listen",
       "school": "wanqiao",
       "name": "听潮",
-      "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的 7 点窍息计算。"
+      "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。"
     },
     {
       "id": "wanqiao.passive.subtlety.hunter",
@@ -643,7 +643,7 @@
         {
           "id": "wanqiao.meridian.subtlety.listen",
           "name": "听潮",
-          "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的 7 点窍息计算。",
+          "description": "施放宗门主动法术时，每点窍息临时提高角色等级 10% 的法攻，总量向下取整。鲲翻沧海和鹏啸九霄按消耗前的全部窍息计算。",
           "layer": 1,
           "slot": 3,
           "passives": [

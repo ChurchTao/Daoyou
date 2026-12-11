@@ -333,7 +333,7 @@ describe('大雷音宗', () => {
     const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "eddb4b16ac531c3d11f8954fc4149f51fcfb5e7456c0e914f27a87ea9dc7c1dd",
+        "1819f01c68add6e31ff431fb2ab816d0ff759d0f972170f17a63a1367f0422e4",
         "548ffbbcd33a84b9b805c75ca408ca82135f12c3a709917708d2de6407f109ad",
         1831565844,
       ]
@@ -390,7 +390,7 @@ describe('大雷音宗', () => {
       [
         [
           [
-            "640cb75b48656dd32a9a9a3d6b8f24852fdf4d8d1ea3e21eae4902b0f14cafaf",
+            "4074aff5b093e14135f54dffbccbcf582a53fa7b1cd9667376479d8d1ec577ea",
             "061fb4de27780a806cbbdf81c40cdcd51202c1260ec5f586069842c325d1db7f",
             31,
           ],
@@ -401,7 +401,7 @@ describe('大雷音宗', () => {
         ],
         [
           [
-            "fa59c88a78b4208592c7fc794409a7771e1a0e7be27bdc09aeef19658e2cdb8d",
+            "ad57efe04e84dc0a6b2197c0365512b456c81ac87c5275db950b2f69a23b951b",
             "7d39f11f3b140641e82324c44e2bbda090236fd61c0a168e97754732decda892",
             31,
           ],
@@ -412,6 +412,20 @@ describe('大雷音宗', () => {
         ],
       ]
     `);
+  });
+
+  it('敌方公开血条相同时，隐藏伤势不改变默认托管目标', () => {
+    const { battle, skills, statusDefs } = fixture(Path.Mercy, [], [{ ...ally('e2', 1), side: 1 }]);
+    battle.unit('e').attrs.hp = 3000;
+    battle.unit('e2').attrs.hp = 2400;
+    const choose = () => automaticCommands(battle.state, 's', skills,
+      id => battle.queryCommands(id, 'current'), { statusDefs, strategies: { s: defaultAutoStrategy(Path.Mercy) } })[0].command;
+    const bell = choose();
+    expect(bell).toMatchObject(cast(Skill.Bell, 'e'));
+    battle.unit('e').wound = 5000;
+    expect(choose()).toEqual(bell);
+    battle.unit('s').attrs.mp = 0;
+    expect(choose()).toMatchObject({ type: 'attack', target: 'e' });
   });
 
   it('默认托管选择群疗终点，也会在出手窗口重核队友状态', () => {

@@ -1,10 +1,21 @@
+import { selectEffectBranch } from '@daoyou/combat-core';
 import { skillLevelOf } from '@daoyou/combat-core/expr';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
-import type { Unit } from '@daoyou/combat-core/types';
+import type { ExprEnv, SkillDef, Unit } from '@daoyou/combat-core/types';
 import { JIUJIE_SKILL_ID as Skill, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 
 function jiujieSkill(skillId: string) {
   return JIUJIE_V6_DEFINITION.skills.find(entry => entry.definition.id === skillId)?.definition;
+}
+
+export function jiujieBranchStrike(skill: SkillDef, env: ExprEnv, context: Parameters<typeof selectEffectBranch>[0]) {
+  const model = skillReadModel(skill);
+  const group = model.action.first('withTargets');
+  const branch = (group ? model.list(group.effects) : model.action).first('chooseEffects');
+  if (!branch) return;
+  const chosen = selectEffectBranch(context, env.source, skill, branch, env.target, env);
+  const strike = model.list(chosen?.effects).first('strike', effect => effect.kind !== 'fixed');
+  return strike?.kind === 'fixed' ? undefined : strike;
 }
 
 export function jiujieImpactDispel(skill = jiujieSkill(Skill.Absorb)) {

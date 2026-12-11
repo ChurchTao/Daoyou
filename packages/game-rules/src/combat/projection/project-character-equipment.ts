@@ -10,8 +10,6 @@ import { daoFormationInscriptionOf, DAO_FORMATION_INSCRIPTION_ID } from '@daoyou
 import { daoFormationPanel } from '../../equipment/inscriptions.js';
 import { type DaoEquipmentInstanceV1 } from '@daoyou/game-domain/equipment';
 import { compileDaoEquipmentSpecialLoadoutV1, discountRageCost } from '../../equipment/compiler.js';
-import { JIUJIE_SKILL_ID } from '@daoyou/game-content/sects/jiujie';
-import { BAILU_SKILL_ID } from '@daoyou/game-content/sects/bailu';
 import { floorPanelValue } from '../panel-contribution.js';
 import { compileBodyCultivationV6 } from "./body-cultivation-v6.js"
 import { compileCharacterPanelV1 } from "./character-panel-v1.js"
@@ -180,9 +178,7 @@ export function projectCharacterEquipment(
   const artSkillLevels = Object.fromEntries(artSkillIds.map((id) => [id, 0]))
   const sectOverrides = new Map(sect?.projection.skillOverrides.map(skill => [skill.id, skill]));
   if (equipment.projection.rageCostFactor !== 1) {
-    const rageDiscountSkills = input.sect?.sectId === 'bailu' ? [BAILU_SKILL_ID.Jinsheng, BAILU_SKILL_ID.Qingxin]
-      : input.sect?.sectId === 'jiujie' ? [JIUJIE_SKILL_ID.Tribulation] : [];
-    for (const id of rageDiscountSkills) {
+    for (const id of sect?.projection.equipmentRageDiscountSkillIds ?? []) {
       const skill = sectOverrides.get(id) ?? sect?.projection.skills.find(definition => definition.id === id);
       if (skill) sectOverrides.set(id, discountRageCost(skill, equipment.projection.rageCostFactor));
     }
@@ -209,10 +205,7 @@ export function projectCharacterEquipment(
       ],
       combatFacts: {
         ...meridianEquipmentFacts,
-        ...(input.sect?.sectId === 'bailu' ? {
-          bailu_still_level: input.sect.methods['bailu.method.step'] ?? 0,
-          bailu_confusion_level: input.sect.methods['bailu.method.edict'] ?? 0,
-        } : {}),
+        ...sect?.projection.combatFacts,
         beltMaxHp: equipmentContribution(input.equipment.belt, 'maxHp'),
         beltPhysicalDef: equipmentContribution(input.equipment.belt, 'physicalDef'),
         weaponDamage: equipmentContribution(input.equipment.weapon, 'physicalAtk'),

@@ -1,5 +1,5 @@
 import { readMemory } from './memory.js';
-import { appendStatusInstance, barriersOf, statusesOf } from './effect-instances.js';
+import { appendStatusInstance, barriersOf, placeBarrierInstance, removeBarrierInstances, statusesOf } from './effect-instances.js';
 import { describe, expect, it } from 'vitest';
 import { createBattle } from './session.js';
 import type { LineupUnit, Ruleset, SkillDef } from './types.js';
@@ -175,6 +175,64 @@ describe('frozen action target expressions', () => {
     expect(barriersOf(b.unit('source'))[0].current).toBe(2);
     const hits = b.log().filter(event => event.type === 'damage' && event.targetId === 'enemy1');
     expect(hits.map(event => event.type === 'damage' ? event.amount : 0)).toEqual([1, 14, 12]);
+  });
+});
+
+describe('command target and payment quotation', () => {
+  it('quotes all eligible recipients for an unrestricted all-target cast', () => {
+    const { b, cast } = fixture({ ...strike, targeting: { side: 'enemy', mode: 'all' } });
+    expect(b.queryCommands('source').skills[0].costs.mp).toBe(150);
+    expect(cast()).toHaveLength(5);
+    expect(b.unit('source').attrs.mp).toBe(0);
+  });
+
+  it('quotes only seats the fill policy can actually use', () => {
+    const skill: SkillDef = { ...strike, targeting: { ...strike.targeting, count: 3, excludeFillStatusKinds: ['marker'] } };
+    const { b, mark, cast } = fixture(skill, 60);
+    for (const enemy of [2, 3, 4]) mark(enemy);
+    const before = b.snapshot();
+    expect(b.queryCommands('source').skills[0]).toMatchObject({ costs: { mp: 60 }, canExecuteNow: true });
+    expect(b.snapshot()).toEqual(before);
+    expect(cast()).toEqual(['enemy0', 'enemy1']);
+    expect(b.unit('source').attrs.mp).toBe(0);
+  });
+});
+
+describe('locked barrier payment', () => {
+  const skill = { ...strike, costHp: 20, barrierAlternativeCost: 'ward' };
+  const ward = { id: 'ward', kind: 'ward', name: 'Ward', instance: 2,
+    sourceId: 'source', current: 10, remainingRounds: 3, appliedRound: 1 };
+  const command = { type: 'skill', skillId: skill.id, targets: ['enemy0'] } as const;
+
+  it('consumes the locked instance even when an older shield has the same id', () => {
+    const { b } = fixture(skill);
+    const source = b.unit('source');
+    const older = { ...ward, kind: 'older-ward', instance: 1, current: 0 };
+    const locked = { ...ward };
+    placeBarrierInstance(source, older);
+    placeBarrierInstance(source, locked);
+    expect(b.queryCommands(source.id).skills[0].costs.barrier).toEqual({ id: 'ward', name: 'Ward' });
+    b.submit(source.id, { ...command, targets: [...command.targets] });
+    older.current = 10;
+    b.lockAndResolve();
+    expect(barriersOf(source)).toEqual([older]);
+    expect(source.attrs.hp).toBe(100);
+    expect(source.attrs.mp).toBe(90);
+  });
+
+  it('rejects a replacement with the same id without charging HP or MP', () => {
+    const { b } = fixture(skill);
+    const source = b.unit('source');
+    placeBarrierInstance(source, ward);
+    b.submit(source.id, { ...command, targets: [...command.targets] });
+    removeBarrierInstances(source, [ward]);
+    const replacement = { ...ward, instance: 3 };
+    placeBarrierInstance(source, replacement);
+    b.lockAndResolve();
+    expect(b.log()).toContainEqual(expect.objectContaining({ type: 'actionFailed', reason: 'barrier-cost-lost' }));
+    expect(barriersOf(source)).toEqual([replacement]);
+    expect(source.attrs.hp).toBe(100);
+    expect(source.attrs.mp).toBe(150);
   });
 });
 

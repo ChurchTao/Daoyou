@@ -1,10 +1,10 @@
 import { automaticMeridianNodes, connectedMeridianSelection, normalizeMeridianSelection } from './meridian-selection.js';
 import { levelPanelValue } from '../combat/panel-contribution.js';
-import { isStrikeEffect } from '@daoyou/combat-core';
 import { EffectType } from '@daoyou/combat-core/enums';
 import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import { resolveSectStatusDependencies } from '@daoyou/game-content/sects';
-import { type SkillDef, type SkillEffect } from '@daoyou/combat-core/types';
+import type { CombatResourceState, SkillDef } from '@daoyou/combat-core/types';
+import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import type {
   CombatV6ProjectionDiagnostic,
   CompileSectCombatV6Input,
@@ -95,80 +95,6 @@ function validateDefinition(
     if (!methodIds.has(skill.sourceMethodId)) {
       diagnostics.push(diagnostic("error", "SKILL_SOURCE_METHOD_MISSING", `技能 ${skill.definition.id} 缺少所属心法`, `skills.${skill.definition.id}`))
     }
-    const successEffects = skill.definition.successEffects ?? []
-    if (
-      skill.definition.targeting.requireStatusIds?.some((id) => !id) ||
-      skill.definition.targeting.requireStatusKinds?.some((kind) => !kind)
-    ) {
-      diagnostics.push(diagnostic("error", "INVALID_TARGET_STATUS_REQUIREMENT", `技能 ${skill.definition.id} 的目标状态要求非法`, `skills.${skill.definition.id}.targeting`))
-    }
-    for (const effect of successEffects) {
-      if (!effect || !Object.values(EffectType).includes(effect.type)) {
-        diagnostics.push(diagnostic("error", "INVALID_SUCCESS_EFFECT", `技能 ${skill.definition.id} 的成功结算效果非法`, `skills.${skill.definition.id}.successEffects`))
-      }
-    }
-    const validateEffects = (effects: SkillEffect[]): void => {
-    for (const effect of effects) {
-      if (effect.targeting && !["enemy", "ally", "self", "any"].includes(effect.targeting.side)) {
-        diagnostics.push(diagnostic("error", "INVALID_EFFECT_TARGETING", `技能 ${skill.definition.id} 的效果级目标非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if ((effect.type === EffectType.Strike && effect.kind === 'fixed') && effect.formula && effect.formula !== "fixed" && effect.formula !== "judge") {
-        diagnostics.push(diagnostic("error", "INVALID_FIXED_DAMAGE_CONTENT", `技能 ${skill.definition.id} 的固定伤害公式非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.Wound && typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) {
-        diagnostics.push(diagnostic("error", "INVALID_WOUND_VALUE", `技能 ${skill.definition.id} 的伤势值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.RemoveWound && typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) {
-        diagnostics.push(diagnostic("error", "INVALID_WOUND_REDUCTION", `技能 ${skill.definition.id} 的疗伤值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.ApplyBarrier) {
-        if (!effect.id || !effect.kind || !effect.name) diagnostics.push(diagnostic("error", "INVALID_BARRIER_CONTENT", `技能 ${skill.definition.id} 的护盾定义不完整`, `skills.${skill.definition.id}.effects`))
-        if (typeof effect.power === "number" && (!Number.isFinite(effect.power) || effect.power < 0)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_VALUE", `技能 ${skill.definition.id} 的护盾值非法`, `skills.${skill.definition.id}.effects`))
-        if (typeof effect.duration === "number" && (!Number.isFinite(effect.duration) || effect.duration < 1)) diagnostics.push(diagnostic("error", "INVALID_BARRIER_DURATION", `技能 ${skill.definition.id} 的护盾持续非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.Strike && effect.kind !== 'fixed' && typeof effect.defenseIgnore === "number" && (!Number.isFinite(effect.defenseIgnore) || effect.defenseIgnore < 0 || effect.defenseIgnore > 1)) {
-        diagnostics.push(diagnostic("error", "INVALID_SPELL_DEFENSE_IGNORE", `技能 ${skill.definition.id} 的忽防值非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.type === EffectType.EmitMechanic && (!effect.mechanicId || !effect.name)) {
-        diagnostics.push(diagnostic("error", "INVALID_MECHANIC_EVENT", `技能 ${skill.definition.id} 的机制事件定义非法`, `skills.${skill.definition.id}.effects`))
-      }
-      if (effect.when?.targetStatusStack) {
-        const spec = effect.when.targetStatusStack
-        if ((!spec.statusId && !spec.kind) || (spec.min !== undefined && (!Number.isFinite(spec.min) || spec.min < 0)) || (spec.max !== undefined && (!Number.isFinite(spec.max) || spec.max < 0 || (spec.min !== undefined && spec.max < spec.min)))) {
-          diagnostics.push(diagnostic("error", "INVALID_STATUS_STACK_REQUIREMENT", `技能 ${skill.definition.id} 的状态层数条件非法`, `skills.${skill.definition.id}.effects`))
-        }
-      }
-      if (isStrikeEffect(effect))
-        validateEffects([...(effect.beforeAttack ?? []), ...(effect.afterStrike ?? []), ...(effect.afterHits ?? []),
-          ...(effect.afterAttack ?? []), ...(effect.afterAttempt ?? [])])
-      if (effect.type === EffectType.ChooseEffects) validateEffects(effect.choices.flatMap(choice => choice.effects))
-      if (effect.type === EffectType.ApplyStatus && effect.afterApplied) validateEffects(effect.afterApplied)
-      if (effect.type === EffectType.ApplyBarrier && effect.afterAccepted) validateEffects(effect.afterAccepted)
-      if (effect.type === EffectType.Revive && effect.afterRevived) validateEffects(effect.afterRevived)
-      if (effect.type === EffectType.ChangeStatuses) validateEffects([
-        ...(effect.afterChanged ?? []), ...(effect.afterStatusGroup ?? []),
-        ...(effect.selection.choices?.flatMap(choice => choice.afterChanged ?? []) ?? []),
-      ])
-      if (effect.type === EffectType.Heal) validateEffects([...(effect.afterHealed ?? []), ...(effect.afterHealing?.effects ?? [])])
-      if (effect.type === EffectType.Repeat) {
-        if (effect.min > effect.max || effect.min < 1 || effect.max > 9) diagnostics.push(diagnostic("error", "INVALID_REPEAT_RANGE", "连续效果次数范围非法", `skills.${skill.definition.id}.effects`))
-        validateEffects(effect.effects)
-      }
-      if (effect.type === EffectType.SampleCount || effect.type === EffectType.WithTargets) validateEffects(effect.effects)
-      if (effect.type === EffectType.RandomBranch) {
-        if (!effect.branchId) {
-          diagnostics.push(diagnostic("error", "INVALID_CHANCE_BRANCH", `技能 ${skill.definition.id} 的概率分支非法`, `skills.${skill.definition.id}.effects`))
-        }
-        if (typeof effect.chance === "number" && (!Number.isFinite(effect.chance) || effect.chance < 0 || effect.chance > 1)) diagnostics.push(diagnostic("error", "INVALID_CHANCE_VALUE", `技能 ${skill.definition.id} 的概率值非法`, `skills.${skill.definition.id}.effects`))
-        validateEffects(effect.successEffects)
-        validateEffects(effect.failureEffects)
-      }
-      if (effect.type === EffectType.Strike && effect.cannotKill !== undefined && typeof effect.cannotKill !== "boolean") {
-        diagnostics.push(diagnostic("error", "INVALID_NONLETHAL_HIT", `技能 ${skill.definition.id} 的非致命声明非法`, `skills.${skill.definition.id}.effects`))
-      }
-    }
-    }
-    validateEffects([...(skill.definition.preparation?.effects ?? []), ...skill.definition.effects, ...successEffects, ...(skill.definition.resolutionEffects ?? [])])
   }
 }
 
@@ -260,6 +186,33 @@ function validateProgress(
     .sort((a, b) => a.layer - b.layer || a.slot - b.slot)
 }
 
+function validateResourceBindings(skills: readonly SectSkillDefV6[], resources: readonly CombatResourceState[],
+  diagnostics: CombatV6ProjectionDiagnostic[]): void {
+  const available = new Set<string>([DAO_RAGE_RESOURCE_ID, ...resources.map(resource => resource.id)]);
+  const queueIds = new Set<string>();
+  const members = new Set<string>();
+  const report = (skill: SectSkillDefV6, field: string, message: string) => {
+    diagnostics.push(diagnostic('error', 'SECT_RESOURCE_BINDING_INVALID', message, `skills.${skill.definition.id}.${field}`));
+  };
+  for (const skill of skills) {
+    if (skill.kind === 'active') continue;
+    for (const [index, queue] of (skill.definition.resourceQueues ?? []).entries()) {
+      queueIds.add(queue.id);
+      queue.resourceIds.forEach((id, memberIndex) => {
+        if (!available.has(id) || members.has(id))
+          report(skill, `resourceQueues.${index}.resourceIds.${memberIndex}`, `流派未提供独立的队列成员资源 ${id}`);
+        members.add(id);
+      });
+    }
+  }
+  for (const skill of skills) {
+    for (const { kind, id, path } of skill.resourceRequirements ?? []) {
+      if (kind === 'queue' ? !queueIds.has(id) : !available.has(id) || members.has(id))
+        report(skill, path, `构筑未提供${kind === 'queue' ? '队列' : '标量资源'} ${id}`);
+    }
+  }
+}
+
 function patchConflictKey(patch: SkillPatchV6): string {
   return patch.operation === "replaceStatusId"
     ? `${patch.skillId}:status.${patch.from}.id`
@@ -322,7 +275,10 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
     }
   }
   if (hasErrors(diagnostics)) return { ok: false, diagnostics }
-  const selectedSkills = grantedSkills.filter((skill) => !revokedIds.has(skill.definition.id))
+  const selectedSkills = [...new Set(grantedSkills.filter(skill => !revokedIds.has(skill.definition.id)))];
+  // Before a player chooses a path, the base projection has no path resources.
+  if (activePath) validateResourceBindings(selectedSkills, activePath.resources ?? [], diagnostics);
+  if (hasErrors(diagnostics)) return { ok: false, diagnostics }
   const byId = new Map<string, SkillDef>()
   for (const skill of selectedSkills) {
     const definition = skill.advancedName ? {
@@ -383,6 +339,10 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
       passiveSkillIds: [...new Set(passiveSkillIds)],
       skillLevels,
       skillOverrides: [...patchedIds].filter((id) => byId.has(id)).map((id) => byId.get(id)!),
+      equipmentRageDiscountSkillIds: [...new Set(selectedSkills.flatMap(skill =>
+        skill.equipmentRageDiscount ? [skill.definition.id] : []))],
+      combatFacts: Object.fromEntries(input.definition.methods.flatMap(method =>
+        method.levelFact ? [[method.levelFact, methodLevels[method.id] ?? 0]] : [])),
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
       panel: [
         ...input.definition.methods.flatMap((method) => {

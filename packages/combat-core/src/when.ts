@@ -1,5 +1,5 @@
 import { barriersOf, statusesOf } from './effect-instances.js';
-import { passiveSkills } from "./skills.js"
+import { knowsSkill, passiveSkills } from "./skills.js"
 import { evalExpr, skillLevelOf } from './expr.js'
 import { readMemory } from './memory.js';
 import { findStatus, matchesStatus } from './status-selection.js';
@@ -11,7 +11,7 @@ import { hasActionDefeat, type BattleContext } from "./context.js"
 import { SkillTag } from './enums.js'
 import type { DamageKind, DamageOrigin, StatusCategory, StatusFlag } from "./enums.js"
 import type { EffectWhen, ExprEnv, SkillDef, SkillId, StatusDef, Unit } from "./types.js"
-import { isStanding, resourceOf } from "./units.js"
+import { isStanding, resourceBalance, resourceOf } from "./units.js"
 
 export type WhenScope = Partial<ExprEnv> & {
   values?: ExprEnv
@@ -236,8 +236,8 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   if (when.sourceResource) {
     const resource = resourceOf(scope.source, when.sourceResource.id)
     if (!resource) return false
-    if (when.sourceResource.min !== undefined && resource.current < when.sourceResource.min) return false
-    if (when.sourceResource.max !== undefined && resource.current > when.sourceResource.max) return false
+    if (when.sourceResource.min !== undefined && resourceBalance(resource) < when.sourceResource.min) return false
+    if (when.sourceResource.max !== undefined && resourceBalance(resource) > when.sourceResource.max) return false
   }
   if (when.sourceQueueHasSpace) {
     const queue = ctx.skills && resourceQueue(ctx.skills, scope.source, when.sourceQueueHasSpace);
@@ -249,8 +249,8 @@ export function matchesWhen(ctx: StatusContext & Pick<BattleContext, 'currentAct
   const foe = scope.target
   if (when.targetStanding !== undefined && (!foe || isStanding(foe) !== when.targetStanding)) return false
   if (when.targetWithoutDelayedRevival && foe && ctx.skills && passiveSkills(ctx.skills, foe).some(s => s.innate?.delayedRevivalRounds)) return false
-  if (when.targetAbsentSkillIds && foe && when.targetAbsentSkillIds.some(id => foe.passives.includes(id) || foe.skills.includes(id))) return false
-  if (when.targetSkillIds && (!foe || !when.targetSkillIds.some(id => foe.passives.includes(id) || foe.skills.includes(id)))) return false
+  if (when.targetAbsentSkillIds && foe && when.targetAbsentSkillIds.some(id => knowsSkill(foe, id))) return false
+  if (when.targetSkillIds && (!foe || !when.targetSkillIds.some(id => knowsSkill(foe, id)))) return false
   if (when.targetSlot === "primary" && !isPrimary) return false
   if (when.targetSlot === "secondary" && (isPrimary || !scope.target)) return false
   if (when.targetSlot === "normal" && (!scope.target || !ctx.currentAction?.normalTargetIds?.includes(scope.target.id))) return false

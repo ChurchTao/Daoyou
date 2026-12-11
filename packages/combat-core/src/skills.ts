@@ -4,14 +4,24 @@ import { statusesOf } from './effect-instances.js';
  * 查找不要直接 ctx.skills.get，否则两个单位会抢同一条技能定义。
  */
 import { prepareBattleDefinition } from './definitions.js'
-import { readMemory } from './memory.js';
 import { skillDomain } from './seal.js';
 import { EffectType, SkillTag } from './enums.js';
 import type { PassiveBorrowing, SkillDef, SkillEffect, SkillId, StrikeEffect, Unit } from "./types.js"
 
+export function passiveIds(unit: Unit): readonly SkillId[] {
+  return unit.passiveGrants?.length ? [...unit.passives, ...unit.passiveGrants.map(grant => grant.skillId)] : unit.passives;
+}
+
+export function knowsSkill(unit: Unit, skillId: SkillId): boolean {
+  return unit.skills.includes(skillId) || passiveIds(unit).includes(skillId);
+}
+
+export function hasBorrowedPassive(unit: Unit, poolKey: string, skillId: SkillId): boolean {
+  return unit.passiveGrants?.some(grant => grant.poolKey === poolKey && grant.skillId === skillId) ?? false;
+}
+
 export function borrowedPassiveIds(unit: Unit, pool: PassiveBorrowing | undefined) {
-  return pool?.candidates.flatMap(candidate =>
-    readMemory(unit, pool.factKey, candidate.skillId) ? [candidate.skillId] : []) ?? [];
+  return pool?.candidates.flatMap(({ skillId }) => hasBorrowedPassive(unit, pool.factKey, skillId) ? [skillId] : []) ?? [];
 }
 
 export function isStrikeEffect(effect: SkillEffect): effect is StrikeEffect {
@@ -69,8 +79,9 @@ export function overridesFrom(defs: SkillDef[] | undefined): Record<SkillId, Ski
 
 /** Resolve active passive definitions consistently, including declared conflicts. */
 export function passiveSkills(skills: ReadonlyMap<SkillId, SkillDef>, unit: Unit): SkillDef[] {
-  return unit.passives.flatMap(id => {
+  const passives = passiveIds(unit);
+  return passives.flatMap(id => {
     const skill = skillOf(skills, unit, id)
-    return skill && !skill.conflicts?.some(other => unit.passives.includes(other) || unit.skills.includes(other)) ? [skill] : []
+    return skill && !skill.conflicts?.some(other => passives.includes(other) || unit.skills.includes(other)) ? [skill] : []
   })
 }

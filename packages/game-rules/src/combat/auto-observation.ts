@@ -1,7 +1,7 @@
 import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
 import { copyMemory } from '@daoyou/combat-core/memory';
 import type { BattleState, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { barriersOf, effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
+import { barrierRounds, barriersOf, effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
 import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 
 export type AutoObservation = { round: number; units: Unit[]; versions?: BattleState['versions'] };
@@ -10,6 +10,10 @@ const PUBLIC_BAR = 10000;
 
 function publicBarValue(current: number, max: number): number {
   return Math.floor(current * PUBLIC_BAR / Math.max(1, max) + 1e-9);
+}
+
+export function publicHpRatio(unit: Unit): number {
+  return publicBarValue(unit.attrs.hp, unit.attrs.maxHp) / PUBLIC_BAR;
 }
 
 /**
@@ -72,6 +76,7 @@ export function observeAutoBattle(
           wound: owned ? unit.wound : 0,
           skills: owned ? [...unit.skills] : [],
           passives: owned ? [...unit.passives] : [],
+          ...(owned && unit.passiveGrants && { passiveGrants: unit.passiveGrants.map(grant => ({ ...grant })) }),
           combatFacts: owned
             ? { ...unit.combatFacts }
             : unit.combatFacts?.isCharacter === 1 ||
@@ -122,7 +127,7 @@ export function observeAutoBattle(
               kind: barrier.kind,
               name: barrier.name,
               current: barrier.current,
-              remainingRounds: barrier.remainingRounds,
+              remainingRounds: barrierRounds(unit, barrier),
               sourceId: '',
               appliedRound: 0,
             } })),

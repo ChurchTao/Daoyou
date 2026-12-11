@@ -1,4 +1,4 @@
-import { barriersOf, placeBarrierInstance, removeBarrierInstances, statusesOf } from './effect-instances.js';
+import { barrierStatusOf, barriersOf, placeBarrierInstance, removeBarrierInstances, statusesOf } from './effect-instances.js';
 import type { BattleContext } from './context.js';
 import { DamageKind, EventType, StatusRemoveReason } from './enums.js';
 import { atLeast, floorAtLeast } from './math.js';
@@ -105,11 +105,13 @@ export function absorbBarriers(
     if (extra <= 0) break;
     if (barrier.current > 0) extra -= debitBarrier(ctx, target, barrier, extra);
   }
+  const broken = ordered.filter(barrier => barrier.current <= 0).map(barrier => ({
+    barrier, linkedStatusId: barrierStatusOf(target, barrier)?.id ?? barrier.linkedStatusId,
+  }));
   detachBarriers(ctx, target, barriersOf(target).filter(barrier => !(barrier.current > 0)));
-  for (const barrier of ordered) {
-    if (barrier.current > 0) continue;
-    finishBrokenBarrier(ctx, target, barrier, direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage, attacker);
-  }
+  const reason = direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage;
+  for (const { barrier, linkedStatusId } of broken)
+    finishBrokenBarrier(ctx, target, barrier, reason, linkedStatusId, attacker);
   return Math.max(0, Math.floor(remaining));
 }
 
@@ -123,8 +125,9 @@ export function absorbControlBarrier(
     if (remaining <= 0) break;
     remaining -= debitBarrier(ctx, target, barrier, remaining);
     if (barrier.current > 0) continue;
+    const linkedStatusId = barrierStatusOf(target, barrier)?.id ?? barrier.linkedStatusId;
     detachBarriers(ctx, target, [barrier]);
-    finishBrokenBarrier(ctx, target, barrier, reason);
+    finishBrokenBarrier(ctx, target, barrier, reason, linkedStatusId);
   }
   return remaining;
 }
@@ -153,9 +156,9 @@ function detachBarriers(ctx: BattleContext, unit: Unit, removed: readonly Barrie
 }
 
 function finishBrokenBarrier(ctx: BattleContext, unit: Unit, barrier: BarrierState, reason: StatusRemoveReason,
-  attacker?: Unit): void {
+  linkedStatusId?: string, attacker?: Unit): void {
   if (!barrier.absorbsHealing) removeBarrierGuard(ctx, unit, barrier.id);
-  if (barrier.linkedStatusId) removeStatus(ctx, unit, barrier.linkedStatusId, reason, barrier.sourceId);
+  if (linkedStatusId) removeStatus(ctx, unit, linkedStatusId, reason, barrier.sourceId);
   const trigger = barrier.breakStatus;
   if (trigger && attacker && attacker.side !== unit.side) {
     applyStatus(ctx, unit, trigger.id, trigger.duration, barrier.sourceId, {
@@ -175,13 +178,7 @@ export function tickBarriers(ctx: BattleContext): void {
   for (const unit of ctx.state.units) {
     if (unit.flags.benched) continue;
     for (const barrier of [...barriersOf(unit)]) {
-      if (barrier.linkedStatusId) {
-        const linked = statusesOf(unit).find(status => status.id === barrier.linkedStatusId && status.sourceId === barrier.sourceId);
-        if (linked) {
-          barrier.remainingRounds = Math.max(1, linked.remainingRounds - (ctx.statusDefs.get(linked.id)?.expireSameRound ? 1 : 0));
-          continue;
-        }
-      }
+      if (barrierStatusOf(unit, barrier)) continue;
       if (barrier.decayPerRound) {
         const before = barrier.current;
         barrier.current = Math.max(0, Math.floor(before * (1 - barrier.decayPerRound)));
@@ -189,7 +186,7 @@ export function tickBarriers(ctx: BattleContext): void {
         if (barrier.current <= 0) detachBarriers(ctx, unit, [barrier]);
       }
       if (barrier.untilBattleEnd || (!barrier.expireSameRound && barrier.appliedRound === ctx.state.round)) continue;
-      barrier.remainingRounds -= 1;
+      barrier.remainingRounds = (barrier.remainingRounds ?? 1) - 1;
       if (barrier.remainingRounds > 0) continue;
       detachBarriers(ctx, unit, [barrier], 'expired');
     }
@@ -200,13 +197,16 @@ export function clearBarriers(ctx: BattleContext, unit: Unit): void {
   detachBarriers(ctx, unit, barriersOf(unit), 'downed');
 }
 
-export function consumeBarrier(ctx: BattleContext, unit: Unit, id: string): void {
-  const barrier = barriersOf(unit).find(b => b.id === id && b.sourceId === unit.id);
-  if (!barrier) return;
+export function consumeBarrier(ctx: BattleContext, unit: Unit, selected: string | BarrierState): boolean {
+  const barrier = barriersOf(unit).find(candidate => candidate.sourceId === unit.id &&
+    (typeof selected === 'string' ? candidate.id === selected : candidate === selected && candidate.current > 0));
+  if (!barrier) return false;
+  const linkedStatusId = barrierStatusOf(unit, barrier)?.id ?? barrier.linkedStatusId;
   detachBarriers(ctx, unit, [barrier]);
-  removeBarrierGuard(ctx, unit, id);
+  removeBarrierGuard(ctx, unit, barrier.id);
   reportBarrierChange(ctx, unit, barrier, 'consumed', barrier.current, 0);
-  if (barrier.linkedStatusId) removeStatus(ctx, unit, barrier.linkedStatusId, StatusRemoveReason.Consumed, barrier.sourceId);
+  if (linkedStatusId) removeStatus(ctx, unit, linkedStatusId, StatusRemoveReason.Consumed, barrier.sourceId);
+  return true;
 }
 
 function removeBarrierGuard(ctx: BattleContext, unit: Unit, barrierId: string): void {

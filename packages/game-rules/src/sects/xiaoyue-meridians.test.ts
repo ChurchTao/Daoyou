@@ -1,6 +1,7 @@
 import { statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
-import { effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
+import { effectiveAttrs, isStanding, passiveIds, restoreBattle, SeededRng } from '@daoyou/combat-core';
+import { storeMemory } from '@daoyou/combat-core/memory';
 import type { Command } from '@daoyou/combat-core/types';
 import { XIAOYUE_V6_DEFINITION as definition, XIAOYUE_SKILL_ID as SKILL, XIAOYUE_STATUS_ID as STATUS } from '@daoyou/game-content/sects/xiaoyue';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -37,7 +38,7 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
     play({ s: cast(SKILL.LionStrike) });
     for (let round = 3; round <= 9; round++) play();
     const snapshot = battle.snapshot();
-    expect(battle.unit('s').passives.some(passive => passive.startsWith('beast.'))).toBe(false);
+    expect(passiveIds(battle.unit('s')).some(passive => passive.startsWith('beast.'))).toBe(false);
     return {
       seed,
       state: hash({ ...snapshot, units: snapshot.units.map(unit => ({ ...unit, skillOverrides: {} })) }),
@@ -51,19 +52,19 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
         "events": "4f3aab23687e09753b2ebadf4c8106cd7377596d1294126cb47058ddd0db61e3",
         "replay": "71336eeae8480ddef5672802ac73365ff84c3c5c000588234dcc2d57c08011f0",
         "seed": 25,
-        "state": "157f6880c30e6e4ba99fdb13dbb0bc2e2177931ab6a3a4e48e89cc82c643ebd2",
+        "state": "116b743a61ca845837251432530e267919d5263ed185dd5472279cc5c3129fc0",
       },
       {
         "events": "abb7ff8113c39503bdebcee8d8c3c9bbf10f1b494a6becc6eafcd9631700eab2",
         "replay": "41d47991ef5f8f66cb5d9a512e643ec837baed94fd950ae09bc0d315b9943b0d",
         "seed": 34,
-        "state": "16daa8681879c97c664ea3122079d816de02c2c639b4119d5acbf27da4b36b84",
+        "state": "b21e46bafe49ae8b4b6775a152380c3bd596277c12b5b2313374ebea2b6ede69",
       },
       {
         "events": "d5c1773c4df2398e5ea923af4ecbb5d11c5c1a28cdcc82641246fbb193e3650e",
         "replay": "89e32ef234245107ec54dde02019396af11cb506aa1af67d31e92259261a3ad4",
         "seed": 91,
-        "state": "192a606c80bb31b095cf064da9e7689926f441fb817efb9b73d8b07948b7989c",
+        "state": "ece2f2a9af92e67924bea6efc274bdb12c60117b563a706a3facb03eeff04264",
       },
     ]
   `);
@@ -90,19 +91,32 @@ it('合息只借同族普通版，超过五项抽样，快照续载后如期移�
   const { battle, input } = xiaoyueBattle({ slots: [2, 2, 2, 2, 2, 2, 2], petPassives });
   vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate === 0.6 || rate >= 1);
   playRound(battle, cast(SKILL.BeastUnion, 's'), { pet: { type: 'attack', target: 't0' } });
-  const inherited = () => battle.unit('s').passives.filter(id => id.startsWith('beast.'));
+  const inherited = () => passiveIds(battle.unit('s')).filter(id => id.startsWith('beast.'));
   expect(inherited()).toHaveLength(5);
   expect(inherited().every(id => inheritable.includes(id))).toBe(true);
   expect(battle.log().filter(event => event.type === 'chanceResolved' && event.branchId.startsWith('xiaoyue.union.'))).toHaveLength(10);
   expect(battle.log().some(event => event.type === 'actionStart' && event.unitId === 'pet')).toBe(true);
   expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1020);
+  const legacy = battle.snapshot();
+  const legacyOwner = legacy.units.find(unit => unit.id === 's')!;
+  for (const grant of legacyOwner.passiveGrants!) {
+    expect(grant.donorId).toBe('pet');
+    legacyOwner.passives.push(grant.skillId);
+    storeMemory(legacyOwner, grant.poolKey, true, legacy.round, 'battle', grant.skillId);
+  }
+  delete legacyOwner.passiveGrants;
+  const restoredLegacy = restoreBattle(input, legacy, [...battle.log()]);
   const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
+  expect(passiveIds(restoredLegacy.unit('s'))).toEqual(passiveIds(restored.unit('s')));
   for (let i = 0; i < 8; i++) {
     playRound(battle);
     playRound(restored);
+    playRound(restoredLegacy);
   }
   expect(restored.snapshot()).toEqual(battle.snapshot());
   expect(restored.log()).toEqual(battle.log());
+  expect(restoredLegacy.log()).toEqual(battle.log());
+  expect(restoredLegacy.unit('s').passiveGrants).toBeUndefined();
   expect(inherited()).toEqual([]);
   expect(effectiveAttrs(battle.unit('s')).physicalAtk).toBe(1000);
 });
@@ -116,7 +130,7 @@ it('合息无宠不可用，蓄羽清宠借用同一白名单并实际触发普�
       attrs: { hp: 1 }, passives: ['beast.advanced-poison', 'beast.defense', 'beast.eternity'] }] });
   vi.spyOn(SeededRng.prototype, 'chance').mockImplementation(rate => rate === 0.8 || rate === 0.15 || rate >= 1);
   playRound(battle, cast(SKILL.LionStrike, 'foe-pet'));
-  expect(battle.unit('s').passives.filter(id => id.startsWith('beast.'))).toEqual(['beast.poison']);
+  expect(passiveIds(battle.unit('s')).filter(id => id.startsWith('beast.'))).toEqual(['beast.poison']);
   expect(statusesOf(battle.unit('s')).find(status => status.id === STATUS.Gather)?.stacks).toBe(1);
   playRound(battle, { type: 'attack', target: 't0' });
   expect(statusesOf(battle.unit('t0')).some(status => status.id === 'beast.poison.status')).toBe(true);
@@ -139,5 +153,5 @@ it('合息沿用普通回灵与自愈，末轮结算一次，续载没有重复�
   const restored = restoreBattle(input, battle.snapshot(), [...battle.log()]);
   for (let i = 0; i < 9; i++) playRound(restored);
   expect(restored.unit('s').attrs).toMatchObject({ mp: 510, hp: 1540 });
-  expect(restored.unit('s').passives).not.toContain('beast.meditation');
+  expect(passiveIds(restored.unit('s'))).not.toContain('beast.meditation');
 });

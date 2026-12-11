@@ -1,6 +1,6 @@
 {
   "$schema": "./path-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 8,
   "passives": [
     {

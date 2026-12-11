@@ -2,7 +2,7 @@ import { EffectType } from '@daoyou/combat-core/enums';
 import { z } from 'zod';
 import { EFFECT_BLOCK_PATTERN, EFFECT_LIBRARY_PATTERN, EFFECT_PARAMETER_PATTERN, EFFECT_PARAMETER_TYPES } from './combat-authoring.js';
 import { combatCondition, combatExpression, combatModifier, configuredEffect, configuredHook, spellImpact } from './combat-effect-shapes.js';
-import { combatSkillShape } from './combat-skill-shape.js';
+import { sectCombatSkillShape } from './combat-skill-shape.js';
 import { combatStatusShape } from './combat-status-shape.js';
 
 type JsonSchema = z.core.JSONSchema.JSONSchema;
@@ -11,7 +11,7 @@ const effectReference: JsonSchema = { $ref: '#/$defs/effectBlockReference' };
 const definitionPrefix = '#/$defs/';
 const sharedSchemas = {
   combatCondition, combatExpression, combatModifier, combatEffect: configuredEffect, combatHook: configuredHook,
-  combatSkill: combatSkillShape, combatStatus: combatStatusShape, spellImpact,
+  combatSkill: sectCombatSkillShape, combatStatus: combatStatusShape, spellImpact,
 };
 const numericBounds = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf'] as const;
 

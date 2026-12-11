@@ -41,7 +41,7 @@ const preselectionMessages: Record<string, string> = {
   'revived-this-round': '复活当回合无法施展',
   'skill-condition': '当前状态不满足施放条件',
   'wanqiao-gathered': '聚声期间可施放鲲翻沧海或鹏啸九霄',
-  'wanqiao-not-gathered': '需要积攒 7 点窍息',
+  'wanqiao-not-gathered': '需要蓄满窍息',
   'barrier-cost-lost': '下令时锁定的护体盾已失效，渡劫取消',
   'hp-requirement': '气血未达到施展要求',
   'insufficient-mp': '法力不足',

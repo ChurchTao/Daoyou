@@ -38,8 +38,8 @@ function extendScope(scope: Scope, edge: ExpressionScopeEdge, owner?: Record<str
 }
 
 export function validateSectExpressions(shape: z.ZodType, pack: unknown, issue: (path: (string | number)[], message: string) => void,
-  learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>) {
-  const symbols = combatSymbols(pack, learning, statusIds);
+  learning = SECT_SKILL_LEARNING, statusIds?: ReadonlySet<string>, school?: string) {
+  const symbols = combatSymbols(pack, learning, statusIds, school);
   const declaredMemory = new Map<string, { lifetime: unknown; valueType: unknown }>();
   visitCombatRecords(pack, (record, path) => {
     validateCombatReferences(record, path, symbols, issue);

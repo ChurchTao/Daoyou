@@ -1,4 +1,4 @@
-import { statusesOf } from './effect-instances.js';
+import { barriersOf, statusesOf } from './effect-instances.js';
 import { combatModifiers, modifierValue } from './modifiers.js';
 import { applyEntryStatuses } from "./status.js"
 /**
@@ -42,19 +42,19 @@ import { skillReadModel } from './read-model.js';
 import { atLeast } from './math.js';
 import { commandPolicyView } from './query.js';
 import { standingUnits } from './unit-query.js';
-import { checkSkillRequirements, lowHpBarrier, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
+import { checkSkillRequirements, lowHpBarrier, quoteSkillMpCost, randomHpSpend, skillCostsAndConditions, type SkillRequirementCheck } from './requirements.js';
 import { skillDomain } from './seal.js';
-import { commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
-import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, hasStatusFlag, skillCanSelfCleanse } from './status.js';
+import { passiveIds, commandSkill, invokesAttackSkills, isActiveAttackSkill, isInvokableAttackSkill, skillOf } from './skills.js';
+import { clearActionRest, commandBlockReason, commandPolicyOf, commandRestrictions, envFor, hasStatusFlag, skillCanSelfCleanse } from './status.js';
 import { removeStatus } from './status-removal.js';
-import { isUntargetableBy, poolFor, resolveSkillTargets } from './targeting.js';
+import { isUntargetableBy, poolFor, resolveSkillTargets, type SkillTargets } from './targeting.js';
 import type { Command, SkillDef, Unit } from './types.js';
 import {
   canCollectCommand,
   effectiveAttrs,
   effectiveSpeed,
-  isActionable,
   isStanding,
+  resourceBalance,
   resourceOf,
 } from './units.js';
 import { previousRoundIdle } from './when.js';
@@ -114,7 +114,7 @@ export function lockCommands(ctx: BattleContext): void {
       rememberCommand(ctx, unit, command);
       ctx.emit({ type: EventType.CommandDefaulted, unitId: unit.id, command });
     }
-    if (!command.reselectPolicy && isActionable(unit) &&
+    if (!command.reselectPolicy && isStanding(unit) &&
       !forcesAttack(ctx, unit) &&
       !commandBlockReason(ctx, unit, command, 'turn')) applyRoundFlags(unit, command);
     else clearDefensiveFlags(unit);
@@ -126,7 +126,7 @@ export type DefensivePreparation = 'opened' | 'ready' | 'completed';
 /** Commit defensive effects before attacks; ordinary action-window tails keep their speed slots. */
 export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afterAction?: () => void): Map<string, DefensivePreparation> {
   const prepared = new Map<string, DefensivePreparation>();
-  const defenders = order.filter(unit => isActionable(unit) && !unit.command?.reselectPolicy &&
+  const defenders = order.filter(unit => isStanding(unit) && !unit.command?.reselectPolicy &&
     isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit));
   // Set preliminary flags as a batch so cancelled protectors cannot intercept earlier effects.
   for (const unit of defenders) {
@@ -134,7 +134,7 @@ export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afte
     prepared.set(unit.id, 'opened');
     ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
     if (ctx.state.result) break;
-    if (!isActionable(unit) || commandRestrictions(ctx, unit, CommandType.Defend).turnSkip || forcesAttack(ctx, unit)) {
+    if (!isStanding(unit) || commandRestrictions(ctx, unit, CommandType.Defend).turnSkip || forcesAttack(ctx, unit)) {
       clearDefensiveFlags(unit);
       continue;
     }
@@ -152,7 +152,7 @@ export function prepareDefensiveCommands(ctx: BattleContext, order: Unit[], afte
     if (ctx.state.result) break;
     const preparation = prepared.get(unit.id);
     if (preparation === 'completed') continue;
-    if (!isActionable(unit)) {
+    if (!isStanding(unit)) {
       clearDefensiveFlags(unit);
       prepared.set(unit.id, 'completed');
     } else if (isDefensiveCommand(unit.command) && !forcesAttack(ctx, unit)) {
@@ -174,26 +174,26 @@ export function cancelDefensiveWindow(ctx: BattleContext, unit: Unit): void {
 }
 
 export function resolveAction(ctx: BattleContext, unit: Unit, prepared?: DefensivePreparation): void {
-  const previousHostileAction = ctx.hostileAction;
-  ctx.hostileAction = { sourceId: unit.id, interceptedTargetIds: [] };
-  const previousAfterCommand = ctx.afterCommand;
-  ctx.afterCommand = [];
-  if (!prepared) ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
+  const previousScope = ctx.commandScope;
+  const settlements: (() => void)[] = [];
+  const scope: NonNullable<BattleContext['commandScope']> = {
+    sourceId: unit.id, interceptedTargetIds: new Set(), settlements,
+  };
+  ctx.commandScope = scope;
   try {
-    if (isActionable(unit) && prepared !== 'completed' &&
-      beginAction(ctx, unit, prepared === 'ready')) resolveStartedAction(ctx, unit);
-  } finally {
-    ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
-    settleDeferredRetaliationFatal(ctx, unit);
-    const settlements = ctx.afterCommand;
-    ctx.afterCommand = undefined;
+    if (!prepared) ctx.hooks.emit(HookName.BeforeActionWindow, { source: unit });
     try {
-      for (const settle of settlements) settle();
+      if (isStanding(unit) && prepared !== 'completed' &&
+        beginAction(ctx, unit, prepared === 'ready')) resolveStartedAction(ctx, unit);
     } finally {
-      ctx.afterCommand = previousAfterCommand;
+      ctx.hooks.emit(HookName.AfterActionWindow, { source: unit });
+      settleDeferredRetaliationFatal(ctx, unit);
+      scope.settlements = undefined;
+      for (const settle of settlements) settle();
+      ctx.checkEnd();
     }
-    ctx.checkEnd();
-    ctx.hostileAction = previousHostileAction;
+  } finally {
+    ctx.commandScope = previousScope;
   }
 }
 
@@ -539,7 +539,7 @@ function resolveSkillCommand(
   );
 }
 
-type InvokedCast = { kind: 'skill' | 'attack-sequence'; targets: Unit[]; normalTargetIds: string[] };
+type InvokedCast = SkillTargets & { kind: 'skill' | 'attack-sequence' };
 type ActionOutcome = 'success' | 'failed' | 'skipped';
 type SkillCast = { skill: SkillDef; targetIds: string[]; quote: SkillRequirementCheck };
 
@@ -548,9 +548,8 @@ export function invokeSkill(ctx: BattleContext, unit: Unit, skillId: string, tar
   if (!isStanding(unit) || unit.flags.skipNextAction || ctx.state.result) return;
   const skill = skillOf(ctx.skills, unit, skillId);
   if (!skill || skill.tags.includes(SkillTag.Passive) || !unit.skills.includes(skillId)) return;
-  const normalTargetIds: string[] = [];
-  const resolved = resolveSkillTargets(ctx, unit, skill, targets.map(target => target.id), undefined, normalTargetIds);
-  resolveSkill(ctx, unit, skill, [], undefined, { kind: 'skill', targets: resolved, normalTargetIds });
+  const selection = resolveSkillTargets(ctx, unit, skill, targets.map(target => target.id));
+  resolveSkill(ctx, unit, skill, [], undefined, { kind: 'skill', ...selection });
 }
 
 function resolveSkill(
@@ -593,9 +592,8 @@ export function invokeAttackSkills(ctx: BattleContext, unit: Unit, parent: Skill
       if (primaryId && primary.id !== primaryId)
         ctx.emit({ type: EventType.Retarget, unitId: unit.id, from: primaryId, to: primary.id });
       primaryId = primary.id;
-      const normalTargetIds: string[] = [];
-      const targets = resolveSkillTargets({ ...ctx, currentAction: undefined }, unit, skill, [primary.id], undefined, normalTargetIds);
-      if (resolveSkill(ctx, unit, skill, [primary.id], undefined, { kind: 'attack-sequence', targets, normalTargetIds }) === 'failed')
+      const selection = resolveSkillTargets({ ...ctx, currentAction: undefined }, unit, skill, [primary.id]);
+      if (resolveSkill(ctx, unit, skill, [primary.id], undefined, { kind: 'attack-sequence', ...selection }) === 'failed')
         break;
     }
   } finally {
@@ -611,28 +609,15 @@ function resolveSkillAction(
   forcedPrimaryId?: string,
   invocation?: InvokedCast,
 ): ActionOutcome {
-  if (!unit.skills.includes(skill.id) && !unit.passives.includes(skill.id)) {
+  if (!unit.skills.includes(skill.id) && !passiveIds(unit).includes(skill.id)) {
     failAction(ctx, unit.id, FailReason.SkillNotKnown);
     return 'failed';
   }
 
-  const normalTargetIds: string[] = invocation?.normalTargetIds ?? [];
-  const targets = invocation?.targets ?? resolveSkillTargets(
-    ctx,
-    unit,
-    skill,
-    targetIds,
-    forcedPrimaryId,
-    normalTargetIds,
-  );
   const locked = !ctx.invocations?.length && unit.lockedSkillPayment;
-  const quote = checkSkillRequirements(
-    ctx,
-    unit,
-    skill,
-    targets,
-    locked && locked.skillId === skill.id ? locked.payment : undefined,
-  );
+  const payment = locked && locked.skillId === skill.id ? locked.payment : undefined;
+  const { targets, ordinary } = invocation ?? resolveSkillTargets(ctx, unit, skill, targetIds, { forcedPrimaryId, payment });
+  const quote = checkSkillRequirements(ctx, unit, skill, targets, payment);
   const { reasons, missingResource } = quote;
 
   if (invocation && reasons.length) {
@@ -663,7 +648,7 @@ function resolveSkillAction(
   if (unit.attrs.mp < quote.mpCost)
     return rejectSkill(ctx, unit, targetIds, FailReason.InsufficientMp, canFallback);
 
-  return resolveOffensiveAction(ctx, unit, targets, normalTargetIds, { skill, targetIds, quote });
+  return resolveOffensiveAction(ctx, unit, targets, ordinary.map(target => target.id), { skill, targetIds, quote });
 }
 
 function rejectSkill(
@@ -690,6 +675,10 @@ function executeSkillCast(
   let settledMpCost = mpCost;
   if (skill.preparation) {
     settle(model.preparation.ordered);
+    if (barrierCost && (!barriersOf(unit).includes(barrierCost) || barrierCost.sourceId !== unit.id || barrierCost.current <= 0)) {
+      failAction(ctx, unit.id, FailReason.BarrierCostLost);
+      return;
+    }
     const count = Math.max(1, Math.floor(model.number(model.prepareTargetCount, { ...env, state: ctx.state })));
     targets.splice(count);
     normalTargetIds.splice(count);
@@ -697,10 +686,10 @@ function executeSkillCast(
     action.targetIds = targets.map(t => t.id);
     actionCommand.targets = [...action.targetIds];
     // 准备阶段只缩小候选集合，预检的最高标价保证不会在自损后才发现蓝不足。
-    settledMpCost = checkSkillRequirements(ctx, unit, skill, targets).mpCost;
+    settledMpCost = quoteSkillMpCost(ctx, skill, { ...envFor(unit, skill.id, targets.length, targets[0]), state: ctx.state });
   }
 
-  const waiverChance = skill.capture ? 0 : Math.max(0, ...unit.passives.map(
+  const waiverChance = skill.capture ? 0 : Math.max(0, ...passiveIds(unit).map(
     (id) => skillOf(ctx.skills, unit, id)?.innate?.mpCostWaiverChance ?? 0,
   ));
   const waiveMp = settledMpCost > 0 && waiverChance > 0 && ctx.rng.chance(waiverChance);
@@ -710,10 +699,13 @@ function executeSkillCast(
   }
   if (skill.requireHpRatio !== undefined && (action.initialHpRatio ?? 0) < skill.requireHpRatio) {
     const barrier = lowHpBarrier(ctx, unit, skill);
-    if (barrier) consumeBarrier(ctx, unit, barrier);
+    if (barrier && barrier !== barrierCost) consumeBarrier(ctx, unit, barrier);
   }
   if (barrierCost) {
-    consumeBarrier(ctx, unit, barrierCost.id);
+    if (!consumeBarrier(ctx, unit, barrierCost)) {
+      failAction(ctx, unit.id, FailReason.BarrierCostLost);
+      return;
+    }
     action.paidBarrierId = barrierCost.id;
   }
   const randomCost = skill.randomHpCost;
@@ -725,7 +717,9 @@ function executeSkillCast(
   if (hpPayment.after < hpPayment.before) action.paidHpCost = hpPayment.before - hpPayment.after;
   for (const cost of resourceCosts) {
     if (cost.amount <= 0) continue;
-    changeResource(ctx, unit, unit, { kind: 'scalar', operation: 'pay', amount: cost.amount, resource: resourceOf(unit, cost.resourceId)! });
+    const resource = resourceOf(unit, cost.resourceId);
+    if (resource?.current !== undefined)
+      changeResource(ctx, unit, unit, { kind: 'scalar', operation: 'pay', amount: cost.amount, resource });
   }
 
   ctx.hooks.emit(HookName.BeforeSkillEffects, { source: unit, target: targets[0], skillId: skill.id });
@@ -797,14 +791,14 @@ function executeSkillCast(
       impacts: Object.fromEntries(Object.entries(action.impacts).flatMap(([id, { amount, spellHits }]) =>
         amount || spellHits ? [[id, { amount, spellHits }]] : [])),
       defeatedIds: actionDefeatIds(action.defeats, 'defeated'),
-      resourceBalances: Object.fromEntries(unit.resources.map(resource => [resource.id, resource.current])),
+      resourceBalances: Object.fromEntries(unit.resources.map(resource => [resource.id, resourceBalance(resource)])),
     };
   }
   // Repeat only a direct damaging spell; do not repeat utility effects or costs.
   if (isStanding(unit) && !ctx.state.result &&
       skill.tags.includes(SkillTag.Spell) &&
       !commandBlockReason(ctx, unit, actionCommand) && model.repeatableSpell) {
-    for (const passiveId of unit.passives) {
+    for (const passiveId of passiveIds(unit)) {
       const passive = skillOf(ctx.skills, unit, passiveId);
       const repeat = passive?.innate?.spellRepeat;
       if (!repeat) continue;
@@ -933,15 +927,11 @@ function fallbackToAttack(
           )
         : pickRandomAttackTarget(ctx, unit);
     if (target && target.id !== unit.id && isStanding(target))
-      resolvePhysicalAttack(ctx, unit, target.id, true);
+      resolveOffensiveAction(ctx, unit, [target], [target.id]);
     return;
   }
-  const fallback = resolveAliveTarget(
-    ctx,
-    unit,
-    targetIds[0] ?? unit.lastTargetId,
-  );
-  if (fallback) resolvePhysicalAttack(ctx, unit, fallback.id);
+  const fallback = resolveAliveTarget(ctx, unit, targetIds[0] ?? unit.lastTargetId);
+  if (fallback) resolveOffensiveAction(ctx, unit, [fallback], [fallback.id]);
 }
 
 /** Keep physical/spell reduction for the entire action; fixed damage cannot consume it. */

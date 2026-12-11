@@ -1,4 +1,3 @@
-import { storeMemory } from '@daoyou/combat-core/memory';
 import { removeStatusInstances, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { createBattle, effectiveAttrs, isStanding, restoreBattle, SeededRng } from '@daoyou/combat-core';
@@ -58,8 +57,7 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
     }
     if (mode.startsWith('down') || mode === 'follow-lifesteal') {
       const pool = input.skills.find(skill => skill.id === SKILL.Transform)!.passiveBorrowing!;
-      storeMemory(owner, pool.factKey, true, 1, 'battle', 'beast.lifesteal');
-      owner.passives.push('beast.lifesteal');
+      owner.passiveGrants = [{ poolKey: pool.factKey, skillId: 'beast.lifesteal' }];
     }
     if (mode.startsWith('down')) {
       owner.attrs.hp = 30;
@@ -110,100 +108,100 @@ it('固定种子保留啸月轮首、倒地、命中后和行动结束的结算'
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "3437f88db5accb833703b641146a7a2c74b1b297d1ad6289ed49c268b5ccf533",
+        "events": "46556d3b04a541d2e1bc92763a326e8ca7fca6a0f10d1d444b859c30104ae4e7",
         "mode": "sole",
         "replay": "c7af1e4565937942eca95806cab9adf04e553ae8acb01fb220986347cfb84175",
-        "state": "1d844419304180b3eecedc549cab443557d0200054cfbe97be1b5f3bdd4f3bb0",
+        "state": "95293dffc461c9f2154c2d7952d0935fd24ca0bfbb2b42843430b141acc3798b",
       },
       {
-        "events": "13b873ca0c4896aa967606e72a6ecbef9c7836d3e835d74f8a5e696c51edcfd5",
+        "events": "04b215284dba6025ed1d96a03b22c1e023e5021e21bc0b486d8644785fb24a62",
         "mode": "sole-team",
         "replay": "c7af1e4565937942eca95806cab9adf04e553ae8acb01fb220986347cfb84175",
-        "state": "bdc1aa617fbe68d21aaabb5d8a612a1d39427081307bcf8b7d1e39f549321bbc",
+        "state": "7a255d047bf1fa50bfbd1fd727626b3cb4425aa9ece3fd3a90bc7fb20df054c7",
       },
       {
-        "events": "45084e14a7357a725f0042ade5836a8969bfb29811483d3520302d5af3ddeb8b",
+        "events": "6f381429cdecc07bed2df62c301370359d2a1aff07c0131e58f380a5382ea412",
         "mode": "furious",
         "replay": "c275b8409ca456e9e3f0e4f66a15d97a50f466a04a3381ab797cbc3fb84ee5dd",
-        "state": "8d9c8c56168a155ecea8d97a4b8491f7876c04fa64a2b5838d7c9169a3b69408",
+        "state": "4a2b5b7668d653e21f467822ef78022bf287f845eed354e08dd6700b10d78dad",
       },
       {
-        "events": "981dff07e55180e99a09dfb11da7101b610d082ea55e3bd842029cc912d341a4",
+        "events": "070a11364dc9dfcb001f9c59adc3d3a1530963b3514a24d7b4960652a0c7f599",
         "mode": "furious-rest",
         "replay": "c275b8409ca456e9e3f0e4f66a15d97a50f466a04a3381ab797cbc3fb84ee5dd",
-        "state": "3f3ee2257c5251778d27b536ff73dc84c678905036366e06f1f824b6bf810140",
+        "state": "7b721a6373ef93ed522876af69b7a308fac6913bbf970c5e10f839531df9ad95",
       },
       {
-        "events": "13e0c55276f5b6631d05c5a8bbba74187da4a2b73a75320a83b4b48fca15a287",
+        "events": "278debb0f1fd360f79cff034a879d58cd889e546c804132eefe9a743b9a47625",
         "mode": "down",
         "replay": "4c02eb32ff288eb9b36549ea1feafb756b7a90c51b0fecb98130efa08d64693f",
-        "state": "353ccf0041d640fa17153b054b0e036b99aba80411afb35cfea5f8dfeb878f11",
+        "state": "56da210241bd855bea5dc7461e177ae8e1e45877a4e37f707a1b01bc7863850d",
       },
       {
-        "events": "5eb2a152cd37be387547856dd82b72cf4fd60f989bf27f1694dd49f82de967f7",
+        "events": "f33f21fd8cb90c0cc22ce01a135e5e6410eecd1b7dbc68ee589eb892d645d25c",
         "mode": "down-plain",
         "replay": "2795d34c9927ab43c4a2c22342be50fee09c7a51021a2561d37fd124a33d9efa",
-        "state": "a18f66b5d21a147a423dc26c5401a2bbd8d7964074447b5ebf1ca83e670461f0",
+        "state": "6a3c43d53d9928eacb95df2f11eaa75f47ccf4d5e59081049dc68ef7ee909197",
       },
       {
-        "events": "a5cb3ebfc34fb1a9bed27366873205634eccf442ddce8be6bd577f4770f77bc8",
+        "events": "3b3ff771c304cc6f6c7ac4011b0163a7595b981d7fa2469d0347045e6c740ef0",
         "mode": "wild",
         "replay": "9a2bec5e3d517a32b80700cc8430e6281933d014b39b089bd41244aacf7f0378",
-        "state": "12618902bbd11d5bcefbfe44d65422bda1a80535285eda65f40966751464099b",
+        "state": "d1b1a9ddb3996edbf19638ae8cb26cdb9bd3983edca5dec904784d76bf3a5ac0",
       },
       {
-        "events": "ef3d3432706981d7084999e0c52b493b859e17febfc49b544d583448e9fcbe11",
+        "events": "93a549ca72a3083d02683630622e22a43725bc8bfb523f325c598dbea3450abc",
         "mode": "elephant",
         "replay": "720423b964fa93eff86cc3a2474d919257368c54f9118c15ea74c58aa9dc3c10",
-        "state": "f75d22cc931884cc8db41ed5c6afa0025a5ac9981e1fb964e56ddd124d9c4675",
+        "state": "e5af61a782aed10a09f66bc36bb97a0f08cef62f6f62c7087477a6637974856d",
       },
       {
-        "events": "ef3d3432706981d7084999e0c52b493b859e17febfc49b544d583448e9fcbe11",
+        "events": "93a549ca72a3083d02683630622e22a43725bc8bfb523f325c598dbea3450abc",
         "mode": "elephant-blocked",
         "replay": "720423b964fa93eff86cc3a2474d919257368c54f9118c15ea74c58aa9dc3c10",
-        "state": "2d49b3dbc576c48d1dcd291669228a3cf86a262045f108d20a6237f11e370ba6",
+        "state": "d6b2874e11b30c417094188f0fbece0a3b5af8ce47bdc54c01c1174121a28ba3",
       },
       {
-        "events": "40838a3a88fac2b64da441acbb825a4f6492f232f2c679a6443ffea16921a098",
+        "events": "4403fc0adb1dbf6e670722cccedc0c34a7aa77db2fb1e7290e9cbda060abd5b4",
         "mode": "chain",
         "replay": "a5add561b13c0ced138d509e8346533da8d0a38f178e87455dc3823410cad98d",
-        "state": "c7a880050dfa8e42f2fa2e1a7f6cfe72b1f8a56d463ae4c7d5b3608d6195e125",
+        "state": "ec179c7cfe080075262f81ca2b3c4849376e2249db04a3821591ed5134dc947f",
       },
       {
-        "events": "a6981c2c0e54639a0019e429c7adddc933d689996de181af14722caeacc03fc8",
+        "events": "be9fa70b206daad1ca3bbfea25e39f4c6b27e334f3133779510e7fca5e8999c5",
         "mode": "chain-plain",
         "replay": "725a3b0925eba11b1a922a9a311b5384a537342fe977b1ff1d1ccd48903d8864",
-        "state": "79e57f5b7b98c153302e44c72e3450f09b7339e5038e5d79c314adacc654a335",
+        "state": "fa3699d05cdfd96cb3bd59efa8b90d21b09bd8a4cf3f46630282a48bd83ba6ea",
       },
       {
-        "events": "25f18b069777b9f24ede590bec49fc0522939b367d469bb20cf8cd87763dc5c0",
+        "events": "64290debf930e3a2f6572146fb85c555fed4852c975b1613799eafa8919a5867",
         "mode": "hunt",
         "replay": "e227a54e1ed08b7df79d7a6510c221d8e6a56da4218e016cfbea4b548b1984e2",
-        "state": "d30a3276ac5c134514d556ce3021306c4f8ab6abbd7912a5318d913a273d10ef",
+        "state": "105cf4c7e79d9456c09b429e6ac116802dbd80f0d9dc58c443598b3db4d7ce4c",
       },
       {
-        "events": "ea9173fded7285dfe48714596d2eabe446ef91604e2f5c499fed536a18c43833",
+        "events": "3b40ea57b8042edd697e8d7568f7dcdefa529d934bc94bc03dc71dec0c9e36fa",
         "mode": "follow",
         "replay": "566528194c1595411a46857505bc974ede32f28392c1b4f8e4086ebe962695c5",
-        "state": "a9bc5ae1b910744f9d12b2768d5087bd18bc6b27610c9c67f7df9331649997d9",
+        "state": "2fba3de67715ed79ba9ae4fd7cbde9244e0a1aaaa20011a8d283fb905cefcba9",
       },
       {
-        "events": "94c8ff94c3c1d13f949ea278314207471c63ce42564b9240b19babefbb661dbf",
+        "events": "b78c671a5329ae4e81fa57b6c3c388fa5a7b05b3f03d4a886b8dfd4cb02016a0",
         "mode": "follow-lifesteal",
         "replay": "853a2d44f866bfd3bd7b23b226919e07a0ce308d9f3a79b096a93d8631bc1554",
-        "state": "0b805b81e2f9fcfcc7fc7056dab65f11f16c02c39b1176e8becd7b65e5c446c8",
+        "state": "7f00efb188ae3774c5a0ce9963ea98e79db8aea45ba4a6bc63ec56f646772aaa",
       },
       {
-        "events": "37d57e6e6bc8021b93e33909d442b6754cee1094d7c83546848c359d3cf1870b",
+        "events": "0c27d3dfea9e302393bb7c8fc170d6826613e04f26e3500d7931d1b6071e0240",
         "mode": "sky",
         "replay": "a04cb4fed6189d166fa387d47a1889f545bc80de075865f93b1143cf2c469c2d",
-        "state": "2f1a1cca48bb4a466c598aca82d47a4793dc7aa27de88bb5d1ee6001f4294364",
+        "state": "7c88277e2ff4b8d9383efc61ad7480af36a8981f4d644a70757a712a236a270a",
       },
       {
-        "events": "677f3ead3ef6a5fa7824d9cde75bb4340a1cfa1f17042a25c01a16704b48cdd0",
+        "events": "785d0b5c21c4696b4208e2a72cd17db19a639710daa7936fd948d40833fa8ae2",
         "mode": "greed",
         "replay": "4426f50f57156230d51e0ae889442855ee216681895f7d1030a2790f362a41ee",
-        "state": "90500b22f26acb8082f34d55702d24778e337bb6387de461d560632a83379a84",
+        "state": "05313dbba392b5e2f389a19bfc01ef2248d11dbc7eb4c0103e0b8e3367f0cd55",
       },
     ]
   `);
@@ -278,46 +276,46 @@ it('固定种子保留护主先于命中判定、并击整招、入伤倍率与�
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "25c5343a486ccb71462813d56c8cf665543241d6d8fc6648921fd992dffd6a19",
+        "events": "c9f4600f8eb7190c745704965d931930338406bc986563d53d8aa604f7f00c5e",
         "mode": "protect",
         "replay": "7673fa3ec850d90d1c443e19b3970634feea682e2a5ec744ea37c322f5803326",
-        "state": "8bfba22db0161ed74e88fcd9e382335b4970ae3a0a691dbd3a2d3dce1cf4ba5e",
+        "state": "29cc70b99c2e951164d888cff4bc908aec500fbba1fc7c724be8a3f9dfa6a8ad",
       },
       {
-        "events": "78731e4ba7b51f812d1ba001b5c33ea57a0eba33b221ad88910fc05b8e744f50",
+        "events": "81d90821306c8e6b1a699d37b7981157d1e3bf13523867c5fef96749970c8c98",
         "mode": "miss",
         "replay": "d67490e95beaa17eab9a4e58e51a4a7baac7fb64876581bffdca774f2ca2125d",
-        "state": "dc983b416d9dbd50dda1acee7d31a6ea72704fd3477f5a5749975f5442ed6b1e",
+        "state": "6b55a9d5928875acc7f967a674f36154096b192cce5b639540d43b13f0926cf8",
       },
       {
-        "events": "aa21c2fd7db7309ded89a5c82d6fc3b7d45d4b67271d87e63e0c26a3eda8e8fd",
+        "events": "8fbdc4f2e12b9f250550cbcf045fa7f243bb76c587980f4f42c98071b6481169",
         "mode": "petStrike",
         "replay": "23cad560da511cd5bd7316641e4dc2340baecb11ca2c9c8e7a036b3d7ceedbb3",
-        "state": "c8264ca0989531332ca6cccbf73c38825cdbc08abfe0b76ac10d652f7f2fc883",
+        "state": "607fe7a06f34f0b8b67109e698a55cdf14b006e40b56c86378a7875a426a83e1",
       },
       {
-        "events": "067b67e24a0b14cf67bdc303495c56c94c52a459513e478aca99ad953f453942",
+        "events": "4272776c31db7fc5457f0c176f4ea44e2f3d9f0ec159813f661fc90282a90baa",
         "mode": "spell",
         "replay": "d1304cee3a4bacdd68271af5d391bf539a7dac298b87cc83fb627f69c6d877ec",
-        "state": "f24cdbfa5aac78c11af0a7996de5791005cd196c24d80c8aded1e1ccf73dcb68",
+        "state": "145a4177b36699952928f1bcafcc59b33fe04ed8c95e0e3407ca25b5fe0120dc",
       },
       {
-        "events": "1015ff8c7f90e85f8a403ad2192da8519339721313507d1ec0d00dc5aae1979f",
+        "events": "1e8643750fbedd823310818ede5de8a3d1331444797a2a8a90509f28b6a96dec",
         "mode": "physical",
         "replay": "d9d5020e00856d84aa6ef0d364aaac6cc2f2151306e779c898e5df12694124e3",
-        "state": "6b3aa3a6d960aec1b3565d84300ae70392b6c173411c4164961084ec2d5bd646",
+        "state": "689b3f89555e4d258e976b211cafa32d86d3e9c8f1f18caf1b831d0e437224bd",
       },
       {
-        "events": "dfc81342c6867b856816640788cf4869d10e378f9b68451a2b965c8b61262914",
+        "events": "370d2f5216dd416647c57c403a4718dd22cee9e62fa35ead8b5fb99ec87f5d53",
         "mode": "heal",
         "replay": "9992a40868fd4827e316aaf2268d69cfeb695909fe5b5ca3e21de2e4f8768481",
-        "state": "4d73c81bb70f050e8c06d5f6e80f52d86bf8d8b3328ebd4b7d4cc41b406ee371",
+        "state": "c7ae2b4733b4e88936586ed5a7a6269706af90a3e937674c6ae1a7400c0f125e",
       },
       {
-        "events": "2feef8c8d494a81e0c141ce40cdc78c275f5a5e8fc1ebd557afa10e4e440d8ca",
+        "events": "878f5c7385c931ef1a62a1252a94d303e8694a3da6955cbbe8e9fef882773df0",
         "mode": "eagle",
         "replay": "38b9fc410335857534da3fca1ff295703437d0b8cd07e0e2920a64c8dc6c28d7",
-        "state": "b58a693c3bcd7ae9749c953c572de3d2f81ca3e6993464a6bc91cd8de95ffd6b",
+        "state": "d1ddcf0f1b2a033427e2b64d69231c604055b8b8c8626f08e2123b66294bdad8",
       },
     ]
   `);
@@ -388,34 +386,34 @@ it('固定种子保留兽形扣时、裂甲快照、养息易主和每跳回放'
   expect(actual).toMatchInlineSnapshot(`
     [
       {
-        "events": "b6ae51c7470fbf31c24352da9e76d7809e7761699d8181d7f2671f7224650356",
+        "events": "0d5c4e1eb693879f38c1d2f51cd3fab05ecb2548b68b9371bb67071997151bb3",
         "name": "开场及五次主动续形",
         "replay": "0e46086e862e8649bed2bb36d779c16950d8e8a88f87a16f990076ebe84798b9",
-        "state": "a6eb6de38a8caa5ec152d86ff6e9a6f6993480f4ae25c08b491066ab38cd7f42",
+        "state": "b965720dc14cab3a70657f4ae3cb66c50a0b7aef08bdc51c1e0fcea6dda6b6dd",
       },
       {
-        "events": "62091814170dd2caf188263ac4b2d99b03d898fac4b6d42be7af504f3b4550c1",
+        "events": "fc73746a294ede560f05bdce58d9a1bc6e5d94cc53531694414e07751398af68",
         "name": "额外续形与同源刷新",
         "replay": "9439c2c9b7e9b79d1ee4e583a3626bbbc83ba8e0b2c6f405e963f8c4b052759c",
-        "state": "352a6334555aeacbe98360f891119bebf33ab483639c6257b965b41505112141",
+        "state": "b09ee597d481f79063779869dd187aac90a8aaaf5b4cf96d2a215d18d8e3eb38",
       },
       {
-        "events": "8a2b441d57d80c95d18e1f4113dc7e414295ec3130073b82cab10443934c3989",
+        "events": "83c2287c3ef54d35537d6fe102b96938c83cacd99e1116673dfa512b3ef2a06c",
         "name": "兽形自然解除时同步卸甲",
         "replay": "d8574dadcf0808ef6f15d4a2a83835cf10837d3188c99635cd822d9dec81a844",
-        "state": "aaabbb124783e6c89ce10f0ec671a008fcca05b297132a77c2dd8e4de95cdc08",
+        "state": "89ed8bee5cc43e7e8b447b8eda49304ad9a914feda130fa84c8e3babc1746121",
       },
       {
-        "events": "a5dca73b4741f5338b93c85446ada148c9f75d7aff6d1b35e9e226636f3483e0",
+        "events": "32e783cb1e28298e5593a25ab8fa536b417b49b6712e49700c63d580807f7011",
         "name": "异源低量刷新及人物战意",
         "replay": "32516be4f1d77847466abc26073752176991fb8716e9687b1093f247125dc6ee",
-        "state": "0d03766fd2982aaa60ba2dfa764c255fd0512015454a451cea813a509a1a949e",
+        "state": "e0d4b644d02d34dd7f8e65de91bd49ec234c8a5fc5e5e136742616f7c7e2919d",
       },
       {
-        "events": "bdd9da8b65a4d9e68f6f776659c001e53dabbd1eee15c5e3292d84971104a8be",
+        "events": "0789d9acd2500d7c9b51e2547db13bc85857697e4d33097226607efcffaaa1ed",
         "name": "灵兽养息末跳无战意",
         "replay": "1d85865930d7f9152ce971d1706799aa0ef834921dc3547e840c97ffa8769a26",
-        "state": "a483fc644fad628b85ca6128ca7e657924bb5884a2e3ad6abd76fffa14e80a85",
+        "state": "5e77b70405e37be800ed546137e61603661220f7c2e575c2b7e6f133eb8b1cd7",
       },
     ]
   `);

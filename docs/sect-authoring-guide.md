@@ -25,7 +25,7 @@
 
 ### 共用效果与状态
 
-战斗包用 `*-combat.json`，经脉包用 `*-paths.json`，均为 `formatVersion: 2`。九宗使用同一对编译入口和 Schema，按实际解锁方式把战斗定义加入基础技能列表或经脉节点。新增状态由效果或钩子引用其 ID。 [战斗包 Schema](../packages/game-content/src/sects/data/combat-pack.schema.json) · [经脉包 Schema](../packages/game-content/src/sects/data/path-pack.schema.json)
+战斗包用 `*-combat.json`，经脉包用 `*-paths.json`，均为 `formatVersion: 3`。九宗使用同一对编译入口和 Schema，按实际解锁方式把战斗定义加入基础技能列表或经脉节点。新增状态由效果或钩子引用其 ID。队列及其成员资源须在授予使用技能的流派中可用。心法等级绑定和道装战意折扣的配置见宗门数据说明。 [战斗包 Schema](../packages/game-content/src/sects/data/combat-pack.schema.json) · [经脉包 Schema](../packages/game-content/src/sects/data/path-pack.schema.json) · [宗门数据说明](../packages/game-content/src/sects/data/README.md)
 
 - 物理、法术和固定伤害统一写 `type: "strike"`，用 `kind: "physical"`、`"spell"` 或 `"fixed"` 选择求值方式。普通群法的伤害系数可用实际目标数计算。比例固定伤害用 `targetHpFraction` 指定当前或最大气血、比例及上限，`cannotKill` 表示保留至少 1 点气血。比例结果为 0 时跳过打击。五雷天罚的预览和托管读取同一个比例伤害声明。
 - 在同一份战斗包或经脉包的 `effectBlocks` 中定义可复用效果，用 `{ "use": "效果块名" }` 引用。参数化效果块用 `params` 声明每个参数的类型，用 `effect` 声明效果。在效果字段中用 `{ "param": "参数名" }` 绑定完整值，在引用的 `args` 中传入实参。参数类型包括 `number`、`string`、`boolean` 和 `expression`，表达式参数接受数值或公式文本。编译器按实际引用位置校验字段、引用和阶段。

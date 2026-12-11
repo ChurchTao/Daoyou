@@ -8,7 +8,7 @@ import { skillDomain } from './seal.js';
 import { commandSkill, skillOf } from './skills.js';
 import { commandPolicyOf, commandRestrictions, skillCanSelfCleanse } from './status.js';
 import { statusCandidates } from './status-selection.js';
-import { costTargets, isUntargetableBy, poolFor, targetCount } from './targeting.js';
+import { isUntargetableBy, poolFor, quoteSkillTargets } from './targeting.js';
 import type { CombatV6CommandOptions, Command, CommandPolicyView, CommandQueryMode, SkillId, Unit, UnitId } from './types.js';
 import { alliesOf, enemiesOf, unitById } from './unit-query.js';
 import { canCollectCommand, isStanding, snapshotUnit } from './units.js';
@@ -72,16 +72,14 @@ export function commandOptions(
       if (additional.length)
         targets = [...currentTargets, ...additional.map(target => unitById(ctx.state, target.id))].sort(stableUnitOrder);
     }
-    const check = skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, currentTargets));
+    const currentPlan = quoteSkillTargets(ctx, unit, skill, currentTargets);
+    const check = skillCostsAndConditions(ctx, unit, skill, currentPlan.ordinary);
     const quoteFutureTargets = mode === 'preselect' && targets.length !== currentTargets.length &&
       !(skill.targeting.side === TargetSide.Enemy && skill.targeting.mode === TargetMode.Fill);
-    const quote = quoteFutureTargets
-      ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill, targets))
-      : check;
-    const maxMp = skill.targeting.extraWhenAffordable
-      ? skillCostsAndConditions(ctx, unit, skill, costTargets(ctx, unit, skill,
-        quoteFutureTargets ? targets : currentTargets, true)).mpCost
-      : quote.mpCost;
+    const quotePlan = quoteFutureTargets ? quoteSkillTargets(ctx, unit, skill, targets) : currentPlan;
+    const quote = quotePlan === currentPlan ? check : skillCostsAndConditions(ctx, unit, skill, quotePlan.ordinary);
+    const maxMp = quotePlan.maximum === quotePlan.ordinary ? quote.mpCost
+      : skillCostsAndConditions(ctx, unit, skill, quotePlan.maximum).mpCost;
     const restriction = commandRestrictions(ctx, unit, 'skill', skill);
     const executionReasons = [...reasons, ...check.reasons];
     if (!isStanding(unit) && canSubmit) executionReasons.push('unit-cannot-act');
@@ -138,7 +136,7 @@ export function commandOptions(
           mp: quote.mpCost,
           ...(maxMp > quote.mpCost ? { mpRange: [quote.mpCost, maxMp] as const } : {}),
           hp: quote.hpCost,
-          ...(quote.barrierCost ? { barrier: quote.barrierCost } : {}),
+          ...(quote.barrierCost ? { barrier: { id: quote.barrierCost.id, name: quote.barrierCost.name } } : {}),
           ...(quote.hpRange ? { hpRange: quote.hpRange } : {}),
           resources: quote.resourceCosts,
         },
@@ -149,7 +147,7 @@ export function commandOptions(
         selectableTargetIds: displayedTargets.map(target => target.id),
         ...(targetNotes && Object.keys(targetNotes).length ? { targetNotes } : {}),
         targetMode: skill.targeting.mode ?? TargetMode.Explicit,
-        targetCount: targetCount(unit, skill, 1, ctx),
+        targetCount: quotePlan.count,
       },
     ];
   });

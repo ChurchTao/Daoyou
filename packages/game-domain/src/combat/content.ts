@@ -10,6 +10,7 @@ export type SectMethodDefV6 = {
   name: string
   description?: string
   isPrimary: boolean
+  levelFact?: string
   panel?: CombatV6PanelContribution
   additionalPanels?: CombatV6PanelContribution[]
 }
@@ -21,6 +22,8 @@ export type SectSkillDefV6 = {
   unlockMethodLevel: number
   kind: "active" | "passive" | "internal"
   definition: SkillDef
+  equipmentRageDiscount?: true
+  resourceRequirements?: { kind: 'scalar' | 'queue'; id: string; path: string }[]
   advancedName?: { level: number; name: string }
 }
 
@@ -102,6 +105,8 @@ export type SectCombatProjectionV6 = {
   passiveSkillIds: string[]
   skillLevels: Record<string, number>
   skillOverrides: SkillDef[]
+  equipmentRageDiscountSkillIds: string[]
+  combatFacts: Record<string, number>
   resources: CombatResourceState[]
   panel: CombatV6PanelContribution[]
   unitTags: string[]

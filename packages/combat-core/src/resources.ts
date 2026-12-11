@@ -5,11 +5,11 @@ import { EventType } from './enums.js';
 import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
 import { passiveSkills } from './skills.js';
-import type { CombatResourceState, ExprEnv, SkillEffect, Unit } from './types.js';
-import { isStanding, resourceOf } from './units.js';
+import type { ExprEnv, SkillEffect, Unit, UnitResource } from './types.js';
+import { isStanding, resourceBalance, resourceOf } from './units.js';
 
 type ResourceChange =
-  | { kind: 'scalar'; resource: CombatResourceState; amount: number; operation: 'set' | 'add' | 'pay' }
+  | { kind: 'scalar'; resource: Extract<UnitResource, { current: number }>; amount: number; operation: 'set' | 'add' | 'pay' }
   | { kind: 'hp'; amount: number; operation: 'pay' }
   | { kind: 'mp'; amount: number; operation: 'restore' | 'drain' | 'pay'; allowDowned?: boolean; absorption?: { statusId?: string } };
 
@@ -23,9 +23,7 @@ export function changeResource(ctx: BattleContext, source: Unit, owner: Unit, ch
     const max = resource.max ?? Number.MAX_SAFE_INTEGER;
     const after = operation === 'pay' ? requested : Math.max(0, Math.min(max, requested));
     resource.current = after;
-    if (before !== after) ctx.emit({
-      type: EventType.ResourceChanged, sourceId: source.id, unitId: owner.id, resourceId: resource.id, before, after,
-    });
+    reportResourceChange(ctx, source, owner, resource.id, before, after);
     return { before, after, overflow: Math.max(0, requested - max), reachedMax: resource.max !== null && before < max && after === max };
   }
 
@@ -57,12 +55,17 @@ export function changeResource(ctx: BattleContext, source: Unit, owner: Unit, ch
   return result;
 }
 
+function reportResourceChange(ctx: BattleContext, source: Unit, owner: Unit, resourceId: string, before: number, after: number): void {
+  if (before !== after) ctx.emit({
+    type: EventType.ResourceChanged, sourceId: source.id, unitId: owner.id, resourceId, before, after,
+  });
+}
+
 export function resourceQueue(skills: BattleContext['skills'], owner: Unit, id: string) {
   const definition = passiveSkills(skills, owner).flatMap(skill => skill.resourceQueues ?? []).find(queue => queue.id === id);
   if (!definition) return;
-  const resources = definition.resourceIds.map(resourceId => resourceOf(owner, resourceId));
-  if (resources.some(resource => !resource)) return;
-  const members = resources as CombatResourceState[];
+  const members = definition.resourceIds.map(resourceId => resourceOf(owner, resourceId));
+  if (!members.every(member => member !== undefined)) return;
   const items = members.flatMap(resource => (resource.positions ?? []).map(position => ({ position, id: resource.id })))
     .sort((a, b) => a.position - b.position).map(item => item.id);
   return { definition, members, items };
@@ -92,9 +95,9 @@ export function updateResourceQueue(ctx: BattleContext, owner: Unit,
   const next = (effect.operation === 'consumeColor' ? items.filter(id => id !== effect.resourceId) : items).slice(0, capacity);
   for (const member of members) {
     const positions = next.flatMap((id, index) => id === member.id ? [index] : []);
-    member.max = capacity;
-    member.positions = positions;
-    changeResource(ctx, owner, owner, { kind: 'scalar', resource: member, amount: positions.length, operation: 'set' });
+    const index = owner.resources.indexOf(member);
+    owner.resources[index] = { id: member.id, name: member.name, max: capacity, positions };
+    reportResourceChange(ctx, owner, owner, member.id, resourceBalance(member), positions.length);
   }
   return definition.onEject?.find(reaction => reaction.resourceId === ejected);
 }

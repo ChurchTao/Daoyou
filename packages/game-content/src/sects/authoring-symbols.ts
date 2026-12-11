@@ -21,6 +21,7 @@ import wanqiaoPaths from './data/wanqiao-paths.json' with { type: 'json' };
 import wuxiangPaths from './data/wuxiang-paths.json' with { type: 'json' };
 import xiaoyuePaths from './data/xiaoyue-paths.json' with { type: 'json' };
 import youduPaths from './data/youdu-paths.json' with { type: 'json' };
+import { SECT_METHODS } from './method-pack.js';
 import type { SECT_SKILL_LEARNING } from './skill-learning.js';
 import { statusIdsIn, statusKindsIn, visitCombatRecords } from './status-references.js';
 
@@ -43,7 +44,7 @@ const assetStatuses = [...records(beasts.statuses), ...equipment.arts.flatMap(ar
 const assetStatusIds = assetStatuses.flatMap(status => typeof status.id === 'string' ? [status.id] : []);
 const assetStatusKinds = assetStatuses.flatMap(status => typeof status.kind === 'string' ? [status.kind] : []);
 const declaredFacts = new Set([
-  'isBeast', 'isCharacter', 'strength', 'magic', 'defenseTraining', 'bailu_still_level', 'bailu_confusion_level',
+  'isBeast', 'isCharacter', 'strength', 'magic', 'defenseTraining',
   'spiritPoints', 'lingyaoMagicAtk', 'metalWindThunderEquipmentCount', 'thunderMethodLevel',
   'beltMaxHp', 'beltPhysicalDef', 'weaponDamage', 'weaponXuanfengLevel', 'weaponXuanfengAttack',
   'metalFireWindEquipmentCount', 'woodEquipmentCount', 'fireEquipmentCount', 'changshengMaxHp',
@@ -72,13 +73,15 @@ for (const pack of [...combatPacks, ...pathPacks]) visitCombatRecords(pack, data
     if (typeof queue.id === 'string') knownQueues.set(queue.id, queueMembers(queue));
 });
 
-export function combatSymbols(pack: unknown, learning: typeof SECT_SKILL_LEARNING, extraStatuses?: ReadonlySet<string>) {
+export function combatSymbols(pack: unknown, learning: typeof SECT_SKILL_LEARNING, extraStatuses?: ReadonlySet<string>, school?: string) {
   const skills = new Set([...assetSkills, ...Object.keys(learning.skills)]);
   const statuses = new Set([...assetStatusIds, ...extraStatuses ?? []]);
   const kinds = new Set([...assetStatusKinds, ...extraStatuses ?? []]);
   const resources = new Set<string>([DAO_RAGE_RESOURCE_ID]);
   const actions = new Set(actionFacts);
   const persistent = new Set(declaredFacts);
+  const methods = Object.entries(SECT_METHODS).find(([id]) => id === school)?.[1] ?? [];
+  for (const method of methods) if (method.levelFact) persistent.add(method.levelFact);
   const queues = new Map(knownQueues);
   for (const root of [...combatPacks, pack]) {
     const data = section(root);

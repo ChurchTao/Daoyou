@@ -44,6 +44,7 @@ const WildRuntimeSchema = z
                   'combat-v6.2',
                   'combat-v6.3',
                   'combat-v6.4',
+                  'combat-v6.5',
                 ]),
                 rulesetVersion: z.enum([
                   'daoyou_rules_v8',

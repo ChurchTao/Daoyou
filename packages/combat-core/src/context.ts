@@ -34,7 +34,8 @@ export type BattleContext = {
   statusDefs: ReadonlyMap<StatusId, StatusDef>
   hooks: HookBus
   emit: (event: BattleEvent) => void
-  applyHpZero: (unit: Unit, cause: FatalHit) => void
+  applyHpZero: (unit: Unit, cause: FatalHit) => boolean
+  fatalTarget?: Unit
   checkEnd: (reason?: BattleResult["reason"]) => void
   reactions?: ({ definition: object; ownerId: UnitId } & ReactionPolicy)[]
   invokeAttackSkills: (source: Unit, skill: SkillDef, targets: Unit[]) => void
@@ -43,12 +44,11 @@ export type BattleContext = {
   firstStandingPlayerId?: UnitId
   pendingActionIds?: Set<UnitId>
   turnOrderIds?: UnitId[]
-  /** One root command, including invoked child skills and native spell repeats. */
-  hostileAction?: { sourceId: UnitId; interceptedTargetIds: UnitId[] }
-  /** 当前这次出手；OnHitCalc / when.skillIds 读这里。 */
-  afterCommand?: (() => void)[]
+  /** Includes child casts and native repeats. The tail closes before deferred work runs. */
+  commandScope?: { sourceId: UnitId; interceptedTargetIds: Set<UnitId>; settlements?: (() => void)[] }
+  /** 当前这次施法；OnHitCalc / when.skillIds 读这里。 */
   currentAction?: {
-    interceptedTargetIds?: UnitId[]
+    standaloneInterceptions?: Set<UnitId>
     allyPetSkillUnused?: boolean
     normalTargetIds?: UnitId[]
     initialOwnedStatusKindsByTarget?: Record<UnitId, string[]>

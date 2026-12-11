@@ -18,7 +18,7 @@ const learning = {
 
 function pack(effect: unknown, effectBlocks: Record<string, unknown> = {}) {
   return {
-    formatVersion: 2,
+    formatVersion: 3,
     contentRevision: 1,
     baseSkillIds: [skillId],
     skills: [{ id: skillId, name: '试式', tags: ['spell'], targeting: { side: 'enemy' }, effects: [effect] }],
@@ -37,6 +37,23 @@ it.each(['physical', 'spell', 'fixed'])('为 %s 打击展开共享效果块并�
   expect(skill.definition.effects).toEqual([{ type: 'strike', kind, power: 20, afterStrike: [applied], afterAttempt: [notice] }]);
   expect(compiled.baseSkills[0]).toBe(skill);
   expect(content.effectBlocks.attack).toBe(strike);
+});
+
+it('道装折扣资格在作者配置声明，只随主动战意费用编译', () => {
+  const content = pack({ type: 'strike', kind: 'fixed', power: 10 });
+  const skill = { ...content.skills[0], equipmentRageDiscount: true };
+  expect(() => parseCombatPack({ ...content, skills: [skill] }, 'practice', learning))
+    .toThrow(/skills\.0\.equipmentRageDiscount/);
+  const discounted = { ...skill, resourceCosts: [{ resourceId: 'combat.resource.rage', amount: 60 }] };
+  const compiled = compileCombatPack(parseCombatPack({ ...content, skills: [discounted] }, 'practice', learning), learning);
+  expect(compiled.skill(skillId).equipmentRageDiscount).toBe(true);
+  expect(compiled.skill(skillId).definition).not.toHaveProperty('equipmentRageDiscount');
+});
+
+it('心法事实只在所属宗门可读', () => {
+  const content = pack({ type: 'strike', kind: 'fixed', power: 'fact.bailu_still_level' });
+  expect(() => parseCombatPack(content, 'practice', learning))
+    .toThrow(/skills\.0\.effects\.0\.power.*未声明的战斗事实/);
 });
 
 it('在效果块的实际使用位置检查阶段变量', () => {

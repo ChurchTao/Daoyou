@@ -2,7 +2,7 @@ import { readMemory } from '@daoyou/combat-core/memory';
 import { appendStatusInstance, barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { createBattle, restoreBattle } from '@daoyou/combat-core';
+import { createBattle, resourceOf, resourceView, restoreBattle } from '@daoyou/combat-core';
 import type { BattleSession, Command, LineupUnit, Ruleset, SkillDef } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { WUXIANG_PATH_ID as PATH, WUXIANG_RESOURCE_ID as RESOURCE, WUXIANG_SKILL_ID as SKILL, WUXIANG_STATUS_ID as STATUS, WUXIANG_V6_DEFINITION as SECT } from '@daoyou/game-content/sects/wuxiang';
@@ -67,7 +67,7 @@ function round(battle: BattleSession, skill: Command, commands: Record<string, C
   return battle.log().slice(cursor);
 }
 
-const count = (battle: BattleSession, color: string) => battle.unit('s').resources.find(value => value.id === color)!;
+const count = (battle: BattleSession, color: string) => resourceView(resourceOf(battle.unit('s'), color)!);
 
 describe('无相禅宗手游规则', () => {
   it('固定种子保留扩容、双向挤出、消耗和缩容的全量战报与回放', () => {
@@ -96,7 +96,7 @@ describe('无相禅宗手游规则', () => {
       `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState]).toMatchInlineSnapshot(`
       [
-        "97f147c427abbdb20165509e276d13b7320b5da06f18e7c6d0fc4f1dfe0cbc1c",
+        "36e48f4eaaeb0a97999713289dee28e75bcfa131cf68ea9e3a4b3d58eee11702",
         "b96e5e5a92a2ebf6ca30a4840d7a302417477cc79ac8b2e8ac1bdfe70197c632",
         1199730214,
       ]
@@ -121,12 +121,12 @@ describe('无相禅宗手游规则', () => {
     expect(summaries).toMatchInlineSnapshot(`
       [
         [
-          "f096fb83ac9c1cced434d31d7adafc94399806dbb6301de6895f0ddc65b03238",
+          "9c0419c0eb3826dc9ce981cce744b143fd485a331eb914d167cf8f3cd5367fa2",
           "1572b0cc78a8d76510db857ff9ba39b1ece242535e5cbf0a6c35893689a585a1",
           4167085743,
         ],
         [
-          "293d4215986c32b02ebda61c5c60572049854bd8f4f2e36591106d3ffabc393a",
+          "4fe44aedbb6a1e2d44b208f28c6d20f4fa63d3b6461571aeeee07fb5d695a280",
           "f1e086e359b8a1b13707c3e36c43f30d018d995c79cae26910f821c59f3f358f",
           1703684260,
         ],
@@ -176,17 +176,17 @@ describe('无相禅宗手游规则', () => {
     expect(snapshots).toMatchInlineSnapshot(`
       [
         [
-          "f7134f77d1ba1047a48da367190f6d2da6888f5b2835ed576b688800fad06c01",
+          "55b184905a21163ae6d7a60f948375eb532a8bd590c4e6f93e3a0a7a49d66aab",
           "863bf50bd0db7780f451c656ed079620334624279ce8644456daf016830d3e44",
           71,
         ],
         [
-          "bb8bd14cb50ffd7d2c3b472b1883ff944ef68fbe34c42a378bb2c67b771d1dfc",
+          "96cc844999c32c385c9a1128927a734ac4bfef7a51fa144a9848bf61b18b0582",
           "f7b72cc0bac6f682f4f2466abe7dc9e18cbb3b9ecbfda6d90455337b8525cb2d",
           2335519160,
         ],
         [
-          "164add18d0a250abe845a1c810ef17b48a81df3af0b1ed7ad472eb733358aa1f",
+          "2c7b8fa950fc5e9c53fa298530a90f831b1737fd75ac9567a33bedee9453add5",
           "58cea67d360d092a870dcb41e895b9c8b3d9e293300a2a57b161772581ce5b2f",
           71,
         ],
@@ -232,17 +232,17 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "a28196e5c5ed9e34e1f3bbc66288cd32b6de3f6c8f3fa8d0ad8bb478c2ebc835",
+          "2e71590b73dd38c7c247f64cb93685e020b1a65bcee03b5f9b87fc0e9dccaea5",
           "caa4e05287fe5ee0c141d2c596ec51ec440e2b959a8fddcd61b54b88b59738f9",
           1767624645,
         ],
         [
-          "2ccd3c62a00bf5e28b5063d68fb5707b8cad682e70c2678fc163fb579baaef9f",
+          "e4e9dc8a296ef67aae83b7c1cb2fc5f1dfded25c5eaf2c03f0b507eb5e65b9c4",
           "4827c8f52e036b7d8e24a6e0b414f5c54bfb10b57fda99082241c48dc7352654",
           3599190500,
         ],
         [
-          "6ea9f6cdee8e065fc1e0630c02159ce0ea64935144d9753d2d581d4810569b2d",
+          "9df75265c5299573bf86e7fc643ba78c4796365be1e52b0a294e03ed3fe24012",
           "18bb14be9f195cc51f0eb6597eb835c582c427350f19ed9ac12deeafda554fb7",
           1135790992,
         ],
@@ -258,7 +258,14 @@ describe('无相禅宗手游规则', () => {
     expect(count(battle, RESOURCE.Still).positions).toEqual([0]);
     expect(count(battle, RESOURCE.Fierce).positions).toEqual([1]);
 
-    const restored = restoreBattle(input, battle.snapshot(), battle.log());
+    const snapshot = battle.snapshot();
+    const owner = snapshot.units.find(unit => unit.id === 's')!;
+    for (const color of [RESOURCE.Still, RESOURCE.Fierce]) {
+      const resource = resourceOf(owner, color)!;
+      expect(resource).not.toHaveProperty('current');
+      Object.assign(resource, { current: resource.positions!.length });
+    }
+    const restored = restoreBattle(input, snapshot, battle.log());
     const events = round(restored, cast(SKILL.Strike, 'e'));
     expect(events).toEqual(round(battle, cast(SKILL.Strike, 'e')));
     expect(count(restored, RESOURCE.Fierce).positions).toEqual([0, 1]);
@@ -458,13 +465,13 @@ describe('无相禅宗手游规则', () => {
     expect(results).toMatchInlineSnapshot(`
       [
         [
-          "3a82b1833539ba7c49e83eaa36657e0e04aa05e185890c2f90a1efb88b9f0549",
+          "b995975fb7b105d38a873d81d51f0581a17e471f28161ad343ead81993592786",
           "136814476a0e30abc928d0ba12e5545aead48bbce30274bfab40327a38cfd3ff",
           3663131633,
           2,
         ],
         [
-          "d0fb642d6dae81aafedb95effbd413abd51c24125401576963e85da528d38014",
+          "b28e8b8773d1c0e197fd879e996a97566048b08f3ec47f83c3d22aebfae908be",
           "0d10e51ff98a7a9fccab903d4ba05e2119ddf7c5827676f869ae1a60e2cda288",
           3663131633,
           0,

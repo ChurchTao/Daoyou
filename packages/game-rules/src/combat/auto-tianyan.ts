@@ -1,6 +1,6 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { barriersOf } from '@daoyou/combat-core/units';
-import {
+import { passiveIds,
   effectiveAttrs,
   injuredAllyTargets,
   isStanding,
@@ -180,7 +180,7 @@ export function chooseTianyanDefault(
         score += recovery;
         if (
           reaction?.kind === 'overcome' &&
-          caster.passives.includes(tianyanNodePassive('control')) &&
+          passiveIds(caster).includes(tianyanNodePassive('control')) &&
           (readMemory(caster, Fact.ControlReady) ?? 0) <= state.round
         ) {
           // A surviving primary lets the same counter be cast again next round.

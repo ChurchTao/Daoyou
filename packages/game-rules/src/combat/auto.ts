@@ -4,7 +4,7 @@ import { statusesOf } from '@daoyou/combat-core/units';
 import type { CombatV6CommandGroup } from '@daoyou/game-domain/combat';
 
 import type { BattleState, CombatV6CommandOptions, CommandPolicyView, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
-import { isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
+import { passiveIds, isActiveAttackSkill, isStanding, isUntargetableBy } from '@daoyou/combat-core';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
 import { XIAOYUE_GATHER_PASSIVE_ID, XIAOYUE_PATH_ID } from '@daoyou/game-content/sects/xiaoyue';
 
@@ -57,7 +57,7 @@ function xiaoyueDefaultPolicy(unit: Unit, strategy: AutoStrategy | undefined): s
   if (unit.kind !== 'player' || !unit.tags.includes('sect.xiaoyue') || !strategy) return;
   const normalized = JSON.stringify(AutoStrategySchema.parse(strategy));
   return Object.values(XIAOYUE_PATH_ID).find(pathId =>
-    JSON.stringify(defaultAutoStrategy(pathId, unit.passives.includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
+    JSON.stringify(defaultAutoStrategy(pathId, passiveIds(unit).includes(XIAOYUE_GATHER_PASSIVE_ID))) === normalized);
 }
 
 function attackableEnemyCount(
@@ -81,7 +81,7 @@ export function reselectSectDefaultCommand(view: CommandPolicyView, policy: stri
   if (policy === TIANYAN_PATH_ID.Hetu || policy === TIANYAN_PATH_ID.Luoshu)
     return chooseTianyanDefault(state, source, options, skills, statusDefs);
   if (policy !== XIAOYUE_PATH_ID.Blood && policy !== XIAOYUE_PATH_ID.Bond) return;
-  const strategy = defaultAutoStrategy(policy, source.passives.includes(XIAOYUE_GATHER_PASSIVE_ID));
+  const strategy = defaultAutoStrategy(policy, passiveIds(source).includes(XIAOYUE_GATHER_PASSIVE_ID));
   const skillList = [...skills.values()];
   const statuses = [...statusDefs.values()];
   const observation = observeAutoBattle(state, source.id, statuses);

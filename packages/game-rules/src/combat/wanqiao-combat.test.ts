@@ -125,7 +125,7 @@ describe('万窍山手游神通与经脉', () => {
     `);
     expect([hash(battle.log()), hash(timeline), battle.snapshot().rngState, chime(battle).current]).toMatchInlineSnapshot(`
       [
-        "7c3fa200606028d514ac5b97afb38908934c455efe853bc0d4f3874192f1de82",
+        "54444d11ae01351efb7ed6e15c5c509fd9da72b2819c0afd7fd4d1d54963973e",
         "6c764af3aefab9f46e1b16e0f7db92aa7224bb30c8323e0b6fc8862b737dffcd",
         1831565962,
         0,
@@ -222,56 +222,56 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "chorus",
-          "0c09a0773c62204cc7f51c43814f07558d4536cb6f520520b954e12bd8d8b885",
-          "c58cf90e59eb4adb07009d5272dded89623c8aa24c41b4d46a3b4981e096bb82",
+          "141a73d37cd87d869b89162e44d3c177525cf7c9e8f40f7650deeed19d2bec8f",
+          "9e90825074b297e4014a27d051bce44075b052b5bdd0fdd74013d12f97dfe82a",
           "09f5c82fb8648b83fb6df29c56a2835003449a0b1eb2af85029cb0c6e743e71e",
         ],
         [
           "answer",
-          "30eaa264baf8039c74d0835fe879f98e1ec4ae24cedd65d34d8f70d632631616",
-          "c2d8c07d61361a27fe39f3bd95987322200ed91913d98a5a8dc8a0a42634e719",
+          "a1e57e3734e96ad1667df277bcc01ef5c57f0c8e2400f0d7167db6be824fb926",
+          "d1d54321a58b2297143483a6892bab6f52bfba3a0053bc92ebb4581b34d2fa07",
           "67ce1dd1dd900bdeb41d3ed8a345c9e7081ebf18a8f42ad337d744dcc1db0166",
         ],
         [
           "hold",
-          "88e92ca416de68417dae3cf76dac9a965245fee9665c750f2452d278bb658d43",
-          "c9b9c4d98bdf43c5005b1fc5aea4025dcb37efcbce955efd1cc589ef41273354",
+          "30c34c4ac4ea8a56087b7c5f2724cd822ce3f6d6394675afa3788a5420d93c81",
+          "16bd201e085f333801efe818f5c6715f1f1cdbfe0976a1bada0f54273b1c8775",
           "243a92a5fa7b38566be191235c5cc3891c6f05ec680bf91aaa1c54a8ed98f13a",
         ],
         [
           "pierce",
-          "a40c60770c9ff722f90ea5d564674759e18d7785f696ecafe0d4637e82450b9b",
-          "06dbe631adb3d170a690681d554df57e0dd092656a0c605e6c2f09a4ef426050",
+          "62ee15f747962d7bc4b5cba3fbef8d81f4dd49e3309a5eefcbdcc77466c259e4",
+          "9f67463b22799bad96f6344c43f7755b47060476c5259036711eb95b4b4b5e1c",
           "a3bc3855cb9675643e5e242947656107ae23eeaa198bc87c2fc3d90da96c13cd",
         ],
         [
           "followSave",
-          "7206540f74a717f79ea0f58c237656db4bc181895b35afbc3a392fb71488c194",
-          "242d76bb4376a2753567652d78fc4b3bb669b0ad5732d33400c8765165af763b",
+          "75ccc463babbf065b920f9508342c797f26a075f1dbf39d37a15375d030e4e3b",
+          "30279041ee204433a2fc64c37df0bdcc71a29a41480e890452b7d1e98663440f",
           "df10132ed9b79578c0a7e62650a8e327ab2f842f892224a5480d50d7e8f3d93b",
         ],
         [
           "resonate",
-          "0556e5f0615ee25a31ad3211fd6e86f8e78caf9bcf0140484a554364a5427a34",
-          "e8c39c1bbf73823a9abb71d535b26667045a3d952fd1a18598bd3deb5be1aefe",
+          "59356525d2e34e25b0a157438fc1023ece83fcd8091b32802e35c7895f673baa",
+          "53de1111221c365be93f407a6447a25945351a916515a40c5d065c67a093c7d0",
           "d6b93e9332f8931412c5b84618bd9e2a4342bb22edf99abda1c32c3635e66741",
         ],
         [
           "ultimate",
-          "4318db486a577b22e117c1ef9f14e5f0d70fcfc38efc328a84744858ac05d4e0",
-          "d6315c6f2082bf38d685b814db1cb40f3d34c648566e3373ff122a00999a81ab",
+          "11b3ac1d9286ddf114c55da6db9543d292012688733bd4e9bf8bc0f0efe40c4a",
+          "3be0bbcb2257c0a98294f18fa9000dffd80ce9076498c95edb7ae16f82b44a29",
           "0936e3914221a4be6e57f89ea77dde1cdfb534508fc921caf31f309f6170ef90",
         ],
         [
           "fullShield",
-          "7f0b253e585cbc12133b04581089fd76e000bf6daef39d3a7bab0104e8bfc79f",
-          "f15f697578d5f69b85a6574493276a819aab3780451e997d13adaac4a01e0d11",
+          "28e05c8180153b07a0529a5c8942dc8317ea2a4c0f9e62fd00c7357be10a1f2b",
+          "3be8ea3a166bdffb044d38a098e34b1737934a0a54bf5aecec5e677ffc60ff64",
           "75d0d42ed2c6fe851a09c160099cc6de9b60408067a4215837ade92a0f6c3c94",
         ],
         [
           "guard",
-          "558b4b95c1737eba81717f3c8e3c2addd8607ba2fdb5a90e921f87c6ce40d0fe",
-          "846c11508bafe116093e4491b522ebd2eadc5d062e2d3463a4f8ac67009cc2a1",
+          "9bf53c26fc14ab768b5d4cf8de44a4b03e82140e4e5d95446e072e3c377f9551",
+          "d22f1bceece1e447fda86111be5e58763bf8ee96c24a2aff2cf5631c4f38fcfd",
           "b5731aadb4205580eac5a5c8b257164650579d2da745fe41fce664d77e835731",
         ],
       ]
@@ -325,19 +325,19 @@ describe('万窍山手游神通与经脉', () => {
       [
         [
           "solo",
-          "948b68140574f56ce9560886b97170d6a6ad32c9f2b4c65073bb94e2eeea40a3",
+          "99d630dfebe997384bdca943cc6eb456b207ff6685c452caf6e3d02a52a6bd91",
           "7ad9ef70f6ef6c88c2828cc6dbd06e336fea0c2796e4e05c75edd8d37398b229",
           43,
         ],
         [
           "return",
-          "f31fdfe984025b9ae46313084ea2dc4542f648212ac6cefa08f60b4f5993ee63",
+          "2d07d317487d6ab39c4df591d0af0c6330a495fd50fa85ff149a8f54700b7d1c",
           "fc9bd308c5561cc452a415d524c9cfb2614addb83b407aff966a5912a6af4103",
           1831565856,
         ],
         [
           "death",
-          "1c98953c0b0d80884d07168df3276e9de54d616a097e169f263e9ee4e92cf24a",
+          "058745d89c681a697bf39d9869a888f0eb986e709e1c4bbb1f5a4cf0934016d8",
           "3d6225d8ca1637ac8e8e43516bbaa44321d47f1413fbc955ff12d8abb54dfd33",
           43,
         ],

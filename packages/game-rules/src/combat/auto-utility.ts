@@ -1,10 +1,10 @@
 import { clearMemory, copyMemory, expireMemory, memoryValue, snapshotUnitMemory, storeMemory } from '@daoyou/combat-core/memory';
 import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { combatSkillLabel } from './seal-description.js';
-import type { ActionImpact, AttackOutcome, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import type { ActionImpact, CombatV6CommandOptions, Command, ExprEnv, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 import { captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
-import { skillReadModel } from '@daoyou/combat-core/read-model';
-import { expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
+import { emptyAttackOutcome, recordAttackHits, skillReadModel } from '@daoyou/combat-core/read-model';
+import { passiveIds, expandTargetSelection, isActiveAttackSkill, isInvokableAttackSkill, isStrikeEffect,
   poolFor, quoteEffectTargets, selectEffectBranch, statusCandidates } from '@daoyou/combat-core';
 import { FailReason, HookName } from '@daoyou/combat-core/enums';
 import { matchesWhen, targetStatusStacks } from '@daoyou/combat-core/when';
@@ -156,7 +156,7 @@ export function rankAutoActions(
         source, target, skillLevel, targets, actionTargetIds: action.targetIds, nativeSpell,
         initialSourceAttrs: actor.attrs, initialSourceFacts, actionFacts: action.marks };
     }
-    const ownPassives = source.passives.flatMap(id =>
+    const ownPassives = passiveIds(source).flatMap(id =>
       (source.skillOverrides[id] ?? skillDefinitions.get(id))?.modifiers ?? []);
     // Approximate local segment and shield changes without simulating hook chains.
     const segmentModifiers = ownPassives.filter(modifier => modifier.physicalAttackFactors ||
@@ -174,7 +174,7 @@ export function rankAutoActions(
       const scope = { source, target, skill, skillId: skill.id, statusKind: def?.kind, statusHit: 'seal' as const };
       const applicable = [
         ...(skill.modifiers ?? []),
-        ...source.passives.flatMap(id => (source.skillOverrides[id] ?? skills.find(entry => entry.id === id))?.modifiers ?? []),
+        ...ownPassives,
         ...statusesOf(source).flatMap(status => definitions.get(status.id)?.modifiers ?? []),
       ].filter(modifier => {
         const when = modifier.when;
@@ -348,8 +348,7 @@ export function rankAutoActions(
         const strike = isStrikeEffect(effect) ? effect : undefined;
         if (targets.length && strike?.beforeAttack?.length)
           effects(model.list(strike.beforeAttack), targets, probability, effectTargetCount, sample, scope);
-        const outcome: AttackOutcome | undefined = strike?.afterAttack?.length || strike?.afterAttempt?.length
-          ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] } : undefined;
+        const outcome = strike?.afterAttack?.length || strike?.afterAttempt?.length ? emptyAttackOutcome() : undefined;
         const healBase = effect.type === 'heal' ? healingBase(effect, effectEnv(targets[0], effectTargetCount)) : undefined;
         for (const target of targets) {
           const env = {
@@ -379,7 +378,7 @@ export function rankAutoActions(
             const resource = source.resources.find(
               (r) => r.id === effect.resourceId,
             );
-            if (resource) {
+            if (resource?.current !== undefined) {
               const amount =
                 effect.mode === 'set'
                   ? value(effect.amount) - resource.current
@@ -537,14 +536,8 @@ export function rankAutoActions(
             intent.damage = hpDamage * probability;
             const defeated = hitChance > 0 && !effect.cannotKill && hpDamage >= target.attrs.hp;
             if (outcome && hitChance > 0) {
-              outcome.hitCount += hits;
-              outcome.hitTargetIds.push(target.id);
-              if (defeated) outcome.defeatCount++;
-              if (spell?.primaryInGroup ? target.id === targets[0]?.id : target.id === action.primaryTargetId) {
-                outcome.primaryHit = true;
-                outcome.primaryDefeated = defeated;
-                outcome.primaryHpDamage += hpDamage;
-              }
+              const primaryId = spell?.primaryInGroup ? targets[0]?.id : action.primaryTargetId;
+              recordAttackHits(outcome, target.id, target.id === primaryId, { defeated, hpDamage }, hits);
             }
             if (effect.afterStrike?.length) {
               const impact = spell?.beforeImpact;
@@ -806,7 +799,7 @@ export function rankAutoActions(
     // One direct-hit layer only: value the authored on-hit statuses without
     // recursively simulating attacks, deaths, retaliation or random outcomes.
     const hit = model.action.first('strike', effect => effect.kind !== 'fixed');
-    if (hit) for (const id of [...source.passives, skill.id]) {
+    if (hit) for (const id of [...passiveIds(source), skill.id]) {
       const ownerSkill = source.skillOverrides[id] ?? skills.find(s => s.id === id);
       if (!ownerSkill) continue;
       const ownerModel = read(ownerSkill);
@@ -984,9 +977,9 @@ export function rankAutoActions(
     const recentDamage = [source.hpDamageThisRound, source.hpLossThisRound].find(
       ledger => ledger && ledger.round >= observation.round - 1 && ledger.round <= observation.round,
     )?.amount ?? 0;
-    for (const id of new Set(source.passives)) {
+    for (const id of new Set(passiveIds(source))) {
       const passive = source.skillOverrides[id] ?? skills.find(skill => skill.id === id);
-      if (!passive || passive.conflicts?.some(other => source.passives.includes(other) || source.skills.includes(other))) continue;
+      if (!passive || passive.conflicts?.some(other => passiveIds(source).includes(other) || source.skills.includes(other))) continue;
       const passiveModel = read(passive);
       for (const [hookIndex, hook] of passiveModel.hooks.entries()) {
         if (hook.on !== HookName.AfterDefend || !hook.sourceIsSelf || hook.sourceIsEnemy || hook.sourceIsOwnedPet || hook.requireKind || hook.aim === 'others' || (hook.targeting && hook.targeting.side !== 'self')) continue;

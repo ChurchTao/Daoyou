@@ -75,7 +75,7 @@ export function CombatV6Commands({
   const actor = session.units.find((unit) => unit.id === options?.unitId);
   const actorKind = actor?.kind;
   const chime = actor?.resources.find(resource => resource.id === WANQIAO_RESOURCE_ID.Chime);
-  const gathered = chime?.current === 7;
+  const gathered = chime !== undefined && chime.current === chime.max;
   const capture = options?.skills.find(
     (skill) => skill.skillId === CAPTURE_SKILL_ID,
   );

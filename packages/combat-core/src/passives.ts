@@ -13,7 +13,7 @@ import type { HookContext } from "./hooks.js"
 import { commandRestrictions } from './status.js'
 import { settlePeriodicHealing } from './periodic-healing.js';
 import { removeStatusInstance } from './status-removal.js';
-import { skillOf } from "./skills.js"
+import { passiveIds, skillOf } from "./skills.js"
 import { enemiesOf } from './unit-query.js';
 import { isUntargetableBy, poolFor, resolveSkillTargets, selectAutomaticTargets } from "./targeting.js"
 import type { HookAim as HookAimType } from './enums.js';
@@ -30,7 +30,7 @@ export function bindDataHooks(ctx: BattleContext): void {
   const borrowingDefinitions = [...ctx.skills.values()].filter(skill => skill.passiveBorrowing);
   for (const unit of ctx.state.units) {
     // Reserve hook order up front so a temporary passive behaves identically after a session restore.
-    const skills = new Set([...unit.passives, ...unit.skills]);
+    const skills = new Set([...passiveIds(unit), ...unit.skills]);
     const reserved = new Set(borrowingDefinitions.flatMap(skill => {
       const pool = skillOf(ctx.skills, unit, skill.id)?.passiveBorrowing;
       return pool?.requiresAny.some(id => skills.has(id)) ? pool.candidates.map(candidate => candidate.skillId) : [];
@@ -44,9 +44,9 @@ export function bindDataHooks(ctx: BattleContext): void {
         const invoked = hook.effects.find(effect => effect.type === EffectType.InvokeSkill);
         const followUp = hook.followUpCommand;
         const trigger = (hctx: HookContext) => runReaction(ctx, hook, unit.id, () => {
-          if (!unit.passives.includes(id) && !unit.skills.includes(id)) return
+          if (!passiveIds(unit).includes(id) && !unit.skills.includes(id)) return
           if (reserved.has(id) && unit.flags.downed && hook.on !== HookName.OnFatal) return
-          if (skill.conflicts?.some(other => unit.passives.includes(other) || unit.skills.includes(other))) return
+          if (skill.conflicts?.some(other => passiveIds(unit).includes(other) || unit.skills.includes(other))) return
           // A terminal battle may cancel an early-opened defensive window.
           // Its closure is bookkeeping, not an opportunity for further effects.
           if (hook.on === HookName.AfterActionWindow && hctx.cancelled && !hook.synchronizeState) return
@@ -60,13 +60,13 @@ export function bindDataHooks(ctx: BattleContext): void {
           if (hook.on === HookName.AfterHeal && hctx.origin === DamageOrigin.HookDerived && !hook.when?.damageOrigins?.includes(DamageOrigin.HookDerived)) return
           if (hook.parry && hctx.source) {
             const attacker = hctx.source
-            if (attacker.passives.some((id) => skillOf(ctx.skills, attacker, id)?.innate?.ignoreParry)) return
+            if (passiveIds(attacker).some((id) => skillOf(ctx.skills, attacker, id)?.innate?.ignoreParry)) return
           }
           if (hook.retaliation && hctx.source) {
             const attacker = hctx.source
             const capability = hctx.kind === DamageKind.Physical ? 'suppressPhysicalRetaliation'
               : hctx.kind === DamageKind.Spell ? 'suppressSpellRetaliation' : undefined
-            if (capability && attacker.passives.some((id) => skillOf(ctx.skills, attacker, id)?.innate?.[capability])) return
+            if (capability && passiveIds(attacker).some((id) => skillOf(ctx.skills, attacker, id)?.innate?.[capability])) return
           }
           if (
             hctx.kind === DamageKind.Fixed &&
@@ -99,10 +99,14 @@ export function bindDataHooks(ctx: BattleContext): void {
             if (!followUp && hook.effects.every(effect => effect.type === EffectType.InvokeSkill && castBlocked(effect.skillId))) return;
           } else if (followUp === 'invokedSkill') return;
           const costEnv = actionSkill ? makeEnv(unit, actionSkill, []) : undefined
-          const originalResourceCosts = (actionSkill?.originalResourceCosts ?? actionSkill?.resourceCosts ?? [])
+          const evaluateCosts = (costs: SkillDef['resourceCosts']) => (costs ?? [])
             .map(cost => ({ resourceId: cost.resourceId, amount: evalExpr(cost.amount, costEnv!) }));
+          const resourceCosts = evaluateCosts(actionSkill?.resourceCosts);
+          const originalResourceCosts = actionSkill?.originalResourceCosts
+            ? evaluateCosts(actionSkill.originalResourceCosts) : resourceCosts;
           const originalResourceCost = originalResourceCosts.reduce((sum, cost) => sum + cost.amount, 0);
-          const resourceCost = (actionSkill?.resourceCosts ?? []).reduce((sum, cost) => sum + evalExpr(cost.amount, costEnv!), 0)
+          const resourceCost = originalResourceCosts === resourceCosts
+            ? originalResourceCost : resourceCosts.reduce((sum, cost) => sum + cost.amount, 0);
           const reactionValues = { ...hctx, strikeCrit: hctx.crit, originalResourceCost, originalResourceCosts };
           const scope: WhenScope = {
             ...reactionValues,
@@ -148,11 +152,12 @@ export function bindDataHooks(ctx: BattleContext): void {
           });
         }, { suppressHitHooks: !hook.useCurrentAction, retaliation: hook.retaliation });
         ctx.hooks.on(hook.on, hook.timing === 'afterCommand' ? hctx => {
-          if (!ctx.afterCommand || (hook.sourceIsSelf && hctx.source?.id !== unit.id) ||
+          const settlements = ctx.commandScope?.settlements;
+          if (!settlements || (hook.sourceIsSelf && hctx.source?.id !== unit.id) ||
               (hook.targetIsSelf && hctx.target?.id !== unit.id)) return;
           if (hook.when?.removedStatusIds && (!hctx.removedStatusId || !hook.when.removedStatusIds.includes(hctx.removedStatusId))) return;
           const event = { ...hctx };
-          ctx.afterCommand.push(() => trigger(event));
+          settlements.push(() => trigger(event));
         } : trigger, hook.order)
       })
     }
@@ -221,7 +226,7 @@ function resolveHookTargets(
   hctx: { source?: Unit; target?: Unit },
   skill: SkillDef,
 ): Unit[] {
-  if (hook.targeting) return resolveSkillTargets(ctx, unit, { ...skill, targeting: hook.targeting }, hctx.target ? [hctx.target.id] : [])
+  if (hook.targeting) return resolveSkillTargets(ctx, unit, { ...skill, targeting: hook.targeting }, hctx.target ? [hctx.target.id] : []).targets
   const aim: HookAimType | undefined = hook.aim
   if (aim === HookAim.HookSource) return hctx.source ? [hctx.source] : []
   if (aim === HookAim.Self) return [unit]

@@ -1,36 +1,39 @@
 import { EffectType, SkillTag } from '@daoyou/combat-core/enums';
 import { prepareBattleDefinition } from '@daoyou/combat-core/definitions';
-import type { SkillDef, StatusDef } from '@daoyou/combat-core/types';
+import type { StatusDef } from '@daoyou/combat-core/types';
+import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import type { SectSkillDefV6 } from '@daoyou/game-domain/combat';
 import { formatContentPackErrors } from '@daoyou/game-domain/content-pack-errors';
 import { z } from 'zod';
 import { validateSectExpressions } from './authoring-expressions.js';
 import { normalizeCombatAuthoring } from './combat-authoring.js';
 import { combatResourceDefinition, configuredEffect } from './combat-effect-shapes.js';
-import { combatSkillShape } from './combat-skill-shape.js';
+import { sectCombatSkillShape } from './combat-skill-shape.js';
 import { combatStatusShape } from './combat-status-shape.js';
-import { SECT_SKILL_LEARNING, sectSkillLearning } from './skill-learning.js';
+import { compileSectSkill, SECT_SKILL_LEARNING } from './skill-learning.js';
 import { validatePackStatuses, visitCombatRecords } from './status-references.js';
 
 const id = z.string().min(1);
 const positiveInteger = z.number().int().positive();
 
+export const SECT_COMBAT_FORMAT_VERSION = 3;
+
 export type NormalizedCombatPack = {
   $schema?: string;
-  formatVersion: 2;
+  formatVersion: typeof SECT_COMBAT_FORMAT_VERSION;
   contentRevision: number;
   baseSkillIds: string[];
-  skills: SkillDef[];
+  skills: z.output<typeof sectCombatSkillShape>[];
   statuses: StatusDef[];
   resources?: z.output<typeof combatResourceDefinition>[];
 };
 
 export const normalizedCombatPackShape: z.ZodType<NormalizedCombatPack> = z.strictObject({
   $schema: id.optional(),
-  formatVersion: z.literal(2),
+  formatVersion: z.literal(SECT_COMBAT_FORMAT_VERSION),
   contentRevision: positiveInteger,
   baseSkillIds: z.array(id).min(1),
-  skills: z.array(combatSkillShape).min(1),
+  skills: z.array(sectCombatSkillShape).min(1),
   statuses: z.array(combatStatusShape).min(1),
   resources: z.array(combatResourceDefinition).optional(),
 });
@@ -69,6 +72,9 @@ export function parseCombatPack(data: unknown, school: string, learning = SECT_S
     });
     pack.skills.forEach((skill, index) => {
       if (!Object.hasOwn(learning.skills, skill.id)) issue(['skills', index, 'id'], '缺少学习关系：' + skill.id);
+      if (skill.equipmentRageDiscount && (skill.tags.includes(SkillTag.Passive) ||
+        !skill.resourceCosts?.some(cost => cost.resourceId === DAO_RAGE_RESOURCE_ID)))
+        issue(['skills', index, 'equipmentRageDiscount'], '道装战意折扣须用于具有战意费用的主动技能');
       if (!skill.tags.includes(SkillTag.Passive)) {
         if (skill.resourceQueues) issue(['skills', index, 'resourceQueues'], '队列须由被动持有');
         if (!skill.effects.length) issue(['skills', index, 'effects'], '技能缺少实际效果');
@@ -100,7 +106,7 @@ export function parseCombatPack(data: unknown, school: string, learning = SECT_S
     });
     const statusIds = new Set(pack.statuses.map(status => status.id));
     validatePackStatuses(pack, school, statusIds, issue, new Set(pack.statuses.map(status => status.kind)));
-    validateSectExpressions(normalizedCombatPackShape, pack, issue, learning, statusIds);
+    validateSectExpressions(normalizedCombatPackShape, pack, issue, learning, statusIds, school);
   }).safeParse(normalized);
   if (!result.success)
     throw new Error(formatContentPackErrors(filename, normalized, result.error.issues));
@@ -109,11 +115,9 @@ export function parseCombatPack(data: unknown, school: string, learning = SECT_S
 }
 
 export function compileCombatPack(pack: NormalizedCombatPack, learning = SECT_SKILL_LEARNING) {
-  const skills: SectSkillDefV6[] = pack.skills.map(definition => ({
-    ...sectSkillLearning(definition.id, learning),
-    kind: definition.tags.includes(SkillTag.Passive) ? 'passive' : 'active',
-    definition: prepareBattleDefinition(definition),
-  }));
+  const skills = pack.skills.map(({ equipmentRageDiscount, ...definition }) => compileSectSkill(
+    definition, definition.tags.includes(SkillTag.Passive) ? 'passive' : 'active', learning, equipmentRageDiscount,
+  ));
   const byId = new Map(skills.map(skill => [skill.definition.id, skill]));
   const skill = (id: string): SectSkillDefV6 => {
     const definition = byId.get(id);

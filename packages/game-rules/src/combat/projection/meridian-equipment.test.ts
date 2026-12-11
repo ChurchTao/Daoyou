@@ -1,6 +1,8 @@
 import { readMemory } from '@daoyou/combat-core/memory';
 import { describe, expect, it } from 'vitest';
 import { ELEMENT_VALUES } from '@daoyou/constants/elements';
+import { BAILU_METHOD_ID, BAILU_SKILL_ID, BAILU_V6_DEFINITION } from '@daoyou/game-content/sects/bailu';
+import { createEmptySectCombatProgressV6 } from '../../sects/build-state.js';
 import { generateForgedEquipment } from '../../equipment/forging.js';
 import { projectCharacterToCombatV6 } from './project-character.js';
 import { type CharacterCombatInput } from '@daoyou/game-domain/combat';
@@ -55,6 +57,28 @@ describe('杀意和杀伐的装备条件投影', () => {
       expect(result.unit.tags?.includes('equipment.weapon_armor.metal_fire_wind')).toBe(count === 2);
     }
   });
+});
+
+it('同一人物构筑接入心法事实与道装战意折扣', () => {
+  const { id, paths, methods } = BAILU_V6_DEFINITION;
+  const sect = createEmptySectCombatProgressV6(id, paths[0].id, {
+    ...Object.fromEntries(methods.map(method => [method.id, 80])),
+    [BAILU_METHOD_ID.Edict]: 50,
+    [BAILU_METHOD_ID.Step]: 30,
+  });
+  const belt = generateForgedEquipment({ ...weaponInput, id: 'guiyuan-belt',
+    templateId: 'dao_equipment.standard.belt.v1', equipmentLevel: 30 });
+  if (!belt.ok) throw new Error('锻造失败');
+  const result = projectCharacterToCombatV6({ ...input, sect,
+    cultivator: { ...input.cultivator, realm: '合体' },
+    equipment: { belt: { ...belt.instance, artId: undefined, essenceIds: ['dao_equipment.essence.guiyuan'] } },
+  });
+  if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
+  expect(result.unit.combatFacts).toMatchObject({ bailu_still_level: 30, bailu_confusion_level: 50 });
+  const discounted = result.unit.skillOverrides?.find(skill => skill.id === BAILU_SKILL_ID.Jinsheng);
+  expect(discounted?.resourceCosts).toEqual([{ resourceId: 'combat.resource.rage', amount: 104 }]);
+  expect(discounted?.originalResourceCosts).toEqual([{ resourceId: 'combat.resource.rage', amount: 130 }]);
+  expect(result.unit.skillOverrides?.some(skill => skill.id === BAILU_SKILL_ID.Qingxin)).toBe(false);
 });
 
 describe('幽都克敌与阎罗装备投影', () => {

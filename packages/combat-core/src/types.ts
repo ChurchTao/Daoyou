@@ -112,6 +112,12 @@ export type CombatResourceState = {
   positions?: number[];
 };
 
+/** Ordered balances derive their count from positions. The display shape still includes a count. */
+export type UnitResource = Pick<CombatResourceState, 'id' | 'name' | 'max'> & (
+  | { current: number; positions?: never }
+  | { positions: number[]; current?: never }
+);
+
 /** Shared attribution and round clock of a combat effect instance. */
 type TimedEffect = {
   id: string;
@@ -121,9 +127,11 @@ type TimedEffect = {
   appliedRound: number;
 };
 
-export type BarrierState = TimedEffect & {
+export type BarrierState = Omit<TimedEffect, 'remainingRounds'> & {
   instance?: number;
   damageKinds?: DamageKind[];
+  /** Standalone clock and pending status link. Attached barriers inherit both structurally. */
+  remainingRounds?: number;
   linkedStatusId?: StatusId;
   absorbsHealing?: boolean;
   breakStatus?: { id: string; duration: number; skillLevel: number };
@@ -165,7 +173,7 @@ export type BattleResult = {
 export type CombatV6VersionStamp = {
   /** Optional on archived battles predating the shared AUTO policy. */
   autoPolicyVersion?: string;
-  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3' | 'combat-v6.4';
+  engineVersion: 'combat-v6' | 'combat-v6.1' | 'combat-v6.2' | 'combat-v6.3' | 'combat-v6.4' | 'combat-v6.5';
   rulesetVersion:
     | 'daoyou_rules_v1'
     | 'daoyou_rules_v2'
@@ -314,6 +322,8 @@ export type Unit = {
   wound: number;
   skills: SkillId[];
   passives: SkillId[];
+  /** Temporary passives in grant order, with the pool and donor that granted each one. */
+  passiveGrants?: { skillId: SkillId; poolKey: string; donorId?: UnitId }[];
   skillLevels: Record<SkillId, number>;
   /** 本单位对底表的覆盖（经脉改横扫段数等）。查找走 skillOf，不要直接读整场表。 */
   skillOverrides: Record<SkillId, SkillDef>;
@@ -339,7 +349,7 @@ export type Unit = {
   /** Paid active-skill uses by this unit; all allied pets contribute to novelty. */
   skillsUsedThisRound?: { round: number; skillIds: SkillId[] };
   cooldowns?: Record<string, number>;
-  resources: CombatResourceState[];
+  resources: UnitResource[];
   /** 本场/本回合「只触发一次」的键。 */
   marks: string[];
   effectInstances: readonly EffectInstance[];

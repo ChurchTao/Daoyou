@@ -1,6 +1,6 @@
 {
   "$schema": "./combat-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 9,
   "baseSkillIds": [
     "bailu.skill.shihun",
@@ -537,6 +537,7 @@
         {"type": "skipNextAction"}
       ],
       "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 130}],
+      "equipmentRageDiscount": true,
       "failWithoutFallback": true
     },
     {
@@ -572,6 +573,7 @@
         }
       ],
       "resourceCosts": [{"resourceId": "combat.resource.rage", "amount": 60}],
+      "equipmentRageDiscount": true,
       "cooldownRounds": 8,
       "selfCleanse": true,
       "failWithoutFallback": true

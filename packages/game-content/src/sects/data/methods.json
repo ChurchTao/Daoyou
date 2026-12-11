@@ -368,6 +368,7 @@
         "slot": 3,
         "name": "《春秋笔法》",
         "isPrimary": false,
+        "levelFact": "bailu_confusion_level",
         "panel": {
           "attr": "sealResist",
           "mode": "add",
@@ -401,6 +402,7 @@
         "slot": 6,
         "name": "《君子行》",
         "isPrimary": false,
+        "levelFact": "bailu_still_level",
         "panel": {
           "attr": "speed",
           "mode": "add",

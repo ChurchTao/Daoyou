@@ -8,7 +8,7 @@ import { evalExpr } from './expr.js';
 import { recordHpLoss } from './hp-loss.js';
 import { readMemory, storeMemory } from './memory.js';
 import { changeResource } from './resources.js';
-import { skillOf, passiveSkills } from "./skills.js"
+import { passiveIds, skillOf, passiveSkills } from "./skills.js"
 import { BUILTIN_SKILL_ID, MIN_DAMAGE, MIN_HP, NORMAL_ATTACK_COEFF } from "./constants.js"
 import { absorbBarriers, absorbControlBarrier } from "./barriers.js"
 import { effectOrigin, failAction, hasActionDefeat, type BattleContext, type FatalHit } from "./context.js"
@@ -474,7 +474,7 @@ function computeBase(
 
 function applyFluctuation(ctx: BattleContext, raw: number, kind: DamageKindType, source: Unit): number {
   if (kind === DamageKind.Spell) {
-    for (const id of source.passives) {
+    for (const id of passiveIds(source)) {
       const range = skillOf(ctx.skills, source, id)?.innate?.spellFluctuation;
       if (range) return floorAtLeast(MIN_DAMAGE, raw * ctx.rng.range(range.min, range.max));
     }
@@ -578,7 +578,7 @@ function settleDamagePortion(
       if (!ctx.invocations?.length && source.side !== target.side)
         storeMemory(source, 'lastDamagingActionRound', ctx.state.round, ctx.state.round, 2);
     }
-    const impact = absorbedBeforeHp + hpBefore - hpAfter;
+    const impact = absorbedBeforeHp + hpDamage;
     if (impact > 0 || spellHit) {
       const total = action.impacts[target.id] ??= { amount: 0, spellHits: 0 };
       if (impact > 0) total.amount += impact;
@@ -631,8 +631,7 @@ function commitHpDamage(
   onDamage?.();
   if (!(hpAfter <= 0) || target.flags.downed || target.flags.dead) return false;
   const skillId = fatal && 'skillId' in fatal ? fatal.skillId : ctx.currentAction?.skillId;
-  ctx.applyHpZero(target, { ...fatal, source, skillId });
-  return target.flags.downed || target.flags.dead;
+  return ctx.applyHpZero(target, { ...fatal, source, skillId });
 }
 
 function recordHpDamage(ctx: BattleContext, target: Unit, amount: number, source?: Unit): void {
@@ -669,7 +668,8 @@ function redirectOverflow(
 }
 
 type HealPolicy = { mode: 'heal'; fixedBase?: boolean; includeHealPower?: boolean; origin?: DamageOriginType };
-type RecoveryPolicy = HealPolicy | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } | { mode: 'revive'; natural?: boolean };
+type RecoveryPolicy = HealPolicy | { mode: 'restore'; revive?: boolean; clearStatuses?: boolean } |
+  { mode: 'revive'; natural?: boolean } | { mode: 'prevent-fatal' };
 type RecoveryResult = Readonly<{ accepted: boolean; restored: number; netHpGain: number; revived: boolean }>;
 const noRecovery: RecoveryResult = Object.freeze({ accepted: false, restored: 0, netHpGain: 0, revived: false });
 
@@ -709,6 +709,11 @@ export function canRevive(ctx: BattleContext, target: Unit, natural = false): bo
 /** Compute the policy-specific input, then settle one recovery and its ordered events. */
 export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power: number, policy: RecoveryPolicy): RecoveryResult {
   const { mode } = policy;
+  if (mode === 'prevent-fatal') {
+    if (ctx.fatalTarget !== target || target.attrs.hp !== 0 || target.flags.dead || target.flags.downed) return noRecovery;
+    target.attrs.hp = MIN_HP;
+    return { accepted: true, restored: MIN_HP, netHpGain: MIN_HP, revived: false };
+  }
   if ((mode === 'heal' && (target.flags.dead || target.flags.downed)) ||
     !allowsRecovery(ctx, target, mode === 'revive' && policy.natural)) return noRecovery;
   const hpBefore = target.attrs.hp;

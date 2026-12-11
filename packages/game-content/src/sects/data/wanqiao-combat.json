@@ -1,6 +1,6 @@
 {
   "$schema": "./combat-pack.schema.json",
-  "formatVersion": 2,
+  "formatVersion": 3,
   "contentRevision": 12,
   "baseSkillIds": [
     "wanqiao.skill.chorus",
@@ -72,7 +72,7 @@
           "effects": []
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": "40*targets",
       "formula": "spell",
@@ -128,7 +128,7 @@
           "effects": []
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": 75,
       "formula": "spell",
@@ -157,7 +157,7 @@
           "when": {"expression": "skillLevel >= 70"}
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": 80,
       "failWithoutFallback": true,
@@ -183,9 +183,9 @@
           "amount": "resourceMax.wanqiao.resource.chime - resource.wanqiao.resource.chime"
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
-      "costHp": "max(1,floor(maxHp*min(7-resource.wanqiao.resource.chime,if(known.wanqiao.passive.subtlety.blood_saver,5,7))/10))",
+      "costHp": "max(1,floor(maxHp*min(resourceMax.wanqiao.resource.chime-resource.wanqiao.resource.chime,if(known.wanqiao.passive.subtlety.blood_saver,5,resourceMax.wanqiao.resource.chime))/10))",
       "requireFullHpCost": true,
       "failWithoutFallback": true,
       "requireCurrentCosts": true
@@ -221,7 +221,7 @@
           "when": {"expression": "skillLevel >= 70"}
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": 75,
       "failWithoutFallback": true,
@@ -257,7 +257,7 @@
           "when": {"expression": "skillLevel >= 70"}
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime < 7",
+      "requirement": "resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-gathered",
       "costMp": 75,
       "failWithoutFallback": true,
@@ -267,7 +267,7 @@
       "id": "wanqiao.skill.resonate",
       "name": "鲲翻沧海",
       "school": "wanqiao",
-      "description": "消耗 7 点窍息，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害溢向速度最高的至多 4 名其他敌人。施放后调息 1 回合。",
+      "description": "消耗蓄满的窍息，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害溢向速度最高的至多 4 名其他敌人。施放后调息 1 回合。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -312,10 +312,10 @@
           "effects": []
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime == 7",
+      "requirement": "resource.wanqiao.resource.chime == resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-not-gathered",
       "costMp": 100,
-      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": 7}],
+      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"}],
       "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
@@ -324,7 +324,7 @@
       "id": "wanqiao.skill.rage_finisher",
       "name": "鹏啸九霄",
       "school": "wanqiao",
-      "description": "消耗 7 点窍息和战意，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害按 125% 溢向其余可选敌人。施放后调息 1 回合。",
+      "description": "消耗蓄满的窍息和战意，法术重击一名敌人。直接击倒目标时，超出其剩余气血的伤害按 125% 溢向其余可选敌人。施放后调息 1 回合。",
       "tags": ["spell"],
       "targeting": {"side": "enemy", "mode": "fill", "count": 1,"maxSelected": 1},
       "effects": [
@@ -369,9 +369,9 @@
           "effects": []
         }
       ],
-      "requirement": "resource.wanqiao.resource.chime == 7",
+      "requirement": "resource.wanqiao.resource.chime == resourceMax.wanqiao.resource.chime",
       "requirementReason": "wanqiao-not-gathered",
-      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": 7},{"resourceId": "combat.resource.rage", "amount": 130}],
+      "resourceCosts": [{"resourceId": "wanqiao.resource.chime", "amount": "resourceMax.wanqiao.resource.chime"},{"resourceId": "combat.resource.rage", "amount": 130}],
       "formula": "spell",
       "failWithoutFallback": true,
       "requireCurrentCosts": true
@@ -453,7 +453,7 @@
               "resourceId": "combat.resource.rage",
               "amount": "resource.combat.resource.rage + 5",
               "mode": "set",
-              "when": {"expression": "(resource.wanqiao.resource.chime < 7) * known.wanqiao.passive.resonance.tide"}
+              "when": {"expression": "(resource.wanqiao.resource.chime < resourceMax.wanqiao.resource.chime) * known.wanqiao.passive.resonance.tide"}
             }
           ]
         }

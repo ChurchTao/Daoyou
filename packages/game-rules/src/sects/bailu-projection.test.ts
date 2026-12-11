@@ -26,6 +26,8 @@ describe('白鹿手游心法和经脉', () => {
       [METHOD.Recovery]: 45, [METHOD.Bearing]: 65, [METHOD.Step]: 20 });
     const projection = compile(progress);
     expect(new Set(projection.activeSkillIds)).toEqual(new Set(Object.values(SKILL).filter(id => id !== SKILL.Qingxin)));
+    expect(projection.combatFacts).toEqual({ bailu_still_level: 20, bailu_confusion_level: 30 });
+    expect(projection.equipmentRageDiscountSkillIds).toEqual([SKILL.Jinsheng]);
     expect(projection.panel.map(({ attr, value }) => [attr, value])).toEqual([
       ['sealHit', 30], ['physicalDef', 48], ['sealResist', 7], ['maxHp', 90], ['maxHp', 130], ['speed', 10],
     ]);

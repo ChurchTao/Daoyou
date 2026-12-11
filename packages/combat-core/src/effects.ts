@@ -3,7 +3,7 @@ import { barriersOf, statusesOf } from './effect-instances.js';
  * 效果原语派发。新增效果 = 注册一个 handler，不要在 applyEffect 里继续堆 if。
  */
 import { combatModifiers, modifierValue, sealHitTakenFactor } from './modifiers.js';
-import { DEFAULT_HITS } from "./constants.js"
+import { DEFAULT_HITS, MIN_HP } from "./constants.js"
 import { actionDefeatIds, effectOrigin, failAction, runReaction, type BattleContext } from "./context.js"
 import { absorbBarriers, applyBarrier } from "./barriers.js"
 import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, resolveStrike } from "./damage.js"
@@ -13,15 +13,16 @@ import { atLeast, floorAtLeast } from "./math.js"
 import { advanceRoundEndDot, applyStatus, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
-import { findStatus, matchesStatus, resolveSelectedStatuses, statusCandidates } from './status-selection.js';
+import { findStatus, resolveSelectedStatuses, selectStatuses, statusCandidates } from './status-selection.js';
 import type { HookContext } from './hooks.js';
 import { expandTargetSelection, poolFor, resolveSkillTargets } from "./targeting.js"
-import { passiveSkills, skillOf } from './skills.js';
+import { passiveIds, passiveSkills, skillOf } from './skills.js';
 import { borrowPassives, releaseBorrowedPassives } from './passive-borrowing.js';
 import { changeResource, updateResourceQueue } from './resources.js';
 import { resolveChance, spendRoundFact } from './chance.js';
 import { clearMemory, memoryValue, readMemory, storeMemory } from './memory.js';
-import type { AttackOutcome, ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
+import { emptyAttackOutcome, recordAttackHits } from './read-model.js';
+import type { ExprEnv, SkillDef, SkillEffect, SkillHook, StatusApplyResult, StatusInstance, StrikeEffect, Unit } from "./types.js"
 import { effectiveAttrs, healTakenFactor, isStanding, resourceOf } from "./units.js"
 import { bindActionExpressionFacts, claimEffectGroup, claimWhen, consumeWhen, matchesWhen, targetStatusStacks, type WhenScope } from "./when.js"
 
@@ -50,7 +51,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.WithTargets]: (ctx, source, skill, effect, targets, env) => {
     const targetIds = targets.map(target => target.id);
     const select = (targeting: SkillDef['targeting'], excludeIds?: string[]) => resolveSkillTargets(ctx, source,
-      { ...skill, targeting, effects: [] }, targetIds, undefined, undefined, env, excludeIds);
+      { ...skill, targeting, effects: [] }, targetIds, { effectEnv: env, excludeIds }).targets;
     const primary = env.primaryTarget ?? targets[0];
     const excluded = [
       ...(effect.excludeInherited ? targetIds : []),
@@ -145,9 +146,10 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       ...(effect.categories ? [{ categories: effect.categories, dispellable: true as const }] : []),
     ] };
     for (const target of effect.self ? [source] : targets) {
-      const statuses = statusesOf(target).filter(status => matchesStatus(ctx, target, status, match, source));
-      if (effect.random) ctx.rng.shuffle(statuses);
-      changeStatusInstances(ctx, target, statuses.slice(0, effect.maxCount), {
+      const { statuses } = selectStatuses(ctx, target, {
+        match, random: effect.random || undefined, maxCount: effect.maxCount,
+      }, { source }, ctx.rng);
+      changeStatusInstances(ctx, target, statuses, {
         operation: 'update',
         duration: status => Math.min(effect.maxRemaining ?? Infinity,
           status.remainingRounds + Math.floor(evalExpr(effect.amount, { ...env, target, state: ctx.state }))),
@@ -159,7 +161,8 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       const ready = source.cooldowns?.[effect.skillId];
       if (ready !== undefined && ready > ctx.state.round) source.cooldowns![effect.skillId] = Math.max(ctx.state.round, ready + Math.floor(evalExpr(effect.amount, { ...env, state: ctx.state })));
     };
-    if (effect.timing === 'afterCommand' && ctx.afterCommand) ctx.afterCommand.push(settle);
+    const settlements = ctx.commandScope?.settlements;
+    if (effect.timing === 'afterCommand' && settlements) settlements.push(settle);
     else settle();
   },
   [EffectType.SpendHp]: (ctx, source, _skill, effect, targets, env) => {
@@ -173,8 +176,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
   [EffectType.RandomBranch]: handleRandomBranch,
   [EffectType.SurviveFatal]: (ctx, source, skill, _effect, targets) => {
     for (const target of targets) {
-      if (target.attrs.hp !== 0 || target.flags.dead || target.flags.downed) continue;
-      target.attrs.hp = 1;
+      if (!recoverHp(ctx, source, target, MIN_HP, { mode: 'prevent-fatal' }).accepted) continue;
       ctx.emit({ type: EventType.MechanicTriggered, mechanicId: skill.id, name: skill.name,
         sourceId: source.id, targetId: target.id });
     }
@@ -267,7 +269,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
       for (const barrier of barriersOf(target)) {
         if (barrier.kind !== effect.kind || (effect.ownedOnly && barrier.sourceId !== source.id) ||
           (effect.appliedRoundsAgo !== undefined && barrier.appliedRound !== ctx.state.round - effect.appliedRoundsAgo)) continue;
-        barrier.remainingRounds += amount;
+        if (barrier.remainingRounds !== undefined) barrier.remainingRounds += amount;
       }
     }
   },
@@ -382,7 +384,7 @@ export function executeEffects(
     const localCount = expansion || (!event && (!commandTargets || healingGroup));
     const resolved = expansion ? expandTargetSelection(targets, poolFor(ctx, source, skill), evalExpr(expansion.count, env))
       : targeting ? resolveSkillTargets(ctx, source, { ...skill, targeting, effects: event ? skill.effects : [effect] },
-        commandTargets ?? targets.map(target => target.id), undefined, undefined, localCount ? { ...env, state: ctx.state } : undefined)
+        commandTargets ?? targets.map(target => target.id), { effectEnv: localCount ? { ...env, state: ctx.state } : undefined }).targets
       : targets;
     const perTarget = !expansion && (event?.hook.targeting || (targeting && (event || (commandTargets && !healingGroup))));
     const useEventTarget = event && !perTarget && !expansion;
@@ -749,7 +751,7 @@ function resolveStatusEffect(
   if (source.side !== t.side && def?.category && def.category !== StatusCategory.Buff &&
       ((actionSkill ?? skill).tags.includes('spell') || (actionSkill ?? skill).tags.includes('seal')) &&
       !modifiers.some(modifier => modifier.bypassNegativeSpellResistance)) {
-    const resistance = Math.min(0.25, t.passives.reduce((sum, id) => sum + ((t.skillOverrides[id] ?? ctx.skills.get(id))?.innate?.negativeSpellResistance ?? 0), 0))
+    const resistance = Math.min(0.25, passiveIds(t).reduce((sum, id) => sum + ((t.skillOverrides[id] ?? ctx.skills.get(id))?.innate?.negativeSpellResistance ?? 0), 0))
     if (resistance > 0 && ctx.rng.chance(resistance)) {
       ctx.emit({ type: EventType.Miss, sourceId: source.id, targetId: t.id, kind: StatusHit.Seal })
       return reportStatusResult(ctx, t, effect.statusId, source.id, 'immune', { ...resolution, reason: 'negative-spell-resistance' });
@@ -850,9 +852,7 @@ function handleHit(
   const trueDamage = fixed ? true : effect.trueDamage;
   const kind = trueDamage === true || formula === FormulaFamily.Fixed || formula === FormulaFamily.Judge ? DamageKind.Fixed : effect.kind;
   const percentageDamage = fixed && (fixed.targetHpFraction ? true : fixed.percentageDamage);
-  const outcome: AttackOutcome | undefined = afterAttack?.length || afterAttempt?.length
-    ? { hitCount: 0, defeatCount: 0, primaryHit: false, primaryDefeated: false, primaryHpDamage: 0, hitTargetIds: [] }
-    : undefined;
+  const outcome = afterAttack?.length || afterAttempt?.length ? emptyAttackOutcome() : undefined;
   for (const [targetIndex, t] of targets.entries()) {
     if (effect.when?.targetSlot === "primary" && ctx.currentAction?.primaryTargetId !== t.id) continue
     const secondaryBonus = targetIndex > 0 ? modifierValue(hitModifiers, 'secondaryResultFactorAdd', source, t, skill, ctx) : 0
@@ -914,17 +914,7 @@ function handleHit(
       const result = resolveStrike(ctx, strike);
       if ((result.targetBalanceLoss ?? 0) > 0) resolvedHits++;
       if (result.outcome !== 'hit') continue;
-      if (outcome) {
-        const defeated = result.targetDamage?.defeated === true;
-        outcome.hitCount++;
-        if (!outcome.hitTargetIds.includes(t.id)) outcome.hitTargetIds.push(t.id);
-        if (defeated) outcome.defeatCount++;
-        if (isPrimary) {
-          outcome.primaryHit = true;
-          outcome.primaryDefeated ||= defeated;
-          outcome.primaryHpDamage += result.targetDamage?.hpDamage ?? 0;
-        }
-      }
+      if (outcome) recordAttackHits(outcome, t.id, isPrimary, result.targetDamage);
       if (afterStrike?.length) executeEffects(ctx, source, skill, afterStrike, [t], { ...targetEnv, strike: result });
     }
     if (afterHits) executeEffects(ctx, source, skill, afterHits, [t], { ...targetEnv, resolvedHits });

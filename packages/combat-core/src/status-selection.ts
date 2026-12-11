@@ -1,6 +1,6 @@
 import { resolveChance } from './chance.js';
 import type { BattleContext, BattleReadContext } from './context.js';
-import { barriersOf, statusesOf } from './effect-instances.js';
+import { barriersOf, barrierStatusOf, statusesOf } from './effect-instances.js';
 import { StatusRemoveReason } from './enums.js';
 import { evalExpr } from './expr.js';
 import { canTransferStatus, changeStatusInstances, envFor, isOrdinarySchoolSeal } from './status.js';
@@ -27,7 +27,8 @@ export function matchesStatus(ctx: MatchContext, target: Unit, status: StatusIns
     (match.source !== 'enemy' || !!ctx.state?.units?.some(unit => unit.id === status.sourceId && unit.side !== target.side)) &&
     (!match.temporary || !(def?.blocksRevive || def?.selfRestriction || def?.untilBattleEnd)) &&
     (!match.unlinked || (!def?.physicalGuard?.barrierId && !barriersOf(target).some(barrier =>
-      barrier.linkedStatusId === status.id && barrier.sourceId === status.sourceId))) &&
+      barrierStatusOf(target, barrier) === status ||
+        (barrier.linkedStatusId === status.id && barrier.sourceId === status.sourceId)))) &&
     (!match.sealScope || def?.sealScope === match.sealScope) &&
     (match.seal !== 'ordinary' || isOrdinarySchoolSeal(def)) &&
     (match.seal !== 'transferable' || !!def?.isSeal && !!def.transferable) &&
@@ -75,7 +76,7 @@ function orderCandidates(ctx: SelectionContext, candidates: StatusInstance[], ru
   });
 }
 
-function select(ctx: SelectionContext, target: Unit, selection: StatusSelection, options: ReadOptions & Partial<ResolveOptions>,
+export function selectStatuses(ctx: SelectionContext, target: Unit, selection: StatusSelection, options: ReadOptions & Partial<ResolveOptions>,
   rng?: BattleContext['rng']) {
   const { source, mode, transfer } = options;
   const conditionEnv = source && options.skill && (!options.env || selection.targetCondition !== undefined || selection.choices)
@@ -126,12 +127,12 @@ export function statusSelectionEnv(ctx: SelectionContext, source: Unit, target: 
 
 /** Read candidates without drawing random numbers or changing the target. */
 export function statusCandidates(ctx: SelectionContext, target: Unit, selection: StatusSelection, options: ReadOptions = {}): StatusInstance[] {
-  return select(ctx, target, selection, options).statuses;
+  return selectStatuses(ctx, target, selection, options).statuses;
 }
 
 export function resolveSelectedStatuses(ctx: BattleContext, target: Unit, { selection, change }: StatusResolution, options: ResolveOptions) {
   const transfer = change?.operation === 'transfer';
-  const { statuses, limit, after } = select(ctx, target, selection, { ...options, transfer }, ctx.rng);
+  const { statuses, limit, after } = selectStatuses(ctx, target, selection, { ...options, transfer }, ctx.rng);
   const { source, skill, env } = options;
   const removal = change?.operation === 'remove' ? change : undefined;
   const changed = changeStatusInstances(ctx, target, statuses, transfer ? { operation: 'transfer', to: source } : {

@@ -28,7 +28,7 @@ import {
   HookName,
 } from "./enums.js"
 import { evalExpr, skillLevelOf } from "./expr.js"
-import { commandSkill, skillOf, passiveSkills } from "./skills.js"
+import { passiveIds, commandSkill, skillOf, passiveSkills } from "./skills.js"
 import { standingUnits } from "./unit-query.js"
 import type { Attrs, Command, CommandQueryMode, Expr, ExprEnv, SkillDef, StatusApplyResult, StatusChangeEffect, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
 import type { CommandPolicy as CommandPolicyType, StatusRemoveReason as RemoveReason } from './enums.js';
@@ -148,7 +148,7 @@ export function applyStatus(
   // Only ordinary classified buffs may be extended; entry and special effects opt out.
   if (def.category === StatusCategory.Buff && def.extendable !== false && !def.untargetable &&
       !def.blocksRevive && !def.ticks && !def.sealScope && !def.selfRestriction && !def.actFirst) {
-    for (const id of unit.passives) {
+    for (const id of passiveIds(unit)) {
       const extension = skillOf(ctx.skills, unit, id)?.innate?.buffDuration
       if (extension) { duration += Math.min(extension.maxExtra, Math.floor(duration * (extension.factor - 1))); break }
     }
@@ -465,7 +465,7 @@ export function envFor(unit: Unit, skillId: string, targets = 1, target?: Unit):
 export function applyEntryStatuses(ctx: BattleContext, unit: Unit): void {
   if (unit.flags.benched || unit.flags.dead || unit.flags.escaped) return
   if (unit.kind === 'pet' && !unit.marks.includes('battle:deployed')) unit.marks.push('battle:deployed')
-  for (const id of unit.passives) {
+  for (const id of passiveIds(unit)) {
     const entry = skillOf(ctx.skills, unit, id)?.innate?.entryStatus
     const mark = `battle:entry:${id}`
     if (!entry || unit.marks.includes(mark)) continue

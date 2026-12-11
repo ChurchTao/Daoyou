@@ -7,9 +7,9 @@ import { ATTR_NAMES } from "./constants.js"
 import { actionDefeatIds, hasActionDefeat } from './context.js';
 import { ExprFn, ExprVar } from "./enums.js"
 import type { EffectWhen, Expr, ExprEnv, SkillEffect, SpellStrikeOverrides, Unit } from "./types.js"
-import { effectiveAttrs, isStanding } from './units.js'
+import { effectiveAttrs, isStanding, resourceBalance, resourceOf } from './units.js'
 import { injuredAllyTargets } from './unit-query.js'
-import { borrowedPassiveIds, skillOf } from './skills.js'
+import { passiveIds, borrowedPassiveIds, hasBorrowedPassive, knowsSkill, skillOf } from './skills.js'
 import { readMemory } from './memory.js';
 import { findStatus, matchesStatus } from './status-selection.js';
 
@@ -358,7 +358,7 @@ function lookup(name: string, env: ExprEnv): number {
   }
   if (name.startsWith('borrowedPassive.')) {
     const [key, ...candidate] = name.slice('borrowedPassive.'.length).split('.');
-    return Number(Boolean(readMemory(env.source, key, candidate.join('.'))));
+    return Number(hasBorrowedPassive(env.source, key, candidate.join('.')));
   }
   if (name === 'actionTargetCount') return env.actionTargetIds?.length ?? 0
   if (name === 'actionTargetIndex') return env.target ? env.actionTargetIds?.indexOf(env.target.id) ?? -1 : -1
@@ -371,14 +371,14 @@ function lookup(name: string, env: ExprEnv): number {
   if (name === 'removedStatusRounds') return env.removedStatusRounds ?? 0
   if (name === 'removedStatusSkillLevel') return env.removedStatusSkillLevel ?? 0
   if (name === 'reviveBlocked') return statusesOf(env.source).some(s => env.statusDefs?.get(s.id)?.blocksRevive) ? 1 : 0
-  if (name === 'targetDelayedRevival') return env.target?.passives.some(id => (env.target?.skillOverrides[id] ?? env.skills?.get(id))?.innate?.delayedRevivalRounds) ? 1 : 0
+  if (name === 'targetDelayedRevival') return env.target && passiveIds(env.target).some(id => (env.target?.skillOverrides[id] ?? env.skills?.get(id))?.innate?.delayedRevivalRounds) ? 1 : 0
   if (name.startsWith('knownSkillLevel.')) {
     const id = name.slice('knownSkillLevel.'.length)
-    return env.source.skills.includes(id) || env.source.passives.includes(id) ? skillLevelOf(env.source, id) : 0
+    return knowsSkill(env.source, id) ? skillLevelOf(env.source, id) : 0
   }
   if (name.startsWith('allyStandingPassiveCount.')) {
     const id = name.slice('allyStandingPassiveCount.'.length)
-    return env.state?.units.filter(unit => unit.side === env.source.side && isStanding(unit) && unit.passives.includes(id)).length ?? 0
+    return env.state?.units.filter(unit => unit.side === env.source.side && isStanding(unit) && passiveIds(unit).includes(id)).length ?? 0
   }
   if (name.startsWith('sourceSkillLevel.')) return skillLevelOf(env.source, name.slice('sourceSkillLevel.'.length))
   if (name.startsWith('targetBeforeRefresh.')) return env.targetBeforeRefresh?.[name.slice('targetBeforeRefresh.'.length) as keyof Unit['attrs']] ?? 0
@@ -430,14 +430,14 @@ function lookup(name: string, env: ExprEnv): number {
     return readMemory(env.target, key, env.source.id) ?? 0;
   }
   if (name.startsWith('sourceTag.')) return env.source.tags.includes(name.slice('sourceTag.'.length)) ? 1 : 0
-  if (name.startsWith('targetResource.')) return env.target?.resources.find(resource => resource.id === name.slice(15))?.current ?? 0
+  if (name.startsWith('targetResource.')) return env.target ? resourceBalance(resourceOf(env.target, name.slice(15))) : 0
   if (name === 'allyPetSkillUnused') return env.allyPetSkillUnused ? 1 : 0
-  if (name.startsWith('targetKnown.')) return env.target && [...env.target.skills, ...env.target.passives].includes(name.slice(12)) ? 1 : 0
+  if (name.startsWith('targetKnown.')) return env.target && knowsSkill(env.target, name.slice(12)) ? 1 : 0
   if (name.startsWith('targetEffective.')) return env.target ? effectiveAttrs(env.target)[name.slice(16) as keyof Unit['attrs']] ?? 0 : 0
   if (name.startsWith('initialSource.')) return (env.initialSourceAttrs ?? effectiveAttrs(env.source))[name.slice('initialSource.'.length) as keyof Unit['attrs']] ?? 0
   if (name.startsWith('effective.')) return effectiveAttrs(env.source)[name.slice(10) as keyof Unit['attrs']] ?? 0
   if (name.startsWith('allyTagCount.')) return env.state?.units.filter(u => u.side === env.source.side && u.kind === 'player' && u.tags.includes(name.slice(13))).length ?? 0
-  if (name.startsWith('known.')) return [...env.source.skills, ...env.source.passives].includes(name.slice(6)) ? 1 : 0
+  if (name.startsWith('known.')) return knowsSkill(env.source, name.slice(6)) ? 1 : 0
   if (name.startsWith('statusAge.')) {
     const status = findStatus(env, env.source, { kinds: [name.slice('statusAge.'.length)], source: 'caster' }, env.source)
     return status && env.state ? Math.max(0, env.state.round - status.appliedRound) : 0
@@ -483,7 +483,7 @@ function lookup(name: string, env: ExprEnv): number {
     cost.resourceId === name.slice('originalResourceCost.'.length))?.amount ?? 0
   if (name === "resourceCost") return env.resourceCost ?? 0
   if (name === "healBase") return env.healBase ?? 0
-  if (name.startsWith("resource.")) return env.source.resources.find(r => r.id === name.slice(9))?.current ?? 0
+  if (name.startsWith("resource.")) return resourceBalance(resourceOf(env.source, name.slice(9)))
   if (name.startsWith('resourceMax.')) return env.source.resources.find(r => r.id === name.slice('resourceMax.'.length))?.max ?? 0
   if (name.startsWith('nativeResource.')) return env.nativeSpell?.resourceBalances?.[name.slice('nativeResource.'.length)] ?? 0
   if (name.startsWith("fact.")) return readMemory(env.source, name.slice(5)) ?? 0

@@ -1,6 +1,6 @@
 import { statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
-import { injuredAllyTargets, matchesStatus, selectableAllyTargets } from '@daoyou/combat-core';
+import { injuredAllyTargets, matchesStatus, resourceBalance, resourceOf, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
 
 
@@ -181,9 +181,7 @@ export function chooseStrategyCandidate(
           );
         case 'selfResourceAtLeast':
           return compareNumber(
-            source.resources.find(
-              (resource) => resource.id === condition.resourceId,
-            )?.current ?? 0,
+            resourceBalance(resourceOf(source, condition.resourceId)),
             condition.amount,
             autoComparison(condition),
           );

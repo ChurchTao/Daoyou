@@ -15,6 +15,8 @@ import type {
   Unit,
 } from '@daoyou/combat-core/types';
 import { defaultAutoStrategy } from '@daoyou/game-content/combat/auto-strategies';
+import { publicHpRatio } from './auto-observation.js';
+import { PVP_FATIGUE_RULESET_VERSION } from './pvp.js';
 import {
   DALEIYIN_PATH_ID as Path,
   DALEIYIN_SKILL_ID as Skill,
@@ -62,6 +64,10 @@ export function chooseDaleiyinDefault(
     (unit) => unit.kind === UnitKind.Player && unit.side === source.side,
   );
   const enemies = standing.filter((unit) => unit.side !== source.side);
+  const publicEnemyBars = state.versions.rulesetVersion === PVP_FATIGUE_RULESET_VERSION ||
+    enemies.some(unit => unit.kind === UnitKind.Player);
+  const enemyRatio = publicEnemyBars ? publicHpRatio : ratio;
+  const sortEnemyHp = (a: Unit, b: Unit) => enemyRatio(a) - enemyRatio(b) || a.slot - b.slot;
   const protectable = (target: Unit) =>
     !statusesOf(target).some((status) => status.kind === Status.Guard);
   const canAct = (target: Unit) =>
@@ -176,11 +182,11 @@ export function chooseDaleiyinDefault(
             )[0];
     if (slow) return cast(Skill.Speed, slow);
   }
-  const bell = selectable(Skill.Bell).sort(sortHp)[0];
+  const bell = selectable(Skill.Bell).sort(sortEnemyHp)[0];
   if (bell) return cast(Skill.Bell, bell);
   const enemy = enemies
     .filter((unit) => options.attackTargetIds.includes(unit.id))
-    .sort(sortHp)[0];
+    .sort(sortEnemyHp)[0];
   return enemy
     ? { type: CommandType.Attack, target: enemy.id }
     : { type: CommandType.Defend };
