@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 21,
+  "contentRevision": 22,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -499,7 +499,7 @@
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.1.1": {
+    "jiujie.passive.law.1.1": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
@@ -507,31 +507,31 @@
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.1.3": {
+    "jiujie.passive.law.1.3": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.2.1": {
+    "jiujie.passive.law.2.1": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.2.2": {
+    "jiujie.passive.law.2.2": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.2.3": {
+    "jiujie.passive.law.2.3": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.3.1": {
+    "jiujie.passive.law.3.1": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.3.2": {
+    "jiujie.passive.law.3.2": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.3.3": {
+    "jiujie.passive.law.3.3": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
@@ -543,23 +543,23 @@
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.4.3": {
+    "jiujie.passive.law.4.3": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.5.1": {
+    "jiujie.passive.law.5.1": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.5.3": {
+    "jiujie.passive.law.5.3": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.6.1": {
+    "jiujie.passive.law.6.1": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.6.2": {
+    "jiujie.passive.law.6.2": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
@@ -567,7 +567,7 @@
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },
-    "jiujie.passive.mobile.law.7.2": {
+    "jiujie.passive.law.7.2": {
       "sourceMethodId": "jiujie.method.canon",
       "unlockMethodLevel": 0
     },

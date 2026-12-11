@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 11,
+  "contentRevision": 12,
   "passives": [
     {
       "id": "jiujie.passive.mobile.innate",
@@ -9,124 +9,90 @@
       "description": "封抗提高角色等级的 10%，向下取整。"
     },
     {
-      "id": "jiujie.passive.mobile.law.1.1",
+      "id": "jiujie.passive.law.1.1",
       "kind": "internal",
       "name": "霆震",
-      "description": "飞霆打比自己慢的敌人时伤害结果提高 6%。"
+      "description": "飞霆对副目标的伤害提高 6%。"
     },
     {
       "id": "jiujie.passive.mobile.law.1.2",
       "kind": "internal",
       "name": "疾雷",
-      "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4%忽防。"
+      "description": "连续两回合以天雷斩攻击同一目标时，第二次及之后每次额外忽视目标 4% 物防。"
     },
     {
-      "id": "jiujie.passive.mobile.law.1.3",
+      "id": "jiujie.passive.law.1.3",
       "kind": "internal",
       "name": "激越",
-      "description": "天雷斩打当前气血低于自己的目标时伤害结果提高 5%。"
+      "description": "天雷斩和飞霆攻击气血低于 50% 的目标时，伤害提高 5%。"
     },
     {
-      "id": "jiujie.passive.mobile.law.2.1",
+      "id": "jiujie.passive.law.2.1",
       "kind": "internal",
       "name": "存雄",
-      "description": "使用主动器诀后，下一次天雷斩或飞霆的伤害结果提高 8%，至施放器诀后的第二回合末。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "sourceIsSelf": true,
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "actionSucceeded": true,
-            "skillTags": [
-              "art"
-            ]
-          },
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
-              "value": "round + 2"
-            }
-          ]
-        }
-      ]
+      "description": "上一回合施放天雷斩，本回合用飞霆时，首目标伤害提高 10%。上一回合施放飞霆，本回合用天雷斩时，该击伤害也提高 10%。"
     },
     {
-      "id": "jiujie.passive.mobile.law.2.2",
-      "kind": "internal",
-      "name": "余韵",
-      "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5%忽防，至施放器诀后的第二回合末。",
-      "hooks": [
-        {
-          "on": "afterAction",
-          "sourceIsSelf": true,
-          "when": {
-            "damageOrigins": [
-              "action-direct"
-            ],
-            "actionSucceeded": true,
-            "skillIds": [
-              "dao_equipment.skill.diefeng",
-              "dao_equipment.skill.cuiling"
-            ]
-          },
-          "effects": [
-            {
-              "type": "modifyFact",
-              "key": "jiujie_echo_until", "valueType": "integer", "lifetime": 3,
-              "value": "round + 2"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "jiujie.passive.mobile.law.2.3",
+      "id": "jiujie.passive.law.2.2",
       "kind": "internal",
       "name": "慨叹",
-      "description": "摧灵斩造成的伤害提高 10%。",
-      "resultModifiers": [
+      "description": "飞霆第二目标的伤害档从 75% 提高到 82%。若同时触发激化的击倒强化，按 85% 档结算。"
+    },
+    {
+      "id": "jiujie.passive.law.2.3",
+      "kind": "internal",
+      "name": "余韵",
+      "description": "天雷斩攻击气血至少 50% 的目标时，伤害提高 6%。"
+    },
+    {
+      "id": "jiujie.passive.law.3.1",
+      "kind": "internal",
+      "name": "惊霆",
+      "description": "飞霆锁定至少两名敌人时，对首目标的伤害提高 6%。"
+    },
+    {
+      "id": "jiujie.passive.law.3.2",
+      "kind": "internal",
+      "name": "电掣",
+      "description": "天雷斩以及飞霆的首击被普通护盾吸收时，额外扣除本段吸收量 25% 的剩余护盾，向下取整。",
+      "modifiers": [
         {
-          "phase": "strike",
-          "holder": "source",
-          "factor": 1.1,
+          "barrierDrainBonus": 0.25,
           "when": {
             "skillIds": [
-              "dao_equipment.skill.cuiling"
+              "jiujie.skill.thunder_slash",
+              "jiujie.skill.sweep_1"
             ],
-            "damageOrigins": [
-              "action-direct"
-            ]
+            "targetSlot": "primary",
+            "requireKind": "physical"
           }
         }
       ]
     },
     {
-      "id": "jiujie.passive.mobile.law.3.1",
-      "kind": "internal",
-      "name": "惊霆",
-      "description": "飞霆对主目标额外提高 6% 伤害结果。"
-    },
-    {
-      "id": "jiujie.passive.mobile.law.3.2",
-      "kind": "internal",
-      "name": "电掣",
-      "description": "飞霆对敌方出战灵兽的伤害结果提高 8%。"
-    },
-    {
-      "id": "jiujie.passive.mobile.law.3.3",
+      "id": "jiujie.passive.law.3.3",
       "kind": "internal",
       "name": "电光",
-      "description": "天雷斩的暴击伤害系数加 15%。"
+      "description": "天雷斩与飞霆首击的物理暴击率各提高 4 个百分点。",
+      "modifiers": [
+        {
+          "critChanceAdd": 0.04,
+          "when": {
+            "skillIds": [
+              "jiujie.skill.thunder_slash",
+              "jiujie.skill.sweep_1"
+            ],
+            "targetSlot": "primary",
+            "requireKind": "physical"
+          }
+        }
+      ]
     },
     {
       "id": "jiujie.passive.mobile.law.4.1",
       "kind": "internal",
       "name": "雷吞",
-      "description": "天罡护体的护盾额外增加该技能等级的 200%。"
+      "description": "天罡护体的护盾值从 9 倍技能等级提高到 11 倍技能等级。"
     },
     {
       "id": "jiujie.passive.mobile.suxing",
@@ -201,46 +167,59 @@
       ]
     },
     {
-      "id": "jiujie.passive.mobile.law.4.3",
+      "id": "jiujie.passive.law.4.3",
       "kind": "internal",
       "name": "天劫",
-      "description": "当场首次施放天罡护体时，基础法力从 80 降到 64。"
+      "description": "自己施加的天罡护体有效时，敌方直接对你发动的物理攻击伤害降低 8%。",
+      "modifiers": [
+        {
+          "damageTakenBonus": -0.08,
+          "when": {
+            "sourceBarrierId": "jiujie.status.ward",
+            "targetEnemy": true,
+            "requireKind": "physical",
+            "damageOrigins": [
+              "action-direct"
+            ]
+          }
+        }
+      ]
     },
     {
-      "id": "jiujie.passive.mobile.law.5.1",
+      "id": "jiujie.passive.law.5.1",
       "kind": "internal",
       "name": "神采",
-      "description": "飞霆击倒主目标时返实际法力费用的 20%，向下取整，每次出手最多一次。"
+      "description": "飞霆锁定至少两名敌人时，首击额外忽视目标 6% 物防。"
     },
     {
-      "id": "jiujie.passive.mobile.law.5.3",
+      "id": "jiujie.passive.law.5.3",
       "kind": "internal",
       "name": "啸傲",
-      "description": "天雷斩直接击倒敌方人物时获得 10 战意，每回合最多一次。"
+      "description": "天雷斩直接使敌方目标损失气血时，获得 8 战意。每回合最多一次。"
     },
     {
-      "id": "jiujie.passive.mobile.law.6.1",
+      "id": "jiujie.passive.law.6.1",
       "kind": "internal",
       "name": "激化",
-      "description": "飞霆击倒主目标时，两名副目标都按 85% 基准结算。"
+      "description": "飞霆第三目标的伤害档提高到 60%。若本招击倒原选主目标，两名副目标的伤害档均提高到 85%。"
     },
     {
-      "id": "jiujie.passive.mobile.law.6.2",
+      "id": "jiujie.passive.law.6.2",
       "kind": "internal",
       "name": "气势",
-      "description": "每场首次以气血支付渡劫天雷时，消耗最大气血的 7%。"
+      "description": "渡劫天雷的战意消耗从 130 降到 115。"
     },
     {
       "id": "jiujie.passive.mobile.law.6.3",
       "kind": "internal",
       "name": "洞察",
-      "description": "天雷斩和解锁终点后的渡劫天雷首击额外忽视 4% 物防。"
+      "description": "天雷斩额外忽视目标 4% 物防。点亮终点后，渡劫天雷的首击也获得这项加成。"
     },
     {
-      "id": "jiujie.passive.mobile.law.7.2",
+      "id": "jiujie.passive.law.7.2",
       "kind": "internal",
       "name": "渡劫天雷",
-      "description": "渡劫天雷首击忽视 15% 物防。首击击倒主目标时，两名副目标均按各自伤害基准的 90% 结算。"
+      "description": "渡劫天雷的首击伤害档从 150% 提高到 165%，并忽视目标 15% 物防。两名副目标分别按 90% 和 60% 的伤害档结算。"
     },
     {
       "id": "jiujie.passive.mobile.thunder.1.1",
@@ -375,7 +354,7 @@
     {
       "id": "jiujie.path.law",
       "name": "霹雳真君",
-      "description": "天雷斩额外忽视 4% 物防。以飞霆击倒主目标时，副目标受到的伤害衰减减轻。",
+      "description": "天雷斩额外忽视 4% 物防。飞霆击倒原选主目标时，减轻副目标伤害衰减。第七层终点强化渡劫天雷的首击。",
       "requiresConnectedNodes": true,
       "panel": [{ "attr": "sealResist", "mode": "add", "value": 0.1, "perCharacterLevel": true }],
       "unitTags": [
@@ -386,13 +365,13 @@
       ],
       "nodes": [
         {
-          "id": "jiujie.node.mobile.law.1.1",
+          "id": "jiujie.node.law.1.1",
           "name": "霆震",
           "layer": 1,
           "slot": 1,
-          "description": "飞霆打比自己慢的敌人时伤害结果提高 6%。",
+          "description": "飞霆对副目标的伤害提高 6%。",
           "passives": [
-            "jiujie.passive.mobile.law.1.1"
+            "jiujie.passive.law.1.1"
           ]
         },
         {
@@ -400,79 +379,79 @@
           "name": "疾雷",
           "layer": 1,
           "slot": 2,
-          "description": "连续两回合使用天雷斩攻击相同目标，第二次提高 4%忽防。",
+          "description": "连续两回合以天雷斩攻击同一目标时，第二次及之后每次额外忽视目标 4% 物防。",
           "passives": [
             "jiujie.passive.mobile.law.1.2"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.1.3",
+          "id": "jiujie.node.law.1.3",
           "name": "激越",
           "layer": 1,
           "slot": 3,
-          "description": "天雷斩打当前气血低于自己的目标时伤害结果提高 5%。",
+          "description": "天雷斩和飞霆攻击气血低于 50% 的目标时，伤害提高 5%。",
           "passives": [
-            "jiujie.passive.mobile.law.1.3"
+            "jiujie.passive.law.1.3"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.2.1",
+          "id": "jiujie.node.law.2.1",
           "name": "存雄",
           "layer": 2,
           "slot": 1,
-          "description": "使用主动器诀后，下一次天雷斩或飞霆的伤害结果提高 8%，至施放器诀后的第二回合末。",
+          "description": "上一回合施放天雷斩，本回合用飞霆时，首目标伤害提高 10%。上一回合施放飞霆，本回合用天雷斩时，该击伤害也提高 10%。",
           "passives": [
-            "jiujie.passive.mobile.law.2.1"
+            "jiujie.passive.law.2.1"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.2.2",
-          "name": "余韵",
-          "layer": 2,
-          "slot": 2,
-          "description": "使用双剑合璧或摧灵斩后，下一次天雷斩提高 5%忽防，至施放器诀后的第二回合末。",
-          "passives": [
-            "jiujie.passive.mobile.law.2.2"
-          ]
-        },
-        {
-          "id": "jiujie.node.mobile.law.2.3",
+          "id": "jiujie.node.law.2.2",
           "name": "慨叹",
           "layer": 2,
-          "slot": 3,
-          "description": "摧灵斩造成的伤害提高 10%。",
+          "slot": 2,
+          "description": "飞霆第二目标的伤害档从 75% 提高到 82%。若同时触发激化的击倒强化，按 85% 档结算。",
           "passives": [
-            "jiujie.passive.mobile.law.2.3"
+            "jiujie.passive.law.2.2"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.3.1",
+          "id": "jiujie.node.law.2.3",
+          "name": "余韵",
+          "layer": 2,
+          "slot": 3,
+          "description": "天雷斩攻击气血至少 50% 的目标时，伤害提高 6%。",
+          "passives": [
+            "jiujie.passive.law.2.3"
+          ]
+        },
+        {
+          "id": "jiujie.node.law.3.1",
           "name": "惊霆",
           "layer": 3,
           "slot": 1,
-          "description": "飞霆对主目标额外提高 6% 伤害结果。",
+          "description": "飞霆锁定至少两名敌人时，对首目标的伤害提高 6%。",
           "passives": [
-            "jiujie.passive.mobile.law.3.1"
+            "jiujie.passive.law.3.1"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.3.2",
+          "id": "jiujie.node.law.3.2",
           "name": "电掣",
           "layer": 3,
           "slot": 2,
-          "description": "飞霆对敌方出战灵兽的伤害结果提高 8%。",
+          "description": "天雷斩以及飞霆的首击被普通护盾吸收时，额外扣除本段吸收量 25% 的剩余护盾，向下取整。",
           "passives": [
-            "jiujie.passive.mobile.law.3.2"
+            "jiujie.passive.law.3.2"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.3.3",
+          "id": "jiujie.node.law.3.3",
           "name": "电光",
           "layer": 3,
           "slot": 3,
-          "description": "天雷斩的暴击伤害系数加 15%。",
+          "description": "天雷斩与飞霆首击的物理暴击率各提高 4 个百分点。",
           "passives": [
-            "jiujie.passive.mobile.law.3.3"
+            "jiujie.passive.law.3.3"
           ]
         },
         {
@@ -480,7 +459,7 @@
           "name": "雷吞",
           "layer": 4,
           "slot": 1,
-          "description": "天罡护体的护盾额外增加该技能等级的 200%。",
+          "description": "天罡护体的护盾值从 9 倍技能等级提高到 11 倍技能等级。",
           "passives": [
             "jiujie.passive.mobile.law.4.1"
           ]
@@ -490,29 +469,29 @@
           "name": "苏醒",
           "layer": 4,
           "slot": 2,
-          "description": "单回合被敌方伤害扣除至少 30% 最大气血且回合末存活，解除一个可解常规封印，每场成功一次。",
+          "description": "单回合因敌方伤害损失至少 30% 最大气血，且回合末仍存活时，解除自身一项可解除的常规封印。每场最多成功一次。",
           "passives": [
             "jiujie.passive.mobile.suxing"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.4.3",
+          "id": "jiujie.node.law.4.3",
           "name": "天劫",
           "layer": 4,
           "slot": 3,
-          "description": "当场首次施放天罡护体时，基础法力从 80 降到 64。",
+          "description": "自己施加的天罡护体有效时，敌方直接对你发动的物理攻击伤害降低 8%。",
           "passives": [
-            "jiujie.passive.mobile.law.4.3"
+            "jiujie.passive.law.4.3"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.5.1",
+          "id": "jiujie.node.law.5.1",
           "name": "神采",
           "layer": 5,
           "slot": 1,
-          "description": "飞霆击倒主目标时返实际法力费用的 20%，向下取整，每次出手最多一次。",
+          "description": "飞霆锁定至少两名敌人时，首击额外忽视目标 6% 物防。",
           "passives": [
-            "jiujie.passive.mobile.law.5.1"
+            "jiujie.passive.law.5.1"
           ]
         },
         {
@@ -531,33 +510,33 @@
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.5.3",
+          "id": "jiujie.node.law.5.3",
           "name": "啸傲",
           "layer": 5,
           "slot": 3,
-          "description": "天雷斩直接击倒敌方人物时获得 10 战意，每回合最多一次。",
+          "description": "天雷斩直接使敌方目标损失气血时，获得 8 战意。每回合最多一次。",
           "passives": [
-            "jiujie.passive.mobile.law.5.3"
+            "jiujie.passive.law.5.3"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.6.1",
+          "id": "jiujie.node.law.6.1",
           "name": "激化",
           "layer": 6,
           "slot": 1,
-          "description": "飞霆击倒主目标时，两名副目标都按 85% 基准结算。",
+          "description": "飞霆第三目标的伤害档提高到 60%。若本招击倒原选主目标，两名副目标的伤害档均提高到 85%。",
           "passives": [
-            "jiujie.passive.mobile.law.6.1"
+            "jiujie.passive.law.6.1"
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.6.2",
+          "id": "jiujie.node.law.6.2",
           "name": "气势",
           "layer": 6,
           "slot": 2,
-          "description": "每场首次以气血支付渡劫天雷时，消耗最大气血的 7%。",
+          "description": "渡劫天雷的战意消耗从 130 降到 115。",
           "passives": [
-            "jiujie.passive.mobile.law.6.2"
+            "jiujie.passive.law.6.2"
           ]
         },
         {
@@ -565,7 +544,7 @@
           "name": "洞察",
           "layer": 6,
           "slot": 3,
-          "description": "天雷斩和解锁终点后的渡劫天雷首击额外忽视 4% 物防。",
+          "description": "天雷斩额外忽视目标 4% 物防。点亮终点后，渡劫天雷的首击也获得这项加成。",
           "passives": [
             "jiujie.passive.mobile.law.6.3"
           ]
@@ -575,7 +554,7 @@
           "name": "额外能力",
           "layer": 7,
           "slot": 1,
-          "description": "角色每级提高 2 点最大气血。",
+          "description": "最大气血提高角色等级的 200%。本层解锁后自动获得。",
           "automatic": true,
           "panel": [
             {
@@ -587,13 +566,13 @@
           ]
         },
         {
-          "id": "jiujie.node.mobile.law.7.2",
+          "id": "jiujie.node.law.7.2",
           "name": "渡劫天雷",
           "layer": 7,
           "slot": 2,
-          "description": "渡劫天雷首击忽视 15% 物防。首击击倒主目标时，两名副目标均按各自伤害基准的 90% 结算。",
+          "description": "渡劫天雷的首击伤害档从 150% 提高到 165%，并忽视目标 15% 物防。两名副目标分别按 90% 和 60% 的伤害档结算。",
           "passives": [
-            "jiujie.passive.mobile.law.7.2"
+            "jiujie.passive.law.7.2"
           ]
         },
         {
@@ -601,7 +580,7 @@
           "name": "霹雳真君",
           "layer": 7,
           "slot": 3,
-          "description": "物攻提高角色等级的 20%，向下取整。",
+          "description": "物攻提高角色等级的 20%，向下取整。本层解锁后自动获得。",
           "automatic": true,
           "panel": [
             {

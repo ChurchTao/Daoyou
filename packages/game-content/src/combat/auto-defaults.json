@@ -819,10 +819,6 @@
               "type": "selfStatus",
               "kind": "jiujie.status.ward",
               "present": true
-            },
-            {
-              "type": "enemyCountAtLeast",
-              "count": 2
             }
           ],
           "action": {

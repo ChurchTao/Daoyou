@@ -25,24 +25,43 @@ import { BAILU_SKILL_ID, BAILU_V6_ID } from '@daoyou/game-content/sects/bailu';
 import { WANQIAO_SKILL_ID, WANQIAO_V6_ID } from '@daoyou/game-content/sects/wanqiao';
 
 import { JIUJIE_SKILL_ID, JIUJIE_V6_ID } from '@daoyou/game-content/sects/jiujie';
-import { jiujieBranchStrike, jiujieImpactDispel, jiujieSlashIgnorePercent, jiujieSweepFactors } from './jiujie-estimates.js';
+import { jiujieBranchStrike, jiujieImpactDispel, jiujieSlashIgnorePercent, jiujieSweepFactors,
+  jiujieWardPhysicalReduction } from './jiujie-estimates.js';
 import { selfSpellWardProfile } from './barrier-estimates.js';
 import { formatPercentValue, formatRatioPercent } from '../presentation/numbers.js';
 
 type SkillReadModel = ReturnType<typeof skillReadModel>;
 
 function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
-  state: BattleState, statusDefs: ReadonlyMap<string, StatusDef>): CombatV6SkillPreview {
+  state: BattleState, statusDefs: ReadonlyMap<string, StatusDef>, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
   const level = skillLevelOf(actor, skill.id);
   const env = { source: actor, skillLevel: level, targets: option.targetCount, state };
   const effects: string[] = [];
   switch (skill.id) {
     case JIUJIE_SKILL_ID.ThunderSlash:
       effects.push(`忽视 ${formatPercentValue(jiujieSlashIgnorePercent(actor, skill))} 物防，心法附伤 +${level}。`);
+      for (const passive of passiveSkills(skills, actor)) {
+        if (passive.id === 'jiujie.passive.mobile.law.1.2' ||
+          passive.id === 'jiujie.passive.law.2.1' || passive.id === 'jiujie.passive.law.2.3' ||
+          passive.id === 'jiujie.passive.law.1.3' || passive.id === 'jiujie.passive.law.5.3')
+          effects.push(`${passive.name} · ${passive.description}`);
+      }
       break;
     case JIUJIE_SKILL_ID.Sweep: {
       const factors = jiujieSweepFactors(actor, skill);
-      if (factors) effects.push(`按各自物理基准的 ${percent(factors.main)}／${percent(factors.second)}／${percent(factors.third)} 结算。若首击击倒原选主目标，两个副目标均按 ${percent(factors.afterDefeat)} 结算。每个目标的心法附伤 +${level}。`);
+      if (factors) {
+        effects.push(`按各自物理基准的 ${percent(factors.main)}／${percent(factors.second)}／${percent(factors.third)} 结算。若首击击倒原选主目标，两个副目标依次按 ${percent(factors.defeatedSecond)}／${percent(factors.defeatedThird)} 结算。每个目标的心法附伤 +${level}。`);
+        if (factors.primaryBonus || factors.primaryIgnore) {
+          const bonus = factors.primaryBonus ? `伤害提高 ${percent(factors.primaryBonus)}` : '';
+          const ignore = factors.primaryIgnore ? `忽视 ${percent(factors.primaryIgnore)} 物防` : '';
+          effects.push(`锁定至少两名敌人时，首击${[bonus, ignore].filter(Boolean).join('，')}。`);
+        }
+      }
+      for (const passive of passiveSkills(skills, actor)) {
+        if (passive.id === 'jiujie.passive.law.1.1' || passive.id === 'jiujie.passive.law.1.3' ||
+          passive.id === 'jiujie.passive.law.2.1')
+          effects.push(`${passive.name} · ${passive.description}`);
+      }
       break;
     }
     case JIUJIE_SKILL_ID.Absorb: {
@@ -64,7 +83,19 @@ function previewJiujie(actor: Unit, skill: SkillDef, model: SkillReadModel, opti
         { ...env, targetGroupIds, target: { ...actor, id } })));
       const spell = strike.kind === 'spell';
       effects.push(`以${spell ? '三目标万钧雷狱' : '飞霆的单人'}为基准，依序造成 ${factors.join('／')} ${spell ? '法术' : '物理'}伤害。`);
+      if (!spell && targetGroupIds.length > 0) {
+        const ignore = model.number(strike.defenseIgnore,
+          { ...env, targetGroupIds, target: { ...actor, id: targetGroupIds[0] } });
+        if (ignore > 0) effects.push(`首击忽视 ${percent(ignore)} 物防。`);
+      }
       break;
+    }
+  }
+  if (skill.id === JIUJIE_SKILL_ID.ThunderSlash || skill.id === JIUJIE_SKILL_ID.Sweep) {
+    const passives = passiveSkills(skills, actor);
+    for (const passive of passives) {
+      if (passive.id === 'jiujie.passive.law.3.2' || passive.id === 'jiujie.passive.law.3.3')
+        effects.push(`${passive.name} · ${passive.description}`);
     }
   }
   return { effects };
@@ -357,8 +388,15 @@ export function withCombatV6SkillPreviews(
       const groupSpell = spellGroupPreview(actor, skill, model, option, statusDefs);
       if (groupSpell) return [[option.skillId, groupSpell]];
       const ward = wards.get(skill.id);
-      if (ward) return [[option.skillId, { effects: [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`] }]];
-      if (skill?.school === JIUJIE_V6_ID) return [[option.skillId, previewJiujie(actor, skill, model, option, previewState, statusDefs)]];
+      if (ward) {
+        const effects = [`获得持续 ${ward.duration} 回合的 ${ward.amount} 点法术护盾。`];
+        if (skill.id === JIUJIE_SKILL_ID.DivineGuardian) {
+          const reduction = jiujieWardPhysicalReduction(actor, skills);
+          if (reduction > 0) effects.push(`天劫 · 护体有效时，敌方直接对你发动的物理攻击伤害降低 ${percent(reduction)}。`);
+        }
+        return [[option.skillId, { effects }]];
+      }
+      if (skill?.school === JIUJIE_V6_ID) return [[option.skillId, previewJiujie(actor, skill, model, option, previewState, statusDefs, skills)]];
       if (skill?.school === 'wuxiang') return [[option.skillId, previewWuxiang(actor, skill, model, option, statusDefs, skills, previewState)]];
       if (skill?.school === BAILU_V6_ID) {
         const preview = previewBailu(actor, skill, model, option, statusDefs);

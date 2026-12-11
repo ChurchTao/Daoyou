@@ -1,8 +1,8 @@
-import { selectEffectBranch } from '@daoyou/combat-core';
-import { skillLevelOf } from '@daoyou/combat-core/expr';
+import { passiveSkills, selectEffectBranch } from '@daoyou/combat-core';
+import { evalExpr, skillLevelOf } from '@daoyou/combat-core/expr';
 import { skillReadModel } from '@daoyou/combat-core/read-model';
 import type { ExprEnv, SkillDef, Unit } from '@daoyou/combat-core/types';
-import { JIUJIE_SKILL_ID as Skill, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
+import { JIUJIE_SKILL_ID as Skill, JIUJIE_STATUS_ID as Status, JIUJIE_V6_DEFINITION } from '@daoyou/game-content/sects/jiujie';
 
 function jiujieSkill(skillId: string) {
   return JIUJIE_V6_DEFINITION.skills.find(entry => entry.definition.id === skillId)?.definition;
@@ -38,6 +38,20 @@ export function jiujieSlashIgnorePercent(source: Unit, skill = jiujieSkill(Skill
   return model.number(group?.snapshots?.baseIgnorePercent, { source, skillLevel: 0, targets: 1 });
 }
 
+export function jiujiePhysicalStrike(skill: SkillDef) {
+  const model = skillReadModel(skill);
+  const group = model.action.first('withTargets');
+  const strike = group && model.list(group.effects).first('strike', effect => effect.kind === 'physical');
+  if (group && strike?.kind === 'physical') return { group, strike };
+}
+
+export function jiujieWardPhysicalReduction(source: Unit, skills: ReadonlyMap<string, SkillDef>) {
+  const modifiers = passiveSkills(skills, source).flatMap(passive => passive.modifiers ?? []);
+  const reduction = modifiers.find(modifier => modifier.when?.sourceBarrierId === Status.Ward &&
+    modifier.when.requireKind === 'physical' && modifier.damageTakenBonus !== undefined);
+  return -evalExpr(reduction?.damageTakenBonus, { source, skillLevel: source.level, targets: 1 });
+}
+
 export function jiujieSweepFactors(source: Unit, skill = jiujieSkill(Skill.Sweep)) {
   if (!skill) return undefined;
   const model = skillReadModel(skill);
@@ -48,6 +62,10 @@ export function jiujieSweepFactors(source: Unit, skill = jiujieSkill(Skill.Sweep
   const main = model.number(declaration.primaryFactor, env);
   const second = model.number(declaration.secondaryFactor, env);
   const third = model.number(declaration.thirdFactor, env);
-  const afterDefeat = model.number(declaration.defeatBonus, env) ? model.number(declaration.defeatFactor, env) : second;
-  return { main, second, third, afterDefeat };
+  const enhanced = model.number(declaration.defeatBonus, env) !== 0;
+  const defeatedSecond = enhanced ? model.number(declaration.defeatFactor, env) : second;
+  const defeatedThird = enhanced ? defeatedSecond : model.number(declaration.defeatedBaseThird, env);
+  return { main, second, third, defeatedSecond, defeatedThird,
+    primaryIgnore: model.number(declaration.primaryIgnore, env),
+    primaryBonus: model.number(declaration.primaryBonus, env) };
 }

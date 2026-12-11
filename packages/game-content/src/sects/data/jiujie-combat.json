@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 13,
+  "contentRevision": 14,
   "baseSkillIds": [
     "jiujie.skill.thunder_slash",
     "jiujie.skill.sweep_1",
@@ -30,64 +30,52 @@
           "snapshots": {
             "baseIgnorePercent": "6 + 4 * sourceTag.sect.jiujie.law + 4 * known.jiujie.passive.mobile.law.6.3",
             "consecutive": "known.jiujie.passive.mobile.law.1.2 * (round > 1) * (targetFactFromSource.jiujie_slash_round == round - 1) * (fact.jiujie_slash_round == targetFactFromSource.jiujie_slash_round)",
-            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)",
-            "echo": "known.jiujie.passive.mobile.law.2.2 * (fact.jiujie_echo_until >= round)"
+            "alternating": "known.jiujie.passive.law.2.1 * (round > 1) * (fact.jiujie_sweep_round == round - 1)"
           },
           "beforeEffects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_slash_round", "valueType": "integer", "lifetime": 2,
-              "value": "round"
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_slash_round", "valueType": "integer", "lifetime": 2,
+              "key": "jiujie_slash_round",
+              "valueType": "integer",
+              "lifetime": 2,
               "value": "round",
+              "when": {
+                "invokedSkill": false,
+                "expression": "max(known.jiujie.passive.mobile.law.1.2, known.jiujie.passive.law.2.1)"
+              }
+            },
+            {
+              "type": "modifyFact",
+              "key": "jiujie_slash_round",
+              "valueType": "integer",
+              "lifetime": 2,
+              "value": "round",
+              "when": {
+                "invokedSkill": false,
+                "expression": "known.jiujie.passive.mobile.law.1.2"
+              },
               "scope": "targetFromSource"
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
-              "value": 0,
-              "when": {
-                "expression": "targetGroupValue.stored"
-              }
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_echo_until", "valueType": "integer", "lifetime": 3,
-              "value": 0,
-              "when": {
-                "expression": "targetGroupValue.echo"
-              }
             }
           ],
           "effects": [
             {
-              "type": "strike", "kind": "physical",
+              "type": "strike",
+              "kind": "physical",
               "power": "skillLevel",
               "checkHit": true,
-              "resultFactor": "1 + (0.08 * targetGroupValue.stored + 0.05 * known.jiujie.passive.mobile.law.1.3 * (target.hp < source.hp))",
-              "defenseIgnore": "min(20, targetGroupValue.baseIgnorePercent + 4 * targetGroupValue.consecutive + 5 * targetGroupValue.echo) / 100",
-              "lateCritMultiplierAdd": "0.15 * known.jiujie.passive.mobile.law.3.3",
+              "resultFactor": "1 + min(0.20, 0.10 * targetGroupValue.alternating + 0.05 * known.jiujie.passive.law.1.3 * (target.hp * 2 < target.maxHp) + 0.06 * known.jiujie.passive.law.2.3 * (target.hp * 2 >= target.maxHp))",
+              "defenseIgnore": "min(20, targetGroupValue.baseIgnorePercent + 4 * targetGroupValue.consecutive) / 100",
               "afterStrike": [
                 {
-                  "type": "withTargets",
+                  "type": "modifyResource",
+                  "resourceId": "combat.resource.rage",
+                  "amount": 8,
                   "when": {
-                    "expression": "strikeDefeated * targetIsPlayer * known.jiujie.passive.mobile.law.5.3 * (1 - (fact.jiujie_kill_rage_round == round))"
-                  },
-                  "effects": [
-                    {
-                      "type": "modifyFact",
-                      "key": "jiujie_kill_rage_round", "valueType": "integer", "lifetime": 1,
-                      "value": "round"
-                    },
-                    {
-                      "type": "modifyResource",
-                      "resourceId": "combat.resource.rage",
-                      "amount": 10
-                    }
-                  ]
+                    "invokedSkill": false,
+                    "oncePerRound": true,
+                    "limitKey": "jiujie_law_rage",
+                    "expression": "known.jiujie.passive.law.5.3 * (hpDamage > 0)"
+                  }
                 }
               ]
             }
@@ -99,7 +87,7 @@
       "id": "jiujie.skill.sweep_1",
       "name": "飞霆",
       "school": "jiujie",
-      "description": "物理攻击至多 3 名敌人，副目标伤害依次衰减。若首击击倒主目标，两名副目标使用相同的伤害比例。",
+      "description": "物理攻击至多 3 名敌人，副目标伤害依次衰减。若首击击倒原选主目标，第三目标的伤害衰减减轻。",
       "tags": [
         "physical"
       ],
@@ -114,48 +102,50 @@
         {
           "type": "withTargets",
           "snapshots": {
-            "stored": "known.jiujie.passive.mobile.law.2.1 * (fact.jiujie_store_until >= round)",
+            "alternating": "known.jiujie.passive.law.2.1 * (round > 1) * (fact.jiujie_slash_round == round - 1)",
             "primaryFactor": 1,
-            "secondaryFactor": 0.75,
-            "thirdFactor": 0.50,
+            "secondaryFactor": "if(known.jiujie.passive.law.2.2, 0.82, 0.75)",
+            "thirdFactor": "if(known.jiujie.passive.law.6.1, 0.60, 0.50)",
+            "defeatedBaseThird": 0.75,
             "defeatFactor": 0.85,
-            "defeatBonus": "known.jiujie.passive.mobile.law.6.1"
+            "defeatBonus": "known.jiujie.passive.law.6.1",
+            "primaryIgnore": "0.06 * known.jiujie.passive.law.5.1 * (targets >= 2)",
+            "primaryBonus": "0.06 * known.jiujie.passive.law.3.1 * (targets >= 2)"
           },
           "beforeEffects": [
             {
               "type": "modifyFact",
-              "key": "jiujie_store_until", "valueType": "integer", "lifetime": 3,
-              "value": 0,
+              "key": "jiujie_sweep_round",
+              "valueType": "integer",
+              "lifetime": 2,
+              "value": "round",
               "when": {
-                "expression": "targetGroupValue.stored"
+                "invokedSkill": false,
+                "expression": "known.jiujie.passive.law.2.1"
               }
             }
           ],
           "effects": [
             {
-              "type": "strike", "kind": "physical",
+              "type": "strike",
+              "kind": "physical",
               "power": "skillLevel",
               "checkHit": true,
-              "resultFactor": "if(targetGroupIndex == 0, targetGroupValue.primaryFactor, if(actionFact.jiujie_broke_primary * targetGroupValue.defeatBonus, targetGroupValue.defeatFactor, if(max(targetGroupIndex == 1, actionFact.jiujie_broke_primary), targetGroupValue.secondaryFactor, targetGroupValue.thirdFactor))) * (1 + min(0.20, 0.08 * targetGroupValue.stored + 0.06 * known.jiujie.passive.mobile.law.1.1 * (effective.speed > targetEffective.speed) + 0.06 * (targetGroupIndex == 0) * known.jiujie.passive.mobile.law.3.1 + 0.08 * targetIsPet * known.jiujie.passive.mobile.law.3.2))",
+              "resultFactor": "if(targetGroupIndex == 0, targetGroupValue.primaryFactor, if(actionFact.jiujie_broke_primary * targetGroupValue.defeatBonus, targetGroupValue.defeatFactor, if(targetGroupIndex == 1, targetGroupValue.secondaryFactor, if(actionFact.jiujie_broke_primary, targetGroupValue.defeatedBaseThird, targetGroupValue.thirdFactor)))) * (1 + min(0.20, (targetGroupIndex == 0) * (0.10 * targetGroupValue.alternating + targetGroupValue.primaryBonus) + 0.06 * known.jiujie.passive.law.1.1 * (targetGroupIndex > 0) + 0.05 * known.jiujie.passive.law.1.3 * (target.hp * 2 < target.maxHp)))",
               "afterStrike": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_broke_primary", "valueType": "flag", "lifetime": "action",
+                  "key": "jiujie_broke_primary",
+                  "valueType": "flag",
+                  "lifetime": "action",
                   "value": 1,
                   "scope": "action",
                   "when": {
                     "expression": "(targetGroupIndex == 0) * strikeDefeated * targetMatchesRequestedPrimary"
                   }
-                },
-                {
-                  "type": "restoreMp",
-                  "self": true,
-                  "power": "floor(paidMpCost / 5)",
-                  "when": {
-                    "expression": "(targetGroupIndex == 0) * strikeDefeated * targetMatchesRequestedPrimary * known.jiujie.passive.mobile.law.5.1 * (paidMpCost >= 5)"
-                  }
                 }
-              ]
+              ],
+              "defenseIgnore": "targetGroupValue.primaryIgnore * (targetGroupIndex == 0)"
             }
           ]
         }
@@ -366,7 +356,7 @@
       "targeting": {
         "side": "self"
       },
-      "costMp": "80 - 16 * known.jiujie.passive.mobile.law.4.3 * (1 - fact.jiujie_ward_cast)",
+      "costMp": 80,
       "effects": [
         {
           "type": "applyStatus",
@@ -388,11 +378,6 @@
               "damageKinds": [
                 "spell"
               ]
-            },
-            {
-              "type": "modifyFact",
-              "key": "jiujie_ward_cast", "valueType": "flag", "lifetime": "battle",
-              "value": 1
             }
           ]
         }
@@ -451,14 +436,6 @@
           "type": "withTargets",
           "beforeEffects": [
             {
-              "type": "modifyFact",
-              "key": "jiujie_paid_hp", "valueType": "flag", "lifetime": "battle",
-              "value": 1,
-              "when": {
-                "expression": "paidHpCost > 0"
-              }
-            },
-            {
               "type": "withTargets",
               "when": {
                 "expression": "paidBarrier.jiujie.status.ward * known.jiujie.passive.mobile.thunder.4.3 * (1 - fact.jiujie_ward_rage)"
@@ -466,7 +443,9 @@
               "effects": [
                 {
                   "type": "modifyFact",
-                  "key": "jiujie_ward_rage", "valueType": "flag", "lifetime": "battle",
+                  "key": "jiujie_ward_rage",
+                  "valueType": "flag",
+                  "lifetime": "battle",
                   "value": 1
                 },
                 {
@@ -489,7 +468,8 @@
                   },
                   "effects": [
                     {
-                      "type": "strike", "kind": "spell",
+                      "type": "strike",
+                      "kind": "spell",
                       "power": "0.70 * skillLevel",
                       "postSplashPower": "0.40 * skillLevel",
                       "formulaTargets": 1,
@@ -513,22 +493,12 @@
                 {
                   "effects": [
                     {
-                      "type": "strike", "kind": "physical",
+                      "type": "strike",
+                      "kind": "physical",
                       "power": "skillLevel",
                       "checkHit": true,
-                      "resultFactor": "1.50 * (targetGroupIndex == 0) + 0.90 * (targetGroupIndex == 1) + if(known.jiujie.passive.mobile.law.7.2 * actionFact.jiujie_broke_primary, 0.90, 0.60) * (targetGroupIndex == 2)",
-                      "defenseIgnore": "(0.15 + 0.04 * known.jiujie.passive.mobile.law.6.3) * known.jiujie.passive.mobile.law.7.2 * (targetGroupIndex == 0)",
-                      "afterStrike": [
-                        {
-                          "type": "modifyFact",
-                          "key": "jiujie_broke_primary", "valueType": "flag", "lifetime": "action",
-                          "value": 1,
-                          "scope": "action",
-                          "when": {
-                            "expression": "(targetGroupIndex == 0) * targetMatchesRequestedPrimary * strikeDefeated"
-                          }
-                        }
-                      ]
+                      "resultFactor": "(1.50 + 0.15 * known.jiujie.passive.law.7.2) * (targetGroupIndex == 0) + 0.90 * (targetGroupIndex == 1) + 0.60 * (targetGroupIndex == 2)",
+                      "defenseIgnore": "(0.15 + 0.04 * known.jiujie.passive.mobile.law.6.3) * known.jiujie.passive.law.7.2 * (targetGroupIndex == 0)"
                     }
                   ]
                 }
@@ -537,7 +507,7 @@
           ]
         }
       ],
-      "costHp": "floor(effective.maxHp * (10 - 3 * known.jiujie.passive.mobile.law.6.2 * (1 - fact.jiujie_paid_hp)) / 100)",
+      "costHp": "floor(effective.maxHp / 10)",
       "requireFullHpCost": true,
       "requireCurrentCosts": true,
       "barrierAlternativeCost": "jiujie.status.ward",
@@ -545,7 +515,7 @@
       "resourceCosts": [
         {
           "resourceId": "combat.resource.rage",
-          "amount": 130
+          "amount": "130 - 15 * known.jiujie.passive.law.6.2"
         }
       ],
       "failWithoutFallback": true
