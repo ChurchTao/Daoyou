@@ -411,6 +411,7 @@ export function generateEnemy(
       : template.loadout;
   const kitIds = [
     ...(loadout?.fixed ?? []),
+    ...(rankOf(catalog, input.rank)?.addKits ?? []),
     ...(variant?.addKits ?? []),
     ...(input.addKits ?? []),
   ];

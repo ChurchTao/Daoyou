@@ -341,6 +341,7 @@
   "ranks": {
     "leader": {
       "name": "主怪",
+      "addKits": ["invasion-taiqing"],
       "trainingProfile": "leader",
       "scale": {
         "maxHp": 1.36,
@@ -350,6 +351,7 @@
     },
     "elite": {
       "name": "精英",
+      "addKits": ["invasion-taiqing"],
       "trainingProfile": "elite",
       "scale": {
         "maxHp": 1.04
@@ -366,6 +368,17 @@
     }
   },
   "kits": [
+    {
+      "id": "invasion-taiqing",
+      "hint": "己方至少三名在场单位被可驱散的封印影响时，施展太清诀为全阵解封。每回合主怪优先，精英可补位。",
+      "actions": [
+        {
+          "priority": 1000,
+          "skill": "invasion.taiqing",
+          "target": { "side": "ally", "count": "skill" }
+        }
+      ]
+    },
     {
       "id": "invasion-pressure",
       "passives": ["invasion.pressure"],

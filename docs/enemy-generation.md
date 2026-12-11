@@ -102,7 +102,9 @@
 
 生成种子由场景选择。同一个种子和位置键对等级、变体、技能池和单项属性使用独立抽样，战斗命中等随机另用战斗种子。开战时将面板、技能、状态和行动方案存入现有战局快照。重连读取该快照。
 
-古魔 `invasion/data/enemies.json` 直接配置模板、面板、变体与身份档位。`rankLoadouts` 按身份指定技能包。通用的面板特色在 `combat/enemies/data/panel-traits.v1.json`，连刃和流火的技能效果、目标与出手轮次在 `combat/enemies/data/staggered-offense.v1.json`。加载时校验身份、技能包、技能及行动目标的引用。
+古魔 `invasion/data/enemies.json` 直接配置模板、面板、变体与身份档位。`rankLoadouts` 按身份指定技能包，`ranks.*.addKits` 为该身份追加固定技能包。通用的面板特色在 `combat/enemies/data/panel-traits.v1.json`，连刃和流火的技能效果、目标与出手轮次在 `combat/enemies/data/staggered-offense.v1.json`。加载时校验身份、技能包、技能及行动目标的引用。
+
+每回合收令时，己方至少三名在场古魔带有可驱散的封印，主怪优先使用太清诀，无法施放时由精英补位。每回合只安排一次，占用施术者的正常行动，无资源消耗。出手时仍有至少三名符合条件，才解除全阵所有可驱散的封印。
 
 `invasion/data/roster.json` 配置成长锚点、分段敌阵、全阵技能包和模拟器威胁名称。最后一个成长锚点之后，`tailGrowth` 的四项增量分别乘以 `log₂(1 + 超出波数 / interval)`，再加回末端值。遗漏该字段时沿用末端值。`rankGrowth` 给对应身份提供独立的插值曲线，与 `groups[].scale` 一并乘到身份面板。`minWithActionTag` 和 `maxWithActionTag` 分别约束实际拥有指定行动标签的单位数，可使用一个标签覆盖多种不同职责。古魔按期次、境界与波次确定抽样种子，战斗开始时将生成结果和行动方案存入战局快照。古魔使用即时战报，历史归档继续遵循迁移 `0087`。
 

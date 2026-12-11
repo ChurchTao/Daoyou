@@ -14,12 +14,14 @@ import {
   STAGGERED_OFFENSE_KITS,
   STAGGERED_OFFENSE_SKILLS,
 } from '../combat/enemies/random-kits.js';
+import combat from './data/enemy-combat.json' with { type: 'json' };
 import enemies from './data/enemies.json' with { type: 'json' };
 import roster from './data/roster.json' with { type: 'json' };
 import roundPressure from './data/round-pressure.json' with { type: 'json' };
 import { loadInvasionRoster } from './roster.js';
 
 const pressure = loadCombatDefinitions(roundPressure, 'invasion/data/round-pressure.json', 'invasion');
+const enemyCombat = loadCombatDefinitions(combat, 'invasion/data/enemy-combat.json', 'invasion');
 const catalog = loadEnemyCatalog(
   {
     ...training,
@@ -37,11 +39,12 @@ const catalog = loadEnemyCatalog(
     skills: [
       ...STANDARD_ENEMY_DEFINITIONS.skills,
       ...pressure.skills,
+      ...enemyCombat.skills,
       ...RANDOM_ENEMY_PASSIVES,
       ...PANEL_HEALING_SKILLS,
       ...STAGGERED_OFFENSE_SKILLS,
     ],
-    statuses: [...STANDARD_ENEMY_DEFINITIONS.statuses, ...pressure.statuses],
+    statuses: [...STANDARD_ENEMY_DEFINITIONS.statuses, ...pressure.statuses, ...enemyCombat.statuses],
   },
   'invasion/data/enemies.json',
 );
