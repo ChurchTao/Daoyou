@@ -2,7 +2,7 @@ import { DamageOrigin, FormulaFamily, UnitKind } from '@daoyou/combat-core/enums
 import type { DamageOrigin as DamageOriginType } from '@daoyou/combat-core/enums';
 import type { SchoolTerm, SplashSpec, Unit } from '@daoyou/combat-core/types';
 import { DaoyouRule } from '@daoyou/game-content/combat/tuning';
-import { applyCultivate, schoolTermValue, splashFactor } from './daoyou/formulas.js';
+import { applyCultivate, attackDifferenceBase, schoolTermValue, splashFactor } from './daoyou/formulas.js';
 import { cultivationModifiers } from './daoyou/cultivation.js';
 
 /** 公开气血比例低于此值时，给自动估分一小段收尾加分。 */
@@ -80,7 +80,7 @@ function ownSpell(
 
 /**
  * 对敌伤害只保留施法者自己的输出。
- * 对方防御、对方攻击、破防分支、攻差倍数都不产生评分差。
+ * 对方防御、攻击及其决定的伤害分支不参与估分。
  */
 export function visibleOutgoingDamage(input: {
   percentageDamage?: boolean;
@@ -103,9 +103,10 @@ export function visibleOutgoingDamage(input: {
       ? power
       : applyCultivate(power, source.attrs.spellCultivate));
   if (family === FormulaFamily.AttackDifference) {
-    return finish(
-      applyCultivate(source.attrs.physicalAtk * coeff, source.attrs.attackCultivate),
-    );
+    // 与普攻忽略敌方防御的估值一致，只用自身物攻估算有上限的正攻差收益。
+    const attack = source.attrs.physicalAtk;
+    const base = attackDifferenceBase(attack, 0, attack, power);
+    return finish(applyCultivate(base * coeff, source.attrs.attackCultivate));
   }
   if (family === FormulaFamily.GuardBreak) return ownPhysical(source, 1, power);
   if (family === FormulaFamily.Spell || family === FormulaFamily.Dragon)

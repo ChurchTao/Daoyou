@@ -36,6 +36,10 @@ export function physicalBase(atk: number, def: number): number {
   return Math.max(DaoyouRule.minDamage, raw * DaoyouRule.physicalCoefficient)
 }
 
+export function attackDifferenceBase(attack: number, defense: number, difference: number, cap: number): number {
+  return (attack - defense + Math.min(difference, cap)) * (difference > 0 ? 1.5 : 0.5)
+}
+
 export function spellBase(magicAtk: number, magicDef: number, power: number): number {
   return Math.max(DaoyouRule.minDamage, magicAtk - magicDef + power)
 }
@@ -77,8 +81,7 @@ const families: Record<string, (input: StrikeFormulaInput) => number> = {
   [FormulaFamily.AttackDifference]: (input) => {
     const attack = input.source.attrs.physicalAtk * (input.fury ? input.furyMultiplier ?? DaoyouRule.physicalFuryAtkMultiplier : 1)
     const difference = attack - input.target.attrs.physicalAtk
-    const cappedDifference = Math.min(difference, input.power)
-    const raw = (attack - input.target.attrs.physicalDef + cappedDifference) * (difference > 0 ? 1.5 : 0.5) * input.coeff
+    const raw = attackDifferenceBase(attack, input.target.attrs.physicalDef, difference, input.power) * input.coeff
     return finish(applyCultivate(raw, input.source.attrs.attackCultivate - input.target.attrs.defenseCultivate))
   },
   [FormulaFamily.Physical]: (input) => {
