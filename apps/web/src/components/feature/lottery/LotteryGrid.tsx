@@ -1,4 +1,3 @@
-import { Button } from '@app/components/design-system/button';
 import { PreviewSlot } from '@app/components/feature/items/ItemSlot';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
@@ -15,13 +14,7 @@ export type LotteryTile = {
   description?: string;
 };
 
-function LotteryPrizePreview({
-  tile,
-  close,
-}: {
-  tile: LotteryTile;
-  close: () => void;
-}) {
+function LotteryPrizePreview({ tile }: { tile: LotteryTile }) {
   const {
     title,
     titleColor,
@@ -50,20 +43,9 @@ function LotteryPrizePreview({
             </dd>
           </dl>
         </div>
-        <Button
-          type="button"
-          variant="icon"
-          className="-mt-1 -mr-1 size-9 shrink-0"
-          aria-label="关闭奖品预览"
-          onClick={close}
-        >
-          ×
-        </Button>
       </div>
       {description ? (
-        <p className="text-ink-secondary border-ink/15 mt-2 border-t pt-2">
-          {description}
-        </p>
+        <p className="text-ink-secondary mt-2">{description}</p>
       ) : null}
     </div>
   );
@@ -131,9 +113,7 @@ export function LotteryGrid({
                   </span>
                 ),
               }}
-              renderPreview={(close) => (
-                <LotteryPrizePreview tile={tile} close={close} />
-              )}
+              renderPreview={() => <LotteryPrizePreview tile={tile} />}
             />
           </li>
         );

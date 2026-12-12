@@ -273,9 +273,8 @@ function ManualsPage({ card }: { card: CharacterCard }) {
                     </>
                   ),
                 }}
-                renderPreview={(close) => (
+                renderPreview={() => (
                   <ItemPreviewView
-                    close={close}
                     model={{
                       title: manual.name,
                       titleColor: color,

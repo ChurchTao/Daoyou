@@ -598,7 +598,6 @@ export default function InventoryV6() {
                             equipped={equipped}
                             level={level}
                             pending={unavailable}
-                            close={close}
                             actions={renderActions(entry, close)}
                           />
                         )

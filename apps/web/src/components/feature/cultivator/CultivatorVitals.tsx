@@ -24,6 +24,7 @@ function StatusIcon({
   return (
     <InfoPopover
       label={name}
+      title={name}
       trigger={
         <Button
           variant="icon"
@@ -37,7 +38,6 @@ function StatusIcon({
         </Button>
       }
     >
-      <p className="font-semibold">{name}</p>
       {children}
     </InfoPopover>
   );

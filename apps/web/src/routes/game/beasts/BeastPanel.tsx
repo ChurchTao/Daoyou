@@ -376,10 +376,21 @@ export function BeastPanel({
                     </Button>
                   }
                 >
-                  常驻战斗中阵亡会回满气血、法力，并扣除一次
-                  {BEAST_PROGRESSION.lifespan.deathLoss}点寿元。不足
-                  {BEAST_PROGRESSION.lifespan.deployMinimum}
-                  点无法出战，可喂养延寿丹药或灵果补充。
+                  常驻战斗中阵亡会回满气血和法力，并扣除{' '}
+                  <span className="font-mono">
+                    {BEAST_PROGRESSION.lifespan.deathLoss}
+                  </span>{' '}
+                  点寿元。
+                  <span className="text-crimson">
+                    不足{' '}
+                    <span className="font-mono">
+                      {BEAST_PROGRESSION.lifespan.deployMinimum}
+                    </span>{' '}
+                    点无法出战。
+                  </span>
+                  <p className="text-ink-secondary mt-1">
+                    可喂养延寿丹药或灵果补充。
+                  </p>
                 </InfoPopover>
               </dd>
             </div>

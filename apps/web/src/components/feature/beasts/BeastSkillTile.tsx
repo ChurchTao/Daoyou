@@ -1,7 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import {
-  Collapsible,
-} from '@app/components/design-system/disclosure';
+import { Collapsible } from '@app/components/design-system/disclosure';
 import { InfoPopover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { beastSkillPresentation } from '@daoyou/game-rules/beasts/presentation';
@@ -19,6 +17,7 @@ export function BeastSkillTile({ skillId }: { skillId: string }) {
   return (
     <InfoPopover
       label={`查看${skill.name}${unavailable ? '（已失效）' : ''}说明`}
+      title={`${skill.name}${unavailable ? '（已失效）' : ''}`}
       trigger={
         <Button
           variant="icon"
@@ -48,23 +47,14 @@ export function BeastSkillTile({ skillId }: { skillId: string }) {
         </Button>
       }
     >
-      <p className="font-medium">
-        {skill.name}
-        {unavailable ? '（已失效）' : ''}
-      </p>
-      <p className="text-ink-secondary whitespace-pre-line">{skill.summary}</p>
+      <p className="whitespace-pre-line">{skill.summary}</p>
       {skill.details && (
-        <Collapsible.Root className="border-ink/15 mt-2 border-t border-dashed pt-1">
-          <Collapsible.Trigger>
-            查看具体效果
+        <Collapsible.Root>
+          <Collapsible.Trigger className="text-teal">
+            效果详解
           </Collapsible.Trigger>
           <Collapsible.Panel>
-            (
-            <>
-              <p className="font-medium">{skill.name}</p>
-              <p className="text-ink whitespace-pre-line">{skill.details}</p>
-            </>
-            )
+            <p className="whitespace-pre-line">{skill.details}</p>
           </Collapsible.Panel>
         </Collapsible.Root>
       )}

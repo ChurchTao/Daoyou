@@ -31,13 +31,13 @@ export function StatusMention({
   return (
     <InfoPopover
       label={`${status.name}说明`}
+      title={status.name}
       trigger={
         <Button variant="icon" className={statusTriggerClass}>
           {name}
         </Button>
       }
     >
-      <span className="mb-1 block font-medium">{status.name}</span>
       {status.description}
     </InfoPopover>
   );

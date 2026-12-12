@@ -3,6 +3,7 @@ import {
   Accordion,
   Collapsible,
 } from '@app/components/design-system/disclosure';
+import { Popover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import type { ReactNode } from 'react';
@@ -103,9 +104,7 @@ function ItemPreviewSections({ sections }: { sections: PreviewSection[] }) {
             className="space-y-1"
           >
             <Accordion.Header>
-              <Accordion.Trigger>
-                {section.title}
-              </Accordion.Trigger>
+              <Accordion.Trigger>{section.title}</Accordion.Trigger>
             </Accordion.Header>
             <Accordion.Panel className="pl-3">
               <PreviewEntries entries={section.entries} tone={section.tone} />
@@ -147,22 +146,20 @@ function PreviewHeaderEntry({ entry }: { entry: HeaderEntry }) {
   );
 }
 type PreviewChrome = {
-  close?: () => void;
   actions?: ReactNode;
   context?: string;
 };
 /** 纯渲染层：不读取物品定义，不决定类型特有的字段。 */
 export function ItemPreviewView({
   model,
-  close,
   actions,
   context,
 }: { model: ItemPreviewModel } & PreviewChrome) {
   return (
     <div className="text-ink space-y-3 text-sm leading-6 [overflow-wrap:anywhere]">
-      <header className="border-ink/15 flex items-start gap-2.5 border-b pb-2">
+      <header className="flex items-start gap-2.5">
         <div
-          className="border-ink/20 bg-paper flex size-12 shrink-0 items-center justify-center rounded-sm border text-3xl"
+          className="border-ink/20 bg-paper flex size-12 shrink-0 items-center justify-center border text-3xl"
           aria-hidden="true"
         >
           <GameIcon value={model.icon} purpose="artwork" />
@@ -182,37 +179,15 @@ export function ItemPreviewView({
             ))}
           </div>
         </div>
-        {close ? (
-          <button
-            type="button"
-            aria-label="关闭物品预览"
-            onClick={close}
-            className="text-ink-secondary hover:text-ink -mt-1 -mr-1 flex size-8 shrink-0 cursor-pointer items-center justify-center"
-          >
-            ×
-          </button>
-        ) : null}
       </header>
       {context ? <p className="text-ink-secondary">{context}</p> : null}
       <ItemPreviewSections sections={model.sections} />
       {model.description ? (
-        <section
-          aria-label="道具描述"
-          className={cn(
-            'text-ink-secondary',
-            (model.sections.some((section) => section.entries.length) ||
-              context) &&
-              'border-ink/15 border-t pt-2',
-          )}
-        >
+        <section aria-label="道具描述" className="text-ink-secondary">
           <p className="whitespace-pre-line">{model.description}</p>
         </section>
       ) : null}
-      {actions ? (
-        <footer className="border-ink/15 space-y-2 border-t pt-2">
-          {actions}
-        </footer>
-      ) : null}
+      {actions ? <Popover.Actions>{actions}</Popover.Actions> : null}
     </div>
   );
 }

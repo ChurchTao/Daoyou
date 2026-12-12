@@ -245,6 +245,7 @@ function AffixTile({
   return (
     <InfoPopover
       label={`查看${entry.name}效果`}
+      title={entry.name}
       trigger={
         <Button
           variant="icon"
@@ -264,7 +265,6 @@ function AffixTile({
         </Button>
       }
     >
-      <p className="font-medium">{entry.name}</p>
       <p className="text-ink-secondary">{scope}</p>
       {'rageCost' in entry ? (
         <p>

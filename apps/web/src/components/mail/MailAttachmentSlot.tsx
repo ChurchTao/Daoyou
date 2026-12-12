@@ -95,7 +95,7 @@ export function MailAttachmentSlot({
         icon,
         color,
       }}
-      renderPreview={(close) => <ItemPreviewView model={model} close={close} />}
+      renderPreview={() => <ItemPreviewView model={model} />}
     />
   );
 }

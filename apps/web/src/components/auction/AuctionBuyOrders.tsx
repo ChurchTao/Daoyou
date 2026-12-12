@@ -183,7 +183,6 @@ function OrderCard({
       renderPreview={(close, focusTrigger) => (
         <ItemPreviewView
           model={model}
-          close={close}
           actions={orderDetails(close, focusTrigger)}
         />
       )}

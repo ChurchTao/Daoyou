@@ -81,6 +81,7 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
         <InfoPopover
           key={member.id}
           label={`${member.name}，查看机制`}
+          title={member.name}
           trigger={
             <Button
               variant="icon"
@@ -96,7 +97,6 @@ function EnemyMembers({ enemy }: { enemy: TowerEnemyPreview }) {
             </Button>
           }
         >
-          <p className="mb-2">{member.name}</p>
           {member.details.map((detail) => (
             <p key={detail} className="mt-1 text-sm leading-6">
               {detail}

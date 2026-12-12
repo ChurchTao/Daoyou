@@ -2,16 +2,10 @@ import {
   StatusLabel,
   type BadgeText,
 } from '@app/components/design-system/badge';
-import { Popover } from '@app/components/design-system/popover';
+import { Popover, usePopover } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
-import {
-  useEffect,
-  useId,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { itemPresentation } from './itemPresentation';
 import { ItemPreview } from './ItemPreview';
 import { type DisplayItem, type PreviewOptions } from './presentation/types.js';
@@ -189,7 +183,6 @@ export function ItemSlot({
                 item={item}
                 options={{ ...previewOptions, hideQuantity: true }}
                 quantityLabel={quantityLabel}
-                close={close}
                 actions={children?.(close, focusTrigger)}
               />
             )
@@ -198,20 +191,7 @@ export function ItemSlot({
   );
 }
 
-const previewChange = new EventTarget();
-let activePreviewId: string | null = null;
 let restoringFocusTo: string | null = null;
-
-function activatePreview(id: string | null) {
-  if (activePreviewId === id) return;
-  activePreviewId = id;
-  previewChange.dispatchEvent(new Event('change'));
-}
-
-function subscribeToPreview(callback: () => void) {
-  previewChange.addEventListener('change', callback);
-  return () => previewChange.removeEventListener('change', callback);
-}
 
 function focusPreviewTrigger(id: string) {
   const previous = restoringFocusTo;
@@ -242,57 +222,24 @@ export function PreviewSlot({
   item?: SlotItem;
   renderPreview: (close: () => void, focusTrigger: () => void) => ReactNode;
 }) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const triggerId = useId();
-  const popupId = `${triggerId}-preview`;
-  const open = useSyncExternalStore(
-    subscribeToPreview,
-    () => activePreviewId === triggerId,
-    () => false,
-  );
-  const panel = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { root, trigger, setOpen } = usePopover(!!item);
+  const triggerId = trigger.id;
   const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const touchStart = useRef({ x: 0, y: 0 });
   const longPressed = useRef(false);
   const touchMoved = useRef(false);
   const pointer = useRef('');
-  function cancel() {
-    clearTimeout(timer.current);
-  }
   function cancelTouch() {
     clearTimeout(touchTimer.current);
   }
-  function close() {
-    if (activePreviewId === triggerId) activatePreview(null);
-  }
-  function show() {
-    cancel();
-    if (item) activatePreview(triggerId);
-  }
-  function leave() {
-    cancel();
-    timer.current = setTimeout(close, 220);
-  }
+  const close = () => setOpen(false);
   const focusTrigger = () => focusPreviewTrigger(triggerId);
-
-  useEffect(
-    () => () => {
-      clearTimeout(timer.current);
-      clearTimeout(touchTimer.current);
-      if (activePreviewId === triggerId) activatePreview(null);
-    },
-    [triggerId],
-  );
+  useEffect(() => () => clearTimeout(touchTimer.current), []);
 
   return (
-    <Popover.Root
-      open={open && !!item}
-      onOpenChange={(next) => (next ? show() : close())}
-    >
+    <Popover.Root {...root}>
       <Popover.Trigger
-        ref={trigger}
-        id={triggerId}
+        {...trigger}
         data-guide={guideAnchor}
         type="button"
         aria-label={
@@ -306,13 +253,11 @@ export function PreviewSlot({
             .filter(Boolean)
             .join('，')
         }
-        aria-expanded={item ? open : undefined}
-        aria-controls={open ? popupId : undefined}
         aria-disabled={disabled || (!item && !onQuickAction)}
         tabIndex={!item && !onQuickAction ? -1 : undefined}
         aria-haspopup={item ? 'dialog' : undefined}
         className={cn(
-          'bg-paper border-ink/20 hover:border-crimson/50 @container relative aspect-square min-h-0 min-w-0 cursor-pointer overflow-hidden border text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+          'bg-paper border-ink/20 hover:border-crimson/50 aria-expanded:border-crimson @container relative aspect-square min-h-0 min-w-0 cursor-pointer overflow-hidden border text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
           quickOnTouch &&
             'touch-manipulation select-none [-webkit-touch-callout:none]',
           selected && 'outline-crimson/50 outline outline-offset-1',
@@ -328,7 +273,7 @@ export function PreviewSlot({
             cancelTouch();
             touchTimer.current = setTimeout(() => {
               longPressed.current = true;
-              show();
+              setOpen(true);
             }, 500);
           }
         }}
@@ -352,15 +297,8 @@ export function PreviewSlot({
           if (quickOnTouch) touchMoved.current = true;
           cancelTouch();
         }}
-        onPointerEnter={(e) => {
-          if (e.pointerType === 'mouse' && item) {
-            cancel();
-            timer.current = setTimeout(show, 350);
-          }
-        }}
         onPointerLeave={(e) => {
-          if (e.pointerType === 'mouse') leave();
-          else if (e.pointerType === 'touch') cancelTouch();
+          if (e.pointerType === 'touch') cancelTouch();
         }}
         onContextMenu={(e) => {
           if (quickOnTouch) e.preventDefault();
@@ -370,21 +308,25 @@ export function PreviewSlot({
             restoringFocusTo !== triggerId &&
             e.currentTarget.matches(':focus-visible')
           )
-            show();
+            setOpen(true);
         }}
         onKeyDown={(event) => {
           pointer.current = '';
           longPressed.current = false;
           touchMoved.current = false;
-          if (event.key === 'Escape' && open) {
+          if (event.key === 'Escape' && root.open) {
             event.preventDefault();
             event.stopPropagation();
             close();
           }
         }}
         onClick={(event) => {
-          event.preventBaseUIHandler();
-          if (longPressed.current || touchMoved.current) {
+          if (
+            longPressed.current ||
+            touchMoved.current ||
+            (!item && !onQuickAction)
+          ) {
+            event.preventBaseUIHandler();
             longPressed.current = false;
             touchMoved.current = false;
             return;
@@ -394,9 +336,10 @@ export function PreviewSlot({
             (pointer.current !== 'touch' || !item || quickOnTouch) &&
             !disabled
           ) {
+            event.preventBaseUIHandler();
             close();
             onQuickAction();
-          } else show();
+          }
         }}
       >
         {customTrigger && item ? (
@@ -412,42 +355,17 @@ export function PreviewSlot({
           />
         )}
       </Popover.Trigger>
-      {open && item && (
-        <Popover.Portal>
-          <Popover.Positioner
-            anchor={trigger}
-            side="right"
-            align="start"
-            sideOffset={8}
-            collisionPadding={8}
-            className="z-[75]"
-          >
-            <Popover.Popup
-              id={popupId}
-              ref={panel}
-              initialFocus={false}
-              finalFocus={(type) => {
-                if (type === 'keyboard') focusTrigger();
-                return false;
-              }}
-              aria-label={item.name}
-              onPointerEnter={cancel}
-              onPointerLeave={(event) => {
-                if (
-                  event.pointerType === 'mouse' &&
-                  !panel.current?.contains(document.activeElement)
-                )
-                  leave();
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Tab') event.stopPropagation();
-              }}
-              className="bg-bgpaper text-ink border-ink/30 max-h-(--available-height) w-80 max-w-(--available-width) overflow-y-auto overscroll-contain border p-3 text-sm leading-6 wrap-anywhere shadow-xl"
-            >
-              {renderPreview(close, focusTrigger)}
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
+      {item && (
+        <Popover.Surface
+          variant="item"
+          label={item.name}
+          finalFocus={(type) => {
+            if (type === 'keyboard') focusTrigger();
+            return false;
+          }}
+        >
+          {() => renderPreview(close, focusTrigger)}
+        </Popover.Surface>
       )}
     </Popover.Root>
   );
