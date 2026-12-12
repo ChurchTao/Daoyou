@@ -1,3 +1,4 @@
+import { DALEIYIN_PATH_ID, DALEIYIN_SKILL_ID, DALEIYIN_V6_DEFINITION } from '@daoyou/game-content/sects/daleiyin';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { appendStatusInstance, barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { createHash } from 'node:crypto';
@@ -391,6 +392,48 @@ describe('无相禅宗手游规则', () => {
     expect(count(battle, RESOURCE.Still).max).toBe(2);
     expect(count(battle, RESOURCE.Still).current + count(battle, RESOURCE.Fierce).current).toBe(2);
     expect(events.some(event => event.type === 'mechanicTriggered' && event.mechanicId === 'wuxiang.overflow')).toBe(false);
+  });
+
+  it.each(['barrier-melted', 'barrier-broken'])('我入地狱承接迷心障，冰层随封印迁移并在承接者身上解除：%s', reason => {
+    const input = setup();
+    const definition = DALEIYIN_V6_DEFINITION;
+    const path = definition.paths.find(item => item.id === DALEIYIN_PATH_ID.Vigil)!;
+    const progress = createEmptySectCombatProgressV6(definition.id, path.id,
+      Object.fromEntries(definition.methods.map(method => [method.id, 90])));
+    progress.meridianDepth = 7;
+    progress.meridianLoadouts.find(loadout => loadout.pathId === path.id)!.nodeIds =
+      path.nodes.filter(node => node.slot === 2).map(node => node.id);
+    const compiled = compileSectDefinitionV6({ definition, progress, characterLevel: 180 });
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.diagnostics));
+    const build = compiled.projection;
+    const battle = createBattle({ ...input, skills: [...input.skills, ...build.skills],
+      statusDefs: [...input.statusDefs, ...build.statusDefs],
+      units: input.units.map(unit => unit.id !== 'g' ? unit : {
+        ...unit, level: 180, skills: build.activeSkillIds, passives: build.passiveSkillIds,
+        skillLevels: build.skillLevels, tags: build.unitTags,
+        attrs: { ...unit.attrs, mp: 1000, maxMp: 1000, speed: 300 },
+      }),
+    });
+    battle.unit('s').attrs.speed = 500;
+    battle.unit('f').attrs.speed = 200;
+    const commands: Record<string, Command> = {
+      s: cast(SKILL.Strike, 'e'), g: cast(DALEIYIN_SKILL_ID.Transfer, 'e'),
+      ...reason === 'barrier-melted' ? { f: cast(heal.id, 'g') } : { a: { type: 'attack' as const, target: 'g' } },
+    };
+    for (const unit of battle.state.units) battle.submit(unit.id, commands[unit.id] ?? { type: 'defend' });
+    let transferred = false;
+    battle.lockAndResolve(() => {
+      const owner = battle.unit('g');
+      if (!statusesOf(owner).some(status => status.id === STATUS.Ice)) return;
+      transferred = true;
+      expect(barriersOf(battle.unit('e'))).toHaveLength(0);
+      expect(barriersOf(owner)).toMatchObject([{ current: 685, sourceId: 's' }]);
+    });
+    expect(transferred).toBe(true);
+    expect(battle.log()).toContainEqual(expect.objectContaining({
+      type: 'statusRemoved', unitId: 'g', statusId: STATUS.Ice, reason,
+    }));
+    expect(barriersOf(battle.unit('g'))).toHaveLength(0);
   });
 
   it('破冰追击享受开藏的法防忽视，不扣费或产念，治疗化冰不会追击', () => {

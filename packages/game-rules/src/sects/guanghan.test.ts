@@ -319,6 +319,17 @@ describe('广寒宫', () => {
     expect(find('mark', 'e1')).toBeUndefined();
   });
 
+  it('新月步计入其他临时加速，刷新时仅排除旧身法', () => {
+    const { battle, unit, round } = fixture(control, [2, 2, 1]);
+    battle.applyStatus('s', 'daleiyin.status.speed', 5, 'a');
+    statusesOf(unit()).find(item => item.id === 'daleiyin.status.speed')!.speedMod = 100;
+    expect(effectiveAttrs(unit()).speed).toBe(600);
+    for (let i = 0; i < 2; i++) {
+      round(cast('step', ''));
+      expect(effectiveAttrs(unit())).toMatchObject({ speed: 480, physicalDef: 500 });
+    }
+  });
+
   it('血量只剩一点时不造冰。封存量受霜华与当前速度影响，玉衡换防取刷新前速度', () => {
     const { round, unit, ice, find } = fixture(control, [2, 2, 1, 2, 2]);
     unit('e0').attrs.hp = 1;

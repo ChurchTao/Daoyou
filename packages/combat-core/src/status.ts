@@ -1,3 +1,4 @@
+import { transferControlBarriers } from './barriers.js';
 import { appendStatusInstance, removeStatusInstances, statusesOf } from './effect-instances.js';
 import { sealRestriction, selfRestriction } from './seal.js';
 import { removeStatus, removeStatusInstance } from './status-removal.js';
@@ -530,7 +531,10 @@ function transferStatuses(ctx: BattleContext, from: Unit, to: Unit, instances: r
     !instances.every(inst => statusesOf(from).includes(inst) && canTransferStatus(ctx, to, inst)) ||
     new Set(instances.map(inst => inst.kind)).size !== instances.length) return false;
   removeStatusInstances(from, instances);
-  for (const inst of instances) appendStatusInstance(to, inst);
+  for (const inst of instances) {
+    appendStatusInstance(to, inst);
+    transferControlBarriers(ctx, from, to, inst.id, inst.sourceId);
+  }
   for (const inst of instances) {
     ctx.emit({ type: EventType.StatusRemoved, unitId: from.id, statusId: inst.id, reason: 'transferred' });
     ctx.emit({ type: EventType.StatusApplied, unitId: to.id, statusId: inst.id, duration: inst.remainingRounds });

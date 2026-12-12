@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 8,
+  "contentRevision": 9,
   "passives": [
     {
       "id": "youdu.passive.soul_judge.judge_power",
@@ -693,7 +693,7 @@
           "name": "舍命渡魂",
           "layer": 7,
           "slot": 2,
-          "description": "习得神通「魂契共鸣」。",
+          "description": "习得神通「舍命渡魂」。",
           "grantSkills": [
             "youdu.skill.sacrifice"
           ]

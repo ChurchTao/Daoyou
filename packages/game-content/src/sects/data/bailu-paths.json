@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "passives": [
     {
       "id": "bailu.passive.edict.mountain",
@@ -307,7 +307,7 @@
     {
       "id": "bailu.passive.edict.stillness",
       "name": "静观",
-      "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
+      "description": "处于护身状态时，未被护身挡下的直接法术伤害降低 10%。",
       "modifiers": [
         {
           "when": {
@@ -446,7 +446,7 @@
     {
       "id": "bailu.passive.song.stillness",
       "name": "虚幻",
-      "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
+      "description": "处于护身状态时，未被护身挡下的直接法术伤害降低 10%。",
       "modifiers": [
         {
           "when": {
@@ -662,7 +662,7 @@
           "name": "静观",
           "layer": 5,
           "slot": 2,
-          "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
+          "description": "处于护身状态时，未被护身挡下的直接法术伤害降低 10%。",
           "passives": [
             "bailu.passive.edict.stillness"
           ]
@@ -924,7 +924,7 @@
           "name": "虚幻",
           "layer": 5,
           "slot": 3,
-          "description": "未处于护身时，单次直接物理或法术伤害超过最大气血的 30% 时，有 20% 概率获得 5 回合护身。每回合判定一次。",
+          "description": "处于护身状态时，未被护身挡下的直接法术伤害降低 10%。",
           "passives": [
             "bailu.passive.song.stillness"
           ]

@@ -186,6 +186,18 @@ function finishBrokenBarrier(ctx: BattleContext, unit: Unit, barrier: BarrierSta
   }
 }
 
+/** After status removal, only external control layers follow the seal, never the owner's reserved HP. */
+export function transferControlBarriers(ctx: BattleContext, from: Unit, to: Unit, statusId: string, sourceId: string): void {
+  const linked = barriersOf(from).filter(barrier => barrier.absorbsHealing && !barrier.reserveHp &&
+    barrier.linkedStatusId === statusId && barrier.sourceId === sourceId);
+  detachBarriers(ctx, from, linked, 'consumed');
+  for (const barrier of linked) {
+    barrier.instance = to.barrierSequence = (to.barrierSequence ?? 0) + 1;
+    placeBarrierInstance(to, barrier);
+    reportBarrierChange(ctx, to, barrier, 'applied', 0, barrier.current);
+  }
+}
+
 export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: string, sourceId: string, statusReason: string): void {
   const reason = statusReason === StatusRemoveReason.Expired ? 'expired'
     : statusReason === StatusRemoveReason.Dispel ? 'dispelled'

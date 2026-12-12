@@ -69,7 +69,7 @@ export function appendStatusInstance(unit: EffectOwner, status: StatusInstance):
   unit.effectInstances = entries;
 }
 
-/** Drop only the selected statuses. A transfer keeps their old shield payloads at the origin. */
+/** Drop only the selected statuses. Linked barriers remain at the origin until explicitly detached or transferred. */
 export function removeStatusInstances(unit: EffectOwner, selected: readonly StatusInstance[]): void {
   const removed = new Set(selected);
   unit.effectInstances = unit.effectInstances.flatMap(entry =>

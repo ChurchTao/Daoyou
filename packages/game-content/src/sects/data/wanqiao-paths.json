@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 6,
+  "contentRevision": 7,
   "effectBlocks": {
     "consumeClearTone": {
       "type": "changeStatuses",
@@ -81,7 +81,7 @@
       "id": "wanqiao.passive.resonance.long_song",
       "school": "wanqiao",
       "name": "续和",
-      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
+      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
     },
     {
       "id": "wanqiao.passive.resonance.tide",
@@ -308,7 +308,7 @@
       "id": "wanqiao.passive.subtlety.long_song",
       "school": "wanqiao",
       "name": "和合",
-      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
+      "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。"
     },
     {
       "id": "wanqiao.passive.subtlety.follow_up",
@@ -504,7 +504,7 @@
         {
           "id": "wanqiao.meridian.resonance.long_song",
           "name": "续和",
-          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
+          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
           "layer": 5,
           "slot": 1,
           "passives": [
@@ -738,7 +738,7 @@
         {
           "id": "wanqiao.meridian.subtlety.long_song",
           "name": "和合",
-          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
+          "description": "共潮生期间，鲲翻沧海和鹏啸九霄的法术暴击率加 10%。共潮生期间且窍息未满时，宗门主动法术直接击倒敌人有 80% 概率额外获得 1 点窍息，每回合判定一次。",
           "layer": 4,
           "slot": 3,
           "passives": [
