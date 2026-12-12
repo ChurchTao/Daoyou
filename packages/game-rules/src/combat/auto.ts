@@ -26,6 +26,7 @@ import {
 } from './auto-utility.js';
 
 import { controlledUnits } from './controlled-commands.js';
+import { chooseGuanghanDefault, guanghanDefaultPolicy, isGuanghanPolicy } from './auto-guanghan.js';
 import { chooseJiujieDefault, jiujieDefaultPolicy } from './auto-jiujie.js';
 import { JIUJIE_PATH_ID } from '@daoyou/game-content/sects/jiujie';
 import { chooseYouduDefault, youduDefaultPolicy } from './auto-youdu.js';
@@ -71,6 +72,8 @@ function attackableEnemyCount(
 
 export function reselectSectDefaultCommand(view: CommandPolicyView, policy: string) {
   const { source, state, options, skills, statusDefs } = view;
+  if (isGuanghanPolicy(policy))
+    return chooseGuanghanDefault(state, source, policy, options, [...statusDefs.values()], view.pendingActionIds);
   if (policy === JIUJIE_PATH_ID.Law || policy === JIUJIE_PATH_ID.Thunder)
     return chooseJiujieDefault(state, source, policy, options, statusDefs, skills);
   if (policy === DALEIYIN_PATH_ID.Mercy || policy === DALEIYIN_PATH_ID.Vigil)
@@ -122,6 +125,11 @@ export function automaticCommands(
       };
     const commandOptions = query(unit.id);
     const strategy = strategies?.[unit.id];
+    const guanghanPolicy = guanghanDefaultPolicy(unit, strategy);
+    if (guanghanPolicy) {
+      const command = chooseGuanghanDefault(state, unit, guanghanPolicy, commandOptions, options.statusDefs ?? []);
+      return { unitId: unit.id, command: { ...command, reselectPolicy: guanghanPolicy } };
+    }
     const jiujiePolicy = jiujieDefaultPolicy(unit, strategy);
     if (jiujiePolicy) {
       const command = chooseJiujieDefault(state, unit, jiujiePolicy, commandOptions,

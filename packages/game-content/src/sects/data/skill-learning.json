@@ -1,7 +1,7 @@
 {
   "$schema": "./skill-learning.schema.json",
   "formatVersion": 1,
-  "contentRevision": 23,
+  "contentRevision": 24,
   "skills": {
     "lingxiao.skill.triple": {
       "sourceMethodId": "lingxiao.method.canon",
@@ -1212,6 +1212,158 @@
     "daleiyin.passive.transfer_cooldown": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
     "daleiyin.passive.self_guard": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
     "daleiyin.passive.transfer_rage": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
-    "daleiyin.passive.long_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0}
+    "daleiyin.passive.long_speed": {"sourceMethodId": "daleiyin.method.canon", "unlockMethodLevel": 0},
+    "guanghan.passive.cycle": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.skill.blade": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 1
+    },
+    "guanghan.skill.radiance": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 10
+    },
+    "guanghan.skill.freeze": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 20
+    },
+    "guanghan.skill.step": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 1
+    },
+    "guanghan.skill.osmanthus": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 30
+    },
+    "guanghan.skill.shatter": {
+      "sourceMethodId": "guanghan.method.jade",
+      "unlockMethodLevel": 35
+    },
+    "guanghan.skill.glory": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 60
+    },
+    "guanghan.passive.mark": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.taying": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.taying2": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.transfer": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuekui": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.expose": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.condense": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yingque": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yingque2": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.bright": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.tianshu": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xingyi": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xingyi2": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yueying2": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.waves": {
+      "sourceMethodId": "guanghan.method.cycle",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.extend": {
+      "sourceMethodId": "guanghan.method.osmanthus",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.sea": {
+      "sourceMethodId": "guanghan.method.radiance",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.empty": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuekui2": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.xuanhui": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.armor": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.cold": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yueming2": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.haoguang2": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.haoguang": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuemei": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.thick": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.shuanghua2": {
+      "sourceMethodId": "guanghan.method.jade",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.yuemei2": {
+      "sourceMethodId": "guanghan.method.step",
+      "unlockMethodLevel": 0
+    },
+    "guanghan.passive.clear": {
+      "sourceMethodId": "guanghan.method.frost",
+      "unlockMethodLevel": 0
+    }
   }
 }

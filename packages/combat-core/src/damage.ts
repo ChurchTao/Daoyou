@@ -555,8 +555,9 @@ function settleDamagePortion(
   const afterBarriers = origin === DamageOrigin.Status && !dotAffectsBarriers ? amount
     : absorbBarriers(ctx, target, amount, barrierFactor, barrierDrainBonus, source, direct, kind);
   const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
+  const broken: string[] = [];
   const enteringHp = redirected ? afterMp : absorbControlBarrier(ctx, target, afterMp,
-    direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage);
+    direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage, broken);
   const action = direct && ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
   const spellHit = kind === DamageKind.Spell && !action?.spellRepeatFactor && (enteringHp > 0 || afterMp > enteringHp);
   const absorbedBeforeHp = amount - enteringHp
@@ -602,12 +603,14 @@ function settleDamagePortion(
     storeMemory(source, 'lastDirectPhysicalKillRound', ctx.state.round, ctx.state.round, 6);
     ctx.hooks.emit(HookName.OnDirectPhysicalKill, { source, target, kind, origin, ...directPhysicalStrike });
   }
+  if (direct && source.side !== target.side) for (const removedStatusId of broken)
+    ctx.hooks.emit(HookName.OnControlBarrierBroken, { source, target, removedStatusId, kind, origin });
   if (route !== 'target') return;
   if (action && !percentageDamage) {
     if (isPrimary) action.primaryHpDamage = (action.primaryHpDamage ?? 0) + hpDamage;
     if (kind !== DamageKind.Fixed && hpDamage > 0) action.impacts[target.id].receivedDirectHpDamage = true;
   }
-  return { amount, hpDamage, defeated, overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
+  return { amount, hpDamage, defeated, ...(broken.length && { brokeControlBarrier: true }), overkill: defeated ? Math.max(0, enteringHp - hpBefore) : 0 };
 }
 
 /** Complete a previously deferred reflected fatal hit after the attacker's action. */
@@ -750,7 +753,7 @@ export function recoverHp(ctx: BattleContext, source: Unit, target: Unit, power:
   }
   if (revived || restored > 0) {
     ctx.emit({ type: EventType.Heal, sourceId: source.id, targetId: target.id, amount: restored, hpAfter });
-    if (!revived) ctx.hooks.emit(HookName.AfterHeal, {
+    ctx.hooks.emit(revived ? HookName.AfterRevive : HookName.AfterHeal, {
       source, target, heal: restored, skillId: ctx.currentAction?.skillId, origin: healOrigin ?? effectOrigin(ctx), isPrimary,
     });
   }

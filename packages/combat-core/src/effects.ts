@@ -249,6 +249,7 @@ const handlers: { [K in SkillEffect["type"]]?: EffectHandler<Extract<SkillEffect
         kind: effect.kind,
         linkedStatusId,
         absorbsHealing: effect.absorbsHealing,
+        reserveHp: effect.reserveHp,
         damageKinds: effect.damageKinds,
         name: effect.name,
         amount,
@@ -652,6 +653,13 @@ function handleApplyStatus(
   env: ExprEnv,
 ): void {
   for (const target of effect.self ? [source] : targets) {
+    // A control effect backed by the recipient's HP cannot coexist with
+    // another full seal. Direct applications must respect seal immunity too.
+    if (effect.afterApplied?.some(item => item.type === EffectType.ApplyBarrier && item.reserveHp) &&
+        statusesOf(target).some(status => {
+          const definition = ctx.statusDefs.get(status.id);
+          return definition?.immuneToSeal || definition?.sealScope === 'all';
+        })) continue;
     if (effect.skipIfImmune) {
       const definition = ctx.statusDefs.get(effect.statusId);
       if (!definition || isStatusImmune(ctx, target, definition, source)) continue;

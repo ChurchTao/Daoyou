@@ -82,7 +82,7 @@ export type StrikeFacts = {
   dispelledBeforeImpact?: number;
   impactDispelLimit?: number;
   /** amount is the settled damage before absorption, HP capping and overkill. */
-  targetDamage?: { amount: number; hpDamage: number; overkill: number; defeated: boolean };
+  targetDamage?: { amount: number; hpDamage: number; brokeControlBarrier?: boolean; overkill: number; defeated: boolean };
 };
 
 export type SpellImpactStatusEffects = {
@@ -136,6 +136,7 @@ export type BarrierState = Omit<TimedEffect, 'remainingRounds'> & {
   remainingRounds?: number;
   linkedStatusId?: StatusId;
   absorbsHealing?: boolean;
+  reserveHp?: boolean;
   breakStatus?: { id: string; duration: number; skillLevel: number };
   expireSameRound?: boolean;
   untilBattleEnd?: boolean;
@@ -490,6 +491,7 @@ export type SkillTargeting = {
   countByResource?: Array<{ resourceId: string; min: number; count: Expr }>;
   /** 选满 count 之后，按概率再补 extraCount（雷动秒五） */
   extraChance?: Expr;
+  extraTargetRolls?: Expr[];
   extraCount?: Expr;
   /** 倒地人物只能被复活类选中 */
   includeDowned?: boolean;
@@ -826,6 +828,7 @@ type EffectCore =
       linkedStatusId?: StatusId;
       linkToAppliedStatus?: boolean;
       absorbsHealing?: boolean;
+      reserveHp?: boolean;
       untilBattleEnd?: boolean;
       expireSameRound?: boolean;
       breakStatus?: { id: string; duration: number };
@@ -1289,6 +1292,7 @@ export type StatusDef = {
   /** 后续回合末由施法者支付；法力不足或施法者离场时移除此状态。 */
   upkeepMp?: { self: number; other: number };
   sourceBound?: boolean;
+  transferToOwnerOnDefeat?: SkillId;
   /** Refresh the existing source's duration without reapplying its effects or snapshots. */
   refreshInPlace?: { emit?: boolean; updateLevel?: boolean; preserveAppliedRound?: boolean };
   maxDuration?: number;

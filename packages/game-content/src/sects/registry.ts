@@ -9,6 +9,7 @@ import { WUXIANG_V6_DEFINITION } from './wuxiang.js';
 import { WANQIAO_V6_DEFINITION } from './wanqiao.js';
 import { XIAOYUE_V6_DEFINITION } from './xiaoyue.js';
 import { YOUDU_V6_DEFINITION } from './youdu.js';
+import { GUANGHAN_V6_DEFINITION } from './guanghan.js';
 import { DALEIYIN_V6_DEFINITION } from './daleiyin.js';
 import { statusReferences } from './status-references.js';
 
@@ -41,6 +42,7 @@ export const COMBAT_V6_SECT_DEFINITIONS: Record<
   wanqiao: WANQIAO_V6_DEFINITION,
   xiaoyue: XIAOYUE_V6_DEFINITION,
   daleiyin: DALEIYIN_V6_DEFINITION,
+  guanghan: GUANGHAN_V6_DEFINITION,
 });
 
 const sectStatuses = new Map(Object.values(COMBAT_V6_SECT_DEFINITIONS).flatMap(sect =>

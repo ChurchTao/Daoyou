@@ -1,0 +1,1065 @@
+{
+  "$schema": "./path-pack.schema.json",
+  "formatVersion": 3,
+  "contentRevision": 1,
+  "passives": [
+    {
+      "id": "guanghan.passive.mark",
+      "name": "夜明",
+      "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。"
+    },
+    {
+      "id": "guanghan.passive.taying",
+      "name": "踏影",
+      "description": "月刃对出战灵兽的伤害结果提高 10%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
+          "when": {
+            "skillIds": [
+              "guanghan.skill.blade"
+            ],
+            "targetKind": "pet"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.taying2",
+      "name": "踏影",
+      "description": "月影摇光对有月刃标记者的伤害结果提高 10%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.1,
+          "when": {
+            "skillIds": [
+              "guanghan.skill.radiance"
+            ],
+            "expression": "targetStatusRounds.guanghan.status.mark > 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.transfer",
+      "name": "天璇",
+      "description": "出战灵兽被击倒时，将自己留下的月刃标记转移给它的主人。"
+    },
+    {
+      "id": "guanghan.passive.yuekui",
+      "name": "月魁",
+      "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "skillIds": [
+              "guanghan.skill.radiance"
+            ],
+            "teamUniqueTag": "sect.guanghan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.expose",
+      "name": "夜明",
+      "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。"
+    },
+    {
+      "id": "guanghan.passive.condense",
+      "name": "凝光",
+      "description": "月影摇光对首目标的单次伤害超过其最大气血 40% 时，有 10% 概率对其施展月凝。"
+    },
+    {
+      "id": "guanghan.passive.yingque",
+      "name": "盈缺",
+      "description": "物理伤害结果提高 6%，受到的物理伤害结果提高 3%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.06,
+          "when": {
+            "requireKind": "physical"
+          }
+        },
+        {
+          "phase": "strike",
+          "holder": "target",
+          "factor": 1.03,
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.yingque2",
+      "name": "盈缺",
+      "description": "新月时月刃伤害结果提高 5%，其余月相月影摇光伤害结果提高 5%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "skillIds": [
+              "guanghan.skill.blade"
+            ],
+            "expression": "hasStatus.guanghan.status.new"
+          }
+        },
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "skillIds": [
+              "guanghan.skill.radiance"
+            ],
+            "expression": "1 - hasStatus.guanghan.status.new"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.bright",
+      "name": "望舒",
+      "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.08,
+          "when": {
+            "requireKind": "physical",
+            "expression": "hasStatus.guanghan.status.full"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.tianshu",
+      "name": "天枢",
+      "description": "物理神通击倒目标时增加人物等级 30% 的物攻。每回合最多叠一层，最多五层，倒地清空。",
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.power",
+              "duration": 1,
+              "self": true
+            }
+          ],
+          "when": {
+            "oncePerRound": true,
+            "skillTags": [
+              "physical"
+            ],
+            "sourceStanding": true
+          },
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.xingyi",
+      "name": "星移",
+      "description": "桂花醉期间物理伤害结果提高 5%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 1.05,
+          "when": {
+            "requireKind": "physical",
+            "expression": "hasStatus.guanghan.status.wine"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.xingyi2",
+      "name": "星移",
+      "description": "月刃击倒目标时有 20% 概率获得桂花醉。",
+      "hooks": [
+        {
+          "on": "onDirectPhysicalKill",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.wine",
+              "duration": 4,
+              "self": true,
+              "durationBonus": {
+                "branchId": "guanghan.extend",
+                "chance": "0.3 * known.guanghan.passive.extend",
+                "amount": 1
+              }
+            }
+          ],
+          "when": {
+            "skillIds": [
+              "guanghan.skill.blade"
+            ]
+          },
+          "sourceIsSelf": true,
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.yueying2",
+      "name": "月盈",
+      "description": "满月时倒地，复起时有 40% 概率获得桂花醉。",
+      "hooks": [
+        {
+          "on": "afterRevive",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.wine",
+              "duration": 4,
+              "self": true,
+              "durationBonus": {
+                "branchId": "guanghan.extend",
+                "chance": "0.3 * known.guanghan.passive.extend",
+                "amount": 1
+              }
+            }
+          ],
+          "when": {
+            "expression": "hasStatus.guanghan.status.full"
+          },
+          "targetIsSelf": true,
+          "chance": 0.4
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.waves",
+      "name": "凌波曲",
+      "description": "物理伤害结果提高 5%。每自然轮转一周，再提高 1 个百分点并增加 10% 法力消耗，最多五层。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": "1.05 + 0.01 * statusStacks.guanghan.status.waves",
+          "when": {
+            "requireKind": "physical"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.extend",
+      "name": "月盈",
+      "description": "获得桂花醉时有 30% 概率额外持续一回合。"
+    },
+    {
+      "id": "guanghan.passive.sea",
+      "name": "沧海明月",
+      "description": "月影摇光有 30% 概率额外攻击一人，满月时提高至 90%。与桂花醉独立判定。"
+    },
+    {
+      "id": "guanghan.passive.empty",
+      "name": "月铭",
+      "description": "场上没有冰冻目标时，月凝命中率提高 3 个百分点。"
+    },
+    {
+      "id": "guanghan.passive.yuekui2",
+      "name": "月魁",
+      "description": "己方仅一名广寒宫弟子时，抵抗封印提高 50 点。",
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.lone",
+              "duration": 1,
+              "self": true
+            }
+          ],
+          "when": {
+            "teamUniqueTag": "sect.guanghan",
+            "requireAbsentStatusKinds": [
+              "guanghan.status.lone"
+            ],
+            "sourceStanding": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.xuanhui",
+      "name": "玄晖",
+      "description": "月凝成功后命中率提高 1 个百分点，每回合最多叠一层，最多五层，倒地清空。",
+      "hooks": [
+        {
+          "on": "onStatusResolved",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.focus",
+              "duration": 1,
+              "self": true
+            }
+          ],
+          "when": {
+            "resolvedStatusIds": [
+              "guanghan.status.ice"
+            ],
+            "statusResults": [
+              "applied"
+            ],
+            "skillIds": [
+              "guanghan.skill.freeze"
+            ],
+            "oncePerRound": true
+          },
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.armor",
+      "name": "玉衡",
+      "description": "新月步额外增加降速量 50% 的物防。"
+    },
+    {
+      "id": "guanghan.passive.cold",
+      "name": "望舒",
+      "description": "新月时月凝命中率提高 8 个百分点，物理伤害结果降低 8%。",
+      "resultModifiers": [
+        {
+          "phase": "strike",
+          "holder": "source",
+          "factor": 0.92,
+          "when": {
+            "requireKind": "physical",
+            "expression": "hasStatus.guanghan.status.new"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.yueming2",
+      "name": "月铭",
+      "description": "回合开始时，自己冰冻的每个目标各有 40% 概率获得一层月刃标记。",
+      "hooks": [
+        {
+          "on": "onRoundStart",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "randomBranch",
+              "branchId": "guanghan.frozen_mark",
+              "chance": 0.4,
+              "successEffects": [
+                {
+                  "type": "applyStatus",
+                  "statusId": "guanghan.status.mark",
+                  "duration": 3,
+                  "stackLimit": "1 + 2 * known.guanghan.passive.mark",
+                  "when": {
+                    "targetStanding": true
+                  }
+                }
+              ],
+              "failureEffects": [],
+              "when": {
+                "targetOwnedStatus": {
+                  "kind": "guanghan.status.ice"
+                }
+              }
+            }
+          ],
+          "when": {
+            "sourceStanding": true
+          },
+          "targeting": {
+            "side": "enemy",
+            "mode": "all",
+            "requireStatusKinds": [
+              "guanghan.status.ice"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.haoguang2",
+      "name": "皓光",
+      "description": "新月步期间受伤有 10% 概率冰冻攻击者。同一动作只判定一次。",
+      "hooks": [
+        {
+          "on": "afterDamage",
+          "aim": "hookSource",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.ice",
+              "duration": 3,
+              "when": {
+                "sourceStanding": true,
+                "targetStanding": true,
+                "targetEnemy": true,
+                "targetAbsentStatusKinds": [
+                  "guanghan.status.ice",
+                  "wuxiang.ice"
+                ],
+                "expression": "(target.hp > 1) * (floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick) > 0)"
+              },
+              "skipIfImmune": true,
+              "afterApplied": [
+                {
+                  "type": "applyBarrier",
+                  "id": "guanghan.barrier.ice",
+                  "kind": "guanghan.barrier.ice",
+                  "name": "冰块",
+                  "fixedBase": true,
+                  "absorbsHealing": true,
+                  "reserveHp": true,
+                  "linkToAppliedStatus": true,
+                  "power": "floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick)",
+                  "duration": 3
+                }
+              ]
+            }
+          ],
+          "when": {
+            "sourceStanding": true,
+            "requireStatusIds": [
+              "guanghan.status.step"
+            ],
+            "oncePerActionTarget": true
+          },
+          "targetIsSelf": true,
+          "sourceIsEnemy": true,
+          "chance": 0.1,
+          "limitConsumption": "onAttempt"
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.haoguang",
+      "name": "皓光",
+      "description": "自己冰冻的目标在回合末失去 8 点战意。",
+      "hooks": [
+        {
+          "on": "onRoundEnd",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "modifyResource",
+              "resourceId": "combat.resource.rage",
+              "amount": -8,
+              "affectTarget": true,
+              "when": {
+                "targetOwnedStatus": {
+                  "kind": "guanghan.status.ice"
+                }
+              }
+            }
+          ],
+          "targeting": {
+            "side": "enemy",
+            "mode": "all",
+            "requireStatusKinds": [
+              "guanghan.status.ice"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.yuemei",
+      "name": "月眉",
+      "description": "新月步期间受到的伤害结果降低 5%。",
+      "modifiers": [
+        {
+          "when": {
+            "requireStatusIds": [
+              "guanghan.status.step"
+            ]
+          },
+          "allDamageTakenBonus": -0.05
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.thick",
+      "name": "霜华",
+      "description": "冰块额外封入自身当前速度 15% 的气血。"
+    },
+    {
+      "id": "guanghan.passive.shuanghua2",
+      "name": "霜华",
+      "description": "月凝命中后三回合内，物理伤害附加人物等级点。",
+      "hooks": [
+        {
+          "on": "onStatusResolved",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.frost",
+              "duration": 3,
+              "self": true
+            }
+          ],
+          "when": {
+            "resolvedStatusIds": [
+              "guanghan.status.ice"
+            ],
+            "statusResults": [
+              "applied"
+            ],
+            "skillIds": [
+              "guanghan.skill.freeze"
+            ]
+          },
+          "sourceIsSelf": true
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.yuemei2",
+      "name": "月眉",
+      "description": "复起时有 20% 概率回到新月并获得新月步。",
+      "hooks": [
+        {
+          "on": "afterRevive",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.new",
+              "duration": 1,
+              "self": true
+            },
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.step",
+              "duration": 5,
+              "self": true
+            }
+          ],
+          "targetIsSelf": true,
+          "chance": 0.2
+        }
+      ]
+    },
+    {
+      "id": "guanghan.passive.clear",
+      "name": "敛月清辉",
+      "description": "己方门派冰冻命中率提高 4 个百分点。己方攻击破冰后，自己的下一次月凝命中率再提高 6 个百分点。",
+      "hooks": [
+        {
+          "on": "onControlBarrierBroken",
+          "aim": "self",
+          "effects": [
+            {
+              "type": "applyStatus",
+              "statusId": "guanghan.status.next",
+              "duration": 1,
+              "self": true
+            }
+          ],
+          "when": {
+            "removedStatusIds": [
+              "guanghan.status.ice",
+              "wuxiang.status.ice",
+              "wuxiang.status.ice_spender",
+              "wuxiang.status.ice_followup"
+            ],
+            "targetEnemy": true,
+            "sourceStanding": true
+          }
+        }
+      ]
+    }
+  ],
+  "paths": [
+    {
+      "id": "guanghan.path.haoyue",
+      "name": "皓月凌空",
+      "description": "月刃留印，桂花醉铺势，满月以月影摇光横扫多敌。",
+      "requiresConnectedNodes": true,
+      "terminalRewardsOnSelection": true,
+      "nodes": [
+        {
+          "id": "guanghan.node.haoyue.ningguang.active",
+          "layer": 1,
+          "slot": 1,
+          "name": "凝光",
+          "description": "增加人物等级 15% 的力量点数。",
+          "attributeBonus": {
+            "attr": "strength",
+            "perCharacterLevel": 0.15
+          }
+        },
+        {
+          "id": "guanghan.node.haoyue.yeming.active",
+          "layer": 1,
+          "slot": 2,
+          "name": "夜明",
+          "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。",
+          "passives": [
+            "guanghan.passive.mark"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.caiyun.active",
+          "layer": 1,
+          "slot": 3,
+          "name": "裁云",
+          "description": "增加人物等级 15% 的速度点数。",
+          "attributeBonus": {
+            "attr": "speed",
+            "perCharacterLevel": 0.15
+          }
+        },
+        {
+          "id": "guanghan.node.haoyue.taying.active",
+          "layer": 2,
+          "slot": 1,
+          "name": "踏影",
+          "description": "月刃对出战灵兽的伤害结果提高 10%。",
+          "passives": [
+            "guanghan.passive.taying"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.taying.inlay",
+          "layer": 2,
+          "slot": 2,
+          "name": "踏影",
+          "description": "月影摇光对有月刃标记者的伤害结果提高 10%。",
+          "passives": [
+            "guanghan.passive.taying2"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.tianxuan.inlay",
+          "layer": 2,
+          "slot": 3,
+          "name": "天璇",
+          "description": "出战灵兽被击倒时，将自己留下的月刃标记转移给它的主人。",
+          "passives": [
+            "guanghan.passive.transfer"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yuekui.active",
+          "layer": 3,
+          "slot": 1,
+          "name": "月魁",
+          "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+          "passives": [
+            "guanghan.passive.yuekui"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yeming.inlay",
+          "layer": 3,
+          "slot": 2,
+          "name": "夜明",
+          "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。",
+          "passives": [
+            "guanghan.passive.expose"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.ningguang.inlay",
+          "layer": 3,
+          "slot": 3,
+          "name": "凝光",
+          "description": "月影摇光对首目标的单次伤害超过其最大气血 40% 时，有 10% 概率对其施展月凝。",
+          "passives": [
+            "guanghan.passive.condense"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yingque.active",
+          "layer": 4,
+          "slot": 1,
+          "name": "盈缺",
+          "description": "物理伤害结果提高 6%，受到的物理伤害结果提高 3%。",
+          "passives": [
+            "guanghan.passive.yingque"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yingque.inlay",
+          "layer": 4,
+          "slot": 2,
+          "name": "盈缺",
+          "description": "新月时月刃伤害结果提高 5%，其余月相月影摇光伤害结果提高 5%。",
+          "passives": [
+            "guanghan.passive.yingque2"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.wangshu.active",
+          "layer": 4,
+          "slot": 3,
+          "name": "望舒",
+          "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+          "passives": [
+            "guanghan.passive.bright"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.tianshu.active",
+          "layer": 5,
+          "slot": 1,
+          "name": "天枢",
+          "description": "物理神通击倒目标时增加人物等级 30% 的物攻。每回合最多叠一层，最多五层，倒地清空。",
+          "passives": [
+            "guanghan.passive.tianshu"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.xingyi.active",
+          "layer": 5,
+          "slot": 2,
+          "name": "星移",
+          "description": "桂花醉期间物理伤害结果提高 5%。",
+          "passives": [
+            "guanghan.passive.xingyi"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.xingyi.inlay",
+          "layer": 5,
+          "slot": 3,
+          "name": "星移",
+          "description": "月刃击倒目标时有 20% 概率获得桂花醉。",
+          "passives": [
+            "guanghan.passive.xingyi2"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yueying.inlay",
+          "layer": 6,
+          "slot": 1,
+          "name": "月盈",
+          "description": "满月时倒地，复起时有 40% 概率获得桂花醉。",
+          "passives": [
+            "guanghan.passive.yueying2"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.lingbo.active",
+          "layer": 6,
+          "slot": 2,
+          "name": "凌波曲",
+          "description": "物理伤害结果提高 5%。每自然轮转一周，再提高 1 个百分点并增加 10% 法力消耗，最多五层。",
+          "passives": [
+            "guanghan.passive.waves"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yueying.active",
+          "layer": 6,
+          "slot": 3,
+          "name": "月盈",
+          "description": "获得桂花醉时有 30% 概率额外持续一回合。",
+          "passives": [
+            "guanghan.passive.extend"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.tianxuan.active",
+          "layer": 7,
+          "slot": 1,
+          "name": "天璇",
+          "description": "增加人物等级 40% 的法防。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.4,
+              "perCharacterLevel": true
+            }
+          ],
+          "automatic": true
+        },
+        {
+          "id": "guanghan.node.haoyue.canghai.active",
+          "layer": 7,
+          "slot": 2,
+          "name": "沧海明月",
+          "description": "月影摇光有 30% 概率额外攻击一人，满月时提高至 90%。与桂花醉独立判定。",
+          "passives": [
+            "guanghan.passive.sea"
+          ]
+        },
+        {
+          "id": "guanghan.node.haoyue.yuheng.active",
+          "layer": 7,
+          "slot": 3,
+          "name": "玉衡",
+          "description": "增加人物等级 40% 的物防。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 0.4,
+              "perCharacterLevel": true
+            }
+          ],
+          "automatic": true
+        }
+      ]
+    },
+    {
+      "id": "guanghan.path.yanshuang",
+      "name": "偃月云霜",
+      "description": "新月凝冰，新月步换防，碎玉击破冰后再封。",
+      "requiresConnectedNodes": true,
+      "terminalRewardsOnSelection": true,
+      "nodes": [
+        {
+          "id": "guanghan.node.yanshuang.caiyun.active",
+          "layer": 1,
+          "slot": 1,
+          "name": "裁云",
+          "description": "增加人物等级 15% 的速度点数。",
+          "attributeBonus": {
+            "attr": "speed",
+            "perCharacterLevel": 0.15
+          }
+        },
+        {
+          "id": "guanghan.node.yanshuang.yueming.active",
+          "layer": 1,
+          "slot": 2,
+          "name": "月铭",
+          "description": "场上没有冰冻目标时，月凝命中率提高 3 个百分点。",
+          "passives": [
+            "guanghan.passive.empty"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yeming.active",
+          "layer": 1,
+          "slot": 3,
+          "name": "夜明",
+          "description": "月刃标记最多三层，自身对标记目标的增伤依次为 10%、15%、20%。",
+          "passives": [
+            "guanghan.passive.mark"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuekui.inlay",
+          "layer": 2,
+          "slot": 1,
+          "name": "月魁",
+          "description": "己方仅一名广寒宫弟子时，抵抗封印提高 50 点。",
+          "passives": [
+            "guanghan.passive.yuekui2"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.xuanhui.active",
+          "layer": 2,
+          "slot": 2,
+          "name": "玄晖",
+          "description": "月凝成功后命中率提高 1 个百分点，每回合最多叠一层，最多五层，倒地清空。",
+          "passives": [
+            "guanghan.passive.xuanhui"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yeming.inlay",
+          "layer": 2,
+          "slot": 3,
+          "name": "夜明",
+          "description": "自己标记的目标受到的物理和法术伤害结果提高 3%，同名效果不叠加。",
+          "passives": [
+            "guanghan.passive.expose"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuheng.inlay",
+          "layer": 3,
+          "slot": 1,
+          "name": "玉衡",
+          "description": "新月步额外增加降速量 50% 的物防。",
+          "passives": [
+            "guanghan.passive.armor"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.wangshu.inlay",
+          "layer": 3,
+          "slot": 2,
+          "name": "望舒",
+          "description": "新月时月凝命中率提高 8 个百分点，物理伤害结果降低 8%。",
+          "passives": [
+            "guanghan.passive.cold"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yueming.inlay",
+          "layer": 3,
+          "slot": 3,
+          "name": "月铭",
+          "description": "回合开始时，自己冰冻的每个目标各有 40% 概率获得一层月刃标记。",
+          "passives": [
+            "guanghan.passive.yueming2"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.haoguang.inlay",
+          "layer": 4,
+          "slot": 1,
+          "name": "皓光",
+          "description": "新月步期间受伤有 10% 概率冰冻攻击者。同一动作只判定一次。",
+          "passives": [
+            "guanghan.passive.haoguang2"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.haoguang.active",
+          "layer": 4,
+          "slot": 2,
+          "name": "皓光",
+          "description": "自己冰冻的目标在回合末失去 8 点战意。",
+          "passives": [
+            "guanghan.passive.haoguang"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.tianxuan.inlay",
+          "layer": 4,
+          "slot": 3,
+          "name": "天璇",
+          "description": "出战灵兽被击倒时，将自己留下的月刃标记转移给它的主人。",
+          "passives": [
+            "guanghan.passive.transfer"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuemei.active",
+          "layer": 5,
+          "slot": 1,
+          "name": "月眉",
+          "description": "新月步期间受到的伤害结果降低 5%。",
+          "passives": [
+            "guanghan.passive.yuemei"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.shuanghua.active",
+          "layer": 5,
+          "slot": 2,
+          "name": "霜华",
+          "description": "冰块额外封入自身当前速度 15% 的气血。",
+          "passives": [
+            "guanghan.passive.thick"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.shuanghua.inlay",
+          "layer": 5,
+          "slot": 3,
+          "name": "霜华",
+          "description": "月凝命中后三回合内，物理伤害附加人物等级点。",
+          "passives": [
+            "guanghan.passive.shuanghua2"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuemei.inlay",
+          "layer": 6,
+          "slot": 1,
+          "name": "月眉",
+          "description": "复起时有 20% 概率回到新月并获得新月步。",
+          "passives": [
+            "guanghan.passive.yuemei2"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuekui.active",
+          "layer": 6,
+          "slot": 2,
+          "name": "月魁",
+          "description": "己方只有一名广寒宫弟子时，月影摇光伤害结果提高 5%。",
+          "passives": [
+            "guanghan.passive.yuekui"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.wangshu.active",
+          "layer": 6,
+          "slot": 3,
+          "name": "望舒",
+          "description": "满月时物理伤害结果提高 8%，月凝命中率降低 8 个百分点。",
+          "passives": [
+            "guanghan.passive.bright"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.tianxuan.active",
+          "layer": 7,
+          "slot": 1,
+          "name": "天璇",
+          "description": "增加人物等级 40% 的法防。",
+          "panel": [
+            {
+              "attr": "magicDef",
+              "mode": "add",
+              "value": 0.4,
+              "perCharacterLevel": true
+            }
+          ],
+          "automatic": true
+        },
+        {
+          "id": "guanghan.node.yanshuang.lianyue.active",
+          "layer": 7,
+          "slot": 2,
+          "name": "敛月清辉",
+          "description": "己方门派冰冻命中率提高 4 个百分点。己方攻击破冰后，自己的下一次月凝命中率再提高 6 个百分点。",
+          "passives": [
+            "guanghan.passive.clear"
+          ]
+        },
+        {
+          "id": "guanghan.node.yanshuang.yuheng.active",
+          "layer": 7,
+          "slot": 3,
+          "name": "玉衡",
+          "description": "增加人物等级 40% 的物防。",
+          "panel": [
+            {
+              "attr": "physicalDef",
+              "mode": "add",
+              "value": 0.4,
+              "perCharacterLevel": true
+            }
+          ],
+          "automatic": true
+        }
+      ]
+    }
+  ]
+}

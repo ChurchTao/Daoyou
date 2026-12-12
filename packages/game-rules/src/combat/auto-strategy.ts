@@ -1,4 +1,4 @@
-import { statusesOf } from '@daoyou/combat-core/units';
+import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
 import { injuredAllyTargets, matchesStatus, resourceBalance, resourceOf, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
@@ -111,6 +111,8 @@ export function chooseStrategyCandidate(
     return statusesOf(unit).some(
       (status) =>
         matchesStatus({}, unit, status, match, source) &&
+        (!condition.iceAmount || barriersOf(unit).some(barrier => barrier.id === 'guanghan.barrier.ice' &&
+          compareNumber(barrier.current, condition.iceAmount!.amount, condition.iceAmount!.comparison))) &&
         (!condition.stacks || compareNumber(status.stacks, condition.stacks.amount, condition.stacks.comparison)) &&
         (!condition.remainingRounds || compareNumber(
           recoveryContext?.statusDefs.find(definition => definition.id === status.id)?.untilBattleEnd

@@ -74,6 +74,10 @@ export function combatV6Units(
     .filter((u) => !u.flags.benched)
     .map((u) => {
       const attrs = effectiveAttrs(u);
+      // Keep the current phase visible ahead of ordinary buffs after each rotation.
+      const visible = statusesOf(u);
+      const phase = visible.find(s => s.kind === 'guanghan.status.phase');
+      const ordered = phase && visible[0] !== phase ? [phase, ...visible.filter(s => s !== phase)] : visible;
       return {
         id: u.id,
         name: u.name,
@@ -97,11 +101,13 @@ export function combatV6Units(
         downed: u.flags.downed,
         dead: u.flags.dead,
         escaped: u.flags.escaped,
-        statuses: statusesOf(u).map((s) => ({
+        statuses: ordered.map((s) => ({
           id: s.id,
           name: names.get(s.id) ?? '未知状态',
           ...(descriptions.get(s.id)
-            ? { description: descriptions.get(s.id) }
+            ? { description: s.id === 'guanghan.status.mark'
+              ? `来自${state.units.find(unit => unit.id === s.sourceId)?.name ?? '广寒宫弟子'}。${descriptions.get(s.id)}`
+              : descriptions.get(s.id) }
             : {}),
           importance: importance.get(s.id),
           remainingRounds: s.remainingRounds,

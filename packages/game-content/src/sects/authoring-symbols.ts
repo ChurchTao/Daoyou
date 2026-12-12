@@ -4,6 +4,8 @@ import { DAO_RAGE_RESOURCE_ID } from '@daoyou/game-domain/equipment';
 import beasts from '../beasts/data/skills.json' with { type: 'json' };
 import equipment from '../equipment/data/equipment-special.json' with { type: 'json' };
 import bailu from './data/bailu-combat.json' with { type: 'json' };
+import guanghan from './data/guanghan-combat.json' with { type: 'json' };
+import guanghanPaths from './data/guanghan-paths.json' with { type: 'json' };
 import daleiyin from './data/daleiyin-combat.json' with { type: 'json' };
 import jiujie from './data/jiujie-combat.json' with { type: 'json' };
 import lingxiao from './data/lingxiao-combat.json' with { type: 'json' };
@@ -37,8 +39,8 @@ function records(value: unknown): Section[] {
   return Array.isArray(value) ? value.map(section).filter(entry => entry !== undefined) : [];
 }
 
-const combatPacks = [bailu, daleiyin, jiujie, lingxiao, tianyan, wanqiao, wuxiang, xiaoyue, youdu];
-const pathPacks = [bailuPaths, daleiyinPaths, jiujiePaths, lingxiaoPaths, tianyanPaths, wanqiaoPaths, wuxiangPaths, xiaoyuePaths, youduPaths];
+const combatPacks = [bailu, daleiyin, guanghan, jiujie, lingxiao, tianyan, wanqiao, wuxiang, xiaoyue, youdu];
+const pathPacks = [bailuPaths, daleiyinPaths, guanghanPaths, jiujiePaths, lingxiaoPaths, tianyanPaths, wanqiaoPaths, wuxiangPaths, xiaoyuePaths, youduPaths];
 const assetSkills = [...Object.values(BUILTIN_SKILL_ID), ...beasts.skills.map(skill => skill.id), ...equipment.arts.map(art => art.skillId)];
 const assetStatuses = [...records(beasts.statuses), ...equipment.arts.flatMap(art => records(art.statuses))];
 const assetStatusIds = assetStatuses.flatMap(status => typeof status.id === 'string' ? [status.id] : []);
@@ -105,7 +107,7 @@ export function combatSymbols(pack: unknown, learning: typeof SECT_SKILL_LEARNIN
 }
 
 const references = {
-  skills: ['skillId', 'poolSkillId', 'applierPassive', 'skillIds', 'excludeSkillIds', 'targetSkillIds', 'targetAbsentSkillIds',
+  skills: ['skillId', 'poolSkillId', 'applierPassive', 'transferToOwnerOnDefeat', 'skillIds', 'excludeSkillIds', 'targetSkillIds', 'targetAbsentSkillIds',
     'grantSkills', 'revokeSkillIds', 'baseSkillIds'],
   resources: ['resourceId', 'resourceIds'],
 } as const;

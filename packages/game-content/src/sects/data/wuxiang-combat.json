@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 12,
+  "contentRevision": 13,
   "baseSkillIds": [
     "wuxiang.skill.mind",
     "wuxiang.skill.pierce",
@@ -372,14 +372,14 @@
           "statusId": "wuxiang.status.ice",
           "duration": 2,
           "hit": "seal",
-          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus) + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear)",
           "skipIfImmune": true,
           "when": {
             "targetSlot": "primary",
             "sourceStanding": true,
             "targetStanding": true,
             "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
-            "targetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"],
             "expression": "nativeSpellHits > 0"
           },
           "afterApplied": [
@@ -539,14 +539,14 @@
           "statusId": "wuxiang.status.ice_spender",
           "duration": 2,
           "hit": "seal",
-          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+          "sealBase": "min(35, 6 + 4 * nativeSpellHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus) + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear)",
           "skipIfImmune": true,
           "when": {
             "targetSlot": "primary",
             "sourceStanding": true,
             "targetStanding": true,
             "initialTargetAbsentStatusKinds": ["wuxiang.ice"],
-            "targetAbsentStatusKinds": ["wuxiang.ice"],
+            "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"],
             "expression": "nativeSpellHits > 0"
           },
           "afterApplied": [

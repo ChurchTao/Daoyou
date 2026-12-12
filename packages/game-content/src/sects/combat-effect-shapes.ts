@@ -43,6 +43,7 @@ export const combatTargeting = z.strictObject({
   rankBy: expression.optional(),
   extraCount: expression.optional(),
   extraChance: expression.optional(),
+  extraTargetRolls: z.array(expression).min(1).max(8).optional(),
   extraWhenAffordable: z.boolean().optional(),
 });
 
@@ -345,6 +346,7 @@ const barrierApplication = z.strictObject({
   damageKinds: z.array(z.enum(DamageKind)).min(1).optional(),
   linkedStatusId: z.string().min(1).optional(),
   absorbsHealing: z.literal(true).optional(),
+  reserveHp: z.literal(true).optional(),
   expireSameRound: z.boolean().optional(),
   targeting: combatTargeting.optional(),
   breakStatus: z.strictObject({ id, duration: positiveInteger }).optional(),

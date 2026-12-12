@@ -134,6 +134,13 @@ export function projectCharacterEquipment(
 
   const effectiveAttributes = { ...input.cultivator.attributes }
   for (const key of ATTRIBUTE_KEYS) effectiveAttributes[key] += equipment.projection.attributeBonuses[key]
+  const sect = input.sect
+    ? compileCurrentSectCombatV6({ progress: input.sect, characterLevel: base.unit.level ?? 0 })
+    : undefined
+  if (sect?.ok) {
+    effectiveAttributes.strength += sect.projection.attributeBonuses?.strength ?? 0
+    effectiveAttributes.speed += sect.projection.attributeBonuses?.speed ?? 0
+  }
   const characterPanel = compileCharacterPanelV1(effectiveAttributes)
   const equipmentContribution = (item: DaoEquipmentInstanceV1 | undefined, attr: 'maxHp' | 'physicalDef' | 'physicalAtk') =>
     [...(item?.baseStats ?? []), ...daoFormationPanel(item)].filter(r => r.attr === attr).reduce((sum, r) => sum + r.value, 0)
@@ -147,9 +154,6 @@ export function projectCharacterEquipment(
   }
 
   const training = compileBodyCultivationV6(input.cultivator.condition?.tracks.bodyCultivation, characterPanel)
-  const sect = input.sect
-    ? compileCurrentSectCombatV6({ progress: input.sect, characterLevel: base.unit.level ?? 0 })
-    : undefined
   const diagnostics = [
     ...base.diagnostics,
     ...equipment.projection.diagnostics,

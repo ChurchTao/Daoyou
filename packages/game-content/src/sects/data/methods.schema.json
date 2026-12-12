@@ -41,6 +41,9 @@
         "xiaoyue": {
           "$ref": "#/$defs/__schema0"
         },
+        "guanghan": {
+          "$ref": "#/$defs/__schema0"
+        },
         "daleiyin": {
           "$ref": "#/$defs/__schema0"
         }
@@ -54,6 +57,7 @@
         "bailu",
         "wanqiao",
         "xiaoyue",
+        "guanghan",
         "daleiyin"
       ],
       "additionalProperties": false

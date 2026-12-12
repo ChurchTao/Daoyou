@@ -15,6 +15,7 @@ import { JIUJIE_MODULE, JIUJIE_SECT_PRESENTATION } from './jiujie/index.js';
 import { BAILU_MODULE, BAILU_SECT_PRESENTATION } from './bailu/index.js';
 import { WANQIAO_MODULE, WANQIAO_SECT_PRESENTATION } from './wanqiao/index.js';
 import { XIAOYUE_MODULE, XIAOYUE_SECT_PRESENTATION } from './xiaoyue/index.js';
+import { GUANGHAN_DEFINITION, GUANGHAN_SECT_PRESENTATION } from '@daoyou/game-content/sect-organization/guanghan';
 import { DALEIYIN_DEFINITION, DALEIYIN_SECT_PRESENTATION } from '@daoyou/game-content/sect-organization/daleiyin';
 import { StandardSectModule } from '../core/index.js';
 
@@ -70,6 +71,7 @@ export const PRODUCTION_SECTS = createProductionSectCatalog([
     module: XIAOYUE_MODULE,
     presentation: XIAOYUE_SECT_PRESENTATION,
   },
+  { module: new StandardSectModule(GUANGHAN_DEFINITION, { minimumRealm: '筑基' }), presentation: GUANGHAN_SECT_PRESENTATION },
   { module: new StandardSectModule(DALEIYIN_DEFINITION), presentation: DALEIYIN_SECT_PRESENTATION },
 ]);
 

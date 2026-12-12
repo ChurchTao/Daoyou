@@ -353,6 +353,11 @@ export function compileSectDefinitionV6(input: CompileSectCombatV6Input): Compil
       combatFacts: Object.fromEntries(input.definition.methods.flatMap(method =>
         method.levelFact ? [[method.levelFact, methodLevels[method.id] ?? 0]] : [])),
       resources: (activePath?.resources ?? []).map((resource) => ({ ...resource })),
+      attributeBonuses: selectedNodes.reduce<Partial<Record<'strength' | 'speed', number>>>((bonuses, node) => {
+        const bonus = node.attributeBonus
+        if (bonus) bonuses[bonus.attr] = (bonuses[bonus.attr] ?? 0) + Math.floor(bonus.perCharacterLevel * input.characterLevel)
+        return bonuses
+      }, {}),
       panel: [
         ...input.definition.methods.flatMap((method) => {
           const level = Math.min(method.panelLevelCap ?? Infinity, methodLevels[method.id] ?? 0)

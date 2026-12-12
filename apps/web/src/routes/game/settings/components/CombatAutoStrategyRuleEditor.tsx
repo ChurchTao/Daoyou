@@ -57,9 +57,10 @@ function StatusThresholdFields({
   if (!condition.present) return null;
   return (
     <div className="col-span-2 space-y-2">
-      {(['stacks', 'remainingRounds'] as const).map((key) => {
+      {(['stacks', 'remainingRounds', 'iceAmount'] as const).map((key) => {
+        if (key === 'iceAmount' && condition.kind !== 'guanghan.status.ice') return null;
         const threshold = condition[key];
-        const label = key === 'stacks' ? '层数' : '剩余回合';
+        const label = key === 'stacks' ? '层数' : key === 'iceAmount' ? '冰量' : '剩余回合';
         return (
           <div key={key} className="border-ink/10 border-t">
             <label className="text-ink-secondary flex min-h-10 w-fit items-center gap-2 text-sm">
@@ -182,6 +183,7 @@ function ConditionFields({
             if (choice) {
               const nextCondition = {
                 ...condition,
+                iceAmount: undefined,
                 kind: choice.kind,
                 statusId: choice.statusId,
               };

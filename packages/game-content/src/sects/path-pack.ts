@@ -34,6 +34,9 @@ const node = z.strictObject({
   layer: z.literal([1, 2, 3, 4, 5, 6, 7]),
   slot: z.literal([1, 2, 3]),
   automatic: z.boolean().optional(),
+  attributeBonus: z.strictObject({
+    attr: z.enum(['strength', 'speed']), perCharacterLevel: z.number().positive(),
+  }).optional(),
   panel: panel.optional(),
   passives: ids.optional(),
   grantSkills: ids.optional(),
@@ -152,7 +155,7 @@ export function parsePathPack(data: unknown, school: string, combat: CombatPack,
         slots.add(slot);
         if (Boolean(node.automatic) !== (node.layer === 7 && node.slot !== 2))
           issue([...location, 'automatic'], '末端奖励位置不正确，第七层只有中央可选，两侧自动解锁');
-        if (!node.passives?.length && !node.grantSkills?.length && !node.revokeSkillIds?.length && !node.panel?.length && !node.patches?.length)
+        if (!node.passives?.length && !node.grantSkills?.length && !node.revokeSkillIds?.length && !node.attributeBonus && !node.panel?.length && !node.patches?.length)
           issue(location, '经脉节点缺少实际效果');
         validateLoadout(node, node.passives, 'passives', location);
       });

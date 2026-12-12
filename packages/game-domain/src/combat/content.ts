@@ -16,7 +16,7 @@ export type SectMethodDefV6 = {
   additionalPanels?: CombatV6PanelContribution[]
 }
 
-export type CombatV6SectId = "lingxiao" | "youdu" | "wuxiang" | "tianyan" | "jiujie" | "bailu" | "wanqiao" | "xiaoyue" | "daleiyin"
+export type CombatV6SectId = "lingxiao" | "youdu" | "wuxiang" | "tianyan" | "jiujie" | "bailu" | "wanqiao" | "xiaoyue" | "daleiyin" | "guanghan"
 
 export type SectSkillDefV6 = {
   sourceMethodId: string
@@ -39,6 +39,7 @@ export type SkillPatchV6 =
 
 export type MeridianNodeDefV6 = {
   /** 仅第七层两侧为自动奖励；中间及前六层为可选节点。 */
+  attributeBonus?: { attr: 'strength' | 'speed'; perCharacterLevel: number }
   automatic?: boolean
   legacyReplacementId?: string
   id: string
@@ -111,6 +112,7 @@ export type SectCombatProjectionV6 = {
   equipmentRageDiscountSkillIds: string[]
   combatFacts: Record<string, number>
   resources: CombatResourceState[]
+  attributeBonuses?: Partial<Record<'strength' | 'speed', number>>
   panel: CombatV6PanelContribution[]
   unitTags: string[]
   diagnostics: CombatV6ProjectionDiagnostic[]

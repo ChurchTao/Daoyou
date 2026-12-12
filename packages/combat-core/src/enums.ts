@@ -135,6 +135,8 @@ export const HookName = {
   /** 治疗数字算出之后、入账之前。钩子可改 heal。 */
   OnHealCalc: 'onHealCalc',
   AfterHeal: 'afterHeal',
+  AfterRevive: 'afterRevive',
+  OnControlBarrierBroken: 'onControlBarrierBroken',
   OnPetSummoned: 'onPetSummoned',
   OnBarrierCalc: 'onBarrierCalc',
   OnWoundCalc: 'onWoundCalc',
@@ -368,6 +370,7 @@ export const ExprVar = {
   Damage: 'damage',
   HpDamage: 'hpDamage',
   StrikeDamage: 'strikeDamage',
+  StrikeBrokeControlBarrier: 'strikeBrokeControlBarrier',
   StrikeSegment: 'strikeSegment',
   HitResourceFactor: 'hitResourceFactor',
   ResourceOverflow: 'resourceOverflow',

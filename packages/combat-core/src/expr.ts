@@ -17,6 +17,7 @@ type Expression = (env: ExprEnv) => number;
 
 const resultReaders = {
   strike: {
+    [ExprVar.StrikeBrokeControlBarrier]: env => Number(!!env.strike?.targetDamage?.brokeControlBarrier),
     [ExprVar.StrikeDamage]: env => env.strike?.targetDamage?.amount ?? 0,
     [ExprVar.StrikeSegment]: env => env.strike?.segment ?? 0,
     [ExprVar.StrikeDispelCount]: env => env.strike?.dispelledBeforeImpact ?? 0,

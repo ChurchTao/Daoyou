@@ -1,11 +1,12 @@
-import { removeStatusInstances, statusesOf } from './effect-instances.js';
+import { appendStatusInstance, removeStatusInstances, statusesOf } from './effect-instances.js';
 import { consumeBarrier, detachStatusBarrier } from './barriers.js';
 import { MIN_MAX_HP } from './constants.js';
 import type { BattleContext } from './context.js';
 import { EventType, HookName, StatusFlag, StatusRemoveReason } from './enums.js';
 import { recordHpLoss } from './hp-loss.js';
 import type { StatusId, StatusInstance, Unit } from './types.js';
-import { recoverableHp } from './units.js';
+import { passiveIds } from './skills.js';
+import { isStanding, recoverableHp } from './units.js';
 
 export function removeStatus(
   ctx: BattleContext,
@@ -81,6 +82,19 @@ export function breakStatusesOnDamage(ctx: BattleContext, unit: Unit, hpDamage =
 export function clearCombatStatuses(ctx: BattleContext, unit: Unit): void {
   for (const inst of [...statusesOf(unit)]) {
     if (ctx.statusDefs.get(inst.id)?.persistWhenDowned) continue;
+    const required = ctx.statusDefs.get(inst.id)?.transferToOwnerOnDefeat;
+    const owner = required && unit.kind === 'pet' && (unit.flags.dead || unit.flags.downed)
+      ? ctx.state.units.find(candidate => candidate.id === unit.ownerId && isStanding(candidate)) : undefined;
+    const caster = owner && ctx.state.units.find(candidate => candidate.id === inst.sourceId);
     removeStatus(ctx, unit, inst.id, StatusRemoveReason.Downed, inst.sourceId);
+    if (!owner || !required || !caster || !passiveIds(caster).includes(required)) continue;
+    const kept = statusesOf(owner).find(status => status.id === inst.id && status.sourceId === inst.sourceId);
+    if (kept) {
+      kept.remainingRounds = Math.max(kept.remainingRounds, inst.remainingRounds);
+      kept.stacks = Math.max(kept.stacks, inst.stacks);
+    } else appendStatusInstance(owner, inst);
+    const status = kept ?? inst;
+    ctx.emit({ type: EventType.StatusApplied, unitId: owner.id, statusId: status.id,
+      sourceId: status.sourceId, duration: status.remainingRounds, stacks: status.stacks });
   }
 }

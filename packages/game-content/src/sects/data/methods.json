@@ -1,7 +1,7 @@
 {
   "$schema": "./methods.schema.json",
   "formatVersion": 1,
-  "contentRevision": 16,
+  "contentRevision": 17,
   "sects": {
     "lingxiao": [
       {
@@ -564,6 +564,70 @@
       {"id": "daleiyin.method.revival", "slot": 4, "name": "《三世佛身》", "isPrimary": false, "panel": {"attr": "sealResist", "mode": "add", "value": 0.35}},
       {"id": "daleiyin.method.cloud", "slot": 5, "name": "《百龙图》", "isPrimary": false, "panel": {"attr": "speed", "mode": "add", "value": 0.5}},
       {"id": "daleiyin.method.insight", "slot": 6, "name": "《六道轮回》", "isPrimary": false, "panel": {"attr": "healPower", "mode": "add", "value": 0.6}}
+    ],
+    "guanghan": [
+      {
+        "id": "guanghan.method.cycle",
+        "slot": 1,
+        "name": "《时之月》",
+        "isPrimary": true,
+        "panel": {
+          "attr": "physicalAtk",
+          "mode": "add",
+          "value": 2
+        }
+      },
+      {
+        "id": "guanghan.method.radiance",
+        "slot": 2,
+        "name": "《月影摇光》",
+        "isPrimary": false
+      },
+      {
+        "id": "guanghan.method.frost",
+        "levelFact": "guanghan_frost_level",
+        "slot": 3,
+        "name": "《月凝》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealHit",
+          "mode": "add",
+          "value": 0.4
+        }
+      },
+      {
+        "id": "guanghan.method.step",
+        "slot": 4,
+        "name": "《新月步》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "speed",
+          "mode": "add",
+          "value": 0.3
+        }
+      },
+      {
+        "id": "guanghan.method.osmanthus",
+        "slot": 5,
+        "name": "《桂花醉》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "sealResist",
+          "mode": "add",
+          "value": 0.25
+        }
+      },
+      {
+        "id": "guanghan.method.jade",
+        "slot": 6,
+        "name": "《碎玉击》",
+        "isPrimary": false,
+        "panel": {
+          "attr": "physicalDef",
+          "mode": "add",
+          "value": 0.65
+        }
+      }
     ]
   }
 }

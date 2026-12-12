@@ -14,6 +14,21 @@ type StatusChoices = {
 
 /** Only combat states with a useful player-facing tactical meaning are editable. */
 const choices: Record<string, StatusChoices> = {
+  guanghan: {
+    self: [
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.new', label: '新月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.waxing', label: '上弦月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.full', label: '满月' },
+      { kind: 'guanghan.status.phase', statusId: 'guanghan.status.waning', label: '下弦月' },
+      { kind: 'guanghan.status.step', label: '新月步' },
+      { kind: 'guanghan.status.wine', label: '桂花醉' },
+      { kind: 'guanghan.status.next', label: '敛月清辉' },
+    ],
+    target: [
+      { kind: 'guanghan.status.mark', label: '自己的月刃标记', side: 'enemy', ownedBySelf: true },
+      { kind: 'guanghan.status.ice', label: '月凝冰冻', side: 'enemy', ownedBySelf: false },
+    ],
+  },
   daleiyin: {
     self: [
       { kind: 'daleiyin.status.guard', label: '如来印' },

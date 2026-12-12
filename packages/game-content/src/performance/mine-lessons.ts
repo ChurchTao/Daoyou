@@ -137,6 +137,23 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
     note: '想用裂云打矮的那只，先听脚步。它绕到盾后，脚下照样有声。',
     request: '里头回声一大，我分不清打中了没有。待会儿你在外头替我听一耳朵。',
   },
+  guanghan: {
+    method: '《时之月》',
+    moves: '月刃、新月步',
+    demo: [
+      describe('教习提刀对着冰壁。第一道白痕刚落，第二道便贴了上去。刀背上一弯细月亮起半边。'),
+      say('teacher', '月刃一招两下。你看，出了两刀，月相只走了一步。'),
+      describe('他往回收了一步，刀背的月光缩作一线。'),
+      say('teacher', '这是新月步。收步能护住自己，还能回到新月。这时候练月凝，最容易把人冻住。'),
+    ],
+    practice: [
+      describe('你学着挥了两下，冰壁上却留下八字形的两笔。'),
+      say('teacher', '第一刀落下，先看清那道痕。'),
+      describe('你循着白痕收刀，脚下落了一片薄冰。'),
+    ],
+    note: '用月刃对准同一具木人，留意连击后的月相。',
+    request: '刚才冰屑溅进眼里，我没看清第二刀。等会儿你帮我看看。',
+  },
   daleiyin: {
     method: '《侞莱大乘经》',
     moves: '地涌金泉、如来印',

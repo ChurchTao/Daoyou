@@ -265,6 +265,11 @@ export function appendBattleEntries(
           tone: 'heal',
         };
       case 'barrierChanged':
+        if (e.barrierId === 'guanghan.barrier.ice') {
+          const who = name(e.unitId);
+          if (e.reason === 'applied') return { text: `${who}将 ${e.after} 点气血封入冰块` };
+          return { text: `${who}的冰量 ${e.before} → ${e.after}` };
+        }
         return {
           text: e.barrierId === 'wuxiang.barrier.ice'
             ? `${name(e.unitId)}的冰层 ${e.before} → ${e.after}`

@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 7,
+  "contentRevision": 8,
   "passives": [
     {
       "id": "wuxiang.passive.compassion.entry",
@@ -210,7 +210,7 @@
             "removedStatusIds": ["wuxiang.status.ice", "wuxiang.status.ice_spender"],
             "statusRemoveReason": "barrier-broken",
             "targetStanding": true,
-            "targetAbsentStatusKinds": ["wuxiang.ice"]
+            "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"]
           },
           "effects": [
             {
@@ -233,12 +233,12 @@
                       "statusId": "wuxiang.status.ice_followup",
                       "duration": 2,
                       "hit": "seal",
-                      "sealBase": "min(35, 6 + 4 * resolvedHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus)",
+                      "sealBase": "min(35, 6 + 4 * resolvedHits + 2 * known.wuxiang.passive.wrath.chill + 2 * statusStacks.wuxiang.focus) + 4 * min(1, allyStandingPassiveCount.guanghan.passive.clear)",
                       "skipIfImmune": true,
                       "when": {
                         "sourceStanding": true,
                         "targetStanding": true,
-                        "targetAbsentStatusKinds": ["wuxiang.ice"],
+                        "targetAbsentStatusKinds": ["wuxiang.ice", "guanghan.status.ice"],
                         "expression": "resolvedHits > 0"
                       },
                       "afterApplied": [

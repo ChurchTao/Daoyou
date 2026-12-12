@@ -276,8 +276,17 @@ function addExtra(
   rng?: BattleContext['rng'], payment?: SkillPayment,
 ): Unit[] {
   const { extraCount, extraChance, extraWhenAffordable } = skill.targeting;
-  if (extraCount === undefined && extraChance === undefined) return picked;
   const env = { state: ctx.state, skillLevel: skillLevelOf(source, skill.id), targets: picked.length, source };
+  if (rng && skill.targeting.extraTargetRolls && picked.length && picked.length < pool.length) {
+    if (checkSkillRequirements(ctx, source, skill, picked, payment).reasons.length) return picked;
+    let count = picked.length;
+    for (const [index, roll] of skill.targeting.extraTargetRolls.entries()) {
+      const chance = evalExpr(roll, env);
+      if (chance > 0 && resolveChance(ctx, skill.id + '.extra.' + index, source, chance)) count++;
+    }
+    return expandTargetSelection(picked, pool, count);
+  }
+  if (extraCount === undefined && extraChance === undefined) return picked;
   if (!extraWhenAffordable && rng && extraChance !== undefined && !rng.chance(evalExpr(extraChance, env))) return picked;
   const limit = Math.max(0, Math.floor(evalExpr(extraCount, env)));
   if (!limit) return picked;

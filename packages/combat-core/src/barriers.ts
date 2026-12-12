@@ -5,7 +5,7 @@ import { atLeast, floorAtLeast } from './math.js';
 import { removeStatus } from './status-removal.js';
 import { applyStatus } from './status.js';
 import type { BarrierState, BattleEvent, Unit } from './types.js';
-import { isStanding } from './units.js';
+import { isStanding, recoverableHp } from './units.js';
 
 export function applyBarrier(
   ctx: BattleContext,
@@ -25,6 +25,7 @@ export function applyBarrier(
     expireSameRound?: boolean;
     linkedStatusId?: string;
     absorbsHealing?: boolean;
+    reserveHp?: boolean;
     damageKinds?: BarrierState['damageKinds'];
   },
 ): void {
@@ -36,7 +37,13 @@ export function applyBarrier(
   const existing = barriersOf(target).find(barrier => barrier.kind === spec.kind);
   const before = existing?.current ?? 0;
   let current = existing ? Math.min(limit, spec.stack ? before + amount : Math.max(before, amount)) : amount;
-  if (!existing) for (const status of [...statusesOf(target)]) {
+  if (spec.reserveHp) {
+    if (existing || !spec.linkedStatusId || !spec.absorbsHealing) return;
+    current = Math.min(current, target.attrs.hp - 1);
+    if (current <= 0) return;
+    target.attrs.hp -= current;
+  }
+  if (!existing && !spec.reserveHp) for (const status of [...statusesOf(target)]) {
     const reduction = ctx.statusDefs.get(status.id)?.reduceNewBarrier;
     const damageKinds = reduction?.damageKinds;
     if (!reduction || !statusesOf(target).includes(status) ||
@@ -67,6 +74,7 @@ export function applyBarrier(
     ...(breakStatus ? { breakStatus } : {}),
     ...(expireSameRound ? { expireSameRound: true } : {}),
     ...(spec.linkedStatusId ? { linkedStatusId: spec.linkedStatusId } : {}),
+    ...(spec.reserveHp ? { reserveHp: true } : {}),
     ...(spec.absorbsHealing ? { absorbsHealing: true } : {}),
   };
   placeBarrierInstance(target, barrier);
@@ -119,17 +127,23 @@ export function absorbBarriers(
 export function absorbControlBarrier(
   ctx: BattleContext, target: Unit, amount: number,
   reason: typeof StatusRemoveReason.BarrierBroken | typeof StatusRemoveReason.BarrierMelted | typeof StatusRemoveReason.Damage,
+  broken?: string[],
 ): number {
   let remaining = amount;
+  let released = 0;
   for (const barrier of barriersOf(target).filter(candidate => candidate.absorbsHealing)) {
     if (remaining <= 0) break;
-    remaining -= debitBarrier(ctx, target, barrier, remaining);
+    const spent = debitBarrier(ctx, target, barrier, remaining);
+    remaining -= spent;
+    // Reserved HP thaws into the same healing budget. Ordinary barriers consume it.
+    if (barrier.reserveHp && reason === StatusRemoveReason.BarrierMelted) released += spent;
     if (barrier.current > 0) continue;
     const linkedStatusId = barrierStatusOf(target, barrier)?.id ?? barrier.linkedStatusId;
+    if (linkedStatusId) broken?.push(linkedStatusId);
     detachBarriers(ctx, target, [barrier]);
     finishBrokenBarrier(ctx, target, barrier, reason, linkedStatusId);
   }
-  return remaining;
+  return remaining + released;
 }
 
 function debitBarrier(ctx: BattleContext, target: Unit, barrier: BarrierState, amount: number): number {
@@ -171,7 +185,12 @@ export function detachStatusBarrier(ctx: BattleContext, unit: Unit, statusId: st
   const reason = statusReason === StatusRemoveReason.Expired ? 'expired'
     : statusReason === StatusRemoveReason.Dispel ? 'dispelled'
       : statusReason === StatusRemoveReason.Downed ? 'downed' : 'consumed';
-  detachBarriers(ctx, unit, barriersOf(unit).filter(barrier => barrier.linkedStatusId === statusId && barrier.sourceId === sourceId), reason);
+  const linked = barriersOf(unit).filter(barrier => barrier.linkedStatusId === statusId && barrier.sourceId === sourceId);
+  for (const barrier of linked) {
+    if (barrier.reserveHp && reason !== 'downed' && isStanding(unit))
+      unit.attrs.hp = Math.min(recoverableHp(unit), unit.attrs.hp + barrier.current);
+  }
+  detachBarriers(ctx, unit, linked, reason);
 }
 
 export function tickBarriers(ctx: BattleContext): void {

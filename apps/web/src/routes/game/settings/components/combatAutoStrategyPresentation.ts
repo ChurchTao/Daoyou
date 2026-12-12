@@ -131,6 +131,9 @@ export function actionName(view: StrategyView, action: Rule['action']) {
 function statusThresholdName(condition: StatusCondition) {
   if (!condition.present) return '';
   return [
+    condition.iceAmount
+      ? `冰量${comparisonChoices.find((choice) => choice.value === condition.iceAmount?.comparison)?.label} ${condition.iceAmount.amount}`
+      : '',
     condition.stacks
       ? `层数${comparisonChoices.find((choice) => choice.value === condition.stacks?.comparison)?.label} ${condition.stacks.amount}`
       : '',
@@ -150,6 +153,7 @@ export function withStatusPresence(
   return {
     ...condition,
     present,
+    iceAmount: present ? condition.iceAmount : undefined,
     stacks: present ? condition.stacks : undefined,
     remainingRounds: present ? condition.remainingRounds : undefined,
   };

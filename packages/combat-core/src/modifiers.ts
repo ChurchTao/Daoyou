@@ -23,7 +23,10 @@ export function bindResultModifiers(ctx: BattleContext): void {
         ...statusesOf(unit).flatMap(status => ctx.statusDefs.get(status.id)?.resultModifiers?.filter(modifier =>
           matchesHolder(modifier, holder) && (!modifier.applierPassive || ctx.state.units.some(applier =>
             applier.id === status.sourceId && passiveIds(applier).includes(modifier.applierPassive!)))) ?? []),
-      ].map(modifier => ({ modifier, unit }));
+      // Source-bound instances can share the same definition. Apply an
+      // applier-gated aura once, even when several casters qualify.
+      ].filter((modifier, index, list) => !modifier.applierPassive || list.indexOf(modifier) === index)
+        .map(modifier => ({ modifier, unit }));
       const owner = source.kind === UnitKind.Pet && source.ownerId ? ctx.state.units.find(unit => unit.id === source.ownerId) : undefined;
       const modifiers = [...held(source, 'source'), ...held(target, 'target'), ...(owner ? held(owner, 'sourceOwner') : [])];
       if (!modifiers.length) return;

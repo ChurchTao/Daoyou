@@ -16,6 +16,7 @@ export const combatStatusShape = z.strictObject({
   resultModifiers: z.array(resultModifier).min(1).optional(),
   expireSameRound: z.boolean().optional(),
   sourceBound: z.boolean().optional(),
+  transferToOwnerOnDefeat: z.string().min(1).optional(),
   refreshInPlace: z.strictObject({
     emit: z.boolean().optional(), updateLevel: z.boolean().optional(), preserveAppliedRound: z.boolean().optional(),
   }).optional(),

@@ -1878,6 +1878,225 @@
           "onlyWhenMatched": true
         }
       ]
+    },
+    "guanghan.path.haoyue": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 5
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.glory"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.waxing"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 4
+            },
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.wine",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.osmanthus"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.mark",
+              "present": true,
+              "ownedBySelf": true
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.blade"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        }
+      ],
+      "fallback": "attack"
+    },
+    "guanghan.path.yanshuang": {
+      "version": 1,
+      "rules": [
+        {
+          "conditions": [
+            {
+              "type": "selfHpBelow",
+              "percent": 40
+            },
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.step",
+              "present": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.step"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.new"
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.freeze"
+          },
+          "onlyWhenMatched": true,
+          "target": "best"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": true,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.shatter"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "selfStatus",
+              "kind": "guanghan.status.phase",
+              "present": true,
+              "statusId": "guanghan.status.full"
+            },
+            {
+              "type": "enemyCountAtLeast",
+              "count": 5
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.glory"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "enemyCountAtLeast",
+              "count": 3
+            },
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.radiance"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        },
+        {
+          "conditions": [
+            {
+              "type": "targetStatus",
+              "kind": "guanghan.status.ice",
+              "present": false,
+              "ownedBySelf": false
+            }
+          ],
+          "action": {
+            "type": "skill",
+            "skillId": "guanghan.skill.blade"
+          },
+          "onlyWhenMatched": true,
+          "target": "lowestHpEnemy"
+        }
+      ],
+      "fallback": "attack"
     }
   }
 }

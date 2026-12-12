@@ -489,6 +489,8 @@ describe('当前场次托管', () => {
             : [],
         );
         const expectedUnlearned: Record<string, string[]> = {
+          'guanghan.path.haoyue': ['guanghan.skill.glory', 'guanghan.skill.osmanthus'],
+          'guanghan.path.yanshuang': ['guanghan.skill.freeze', 'guanghan.skill.shatter', 'guanghan.skill.glory'],
           'tianyan.path.hetu': ['tianyan.skill.five_qi'],
           'tianyan.path.luoshu': ['tianyan.skill.five_qi'],
           'bailu.path.edict': ['bailu.skill.qingxin', 'bailu.skill.hushen', 'bailu.skill.jinsheng', 'bailu.skill.shiyi'],

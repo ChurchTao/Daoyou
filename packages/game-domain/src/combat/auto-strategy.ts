@@ -14,6 +14,7 @@ const statusNumber = z.strictObject({
 
 const statusThresholds = {
   stacks: statusNumber.optional(),
+  iceAmount: statusNumber.optional(),
   remainingRounds: statusNumber.optional(),
 };
 
@@ -92,8 +93,9 @@ const condition = z.discriminatedUnion('type', [
   }),
 ]).refine(
   (value) => (value.type !== 'selfStatus' && value.type !== 'targetStatus' && value.type !== 'allyStatus') ||
-    value.present || (!value.stacks && !value.remainingRounds),
-  { message: '不存在状态时不能设置层数或剩余回合' },
+    ((!value.iceAmount || (value.type === 'targetStatus' && value.kind === 'guanghan.status.ice')) &&
+      (value.present || (!value.stacks && !value.remainingRounds && !value.iceAmount))),
+  { message: '只能对存在的状态设置阈值，冰量仅适用于目标的月凝冰冻' },
 );
 
 

@@ -120,6 +120,14 @@ const gossip: Record<string, { question: string; cues: TavernCue[] }> = {
       { type: 'narration', text: '你低头贴近桌沿，只听见楼下有人在剁姜。' },
     ],
   },
+  guanghan: {
+    question: '广寒宫的人来过这儿吗？',
+    cues: [
+      { type: 'line', speaker: 'waiter', text: '昨儿还来过。后厨嫌一大块冰搬不进窖，客人问了门有多宽，过去划了两下。' },
+      { type: 'narration', text: '他伸手比了个门框，又把两只手各往外分了一尺。' },
+      { type: 'line', speaker: 'waiter', text: '就这么一推，分成三块。你看我这手，最小那块我也得两个人抬。' },
+    ],
+  },
   daleiyin: {
     question: '这张路帖上写着听钟院，是哪家的山门？',
     cues: [

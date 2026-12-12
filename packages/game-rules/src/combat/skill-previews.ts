@@ -1,3 +1,4 @@
+import { effectiveAttrs, statusesOf } from '@daoyou/combat-core/units';
 import { readMemory } from '@daoyou/combat-core/memory';
 import { passiveIds, passiveSkills, queueCapacity, resourceBalance, resourceOf, resourceQueue, skillOf } from '@daoyou/combat-core';
 import { sampleCountParameters, skillLevelOf, strikeCoefficient } from '@daoyou/combat-core/expr';
@@ -61,6 +62,37 @@ function fixedDamagePreview(actor: Unit, skill: SkillDef, model: SkillReadModel)
   return effects.length ? { effects } : undefined;
 }
 
+function previewGuanghan(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
+  state: BattleState, skills: ReadonlyMap<string, SkillDef>): CombatV6SkillPreview {
+  const phases = ['新月', '上弦月', '满月', '下弦月'];
+  const phase = statusesOf(actor).find(s => s.kind === 'guanghan.status.phase');
+  const current = Math.max(0, ['new', 'waxing', 'full', 'waning'].findIndex(key => phase?.id === 'guanghan.status.' + key));
+  const next = skill.id === 'guanghan.skill.step' ? 0 : (current + 1) % phases.length;
+  const effects = [`${phases[current]} → ${phases[next]}`];
+  const env = { source: actor, state, skills, skillLevel: skillLevelOf(actor, skill.id), targets: option.targetCount };
+  const strike = model.action.first('strike');
+  if (strike?.kind === 'physical' && strike.resultFactor !== undefined)
+    effects.push(`本相伤害倍率 ${percent(model.number(strike.resultFactor, env))}。`);
+  if (skill.id === 'guanghan.skill.radiance') {
+    const rolls = (skill.targeting.extraTargetRolls ?? []).map(roll => model.number(roll, env));
+    effects.push(`基础至多三人。桂花醉 ${percent(rolls[0])}、沧海明月 ${percent(rolls[1])} 各追加一人，独立判定。`);
+  }
+  if (skill.id === 'guanghan.skill.glory')
+    effects.push(`至多攻击 ${option.targetCount} 人，命中后各有 ${10 + Math.floor(env.skillLevel / 20)}% 概率尝试月凝。下回合调息。`);
+  if (skill.id === 'guanghan.skill.freeze') {
+    const ice = model.action.first('applyStatus');
+    const barrier = ice?.afterApplied?.find(effect => effect.type === 'applyBarrier');
+    if (ice && barrier) effects.push(`基础封命 ${model.number(ice.sealBase, env)}%，最多封存 ${model.number(barrier.power, env)} 点气血，至少留 1 点。攻击消冰，治疗化冰。`);
+  }
+  if (skill.id === 'guanghan.skill.step') {
+    const speed = effectiveAttrs(actor, statusesOf(actor).filter(s => s.id !== 'guanghan.status.step')).speed;
+    const lost = Math.floor(speed * 0.2);
+    const bonus = passiveIds(actor).includes('guanghan.passive.armor') ? Math.floor(lost / 2) : 0;
+    effects.push(`五回合内速度 −${lost}，物防 +${Math.min(8 * actor.level, 2 * lost) + bonus}。`);
+  }
+  return { effects };
+}
+
 function previewWuxiang(actor: Unit, skill: SkillDef, model: SkillReadModel, option: CombatV6SkillCommandOption,
   statuses: ReadonlyMap<string, StatusDef>, skills: ReadonlyMap<string, SkillDef>, state: BattleState): CombatV6SkillPreview {
   const queue = resourceOf(actor, WUXIANG_RESOURCE_ID.Still);
@@ -71,7 +103,7 @@ function previewWuxiang(actor: Unit, skill: SkillDef, model: SkillReadModel, opt
   const hits = Math.max(1, Math.floor(model.number(spell?.hits ?? 1, env)));
   const seal = model.resolution.first('applyStatus', effect => effect.hit === 'seal');
   const iceChance = model.number(seal?.sealBase, {
-    ...env, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: hits, amount: 0 } } },
+    ...env, state, target: actor, nativeSpell: { impacts: { [actor.id]: { spellHits: hits, amount: 0 } } },
   });
   const effects: string[] = [];
   switch (skill.id) {
@@ -297,7 +329,7 @@ export function withCombatV6SkillPreviews(
   const statusDefs = new Map(statuses.map((status) => [status.id, status]));
   const wards = new Map(definitions.map(({ skill }) => [skill.id, selfSpellWardProfile(actor, skill, statusDefs)]));
   if (!definitions.some(({ skill, model }) => wards.get(skill.id) ||
-    [TIANYAN_V6_ID, 'wuxiang', BAILU_V6_ID, WANQIAO_V6_ID].some(school => school === skill.school) ||
+    [TIANYAN_V6_ID, 'guanghan', 'wuxiang', BAILU_V6_ID, WANQIAO_V6_ID].some(school => school === skill.school) ||
     skill.id === JIUJIE_SKILL_ID.ThunderPrison ||
     model.action.first('strike', effect => effect.kind === 'fixed' && !!effect.targetHpFraction) ||
     model.commandGroupSpell?.postSplashPower !== undefined)) return options;
@@ -324,6 +356,7 @@ export function withCombatV6SkillPreviews(
       }
       if (skill.id === JIUJIE_SKILL_ID.ThunderPrison)
         return [[option.skillId, { effects: [`指定首目标后，基础上限为 ${option.targetCount} 名敌人。`] }]];
+      if (skill.school === 'guanghan') return [[option.skillId, previewGuanghan(actor, skill, model, option, previewState, skills)]];
       if (skill?.school === 'wuxiang') return [[option.skillId, previewWuxiang(actor, skill, model, option, statusDefs, skills, previewState)]];
       if (skill?.school === BAILU_V6_ID) {
         const preview = previewBailu(actor, skill, model, option, statusDefs);
