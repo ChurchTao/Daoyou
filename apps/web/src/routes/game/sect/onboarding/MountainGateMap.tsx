@@ -24,7 +24,7 @@ export function MountainGateMap({
   const navigate = useNavigate();
   const { map, rooms, scenes } = getSectPresentation(sectId);
   const guide =
-    sectId === 'daleiyin'
+    sectId === 'daleiyin' || sectId === 'guanghan'
       ? rooms.gate?.actors.find(({ roleKey }) => roleKey === 'keeper')
       : undefined;
   const title = sectName + ' · 山门到访';

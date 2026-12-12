@@ -17,8 +17,9 @@ import {
   listPerformanceScripts,
 } from '@daoyou/game-content/performance/catalog';
 import type { PerformanceContext } from '@daoyou/game-domain/performance';
+import { PRODUCTION_SECT_IDS } from '@daoyou/game-rules/sect-organization/production';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 
 function readScript(scriptId: string, sectId?: string | null) {
   try {
@@ -112,9 +113,14 @@ export default function StoryPreviewRoute() {
   const profile = useCultivatorIdentity();
   const player = usePlayerSession();
   const [replay, setReplay] = useState(0);
-  const script = scriptId
-    ? readScript(scriptId, player.data?.activeCultivator?.sectId)
-    : null;
+  const [params] = useSearchParams();
+  // 访宗脚本自带目的地，其余演出可在开发预览里指定宗门，无需改动角色归属。
+  const destination = /^mine-gate-study-(.+)$/.exec(scriptId)?.[1];
+  const previewSect = destination ?? params.get('sectId');
+  const sectId = previewSect && PRODUCTION_SECT_IDS.includes(previewSect)
+    ? previewSect
+    : player.data?.activeCultivator?.sectId;
+  const script = scriptId ? readScript(scriptId, sectId) : null;
 
   if (!scriptId || !script) {
     return (
@@ -137,12 +143,8 @@ export default function StoryPreviewRoute() {
   let filled: ReturnType<typeof fillStoryScript>;
   let context: PerformanceContext;
   try {
-    context = watchContext(script.requires, cultivator, player.data?.activeCultivator?.sectId);
-    filled = fillStoryScript(
-      script,
-      context,
-      player.data?.activeCultivator?.sectId,
-    );
+    context = watchContext(script.requires, cultivator, sectId);
+    filled = fillStoryScript(script, context, sectId);
   } catch (reason) {
     return (
       <PreviewShelf
@@ -154,7 +156,7 @@ export default function StoryPreviewRoute() {
 
   return (
     <PerformancePlayer
-      key={`${filled.id}:${replay}`}
+      key={`${filled.id}:${sectId}:${replay}`}
       script={filled}
       context={context}
       playerPortrait={

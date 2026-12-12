@@ -8,6 +8,7 @@ import {
   mineSparringFlag,
   type MineSparringEffect,
 } from '../story/battles.js';
+import { GUANGHAN_ARENA } from './guanghan-gate.js';
 import { describe, say } from './mine-lessons.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
@@ -70,8 +71,8 @@ const reactions: Record<
     lose: ['rift', say('player', '我听见打中了。下回就听它的脚，别等回声。')],
   },
   guanghan: {
-    win: ['blade', say('player', '我记得月刃落下时，木人肩上那道白痕。')],
-    lose: ['blade', say('player', '月刃用出来了。下一招，还得先看清它往哪边走。')],
+    win: ['blade', say('player', '昨晚在照水亭听着像一声。自己使过月刃才听清，两下挨得这么近。')],
+    lose: ['blade', say('player', '月刃出手时我光顾着听铃了。下回先看木拳。')],
   },
   daleiyin: {
     win: ['bell', say('player', '木人举拳时我听清了钟声。这一式得赶在它出手以前。')],
@@ -133,8 +134,8 @@ const watched: Record<CombatV6SectId, PerformanceCue[]> = {
     say('player', '头一声是从墙上回来的。第二声闷，当时我还听见木脚在往前走，隔了几步都分得开。'),
   ],
   guanghan: [
-    describe('同门第一刀落在木人肩头，木人一转，第二刀便从背后擦了过去。'),
-    say('player', '它转身的时候，那道白痕也跟着走了。'),
+    describe('同门第一刀落在木人肩头。它往左一转，第二刀便从背后擦了过去。'),
+    say('player', '往左。你看，白痕都转到左边了，你还朝着盾呢。'),
     say('peer', '我一直盯着原来那块地方。再来一回。'),
   ],
   daleiyin: [
@@ -155,7 +156,7 @@ const cast = {
 };
 
 export function mineSparringScripts(sectId?: CombatV6SectId) {
-  const scene = {
+  const scene = sectId === 'guanghan' ? GUANGHAN_ARENA : {
     type: 'scene',
     alt: '山门 · 练功场',
     src: sectId ? getMountainGateBackdrop(sectId) : undefined,

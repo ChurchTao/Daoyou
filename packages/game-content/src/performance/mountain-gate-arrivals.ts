@@ -8,6 +8,10 @@ import {
   createDaleiyinGateStudy,
   DALEIYIN_GATE_BACKDROP,
 } from './daleiyin-gate.js';
+import {
+  createGuanghanGateStudy,
+  GUANGHAN_GATE_BACKDROP,
+} from './guanghan-gate.js';
 import highWater from './data/mountain-high-water.json' with { type: 'json' };
 
 type GateLine = [speaker: 'player' | 'clerk', text: string];
@@ -128,12 +132,8 @@ const introductions: Record<string, { backdrop?: string; lines: GateLine[] }> = 
     ],
   },
   guanghan: {
-    lines: [
-      ['player', '崖前那位师姐的刀刚划过左边，怎么右边的木人也晃了？'],
-      ['clerk', '你看右边木人的肩上，还留着一道月痕。她先前用月刃斩过那里，方才那招月影摇光会循着痕迹找过去。'],
-      ['player', '我也想学，该从哪儿起手？'],
-      ['clerk', '先上望月台读《时之月》。学会看清自己的月相，再来试刀。'],
-    ],
+    backdrop: GUANGHAN_GATE_BACKDROP,
+    lines: [],
   },
   daleiyin: {
     backdrop: DALEIYIN_GATE_BACKDROP,
@@ -207,11 +207,6 @@ const arrivals: Record<
     reply:
       '我给你领路。踩中间那两块石头，鞋就湿不了。要是抱着猫过不来，我拿板子给你搭一搭。',
   },
-  guanghan: {
-    title: '照水亭',
-    arrival: '亭旁的溪水从冰下淌过。崖前立着三具木人，最右一具的肩头有道银痕。一个白衣弟子向左挥刀，右边木人的铃铛也跟着响了。',
-    reply: '小心脚下，石阶上结着冰。来广寒宫学艺的，先到亭里暖暖手。',
-  },
   xiaoyue: {
     title: '等鹿过去',
     arrival:
@@ -236,10 +231,11 @@ export function createMountainGateArrival(
   };
   const alt = name + ' · 山门';
   const src = getMountainGateBackdrop(sectId);
-  const isDaleiyin = sectId === 'daleiyin';
-  const daleiyinGate = isDaleiyin && !study ? createDaleiyinGateStudy() : undefined;
+  const customStudy = sectId === 'daleiyin'
+    ? createDaleiyinGateStudy
+    : sectId === 'guanghan' ? createGuanghanGateStudy : undefined;
   const gate =
-    daleiyinGate ??
+    (!study ? customStudy?.() : undefined) ??
     (sectId === 'lingxiao' && !study
       ? parsePerformanceScript(highWater)
       : undefined);
@@ -280,7 +276,7 @@ export function createMountainGateArrival(
     requires: [
       ...new Set([
         'receptionist',
-        ...(study?.requires ?? daleiyinGate?.requires ?? []),
+        ...(study?.requires ?? gate?.requires ?? []),
       ]),
     ],
     cast: {
@@ -292,8 +288,8 @@ export function createMountainGateArrival(
     },
     cues: [
       ...arrivalCues,
-      ...(!isDaleiyin ? [{ type: 'scene' as const, alt: name + ' · 名册前', src }] : []),
-      ...(study || daleiyinGate
+      ...(!customStudy ? [{ type: 'scene' as const, alt: name + ' · 名册前', src }] : []),
+      ...(study || customStudy
         ? []
         : ([
             {

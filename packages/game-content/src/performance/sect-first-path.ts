@@ -4,6 +4,7 @@ import {
 } from '@daoyou/game-domain/performance';
 import type { SectCombatPathView } from '@daoyou/game-domain/sects';
 import { DALEIYIN_MAP_IMAGE } from '../sect-organization/daleiyin/definition.js';
+import { GUANGHAN_ARENA } from './guanghan-gate.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
 const lessons: Record<string, string> = {
@@ -35,9 +36,9 @@ const lessons: Record<string, string> = {
   'wanqiao.path.subtlety':
     '入微先把声收成一线。裂云打得准，窍息也就攒下了。满息时挑个气血见底的，鲲翻沧海击倒他，余势才传得到旁人。',
   'guanghan.path.haoyue':
-    '皓月凌空先学留痕。月刃落在谁身上，月影摇光就容易再找到谁。修成沧海明月，趁满月出招，往往还能多打一人。',
+    '看左边冰壁上这几道刀痕。皓月凌空用月刃留痕，再使月影摇光追着打。修成沧海明月，趁满月使这一招，十有九回能多打一人。',
   'guanghan.path.yanshuang':
-    '偃月云霜在新月时最容易冻住对手。看清冰块还剩多少气血，碎玉击若能打碎它，就有机会再封一次。修成敛月清辉，同伴破冰也能帮你。',
+    '右边这朵霜花，是练偃月云霜留下的。新月时最容易冻住人。碎玉击破冰后，对手若还站着，就能再试一次月凝。修成敛月清辉，同伴破冰也能让你下次月凝更准。',
   'daleiyin.path.mercy':
     '几个人一同受伤，就先让金泉涌出来，稳住众人的气息。这是慈航普济。修到天降莲花时，只要还有同伴需要救治，一场法雨就能照应全队。',
   'daleiyin.path.vigil':
@@ -61,7 +62,9 @@ export function createSectFirstPath(
           type: 'line',
           speaker: 'teacher',
           text:
-            sectId === 'daleiyin'
+            sectId === 'guanghan'
+              ? '追着月痕打，选皓月凌空。想练新月凝冰，选偃月云霜。往后想换路，就过石桥去观弦阁找顾清商。'
+              : sectId === 'daleiyin'
               ? '一边是救伤，一边是赶在木拳前护人。选一路先练。往后换路，到金顶东边的心禅院找老侞莱。'
               : '看好了就挑一路先练。想换路时，再来找我。',
         },
@@ -97,7 +100,9 @@ export function createSectFirstPath(
       type: 'scene',
       alt: place,
       src:
-        sectId === 'daleiyin'
+        sectId === 'guanghan'
+          ? afterMorningDemo ? GUANGHAN_ARENA.src : '/assets/sect/onboarding/guanghan-guanxian-v1.webp'
+          : sectId === 'daleiyin'
           ? DALEIYIN_MAP_IMAGE
           : getMountainGateBackdrop(sectId),
     },

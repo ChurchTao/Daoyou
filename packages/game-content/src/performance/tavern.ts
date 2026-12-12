@@ -123,9 +123,9 @@ const gossip: Record<string, { question: string; cues: TavernCue[] }> = {
   guanghan: {
     question: '广寒宫的人来过这儿吗？',
     cues: [
-      { type: 'line', speaker: 'waiter', text: '昨儿还来过。后厨嫌一大块冰搬不进窖，客人问了门有多宽，过去划了两下。' },
-      { type: 'narration', text: '他伸手比了个门框，又把两只手各往外分了一尺。' },
-      { type: 'line', speaker: 'waiter', text: '就这么一推，分成三块。你看我这手，最小那块我也得两个人抬。' },
+      { type: 'line', speaker: 'waiter', text: '昨儿还来过。后厨有块冰，横竖都进不了窖门。那位姑娘瞧了瞧门，又瞧了瞧冰，抬手就两刀。' },
+      { type: 'narration', text: '伙计把三根筷子并在一起，抽出了中间那根。' },
+      { type: 'line', speaker: 'waiter', text: '分成三块，正好挨个儿过门。我说姑娘好刀法！她说，劳驾，借两个人，抬不动。' },
     ],
   },
   daleiyin: {

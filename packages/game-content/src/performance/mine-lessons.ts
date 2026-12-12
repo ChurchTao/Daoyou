@@ -4,6 +4,7 @@ import {
 } from '@daoyou/game-domain/performance';
 import type { CombatV6SectId } from '@daoyou/game-domain/combat';
 import { DALEIYIN_MAP_IMAGE } from '../sect-organization/daleiyin/definition.js';
+import { GUANGHAN_ARENA } from './guanghan-gate.js';
 import { getMountainGateBackdrop } from './mountain-gate-arrivals.js';
 
 export const describe = (text: string) => ({ type: 'narration', text } as const);
@@ -139,20 +140,23 @@ export const morningLessons: Record<CombatV6SectId, MorningLesson> = {
   },
   guanghan: {
     method: '《时之月》',
-    moves: '月刃、新月步',
+    moves: '月刃、月影摇光',
     demo: [
-      describe('教习提刀对着冰壁。第一道白痕刚落，第二道便贴了上去。刀背上一弯细月亮起半边。'),
-      say('teacher', '月刃一招两下。你看，出了两刀，月相只走了一步。'),
-      describe('他往回收了一步，刀背的月光缩作一线。'),
-      say('teacher', '这是新月步。收步能护住自己，还能回到新月。这时候练月凝，最容易把人冻住。'),
+      describe('昨晚隔溪看去，木人还没巴掌大。如今站到跟前，光是它那面圆盾就能遮住你半个身子。一个少年挪了挪脚，给咪咪让出一块干地。'),
+      describe('教习手腕一翻，盾沿响了两下。木人肩头浮出白痕，刀背上一弯细月亮起半边。'),
+      say('teacher', '月刃一招两下。出了两刀，月相只从新月走到上弦。'),
+      describe('他转向旁边的矮木人。刀光分出一股，追上了高个儿肩头的白痕。刀背上的月亮圆了。'),
+      say('teacher', '这招月影摇光，满月时打得最重。想留住对手呢？看我脚下。'),
+      describe('他撤步收刀，刀背的月光缩作一线。矮木人还没转过身，一层冰就裹住了它。'),
+      say('teacher', '新月步能让月相回到新月。这时候用月凝最容易冻住它。《月凝》练到二十级，我再教你这一手。'),
     ],
     practice: [
-      describe('你学着挥了两下，冰壁上却留下八字形的两笔。'),
-      say('teacher', '第一刀落下，先看清那道痕。'),
-      describe('你循着白痕收刀，脚下落了一片薄冰。'),
+      describe('你照着盾沿连挥两下。铃只响了一声，第二刀擦着空处过去了。'),
+      say('teacher', '它会转。盯着白痕，别盯着盾。'),
+      describe('你跟着白痕转过身去。再起手，两声铜铃挨得极近。'),
     ],
-    note: '用月刃对准同一具木人，留意连击后的月相。',
-    request: '刚才冰屑溅进眼里，我没看清第二刀。等会儿你帮我看看。',
+    note: '月刃连斩同一目标两次，命中留痕三回合。月影摇光通常打三人，会优先追击带痕的目标。',
+    request: '我那第二刀也老落空。轮到我，帮我看看木人往哪边转。',
   },
   daleiyin: {
     method: '《侞莱大乘经》',
@@ -202,7 +206,7 @@ const cast = {
 
 export function mineLessonScripts(sectId?: CombatV6SectId) {
   const lesson = sectId ? morningLessons[sectId] : undefined;
-  const scene = {
+  const scene = sectId === 'guanghan' ? GUANGHAN_ARENA : {
     type: 'scene',
     alt: sectId === 'daleiyin' ? '雷音岭 · 天龙院' : '山门 · 练功院',
     src: sectId === 'daleiyin'
@@ -233,7 +237,9 @@ export function mineLessonScripts(sectId?: CombatV6SectId) {
       { type: 'title', kicker: '早课', text: '去读本门心法' },
       say(
         'teacher',
-        sectId === 'daleiyin'
+        sectId === 'guanghan'
+          ? '你要学的御风，也得从引气练起。沿西岸往上，到{archive_name}找{archive_keeper}。先读《时之月》，再把《月影摇光》练到十级，试试隔溪见过的那一招。'
+          : sectId === 'daleiyin'
           ? '用金泉或结印，都得先把自己的气息定住。下两段石阶，往左去{archive_name}找{archive_keeper}，先跟他读《侞莱大乘经》。'
           : `御风也得先学会运气。去{archive_name}找{archive_keeper}，先拿${lesson?.method ?? '主心法'}。`,
       ),
@@ -251,7 +257,9 @@ export function mineLessonScripts(sectId?: CombatV6SectId) {
       { type: 'title', text: '试试起手' },
       ...(lesson
         ? [
-            say('teacher', sectId === 'daleiyin'
+            say('teacher', sectId === 'guanghan'
+              ? '从望月台回来了？先试月刃。瞧准了，就打圆盾上头那只铃。'
+              : sectId === 'daleiyin'
               ? '在诸天院读过运气的法子了？来，到桥板这边试一次。'
               : '来，照你在阁里练的法子运气。等要出手了再用这口气。'),
             ...lesson.practice,
