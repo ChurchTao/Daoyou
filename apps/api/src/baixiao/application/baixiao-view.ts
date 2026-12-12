@@ -83,9 +83,7 @@ export async function baixiaoView(
   {
     active,
     answered,
-    deviceCanPlay = true,
   }: {
-    deviceCanPlay?: boolean;
     active?: BaixiaoQuestionData;
     answered?: BaixiaoQuestionData;
   } = {},
@@ -107,7 +105,7 @@ export async function baixiaoView(
   const position = player?.answers.length ?? 0;
   let question: BaixiaoQuestionView | null = null;
   let review: BaixiaoQuestionReview | null = null;
-  if (deviceCanPlay && player?.issuedAt && !finished && !challengeId) {
+  if (player?.issuedAt && !finished && !challengeId) {
     const slot = player.paper[position];
     const current = active ?? (await readBaixiaoQuestion(tx, slot));
     question = {
@@ -117,7 +115,6 @@ export async function baixiaoView(
       deadline: baixiaoQuestionDeadline(player),
     };
   } else if (
-    deviceCanPlay &&
     player &&
     !player.issuedAt &&
     !challengeId &&
@@ -135,7 +132,6 @@ export async function baixiaoView(
   }
   return {
     ...clock,
-    deviceCanPlay,
     phase: baixiaoPhase(clock, now, round),
     serverTime: now,
     otherCharacter,
@@ -146,13 +142,12 @@ export async function baixiaoView(
           question,
           review,
           verificationRequired:
-            deviceCanPlay && !finished && baixiaoVerificationRequired(player),
-          challengeId: deviceCanPlay ? challengeId : null,
+            !finished && baixiaoVerificationRequired(player),
+          challengeId,
           ...cards,
-          latest:
-            deviceCanPlay && last
-              ? { ...last, position: player.answers.length - 1 }
-              : null,
+          latest: last
+            ? { ...last, position: player.answers.length - 1 }
+            : null,
           finished,
           score,
           earned: player.earned,

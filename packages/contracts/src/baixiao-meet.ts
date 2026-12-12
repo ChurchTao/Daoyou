@@ -123,7 +123,6 @@ export interface BaixiaoSessionView {
 }
 
 export interface BaixiaoStatus {
-  deviceCanPlay: boolean;
   week: string;
   opensAt: number;
   closesAt: number;

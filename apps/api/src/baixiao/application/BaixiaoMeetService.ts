@@ -129,7 +129,7 @@ export class BaixiaoMeetService {
     return entry ? { clock, entry } : undefined;
   }
 
-  async status(actor: ActiveCultivatorRef, deviceCanPlay: boolean) {
+  async status(actor: ActiveCultivatorRef) {
     const now = Date.now();
     const ongoing = await this.previousSession(actor, now);
     if (ongoing)
@@ -140,7 +140,6 @@ export class BaixiaoMeetService {
         actor,
         { settledAt: null },
         ongoing.entry,
-        { deviceCanPlay },
       );
 
     const clock = baixiaoWeek(now);
@@ -162,7 +161,6 @@ export class BaixiaoMeetService {
       actor,
       availableRound,
       entry,
-      { deviceCanPlay },
     );
   }
 
@@ -177,7 +175,7 @@ export class BaixiaoMeetService {
       .select()
       .from(entries)
       .where(entryFilter(week, actor));
-    if (registered) return this.status(actor, true);
+    if (registered) return this.status(actor);
     const round = await this.bank.prepare(clock);
     if (!round) throw new ConflictException('本期题卷仍在准备，请稍后再来。');
     const [character] = await this.db
@@ -226,7 +224,7 @@ export class BaixiaoMeetService {
         })
         .onConflictDoNothing();
     });
-    return this.status(actor, true);
+    return this.status(actor);
   }
 
   private async lockEntry(

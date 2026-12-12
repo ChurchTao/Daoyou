@@ -85,16 +85,12 @@ function Lobby({
   const phase =
     status.phase === 'open' && now >= status.closesAt ? 'closed' : status.phase;
   const state = activityState(phase, status.opensAt, status.closesAt);
-  const ongoing = Boolean(status.session && !status.session.finished);
-  const canStart = phase === 'open' && !status.otherCharacter && !ongoing;
-  const deviceNote = ongoing
-    ? '请回到手机或平板继续作答，本场仍在计时。'
-    : '请使用手机或平板入场答题，浏览本页不占参赛次数。';
+  const canStart = phase === 'open' && !status.otherCharacter;
   return (
     <WeeklyActivityLobby
       art={hallArt}
       place="大晋 · 晋京"
-      title={ongoing ? '本场作答中' : state.title}
+      title={state.title}
       note={status.otherCharacter ? '本账号已用另一位角色参赛。' : state.note}
       schedule="北京时间每周一 00:00 换期"
       facts={[
@@ -103,13 +99,10 @@ function Lobby({
         '不限境界 · 免费参赛',
       ]}
       admission={
-        !status.deviceCanPlay && (ongoing || canStart)
-          ? deviceNote
-          : canStart &&
-            `每账号每期一场，入场即开始计时。作答时失焦罚时 ${focusPenaltySeconds} 秒，累计 10 次失误即淘汰。`
+        canStart &&
+        `每账号每期一场，入场即开始计时。作答时失焦罚时 ${focusPenaltySeconds} 秒，累计 10 次失误即淘汰。`
       }
       action={
-        status.deviceCanPlay &&
         canStart && (
           <Button
             variant="primary"
@@ -140,7 +133,7 @@ function Rules({ open, close }: { open: boolean; close: () => void }) {
           <section>
             <h3>入场与作答</h3>
             <p>
-              正式答题限手机和平板。每账号每期免费参赛一次，入场后开始计时，锁定本期参赛角色。全场{' '}
+              每账号每期免费参赛一次，入场后开始计时，锁定本期参赛角色。全场{' '}
               {sessionMinutes} 分钟，每题最多 {BAIXIAO_QUESTION_MS / 1000} 秒。
             </p>
             <p>答错或超时各记一次失误，罚时 20 秒。累计 10 次失误即淘汰。</p>
@@ -386,7 +379,7 @@ function SeatVerification({
     <div className="baixiao-between gap-3 px-4">
       {state === 'blocked' ? (
         <p className="text-crimson text-sm" role="status">
-          这个浏览器没能通过核验。请换用手机或平板的浏览器继续答题。
+          这个浏览器没能通过核验。请换用其他浏览器继续答题。
         </p>
       ) : state === 'retry' ? (
         <p className="text-crimson text-sm" role="status">
@@ -563,7 +556,6 @@ function BaixiaoScreen({ meet }: { meet: ReturnType<typeof useBaixiao> }) {
       />
     );
   if (
-    meet.status?.deviceCanPlay &&
     session &&
     (!session.finished || (session.review && viewedResult !== session.endsAt))
   )
@@ -654,7 +646,7 @@ export default function BaixiaoMeetRoute() {
   return (
     <>
       <BaixiaoScreen meet={meet} />
-      {meet.status?.deviceCanPlay && session && !session.finished && (
+      {session && !session.finished && (
         <FocusPenaltyToast
           key={session.endsAt}
           count={session.score.focusPenalties ?? 0}
