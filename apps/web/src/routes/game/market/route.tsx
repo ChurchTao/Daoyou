@@ -271,9 +271,10 @@ function MarketWorkspace({
     setSelected([]);
     setRefresh((value) => value + 1);
   }
-  const inventory = (
+  const renderInventory = (inDrawer = false) => (
     <div className="space-y-3" aria-label="随身物品栏">
       <InventoryHeader
+        inDrawer={inDrawer}
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
           <Button disabled={pending} onClick={() => void bagQuery.reload()}>
@@ -478,7 +479,7 @@ function MarketWorkspace({
           <p className="text-ink-secondary text-xs">选择商品后统一购买。</p>
         </section>
         <section className="hidden min-w-0 lg:block" aria-label="角色物品">
-          {inventory}
+          {renderInventory()}
         </section>
       </div>
       {error ? (
@@ -567,7 +568,7 @@ function MarketWorkspace({
         }}
       >
         <Drawer.Surface layout="workspace" title="储物袋" size="sm">
-          {inventory}
+          {renderInventory(true)}
         </Drawer.Surface>
       </Drawer.Root>
       <AlertDialog.Root handle={dialog}>

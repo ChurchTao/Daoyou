@@ -169,13 +169,16 @@ export function AlchemyScoreDetail({
     >
       <Drawer.Surface
         title="成绩明细"
-        description={
-          <span>
-            {entry.name}
-            {entry.title && <> · {entry.title}</>} · 第{' '}
-            <b className="font-mono">{entry.rank}</b> 名
-          </span>
-        }
+        header={{
+          kind: 'identity',
+          name: entry.name,
+          detail: (
+            <>
+              成绩明细 · 第 <b className="font-mono">{entry.rank}</b> 名
+              {entry.title && <> · {entry.title}</>}
+            </>
+          ),
+        }}
         size="md"
       >
         {error ? (

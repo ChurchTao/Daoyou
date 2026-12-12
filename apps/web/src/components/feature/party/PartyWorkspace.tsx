@@ -1,7 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Tabs } from '@app/components/design-system/tabs';
 import { PublicCharacterCardDialog } from '@app/components/feature/character-card/PublicCharacterCardDialog';
 import { GameLoadingState } from '@app/components/game-shell';
 import { cn } from '@app/lib/cn';
@@ -182,13 +182,15 @@ export function PartyWorkspace({
                 ? '入队申请'
                 : view === 'recruit'
                   ? '招募道友'
-                  : !value || party
-                    ? '队伍'
-                    : applications
-                      ? '我的申请'
-                      : invite
-                        ? '入队邀请'
-                        : '队伍'
+                  : hasTabs
+                    ? '队伍与传音'
+                    : !value || party
+                      ? '队伍'
+                      : applications
+                        ? '我的申请'
+                        : invite
+                          ? '入队邀请'
+                          : '队伍'
           }
           closeLabel={inDetail ? '返回' : closeLabel}
           size={showingFormation ? 'lg' : chat ? 'sm' : 'md'}
@@ -203,22 +205,22 @@ export function PartyWorkspace({
               />
             ) : undefined
           }
-          headerContent={
-            hasTabs && !inDetail ? (
-              <TabStrip
-                label="队伍与传音"
-                className="[&_button]:min-h-11 [&_button]:pb-0"
-                options={[
-                  { value: 'party', label: '队伍' },
-                  {
-                    value: 'chat',
-                    label: unread
-                      ? `传音（${unread > 99 ? '99+' : unread}）`
-                      : '传音',
-                  },
-                ]}
-              />
-            ) : undefined
+          header={
+            hasTabs && !inDetail
+              ? {
+                  kind: 'navigation',
+                  label: '队伍与传音',
+                  options: [
+                    { value: 'party', label: '队伍' },
+                    {
+                      value: 'chat',
+                      label: unread
+                        ? `传音（${unread > 99 ? '99+' : unread}）`
+                        : '传音',
+                    },
+                  ],
+                }
+              : undefined
           }
         >
           <Tabs.Panel

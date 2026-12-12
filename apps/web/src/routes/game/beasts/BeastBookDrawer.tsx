@@ -6,6 +6,7 @@ import {
 import { Drawer } from '@app/components/design-system/drawer';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { Toast } from '@app/components/design-system/toast';
+import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import {
   combatV6Request,
   mutationBody,
@@ -336,7 +337,28 @@ export function BeastBookDrawer({
       >
         <Drawer.Surface
           layout="workspace"
-          title={`${beast?.name ?? '灵兽'} · ${actionName}`}
+          title={actionName}
+          header={
+            beast
+              ? {
+                  kind: 'identity',
+                  name: beast.name,
+                  image: (
+                    <BeastIcon
+                      speciesId={beast.speciesId}
+                      isMutant={beast.isMutant}
+                      className="text-5xl"
+                    />
+                  ),
+                  detail: (
+                    <>
+                      {actionName} ·{' '}
+                      <span className="font-mono">{beast.level}</span> 级
+                    </>
+                  ),
+                }
+              : undefined
+          }
           size="md"
           footer={
             selected ? (

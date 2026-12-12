@@ -7,7 +7,7 @@ import {
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { DisclosureButton } from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Tabs, TabStrip } from '@app/components/design-system/tabs';
+import { Tabs } from '@app/components/design-system/tabs';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
 import { apiFetch } from '@app/lib/api/fetch';
@@ -151,13 +151,7 @@ export function AvatarGallery({
             layout="workspace"
             title="头像收藏"
             size="md"
-            headerContent={
-              <TabStrip
-                label="头像收藏"
-                options={views}
-                className="min-w-0 border-b-0"
-              />
-            }
+            header={{ kind: 'navigation', label: '头像收藏', options: views }}
             footer={
               inTrash ? (
                 entry ? (

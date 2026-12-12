@@ -494,6 +494,43 @@ function MentorshipWorkspace() {
         <Drawer.Surface
           layout={panel?.kind === 'profile' ? 'workspace' : 'preview'}
           title={drawerTitle}
+          header={
+            selectedMentor
+              ? {
+                  kind: 'identity',
+                  name: selectedMentor.name,
+                  detail: (
+                    <>
+                      师父资料 · {selectedMentor.realm} ·{' '}
+                      {selectedMentor.realmStage}
+                    </>
+                  ),
+                }
+              : selectedRelation && data
+                ? {
+                    kind: 'identity',
+                    name:
+                      selectedRelation.role === 'mentor'
+                        ? selectedRelation.disciple.name
+                        : selectedRelation.mentor.name,
+                    detail:
+                      selectedRelation.role === 'mentor'
+                        ? '门下弟子'
+                        : '我的师父',
+                  }
+                : !panel && target.data && data
+                  ? {
+                      kind: 'identity',
+                      name: target.data.target.name,
+                      detail: (
+                        <>
+                          师徒结缘 · {target.data.target.realm}
+                          {target.data.target.realmStage}
+                        </>
+                      ),
+                    }
+                  : undefined
+          }
           size={panel?.kind === 'rules' ? 'md' : 'sm'}
           footer={
             selectedMentor ? (
@@ -604,12 +641,6 @@ function MentorshipWorkspace() {
           ) : selectedMentor ? (
             <div className="space-y-6">
               <div>
-                <p className="text-ink-secondary mb-2 text-xs tracking-widest">
-                  {selectedMentor.realm} · {selectedMentor.realmStage}
-                </p>
-                <h3 className="text-2xl font-semibold break-words">
-                  {selectedMentor.name}
-                </h3>
                 <p className="text-ink-secondary mt-2 text-sm">
                   {selectedMentor.sectName || '散修'} · 尚余{' '}
                   <span className="text-teal font-mono">
@@ -645,14 +676,6 @@ function MentorshipWorkspace() {
           ) : selectedRelation && data ? (
             <div className="space-y-6">
               <div>
-                <p className="text-ink-secondary mb-2 text-xs">
-                  {selectedRelation.role === 'mentor' ? '门下弟子' : '我的师父'}
-                </p>
-                <h3 className="text-xl font-semibold">
-                  {selectedRelation.role === 'mentor'
-                    ? selectedRelation.disciple.name
-                    : selectedRelation.mentor.name}
-                </h3>
                 <p className="text-ink-secondary mt-2 text-sm">
                   结缘于 {date(selectedRelation.startedAt)}
                 </p>
@@ -713,15 +736,6 @@ function MentorshipWorkspace() {
               ) : null}
               {target.data && data ? (
                 <div className="space-y-5">
-                  <div>
-                    <h3 className="text-xl font-semibold">
-                      {target.data.target.name}
-                    </h3>
-                    <p className="text-ink-secondary mt-2 text-sm">
-                      {target.data.target.realm}
-                      {target.data.target.realmStage}
-                    </p>
-                  </div>
                   <p className="text-crimson text-sm leading-7">
                     拜师礼成后，弟子账号一生只认这一位师父，解除后也无法再次拜师。
                   </p>

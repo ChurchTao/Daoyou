@@ -15,9 +15,7 @@ import {
   gardenRecoveryPresentation,
   gardenSeedName,
   pendingPlantQuantity,
-  stageLabel,
 } from '../garden-presentation';
-import { BotanicalArt } from './BotanicalArt';
 import { GardenIncidentHistory } from './GardenIncidentHistory';
 
 interface GardenPlantDetailProps {
@@ -128,27 +126,9 @@ export function GardenPlantDetail({
 
   return (
     <div className="space-y-5 pb-2">
-      <div className="flex items-center gap-4">
-        <BotanicalArt
-          speciesId={plant.speciesId}
-          stage={plant.stage}
-          className="w-20 shrink-0 sm:w-28"
-        />
-        <div className="min-w-0 space-y-1.5">
-          <p className="text-ink-secondary text-xs">
-            {plant.quality}原种 · {species.element}行 · {stageLabel(plant)}
-          </p>
-          <h3 className="text-ink text-2xl leading-tight font-semibold">
-            {plant.speciesName}
-          </h3>
-          {plant.evolved ? (
-            <p className="text-teal text-xs">
-              产物已提升至{plant.outputQuality}
-            </p>
-          ) : null}
-        </div>
-      </div>
-
+      {plant.evolved ? (
+        <p className="text-teal text-xs">产物已提升至{plant.outputQuality}</p>
+      ) : null}
       <ol aria-label="培养进程" className="flex items-start text-xs">
         {stages.map((stage, index) => (
           <li

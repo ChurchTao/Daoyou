@@ -5,7 +5,6 @@ import { GameIcon } from '@app/components/ui/GameIcon';
 import { cn } from '@app/lib/cn';
 import { getConditionStatusTemplate } from '@daoyou/game-rules/condition';
 import type { ReactNode } from 'react';
-import { RoundCultivatorAvatar } from './CultivatorAvatar';
 import {
   getPillToxicityEffectDetails,
   getStatusEffectDetails,
@@ -45,28 +44,19 @@ function StatusIcon({
 
 export function CultivatorVitals({
   projection,
-  showPortrait = false,
+  compact = false,
 }: {
   projection: CultivatorDisplayProjection;
-  showPortrait?: boolean;
+  compact?: boolean;
 }) {
   const { display, cultivator, recovery, now } = projection;
   const { condition } = cultivator;
   return (
     <div
       data-guide="cultivator.vitals"
-      className={showPortrait ? 'space-y-1.5' : 'space-y-3'}
+      className={compact ? 'space-y-1.5' : 'space-y-3'}
     >
       <div className="flex items-center gap-4">
-        {showPortrait && (
-          <RoundCultivatorAvatar
-            name={cultivator.name}
-            gender={cultivator.gender}
-            avatarId={cultivator.avatarId}
-            size="96"
-            className="size-16"
-          />
-        )}
         <div className="min-w-0 flex-1 space-y-2">
           {(['hp', 'mp'] as const).map((key) => {
             const resource = display.resources[key];
@@ -97,7 +87,7 @@ export function CultivatorVitals({
         aria-label="当前状态"
         className={cn(
           'flex items-center gap-2',
-          !showPortrait && 'border-ink/15 border-t border-dashed pt-2',
+          !compact && 'border-ink/15 border-t border-dashed pt-2',
         )}
       >
         <h3 className="shrink-0 text-sm font-semibold">当前状态</h3>

@@ -5,6 +5,7 @@ import { Button } from './button';
 import styles from './drawer.module.css';
 import { backdropStyle, OverlayViewport } from './overlay';
 import { PaperSurface } from './paper-surface';
+import { TabStrip, type TabItem } from './tabs';
 
 const widths = {
   sm: 'md:w-[min(25rem,92vw)]',
@@ -37,7 +38,15 @@ function Root<Payload>({
 
 interface SurfaceProps {
   title: ReactNode;
-  headerContent?: ReactNode;
+  /** 任务型默认显示标题；同级页签或对象身份可直接占用这一行。 */
+  header?:
+    | { kind: 'navigation'; label: string; options: readonly TabItem[] }
+    | {
+        kind: 'identity';
+        name: ReactNode;
+        image?: ReactNode;
+        detail: ReactNode;
+      };
   children: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
@@ -115,6 +124,7 @@ function useTitleDrag(busy: boolean) {
 
 function Panel({
   title,
+  header,
   headerContent,
   children,
   description,
@@ -127,7 +137,11 @@ function Panel({
   backdrop,
   combat = false,
   combatClass,
-}: SurfaceProps & { combat?: boolean; combatClass?: string }) {
+}: SurfaceProps & {
+  combat?: boolean;
+  combatClass?: string;
+  headerContent?: ReactNode;
+}) {
   const busy = useContext(Busy);
   const heading = useRef<HTMLHeadingElement>(null);
   const { panel, close, handlers } = useTitleDrag(busy);
@@ -181,19 +195,51 @@ function Panel({
                   !combat && styles.titleRow,
                 )}
               >
-                <BaseDrawer.Title
-                  ref={heading}
-                  tabIndex={combat ? undefined : -1}
+                {header?.kind === 'identity' && header.image && (
+                  <div className="flex shrink-0 items-center">
+                    {header.image}
+                  </div>
+                )}
+                <div
                   className={
-                    combat
-                      ? headerContent
-                        ? 'sr-only'
-                        : 'text-lg font-semibold'
-                      : 'font-heading min-w-0 text-[1.375rem] leading-[1.35] font-normal wrap-anywhere outline-none'
+                    combat || header?.kind === 'navigation'
+                      ? 'contents'
+                      : 'min-w-0 flex-1'
                   }
                 >
-                  {title}
-                </BaseDrawer.Title>
+                  <BaseDrawer.Title
+                    ref={heading}
+                    tabIndex={combat ? undefined : -1}
+                    className={
+                      header?.kind === 'navigation' || (combat && headerContent)
+                        ? 'sr-only outline-none'
+                        : combat
+                          ? 'text-lg font-semibold'
+                          : 'font-heading min-w-0 text-[1.375rem] leading-[1.35] font-normal wrap-anywhere outline-none'
+                    }
+                  >
+                    {header?.kind === 'identity' ? (
+                      <>
+                        <span className="sr-only">{title} · </span>
+                        {header.name}
+                      </>
+                    ) : (
+                      title
+                    )}
+                  </BaseDrawer.Title>
+                  {header?.kind === 'identity' && (
+                    <div className="text-ink-secondary text-sm leading-6 wrap-anywhere">
+                      {header.detail}
+                    </div>
+                  )}
+                </div>
+                {header?.kind === 'navigation' && (
+                  <TabStrip
+                    label={header.label}
+                    options={header.options}
+                    className="min-w-0 flex-1 [&_button]:min-h-11"
+                  />
+                )}
                 {combat && headerContent}
                 <BaseDrawer.Close
                   ref={close}
@@ -210,7 +256,6 @@ function Panel({
                   {closeLabel}
                 </BaseDrawer.Close>
               </div>
-              {!combat && headerContent}
               {description && (
                 <BaseDrawer.Description
                   render={<div />}
@@ -275,8 +320,8 @@ function CombatSurface({
   ...props
 }: Pick<
   SurfaceProps,
-  'title' | 'children' | 'description' | 'headerContent' | 'size' | 'footer'
-> & { className?: string }) {
+  'title' | 'children' | 'description' | 'size' | 'footer'
+> & { className?: string; headerContent?: ReactNode }) {
   return <Panel {...props} combat combatClass={className} />;
 }
 export const CombatDrawer = { Root: BaseDrawer.Root, Surface: CombatSurface };

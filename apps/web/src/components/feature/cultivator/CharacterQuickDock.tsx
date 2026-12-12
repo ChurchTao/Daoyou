@@ -2,7 +2,7 @@ import { Drawer } from '@app/components/design-system/drawer';
 import { DockVitalsOutline } from '@app/components/game-shell/DockVitalsOutline';
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { lazy, Suspense, useState } from 'react';
-import { CultivatorAvatar } from './CultivatorAvatar';
+import { CultivatorAvatar, RoundCultivatorAvatar } from './CultivatorAvatar';
 import { CultivatorVitals } from './CultivatorVitals';
 import { useCultivatorDisplayProjection } from './useCultivatorDisplayProjection';
 
@@ -65,7 +65,33 @@ export function CharacterQuickDock({
           if (!open) (() => setOpen(false))();
         }}
       >
-        <Drawer.Surface title="角色状态" size="sm">
+        <Drawer.Surface
+          title="角色状态"
+          size="sm"
+          header={
+            actor
+              ? {
+                  kind: 'identity',
+                  name: actor.name,
+                  image: (
+                    <RoundCultivatorAvatar
+                      name={actor.name}
+                      gender={actor.gender}
+                      avatarId={actor.avatarId}
+                      size="96"
+                      className="size-12"
+                      decorative
+                    />
+                  ),
+                  detail: (
+                    <>
+                      {actor.realm} · {actor.realm_stage}
+                    </>
+                  ),
+                }
+              : undefined
+          }
+        >
           {error && (
             <p role="alert" className="text-crimson mb-3 text-sm">
               {error}
@@ -73,7 +99,7 @@ export function CharacterQuickDock({
           )}
           {data ? (
             <div className="space-y-1">
-              <CultivatorVitals projection={data} showPortrait />
+              <CultivatorVitals projection={data} compact />
               {blockedReason ? (
                 <p role="status" className="text-ink-secondary text-sm">
                   {blockedReason}

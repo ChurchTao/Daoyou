@@ -94,13 +94,16 @@ export function BaixiaoRanking() {
         >
           <Drawer.Surface
             title="成绩明细"
-            description={
-              <span>
-                {selected.name}
-                {selected.title && ` · ${selected.title}`} · 第{' '}
-                <b className="font-mono">{selected.rank}</b> 名
-              </span>
-            }
+            header={{
+              kind: 'identity',
+              name: selected.name,
+              detail: (
+                <>
+                  成绩明细 · 第 <b className="font-mono">{selected.rank}</b> 名
+                  {selected.title && <> · {selected.title}</>}
+                </>
+              ),
+            }}
             size="md"
           >
             <BaixiaoScorecard score={selected.score} />

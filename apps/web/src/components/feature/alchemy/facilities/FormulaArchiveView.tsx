@@ -225,8 +225,16 @@ function FormulaDetailDrawer({
       }}
     >
       <Drawer.Surface
-        title={formula?.name ?? '丹方详情'}
-        description="查看这份丹方的用途、材料要求和药效方向。"
+        title="丹方详情"
+        header={
+          formula
+            ? {
+                kind: 'identity',
+                name: formula.name,
+                detail: <>丹方 · {getPillFamilyLabel(formula.family)}</>,
+              }
+            : undefined
+        }
         size="md"
         footer={
           formula ? (
@@ -243,9 +251,6 @@ function FormulaDetailDrawer({
       >
         {formula ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>{getPillFamilyLabel(formula.family)}</Badge>
-            </div>
             <p className="text-ink-secondary text-sm leading-7">
               {formula.description || '这份丹方暂未留下更多说明。'}
             </p>

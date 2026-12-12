@@ -87,9 +87,10 @@ export function ChatShowcaseDialog({
       pending.current = false;
     }
   }
-  const inventory = (
+  const renderInventory = (inDrawer = false) => (
     <div className="space-y-3">
       <InventoryHeader
+        inDrawer={inDrawer}
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
           <Button
@@ -260,7 +261,7 @@ export function ChatShowcaseDialog({
           </div>
           <section className="min-w-0" aria-label="选择展示物品">
             {source === 'items' ? (
-              <div className="hidden lg:block">{inventory}</div>
+              <div className="hidden lg:block">{renderInventory()}</div>
             ) : (
               <div className="max-h-[65vh] space-y-2 overflow-y-auto">
                 {beastPicker.error ? (
@@ -302,7 +303,7 @@ export function ChatShowcaseDialog({
           }}
         >
           <Drawer.Surface layout="workspace" title="随身物品" size="sm">
-            {inventory}
+            {renderInventory(true)}
           </Drawer.Surface>
         </Drawer.Root>
       </Dialog.Surface>

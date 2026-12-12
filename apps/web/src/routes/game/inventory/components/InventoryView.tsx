@@ -19,11 +19,12 @@ function subscribeCompact(callback: () => void) {
 const readCompact = () => window.matchMedia(compactQuery).matches;
 const readServerCompact = () => false;
 
-function VaultBag() {
+function VaultBag({ inDrawer = false }: { inDrawer?: boolean }) {
   const bag = useInventoryBag();
   return (
     <div className="space-y-3">
       <InventoryHeader
+        inDrawer={inDrawer}
         capacity={
           <>
             {bag.data?.used ?? '—'} / {BAG_CAPACITY}
@@ -86,7 +87,7 @@ export function InventoryView() {
           }}
         >
           <Drawer.Surface layout="workspace" title="随身物品" size="sm">
-            {bagOpen ? <VaultBag /> : null}
+            {bagOpen ? <VaultBag inDrawer /> : null}
           </Drawer.Surface>
         </Drawer.Root>
       ) : null}

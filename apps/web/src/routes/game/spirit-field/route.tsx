@@ -67,6 +67,7 @@ import {
   formatGardenDuration,
   gardenSeedName,
   pendingPlantQuantity,
+  stageLabel,
 } from './garden-presentation';
 import {
   useSpiritGarden,
@@ -748,6 +749,27 @@ function CultivatorSpiritField({ cultivatorId }: { cultivatorId: string }) {
         }}
       >
         <Drawer.Surface
+          header={
+            panel?.view === 'plant' && validPanelPlant && species
+              ? {
+                  kind: 'identity',
+                  name: validPanelPlant.speciesName,
+                  image: (
+                    <BotanicalArt
+                      speciesId={validPanelPlant.speciesId}
+                      stage={validPanelPlant.stage}
+                      className="w-14"
+                    />
+                  ),
+                  detail: (
+                    <>
+                      {validPanelPlant.quality}原种 · {species.element}行 ·{' '}
+                      {stageLabel(validPanelPlant)}
+                    </>
+                  ),
+                }
+              : undefined
+          }
           title={
             panel?.view === 'receipt' && panel.source === 'uproot'
               ? '已换得新灵种'

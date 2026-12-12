@@ -419,7 +419,24 @@ export function BeastPanel({
         }}
       >
         <Drawer.Surface
-          title={`${tools === 'cultivate' ? '培养' : '管理'} · ${beast.name}`}
+          title={tools === 'cultivate' ? '培养' : '管理'}
+          header={{
+            kind: 'identity',
+            name: beast.name,
+            image: (
+              <BeastIcon
+                speciesId={beast.speciesId}
+                isMutant={beast.isMutant}
+                className="text-5xl"
+              />
+            ),
+            detail: (
+              <>
+                {tools === 'cultivate' ? '培养' : '管理'} ·{' '}
+                <span className="font-mono">{beast.level}</span> 级
+              </>
+            ),
+          }}
           size="md"
         >
           {tools === 'cultivate' ? (

@@ -8,6 +8,7 @@ import { InputField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { Toast } from '@app/components/design-system/toast';
+import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot, ItemSlotFace } from '@app/components/feature/items/ItemSlot';
 import { SpiritStones } from '@app/components/ui/SpiritStones';
@@ -139,23 +140,28 @@ export function AuctionConsignmentDrawer({
         layout="workspace"
         size="sm"
         title="寄售"
-        headerContent={
-          <div className="flex min-w-0 items-center gap-2">
-            {item && (
+        header={{
+          kind: 'identity',
+          name,
+          detail: asset.kind === 'beast' ? '灵兽寄售' : '物品寄售',
+          image:
+            asset.kind === 'item' ? (
               <ItemSlot
                 className="size-11 shrink-0"
-                item={item}
+                item={asset.item}
                 customTrigger={{
                   label: `查看${name}`,
                   render: (slot) => <ItemSlotFace item={slot} hideName />,
                 }}
               />
-            )}
-            <div className="min-w-0">
-              <p className="font-semibold wrap-anywhere">{name}</p>
-            </div>
-          </div>
-        }
+            ) : (
+              <BeastIcon
+                speciesId={asset.beast.speciesId}
+                isMutant={asset.beast.isMutant}
+                className="text-5xl"
+              />
+            ),
+        }}
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
             {quote && (

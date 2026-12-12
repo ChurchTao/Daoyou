@@ -271,6 +271,7 @@ export function AuctionBuyOrderForm({
   const inventory = (
     <div className="space-y-3">
       <InventoryHeader
+        inDrawer
         capacity={<> {bag?.used ?? '—'} / 40</>}
         actions={
           <Button

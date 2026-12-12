@@ -285,6 +285,26 @@ export function BeastQuickDock({
       >
         <Drawer.Surface
           title="灵兽"
+          header={
+            lead && vitals
+              ? {
+                  kind: 'identity',
+                  name: lead.name,
+                  image: (
+                    <BeastIcon
+                      speciesId={lead.speciesId}
+                      isMutant={lead.isMutant}
+                      className="text-5xl"
+                    />
+                  ),
+                  detail: (
+                    <>
+                      首发 · <span className="font-mono">{lead.level}</span> 级
+                    </>
+                  ),
+                }
+              : undefined
+          }
           size="sm"
           footer={
             bagRest ? (
@@ -333,29 +353,16 @@ export function BeastQuickDock({
             ) : null}
             {lead && vitals ? (
               <section aria-label="首发灵兽" className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <BeastIcon
-                    speciesId={lead.speciesId}
-                    isMutant={lead.isMutant}
-                    className="shrink-0 text-6xl"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-semibold">{lead.name}</h3>
-                    <p className="text-ink-secondary mt-1 text-xs">
-                      首发 · <span className="font-mono">{lead.level}</span> 级
-                    </p>
-                  </div>
-                  {showPicker ? (
-                    <Button
-                      variant="secondary"
-                      className="min-h-11"
-                      onClick={openPicker}
-                    >
-                      切换首发
-                    </Button>
-                  ) : null}
-                </div>
                 <VitalsRows vitals={vitals} />
+                {showPicker ? (
+                  <Button
+                    variant="secondary"
+                    className="min-h-11"
+                    onClick={openPicker}
+                  >
+                    切换首发
+                  </Button>
+                ) : null}
               </section>
             ) : view ? (
               <div className="flex flex-wrap items-center justify-between gap-x-2">
