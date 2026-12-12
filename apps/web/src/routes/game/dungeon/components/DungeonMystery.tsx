@@ -250,13 +250,13 @@ export function DungeonMystery({
     null,
   );
 
-  const COST = '耗 1 行动力';
+  const actionCost = { note: '耗 1 行动力', cost: true };
   const itemUseMenu = (id: string, name: string): ProseMenuItem[] =>
     view.items.length > 0
       ? [
           {
             label: '对其使用物品…',
-            note: COST,
+            ...actionCost,
             disabled: busy,
             onSelect: () =>
               setPicker({ kind: 'useOn', targetId: id, targetName: name }),
@@ -280,7 +280,7 @@ export function DungeonMystery({
             }
           : {
               label: '调查',
-              note: COST,
+              ...actionCost,
               disabled: busy,
               onSelect: () => act({ type: 'search', objectId: id }),
             },
@@ -293,6 +293,7 @@ export function DungeonMystery({
                   : {
                       label: '解开机关',
                       note: '按错多耗 1 点',
+                      cost: true,
                       disabled: busy,
                       onSelect: () => setOperating(m.id),
                     },
@@ -308,12 +309,13 @@ export function DungeonMystery({
         {
           label: '交谈',
           note: npc.firstTalkFree ? '第一问不耗行动力' : '每问一句耗 1 点',
+          cost: !npc.firstTalkFree,
           disabled: busy,
           onSelect: () => startTalk(npc),
         },
         {
           label: '出示线索…',
-          note: COST,
+          ...actionCost,
           disabled: busy || view.clues.length + view.items.length === 0,
           onSelect: () => startPresent(npc),
         },
@@ -324,15 +326,16 @@ export function DungeonMystery({
     const exit = view.exits.find((e) => e.id === id);
     if (!exit) return [];
     if (exit.locked) return [{ label: exit.hint ?? '暂时进不去' }];
+    const visited = visitedRoom(id);
     return [
       {
         label: `前往${exit.name}`,
-        note: exit.guard
-          ? `${exit.guard.name}拦路`
-          : visitedRoom(id)
-            ? '不耗行动力'
-            : COST,
-        disabled: processing || (exhausted && !visitedRoom(id)),
+        ...(exit.guard
+          ? { note: `${exit.guard.name}拦路` }
+          : visited
+            ? { note: '不耗行动力' }
+            : actionCost),
+        disabled: processing || (exhausted && !visited),
         onSelect: () => goTo(id),
       },
     ];

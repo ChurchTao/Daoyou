@@ -223,6 +223,14 @@ export default function InventoryV6() {
   const equipped = bag?.equippedItems ?? [];
   const unavailable =
     pending || !data || bagQuery.isRefreshing || !!bagQuery.error;
+  function organizeNote() {
+    if (pending) return '处理中';
+    if (bagQuery.error) return '请先刷新';
+    if (!data || bagQuery.isRefreshing) return '正在读取';
+    if (filtered && sort) return '先清除筛选和排序';
+    if (filtered) return '先清除筛选';
+    if (sort) return '先清除排序';
+  }
   const visibleData = data ?? (location === 'bag' ? bag : undefined);
   function matches(item: Item) {
     return (
@@ -512,9 +520,10 @@ export default function InventoryV6() {
                     >
                       管理
                     </Toolbar.Button>
-                    <Menu.Surface>
+                    <Menu.Surface align="end">
                       <Menu.Item
                         disabled={pending}
+                        note={pending ? '处理中' : undefined}
                         onClick={() => {
                           clearSelection();
                           void bagQuery.reload();
@@ -527,6 +536,7 @@ export default function InventoryV6() {
                       {location === 'bag' && (
                         <Menu.Item
                           disabled={unavailable || filtered || !!sort}
+                          note={organizeNote()}
                           onClick={() =>
                             void act({
                               action: 'sort',

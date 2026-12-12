@@ -114,7 +114,7 @@ export function AtlasMobileToolbar({
             <Menu.Trigger aria-label="更多地图设置" className={control}>
               <GameIcon value="⋯" className="text-xl" />
             </Menu.Trigger>
-            <Menu.Surface>
+            <Menu.Surface align="end">
               <Menu.RadioGroup
                 aria-label="地图显示方式"
                 value={mapMode}

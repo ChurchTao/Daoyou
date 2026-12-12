@@ -18,6 +18,7 @@ export interface ProseMenuItem {
   label: string;
   /** 动作的代价或说明，小字跟在后面。 */
   note?: string;
+  cost?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
 }
@@ -146,7 +147,7 @@ export function MysteryProse({
         <Menu.Root key={span.target.key}>
           <Menu.Trigger
             className={cn(
-              '-mx-0.5 inline px-0.5 underline decoration-dotted decoration-1 underline-offset-[6px] transition-colors data-popup-open:bg-ink/5 data-popup-open:text-crimson',
+              'data-popup-open:bg-ink/5 -mx-0.5 inline px-0.5 underline decoration-dotted decoration-1 underline-offset-[6px] transition-colors',
               span.target.kind === 'npc'
                 ? 'decoration-crimson/70'
                 : 'decoration-ink/50',
@@ -160,14 +161,11 @@ export function MysteryProse({
               <Menu.Item
                 key={item.label}
                 disabled={item.disabled || !item.onSelect}
+                note={item.note}
+                cost={item.cost}
                 onClick={item.onSelect}
               >
-                <span>{item.label}</span>
-                {item.note && (
-                  <span className="text-ink-secondary shrink-0 text-xs">
-                    {item.note}
-                  </span>
-                )}
+                {item.label}
               </Menu.Item>
             ))}
           </Menu.Surface>
