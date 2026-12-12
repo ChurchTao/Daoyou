@@ -12,7 +12,22 @@
   min-width: 44px;
 }
 
+.tooltip {
+  max-width: min(14rem, var(--available-width));
+  box-shadow: 0 2px 6px rgb(40 31 18 / 12%);
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .tooltip {
+    transition: opacity 100ms ease-out;
+  }
+  .tooltip:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  .tooltip[data-ending-style] {
+    transition: opacity 80ms ease-in;
+  }
+
   .panel {
     transition:
       opacity 140ms ease-out,

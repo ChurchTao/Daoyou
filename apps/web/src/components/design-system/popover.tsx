@@ -180,6 +180,10 @@ export function InfoPopover({
 }
 
 /** A supplementary visual label for a control that already has an accessible name. */
+export function TooltipGroup({ children }: { children: ReactNode }) {
+  return <BaseTooltip.Provider timeout={400}>{children}</BaseTooltip.Provider>;
+}
+
 export function Tooltip({
   label,
   render,
@@ -189,10 +193,31 @@ export function Tooltip({
 }) {
   return (
     <BaseTooltip.Root>
-      <BaseTooltip.Trigger render={render} />
+      <BaseTooltip.Trigger
+        render={render}
+        delay={500}
+        closeDelay={120}
+        className="data-popup-open:text-crimson data-popup-open:bg-ink/10"
+      />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner sideOffset={8} className="z-[70]">
-          <BaseTooltip.Popup className="bg-bgpaper text-ink border-ink/20 rounded-sm border px-2 py-1 text-xs shadow">
+        <BaseTooltip.Positioner
+          side="top"
+          sideOffset={8}
+          collisionPadding={12}
+          collisionAvoidance={{
+            side: 'flip',
+            align: 'shift',
+            fallbackAxisSide: 'none',
+          }}
+          className="z-[70] data-anchor-hidden:invisible"
+        >
+          <BaseTooltip.Popup
+            render={<PaperSurface />}
+            className={cn(
+              styles.tooltip,
+              'text-ink border-ink-border border px-2 py-1 text-sm leading-5 wrap-anywhere',
+            )}
+          >
             {label}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>

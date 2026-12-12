@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>万界道友 · 小签 | Tooltip V1</title>
+  <style>
+    @font-face {
+      font-family: kai;
+      src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+    }
+    @font-face {
+      font-family: brush;
+      src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      --paper: #faf6ec;
+      --ink: #312e26;
+      --sub: #6a6256;
+      --red: #a6372b;
+      --line: #493c302e;
+      --soft: #eee6d5;
+      --texture: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font:
+        16px/1.65 kai,
+        serif;
+    }
+    body.dark {
+      --paper: #192322;
+      --ink: #eee5d4;
+      --sub: #b9b5a9;
+      --red: #ff998c;
+      --line: #ebe5d337;
+      --soft: #2a3532;
+    }
+    body:before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: var(--texture);
+      opacity: 0.18;
+      pointer-events: none;
+      z-index: -1;
+    }
+    main {
+      width: min(1080px, 92%);
+      margin: 24px auto 56px;
+    }
+    header,
+    .row,
+    nav,
+    .tools,
+    .bar,
+    .readout,
+    .options {
+      display: flex;
+      align-items: center;
+    }
+    header,
+    .row,
+    .readout {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header {
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      letter-spacing: 0.1em;
+    }
+    .mark {
+      background: var(--red);
+      color: var(--paper);
+      font: 20px brush;
+      padding: 4px;
+      margin-right: 10px;
+      display: inline-block;
+      transform: rotate(-4deg);
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      background: none;
+      color: inherit;
+      border: none;
+      padding: 0 8px;
+      min-width: 44px;
+      min-height: 44px;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: -3px;
+    }
+    button:hover,
+    button[aria-pressed='true'],
+    button[data-lit] {
+      color: var(--red);
+    }
+    button[aria-pressed='true']:before {
+      content: '◆ ';
+      font-size: 10px;
+    }
+    .options {
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+    .options span {
+      height: 16px;
+      border-right: 1px solid var(--line);
+      margin: 0 4px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font: clamp(42px, 6vw, 62px) brush;
+      letter-spacing: 0.09em;
+    }
+    h1 small {
+      font: 14px Georgia;
+      letter-spacing: 0.18em;
+      color: var(--sub);
+    }
+    .intro {
+      margin: 26px 0 20px;
+      align-items: end;
+    }
+    .intro p {
+      margin-top: 8px;
+      color: var(--sub);
+    }
+    #stage {
+      background: var(--soft);
+      border-block: 1px solid var(--line);
+      display: grid;
+      justify-items: center;
+    }
+    #map {
+      position: relative;
+      width: 100%;
+      height: clamp(310px, 42vh, 460px);
+      isolation: isolate;
+      background: #e4dcc5;
+      overflow: hidden;
+    }
+    #map.narrow {
+      max-width: 360px;
+      height: 420px;
+    }
+    #map:before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url('../apps/web/public/assets/maps/tiannan-region-v1.webp')
+        center 50% / cover;
+      z-index: -1;
+    }
+    #map.world:before {
+      background-image: url('../apps/web/public/assets/maps/world-overview-v1.webp');
+    }
+    .dark #map:before {
+      filter: brightness(0.52) saturate(0.78);
+    }
+    #map.closed:before {
+      filter: grayscale(0.75);
+      opacity: 0.12;
+    }
+    #map.closed {
+      background: var(--paper);
+    }
+    .tools {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      right: 12px;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bottom .tools {
+      top: auto;
+      bottom: 8px;
+    }
+    .paper {
+      background-color: var(--paper);
+      border: 1px solid var(--line);
+      box-shadow: 0 2px 6px #23180f21;
+    }
+    nav,
+    .bar {
+      padding: 2px;
+      font-size: 14px;
+      border-radius: 2px;
+    }
+    .bar {
+      min-width: 0;
+    }
+    .bar span {
+      padding: 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bar span,
+    nav button + button,
+    .bar button + button {
+      position: relative;
+    }
+    .bar span {
+      border-right: 1px solid var(--line);
+    }
+    nav button + button:after,
+    .bar button + button:after {
+      content: '';
+      position: absolute;
+      top: 12px;
+      bottom: 12px;
+      left: 0;
+      border-left: 1px solid var(--line);
+    }
+    nav button,
+    .bar button:last-child {
+      font-size: 21px;
+    }
+    nav button[data-lit],
+    nav button:hover {
+      background: var(--soft);
+    }
+    #tip {
+      position: absolute;
+      z-index: 2;
+      padding: 4px 8px;
+      font:
+        14px/20px kai,
+        serif;
+      max-width: min(14rem, calc(100% - 24px));
+      overflow-wrap: anywhere;
+      transition: opacity 100ms ease-out;
+      opacity: 0;
+      box-shadow: 0 2px 6px #201b141f;
+    }
+    #tip.show {
+      opacity: 1;
+    }
+    #tip.hide {
+      opacity: 0;
+      transition: opacity 80ms ease-in;
+      pointer-events: none;
+    }
+    #tip:before {
+      position: absolute;
+      content: '';
+      left: 0;
+      right: 0;
+      height: 8px;
+      bottom: 100%;
+    }
+    #tip.above:before {
+      bottom: auto;
+      top: 100%;
+    }
+    #restore {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: max-content;
+      height: 44px;
+      color: var(--red);
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .readout {
+      padding: 10px 0;
+      font-size: 14px;
+      color: var(--sub);
+      border-bottom: 1px solid var(--line);
+    }
+    #status {
+      color: var(--red);
+    }
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 28px 0;
+      gap: 30px;
+    }
+    .rules article + article {
+      border-left: 1px solid var(--line);
+      padding-left: 26px;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: normal;
+      margin-bottom: 10px;
+    }
+    h2 i {
+      font: italic 15px Georgia;
+      color: var(--red);
+      margin-right: 10px;
+    }
+    article p {
+      font-size: 15px;
+      margin: 6px 0;
+      color: var(--sub);
+    }
+    b {
+      font-weight: normal;
+      color: var(--ink);
+    }
+    details {
+      border-block: 1px solid var(--line);
+      padding: 10px 0;
+    }
+    summary {
+      cursor: pointer;
+      color: var(--red);
+      padding: 9px 0;
+    }
+    details p {
+      margin: 8px 0;
+      font-size: 15px;
+    }
+    footer {
+      margin-top: 18px;
+      font-size: 13px;
+      color: var(--sub);
+    }
+    @media (max-width: 760px) {
+      main {
+        margin-top: 10px;
+      }
+      .rules {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+      .rules article + article {
+        padding: 14px 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--line);
+      }
+      .intro {
+        margin: 16px 0 8px;
+      }
+      h1 small {
+        font-size: 12px;
+      }
+      .options button {
+        padding: 0 5px;
+      }
+      .bar span {
+        padding: 0 4px;
+      }
+      #map {
+        height: 330px;
+      }
+      .readout {
+        gap: 0;
+      }
+      .readout button {
+        padding: 0 4px;
+      }
+      header {
+        letter-spacing: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #tip,
+      #tip.hide {
+        transition: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div><span class="mark">道</span>万界道友　／　浮层设计</div>
+      <button id="theme" aria-pressed="false">夜色</button>
+    </header>
+    <div class="row intro">
+      <div>
+        <h1>小签 <small>TOOLTIP · V1</small></h1>
+        <p>给图标补一句名字，按下去就执行。</p>
+      </div>
+      <div class="options">
+        <button id="narrow" aria-pressed="false">窄屏</button
+        ><button id="edge" aria-pressed="false">移至底边</button><span></span
+        ><button id="touch" aria-pressed="false">模拟触屏</button>
+      </div>
+    </div>
+    <div id="stage">
+      <div id="map">
+        <div class="tools">
+          <nav aria-label="地图导航">
+            <button aria-label="关闭地图" id="exit">×</button
+            ><button aria-label="返回上层" id="up">←</button>
+          </nav>
+          <div class="bar paper">
+            <span id="region">天南</span><button id="search">查找</button
+            ><button id="more" aria-label="更多地图设置">⋯</button>
+          </div>
+        </div>
+        <div id="tip" role="tooltip" class="paper" hidden></div>
+        <button id="restore" hidden>[ 重新打开地图 ]</button>
+      </div>
+    </div>
+    <div class="readout">
+      <span id="status" role="status">首帧示意 · 返回上层</span>
+      <div>
+        <button id="play">[ 演示切换 ]</button
+        ><button id="reset">[ 复位 ]</button>
+      </div>
+    </div>
+    <section class="rules">
+      <article>
+        <h2><i>01</i>只写动作</h2>
+        <p>
+          「×」写<b>关闭地图</b>，「←」写<b>返回上层</b>。优先用两到八个字，省去“点击这里”。
+        </p>
+        <p>已有「查找」文字的按钮无需再提示。「⋯」按下直接开菜单。</p>
+      </article>
+      <article>
+        <h2><i>02</i>停留才显示</h2>
+        <p>
+          鼠标停留 <b>500 ms</b> 出签，离开
+          <b>120 ms</b> 后收起。可移入签面阅读。同组切换在
+          <b>400 ms</b> 内免等待。
+        </p>
+        <p>
+          用 <b>Tab</b> 聚焦立即显示，<b>Esc</b>
+          收起并保留焦点。触屏轻点直接执行，长按不另设功能。
+        </p>
+      </article>
+      <article>
+        <h2><i>03</i>随字定宽</h2>
+        <p>
+          宣纸直角、细墨线、浅影。正文 <b>14 / 20 px</b>，横纵留白
+          <b>8 / 4 px</b>，最大宽度 <b>224 px</b>。
+        </p>
+        <p>
+          距图标 <b>8 px</b>，距边界至少
+          <b>12 px</b>。优先上方，空间不足翻到下方，再横向避让。
+        </p>
+      </article>
+    </section>
+    <details open>
+      <summary>交互边界与落地约定</summary>
+      <p>
+        小签只放纯文字。想解释「寿元不足会怎样」用浮签
+        Popover，想选择地图模式用菜单。花费、失败损失、禁用原因等决策信息应在当前界面可见。
+      </p>
+      <p>
+        图标按钮始终有独立的可访问名称，热区至少 44 × 44
+        px。小签不抢焦点，不进入 Tab 顺序，不重复加原生
+        title。触屏上含义不清的图标应配常驻文字。
+      </p>
+      <p>
+        入场淡入 100 ms，退场淡出 80
+        ms，无箭头、缩放或位移。开启减少动态效果时直接显隐。按下、失焦、锚点消失时收起，同组只显示一张。
+      </p>
+      <p>
+        正式实现沿用 Base UI Tooltip，工具栏用 Provider
+        共享延迟。地图区域名的原生截断提示另行处理。此稿仅模拟导航结果，底边位置用于测试翻转。
+      </p>
+    </details>
+    <footer>
+      万界道友　·　设计评审稿　/　可离线试用　　鼠标移向左侧两个图标，或用 Tab
+      逐个浏览。
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      map = $('map'),
+      tip = $('tip'),
+      tools = map.querySelector('.tools'),
+      statusLine = $('status'),
+      buttons = Array.from(map.querySelectorAll('nav button'));
+    map.querySelector('nav').classList.add('paper');
+    let active,
+      pending,
+      leave,
+      removeTimer,
+      warm = 0,
+      auto = [],
+      sample = true,
+      touch = false,
+      focusButton;
+    function note(text) {
+      statusLine.textContent = text;
+    }
+    function position() {
+      if (!active) return;
+      const a = active.getBoundingClientRect(),
+        m = map.getBoundingClientRect(),
+        w = tip.offsetWidth,
+        h = tip.offsetHeight,
+        above = a.top - m.top >= h + 20;
+      tip.classList.toggle('above', above);
+      tip.style.left =
+        Math.max(
+          12,
+          Math.min(a.left - m.left + (a.width - w) / 2, m.width - w - 12),
+        ) + 'px';
+      tip.style.top =
+        (above ? a.top - m.top - h - 8 : a.bottom - m.top + 8) + 'px';
+    }
+    function hide(immediate = false) {
+      clearTimeout(pending);
+      clearTimeout(leave);
+      if (!active) return;
+      active.removeAttribute('data-lit');
+      active = null;
+      warm = performance.now() + 400;
+      tip.classList.remove('show');
+      tip.classList.add('hide');
+      clearTimeout(removeTimer);
+      if (immediate || matchMedia('(prefers-reduced-motion:reduce)').matches)
+        tip.hidden = true;
+      else removeTimer = setTimeout(() => (tip.hidden = true), 80);
+    }
+    function stop() {
+      auto.forEach(clearTimeout);
+      auto = [];
+      sample = false;
+      hide(true);
+      warm = 0;
+    }
+    function show(b) {
+      if (touch || b.hidden || tools.hidden) return;
+      hide(true);
+      clearTimeout(removeTimer);
+      active = b;
+      b.dataset.lit = '';
+      tip.textContent = b.ariaLabel;
+      tip.hidden = false;
+      tip.classList.remove('hide');
+      position();
+      tip.classList.add('show');
+    }
+    function later() {
+      clearTimeout(pending);
+      clearTimeout(leave);
+      if (!focusButton) leave = setTimeout(() => hide(), 120);
+    }
+    for (const b of buttons) {
+      b.onpointerenter = (e) => {
+        if (sample) stop();
+        if (touch || e.pointerType !== 'mouse' || focusButton) return;
+        clearTimeout(leave);
+        clearTimeout(pending);
+        if (active || performance.now() < warm) show(b);
+        else pending = setTimeout(() => show(b), 500);
+      };
+      b.onpointerleave = later;
+      b.onfocus = () => {
+        if (b.matches(':focus-visible')) {
+          stop();
+          focusButton = b;
+          show(b);
+        }
+      };
+      b.onblur = () => {
+        focusButton = null;
+        hide();
+      };
+    }
+    tip.onpointerenter = () => clearTimeout(leave);
+    tip.onpointerleave = later;
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        focusButton = null;
+        stop();
+      },
+      true,
+    );
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' || (sample && e.key === 'Tab')) {
+        stop();
+        note('小签已收起');
+      }
+    });
+    document.addEventListener('click', stop, true);
+    function reset() {
+      stop();
+      tools.hidden = false;
+      $('up').hidden = false;
+      $('restore').hidden = true;
+      map.classList.remove('world', 'closed');
+      $('region').textContent = '天南';
+      note(
+        touch ? '触屏模拟 · 轻点直接执行' : '天南 · 悬停或用 Tab 查看图标名称',
+      );
+    }
+    $('exit').onclick = () => {
+      tools.hidden = true;
+      $('restore').hidden = false;
+      map.classList.add('closed');
+      note('已关闭地图 · 模拟结果');
+      $('restore').focus({ preventScroll: true });
+    };
+    $('up').onclick = () => {
+      map.classList.add('world');
+      $('region').textContent = '世界';
+      $('up').hidden = true;
+      note('已返回世界总览 · 模拟结果');
+    };
+    $('restore').onclick = $('reset').onclick = reset;
+    $('search').onclick = () => note('查找地点 · 此处仅示意打开抽屉');
+    $('more').onclick = () => note('更多地图设置 · 此处仅示意打开菜单');
+    function toggle(id, fn) {
+      $(id).onclick = (e) => {
+        const b = e.currentTarget,
+          on = b.ariaPressed !== 'true';
+        b.ariaPressed = String(on);
+        fn(on);
+        reset();
+        if (!touch) {
+          sample = true;
+          show($('up'));
+          note('位置示意 · 返回上层');
+        }
+      };
+    }
+    toggle('theme', (on) => document.body.classList.toggle('dark', on));
+    toggle('edge', (on) => map.classList.toggle('bottom', on));
+    toggle('narrow', (on) => map.classList.toggle('narrow', on));
+    toggle('touch', (on) => {
+      touch = on;
+      $('play').disabled = on;
+      $('play').hidden = on;
+    });
+    $('play').onclick = () => {
+      reset();
+      sample = true;
+      note('停留 500 ms → 切换免等待 → 离开收起');
+      auto = [
+        setTimeout(() => show($('exit')), 500),
+        setTimeout(() => show($('up')), 1700),
+        setTimeout(later, 3100),
+        setTimeout(() => {
+          sample = false;
+          note('演示结束 · 可自行悬停体验');
+        }, 3400),
+      ];
+    };
+    new ResizeObserver(position).observe(map);
+    document.fonts.ready.then(position);
+    show($('up'));
+  </script>
+</html>

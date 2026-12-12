@@ -3,7 +3,7 @@ import { Combobox } from '@app/components/design-system/combobox';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Menu } from '@app/components/design-system/menu';
-import { Tooltip } from '@app/components/design-system/popover';
+import { Tooltip, TooltipGroup } from '@app/components/design-system/popover';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { AtlasCategoryFilters } from './AtlasCategoryFilters';
 import { ATLAS_CATEGORY_STYLE } from './atlasMarkerStyle';
@@ -42,42 +42,44 @@ export function AtlasMobileToolbar({
         ref={toolbarRef}
         className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 pt-[calc(var(--app-safe-top)+0.5rem)] pr-[max(env(safe-area-inset-right),0.75rem)] pl-[max(env(safe-area-inset-left),0.75rem)]"
       >
-        <nav
-          aria-label="地图导航"
-          className="bg-paper/95 border-ink/15 pointer-events-auto flex shrink-0 items-center rounded-sm border p-0.5 shadow-sm backdrop-blur-sm"
-        >
-          <Tooltip
-            label="关闭地图"
-            render={
-              <button
-                type="button"
-                aria-label="关闭地图"
-                onClick={onClose}
-                className={control}
-              >
-                <GameIcon value="×" className="text-xl" />
-              </button>
-            }
-          />
-          {hasRegion ? (
-            <>
-              <span className="bg-ink/15 h-5 w-px" aria-hidden="true" />
-              <Tooltip
-                label="返回上层"
-                render={
-                  <button
-                    type="button"
-                    aria-label="返回上层"
-                    onClick={onUp}
-                    className={control}
-                  >
-                    <GameIcon value="←" className="text-base" />
-                  </button>
-                }
-              />
-            </>
-          ) : null}
-        </nav>
+        <TooltipGroup>
+          <nav
+            aria-label="地图导航"
+            className="bg-paper/95 border-ink/15 pointer-events-auto flex shrink-0 items-center rounded-sm border p-0.5 shadow-sm backdrop-blur-sm"
+          >
+            <Tooltip
+              label="关闭地图"
+              render={
+                <button
+                  type="button"
+                  aria-label="关闭地图"
+                  onClick={onClose}
+                  className={control}
+                >
+                  <GameIcon value="×" className="text-xl" />
+                </button>
+              }
+            />
+            {hasRegion ? (
+              <>
+                <span className="bg-ink/15 h-5 w-px" aria-hidden="true" />
+                <Tooltip
+                  label="返回上层"
+                  render={
+                    <button
+                      type="button"
+                      aria-label="返回上层"
+                      onClick={onUp}
+                      className={control}
+                    >
+                      <GameIcon value="←" className="text-base" />
+                    </button>
+                  }
+                />
+              </>
+            ) : null}
+          </nav>
+        </TooltipGroup>
         <div className="bg-paper/95 border-ink/15 pointer-events-auto ml-auto flex min-w-0 items-center rounded-sm border p-0.5 shadow-sm backdrop-blur-sm">
           <span
             className="max-w-28 min-w-0 truncate px-2 text-sm font-semibold"
