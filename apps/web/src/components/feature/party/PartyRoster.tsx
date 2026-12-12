@@ -23,6 +23,7 @@ import {
 } from '@daoyou/contracts/party';
 import { FORMATIONS } from '@daoyou/game-content/formations';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { PartyFriendInviteDialog } from './PartyFriendInviteDialog';
 import { PartyMemberCard } from './PartyMemberCard';
 import { PartyPortrait } from './PartyPortrait';
@@ -49,6 +50,7 @@ export function PartyRoster({
   focus,
   onInspect,
   onOpenFormation,
+  footer,
   view,
   setView,
 }: {
@@ -57,6 +59,7 @@ export function PartyRoster({
   focus?: PartyRecruitmentFocus;
   onInspect: (id: string, path: string) => void;
   onOpenFormation: () => void;
+  footer: HTMLDivElement | null;
   view: RosterView;
   setView(view: RosterView): void;
 }) {
@@ -342,58 +345,58 @@ export function PartyRoster({
           </form>
         )}
       </div>
-      {activeView === 'members' && !roleMismatch && (
-        <footer className="border-ink-border flex shrink-0 flex-wrap items-center gap-x-2 border-t pt-2">
-          {captain && (
-            <>
-              {(!full || recruitment) && (
-                <Button
-                  className="min-h-11"
-                  data-roster="recruit"
-                  variant="primary"
-                  onClick={() => {
-                    setIntent(recruitment?.intent ?? focus?.kind ?? 'any');
-                    setView('recruit');
-                  }}
-                >
-                  招募
-                </Button>
-              )}
-              <Button
-                className="min-h-11"
-                data-roster="applications"
-                variant={incoming.length ? 'primary' : 'secondary'}
-                onClick={() => setView('applications')}
-              >
-                申请
-                {incoming.length > 0 && (
-                  <>
-                    {' '}
-                    <b className="font-mono">{incoming.length}</b>
-                  </>
+      {footer &&
+        activeView === 'members' &&
+        !roleMismatch &&
+        createPortal(
+          <>
+            {captain && (
+              <>
+                {(!full || recruitment) && (
+                  <Button
+                    data-roster="recruit"
+                    variant="primary"
+                    onClick={() => {
+                      setIntent(recruitment?.intent ?? focus?.kind ?? 'any');
+                      setView('recruit');
+                    }}
+                  >
+                    招募
+                  </Button>
                 )}
-              </Button>
-              {!full && (
                 <Button
-                  className="min-h-11"
-                  variant="secondary"
-                  onClick={() => setPrompt({ type: 'invite' })}
+                  data-roster="applications"
+                  variant={incoming.length ? 'primary' : 'secondary'}
+                  onClick={() => setView('applications')}
                 >
-                  邀请好友
+                  申请
+                  {incoming.length > 0 && (
+                    <>
+                      {' '}
+                      <b className="font-mono">{incoming.length}</b>
+                    </>
+                  )}
                 </Button>
-              )}
-            </>
-          )}
-          <Button
-            className="ml-auto min-h-11"
-            variant="primary"
-            disabled={busy}
-            onClick={() => setPrompt({ type: 'leave' })}
-          >
-            离开队伍
-          </Button>
-        </footer>
-      )}
+                {!full && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => setPrompt({ type: 'invite' })}
+                  >
+                    邀请好友
+                  </Button>
+                )}
+              </>
+            )}
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => setPrompt({ type: 'leave' })}
+            >
+              离开队伍
+            </Button>
+          </>,
+          footer,
+        )}
       {prompt?.type === 'invite' && captain && (
         <PartyFriendInviteDialog party={party} onClose={dismiss} />
       )}

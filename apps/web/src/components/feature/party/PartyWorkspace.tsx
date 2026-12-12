@@ -55,6 +55,12 @@ export function PartyWorkspace({
   onClose: () => void;
 }) {
   const { actorId, value, error, unread, refresh, busy } = useParty();
+  // Workspace mounts on demand. Base UI skips the enter phase if mounted open.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setOpen(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [tab, setTab] = useState(initialTab);
   const [roster, setRoster] = useState<{ partyId: string; view: RosterView }>();
   const [applications, showApplications] = useState(false);
@@ -64,6 +70,7 @@ export function PartyWorkspace({
     open: boolean;
   }>();
   const panel = useRef<HTMLDivElement>(null);
+  const [footer, setFooter] = useState<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const origin = useRef<{
     button: HTMLButtonElement | null;
@@ -121,14 +128,16 @@ export function PartyWorkspace({
       return;
     }
     const { button, top, roster } = origin.current;
+    // The roster actions mount in the drawer footer after its ref attaches.
+    if (roster && !footer && hasTabs && !chat) return;
     const target = roster
-      ? list.querySelector<HTMLElement>(`[data-roster="${roster}"]`)
+      ? footer?.querySelector<HTMLElement>(`[data-roster="${roster}"]`)
       : button;
     origin.current = null;
     const scroll = list.querySelector('.battle-scroll');
     if (scroll && target?.isConnected) scroll.scrollTop = top;
     (target?.isConnected ? target : list).focus({ preventScroll: true });
-  }, [inDetail, showingFormation]);
+  }, [inDetail, showingFormation, footer, hasTabs, chat]);
 
   const closeLabel =
     focus?.kind === 'hunt'
@@ -142,13 +151,17 @@ export function PartyWorkspace({
   return (
     <Drawer.Root
       busy={busy}
-      open={true}
-      onOpenChange={(open, details) => {
-        if (open) return;
-        if (inDetail) {
+      open={open}
+      onOpenChange={(next, details) => {
+        if (!next && inDetail) {
           details.cancel();
           returnToList();
-        } else onClose();
+          return;
+        }
+        setOpen(next);
+      }}
+      onOpenChangeComplete={(open) => {
+        if (!open) onClose();
       }}
     >
       <Tabs.Root
@@ -182,6 +195,14 @@ export function PartyWorkspace({
           layout="workspace"
           bodyLayout="contained"
           backdrop={inHuntOverlay ? 'transparent' : undefined}
+          footer={
+            hasTabs && !chat && !inDetail ? (
+              <div
+                ref={setFooter}
+                className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1"
+              />
+            ) : undefined
+          }
           headerContent={
             hasTabs && !inDetail ? (
               <TabStrip
@@ -242,6 +263,7 @@ export function PartyWorkspace({
                   <PartyRoster
                     key={party.id}
                     party={party}
+                    footer={footer}
                     view={view}
                     setView={(next) => {
                       if (next !== 'members') rememberList();
