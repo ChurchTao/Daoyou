@@ -19,11 +19,11 @@ const enemy = (id: string, slot: number, mp = 1000): UnitTemplate => ({
   id, name: id, side: 1, slot, kind: 'npc', attrs: { hp: 10000, maxHp: 10000, maxMp: 1000, mp, magicDef: 100 },
 });
 
-function setup(level: number, enemies = [enemy('target', 0)], attack = 600) {
+function setup(level: number, enemies = [enemy('target', 0)], attack = 600, fluctuationSeed?: number) {
   const skills = JIUJIE_V6_DEFINITION.skills.map(entry => entry.definition);
-  const modifiers = { fluctuationMin: 1, fluctuationMax: 1 };
+  const modifiers = fluctuationSeed === undefined ? { fluctuationMin: 1, fluctuationMax: 1 } : {};
   return createBattle({
-    seed: 2026,
+    seed: fluctuationSeed ?? 2026,
     versions: COMBAT_V6_CHARACTER_BUILD_VERSIONS,
     ruleset: {
       ...daoyouRulesetV6,
@@ -111,6 +111,24 @@ describe('九劫雷法', () => {
     expect(round(battle, cast(Skill.TwinThunder, 'target'))).toContainEqual(expect.objectContaining({
       type: 'actionSkip', unitId: 'source', reason: 'rest',
     }));
+  });
+
+  it('阴阳双霆法连从青霆重开，两轮各自最多六段且只收费和休息一次', () => {
+    const target = enemy('target', 0);
+    target.attrs.hp = target.attrs.maxHp = 50000;
+    const battle = setup(90, [target], 600, 1);
+    battle.applyStatus('source', Status.Clarity, 3, 'source');
+    const events = round(battle, cast(Skill.TwinThunder, 'target'));
+    expect(events.flatMap(event => event.type === 'mechanicTriggered' ? [event.name] : [])).toEqual([
+      '青霆', '紫霆', '青霆', '紫霆', '青霆', '紫霆',
+      '法术连击',
+      '青霆', '紫霆', '青霆', '紫霆', '青霆', '紫霆',
+    ]);
+    expect(events.filter(event => event.type === 'mpCost' && event.unitId === 'source')).toHaveLength(1);
+    expect(round(battle, cast(Skill.TwinThunder, 'target')))
+      .toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'source', reason: 'rest' }));
+    expect(round(battle, cast(Skill.TwinThunder, 'target')))
+      .not.toContainEqual(expect.objectContaining({ type: 'actionSkip', unitId: 'source', reason: 'rest' }));
   });
 
   it('震霄雷音按实际气血损失扣蓝，法术盾可完全阻止扣蓝', () => {

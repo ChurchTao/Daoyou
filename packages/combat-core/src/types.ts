@@ -1645,6 +1645,7 @@ export type CreateBattleInput = {
 
 export type ExprEnv = {
   strikeCrit?: boolean;
+  targetSpellDamageTaken?: number;
   unprotectedDamage?: number;
   physicalStrikeAttempts?: number;
   actionDefeats?: readonly ActionDefeat[];

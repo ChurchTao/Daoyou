@@ -1,11 +1,11 @@
 import { statusesOf } from './effect-instances.js';
 import type { BattleContext, BattleReadContext } from './context.js';
 import { resolveChance, spendRoundFact } from './chance.js';
-import { evalExpr, skillLevelOf } from './expr.js';
-import { HookName, UnitKind } from './enums.js';
+import { evalExpr, expressionReferences, skillLevelOf } from './expr.js';
+import { DamageKind, HookName, UnitKind } from './enums.js';
 import { passiveIds, passiveSkills, skillOf } from './skills.js';
 import type { CombatModifier, ExprEnv, ResultModifier, RoundChance, SkillDef, Unit } from './types.js';
-import { isStanding } from './units.js';
+import { damageTakenFactor, isStanding } from './units.js';
 import { matchesWhen, targetStatusStacks, type WhenScope } from './when.js';
 
 export function bindResultModifiers(ctx: BattleContext): void {
@@ -28,21 +28,33 @@ export function bindResultModifiers(ctx: BattleContext): void {
       const modifiers = [...held(source, 'source'), ...held(target, 'target'), ...(owner ? held(owner, 'sourceOwner') : [])];
       if (!modifiers.length) return;
       const skill = skillId ? skillOf(ctx.skills, source, skillId) : undefined;
-      const scope = { source, target, skillId, skill, kind, origin, percentageDamage, isPrimary: event.isPrimary, damage: event.damage, heal: event.heal };
+      const scope = { source, target, skillId, skill, kind, origin, percentageDamage, isPrimary: event.isPrimary, damage: event.damage, heal: event.heal,
+        targetSpellDamageTaken: kind === DamageKind.Spell ? damageTakenFactor(target, kind) : undefined };
       const env = { source, target, skills: ctx.skills, statusDefs: ctx.statusDefs, state: ctx.state,
         actionTargetIds: ctx.currentAction?.targetIds, skillLevel: skillLevelOf(source, skillId ?? ''),
         targets: ctx.currentAction?.targetIds.length ?? 1 };
-      for (const { modifier, unit } of modifiers.sort((a, b) => (a.modifier.order ?? 0) - (b.modifier.order ?? 0))) {
-        if (!matchesWhen(ctx, modifier.when, scope)) continue;
-        if (!matchesWhen(ctx, modifier.holderWhen, { ...scope, source: unit })) continue;
-        if (modifier.actionRoll && !rollActionModifier(ctx, source, unit, modifier.actionRoll, env)) continue;
+      const applyModifier = ({ modifier, unit }: typeof modifiers[number]) => {
+        if (!matchesWhen(ctx, modifier.when, scope)) return;
+        if (!matchesWhen(ctx, modifier.holderWhen, { ...scope, source: unit })) return;
+        if (modifier.actionRoll && !rollActionModifier(ctx, source, unit, modifier.actionRoll, env)) return;
         const factor = evalExpr(modifier.factor, modifier.when?.targetStatusStack
           ? { ...env, targetStatusStacks: targetStatusStacks(ctx, modifier.when, target) }
           : env);
         if (modifier.phase === 'strikeBase') event.damage = event.damage! * factor;
         else if (modifier.phase === 'strike') event.damageResultFactor = (event.damageResultFactor ?? 1) * factor;
         else event.heal = event.heal! * factor;
+        if (modifier.holder === 'target' && scope.targetSpellDamageTaken !== undefined)
+          scope.targetSpellDamageTaken *= factor;
+      };
+      // A condition that reads spell mitigation needs the target's applied multipliers.
+      const afterMitigation: typeof modifiers = [];
+      for (const entry of modifiers.sort((a, b) => (a.modifier.order ?? 0) - (b.modifier.order ?? 0))) {
+        const { holder, when } = entry.modifier;
+        if (kind === DamageKind.Spell && holder !== 'target' && typeof when?.expression === 'string' &&
+            expressionReferences(when.expression).includes('targetSpellDamageTaken')) afterMitigation.push(entry);
+        else applyModifier(entry);
       }
+      afterMitigation.forEach(applyModifier);
     });
   }
 }

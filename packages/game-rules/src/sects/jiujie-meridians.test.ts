@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createBattle, restoreBattle } from '@daoyou/combat-core/session';
-import type { Command, CreateBattleInput, SkillDef } from '@daoyou/combat-core/types';
+import type { Command, CreateBattleInput, SkillDef, StatusDef } from '@daoyou/combat-core/types';
 import { statusesOf } from '@daoyou/combat-core/units';
 import { COMBAT_V6_CHARACTER_BUILD_VERSIONS as versions } from '@daoyou/game-domain/combat';
 import { AUTO_POLICY_VERSION } from '@daoyou/game-domain/combat/auto';
@@ -123,6 +123,27 @@ describe('九劫天宫雷法经脉', () => {
     };
     const [first, repeat] = strikeAmounts(6);
     expect(strikeAmounts(7)).toEqual([first, repeat! + 2.5 * 180]);
+  });
+
+  it('赤殛识别实际生效的目标侧法术减伤，并独立结算低血加成', () => {
+    const { input } = setup(Path.Law, 120, { 4: 2 }, definition, 1);
+    const status: StatusDef = { id: 'test.spell_ward', kind: 'test.spell_ward', name: '减伤' };
+    const resultWard = { phase: 'strike', holder: 'target', factor: 0.5 } as const;
+    const damage = (ward: Partial<StatusDef>, hp = attrs.hp) => {
+      const battle = createBattle({ ...input, statusDefs: [...input.statusDefs!, { ...status, ...ward }] });
+      battle.unit('t0').attrs.hp = hp;
+      battle.applyStatus('t0', status.id, 3, 't0');
+      resolve(battle, cast(Skill.ThunderPrison, 't0'));
+      return battle.log().find(event => event.type === 'damage' && event.targetId === 't0');
+    };
+    expect(damage({ damageTakenSpell: 0.5 })).toMatchObject({ amount: 528 });
+    expect(damage({ resultModifiers: [{ ...resultWard, order: 20, when: { requireKind: 'spell' } }] }))
+      .toMatchObject({ amount: 528 });
+    expect(damage({ resultModifiers: [{ ...resultWard, phase: 'strikeBase' }] }))
+      .toMatchObject({ amount: 528 });
+    expect(damage({ resultModifiers: [{ ...resultWard, when: { requireKind: 'physical' } }] }))
+      .toMatchObject({ amount: 764 });
+    expect(damage({ damageTakenSpell: 0.5 }, 4400)).toMatchObject({ amount: 557 });
   });
 
   it('断脉雷敕先施加断脉后追击，追击不重复扣费，当轮击倒追加扣蓝并缩短冷却', () => {
