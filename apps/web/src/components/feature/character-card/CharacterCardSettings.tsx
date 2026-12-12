@@ -1,6 +1,11 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InputField } from '@app/components/design-system/input';
 import { Toast } from '@app/components/design-system/toast';
@@ -708,7 +713,7 @@ function CharacterCardSettingsEditor({
           drawer !== null && drawer !== 'preview' && blocker.state !== 'blocked'
         }
         onOpenChange={(open) => {
-          if (!open) (() => setDrawer(null))();
+          if (!open) setDrawer(null);
         }}
       >
         <Drawer.Surface
@@ -719,32 +724,20 @@ function CharacterCardSettingsEditor({
                 ? '选择展示灵兽'
                 : '选择展示成就'
           }
+          layout="workspace"
           size="md"
           description={
-            <div>
-              <p>
-                已选择{' '}
-                <span className="font-mono">{drawerSelectedCount}/3</span>
-                ，每类最多展示3项。
-              </p>
-              {drawer === 'equipment' && drawerSelectedCount >= 3 ? (
-                <p className="mt-1">已选满，请先取消一项再替换。</p>
-              ) : null}
-            </div>
+            <>
+              已选择 <span className="font-mono">{drawerSelectedCount}/3</span>
+              {drawer === 'equipment' && drawerSelectedCount >= 3
+                ? '，请先取消一项再替换。'
+                : null}
+            </>
           }
           footer={
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-ink-secondary text-xs">
-                选择已加入草稿，保存名片后生效。
-              </p>
-              <Button
-                variant="primary"
-                className="min-h-11"
-                onClick={() => setDrawer(null)}
-              >
-                完成选择
-              </Button>
-            </div>
+            <p className="text-ink-secondary text-xs">
+              选择已加入草稿，保存名片后生效。
+            </p>
           }
         >
           {drawer === 'achievements' ? (
@@ -861,46 +854,30 @@ function CharacterCardSettingsEditor({
           ) : null}
         </Drawer.Surface>
       </Drawer.Root>
-      <Drawer.Root
+      <AlertDialog.Root
         open={blocker.state === 'blocked'}
         onOpenChange={(open) => {
-          if (!open)
-            (() => {
-              if (blocker.state === 'blocked') blocker.reset();
-            })();
+          if (!open && blocker.state === 'blocked') blocker.reset();
         }}
       >
-        <Drawer.Surface
+        <AlertDialog.Surface
           title="名片尚未保存"
-          size="sm"
+          description="离开会丢失本次选择。"
           footer={
-            <div className="flex flex-wrap justify-end gap-3">
+            <DialogActions>
+              <DialogDismiss>继续编辑</DialogDismiss>
               <Button
-                variant="secondary"
-                className="min-h-11"
+                variant="primary"
                 onClick={() => {
                   if (blocker.state === 'blocked') blocker.proceed();
                 }}
               >
                 放弃修改并离开
               </Button>
-              <Button
-                variant="primary"
-                className="min-h-11"
-                onClick={() => {
-                  if (blocker.state === 'blocked') blocker.reset();
-                }}
-              >
-                继续编辑
-              </Button>
-            </div>
+            </DialogActions>
           }
-        >
-          <p className="text-ink-secondary text-sm leading-7">
-            离开会丢失本次选择。可返回保存名片，或放弃修改后离开。
-          </p>
-        </Drawer.Surface>
-      </Drawer.Root>
+        />
+      </AlertDialog.Root>
     </div>
   );
 }

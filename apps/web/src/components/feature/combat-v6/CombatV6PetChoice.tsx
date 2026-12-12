@@ -1,5 +1,5 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { CombatDrawer as Drawer } from '@app/components/design-system/drawer';
 import { BeastPortrait } from '@app/components/feature/beasts/BeastPortrait';
 
 import { useState, type ReactNode } from 'react';

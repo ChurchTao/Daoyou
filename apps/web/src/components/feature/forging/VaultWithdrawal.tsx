@@ -21,17 +21,28 @@ export function VaultWithdrawal({
   onChanged,
 }: { onChanged?: () => void } = {}) {
   const [open, setOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   return (
     <>
       <Button onClick={() => setOpen(true)}>从洞府宝库取出</Button>
       <Drawer.Root
+        busy={withdrawing}
         open={open}
         onOpenChange={(open) => {
-          if (!open) (() => setOpen(false))();
+          if (!open) setOpen(false);
         }}
       >
-        <Drawer.Surface title="洞府宝库 · 取出物品" size="sm">
-          {open ? <VaultWithdrawalList onChanged={onChanged} /> : null}
+        <Drawer.Surface
+          layout="workspace"
+          title="洞府宝库 · 取出物品"
+          size="sm"
+        >
+          {open ? (
+            <VaultWithdrawalList
+              onChanged={onChanged}
+              onPending={setWithdrawing}
+            />
+          ) : null}
         </Drawer.Surface>
       </Drawer.Root>
     </>
@@ -39,14 +50,19 @@ export function VaultWithdrawal({
 }
 
 /** Historical facts stay in a text list; only withdrawn items enter the shared grid. */
+interface VaultListProps {
+  onChanged?: () => void;
+  onPending?: (pending: boolean) => void;
+}
 export function VaultWithdrawalList({
   onChanged,
-}: { onChanged?: () => void } = {}) {
+  onPending,
+}: VaultListProps = {}) {
   const owner = usePlayerSession().data?.activeCultivator?.id;
-  return <VaultList key={owner} onChanged={onChanged} />;
+  return <VaultList key={owner} onChanged={onChanged} onPending={onPending} />;
 }
 
-function VaultList({ onChanged }: { onChanged?: () => void }) {
+function VaultList({ onChanged, onPending }: VaultListProps) {
   const [view, setView] = useState<VaultView>();
   const [kind, setKind] = useState<'material' | 'consumable'>('material');
   const [page, setPage] = useState(0);
@@ -85,6 +101,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
     if (busy.current || items.length === 0) return;
     busy.current = true;
     setPending(true);
+    onPending?.(true);
     try {
       const result = await consumeResourceMutation<{ stored: boolean }>(
         await apiFetch(
@@ -125,6 +142,7 @@ function VaultList({ onChanged }: { onChanged?: () => void }) {
         });
     } finally {
       busy.current = false;
+      onPending?.(false);
       if (alive.current) {
         setPending(false);
         setView(undefined);

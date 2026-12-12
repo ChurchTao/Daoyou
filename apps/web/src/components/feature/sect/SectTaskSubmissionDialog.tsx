@@ -323,7 +323,7 @@ function OpenSubmission({
             if (!open) (() => setBagOpen(false))();
           }}
         >
-          <Drawer.Surface title="选择物品" size="sm">
+          <Drawer.Surface layout="workspace" title="选择物品" size="sm">
             {inventory}
           </Drawer.Surface>
         </Drawer.Root>

@@ -39,6 +39,7 @@ export function BeastPickerDrawer({
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         title={`选择${side}侧灵兽`}
         description={`每页 ${page?.pageSize ?? 15} 只。达到 ${BEAST_FUSION.minimumLevel} 级的普通灵兽可以融合，在灵兽袋或仓库中都可以。`}
         size="md"

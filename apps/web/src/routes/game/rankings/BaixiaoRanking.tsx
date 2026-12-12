@@ -101,7 +101,6 @@ export function BaixiaoRanking() {
                 <b className="font-mono">{selected.rank}</b> 名
               </span>
             }
-            closeLabel="返回榜单"
             size="md"
           >
             <BaixiaoScorecard score={selected.score} />

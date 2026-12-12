@@ -345,6 +345,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                 offer={mine.offer}
                 editable={editable}
                 drawer={drawer && !mine.locked}
+                busy={busy}
                 error={connectionNotice || problem}
                 closeDrawer={() => setDrawer(false)}
                 selectItem={select}

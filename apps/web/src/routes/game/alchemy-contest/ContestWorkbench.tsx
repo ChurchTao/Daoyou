@@ -318,12 +318,7 @@ export function ContestWorkbench({
           if (!open) (() => setOverlay(null))();
         }}
       >
-        <Drawer.Surface
-          title="参赛材料"
-          size="md"
-          className="contest-drawer-transition"
-          closeLabel="返回丹炉"
-        >
+        <Drawer.Surface layout="workspace" title="参赛材料" size="md">
           {rack}
         </Drawer.Surface>
       </Drawer.Root>

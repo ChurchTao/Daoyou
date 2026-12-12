@@ -176,9 +176,7 @@ export function AlchemyScoreDetail({
             <b className="font-mono">{entry.rank}</b> 名
           </span>
         }
-        closeLabel="返回榜单"
         size="md"
-        className="alchemy-score-drawer"
       >
         {error ? (
           <ContentState

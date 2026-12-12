@@ -85,7 +85,7 @@ export function InventoryView() {
             if (!open) (() => setBagOpen(false))();
           }}
         >
-          <Drawer.Surface title="随身物品" size="sm">
+          <Drawer.Surface layout="workspace" title="随身物品" size="sm">
             {bagOpen ? <VaultBag /> : null}
           </Drawer.Surface>
         </Drawer.Root>

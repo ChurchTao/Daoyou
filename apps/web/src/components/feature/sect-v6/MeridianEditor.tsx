@@ -1,3 +1,8 @@
+import {
+  AlertDialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
 import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
@@ -111,6 +116,7 @@ export function MeridianEditor({
     ].map((skill) => [skill.definition.id, skill.definition.name]),
   );
   const blocker = useBlocker(dirty && !pending);
+  const confirmingLeave = !!leaving || blocker.state === 'blocked';
   useBeforeUnload((event) => {
     if (dirty) {
       event.preventDefault();
@@ -373,78 +379,76 @@ export function MeridianEditor({
         </div>
       </footer>
       <Drawer.Root
-        open={compact && detailOpen && !leaving && !unlock}
+        open={compact && detailOpen && !confirmingLeave && !unlock}
         onOpenChange={(open) => {
-          if (!open) (() => setDetailOpen(false))();
+          if (!open) setDetailOpen(false);
         }}
       >
         <Drawer.Surface size="sm" title={focused.name}>
           <div className="text-sm">{details}</div>
         </Drawer.Surface>
       </Drawer.Root>
-      <Drawer.Root
-        open={unlock}
+      <AlertDialog.Root
+        open={unlock && !confirmingLeave}
+        busy={pending}
         onOpenChange={(open) => {
-          if (!open)
-            (() => {
-              if (!pending) setUnlock(false);
-            })();
+          if (!open) setUnlock(false);
         }}
       >
-        <Drawer.Surface
-          size="sm"
+        <AlertDialog.Surface
           title={`解锁第${progress.meridianDepth + 1}层`}
-        >
-          {progress.meridianDepth < 7 ? (
-            <div className="space-y-4 text-sm">
-              <p>两流派共用，只支付一次。</p>
-              <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
-              {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
+          footer={
+            <DialogActions>
+              <DialogDismiss>取消</DialogDismiss>
               <Button
+                variant="primary"
                 loading={pending}
-                disabled={!!unlockProblem}
+                disabled={progress.meridianDepth >= 7 || !!unlockProblem}
                 onClick={async () => {
                   if (await act(unlockAction)) setUnlock(false);
                 }}
               >
                 确认解锁
               </Button>
+            </DialogActions>
+          }
+        >
+          {progress.meridianDepth < 7 ? (
+            <div className="space-y-4 text-sm">
+              <p>两流派共用，只支付一次。</p>
+              <CostText cost={meridianUnlockCost(progress.meridianDepth + 1)} />
+              {unlockProblem ? <p role="alert">{unlockProblem}</p> : null}
             </div>
           ) : null}
-        </Drawer.Surface>
-      </Drawer.Root>
-      <Drawer.Root
-        open={!!leaving || blocker.state === 'blocked'}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
+      <AlertDialog.Root
+        open={confirmingLeave}
         onOpenChange={(open) => {
-          if (!open)
-            (() => {
-              setLeaving(undefined);
-              if (blocker.state === 'blocked') blocker.reset();
-            })();
+          if (open) return;
+          setLeaving(undefined);
+          if (blocker.state === 'blocked') blocker.reset();
         }}
       >
-        <Drawer.Surface size="sm" title="有未保存的经脉修改">
-          <div className="space-y-4 text-sm">
-            <p>可先返回保存方案，或放弃修改后离开。</p>
-            <Button
-              onClick={() => {
-                setLeaving(undefined);
-                if (blocker.state === 'blocked') blocker.reset();
-              }}
-            >
-              返回保存
-            </Button>
-            <Button
-              onClick={() => {
-                if (blocker.state === 'blocked') blocker.proceed();
-                else if (leaving) leave(leaving);
-              }}
-            >
-              放弃修改
-            </Button>
-          </div>
-        </Drawer.Surface>
-      </Drawer.Root>
+        <AlertDialog.Surface
+          title="有未保存的经脉修改"
+          description="离开会丢失本次修改。可先返回保存方案。"
+          footer={
+            <DialogActions>
+              <DialogDismiss>继续编辑</DialogDismiss>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (blocker.state === 'blocked') blocker.proceed();
+                  else if (leaving) leave(leaving);
+                }}
+              >
+                放弃修改
+              </Button>
+            </DialogActions>
+          }
+        />
+      </AlertDialog.Root>
     </div>
   );
 }

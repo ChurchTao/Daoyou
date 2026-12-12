@@ -405,6 +405,7 @@ function DeductionScene({
             }}
           >
             <Drawer.Surface
+              layout="workspace"
               size="md"
               title="案情板"
               description={

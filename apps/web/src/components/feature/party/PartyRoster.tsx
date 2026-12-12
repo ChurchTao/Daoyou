@@ -29,7 +29,7 @@ import { PartyPortrait } from './PartyPortrait';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 import { usePartyVitals } from './usePartyVitals';
 
-type RosterView = 'members' | 'applications' | 'recruit';
+export type RosterView = 'members' | 'applications' | 'recruit';
 type RosterPrompt =
   | { type: 'invite' }
   | { type: 'leave' }
@@ -49,15 +49,18 @@ export function PartyRoster({
   focus,
   onInspect,
   onOpenFormation,
+  view,
+  setView,
 }: {
   party: PartyView;
   current: CurrentParty;
   focus?: PartyRecruitmentFocus;
   onInspect: (id: string, path: string) => void;
   onOpenFormation: () => void;
+  view: RosterView;
+  setView(view: RosterView): void;
 }) {
   const { actorId, busy, error, send } = useParty();
-  const [view, setView] = useState<RosterView>('members');
   const [prompt, setPrompt] = useState<RosterPrompt>();
   const [note, setNote] = useState('');
   const { roleMismatch, incoming, recruitment } = current;
@@ -88,7 +91,12 @@ export function PartyRoster({
             member.userId === prompt.userId && member.userId !== party.leaderId,
         )
       : undefined;
-  const action = prompt?.type === 'leave' ? 'leave' : prompt?.type === 'member' ? prompt.action : undefined;
+  const action =
+    prompt?.type === 'leave'
+      ? 'leave'
+      : prompt?.type === 'member'
+        ? prompt.action
+        : undefined;
   const dismiss = () => {
     if (!busy) setPrompt(undefined);
   };
@@ -115,20 +123,6 @@ export function PartyRoster({
 
   return (
     <section className="flex min-h-0 flex-1 flex-col" aria-label="队伍成员">
-      {activeView !== 'members' && (
-        <header className="border-ink-border flex shrink-0 items-center justify-between gap-2 border-b pb-2">
-          <h3 className="text-lg font-semibold">
-            {activeView === 'applications' ? '入队申请' : '招募道友'}
-          </h3>
-          <Button
-            variant="secondary"
-            className="min-h-11"
-            onClick={() => setView('members')}
-          >
-            返回成员
-          </Button>
-        </header>
-      )}
       <div className="battle-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain py-2">
         {roleMismatch && (
           <Notice tone="warning">
@@ -355,6 +349,7 @@ export function PartyRoster({
               {(!full || recruitment) && (
                 <Button
                   className="min-h-11"
+                  data-roster="recruit"
                   variant="primary"
                   onClick={() => {
                     setIntent(recruitment?.intent ?? focus?.kind ?? 'any');
@@ -366,6 +361,7 @@ export function PartyRoster({
               )}
               <Button
                 className="min-h-11"
+                data-roster="applications"
                 variant={incoming.length ? 'primary' : 'secondary'}
                 onClick={() => setView('applications')}
               >

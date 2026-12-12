@@ -423,10 +423,13 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
           }}
         >
           <Drawer.Surface
+            layout="workspace"
             title="选择功法典籍"
             size="md"
             footer={
-              <Button onClick={() => setDrawer(undefined)}>选好了</Button>
+              <Button variant="primary" onClick={() => setDrawer(undefined)}>
+                选好了
+              </Button>
             }
           >
             <MaterialPicker session={session} />

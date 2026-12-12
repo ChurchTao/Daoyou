@@ -1,4 +1,3 @@
-import { Button } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import {
   Disclosure,
@@ -25,8 +24,6 @@ interface GardenBranchChoiceProps {
   currencyUnavailable: boolean;
   locked: boolean;
   onSelect(branch: SpiritGardenBranch): void;
-  onConfirm(): void;
-  onBack(): void;
 }
 
 export function GardenBranchChoice({
@@ -38,8 +35,6 @@ export function GardenBranchChoice({
   currencyUnavailable,
   locked,
   onSelect,
-  onConfirm,
-  onBack,
 }: GardenBranchChoiceProps) {
   const choiceId = useId();
   const choiceDisabled = locked || !plant.canBranch;
@@ -125,16 +120,13 @@ export function GardenBranchChoice({
 
       <div className="space-y-2 text-xs leading-6">
         <Disclosure className="text-ink-secondary">
-          <DisclosureSummary>
-            已有收成与生产进度
-          </DisclosureSummary>
+          <DisclosureSummary>已有收成与生产进度</DisclosureSummary>
           <p className="mt-1">
             已有收成与剩余生产寿命保留。新周期更短时，保留当前完成比例；更长时，保留本轮已生产的时间。
           </p>
         </Disclosure>
         <p>
-          本次消耗 <span className="font-mono">{plant.branchQiCost}</span>{' '}
-          天地灵气；当前 <span className="font-mono">{qi ?? '—'}</span>。
+          当前天地灵气 <span className="font-mono">{qi ?? '—'}</span>。
         </p>
         {qi !== undefined && qi < plant.branchQiCost ? (
           <p className="text-crimson">当前天地灵气不足。</p>
@@ -142,28 +134,6 @@ export function GardenBranchChoice({
         {currencyUnavailable ? (
           <p className="text-ink-secondary">正在确认当前天地灵气，请稍候。</p>
         ) : null}
-      </div>
-
-      <p className="text-crimson text-xs">每株只选一次，确定后无法更改。</p>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button variant="secondary" disabled={locked} onClick={onBack}>
-          返回灵植
-        </Button>
-        <Button
-          variant="primary"
-          disabled={
-            choiceDisabled ||
-            !selectedBranch ||
-            currencyUnavailable ||
-            qi === undefined ||
-            qi < plant.branchQiCost
-          }
-          onClick={onConfirm}
-        >
-          {selectedBranch
-            ? `确认选择「${species.branches[selectedBranch].name}」`
-            : '先选择培养方向'}
-        </Button>
       </div>
     </div>
   );

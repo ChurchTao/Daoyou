@@ -555,10 +555,6 @@ button.contest-round:disabled {
   font-family: var(--font-mono);
 }
 
-.contest-drawer-transition {
-  animation: contest-view-in 230ms ease-out both;
-}
-
 @media (width < 768px) {
   .contest-ticket {
     grid-template-columns: minmax(0, 1fr);
@@ -631,7 +627,6 @@ button.contest-round:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .contest-drawer-transition,
   .contest-page *,
   .contest-page *::before,
   .contest-page *::after {

@@ -4,7 +4,28 @@ import {
   type RoomActorView,
 } from '@app/components/feature/room';
 import { GameIcon } from '@app/components/ui/GameIcon';
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  Suspense,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+
+// 地图和宗门的自定义地点由路由渲染，沿组件树保留名录来源。
+const FromDirectory = createContext(false);
+
+export function MapDirectoryLocation({
+  children,
+  active = true,
+}: {
+  children: ReactNode;
+  active?: boolean;
+}) {
+  return <FromDirectory value={active}>{children}</FromDirectory>;
+}
 
 export function MapLocationDrawer({
   title,
@@ -23,20 +44,25 @@ export function MapLocationDrawer({
   onClose(): void;
   renderConversation(actorId: string, onExit: () => void): ReactNode;
 }) {
+  const fromDirectory = useContext(FromDirectory);
   const [actorId, setActorId] = useState<string>();
   const activeActor = actors.find((actor) => actor.id === actorId);
   const activeActorId = activeActor?.id;
-  const previousActorId = useRef<string>(undefined);
   const roster = useRef<HTMLDivElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
+  const origin = useRef<{ id: string; top: number } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (activeActorId) {
-      previousActorId.current = activeActorId;
       conversation.current?.focus({ preventScroll: true });
-    } else if (previousActorId.current) {
-      const selector = `[data-map-actor="${CSS.escape(previousActorId.current)}"]`;
-      roster.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+    } else if (origin.current && roster.current) {
+      const { id, top } = origin.current;
+      origin.current = null;
+      roster.current.scrollTop = top;
+      const trigger = roster.current.querySelector<HTMLButtonElement>(
+        `[data-map-actor="${CSS.escape(id)}"]`,
+      );
+      (trigger ?? roster.current).focus({ preventScroll: true });
     }
   }, [activeActorId]);
 
@@ -44,25 +70,30 @@ export function MapLocationDrawer({
   return (
     <Drawer.Root
       open={true}
-      onOpenChange={(open) => {
-        if (!open) (activeActor ? leaveConversation : onClose)();
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (activeActor) {
+          details.cancel();
+          leaveConversation();
+        } else onClose();
       }}
     >
       <Drawer.Surface
-        closeLabel={activeActor ? '返回地点' : '收起'}
+        closeLabel={activeActor || fromDirectory ? '返回' : '收起'}
         title={title}
         description={activeActor ? undefined : description}
         footer={activeActor ? undefined : footer}
         size={activeActor ? 'md' : 'sm'}
-        className={
-          activeActor
-            ? 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.74)] md:max-h-full'
-            : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.58)] md:max-h-full'
-        }
-        backdropClassName="bg-ink/20"
+        backdrop="map"
+        bodyLayout="contained"
       >
         {activeActor ? (
-          <div ref={conversation} tabIndex={-1}>
+          <div
+            key="conversation"
+            ref={conversation}
+            tabIndex={-1}
+            className="battle-scroll min-h-0 overflow-y-auto overscroll-contain"
+          >
             <NpcConversationPresentationProvider presentation="immersive">
               <Suspense
                 fallback={
@@ -76,14 +107,24 @@ export function MapLocationDrawer({
             </NpcConversationPresentationProvider>
           </div>
         ) : (
-          <div ref={roster} className="divide-ink/15 divide-y divide-dashed">
+          <div
+            key="roster"
+            ref={roster}
+            tabIndex={-1}
+            className="battle-scroll divide-ink/15 min-h-0 divide-y divide-dashed overflow-y-auto overscroll-contain"
+          >
             {actors.map((actor) => (
               <button
                 key={actor.id}
                 type="button"
                 data-map-actor={actor.id}
                 onClick={() => {
-                  if (!onActivate?.(actor.id)) setActorId(actor.id);
+                  if (onActivate?.(actor.id)) return;
+                  origin.current = {
+                    id: actor.id,
+                    top: roster.current?.scrollTop ?? 0,
+                  };
+                  setActorId(actor.id);
                 }}
                 className="hover:text-crimson focus-visible:outline-crimson flex min-h-16 w-full items-center gap-3 px-1 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
               >

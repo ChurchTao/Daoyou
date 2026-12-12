@@ -1,5 +1,4 @@
 import { Badge } from '@app/components/design-system/badge';
-import { Button } from '@app/components/design-system/button';
 import { Combobox } from '@app/components/design-system/combobox';
 import { ContentState } from '@app/components/design-system/content-state';
 import { Drawer } from '@app/components/design-system/drawer';
@@ -40,19 +39,10 @@ export function FormulaPickerModal({
         }}
       >
         <Drawer.Surface
+          layout="workspace"
           title="选择本炉丹方"
           description="查看丹药用途、材料要求和熟练度，点击一行即可选择。"
           size="lg"
-          footer={
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-ink-secondary text-xs">
-                {selectedId ? '已为本炉选择丹方' : '尚未选择丹方'}
-              </span>
-              <Button variant="secondary" onClick={onClose}>
-                关闭
-              </Button>
-            </div>
-          }
         >
           <div className="space-y-4">
             <Combobox.Root<AlchemyFormula>

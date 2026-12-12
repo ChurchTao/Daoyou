@@ -540,6 +540,7 @@ export function ManualRoom() {
         }}
       >
         <Drawer.Surface
+          layout="workspace"
           title={drawer === 'picker' ? '选择功法玉简' : '参悟功法'}
           size="md"
         >

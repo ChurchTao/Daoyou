@@ -701,6 +701,7 @@ function ScenarioDetail({
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         size="lg"
         title={shown?.title ?? '剧本详情'}
         description={

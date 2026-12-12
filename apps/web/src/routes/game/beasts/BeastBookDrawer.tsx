@@ -325,6 +325,7 @@ export function BeastBookDrawer({
   return (
     <>
       <Drawer.Root
+        busy={pending || confirming}
         open={true}
         onOpenChange={(open) => {
           if (!open)
@@ -334,6 +335,7 @@ export function BeastBookDrawer({
         }}
       >
         <Drawer.Surface
+          layout="workspace"
           title={`${beast?.name ?? '灵兽'} · ${actionName}`}
           size="md"
           footer={

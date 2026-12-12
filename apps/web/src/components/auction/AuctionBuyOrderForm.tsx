@@ -556,7 +556,7 @@ export function AuctionBuyOrderForm({
           if (!open) (() => setBagOpen(false))();
         }}
       >
-        <Drawer.Surface title="随身物品" size="sm">
+        <Drawer.Surface layout="workspace" title="随身物品" size="sm">
           {inventory}
         </Drawer.Surface>
       </Drawer.Root>

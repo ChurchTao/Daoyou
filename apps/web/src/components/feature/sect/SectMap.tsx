@@ -1,5 +1,5 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import { Drawer } from '@app/components/design-system/drawer';
 import { LocalMapCanvas } from '@app/components/feature/map/LocalMapCanvas';
 import {
   LocalMapText,
@@ -7,6 +7,7 @@ import {
   type LocalMapBackAction,
 } from '@app/components/feature/map/LocalMapChrome';
 import type { LocalMapController } from '@app/components/feature/map/LocalMapRuntime';
+import { MapDirectoryLocation } from '@app/components/feature/map/MapLocationDrawer';
 import { GameTaskIndicator } from '@app/components/game-shell/GameTaskIndicator';
 
 import { cn } from '@app/lib/cn';
@@ -102,6 +103,7 @@ function SectMapDirectory({
         <li key={spot.id}>
           <button
             type="button"
+            data-spot-id={spot.id}
             disabled={!state.selectable}
             aria-pressed={spot.id === selectedId}
             onClick={(event) => onSelect(spot.id, event.currentTarget)}
@@ -161,7 +163,8 @@ export function SectMap({
 }: SectMapProps) {
   const { mapMode } = useGameSettings();
   const controller = useRef<LocalMapController | null>(null);
-  const directoryTrigger = useRef<HTMLButtonElement | null>(null);
+  const directoryOrigin = useRef<{ id: string; top: number } | null>(null);
+  const directoryList = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   const [requestedId, setRequestedId] = useState(initialSelectedId ?? null);
   const [directoryOpen, setDirectoryOpen] = useState(false);
@@ -204,19 +207,19 @@ export function SectMap({
   const storySpot = hotspots.find(({ id }) => id === storySpotId);
   const status = mode === 'member' && storySpot ? <GameTaskIndicator /> : null;
   useEffect(() => {
-    if (selectedId !== null) return;
+    if (selectedId !== null || directoryOpen) return;
     const target = returnFocus.current;
-    returnFocus.current = null;
     if (!target) return;
     const frame = window.requestAnimationFrame(() => {
+      returnFocus.current = null;
       if (target.isConnected) target.focus({ preventScroll: true });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [selectedId]);
+  }, [directoryOpen, selectedId]);
 
   const closeLocation = () => {
     setRequestedId(null);
-    onCloseLocation?.();
+    if (!directoryOpen) onCloseLocation?.();
   };
   const selectLocation = (id: string) => {
     if (
@@ -231,9 +234,15 @@ export function SectMap({
       selectedId={selectedId}
       storySpotId={storySpotId}
       onSelect={(id, button) => {
-        returnFocus.current = directoryOpen ? directoryTrigger.current : button;
+        if (directoryOpen) {
+          directoryOrigin.current = {
+            id,
+            top: directoryList.current?.scrollTop ?? 0,
+          };
+        } else {
+          returnFocus.current = button;
+        }
         selectLocation(id);
-        setDirectoryOpen(false);
       }}
     />
   );
@@ -266,6 +275,12 @@ export function SectMap({
           onClose: closeLocation,
         })
       : undefined;
+  const locationDrawer =
+    customLocation && directoryOpen ? (
+      <MapDirectoryLocation>{customLocation}</MapDirectoryLocation>
+    ) : (
+      customLocation
+    );
   const canvasImage = mapMode === 'atlas' ? image : undefined;
   const view = useMemo(
     () => ({
@@ -294,7 +309,7 @@ export function SectMap({
           onSelect={selectLocation}
           onClear={closeLocation}
           onOpenDirectory={(trigger) => {
-            directoryTrigger.current = trigger;
+            returnFocus.current = trigger;
             setDirectoryOpen(true);
           }}
           onError={() => setDirectoryOpen(false)}
@@ -312,7 +327,7 @@ export function SectMap({
         </>
       )}
       {selected
-        ? (customLocation ?? (
+        ? (locationDrawer ?? (
             <Drawer.Root
               open={true}
               onOpenChange={(open) => {
@@ -320,6 +335,8 @@ export function SectMap({
               }}
             >
               <Drawer.Surface
+                backdrop="map"
+                closeLabel={directoryOpen ? '返回' : '收起'}
                 title={selected.spot.label}
                 description={description}
                 size="sm"
@@ -336,14 +353,39 @@ export function SectMap({
             </Drawer.Root>
           ))
         : null}
-      {canvasImage ? (
+      {canvasImage && directoryOpen && !selected ? (
         <Drawer.Root
-          open={directoryOpen}
+          open={true}
           onOpenChange={(open) => {
-            if (!open) (() => setDirectoryOpen(false))();
+            if (!open) setDirectoryOpen(false);
           }}
         >
-          <Drawer.Surface title="设施名录">{directory}</Drawer.Surface>
+          <Drawer.Surface
+            title="设施名录"
+            backdrop="map"
+            bodyLayout="contained"
+          >
+            <div
+              ref={(list) => {
+                directoryList.current = list;
+                const origin = directoryOrigin.current;
+                if (!list || !origin) return;
+                const frame = window.requestAnimationFrame(() => {
+                  directoryOrigin.current = null;
+                  list.scrollTop = origin.top;
+                  const trigger = list.querySelector<HTMLButtonElement>(
+                    `[data-spot-id="${CSS.escape(origin.id)}"]:enabled`,
+                  );
+                  (trigger ?? list).focus({ preventScroll: true });
+                });
+                return () => window.cancelAnimationFrame(frame);
+              }}
+              tabIndex={-1}
+              className="battle-scroll min-h-0 overflow-y-auto overscroll-contain"
+            >
+              {directory}
+            </div>
+          </Drawer.Surface>
         </Drawer.Root>
       ) : null}
     </div>

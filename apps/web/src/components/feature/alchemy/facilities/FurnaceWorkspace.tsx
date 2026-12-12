@@ -1,6 +1,6 @@
+import { Button } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { Drawer } from '@app/components/design-system/drawer';
-import { Button } from '@app/components/design-system/button';
 import type { AlchemyMode } from '@daoyou/game-domain/consumables';
 import { useRef, useState } from 'react';
 import { AlchemyBag } from '../AlchemyBag';
@@ -111,7 +111,7 @@ export function FurnaceWorkspace({
           if (!open) (() => setBagOpen(false))();
         }}
       >
-        <Drawer.Surface title="炼丹材料" size="md">
+        <Drawer.Surface layout="workspace" title="炼丹材料" size="md">
           {bag}
         </Drawer.Surface>
       </Drawer.Root>

@@ -622,6 +622,7 @@ export function DungeonMystery({
         }}
       >
         <Drawer.Surface
+          layout="workspace"
           size="md"
           title="案情板"
           description="此行目标、线索、人物、地点与调查经过都记在这里。"
@@ -705,6 +706,7 @@ export function DungeonMystery({
         }}
       >
         <Drawer.Surface
+          layout="workspace"
           size="sm"
           title={
             picker?.kind === 'present'

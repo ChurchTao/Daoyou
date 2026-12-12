@@ -1,5 +1,5 @@
 import { Button } from '@app/components/design-system/button';
-import { Drawer } from '@app/components/design-system/drawer';
+import { CombatDrawer as Drawer } from '@app/components/design-system/drawer';
 import { InfoPopover } from '@app/components/design-system/popover';
 import { StatusMention } from '@app/components/feature/skills/SkillDescription';
 import { formationEffectLabels } from '@daoyou/game-rules/formations';

@@ -401,6 +401,7 @@ export function BeastPanel({
         onConfirm={() => setConfirming(true)}
       />
       <Drawer.Root
+        busy={pending}
         open={tools !== null}
         onOpenChange={(open) => {
           if (!open) (() => setTools(null))();

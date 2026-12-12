@@ -518,7 +518,7 @@ function MarketWorkspace({
           if (!open) (() => setMarketOpen(false))();
         }}
       >
-        <Drawer.Surface title="选择坊市" size="sm">
+        <Drawer.Surface layout="workspace" title="选择坊市" size="sm">
           <div className="space-y-6">
             {regions.map((region) => (
               <section key={region} aria-label={region}>
@@ -566,7 +566,7 @@ function MarketWorkspace({
           if (!open) (() => setBagOpen(false))();
         }}
       >
-        <Drawer.Surface title="储物袋" size="sm">
+        <Drawer.Surface layout="workspace" title="储物袋" size="sm">
           {inventory}
         </Drawer.Surface>
       </Drawer.Root>

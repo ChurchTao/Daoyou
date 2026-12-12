@@ -130,6 +130,7 @@ export function AvatarGallery({
   return (
     <>
       <Drawer.Root
+        busy={busy}
         open={true}
         onOpenChange={(open) => {
           if (!open) onClose();
@@ -147,6 +148,7 @@ export function AvatarGallery({
           }}
         >
           <Drawer.Surface
+            layout="workspace"
             title="头像收藏"
             size="md"
             headerContent={

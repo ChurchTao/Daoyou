@@ -11,7 +11,10 @@ import type {
   LocalMapMarker,
 } from '@app/components/feature/map/LocalMapRuntime';
 import { buildMapLocationActions } from '@app/components/feature/map/mapActions';
-import { MapLocationDrawer } from '@app/components/feature/map/MapLocationDrawer';
+import {
+  MapDirectoryLocation,
+  MapLocationDrawer,
+} from '@app/components/feature/map/MapLocationDrawer';
 import { storyPassageActor } from '@app/components/feature/story/storyPassageActor';
 import {
   StoryPassageAction,
@@ -61,7 +64,8 @@ export function AtlasArea({
   const { mapMode } = useGameSettings();
   const [requestedDirectory, setDirectoryOpen] = useState(false);
   const controller = useRef<LocalMapController | null>(null);
-  const directoryTrigger = useRef<HTMLButtonElement>(null);
+  const directoryEntry = useRef<{ id: string; top: number } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
   const returnFocus = useRef<HTMLButtonElement>(null);
   const content = getMapAreaContent(area.id);
   const artwork = content?.artwork;
@@ -179,10 +183,12 @@ export function AtlasArea({
   const selectLocation = (id: string, trigger?: HTMLButtonElement) => {
     const entry = entries.find((item) => item.id === id);
     if (!entry) return;
-    returnFocus.current = directoryOpen
-      ? directoryTrigger.current
-      : (trigger ?? null);
-    setDirectoryOpen(false);
+    if (directoryOpen) {
+      directoryEntry.current = {
+        id,
+        top: list.current?.parentElement?.scrollTop ?? 0,
+      };
+    } else returnFocus.current = trigger ?? null;
     navigate(
       atlasAreaHref(
         params,
@@ -208,6 +214,7 @@ export function AtlasArea({
 
   const directory = entries.length ? (
     <ul
+      ref={list}
       aria-label={directoryLabel}
       className="divide-ink/10 divide-y divide-dashed"
     >
@@ -215,6 +222,7 @@ export function AtlasArea({
         <li key={entry.id}>
           <button
             type="button"
+            data-entry={entry.id}
             aria-current={entry.id === storyPlaceId ? 'location' : undefined}
             aria-pressed={entry.id === selectedId}
             className="hover:bg-ink/5 focus-visible:outline-crimson flex min-h-12 w-full items-center gap-3 px-2 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
@@ -270,10 +278,7 @@ export function AtlasArea({
           fallback={directory}
           onSelect={selectLocation}
           onClear={closeLocation}
-          onOpenDirectory={(trigger) => {
-            directoryTrigger.current = trigger;
-            setDirectoryOpen(true);
-          }}
+          onOpenDirectory={() => setDirectoryOpen(true)}
           onError={() => setDirectoryOpen(false)}
         />
       ) : (
@@ -292,13 +297,26 @@ export function AtlasArea({
         <Drawer.Root
           open={directoryOpen}
           onOpenChange={(open) => {
-            if (!open) (() => setDirectoryOpen(false))();
+            if (!open) setDirectoryOpen(false);
           }}
         >
           <Drawer.Surface
             title={directoryLabel}
+            initialFocus={() => {
+              const origin = directoryEntry.current;
+              const scroll = list.current?.parentElement;
+              if (!origin || !scroll) return true;
+              directoryEntry.current = null;
+              scroll.scrollTop = origin.top;
+              return (
+                scroll.querySelector<HTMLButtonElement>(
+                  `[data-entry="${CSS.escape(origin.id)}"]`,
+                ) ?? true
+              );
+            }}
+            layout="workspace"
             size="sm"
-            backdropClassName="bg-ink/20"
+            backdrop="map"
           >
             {directory}
           </Drawer.Surface>
@@ -313,8 +331,9 @@ export function AtlasArea({
         >
           <Drawer.Surface
             title={node.name}
+            closeLabel={requestedDirectory ? '返回' : '收起'}
             size="sm"
-            backdropClassName="bg-ink/20"
+            backdrop="map"
           >
             <AtlasNodePanel
               location={node}
@@ -336,9 +355,10 @@ export function AtlasArea({
           <Drawer.Surface
             key={selectedPlace.id}
             title={selectedPlace.name}
+            closeLabel={requestedDirectory ? '返回' : '收起'}
             description={selectedPlace.description}
             size="sm"
-            backdropClassName="bg-ink/20"
+            backdrop="map"
           >
             {story &&
             passage?.to.kind === 'area' &&
@@ -355,17 +375,19 @@ export function AtlasArea({
           </Drawer.Surface>
         </Drawer.Root>
       ) : selectedPlace ? (
-        <AtlasPlaceOccupants
-          key={selectedPlace.id}
-          place={selectedPlace}
-          onClose={closeLocation}
-          story={storyAtPlace}
-          journey={
-            storyAtPlace?.passage && passage
-              ? { story: storyAtPlace, passage }
-              : undefined
-          }
-        />
+        <MapDirectoryLocation active={requestedDirectory}>
+          <AtlasPlaceOccupants
+            key={selectedPlace.id}
+            place={selectedPlace}
+            onClose={closeLocation}
+            story={storyAtPlace}
+            journey={
+              storyAtPlace?.passage && passage
+                ? { story: storyAtPlace, passage }
+                : undefined
+            }
+          />
+        </MapDirectoryLocation>
       ) : null}
     </div>
   );
@@ -441,7 +463,9 @@ function AtlasPlaceOccupants({
         if (journey && id === passageActor?.id)
           return <StoryPassageDetail {...journey} />;
         const npc = npcs.find((item) => `npc:${item.id}` === id);
-        const facility = facilities.find((item) => `facility:${item.id}` === id);
+        const facility = facilities.find(
+          (item) => `facility:${item.id}` === id,
+        );
         if (!npc && !facility) return null;
         return (
           <section className="space-y-4">

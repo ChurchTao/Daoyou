@@ -1304,7 +1304,7 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             if (!open) (() => setBagOpen(false))();
           }}
         >
-          <Drawer.Surface title="选择物品" size="md">
+          <Drawer.Surface layout="workspace" title="选择物品" size="md">
             {materialPicker}
           </Drawer.Surface>
         </Drawer.Root>

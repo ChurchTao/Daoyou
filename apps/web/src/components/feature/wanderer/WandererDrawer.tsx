@@ -350,12 +350,29 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Drawer.Root
+        busy={pending}
         open={true}
-        onOpenChange={(open) => {
-          if (!open) onClose();
+        onOpenChange={(open, event) => {
+          if (open) return;
+          if (view === 'meet') onClose();
+          else {
+            event.cancel();
+            openView('meet');
+          }
         }}
       >
-        <Drawer.Surface title="云游商人" closeLabel="告辞" size="lg">
+        <Drawer.Surface
+          title={
+            view === 'meet'
+              ? '云游商人'
+              : view === 'beasts'
+                ? '交付变异灵兽'
+                : '商人货摊'
+          }
+          layout={view === 'meet' ? 'preview' : 'workspace'}
+          closeLabel={view === 'meet' ? '收起' : '返回'}
+          size="lg"
+        >
           {view === 'meet' ? (
             <div className="space-y-5">
               {stateFeed.error ? (
@@ -410,9 +427,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
 
           {view === 'beasts' ? (
             <div className="space-y-4">
-              <Button disabled={pending} onClick={() => openView('meet')}>
-                先不交
-              </Button>
               {received ? <Receipt received={received} /> : null}
               {beastFeed.error ? (
                 <LoadError
@@ -481,9 +495,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
 
           {view === 'stall' ? (
             <div className="space-y-4">
-              <Button disabled={pending} onClick={() => openView('meet')}>
-                先不看
-              </Button>
               {received ? <Receipt received={received} /> : null}
               {stateFeed.error ? (
                 <LoadError

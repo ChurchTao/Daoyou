@@ -1,4 +1,4 @@
-import { Drawer } from '@app/components/design-system/drawer';
+import { CombatDrawer as Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
 import { SkillDescription } from '@app/components/feature/skills/SkillDescription';
 import { GameIcon } from '@app/components/ui/GameIcon';

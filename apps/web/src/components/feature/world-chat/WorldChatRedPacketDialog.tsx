@@ -105,20 +105,14 @@ export function WorldChatGiveRedPacketDialog({
 
   return (
     <Drawer.Root
+      busy={!!pending}
       open={true}
-      onOpenChange={(open, event) => {
-        if (open) return;
-        if (event.reason === 'escape-key' && !!pending) {
-          event.cancel();
-          return;
-        }
-        (() => {
-          if (!pending) onClose();
-        })();
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      disablePointerDismissal={!!pending}
     >
       <Drawer.Surface
+        layout="workspace"
         title="发灵石红包"
         size="sm"
         footer={
@@ -336,6 +330,7 @@ export function WorldChatRedPacketDialog({
       new Date(detail.packet.expiresAt).getTime() <= now);
   return (
     <Drawer.Root
+      busy={!!pending}
       open={true}
       onOpenChange={(open) => {
         if (!open) onClose();
@@ -502,12 +497,14 @@ export function WorldChatRefundsDialog({ onClose }: { onClose(): void }) {
   }
   return (
     <Drawer.Root
+      busy={!!pending}
       open={true}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         size="sm"
         title="红包待退款"
         description="未退回的余款保留在账号中，可领取到当前活跃角色。"

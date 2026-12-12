@@ -144,6 +144,7 @@ export function GameBottomDock({
         disablePointerDismissal={!(dockMode !== 'expanded')}
       >
         <Drawer.Surface
+          layout="workspace"
           title="万界行止"
           description="前往修行、宗门、历练、争锋与交易等次级场景。"
           size="md"

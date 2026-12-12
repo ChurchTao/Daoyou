@@ -1,7 +1,6 @@
 import { FloatingDock } from '@app/components/game-shell/FloatingDock';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { useLocation, useSearchParams } from 'react-router';
-import './party-chat-dock.css';
 import { PartyWorkspace } from './PartyWorkspace';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 

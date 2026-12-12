@@ -277,6 +277,7 @@ export function BeastQuickDock({
         }}
       />
       <Drawer.Root
+        busy={pending}
         open={open}
         onOpenChange={(open) => {
           if (!open) close();

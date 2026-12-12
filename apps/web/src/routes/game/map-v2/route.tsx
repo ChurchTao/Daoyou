@@ -653,7 +653,7 @@ function AtlasMap() {
           if (!open) (() => setOverlapIds([]))();
         }}
       >
-        <Drawer.Surface title="选择地点" size="sm">
+        <Drawer.Surface title="选择地点" layout="workspace" size="sm">
           <ul className="divide-ink/10 divide-y">
             {overlapIds.map((id) => {
               const location = getWorldMapLocation(id);
@@ -723,7 +723,7 @@ function AtlasMap() {
           <Drawer.Surface
             title={`${region.name}舆图`}
             size="sm"
-            footer={<Button onClick={() => changeRegion()}>返回上层</Button>}
+            closeLabel="返回"
           >
             <p className="text-sm leading-7">此区域尚未开放。</p>
           </Drawer.Surface>

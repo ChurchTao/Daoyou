@@ -392,10 +392,13 @@ export function ForgingRoom() {
           }}
         >
           <Drawer.Surface
+            layout="workspace"
             title="选择图纸与灵材"
             size="md"
             footer={
-              <Button onClick={() => setDrawer(undefined)}>选好了</Button>
+              <Button variant="primary" onClick={() => setDrawer(undefined)}>
+                选好了
+              </Button>
             }
           >
             {bag}

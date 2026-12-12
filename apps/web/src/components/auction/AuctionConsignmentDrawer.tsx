@@ -126,6 +126,7 @@ export function AuctionConsignmentDrawer({
   const name = asset.kind === 'item' ? asset.item.name : asset.beast.name;
   return (
     <Drawer.Root
+      busy={busy}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -135,8 +136,9 @@ export function AuctionConsignmentDrawer({
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         size="sm"
-        title={`寄售 · ${name}`}
+        title="寄售"
         headerContent={
           <div className="flex min-w-0 items-center gap-2">
             {item && (
@@ -150,13 +152,10 @@ export function AuctionConsignmentDrawer({
               />
             )}
             <div className="min-w-0">
-              <p className="text-ink-secondary text-xs">寄售</p>
               <p className="font-semibold wrap-anywhere">{name}</p>
             </div>
           </div>
         }
-        bodyClassName="py-3"
-        closeLabel="取消"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
             {quote && (
@@ -239,9 +238,7 @@ export function AuctionConsignmentDrawer({
                 }
               }}
             >
-              <DisclosureSummary>
-                灵兽详情
-              </DisclosureSummary>
+              <DisclosureSummary>灵兽详情</DisclosureSummary>
               {/* WebKit can lay out container-relative skill text at zero width while details are closed. */}
               {beastDetailsOpen && (
                 <div className="mt-2">

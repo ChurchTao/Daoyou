@@ -401,6 +401,7 @@ export default function BeastWarehousePage() {
         )}
         {storing ? (
           <Drawer.Root
+            busy={pending}
             open={true}
             onOpenChange={(open) => {
               if (!open)
@@ -410,6 +411,7 @@ export default function BeastWarehousePage() {
             }}
           >
             <Drawer.Surface
+              layout="workspace"
               title="从灵兽袋存入"
               description="选择一只随身灵兽，寄入仓库。"
               size="md"

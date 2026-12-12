@@ -47,12 +47,14 @@ export function MysteryTalkDrawer({
 
   return (
     <Drawer.Root
+      busy={processing}
       open={true}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         size="md"
         title="交谈"
         footer={

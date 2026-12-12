@@ -6,11 +6,11 @@ import { PublicCharacterCardDialog } from '@app/components/feature/character-car
 import { GameLoadingState } from '@app/components/game-shell';
 import { cn } from '@app/lib/cn';
 import { PARTY_CAPACITY, type PartyView } from '@daoyou/contracts/party';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PartyChat } from './PartyChat';
 import { PartyFormation } from './PartyFormation';
 import { PartyRecruitmentBoard } from './PartyRecruitmentBoard';
-import { PartyRoster } from './PartyRoster';
+import { PartyRoster, type RosterView } from './PartyRoster';
 import { useParty, type PartyRecruitmentFocus } from './useParty';
 
 function PartyConversation({ party }: { party: PartyView }) {
@@ -54,15 +54,22 @@ export function PartyWorkspace({
   inHuntOverlay: boolean;
   onClose: () => void;
 }) {
-  const { actorId, value, error, unread, refresh } = useParty();
+  const { actorId, value, error, unread, refresh, busy } = useParty();
   const [tab, setTab] = useState(initialTab);
+  const [roster, setRoster] = useState<{ partyId: string; view: RosterView }>();
   const [applications, showApplications] = useState(false);
   const [card, setCard] = useState<{ id: string; path: string } | null>(null);
   const [formationView, setFormationView] = useState<{
     partyId: string;
     open: boolean;
   }>();
-  const formationTrigger = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const origin = useRef<{
+    button: HTMLButtonElement | null;
+    top: number;
+    roster?: string;
+  } | null>(null);
   const party = value?.party;
   const hasTabs = !!party && !value.roleMismatch;
   const chat = hasTabs && tab === 'chat';
@@ -77,12 +84,51 @@ export function PartyWorkspace({
         member.cultivatorId === actorId && member.userId === party.leaderId,
     ) ?? false;
 
-  function returnToRoster() {
-    setFormationView((view) => (view ? { ...view, open: false } : view));
-    requestAnimationFrame(() =>
-      formationTrigger.current?.focus({ preventScroll: true }),
-    );
+  const showingApplications = !!value && !party && applications;
+  const view =
+    hasTabs && captain && roster?.partyId === party.id
+      ? roster.view
+      : 'members';
+  const inDetail =
+    showingFormation || showingApplications || view !== 'members';
+
+  function rememberList() {
+    origin.current = {
+      button: trigger.current,
+      roster: trigger.current?.dataset.roster,
+      top: panel.current?.querySelector('.battle-scroll')?.scrollTop ?? 0,
+    };
   }
+
+  function returnToList() {
+    if (showingFormation) {
+      setFormationView((view) => (view ? { ...view, open: false } : view));
+    } else if (view !== 'members') {
+      setRoster(undefined);
+    } else {
+      showApplications(false);
+    }
+  }
+
+  useLayoutEffect(() => {
+    const list = panel.current;
+    if (!list || !origin.current) return;
+    if (inDetail) {
+      if (!showingFormation) {
+        list.querySelector('.battle-scroll')?.scrollTo(0, 0);
+        list.focus({ preventScroll: true });
+      }
+      return;
+    }
+    const { button, top, roster } = origin.current;
+    const target = roster
+      ? list.querySelector<HTMLElement>(`[data-roster="${roster}"]`)
+      : button;
+    origin.current = null;
+    const scroll = list.querySelector('.battle-scroll');
+    if (scroll && target?.isConnected) scroll.scrollTop = top;
+    (target?.isConnected ? target : list).focus({ preventScroll: true });
+  }, [inDetail, showingFormation]);
 
   const closeLabel =
     focus?.kind === 'hunt'
@@ -95,9 +141,14 @@ export function PartyWorkspace({
 
   return (
     <Drawer.Root
+      busy={busy}
       open={true}
-      onOpenChange={(open) => {
-        if (!open) (showingFormation ? returnToRoster : onClose)();
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (inDetail) {
+          details.cancel();
+          returnToList();
+        } else onClose();
       }}
     >
       <Tabs.Root
@@ -114,26 +165,25 @@ export function PartyWorkspace({
               ? captain
                 ? '布阵'
                 : '阵图'
-              : !value || party
-                ? '队伍'
-                : applications
-                  ? '我的申请'
-                  : invite
-                    ? '入队邀请'
-                    : '队伍'
+              : view === 'applications'
+                ? '入队申请'
+                : view === 'recruit'
+                  ? '招募道友'
+                  : !value || party
+                    ? '队伍'
+                    : applications
+                      ? '我的申请'
+                      : invite
+                        ? '入队邀请'
+                        : '队伍'
           }
-          closeLabel={showingFormation ? '返回队伍' : closeLabel}
-          size={showingFormation ? 'lg' : 'md'}
-          className={cn(
-            'party-drawer min-h-[min(26rem,calc(var(--overlay-viewport-height,100dvh)*0.86))]',
-            showingFormation
-              ? 'max-md:h-[calc(var(--overlay-viewport-height,100dvh)*0.94)] max-md:max-h-[calc(var(--overlay-viewport-height,100dvh)*0.94)]'
-              : 'max-h-[calc(var(--overlay-viewport-height,100dvh)*0.86)]',
-          )}
-          bodyClassName="flex flex-col overflow-hidden pt-2"
-          backdropClassName={inHuntOverlay ? 'bg-transparent' : undefined}
+          closeLabel={inDetail ? '返回' : closeLabel}
+          size={showingFormation ? 'lg' : chat ? 'sm' : 'md'}
+          layout="workspace"
+          bodyLayout="contained"
+          backdrop={inHuntOverlay ? 'transparent' : undefined}
           headerContent={
-            hasTabs && !showingFormation ? (
+            hasTabs && !inDetail ? (
               <TabStrip
                 label="队伍与传音"
                 className="[&_button]:min-h-11 [&_button]:pb-0"
@@ -153,7 +203,13 @@ export function PartyWorkspace({
           <Tabs.Panel
             value={tab}
             className="flex min-h-0 flex-1 flex-col gap-3"
-            data-party-tab={chat ? 'chat' : 'party'}
+            ref={panel}
+            tabIndex={-1}
+            onClickCapture={(event) => {
+              if (!inDetail && event.target instanceof Element) {
+                trigger.current = event.target.closest('button');
+              }
+            }}
           >
             {error && (
               <ContentState
@@ -186,14 +242,16 @@ export function PartyWorkspace({
                   <PartyRoster
                     key={party.id}
                     party={party}
+                    view={view}
+                    setView={(next) => {
+                      if (next !== 'members') rememberList();
+                      setRoster({ partyId: party.id, view: next });
+                    }}
                     current={value}
                     focus={focus}
                     onInspect={(id, path) => setCard({ id, path })}
                     onOpenFormation={() => {
-                      formationTrigger.current =
-                        document.activeElement instanceof HTMLElement
-                          ? document.activeElement
-                          : null;
+                      rememberList();
                       setFormationView({ partyId: party.id, open: true });
                     }}
                   />
@@ -223,7 +281,13 @@ export function PartyWorkspace({
                 focus={focus}
                 invite={invite}
                 applications={applications}
-                onToggleApplications={() => showApplications(!applications)}
+                onToggleApplications={() => {
+                  if (applications) returnToList();
+                  else {
+                    rememberList();
+                    showApplications(true);
+                  }
+                }}
               />
             )}
             {hasTabs && !chat && card ? (

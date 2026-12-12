@@ -135,12 +135,7 @@ export function AtlasMobileToolbar({
           if (!open) onDismiss();
         }}
       >
-        <Drawer.Surface
-          title="查找地点"
-          closeLabel="完成"
-          className="max-h-[calc(var(--overlay-viewport-height,100dvh)*0.7)]"
-          size="sm"
-        >
+        <Drawer.Surface layout="workspace" title="查找地点" size="sm">
           <Combobox.Root<AtlasToolbarProps['results'][number]>
             inline
             open

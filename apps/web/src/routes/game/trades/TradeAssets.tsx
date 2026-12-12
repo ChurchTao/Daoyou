@@ -103,6 +103,7 @@ export function TradeAssets({
   editable,
   drawer,
   error,
+  busy,
   closeDrawer,
   selectItem,
   update,
@@ -114,6 +115,7 @@ export function TradeAssets({
   editable: boolean;
   drawer: boolean;
   error?: string | null;
+  busy: boolean;
   closeDrawer: () => void;
   selectItem: (item: BagItem) => void;
   update: (offer: TradeOffer) => Promise<boolean>;
@@ -249,26 +251,43 @@ export function TradeAssets({
       <aside aria-label="我的资产" className="trade-bag hidden md:block">
         {content}
       </aside>
-      {drawer && (
-        <Drawer.Root
-          open={true}
-          onOpenChange={(open) => {
-            if (!open) closeDrawer();
-          }}
+      <Drawer.Root
+        busy={busy}
+        open={drawer}
+        onOpenChange={(open) => {
+          if (!open) closeDrawer();
+        }}
+      >
+        <Drawer.Surface
+          layout="workspace"
+          title="选择交易资产"
+          size="lg"
+          footer={
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm" aria-live="polite">
+                物品{' '}
+                <span className="font-mono">
+                  {offer.items.length}/{TRADE_ITEM_SLOTS}
+                </span>{' '}
+                · 灵兽{' '}
+                <span className="font-mono">
+                  {offer.beasts.length}/{TRADE_BEAST_SLOTS}
+                </span>
+              </span>
+              <Button variant="primary" disabled={busy} onClick={closeDrawer}>
+                返回报价
+              </Button>
+            </div>
+          }
         >
-          <Drawer.Surface
-            title="选择交易资产"
-            footer={<Button onClick={closeDrawer}>返回报价</Button>}
-          >
-            {error && (
-              <p role="alert" className="text-crimson">
-                {error}
-              </p>
-            )}
-            {content}
-          </Drawer.Surface>
-        </Drawer.Root>
-      )}
+          {error && (
+            <p role="alert" className="text-crimson">
+              {error}
+            </p>
+          )}
+          {content}
+        </Drawer.Surface>
+      </Drawer.Root>
     </>
   );
 }

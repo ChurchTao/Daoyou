@@ -1,5 +1,10 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { BeastIcon } from '@app/components/feature/beasts/BeastIcon';
 
 import { BEAST_SPECIES } from '@daoyou/game-content/beasts';
@@ -26,45 +31,57 @@ export function FusionPreview({
   const outcomes = fusionPreview(first, second);
   return (
     <Drawer.Root
+      busy={pending}
       open={true}
-      onOpenChange={(open, event) => {
-        if (open) return;
-        if (event.reason === 'escape-key' && !!pending) {
-          event.cancel();
-          return;
-        }
-        onClose();
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
-      disablePointerDismissal={!!pending}
     >
       <Drawer.Surface
         title="融合预览"
+        size="lg"
+        layout="workspace"
         description="看看这次融合可能迎来哪位新伙伴。"
         footer={
           <div className="space-y-3">
             <p className="text-ink-secondary text-sm leading-6">{note}</p>
-            <p className="text-crimson text-sm leading-6">
-              {first.name}与{second.name}
-              将永久消耗，获得一只新灵兽。不额外收取灵石。
-            </p>
             {reason && (
               <p role="alert" className="text-crimson text-sm">
                 {reason}
               </p>
             )}
             <div className="flex flex-wrap justify-end gap-2">
-              <Button disabled={pending} onClick={onClose}>
-                再想想
-              </Button>
-              <Button
-                variant="primary"
-                disabled={!!reason}
-                loading={pending}
-                loadingLabel="正在融合……"
-                onClick={onConfirm}
-              >
-                消耗两只并融合
-              </Button>
+              <AlertDialog.Root busy={pending}>
+                <AlertDialog.Trigger
+                  render={
+                    <Button variant="primary" disabled={!!reason || pending} />
+                  }
+                >
+                  融合
+                </AlertDialog.Trigger>
+                <AlertDialog.Surface
+                  title="确认融合"
+                  footer={
+                    <DialogActions>
+                      <DialogDismiss>取消</DialogDismiss>
+                      <Button
+                        variant="primary"
+                        disabled={!!reason}
+                        loading={pending}
+                        loadingLabel="正在融合……"
+                        onClick={onConfirm}
+                      >
+                        消耗两只并融合
+                      </Button>
+                    </DialogActions>
+                  }
+                >
+                  <p className="text-crimson text-sm leading-6">
+                    {first.name}与{second.name}
+                    将永久消耗，获得一只新灵兽。不额外收取灵石。
+                  </p>
+                </AlertDialog.Surface>
+              </AlertDialog.Root>
             </div>
           </div>
         }

@@ -44,6 +44,7 @@ export function HuntLobbyDrawer({
       }}
     >
       <Drawer.Surface
+        layout="workspace"
         title={data ? huntTargetLabel(data.event) : '结伴讨伐'}
         size="md"
       >

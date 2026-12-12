@@ -1,5 +1,9 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
 import { Tabs, TabStrip } from '@app/components/design-system/tabs';
@@ -316,7 +320,7 @@ function MentorshipWorkspace() {
         ownDisciples < 2 &&
         targetRank >= 0 &&
         targetRank < REALM_VALUES.indexOf('元婴')));
-  const drawerTitle = intent
+  const intentTitle = intent
     ? intent.kind === 'graduate'
       ? '出师礼'
       : intent.kind === 'dissolve'
@@ -324,7 +328,9 @@ function MentorshipWorkspace() {
         : intent.kind === 'accept'
           ? '行拜师礼'
           : '递交拜帖'
-    : panel?.kind === 'rules'
+    : '';
+  const drawerTitle =
+    panel?.kind === 'rules'
       ? '师承须知'
       : panel?.kind === 'profile'
         ? '收徒招募'
@@ -335,7 +341,7 @@ function MentorshipWorkspace() {
               ? '弟子进境'
               : '师承详情'
             : '师徒结缘';
-  const drawerOpen = !!intent || !!panel || !!targetId;
+  const drawerOpen = !!panel || !!targetId;
   const intentText =
     intent?.kind === 'request'
       ? intent.direction === 'apprentice'
@@ -408,7 +414,7 @@ function MentorshipWorkspace() {
               {overview.error}
             </ContentState>
           ) : null}
-          {actionError && !drawerOpen ? (
+          {actionError && !intent && !drawerOpen ? (
             <div
               role="alert"
               className="text-crimson border-crimson/25 border-l-2 pl-3 text-sm leading-7"
@@ -479,50 +485,18 @@ function MentorshipWorkspace() {
         </Tabs.Panel>
       </Tabs.Root>
       <Drawer.Root
+        busy={!!busy}
         open={drawerOpen}
-        onOpenChange={(open, event) => {
-          if (open) return;
-          if (event.reason === 'escape-key' && !!busy) {
-            event.cancel();
-            return;
-          }
-          closePanel();
+        onOpenChange={(open) => {
+          if (!open) closePanel();
         }}
-        disablePointerDismissal={!!busy}
       >
         <Drawer.Surface
-          className="[&>header_button]:min-h-11"
+          layout={panel?.kind === 'profile' ? 'workspace' : 'preview'}
           title={drawerTitle}
           size={panel?.kind === 'rules' ? 'md' : 'sm'}
-          closeLabel={intent && (panel || targetId) ? '返回' : '收起'}
           footer={
-            intent ? (
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <Button
-                  className="min-h-11"
-                  variant="secondary"
-                  disabled={!!busy}
-                  onClick={closePanel}
-                >
-                  {panel || targetId ? '返回资料' : '取消'}
-                </Button>
-                <Button
-                  className="min-h-11"
-                  variant="primary"
-                  loading={!!busy}
-                  loadingLabel="正在落定……"
-                  onClick={confirmIntent}
-                >
-                  {intent.kind === 'graduate'
-                    ? '确认出师'
-                    : intent.kind === 'dissolve'
-                      ? '确认解除'
-                      : intent.kind === 'accept'
-                        ? '接受师承'
-                        : '发出申请'}
-                </Button>
-              </div>
-            ) : selectedMentor ? (
+            selectedMentor ? (
               <div className="space-y-2">
                 {selectedRequest ? (
                   <>
@@ -577,7 +551,7 @@ function MentorshipWorkspace() {
                   </>
                 )}
               </div>
-            ) : !panel && target.data && data && !intent ? (
+            ) : !panel && target.data && data ? (
               <div className="flex flex-wrap justify-end gap-2">
                 {targetRequest ? (
                   <Button onClick={goToRequests}>查看结缘申请</Button>
@@ -608,59 +582,7 @@ function MentorshipWorkspace() {
             ) : undefined
           }
         >
-          {intent ? (
-            <div className="space-y-6">
-              <p className="text-ink-secondary text-xs tracking-widest">
-                {intent.kind === 'graduate'
-                  ? '修行已成 · 桃李留名'
-                  : intent.kind === 'dissolve'
-                    ? '关系变更'
-                    : '结一段师缘'}
-              </p>
-              <h3 className="text-xl leading-8 font-semibold break-words">
-                {intentText}
-              </h3>
-              {intent.kind === 'graduate' ? (
-                <>
-                  <dl className="border-teal/20 grid grid-cols-2 gap-4 border-y py-5">
-                    <div>
-                      <dt className="text-ink-secondary text-sm">徒弟声望</dt>
-                      <dd className="text-teal mt-1 font-mono text-3xl">
-                        +100
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-secondary text-sm">师父声望</dt>
-                      <dd className="text-teal mt-1 font-mono text-3xl">
-                        +300
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="text-sm leading-7">
-                    出师喜讯将推送至世界系统消息，双方奖励仅发放一次。
-                  </p>
-                  <p className="text-ink-secondary text-sm leading-7">
-                    无需师父确认。出师后释放在授名额，师徒称谓和好友关系保留；此账号仍不能再次拜师。
-                  </p>
-                </>
-              ) : (
-                <div className="border-crimson/25 space-y-3 border-l-2 pl-4 text-sm leading-7">
-                  <p className="text-crimson">
-                    {intent.kind === 'dissolve'
-                      ? '解除后仍保留账号的一生一师绑定，无法再次拜师，包括原师父。'
-                      : '弟子账号一生只认这位师父。礼成后，解除、死亡或转世均无法再次拜师，包括原师父。'}
-                  </p>
-                  <p className="text-ink-secondary">
-                    {intent.kind === 'dissolve'
-                      ? '不扣除资源，个人修行与双方好友关系保留。'
-                      : intent.kind === 'request'
-                        ? '此次仅发送申请，对方接受后才正式结缘，并同时建立好友关系。'
-                        : '确认后正式结缘，并同时建立好友关系。'}
-                  </p>
-                </div>
-              )}
-            </div>
-          ) : panel?.kind === 'rules' ? (
+          {panel?.kind === 'rules' ? (
             <Rules />
           ) : panel?.kind === 'profile' && data ? (
             <RecruitmentEditor
@@ -818,7 +740,7 @@ function MentorshipWorkspace() {
               ) : null}
             </>
           ) : null}
-          {actionError && panel?.kind !== 'profile' ? (
+          {actionError && !intent && panel?.kind !== 'profile' ? (
             <div
               role="alert"
               className="text-crimson border-crimson/25 mt-5 border-l-2 pl-3 text-sm leading-7"
@@ -831,6 +753,98 @@ function MentorshipWorkspace() {
           ) : null}
         </Drawer.Surface>
       </Drawer.Root>
+      <AlertDialog.Root
+        busy={!!busy}
+        open={!!intent}
+        onOpenChange={(open) => {
+          if (!open) closePanel();
+        }}
+      >
+        {intent && (
+          <AlertDialog.Surface
+            title={intentTitle}
+            footer={
+              <DialogActions>
+                <AlertDialog.Close render={<Button variant="secondary" />}>
+                  取消
+                </AlertDialog.Close>
+                <Button
+                  className="min-h-11"
+                  variant="primary"
+                  loading={!!busy}
+                  loadingLabel="正在落定……"
+                  onClick={confirmIntent}
+                >
+                  {intent.kind === 'graduate'
+                    ? '确认出师'
+                    : intent.kind === 'dissolve'
+                      ? '确认解除'
+                      : intent.kind === 'accept'
+                        ? '接受师承'
+                        : '发出申请'}
+                </Button>
+              </DialogActions>
+            }
+          >
+            <div className="space-y-6">
+              <p className="text-ink-secondary text-xs tracking-widest">
+                {intent.kind === 'graduate'
+                  ? '修行已成 · 桃李留名'
+                  : intent.kind === 'dissolve'
+                    ? '关系变更'
+                    : '结一段师缘'}
+              </p>
+              <h3 className="text-xl leading-8 font-semibold break-words">
+                {intentText}
+              </h3>
+              {intent.kind === 'graduate' ? (
+                <>
+                  <dl className="border-teal/20 grid grid-cols-2 gap-4 border-y py-5">
+                    <div>
+                      <dt className="text-ink-secondary text-sm">徒弟声望</dt>
+                      <dd className="text-teal mt-1 font-mono text-3xl">
+                        +100
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-ink-secondary text-sm">师父声望</dt>
+                      <dd className="text-teal mt-1 font-mono text-3xl">
+                        +300
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-sm leading-7">
+                    出师喜讯将推送至世界系统消息，双方奖励仅发放一次。
+                  </p>
+                  <p className="text-ink-secondary text-sm leading-7">
+                    无需师父确认。出师后释放在授名额，师徒称谓和好友关系保留；此账号仍不能再次拜师。
+                  </p>
+                </>
+              ) : (
+                <div className="border-crimson/25 space-y-3 border-l-2 pl-4 text-sm leading-7">
+                  <p className="text-crimson">
+                    {intent.kind === 'dissolve'
+                      ? '解除后仍保留账号的一生一师绑定，无法再次拜师，包括原师父。'
+                      : '弟子账号一生只认这位师父。礼成后，解除、死亡或转世均无法再次拜师，包括原师父。'}
+                  </p>
+                  <p className="text-ink-secondary">
+                    {intent.kind === 'dissolve'
+                      ? '不扣除资源，个人修行与双方好友关系保留。'
+                      : intent.kind === 'request'
+                        ? '此次仅发送申请，对方接受后才正式结缘，并同时建立好友关系。'
+                        : '确认后正式结缘，并同时建立好友关系。'}
+                  </p>
+                </div>
+              )}
+            </div>
+            {actionError && (
+              <p role="alert" className="text-crimson mt-3 text-sm">
+                {actionError}
+              </p>
+            )}
+          </AlertDialog.Surface>
+        )}
+      </AlertDialog.Root>
     </GameSceneFrame>
   );
 }
