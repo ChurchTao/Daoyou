@@ -33,9 +33,7 @@ export function ChatShowcaseMessage({
       return fallback || '道具详情暂不可查看';
     }
     name = item.name;
-    detail = (
-      <ItemPreview item={item} close={close} context="发送时的物品状态" />
-    );
+    detail = <ItemPreview item={item} context="发送时的物品状态" />;
   } else if (
     messageType === 'beast_showcase' &&
     'beast' in payload &&
@@ -70,7 +68,13 @@ export function ChatShowcaseMessage({
           }}
         >
           <Dialog.Surface
-            title={messageType === 'beast_showcase' ? name : undefined}
+            title={
+              messageType === 'beast_showcase' ? (
+                name
+              ) : (
+                <span className="sr-only">{name}</span>
+              )
+            }
           >
             {detail}
           </Dialog.Surface>

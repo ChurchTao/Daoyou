@@ -6,19 +6,16 @@ export function InfoTable({
   rows: Array<{ label: string; value: ReactNode }>;
 }) {
   return (
-    <div className="border-ink/10 overflow-hidden border border-dashed">
-      <table className="w-full border-collapse text-xs leading-5">
-        <tbody className="divide-ink/10 divide-y">
-          {rows.map((row) => (
-            <tr key={row.label}>
-              <th className="text-ink-secondary w-24 px-3 py-1.5 text-left font-medium">
-                {row.label}
-              </th>
-              <td className="text-ink px-3 py-1.5 text-right">{row.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <dl className="space-y-1">
+      {rows.map((row) => (
+        <div
+          key={row.label}
+          className="flex items-baseline justify-between gap-3"
+        >
+          <dt className="text-ink-secondary shrink-0">{row.label}</dt>
+          <dd className="min-w-0 text-right">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

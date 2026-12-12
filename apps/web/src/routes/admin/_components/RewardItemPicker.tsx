@@ -261,7 +261,7 @@ export function RewardItemPicker({
           setCreating(false);
         }}
         title={creating ? `生成${kinds[kind]}` : '选择道具'}
-        wide
+        size="full"
         busy={pending}
         footer={
           creating ? (

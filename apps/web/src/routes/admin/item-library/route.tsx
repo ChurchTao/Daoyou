@@ -505,6 +505,8 @@ export default function ItemLibraryAdminPage() {
         />
       </Pagination.Root>
       <AdminDialog
+        closeLabel="取消"
+        size="wide"
         error={dialogError}
         open={panel === 'edit'}
         onClose={() => openPanel(null)}
@@ -521,9 +523,6 @@ export default function ItemLibraryAdminPage() {
                 归档材料
               </Button>
             )}
-            <Button disabled={saving} onClick={() => openPanel(null)}>
-              取消
-            </Button>
             <Button
               variant="primary"
               loading={saving}
@@ -617,28 +616,25 @@ export default function ItemLibraryAdminPage() {
         </fieldset>
       </AdminDialog>
       <AdminDialog
+        closeLabel="取消"
+        size="wide"
         error={dialogError}
         open={panel === 'generate'}
         onClose={() => openPanel(null)}
         busy={saving}
         title="批量生成"
         footer={
-          <>
-            <Button disabled={saving} onClick={() => openPanel(null)}>
-              取消
-            </Button>
-            <Button
-              variant="primary"
-              loading={saving}
-              onClick={() =>
-                void (generationKind === 'material'
-                  ? generateMaterials()
-                  : generateSpiritSeeds())
-              }
-            >
-              生成并发布
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            loading={saving}
+            onClick={() =>
+              void (generationKind === 'material'
+                ? generateMaterials()
+                : generateSpiritSeeds())
+            }
+          >
+            生成并发布
+          </Button>
         }
       >
         <fieldset disabled={saving} className="space-y-5">
@@ -729,28 +725,21 @@ export default function ItemLibraryAdminPage() {
         </fieldset>
       </AdminDialog>
       <AdminDialog
+        closeLabel="取消"
         error={dialogError}
         open={panel === 'daily'}
         onClose={() => openPanel(null)}
         busy={dailySettingsSaving}
         title="每日生成设置"
         footer={
-          <>
-            <Button
-              disabled={dailySettingsSaving}
-              onClick={() => openPanel(null)}
-            >
-              取消
-            </Button>
-            <Button
-              variant="primary"
-              disabled={dailySettingsLoading}
-              loading={dailySettingsSaving}
-              onClick={() => void saveDailySettings()}
-            >
-              保存设置
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            disabled={dailySettingsLoading}
+            loading={dailySettingsSaving}
+            onClick={() => void saveDailySettings()}
+          >
+            保存设置
+          </Button>
         }
       >
         <fieldset disabled={dailySettingsLoading || dailySettingsSaving}>

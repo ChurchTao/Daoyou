@@ -1,6 +1,6 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Input } from '@app/components/design-system/input';
 import { useSocialQuery } from '@app/components/feature/friends/socialApi';
 import { actOnTrade, editOffer } from '@app/components/feature/trades/tradeApi';
@@ -403,12 +403,28 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
             </footer>
             {editor && !mine.locked && (
               <Dialog.Root
+                busy={busy}
                 open={true}
                 onOpenChange={(open) => {
                   if (!open) (() => setEditor(undefined))();
                 }}
               >
                 <Dialog.Surface
+                  footer={
+                    <DialogActions>
+                      <Dialog.Close render={<Button variant="secondary" />}>
+                        取消
+                      </Dialog.Close>
+                      <Button
+                        type="submit"
+                        form="trade-offer"
+                        disabled={!valid || !editable}
+                        variant="primary"
+                      >
+                        更新报价
+                      </Button>
+                    </DialogActions>
+                  }
                   title={
                     editor.kind === 'stones'
                       ? '编辑灵石'
@@ -416,6 +432,7 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                   }
                 >
                   <form
+                    id="trade-offer"
                     className="space-y-4"
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -469,13 +486,6 @@ function TradePage({ id, owner }: { id: string; owner: string }) {
                         {error}
                       </p>
                     )}
-                    <Button
-                      disabled={!valid || !editable}
-                      variant="primary"
-                      type="submit"
-                    >
-                      确定
-                    </Button>
                   </form>
                 </Dialog.Surface>
               </Dialog.Root>

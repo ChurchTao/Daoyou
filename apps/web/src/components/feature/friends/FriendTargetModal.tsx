@@ -1,6 +1,6 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Toast } from '@app/components/design-system/toast';
 import { pendingCommandRequest } from '@app/lib/pendingCommandRequest';
 import { usePlayerSession } from '@app/lib/resources/player';
@@ -93,12 +93,57 @@ export function FriendTargetModal({
   const relationship = target.data?.relationship;
   return (
     <Dialog.Root
+      busy={busy}
       open={Boolean(targetId)}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Dialog.Surface title="结识道友">
+      <Dialog.Surface
+        footer={
+          target.data ? (
+            <DialogActions>
+              <Button disabled={busy} onClick={onClose} variant="secondary">
+                关闭
+              </Button>
+              {relationship === 'friend' ? (
+                <>
+                  <ButtonLink
+                    href={`/game/mentorship?target=${targetId}`}
+                    onClick={onClose}
+                  >
+                    师徒结缘
+                  </ButtonLink>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    onClick={() => void chat()}
+                  >
+                    私聊
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  disabled={
+                    relationship === 'outgoing' ||
+                    relationship === 'unavailable'
+                  }
+                  onClick={() => void act()}
+                >
+                  {relationship === 'incoming'
+                    ? '接受申请'
+                    : relationship === 'outgoing'
+                      ? '等待接受'
+                      : '申请好友'}
+                </Button>
+              )}
+            </DialogActions>
+          ) : undefined
+        }
+        title="结识道友"
+      >
         {target.loading && !target.data ? (
           <p role="status" className="py-5 text-center text-sm">
             正在辨认道友身份……
@@ -136,50 +181,8 @@ export function FriendTargetModal({
                 对方接受后即可免费私聊，也可互寄传音玉简。
               </p>
             ) : null}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button onClick={onClose} variant="secondary">
-                关闭
-              </Button>
-              {relationship === 'friend' ? (
-                <>
-                  <ButtonLink
-                    href={`/game/mentorship?target=${targetId}`}
-                    onClick={onClose}
-                  >
-                    师徒结缘
-                  </ButtonLink>
-                  <Button
-                    variant="primary"
-                    loading={busy}
-                    onClick={() => void chat()}
-                  >
-                    私聊
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="primary"
-                  loading={busy}
-                  disabled={
-                    relationship === 'outgoing' ||
-                    relationship === 'unavailable'
-                  }
-                  onClick={() => void act()}
-                >
-                  {relationship === 'incoming'
-                    ? '接受申请'
-                    : relationship === 'outgoing'
-                      ? '等待接受'
-                      : '申请好友'}
-                </Button>
-              )}
-            </div>
           </div>
-        ) : (
-          <div className="flex justify-end">
-            <Button onClick={onClose}>关闭</Button>
-          </div>
-        )}
+        ) : null}
       </Dialog.Surface>
     </Dialog.Root>
   );

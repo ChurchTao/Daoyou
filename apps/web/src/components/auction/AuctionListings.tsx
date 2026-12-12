@@ -1,5 +1,4 @@
 import { Dialog } from '@app/components/design-system/dialog';
-import { Button } from '@app/components/design-system/button';
 import { BeastPortrait } from '@app/components/feature/beasts/BeastPortrait';
 import { BeastTradeDetails } from '@app/components/feature/beasts/BeastTradePreview';
 import { ItemSlot } from '@app/components/feature/items/ItemSlot';
@@ -64,10 +63,7 @@ function BeastListing({
             if (!open) close();
           }}
         >
-          <Dialog.Surface
-            title="灵兽详情"
-            footer={<Button onClick={close}>关闭</Button>}
-          >
+          <Dialog.Surface title="灵兽详情">
             <BeastTradeDetails beast={listing.beast} />
             <div className="border-ink/15 mt-4 border-t pt-4">
               {actions(listing, close)}

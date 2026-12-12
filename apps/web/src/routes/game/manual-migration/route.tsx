@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Pagination } from '@app/components/design-system/pagination';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
@@ -237,7 +241,8 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               </Pagination.Root>
             )}
           </div>
-          <Dialog.Root
+          <AlertDialog.Root
+            busy={busy}
             open={!!confirm}
             onOpenChange={(open) => {
               if (!open)
@@ -246,10 +251,10 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                 })();
             }}
           >
-            <Dialog.Surface
+            <AlertDialog.Surface
               title="兑换旧功法"
               footer={
-                <div className="flex justify-end gap-2">
+                <DialogActions>
                   <Button
                     variant="secondary"
                     disabled={busy}
@@ -258,6 +263,7 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                     取消
                   </Button>
                   <Button
+                    variant="primary"
                     disabled={
                       busy ||
                       !!view.blockedReason ||
@@ -268,11 +274,11 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                   >
                     {busy ? '正在结算…' : '兑换并全部领取'}
                   </Button>
-                </div>
+                </DialogActions>
               }
             >
               {confirm && (
-                <div className="space-y-4 text-sm">
+                <div className="space-y-4">
                   <p className="break-words">
                     兑换后收回旧功法「{confirm.name}」，获得随机玉简{' '}
                     <span className="font-mono">{confirm.count}</span> 本
@@ -419,20 +425,15 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               <p className="text-ink-secondary mt-3 text-sm">
                 背包不足时进入仓库；高于当前境界的玉简可留待以后学习。
               </p>
-            </Dialog.Surface>
-          </Dialog.Root>
+            </AlertDialog.Surface>
+          </AlertDialog.Root>
           <Dialog.Root
             open={!!result}
             onOpenChange={(open) => {
               if (!open) (() => setResult(undefined))();
             }}
           >
-            <Dialog.Surface
-              title="传承所得"
-              footer={
-                <Button onClick={() => setResult(undefined)}>收下</Button>
-              }
-            >
+            <Dialog.Surface title="传承所得">
               {result && (
                 <div className="space-y-3">
                   <p className="text-sm">随机所得</p>

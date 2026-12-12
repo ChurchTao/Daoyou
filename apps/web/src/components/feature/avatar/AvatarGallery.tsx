@@ -366,7 +366,7 @@ export function AvatarGallery({
             }
           >
             {
-              <div className="space-y-2 text-center text-sm leading-6">
+              <div className="space-y-2">
                 {deleteEntry ? (
                   <p className="wrap-anywhere">{deleteEntry.description}</p>
                 ) : null}

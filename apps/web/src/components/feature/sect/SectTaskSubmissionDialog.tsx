@@ -1,7 +1,7 @@
-import { Notice } from '@app/components/design-system/notice';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { Notice } from '@app/components/design-system/notice';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { CraftInventoryPanel } from '@app/components/feature/items/CraftInventoryPanel';
 import { InventoryItems } from '@app/components/feature/items/InventoryItems';
@@ -231,6 +231,7 @@ function OpenSubmission({
   );
   return (
     <Dialog.Root
+      busy={busy}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -244,7 +245,22 @@ function OpenSubmission({
     >
       <Dialog.Surface
         title={`移交 · ${task.presentation.title}`}
-        className="max-w-5xl"
+        size="full"
+        footer={
+          <DialogActions>
+            <Button variant="secondary" disabled={busy} onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              disabled={busy || loading || !valid}
+              loading={busy}
+              onClick={() => void submit()}
+            >
+              确认交付
+            </Button>
+          </DialogActions>
+        }
       >
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
@@ -296,19 +312,6 @@ function OpenSubmission({
               </span>
               ；超出最低要求不会增加奖励。
             </p>
-            <div className="flex justify-end gap-3">
-              <Button disabled={busy} onClick={onClose}>
-                取消
-              </Button>
-              <Button
-                variant="primary"
-                disabled={busy || loading || !valid}
-                loading={busy}
-                onClick={() => void submit()}
-              >
-                确认交付
-              </Button>
-            </div>
           </div>
           <section className="hidden min-w-0 lg:block" aria-label="选择物品">
             {inventory}

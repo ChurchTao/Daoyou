@@ -1,6 +1,9 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { InfoPopover } from '@app/components/design-system/popover';
 import { Meter, Progress } from '@app/components/design-system/progress';
@@ -516,7 +519,8 @@ export function BeastPanel({
           )}
         </Drawer.Surface>
       </Drawer.Root>
-      <Dialog.Root
+      <AlertDialog.Root
+        busy={pending}
         open={confirming}
         onOpenChange={(open) => {
           if (!open)
@@ -527,10 +531,10 @@ export function BeastPanel({
             })();
         }}
       >
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={`确认分配 · ${beast.name}`}
           footer={
-            <div className="flex justify-end gap-3">
+            <DialogActions>
               <Button
                 variant="secondary"
                 disabled={pending}
@@ -548,10 +552,10 @@ export function BeastPanel({
               >
                 确认分配
               </Button>
-            </div>
+            </DialogActions>
           }
         >
-          <p className="text-sm">
+          <p>
             消耗 <span className="font-mono">{total}</span> 点，确认后不可撤销。
           </p>
           <dl className="mt-3 space-y-2">
@@ -566,8 +570,8 @@ export function BeastPanel({
                 </div>
               ))}
           </dl>
-        </Dialog.Surface>
-      </Dialog.Root>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
       <section className="border-ink/15 border-t pt-4">
         <h3 className="text-teal mb-3 text-sm">技能</h3>
         <BeastSkillGrid skills={beast.skills} />

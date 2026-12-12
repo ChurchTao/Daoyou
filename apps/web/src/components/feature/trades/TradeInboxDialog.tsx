@@ -1,7 +1,7 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
@@ -141,6 +141,7 @@ export function TradeInboxDialog({
 
   return (
     <Dialog.Root
+      busy={busy}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -150,12 +151,9 @@ export function TradeInboxDialog({
       }}
     >
       <Dialog.Surface
-        className={showSearch ? 'max-w-2xl' : 'max-w-md'}
         title={
           <span className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-2xl font-semibold">
-              {active ? '交易' : '交易申请'}
-            </span>
+            <span>{active ? '交易' : '交易申请'}</span>
             {pending.length > 0 && (
               <span className="text-ink-secondary font-sans text-sm">
                 待处理{' '}
@@ -166,104 +164,97 @@ export function TradeInboxDialog({
             )}
           </span>
         }
-        headerAction={
-          <Button
-            className="min-h-11"
-            variant="secondary"
-            disabled={busy}
-            onClick={onClose}
-          >
-            关闭
-          </Button>
-        }
         footer={
-          status || pending.length > 0 ? (
-            <>
-              {pages > 1 && (
-                <Pagination.Root aria-label="申请列表分页" className="mb-2">
-                  <Pagination.Previous
-                    disabled={busy || currentPage === 0}
-                    onClick={() => turn(currentPage - 1)}
-                  />
-                  <SelectField
-                    aria-label="跳至申请页"
-                    size="sm"
-                    value={String(currentPage)}
-                    disabled={busy}
-                    onValueChange={(value) => turn(Number(value))}
-                  >
-                    {Array.from({ length: pages }, (_, i) => (
-                      <SelectOption key={i} value={i}>
-                        {i + 1} / {pages}
-                      </SelectOption>
-                    ))}
-                  </SelectField>
-                  <Pagination.Next
-                    disabled={busy || currentPage + 1 >= pages}
-                    onClick={() => turn(currentPage + 1)}
-                  />
-                </Pagination.Root>
-              )}
-              {loadError && !error ? (
-                <ContentState
-                  kind="error"
-                  action={<Button onClick={() => void reload()}>重试</Button>}
+          <>
+            {pages > 1 && (
+              <Pagination.Root aria-label="申请列表分页" className="mb-2">
+                <Pagination.Previous
+                  disabled={busy || currentPage === 0}
+                  onClick={() => turn(currentPage - 1)}
+                />
+                <SelectField
+                  aria-label="跳至申请页"
+                  size="sm"
+                  value={String(currentPage)}
+                  disabled={busy}
+                  onValueChange={(value) => turn(Number(value))}
                 >
-                  {loadError}
-                </ContentState>
-              ) : status ? (
-                <p
-                  role={error || loadError ? 'alert' : 'status'}
-                  className="mb-2 text-sm"
-                >
-                  {status}{' '}
-                  {loadError && (
-                    <Button onClick={() => void reload()}>重试</Button>
-                  )}
-                </p>
-              ) : null}
-              {pending.length > 0 && (
-                <div className="bg-paper-dark border-ink/35 flex min-h-14 items-center justify-between gap-2 border-l-2 px-2 sm:px-3">
-                  <div className="min-w-0">
-                    {selected ? (
-                      <>
-                        <span className="text-ink-secondary block text-xs">
-                          交易对象
-                        </span>
-                        <strong className="block text-sm wrap-anywhere">
-                          {selected.senderName}
-                        </strong>
-                      </>
-                    ) : (
-                      <span className="text-ink-secondary text-sm">
-                        请选择道友
+                  {Array.from({ length: pages }, (_, i) => (
+                    <SelectOption key={i} value={i}>
+                      {i + 1} / {pages}
+                    </SelectOption>
+                  ))}
+                </SelectField>
+                <Pagination.Next
+                  disabled={busy || currentPage + 1 >= pages}
+                  onClick={() => turn(currentPage + 1)}
+                />
+              </Pagination.Root>
+            )}
+            {loadError && !error ? (
+              <ContentState
+                kind="error"
+                action={<Button onClick={() => void reload()}>重试</Button>}
+              >
+                {loadError}
+              </ContentState>
+            ) : status ? (
+              <p
+                role={error || loadError ? 'alert' : 'status'}
+                className="mb-2 text-sm"
+              >
+                {status}{' '}
+                {loadError && (
+                  <Button onClick={() => void reload()}>重试</Button>
+                )}
+              </p>
+            ) : null}
+            {pending.length > 0 && (
+              <div className="bg-paper-dark border-ink/35 flex min-h-14 items-center justify-between gap-2 border-l-2 px-2 sm:px-3">
+                <div className="min-w-0">
+                  {selected ? (
+                    <>
+                      <span className="text-ink-secondary block text-xs">
+                        交易对象
                       </span>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 gap-1">
-                    <Button
-                      className="min-h-11"
-                      variant="secondary"
-                      loading={sending === 'reject'}
-                      disabled={!selected || busy || !!loadError}
-                      onClick={() => void answer('reject')}
-                    >
-                      拒绝
-                    </Button>
-                    <Button
-                      className="min-h-11"
-                      variant="primary"
-                      loading={sending === 'accept'}
-                      disabled={!selected || busy || !!active || !!loadError}
-                      onClick={() => void answer('accept')}
-                    >
-                      同意交易
-                    </Button>
-                  </div>
+                      <strong className="block text-sm wrap-anywhere">
+                        {selected.senderName}
+                      </strong>
+                    </>
+                  ) : (
+                    <span className="text-ink-secondary text-sm">
+                      请选择道友
+                    </span>
+                  )}
                 </div>
-              )}
-            </>
-          ) : undefined
+                <div className="flex shrink-0 gap-1">
+                  <Button
+                    className="min-h-11"
+                    variant="secondary"
+                    loading={sending === 'reject'}
+                    disabled={!selected || busy || !!loadError}
+                    onClick={() => void answer('reject')}
+                  >
+                    拒绝
+                  </Button>
+                  <Button
+                    className="min-h-11"
+                    variant="primary"
+                    loading={sending === 'accept'}
+                    disabled={!selected || busy || !!active || !!loadError}
+                    onClick={() => void answer('accept')}
+                  >
+                    同意交易
+                  </Button>
+                </div>
+              </div>
+            )}
+            <DialogActions>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                收起
+              </Dialog.Close>
+            </DialogActions>
+          </>
         }
       >
         <div

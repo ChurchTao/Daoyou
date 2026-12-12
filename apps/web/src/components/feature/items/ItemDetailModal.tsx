@@ -103,7 +103,7 @@ export function ItemDetailModal({
         if (!open) onClose();
       }}
     >
-      <Dialog.Surface>
+      <Dialog.Surface title={<span className="sr-only">{material.name}</span>}>
         <ItemPreview
           item={{
             name: material.name,
@@ -120,7 +120,6 @@ export function ItemDetailModal({
                     description: material.description ?? '',
                   },
           }}
-          close={onClose}
         />
       </Dialog.Surface>
     </Dialog.Root>

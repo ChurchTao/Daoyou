@@ -1,5 +1,5 @@
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { apiFetch } from '@app/lib/api/fetch';
 import type {
   PlayAnswerResponse,
@@ -136,8 +136,17 @@ export function PlayVerificationDialog({
       disablePointerDismissal
     >
       <Dialog.Surface
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              稍后验证
+            </Dialog.Close>
+            {!challenge && !busy && !retryAt && (
+              <Button onClick={() => void load()}>重新连接验证</Button>
+            )}
+          </DialogActions>
+        }
         title={game?.title ?? '在线验证'}
-        className="max-w-[23rem] rounded-xl shadow-2xl"
       >
         {challenge && Puzzle ? (
           <Puzzle
@@ -150,14 +159,6 @@ export function PlayVerificationDialog({
         <p role="status" className="text-ink-secondary mt-3 text-sm">
           {message || (busy ? '正在核验…' : '通过后最多恢复 2 点天地灵气。')}
         </p>
-        <div className="mt-4 flex justify-end gap-4 text-sm">
-          <Dialog.Close render={<Button variant="secondary" />}>
-            稍后验证
-          </Dialog.Close>
-          {!challenge && !busy && !retryAt && (
-            <Button onClick={() => void load()}>重新连接验证</Button>
-          )}
-        </div>
       </Dialog.Surface>
     </Dialog.Root>
   );

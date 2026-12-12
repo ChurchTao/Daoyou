@@ -219,7 +219,7 @@ export function SystemMailEditor({
   return (
     <AdminDialog
       open
-      wide
+      size="full"
       title={initial && !copy ? '编辑系统邮件' : '新建系统邮件'}
       busy={busy}
       error={error}

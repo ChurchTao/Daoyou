@@ -47,7 +47,7 @@ export function ItemShowcaseModal({
         if (!open) onClose();
       }}
     >
-      <Dialog.Surface>
+      <Dialog.Surface title={<span className="sr-only">{name}</span>}>
         <div className="relative space-y-3">
           {cornerMeta && (
             <div className="absolute top-0 right-0 z-10">{cornerMeta}</div>

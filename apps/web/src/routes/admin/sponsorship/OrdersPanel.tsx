@@ -1,6 +1,10 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Pagination } from '@app/components/design-system/pagination';
 import { OptionStrip } from '@app/components/design-system/tabs';
 
@@ -27,6 +31,16 @@ export function OrdersPanel({
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState<
+    { action: 'revoke' } | { action: 'reveal'; snapshotId: string } | null
+  >(null);
+  const [confirmationError, setConfirmationError] = useState('');
+
+  const closeConfirmation = () => {
+    setConfirmation(null);
+    setConfirmationError('');
+  };
+
   const [detail, setDetail] = useState<SponsorshipOrderDetail | null>(null);
   const [revealedSnapshot, setRevealedSnapshot] = useState<unknown>(null);
 
@@ -78,14 +92,10 @@ export function OrdersPanel({
     orderId: string,
     action: 'retry' | 'revoke' | 'rotate-claim',
   ) => {
-    if (
-      action === 'revoke' &&
-      !window.confirm(
-        '确认撤销该订单的功德记录？角色最高档位会按剩余记录重算。',
-      )
-    )
-      return;
+    if (busy) return;
+    setConfirmationError('');
     setBusy(true);
+    let revoked = false;
     try {
       const result = await sponsorshipRequest<{
         fulfillmentStatus?: string;
@@ -93,6 +103,10 @@ export function OrdersPanel({
       }>(`/api/admin/sponsorship/orders/${orderId}/${action}`, {
         method: 'POST',
       });
+      if (action === 'revoke') {
+        revoked = true;
+        closeConfirmation();
+      }
       await load();
       setDetail(
         await sponsorshipRequest<SponsorshipOrderDetail>(
@@ -107,19 +121,17 @@ export function OrdersPanel({
             : '认领码已轮换',
       );
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '操作失败');
+      const message = error instanceof Error ? error.message : '操作失败';
+      if (action === 'revoke' && !revoked) setConfirmationError(message);
+      onNotice(revoked ? `订单已撤销，刷新订单失败：${message}` : message);
     } finally {
       setBusy(false);
     }
   };
 
   const revealSnapshot = async (snapshotId: string) => {
-    if (
-      !window.confirm(
-        '原始快照可能包含支付信息，查看会写入审计日志。确认继续？',
-      )
-    )
-      return;
+    if (busy) return;
+    setConfirmationError('');
     setBusy(true);
     try {
       const result = await sponsorshipRequest<{ snapshot: unknown }>(
@@ -127,14 +139,18 @@ export function OrdersPanel({
         { method: 'POST' },
       );
       setRevealedSnapshot(result.snapshot);
+      closeConfirmation();
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '快照查看失败');
+      const message = error instanceof Error ? error.message : '快照查看失败';
+      setConfirmationError(message);
+      onNotice(message);
     } finally {
       setBusy(false);
     }
   };
 
   const order = detail?.order;
+  const revoking = confirmation?.action === 'revoke';
 
   return (
     <div className="space-y-4">
@@ -236,7 +252,7 @@ export function OrdersPanel({
         </Pagination.Root>
       </div>
       <AdminDialog
-        wide
+        size="full"
         open={detail !== null}
         busy={busy}
         title={order ? `订单 ${order.providerOrderId}` : '订单'}
@@ -274,7 +290,7 @@ export function OrdersPanel({
               <Button
                 variant="primary"
                 disabled={busy || order.fulfillmentStatus === 'revoked'}
-                onClick={() => void act(order.id, 'revoke')}
+                onClick={() => setConfirmation({ action: 'revoke' })}
               >
                 撤销功德
               </Button>
@@ -357,7 +373,12 @@ export function OrdersPanel({
                   </span>
                   <Button
                     disabled={busy}
-                    onClick={() => void revealSnapshot(snapshot.id)}
+                    onClick={() =>
+                      setConfirmation({
+                        action: 'reveal',
+                        snapshotId: snapshot.id,
+                      })
+                    }
                   >
                     查看
                   </Button>
@@ -371,6 +392,48 @@ export function OrdersPanel({
             </div>
           </div>
         )}
+        <AlertDialog.Root
+          open={confirmation !== null}
+          busy={busy}
+          onOpenChange={(open) => {
+            if (!open) closeConfirmation();
+          }}
+        >
+          <AlertDialog.Surface
+            title={revoking ? '撤销功德' : '查看原始快照'}
+            footer={
+              <>
+                {confirmationError && (
+                  <p role="alert" className="text-crimson mb-2 text-sm">
+                    {confirmationError}
+                  </p>
+                )}
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
+                    取消
+                  </AlertDialog.Close>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    onClick={() => {
+                      if (confirmation?.action === 'reveal')
+                        void revealSnapshot(confirmation.snapshotId);
+                      else if (revoking && order) void act(order.id, 'revoke');
+                    }}
+                  >
+                    {revoking ? '确认撤销' : '确认查看'}
+                  </Button>
+                </DialogActions>
+              </>
+            }
+          >
+            <p>
+              {revoking
+                ? `撤销订单 ${order?.providerOrderId} 的功德记录。角色最高档位会按剩余记录重算。`
+                : '原始快照可能包含支付信息，查看会写入审计日志。'}
+            </p>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </AdminDialog>
     </div>
   );

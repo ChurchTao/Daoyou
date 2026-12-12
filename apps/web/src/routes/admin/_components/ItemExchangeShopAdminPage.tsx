@@ -278,25 +278,22 @@ export function ItemExchangeShopAdminPage({
         </div>
       )}
       <AdminDialog
+        closeLabel="取消"
+        size="wide"
         error={editorError}
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
         busy={saving}
         title={draft.id ? '编辑商品' : '新增商品'}
         footer={
-          <>
-            <Button disabled={saving} onClick={() => setEditorOpen(false)}>
-              取消
-            </Button>
-            <Button
-              variant="primary"
-              loading={saving}
-              onClick={save}
-              disabled={!draft.item}
-            >
-              {draft.id ? '保存修改' : '保存商品'}
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            loading={saving}
+            onClick={save}
+            disabled={!draft.item}
+          >
+            {draft.id ? '保存修改' : '保存商品'}
+          </Button>
         }
       >
         <div className="space-y-5">

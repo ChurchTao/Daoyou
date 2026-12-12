@@ -1,6 +1,9 @@
 import { Notice } from '@app/components/design-system/notice';
 import { Card } from '@app/components/design-system/card';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
@@ -58,7 +61,7 @@ export default function InnRecoveryPage() {
   const display = projection.data?.display ?? null;
   const isLoading = projection.loading || progress.loading || currency.loading;
   const { mutate } = useResourceMutation();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { story } = useStory();
@@ -105,9 +108,9 @@ export default function InnRecoveryPage() {
     return (
       <>
         <GameSceneLoading message="正在查看灵眼之泉……" />
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
       </>
     );
   }
@@ -122,9 +125,9 @@ export default function InnRecoveryPage() {
         >
           <Notice>当前没有活跃角色，暂时无法借灵泉疗伤。</Notice>
         </GameSceneFrame>
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
       </>
     );
   }
@@ -184,11 +187,6 @@ export default function InnRecoveryPage() {
         title: recoveryMessage,
         type: 'success',
       });
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '灵泉疗伤失败',
-        type: 'danger',
-      });
     } finally {
       setIsSubmitting(false);
     }
@@ -205,13 +203,13 @@ export default function InnRecoveryPage() {
         : null;
 
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'要引泉疗伤吗？'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             {(
               <>
                 付 <SpiritStones amount={state.spiritStoneCost} />
@@ -234,7 +232,7 @@ export default function InnRecoveryPage() {
         }
       >
         {
-          <div className="space-y-2 text-sm leading-7">
+          <div className="space-y-2">
             <p>
               洞府法阵会消耗 <SpiritStones amount={state.spiritStoneCost} />
               ，引灵眼泉息入体。
@@ -246,7 +244,7 @@ export default function InnRecoveryPage() {
             <p>丹毒不会被灵泉化开，若有余毒，仍需另寻办法。</p>
           </div>
         }
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -319,7 +317,9 @@ export default function InnRecoveryPage() {
           </Card>
         </GameSceneSection>
       </GameSceneFrame>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

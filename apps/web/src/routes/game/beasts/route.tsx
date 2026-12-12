@@ -1,6 +1,9 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
 import {
@@ -45,7 +48,7 @@ export default function BeastsPage() {
   const ownerId = useCultivatorIdentity().data?.cultivator?.id;
   const [view, setView] = useState<BeastManagementView>();
   const story = useStory();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const [failed, setFailed] = useState(false);
   const [pending, setPending] = useState(false);
@@ -380,19 +383,17 @@ export default function BeastsPage() {
                         );
                       if (view.lineup.leadBeastId === detail.id) {
                         infoDialog.openWithPayload(
-                          <Dialog.Surface
+                          <AlertDialog.Surface
                             title={'存入仓库'}
                             footer={
                               <DialogActions>
-                                <Dialog.Close
+                                <AlertDialog.Close
                                   render={<Button variant="secondary" />}
                                 >
-                                  {'留下'}
-                                </Dialog.Close>
+                                  {'取消'}
+                                </AlertDialog.Close>
                                 <DialogSubmit
-                                  action={() => {
-                                    void save();
-                                  }}
+                                  action={save}
                                   onComplete={() => infoDialog.close()}
                                 >
                                   {'存入'}
@@ -401,7 +402,7 @@ export default function BeastsPage() {
                             }
                           >
                             {'这只灵兽正在首发。存入仓库后会取消首发。'}
-                          </Dialog.Surface>,
+                          </AlertDialog.Surface>,
                         );
                         return;
                       }
@@ -536,7 +537,9 @@ export default function BeastsPage() {
           />
         ) : null}
       </GameSceneFrame>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

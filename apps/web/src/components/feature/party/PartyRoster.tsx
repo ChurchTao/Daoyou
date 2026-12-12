@@ -1,6 +1,9 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Notice } from '@app/components/design-system/notice';
 import {
   SelectField,
@@ -399,16 +402,17 @@ export function PartyRoster({
         <PartyFriendInviteDialog party={party} onClose={dismiss} />
       )}
       {((prompt?.type === 'leave' && !roleMismatch) || managed) && (
-        <Dialog.Root
+        <AlertDialog.Root
+          busy={busy}
           open={true}
           onOpenChange={(open) => {
             if (!open) dismiss();
           }}
         >
-          <Dialog.Surface
+          <AlertDialog.Surface
             title={managed ? managed.name : '离开队伍'}
             footer={
-              <div className="flex justify-end gap-2">
+              <DialogActions>
                 <Button
                   variant="secondary"
                   className="min-h-11"
@@ -440,7 +444,7 @@ export function PartyRoster({
                         : '确认离队'}
                   </Button>
                 )}
-              </div>
+              </DialogActions>
             }
           >
             {error && action && <Notice tone="warning">{error}</Notice>}
@@ -485,8 +489,8 @@ export function PartyRoster({
                 </div>
               )
             )}
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       )}
     </section>
   );

@@ -1,5 +1,9 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { InputField } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import { Toast } from '@app/components/design-system/toast';
@@ -98,6 +102,7 @@ export default function AdminSystemMailPage() {
       await systemMailRequest(`/${detail.id}/stop`, 'POST', {
         revision: detail.revision,
       });
+      setConfirmStop(false);
       setDetail(null);
       refresh();
       addToast({ title: '已停止后续投递', type: 'success' });
@@ -216,9 +221,8 @@ export default function AdminSystemMailPage() {
       <AdminDialog
         open={!!detail}
         title="系统邮件详情"
-        wide
+        size="wide"
         busy={busy}
-        error={detailError}
         onClose={() => setDetail(null)}
         footer={
           detail && (
@@ -232,27 +236,16 @@ export default function AdminSystemMailPage() {
               >
                 复制为新邮件
               </Button>
-              {detail.status === 'published' &&
-                (confirmStop ? (
-                  <>
-                    <span className="text-sm">
-                      停止后不能恢复，已投递邮件保留。
-                    </span>
-                    <Button
-                      disabled={busy}
-                      onClick={() => setConfirmStop(false)}
-                    >
-                      取消
-                    </Button>
-                    <Button loading={busy} onClick={() => void stop()}>
-                      确认停用
-                    </Button>
-                  </>
-                ) : (
-                  <Button onClick={() => setConfirmStop(true)}>
-                    停止后续投递
-                  </Button>
-                ))}
+              {detail.status === 'published' && (
+                <Button
+                  onClick={() => {
+                    setDetailError('');
+                    setConfirmStop(true);
+                  }}
+                >
+                  停止后续投递
+                </Button>
+              )}
             </>
           )
         }
@@ -287,6 +280,38 @@ export default function AdminSystemMailPage() {
             />
           </div>
         )}
+        <AlertDialog.Root
+          open={confirmStop}
+          busy={busy}
+          onOpenChange={setConfirmStop}
+        >
+          <AlertDialog.Surface
+            title="停止后续投递"
+            footer={
+              <>
+                {detailError && (
+                  <p role="alert" className="text-crimson mb-2 text-sm">
+                    {detailError}
+                  </p>
+                )}
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
+                    取消
+                  </AlertDialog.Close>
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    onClick={() => void stop()}
+                  >
+                    确认停用
+                  </Button>
+                </DialogActions>
+              </>
+            }
+          >
+            <p>停止投递「{detail?.title}」后不能恢复，已投递邮件保留。</p>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </AdminDialog>
     </div>
   );

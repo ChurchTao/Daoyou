@@ -81,7 +81,9 @@ export function InventoryFilters({
               重置
             </Button>
             <div className="flex gap-3">
-              <Button onClick={() => setOpen(false)}>取消</Button>
+              <Button variant="secondary" onClick={() => setOpen(false)}>
+                取消
+              </Button>
               <Button variant="primary" onClick={apply}>
                 应用筛选
               </Button>

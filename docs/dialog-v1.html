@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>万界道友 · 居中弹窗设计稿 01</title>
+  <style>
+    @font-face {
+      font-family: wen;
+      src: url('../apps/web/src/assets/fonts/LXGWWenKaiLite-Regular.ttf');
+    }
+    @font-face {
+      font-family: shan;
+      src: url('../apps/web/src/assets/fonts/MaShanZheng-Regular.ttf');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #2c1810;
+      --sub: #5a4a42;
+      --red: #c1121f;
+      --paper: #f4efe3;
+      --bg: #f3efe7;
+      --rule: #2c181030;
+      --shade: #0005;
+      --fiber: url('../apps/web/public/assets/textures/xuan-shu-fibers.webp');
+      --wash: #ede5d587;
+    }
+    :root.dark {
+      color-scheme: dark;
+      --ink: #e9dfc9;
+      --sub: #b8b4a3;
+      --red: #ea8b7b;
+      --paper: #151e1e;
+      --bg: #202b2b;
+      --rule: #e9dfc93d;
+      --shade: #0000008c;
+      --fiber: none;
+      --wash: #101918b8;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      font:
+        16px/1.65 wen,
+        serif;
+      color: var(--ink);
+    }
+    button {
+      font: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      color: var(--sub);
+      background: none;
+      border: none;
+      cursor: pointer;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 4px 6px;
+    }
+    button:hover:not(:disabled),
+    button[aria-pressed='true'],
+    .primary,
+    .risk {
+      color: var(--red);
+    }
+    button:disabled {
+      cursor: wait;
+      opacity: 0.58;
+    }
+    button:focus-visible,
+    [tabindex='0']:focus-visible {
+      outline: 2px solid var(--red);
+      outline-offset: 1px;
+    }
+    button.action:before {
+      content: '[';
+    }
+    button.action:after {
+      content: ']';
+    }
+    button.primary {
+      font-weight: 600;
+    }
+    h1,
+    h2,
+    p,
+    h3,
+    dl,
+    dd {
+      margin: 0;
+    }
+    h1,
+    h2 {
+      font:
+        normal 1.5rem/1.35 shan,
+        serif;
+    }
+    h1 {
+      font-size: clamp(24px, 3vw, 34px);
+    }
+    .wrap {
+      width: min(1220px, 94%);
+      margin: auto;
+    }
+    header,
+    .tools,
+    nav,
+    .line,
+    footer,
+    .settings {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .line,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      padding: 24px 0 18px;
+    }
+    .eyebrow {
+      color: var(--sub);
+      font-size: 14px;
+      letter-spacing: 0.14em;
+    }
+    .tools {
+      gap: 6px;
+    }
+    input {
+      accent-color: var(--red);
+    }
+    label {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    .stage,
+    body:has(dialog[open]):after {
+      background:
+        linear-gradient(var(--wash), var(--wash)),
+        url('../apps/web/public/assets/maps/tiannan-region-v1.webp') center
+          52% / cover;
+    }
+    body:has(dialog[open]):after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+    }
+    .stage {
+      position: relative;
+      isolation: isolate;
+    }
+    .stage:before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--shade);
+      z-index: -1;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(16px, 2.1vw, 32px);
+      padding: 38px 0 44px;
+    }
+    .sample {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      justify-items: center;
+      gap: 18px;
+    }
+    .caption,
+    .try {
+      color: #fff9eb;
+      text-shadow:
+        0 1px 5px #22180e,
+        0 0 10px #241b13;
+    }
+    .caption {
+      letter-spacing: 0.14em;
+    }
+    .try {
+      border-bottom: 1px solid #fff8;
+      min-height: 40px;
+    }
+    .try:hover:not(:disabled) {
+      color: white;
+      border-color: white;
+    }
+    .caption b {
+      font:
+        14px ui-monospace,
+        monospace;
+      opacity: 0.85;
+      margin-right: 10px;
+    }
+    nav {
+      display: none;
+    }
+    .sample .paper {
+      cursor: zoom-in;
+    }
+    .paper {
+      align-self: center;
+      width: 100%;
+      background: var(--paper) var(--fiber) center/512px;
+      border: 1px solid var(--rule);
+      padding: 20px 20px 10px;
+      box-shadow: 0 10px 30px #2c181018;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      max-height: 100%;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .paper h2 {
+      font-size: 22px;
+      flex: none;
+    }
+    .paper h2:focus {
+      outline: none;
+    }
+    .body {
+      margin-top: 14px;
+      min-height: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      line-height: 1.75;
+    }
+    .body p + p,
+    .body dl + p,
+    .body p + dl {
+      margin-top: 10px;
+    }
+    .body p.muted,
+    .muted {
+      font-size: 14px;
+      color: var(--sub);
+    }
+    .line {
+      gap: 6px;
+    }
+    .line + .line {
+      margin-top: 5px;
+    }
+    .line dt {
+      color: var(--sub);
+    }
+    .line dd {
+      margin-left: auto;
+    }
+    em {
+      font:
+        600 1em ui-monospace,
+        monospace;
+      letter-spacing: -0.025em;
+    }
+    .line strong {
+      font-weight: 600;
+    }
+    .risk {
+      font-size: 15px;
+    }
+    .actions {
+      flex: none;
+      margin-top: 16px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--rule);
+    }
+    footer {
+      justify-content: flex-end;
+      gap: 12px;
+    }
+    .error {
+      font-size: 14px;
+      color: var(--red);
+    }
+    .error:not(:empty) {
+      margin: 4px 0;
+    }
+    .actions button {
+      white-space: nowrap;
+    }
+    .details {
+      padding: 26px 0 42px;
+    }
+    .details h2 {
+      margin-bottom: 14px;
+    }
+    .notes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+    .notes section {
+      border-top: 1px solid var(--rule);
+      padding: 14px 0;
+    }
+    .notes p {
+      color: var(--sub);
+      font-size: 15px;
+      margin-top: 6px;
+    }
+    .notes h3 {
+      font-weight: 600;
+      font-size: 17px;
+    }
+    .settings {
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      justify-content: space-between;
+    }
+    .settings span {
+      font-size: 14px;
+      color: var(--sub);
+    }
+    dialog {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      width: min(28rem, 100% - 32px);
+      max-width: none;
+      max-height: calc(
+        100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+      );
+      overflow: visible;
+    }
+    dialog[open] {
+      display: flex;
+    }
+    dialog .paper {
+      max-height: inherit;
+    }
+    dialog::backdrop {
+      background: var(--shade);
+    }
+    body:has(dialog[open]) {
+      overflow: hidden;
+    }
+    dialog[open] .paper {
+      animation: enter 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    dialog[open]::backdrop {
+      animation: fade 180ms ease-out;
+    }
+    dialog.exit .paper {
+      animation: leave 140ms ease-in forwards;
+    }
+    dialog.exit::backdrop {
+      animation: fade 140ms ease-in reverse forwards;
+    }
+    @keyframes enter {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+    }
+    @keyframes leave {
+      to {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+    }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      dialog[open] .paper,
+      dialog[open]::backdrop {
+        animation: none;
+      }
+    }
+    @media (max-width: 1050px) {
+      .gallery {
+        display: block;
+        padding: 24px 0 28px;
+      }
+      .sample {
+        max-width: 28rem;
+        margin: auto;
+      }
+      .sample:not(.active) {
+        display: none;
+      }
+      .caption {
+        display: none;
+      }
+      .sample {
+        grid-template-rows: auto auto;
+        gap: 12px;
+      }
+      nav {
+        display: flex;
+        justify-content: center;
+        gap: 16px;
+        border-top: 1px solid var(--rule);
+      }
+      nav button[aria-pressed='true'] {
+        box-shadow: inset 0 -2px var(--red);
+      }
+      .notes {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      header {
+        padding: 16px 0 10px;
+      }
+      .wrap {
+        width: calc(100% - 32px);
+      }
+      .details {
+        padding-top: 20px;
+      }
+    }
+    @media (max-width: 767px) {
+      .paper {
+        padding: 16px 16px 8px;
+      }
+      .tools {
+        width: 100%;
+        justify-content: space-between;
+      }
+      header {
+        gap: 0;
+      }
+      .eyebrow {
+        font-size: 12px;
+      }
+      .settings {
+        gap: 4px;
+      }
+      .body {
+        margin-top: 12px;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav button {
+        letter-spacing: 0;
+      }
+      .notes section {
+        padding: 12px 0;
+      }
+    }
+  </style>
+  <header class="wrap">
+    <div>
+      <p class="eyebrow">万界道友　／　界面设计稿 01</p>
+      <h1>普通弹窗与确认弹窗</h1>
+    </div>
+    <div class="tools">
+      <label><input type="checkbox" id="fail" /> 模拟首次提交失败</label
+      ><button class="action" id="theme">切换暗色</button>
+    </div>
+  </header>
+  <nav aria-label="选择样本">
+    <button aria-pressed="true">普通说明</button
+    ><button aria-pressed="false">购买确认</button
+    ><button aria-pressed="false">风险确认</button>
+  </nav>
+  <main>
+    <div class="stage"><div class="wrap gallery"></div></div>
+    <div class="wrap details">
+      <h2>交互约定</h2>
+      <div class="notes">
+        <section>
+          <h3>查看资料 · 允许轻松退出</h3>
+          <p>
+            标题左对齐，正文按阅读顺序排列。右下角只留「收起」。点击遮罩或按 Esc
+            也能关闭，焦点回到原入口。
+          </p>
+          <p>长内容仅正文滚动，标题和操作区留在原位。</p>
+          <button class="action" id="long">试读长内容</button>
+        </section>
+        <section>
+          <h3>确认操作 · 先核对再提交</h3>
+          <p>
+            先写清交易对象和总价，再给出余额变化。左侧取消，右侧用具体动词。焦点先落在取消，Esc
+            等同取消，点击遮罩无效。
+          </p>
+          <p>保留已有确认条件。坊市仅在总额超过 100,000 灵石时进入此步骤。</p>
+        </section>
+        <section>
+          <h3>不可逆操作 · 写明损失</h3>
+          <p>
+            复用同一确认框。朱砂色只强调后果和主要动作，明确写出无法恢复的内容。保留原有的输入校验等安全步骤。
+          </p>
+          <p>
+            提交中防止重复操作和误关。失败后保留原内容，在按钮上方说明原因，并恢复取消与重试。
+          </p>
+        </section>
+      </div>
+      <div class="settings">
+        <span
+          >统一宣纸与细墨边 · 最大宽度 448 px · 窄屏两侧各留 16 px ·
+          操作热区至少 44 px</span
+        ><span
+          >进入 180 ms 上移 8 px · 退出 140 ms 下移 4 px ·
+          减少动态效果时即时切换</span
+        >
+      </div>
+      <p class="muted">
+        画面为静态样本，点击「试开」体验实际尺寸与遮罩。数据仅供演示，操作不会更改游戏状态。
+      </p>
+      <p id="result" role="status"></p>
+    </div>
+  </main>
+  <dialog aria-labelledby="heading"></dialog>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      modal = $('dialog'),
+      gallery = $('.gallery'),
+      tabs = [...document.querySelectorAll('nav button')];
+    const row = (a, b) => `<div class="line"><dt>${a}</dt><dd>${b}</dd></div>`;
+    const samples = [
+      [
+        '普通说明',
+        '天地灵气',
+        `<p>进入秘境、闭关修行、突破与造物都会消耗天地灵气。</p><dl>${row('当前灵气', '<em>186</em> / <em>240</em>')}${row('下次恢复', '<em>05:24</em> 后')}</dl><p class="muted">每 6 分钟自然恢复 1 点，回满后停止。</p>`,
+        '收起',
+      ],
+      [
+        '购买确认',
+        '确认购买',
+        `<p>购买坊市中选定的 <em>3</em> 项商品。</p><dl>${row('合计', '<strong><em>126,000</em> 灵石</strong>')}${row('购买后剩余', '<em>34,000</em> 灵石')}</dl>`,
+        '取消',
+        '确认购买',
+      ],
+      [
+        '风险确认',
+        '丢弃物品',
+        `<p>将从储物袋中移除选定的 <em>3</em> 件物品。</p><p class="risk">丢弃后无法找回。</p>`,
+        '取消',
+        '确认丢弃',
+      ],
+    ];
+    const extra = `<p>使用恢复符箓可暂时超过自然上限，最多积存 2,400 点，每日最多使用 10 次。</p><p><strong>各项消耗</strong></p><dl>${[
+      ['进入解谜秘境', 50],
+      ['除祟', 40],
+      ['野外寻觅', 2],
+      ['闭关十年', 4],
+      ['突破', 20],
+      ['锻造道装', 7],
+      ['参悟功法', 1],
+      ['绘制阵纹', 1],
+      ['洗髓突破', 20],
+      ['灵田照料', 5],
+    ]
+      .map(([k, v]) => row(k, `<em>${v}</em> 点`))
+      .join('')}</dl>`;
+    function paper(i, live = false, long = false) {
+      const [, title, body, cancel, ok] = samples[i];
+      return `<article class="paper"><h2 ${live ? 'id="heading" tabindex="-1"' : ''}>${title}</h2><div class="body" ${live ? 'id="copy"' : ''} ${long ? 'tabindex="0"' : ''}>${body}${long ? extra : ''}</div><div class="actions"><div class="error" role="alert"></div><footer><button class="action dismiss">${cancel}</button>${ok ? `<button class="action primary">${ok}</button>` : ''}</footer></div></article>`;
+    }
+    let current = 0,
+      busy = false,
+      once = false,
+      trigger;
+    function select(i) {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-pressed', i === j);
+        gallery.children[j].classList.toggle('active', i === j);
+      });
+    }
+    samples.forEach(([label], i) => {
+      const box = document.createElement('section');
+      box.className = 'sample';
+      box.innerHTML = `<p class="caption"><b>0${i + 1}</b>${label}</p>${paper(i)}<button class="try">试开${label} ↗</button>`;
+      box.querySelectorAll('footer button').forEach((b) => {
+        b.inert = true;
+        b.style.pointerEvents = 'none';
+      });
+      box.querySelector('.try').onclick = (e) =>
+        show(i, false, e.currentTarget);
+      box.querySelector('.paper').onclick = () =>
+        box.querySelector('.try').click();
+      gallery.append(box);
+      tabs[i].onclick = () => select(i);
+    });
+    select(0);
+    $('#theme').onclick = (e) => {
+      e.currentTarget.textContent = document.documentElement.classList.toggle(
+        'dark',
+      )
+        ? '切换浅色'
+        : '切换暗色';
+    };
+    $('#long').onclick = (e) => show(0, true, e.currentTarget);
+    function show(i, long, from) {
+      if (modal.open) return;
+      trigger = from;
+      current = i;
+      once = $('#fail').checked;
+      $('#result').textContent = '';
+      modal.innerHTML = paper(i, true, long);
+      modal.setAttribute('role', i ? 'alertdialog' : 'dialog');
+      if (i) modal.setAttribute('aria-describedby', 'copy');
+      else modal.removeAttribute('aria-describedby');
+      modal.querySelector('.dismiss').onclick = closePanel;
+      if (i) modal.querySelector('.primary').onclick = submit;
+      modal.querySelector(i ? '.dismiss' : 'h2').setAttribute('autofocus', '');
+      modal.showModal();
+      modal.querySelector(i ? '.dismiss' : 'h2').focus({ preventScroll: true });
+    }
+    function closePanel() {
+      if (busy || modal.classList.contains('exit')) return;
+      modal.classList.add('exit');
+      modal.inert = true;
+      setTimeout(
+        () => {
+          modal.close();
+          modal.inert = false;
+          modal.classList.remove('exit');
+          trigger.focus({ preventScroll: true });
+        },
+        matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 140,
+      );
+    }
+    modal.oncancel = (e) => {
+      e.preventDefault();
+      closePanel();
+    };
+    let outside = false;
+    modal.onpointerdown = (e) => (outside = e.target === modal);
+    modal.onclick = (e) => {
+      if (!current && outside && e.target === modal) closePanel();
+    };
+    function submit() {
+      if (busy) return;
+      busy = true;
+      const button = modal.querySelector('.primary'),
+        cancel = modal.querySelector('.dismiss'),
+        error = modal.querySelector('.error');
+      error.textContent = '';
+      button.textContent = '处理中…';
+      button.setAttribute('aria-disabled', 'true');
+      cancel.disabled = true;
+      setTimeout(() => {
+        busy = false;
+        cancel.disabled = false;
+        button.removeAttribute('aria-disabled');
+        button.textContent = samples[current][4];
+        if (once) {
+          once = false;
+          error.textContent = '本次操作未提交，请重试。';
+          cancel.focus();
+          return;
+        }
+        $('#result').textContent =
+          current === 1 ? '模拟购买完成。' : '模拟丢弃完成。';
+        closePanel();
+      }, 1100);
+    }
+  </script>
+</html>

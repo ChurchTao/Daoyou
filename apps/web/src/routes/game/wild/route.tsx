@@ -2,7 +2,6 @@ import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
-  Dialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
@@ -84,7 +83,7 @@ function WildRegion({ nodeId }: { nodeId: string }) {
     state,
   );
   const codexHref = codexReturnHref(state);
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const [confirmationDialog] = useState(() =>
     AlertDialog.createHandle<ReactNode>(),
   );
@@ -219,13 +218,13 @@ function WildRegion({ nodeId }: { nodeId: string }) {
     });
   const bagFullPrompt = () =>
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'灵兽袋已满'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'留下'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={() => navigate('/game/beasts')}
               onComplete={() => infoDialog.close()}
@@ -236,7 +235,7 @@ function WildRegion({ nodeId }: { nodeId: string }) {
         }
       >
         {BEAST_BAG_FULL_CAPTURE_MESSAGE}
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   const start = () => {
     if (region?.beastBagFull) {
@@ -394,9 +393,9 @@ function WildRegion({ nodeId }: { nodeId: string }) {
             ) : null}
           </div>
         </ImmersiveGameFrame>
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
         <AlertDialog.Root handle={confirmationDialog}>
           {({ payload }) => payload}
         </AlertDialog.Root>
@@ -449,7 +448,9 @@ function WildRegion({ nodeId }: { nodeId: string }) {
           </p>
         ) : null}
       </CombatV6Page>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
       <AlertDialog.Root handle={confirmationDialog}>
         {({ payload }) => payload}
       </AlertDialog.Root>

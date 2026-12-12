@@ -1,8 +1,14 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
 import type { BadgeText } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
 import { Drawer } from '@app/components/design-system/drawer';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
@@ -1302,18 +1308,24 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
             {materialPicker}
           </Drawer.Surface>
         </Drawer.Root>
-        <Dialog.Root
+        <AlertDialog.Root
           open={!!confirmation}
           onOpenChange={(open) => {
             if (!open) (() => setConfirmation(undefined))();
           }}
         >
-          <Dialog.Surface
-            title="确认操作"
+          <AlertDialog.Surface
+            title={operationLabel}
             footer={
-              <div className="flex justify-end gap-3">
-                <Button onClick={() => setConfirmation(undefined)}>取消</Button>
+              <DialogActions>
                 <Button
+                  variant="secondary"
+                  onClick={() => setConfirmation(undefined)}
+                >
+                  取消
+                </Button>
+                <Button
+                  variant="primary"
                   disabled={session.locked}
                   onClick={() => {
                     if (confirmation) {
@@ -1323,13 +1335,13 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                     }
                   }}
                 >
-                  确认
+                  确认{operationLabel}
                 </Button>
-              </div>
+              </DialogActions>
             }
           >
             {confirmation && (
-              <div className="space-y-3 text-sm">
+              <div className="space-y-3">
                 {confirmation.lines.map((line, index) => (
                   <p key={index}>{line}</p>
                 ))}
@@ -1348,8 +1360,8 @@ export function InscriptionRoom({ ownerId }: { ownerId: string }) {
                 )}
               </div>
             )}
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
     </GameSceneFrame>
   );

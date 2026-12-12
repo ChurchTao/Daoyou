@@ -108,12 +108,9 @@ export function BaixiaoImportDialog({
       title="批量导入题目"
       busy={!!busy}
       error={error}
+      closeLabel={result ? '完成' : '取消'}
       footer={
-        result ? (
-          <Button variant="primary" onClick={close}>
-            完成
-          </Button>
-        ) : (
+        !result && (
           <Button
             variant="primary"
             loading={busy === 'importing'}

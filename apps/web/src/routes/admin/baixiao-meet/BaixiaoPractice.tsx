@@ -52,7 +52,7 @@ export function BaixiaoPractice({
       open={open}
       onClose={onClose}
       title="答题试玩器"
-      wide
+      size="wide"
       busy={drawing}
       footer={
         <>

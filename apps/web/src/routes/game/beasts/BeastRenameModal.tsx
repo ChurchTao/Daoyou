@@ -23,6 +23,7 @@ export function BeastRenameModal({
   const parsed = BeastNameSchema.safeParse(draft);
   return (
     <Dialog.Root
+      busy={pending}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -34,7 +35,7 @@ export function BeastRenameModal({
       <Dialog.Surface
         title="灵兽改名"
         footer={
-          <div className="flex justify-end gap-3">
+          <div className="flex flex-wrap justify-end gap-3">
             <Button variant="secondary" disabled={pending} onClick={close}>
               取消
             </Button>

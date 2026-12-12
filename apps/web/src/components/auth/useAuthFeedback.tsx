@@ -18,7 +18,7 @@ export function useAuthFeedback() {
   const showDialog = ({
     title,
     message,
-    confirmLabel = '知道了',
+    confirmLabel = '收起',
     cancelLabel = null,
     onConfirm,
     onCancel,
@@ -48,7 +48,7 @@ export function useAuthFeedback() {
                   {confirmLabel}
                 </DialogSubmit>
               ) : (
-                <Dialog.Close render={<Button variant="primary" />}>
+                <Dialog.Close render={<Button variant="secondary" />}>
                   {confirmLabel}
                 </Dialog.Close>
               ))}

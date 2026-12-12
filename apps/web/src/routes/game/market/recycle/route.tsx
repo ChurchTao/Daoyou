@@ -1,7 +1,7 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import {
   Disclosure,
   DisclosureSummary,
@@ -771,8 +771,26 @@ export default function MarketRecyclePage() {
           if (!open) (() => setFilterOpen(false))();
         }}
       >
-        <Dialog.Surface title="筛选待售物品">
+        <Dialog.Surface
+          footer={
+            <DialogActions>
+              <Dialog.Close render={<Button variant="secondary" />}>
+                取消
+              </Dialog.Close>
+              <Button
+                type="submit"
+                form="recycle-filter"
+                disabled={pending}
+                variant="primary"
+              >
+                应用筛选
+              </Button>
+            </DialogActions>
+          }
+          title="筛选待售物品"
+        >
           <form
+            id="recycle-filter"
             className="space-y-4 text-sm"
             onSubmit={(event) => {
               event.preventDefault();
@@ -853,12 +871,6 @@ export default function MarketRecyclePage() {
               />
               批量选择时每格只出售 1 份
             </label>
-            <div className="flex justify-end gap-2">
-              <Button onClick={() => setFilterOpen(false)}>取消</Button>
-              <Button type="submit" disabled={pending}>
-                应用筛选
-              </Button>
-            </div>
           </form>
         </Dialog.Surface>
       </Dialog.Root>

@@ -166,18 +166,7 @@ export function YieldCard({ cultivator, onOk, trigger }: YieldCardProps) {
           if (!open) handleCloseYieldModal();
         }}
       >
-        <Dialog.Surface
-          title="外出历练收益"
-          footer={
-            <Button
-              variant="primary"
-              className="w-full"
-              onClick={handleCloseYieldModal}
-            >
-              完成
-            </Button>
-          }
-        >
+        <Dialog.Surface title="外出历练收益">
           {yieldResult && (
             <p className="text-ink-secondary mb-4 text-center text-sm">
               本次结算{' '}

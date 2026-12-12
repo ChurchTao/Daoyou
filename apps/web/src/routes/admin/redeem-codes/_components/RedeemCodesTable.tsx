@@ -241,7 +241,7 @@ export function RedeemCodesTable() {
         onClose={() => setSelectedId(null)}
         busy={pending}
         title="兑换码详情"
-        wide
+        size="wide"
         footer={
           selected && (
             <>

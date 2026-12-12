@@ -310,7 +310,7 @@ export default function BlackMarketPage() {
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={() => {
@@ -324,7 +324,7 @@ export default function BlackMarketPage() {
         }
       >
         {
-          <div className="space-y-2 text-sm leading-7">
+          <div className="space-y-2">
             <p>
               今日的免费机会已用，此次入场需消耗
               <span className="text-teal mx-1">5点天地灵气</span>。

@@ -121,6 +121,7 @@ export function PartyFriendInviteDialog({
 
   return (
     <Dialog.Root
+      busy={!!pending}
       open={true}
       onOpenChange={(open) => {
         if (!open)

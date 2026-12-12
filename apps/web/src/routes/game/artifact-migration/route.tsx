@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
   combatV6Request,
@@ -204,7 +208,8 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               />
             </Pagination.Root>
           )}
-          <Dialog.Root
+          <AlertDialog.Root
+            busy={busy}
             open={!!confirm}
             onOpenChange={(open) => {
               if (!open)
@@ -213,10 +218,10 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                 })();
             }}
           >
-            <Dialog.Surface
+            <AlertDialog.Surface
               title="兑换旧法宝"
               footer={
-                <div className="flex justify-end gap-2">
+                <DialogActions>
                   <Button
                     variant="secondary"
                     disabled={busy}
@@ -225,16 +230,17 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                     取消
                   </Button>
                   <Button
+                    variant="primary"
                     disabled={busy || !!view.blockedReason}
                     onClick={() => void submit()}
                   >
                     {busy ? '正在结算…' : '兑换并全部领取'}
                   </Button>
-                </div>
+                </DialogActions>
               }
             >
               {confirm && (
-                <div className="space-y-4 text-sm">
+                <div className="space-y-4">
                   <p className="break-words">
                     收回「{confirm.name}」，获得{' '}
                     <span className="font-mono">1</span> 件{confirm.realm}道装及{' '}
@@ -298,20 +304,15 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                   </p>
                 </div>
               )}
-            </Dialog.Surface>
-          </Dialog.Root>
+            </AlertDialog.Surface>
+          </AlertDialog.Root>
           <Dialog.Root
             open={!!result}
             onOpenChange={(open) => {
               if (!open) (() => setResult(undefined))();
             }}
           >
-            <Dialog.Surface
-              title="焕新所得"
-              footer={
-                <Button onClick={() => setResult(undefined)}>收下</Button>
-              }
-            >
+            <Dialog.Surface title="焕新所得">
               {result && (
                 <div className="space-y-3">
                   <div className="flex flex-wrap gap-2">

@@ -276,12 +276,6 @@ export default function AuctionPage() {
       buyAttempt.current = undefined;
       addToast({ title: response.message, type: 'success' });
       return true;
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '购买失败',
-        type: 'danger',
-      });
-      return false;
     } finally {
       pending.current = false;
       setPendingId(null);
@@ -334,12 +328,10 @@ export default function AuctionPage() {
           footer={
             <DialogActions>
               <AlertDialog.Close render={<Button variant="secondary" />}>
-                {'再看看'}
+                {'取消'}
               </AlertDialog.Close>
               <DialogSubmit
-                action={async () => {
-                  await executeBuy(listing, quantity);
-                }}
+                action={() => executeBuy(listing, quantity)}
                 onComplete={() => dialog.close()}
               >
                 {'确认购入'}
@@ -348,7 +340,7 @@ export default function AuctionPage() {
           }
         >
           {
-            <div className="space-y-3 text-sm leading-6">
+            <div className="space-y-3">
               <p>
                 购入「{listing.itemName}」
                 <span className="font-mono">{quantity}</span>
@@ -377,7 +369,15 @@ export default function AuctionPage() {
       );
       return true;
     }
-    return executeBuy(listing, quantity);
+    try {
+      return await executeBuy(listing, quantity);
+    } catch (error) {
+      addToast({
+        title: error instanceof Error ? error.message : '购买失败',
+        type: 'danger',
+      });
+      return false;
+    }
   }
   async function handleCancel(listing: AuctionListingView) {
     if (pending.current) return false;

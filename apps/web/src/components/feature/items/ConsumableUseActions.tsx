@@ -1,6 +1,9 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
-import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { QuantityInput } from '@app/components/design-system/quantity-input';
 import {
   getTalismanActionHref,
@@ -36,7 +39,7 @@ export function ConsumableUseActions({
 }) {
   const [quantity, setQuantity] = useState('1');
   const navigate = useNavigate();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const lureCharges = beastLureCharges(useCultivatorCondition().data);
   const definition = itemDefinition(item.definitionId);
   if (item.location !== 'bag') return null;
@@ -48,13 +51,15 @@ export function ConsumableUseActions({
           onClick={() => {
             if (lureCharges > 0) {
               infoDialog.openWithPayload(
-                <Dialog.Surface
+                <AlertDialog.Surface
                   title={'引妖香尚有余效'}
                   footer={
                     <DialogActions>
-                      <Dialog.Close render={<Button variant="secondary" />}>
-                        {'留下'}
-                      </Dialog.Close>
+                      <AlertDialog.Close
+                        render={<Button variant="secondary" />}
+                      >
+                        {'取消'}
+                      </AlertDialog.Close>
                       <DialogSubmit
                         action={() => onUse(1)}
                         onComplete={() => infoDialog.close()}
@@ -65,7 +70,7 @@ export function ConsumableUseActions({
                   }
                 >
                   {`还剩 ${lureCharges} 次。再次点燃会把次数回到 ${BEAST_LURE_SEARCHES}。`}
-                </Dialog.Surface>,
+                </AlertDialog.Surface>,
               );
               return;
             }
@@ -74,9 +79,9 @@ export function ConsumableUseActions({
         >
           使用
         </Button>
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
       </>
     );
   }
@@ -131,7 +136,9 @@ export function ConsumableUseActions({
         </Button>
       ) : null}
 
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

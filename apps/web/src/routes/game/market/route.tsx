@@ -166,6 +166,7 @@ function MarketWorkspace({
     );
     setNotice('');
   }
+  const requiresConfirmation = total > 100000;
   async function buy() {
     if (busy.current || locked || !picked.length || insufficient) return;
     const key = JSON.stringify([picked.map((item) => item.id).sort(), total]);
@@ -215,21 +216,24 @@ function MarketWorkspace({
       setRefresh((value) => value + 1);
     } catch (reason) {
       bagQuery.invalidate();
-      setError(reason instanceof Error ? reason.message : '成交未确认，请重试');
+      const message =
+        reason instanceof Error ? reason.message : '成交未确认，请重试';
+      if (requiresConfirmation) throw new Error(message, { cause: reason });
+      setError(message);
     } finally {
       busy.current = false;
       setPending(false);
     }
   }
   function confirmBuy() {
-    if (total > 100000) {
+    if (requiresConfirmation) {
       dialog.openWithPayload(
         <AlertDialog.Surface
           title={'确认购买'}
           footer={
             <DialogActions>
               <AlertDialog.Close render={<Button variant="secondary" />}>
-                {'再看看'}
+                {'取消'}
               </AlertDialog.Close>
               <DialogSubmit action={buy} onComplete={() => dialog.close()}>
                 {'确认购买'}
@@ -237,12 +241,27 @@ function MarketWorkspace({
             </DialogActions>
           }
         >
-          {
-            <p>
-              确认购买所选 {picked.length} 项商品？ 本次交易将消耗{' '}
-              <SpiritStones amount={total} mode="compact" />。
-            </p>
-          }
+          <p>
+            购买坊市中选定的{' '}
+            <span className="font-mono font-semibold">{picked.length}</span>{' '}
+            项商品。
+          </p>
+          <dl className="mt-3 space-y-1">
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt>合计</dt>
+              <dd>
+                <SpiritStones amount={total} />
+              </dd>
+            </div>
+            {currency !== undefined && (
+              <div className="flex flex-wrap justify-between gap-2">
+                <dt>购买后剩余</dt>
+                <dd>
+                  <SpiritStones amount={currency - total} />
+                </dd>
+              </div>
+            )}
+          </dl>
         </AlertDialog.Surface>,
       );
     } else void buy();

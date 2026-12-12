@@ -293,7 +293,6 @@ function CultivatorIncidentReport({
       >
         <Dialog.Surface
           title={selected ? incidentTitles[selected.incident.kind] : '灵田近况'}
-          className="spirit-garden garden-panel"
           finalFocus={() =>
             triggerRef.current?.isConnected
               ? triggerRef.current
@@ -327,7 +326,10 @@ function CultivatorIncidentReport({
           }
         >
           {view !== null ? (
-            <div key={view === 'all' ? 'all' : view.key}>
+            <div
+              className="spirit-garden"
+              key={view === 'all' ? 'all' : view.key}
+            >
               {view === 'all' ? (
                 <ol className="divide-ink/10 divide-y">
                   {entries.map((entry) => renderLog(entry, false))}

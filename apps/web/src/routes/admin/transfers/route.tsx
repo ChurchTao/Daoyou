@@ -1,7 +1,10 @@
 import { CountBadge, StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import {
   Disclosure,
   DisclosureSummary,
@@ -424,25 +427,20 @@ export default function AdminTransfersPage() {
             <TransferSettings identity={identity} trusted={trusted} />
           </div>
 
-          <Dialog.Root
+          <AlertDialog.Root
+            busy={submitting}
             open={Boolean(decision)}
             onOpenChange={(open) => {
-              if (!open)
-                (() => {
-                  if (!submitting) setDecision(null);
-                })();
+              if (!open) setDecision(null);
             }}
           >
-            <Dialog.Surface
+            <AlertDialog.Surface
               title={isApproval ? '确认通过并转入' : '驳回转入申请'}
               footer={
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button
-                    disabled={submitting}
-                    onClick={() => setDecision(null)}
-                  >
+                <DialogActions>
+                  <AlertDialog.Close render={<Button variant="secondary" />}>
                     返回审核
-                  </Button>
+                  </AlertDialog.Close>
                   <Button
                     variant="primary"
                     loading={submitting}
@@ -450,7 +448,7 @@ export default function AdminTransfersPage() {
                   >
                     {isApproval ? '确认通过并转入' : '确认驳回'}
                   </Button>
-                </div>
+                </DialogActions>
               }
             >
               {decision && (
@@ -488,8 +486,8 @@ export default function AdminTransfersPage() {
                   )}
                 </div>
               )}
-            </Dialog.Surface>
-          </Dialog.Root>
+            </AlertDialog.Surface>
+          </AlertDialog.Root>
         </Tabs.Panel>
       </Tabs.Root>
     </div>

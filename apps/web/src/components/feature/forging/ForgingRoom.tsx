@@ -1,6 +1,9 @@
 import { Button } from '@app/components/design-system/button';
 import { Radio, RadioGroup } from '@app/components/design-system/choices';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { TextareaField } from '@app/components/design-system/input';
 import { InfoPopover } from '@app/components/design-system/popover';
@@ -398,18 +401,24 @@ export function ForgingRoom() {
             {bag}
           </Drawer.Surface>
         </Drawer.Root>
-        <Dialog.Root
+        <AlertDialog.Root
           open={drawer === 'confirm'}
           onOpenChange={(open) => {
             if (!open) (() => setDrawer(undefined))();
           }}
         >
-          <Dialog.Surface
+          <AlertDialog.Surface
             title="确认开炉"
             footer={
-              <div className="flex justify-end gap-3">
-                <Button onClick={() => setDrawer(undefined)}>取消</Button>
+              <DialogActions>
                 <Button
+                  variant="secondary"
+                  onClick={() => setDrawer(undefined)}
+                >
+                  取消
+                </Button>
+                <Button
+                  variant="primary"
                   disabled={
                     session.locked || !!session.problem || session.intentTooLong
                   }
@@ -421,10 +430,10 @@ export function ForgingRoom() {
                 >
                   确认开炉
                 </Button>
-              </div>
+              </DialogActions>
             }
           >
-            <div className="space-y-3 text-sm">
+            <div className="space-y-3">
               <p>{session.blueprint?.name} ×1</p>
               {session.definition?.slot === 'weapon' ? (
                 <div className="space-y-1">
@@ -466,8 +475,8 @@ export function ForgingRoom() {
                 · {session.cost?.qi} 天地灵气
               </p>
             </div>
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
     </GameSceneFrame>
   );

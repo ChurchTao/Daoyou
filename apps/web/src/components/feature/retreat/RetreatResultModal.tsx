@@ -1,16 +1,22 @@
-import { Dialog } from '@app/components/design-system/dialog';
 import { Button, ButtonLink } from '@app/components/design-system/button';
-import { formatPercentValue, formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
-import { EPIPHANY_EXP_MULTIPLIER } from '@daoyou/game-content/cultivation';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { InkIdentifyCelebration } from '@app/components/ui';
 import type { RetreatResultData } from '@daoyou/contracts/retreat';
-import type { BreakthroughResult, CultivationResult } from '@daoyou/game-domain/cultivation';
+import { EPIPHANY_EXP_MULTIPLIER } from '@daoyou/game-content/cultivation';
 import {
-  getGameConceptLabel,
   getAttributeInfo,
+  getGameConceptLabel,
 } from '@daoyou/game-content/presentation/concepts';
 import type { Attributes } from '@daoyou/game-domain/character';
+import type {
+  BreakthroughResult,
+  CultivationResult,
+} from '@daoyou/game-domain/cultivation';
 import { getNextMajorRealm } from '@daoyou/game-rules/consumables/breakthrough';
+import {
+  formatPercentValue,
+  formatRatioPercent,
+} from '@daoyou/game-rules/presentation/numbers';
 import { useMemo } from 'react';
 import { BreakthroughChanceDetails } from './BreakthroughChanceDetails';
 import { buildBreakthroughChancePresentation } from './breakthroughChancePresentation';
@@ -60,6 +66,7 @@ export function RetreatResultModal({
   return (
     <>
       <Dialog.Root
+        busy={isStreaming}
         open={isOpen}
         onOpenChange={(open) => {
           if (!open) onClose();
@@ -67,14 +74,12 @@ export function RetreatResultModal({
       >
         <Dialog.Surface
           title={title}
-          className="max-w-2xl"
           footer={
-            <div className="flex w-full flex-wrap gap-3">
+            <DialogActions>
               {canGoAllocateAttributes && allowAttributeNavigation ? (
                 <ButtonLink
                   href="/game/cultivator/attributes"
                   variant="secondary"
-                  className="w-full sm:w-auto"
                 >
                   分配根基属性
                 </ButtonLink>
@@ -83,15 +88,10 @@ export function RetreatResultModal({
                 variant="primary"
                 onClick={retreatResult.depleted ? onGoReincarnate : onClose}
                 disabled={isStreaming}
-                className={
-                  canGoAllocateAttributes && allowAttributeNavigation
-                    ? 'w-full sm:w-auto'
-                    : 'w-full'
-                }
               >
                 {primaryLabel}
               </Button>
-            </div>
+            </DialogActions>
           }
         >
           <div className="space-y-5">

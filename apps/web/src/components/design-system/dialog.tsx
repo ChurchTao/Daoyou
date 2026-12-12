@@ -1,162 +1,213 @@
 import { cn } from '@app/lib/cn';
 import { AlertDialog as BaseAlertDialog } from '@base-ui/react/alert-dialog';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import type { ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react';
 import { Button } from './button';
+import styles from './dialog.module.css';
 import { backdropStyle, OverlayViewport } from './overlay';
 import { PaperSurface } from './paper-surface';
 
+const Submission = createContext<((pending: boolean) => void) | null>(null);
+const Busy = createContext(false);
+
+export function useDialogSubmission() {
+  return useContext(Submission);
+}
+
+function useDialogGuard(
+  busy: boolean,
+  onChange: BaseDialog.Root.Props['onOpenChange'],
+) {
+  const [pending, setPending] = useState(false);
+  const locked = busy || pending;
+  const onOpenChange: BaseDialog.Root.Props['onOpenChange'] = (open, event) => {
+    // A completed action can still close its own handle.
+    if (!open && locked && event.reason !== 'imperative-action') {
+      event.cancel();
+      return;
+    }
+    onChange?.(open, event);
+  };
+  return { locked, setPending, onOpenChange };
+}
+
+function Root<Payload>({
+  busy = false,
+  onOpenChange,
+  ...props
+}: BaseDialog.Root.Props<Payload> & { busy?: boolean }) {
+  const guard = useDialogGuard(busy, onOpenChange);
+  return (
+    <Submission value={guard.setPending}>
+      <Busy value={guard.locked}>
+        <BaseDialog.Root {...props} onOpenChange={guard.onOpenChange} />
+      </Busy>
+    </Submission>
+  );
+}
+
+function AlertRoot<Payload>({
+  busy = false,
+  onOpenChange,
+  ...props
+}: BaseAlertDialog.Root.Props<Payload> & { busy?: boolean }) {
+  const guard = useDialogGuard(busy, onOpenChange);
+  return (
+    <Submission value={guard.setPending}>
+      <Busy value={guard.locked}>
+        <BaseAlertDialog.Root {...props} onOpenChange={guard.onOpenChange} />
+      </Busy>
+    </Submission>
+  );
+}
+
+function Close({
+  disabled,
+  ...props
+}: ComponentPropsWithRef<typeof BaseDialog.Close>) {
+  const busy = useContext(Busy);
+  return <BaseDialog.Close {...props} disabled={busy || disabled} />;
+}
+
+const widths = { default: 'max-w-md', wide: 'max-w-2xl', full: 'max-w-5xl' };
 interface SurfaceProps {
-  title?: ReactNode;
-  headerAction?: ReactNode;
+  title: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
   children?: ReactNode;
-  className?: string;
+  size?: keyof typeof widths;
   initialFocus?: BaseDialog.Popup.Props['initialFocus'];
   finalFocus?: BaseDialog.Popup.Props['finalFocus'];
 }
 
-const viewportStyle =
-  'pointer-events-none fixed inset-0 z-50 grid place-items-center pt-[max(var(--app-safe-top),0.75rem)] pr-[max(env(safe-area-inset-right),0.75rem)] pb-[max(env(safe-area-inset-bottom),0.75rem)] pl-[max(env(safe-area-inset-left),0.75rem)]';
-const popupStyle =
-  'pointer-events-auto border-ink/20 relative flex max-h-full min-h-0 w-full max-w-md flex-col border p-4 md:p-5';
-const titleStyle = 'text-ink font-heading shrink-0 text-[1.35rem]';
-const bodyStyle =
-  'battle-scroll max-h-[min(60dvh,calc(var(--overlay-viewport-height,100dvh)-10rem))] min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain';
-const footerStyle = 'border-ink/15 mt-4 shrink-0 border-t border-dashed pt-3';
-
-function Surface({
+// Base UI shares the popup parts. Root owns modality, role and outside dismissal.
+function DialogPanel({
   title,
-  headerAction,
   description,
   footer,
   children,
-  className,
+  size = 'default',
   initialFocus,
   finalFocus,
-}: SurfaceProps) {
+  alert = false,
+}: SurfaceProps & { alert?: boolean }) {
+  const locked = useContext(Busy);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const actions = useRef<HTMLElement>(null);
+  const bodyId = useId();
+  const focus = () =>
+    alert
+      ? (actions.current?.querySelector<HTMLElement>('button') ??
+        heading.current)
+      : heading.current;
+  const controls =
+    footer === undefined ? (
+      <DialogActions>
+        <DialogDismiss>{alert ? '取消' : '收起'}</DialogDismiss>
+      </DialogActions>
+    ) : (
+      footer
+    );
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop className={backdropStyle} />
+      <BaseDialog.Backdrop className={cn(backdropStyle, styles.backdrop)} />
       <BaseDialog.Viewport
         render={<OverlayViewport />}
-        className={viewportStyle}
+        className="pointer-events-none fixed inset-0 z-50 grid grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center pt-[max(var(--app-safe-top),1rem)] pr-[max(env(safe-area-inset-right),1rem)] pb-[max(env(safe-area-inset-bottom),1rem)] pl-[max(env(safe-area-inset-left),1rem)]"
       >
         <BaseDialog.Popup
           render={<PaperSurface />}
-          className={cn(popupStyle, className)}
-          initialFocus={initialFocus}
+          className={cn(
+            'text-ink border-ink-border shadow-paper-panel pointer-events-auto flex max-h-full min-h-0 w-full min-w-0 flex-col border p-4 pb-2 text-base leading-7 wrap-anywhere md:p-5 md:pb-2.5',
+            widths[size],
+            styles.panel,
+          )}
+          initialFocus={initialFocus ?? focus}
           finalFocus={finalFocus}
+          aria-busy={locked || undefined}
+          aria-describedby={alert || description ? bodyId : undefined}
         >
-          {(title || headerAction) && (
-            <header className="flex shrink-0 items-center justify-between gap-3">
-              {title && (
-                <BaseDialog.Title className={titleStyle}>
-                  {title}
-                </BaseDialog.Title>
+          {title && (
+            <BaseDialog.Title
+              ref={heading}
+              tabIndex={-1}
+              className="font-heading shrink-0 text-left text-[1.375rem] leading-[1.35] font-normal outline-none"
+            >
+              {title}
+            </BaseDialog.Title>
+          )}
+          <div
+            id={bodyId}
+            className={cn(
+              'battle-scroll min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain',
+              title && 'mt-3 md:mt-3.5',
+            )}
+          >
+            {description && (
+              <div className="text-ink-secondary mb-2 text-sm last:mb-0">
+                {description}
+              </div>
+            )}
+            {children}
+          </div>
+          {controls && (
+            <footer
+              ref={actions}
+              className={cn(
+                'border-ink-border mt-4 shrink-0 border-t border-dashed pt-1.5',
+                styles.footer,
               )}
-              {headerAction}
-            </header>
+            >
+              {controls}
+            </footer>
           )}
-          {description && (
-            <BaseDialog.Description className="text-ink-secondary mt-2 text-sm">
-              {description}
-            </BaseDialog.Description>
-          )}
-          <div className={cn(bodyStyle, title && 'mt-3')}>{children}</div>
-          {footer && <footer className={footerStyle}>{footer}</footer>}
         </BaseDialog.Popup>
       </BaseDialog.Viewport>
     </BaseDialog.Portal>
   );
 }
 
-function AlertSurface({
-  title,
-  description,
-  footer,
-  children,
-  className,
-  initialFocus,
-  finalFocus,
-}: SurfaceProps) {
-  return (
-    <BaseAlertDialog.Portal>
-      <BaseAlertDialog.Backdrop className={backdropStyle} />
-      <BaseAlertDialog.Viewport
-        render={<OverlayViewport />}
-        className={viewportStyle}
-      >
-        <BaseAlertDialog.Popup
-          render={<PaperSurface />}
-          className={cn(popupStyle, className)}
-          initialFocus={initialFocus}
-          finalFocus={finalFocus}
-        >
-          <BaseAlertDialog.Title className={titleStyle}>
-            {title}
-          </BaseAlertDialog.Title>
-          {description && (
-            <BaseAlertDialog.Description className="text-ink-secondary mt-2 text-sm">
-              {description}
-            </BaseAlertDialog.Description>
-          )}
-          <div className={cn(bodyStyle, 'mt-3')}>{children}</div>
-          {footer && <footer className={footerStyle}>{footer}</footer>}
-        </BaseAlertDialog.Popup>
-      </BaseAlertDialog.Viewport>
-    </BaseAlertDialog.Portal>
-  );
+function Surface(props: SurfaceProps) {
+  return <DialogPanel {...props} />;
 }
 
-function Frame({
-  children,
-  backdropClassName,
-}: {
-  children: ReactNode;
-  backdropClassName?: string;
-}) {
-  return (
-    <BaseDialog.Portal>
-      <BaseDialog.Backdrop className={cn(backdropStyle, backdropClassName)} />
-      <BaseDialog.Viewport
-        render={<OverlayViewport />}
-        className={viewportStyle}
-      >
-        {children}
-      </BaseDialog.Viewport>
-    </BaseDialog.Portal>
-  );
+function AlertSurface(props: SurfaceProps) {
+  return <DialogPanel {...props} alert />;
 }
 
 export const Dialog = {
-  Root: BaseDialog.Root,
+  Root,
   Trigger: BaseDialog.Trigger,
   Portal: BaseDialog.Portal,
   Popup: BaseDialog.Popup,
   Title: BaseDialog.Title,
-  Close: BaseDialog.Close,
+  Close,
   createHandle: BaseDialog.createHandle,
-  Frame,
   Surface,
 };
 export const AlertDialog = {
-  Root: BaseAlertDialog.Root,
+  Root: AlertRoot,
   Trigger: BaseAlertDialog.Trigger,
-  Close: BaseAlertDialog.Close,
+  Close,
   createHandle: BaseAlertDialog.createHandle,
   Surface: AlertSurface,
 };
 
 export function DialogActions({ children }: { children: ReactNode }) {
-  return <div className="flex justify-end gap-2">{children}</div>;
-}
-
-export function DialogDismiss({ children = '收起' }: { children?: ReactNode }) {
   return (
-    <BaseDialog.Close render={<Button variant="secondary" />}>
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
       {children}
-    </BaseDialog.Close>
+    </div>
   );
+}
+export function DialogDismiss({ children = '收起' }: { children?: ReactNode }) {
+  return <Close render={<Button variant="secondary" />}>{children}</Close>;
 }

@@ -1,7 +1,10 @@
 import { StatusLabel } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import {
   Disclosure,
   DisclosureSummary,
@@ -320,22 +323,20 @@ export function TransferSettings({
         )}
       </section>
 
-      <Dialog.Root
+      <AlertDialog.Root
+        busy={pending}
         open={Boolean(toggle)}
         onOpenChange={(open) => {
-          if (!open)
-            (() => {
-              if (!pending) setToggle(null);
-            })();
+          if (!open) setToggle(null);
         }}
       >
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={toggle?.enabled ? '停用来源服务器' : '启用来源服务器'}
           footer={
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button disabled={pending} onClick={() => setToggle(null)}>
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
                 返回
-              </Button>
+              </AlertDialog.Close>
               <Button
                 variant="primary"
                 loading={pending}
@@ -343,7 +344,7 @@ export function TransferSettings({
               >
                 {toggle?.enabled ? '确认停用' : '确认启用'}
               </Button>
-            </div>
+            </DialogActions>
           }
         >
           <p className="font-mono text-sm font-semibold wrap-anywhere">
@@ -359,8 +360,8 @@ export function TransferSettings({
               {toggleError}
             </p>
           )}
-        </Dialog.Surface>
-      </Dialog.Root>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }

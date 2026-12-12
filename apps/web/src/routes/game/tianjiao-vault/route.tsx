@@ -1,8 +1,10 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
-import { apiFetch } from '@app/lib/api/fetch';
 import { ItemExchangeShelf } from '@app/components/feature/item-shop/ItemExchangeShelf';
 import {
   canonicalExchangeLines,
@@ -14,6 +16,7 @@ import {
   GameSceneAsideSection,
   GameSceneFrame,
 } from '@app/components/game-shell';
+import { apiFetch } from '@app/lib/api/fetch';
 import { useResourceMutation } from '@app/lib/resources/mutations';
 import { useCultivatorCurrency } from '@app/lib/resources/player';
 import type {
@@ -32,7 +35,9 @@ import {
 const REPUTATION_INFO = getGameConceptInfo('reputation');
 
 async function fetchVaultItems(): Promise<ReputationShopListResponse> {
-  const response = await apiFetch('/api/reputation-shop', { cache: 'no-store' });
+  const response = await apiFetch('/api/reputation-shop', {
+    cache: 'no-store',
+  });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? '万界商行暂不可入');
   return data as ReputationShopListResponse;
@@ -42,7 +47,7 @@ export default function TianjiaoVaultPage() {
   const currency = useCultivatorCurrency();
   const reputation = currency.data?.reputation;
   const { mutate } = useResourceMutation();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const [items, setItems] = useState<ReputationShopListResponse['items']>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +87,8 @@ export default function TianjiaoVaultPage() {
     const total = cart.total;
     if (busy.current || !lines.length) return;
     if (reputation === undefined || reputation < total) {
+      if (total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD)
+        throw new Error('声望不足');
       addToast({ title: '声望不足', type: 'warning' });
       return;
     }
@@ -112,16 +119,12 @@ export default function TianjiaoVaultPage() {
       setItems((current) =>
         current.map(
           (item) =>
-            result.purchasedItems.find((purchased) => purchased.id === item.id) ??
-            item,
+            result.purchasedItems.find(
+              (purchased) => purchased.id === item.id,
+            ) ?? item,
         ),
       );
       void refresh(true);
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '兑换失败',
-        type: 'danger',
-      });
     } finally {
       busy.current = false;
       setPending(false);
@@ -132,13 +135,13 @@ export default function TianjiaoVaultPage() {
     if (busy.current || !cart.lines.length) return;
     if (cart.total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD) {
       infoDialog.openWithPayload(
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={'确认兑换'}
           footer={
             <DialogActions>
-              <Dialog.Close render={<Button variant="secondary" />}>
-                {'再看看'}
-              </Dialog.Close>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
               <DialogSubmit
                 action={executeCheckout}
                 onComplete={() => infoDialog.close()}
@@ -149,7 +152,7 @@ export default function TianjiaoVaultPage() {
           }
         >
           {
-            <div className="space-y-2 text-sm leading-7">
+            <div className="space-y-2">
               <p>
                 确认兑换所选{' '}
                 <span className="font-mono">{cart.lines.length}</span> 种，共{' '}
@@ -161,11 +164,16 @@ export default function TianjiaoVaultPage() {
               </p>
             </div>
           }
-        </Dialog.Surface>,
+        </AlertDialog.Surface>,
       );
       return;
     }
-    void executeCheckout();
+    void executeCheckout().catch((error) => {
+      addToast({
+        title: error instanceof Error ? error.message : '兑换失败',
+        type: 'danger',
+      });
+    });
   };
 
   return (
@@ -208,7 +216,9 @@ export default function TianjiaoVaultPage() {
           emptyText="万界商行今日暂未陈列可兑换之物。"
         />
       </GameSceneFrame>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

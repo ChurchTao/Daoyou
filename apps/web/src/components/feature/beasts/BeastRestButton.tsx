@@ -1,6 +1,9 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Toast } from '@app/components/design-system/toast';
 
 import { SpiritStones } from '@app/components/ui/SpiritStones';
 import type {
@@ -54,7 +57,8 @@ export function BeastRestDialog({
     }
   };
   return (
-    <Dialog.Root
+    <AlertDialog.Root
+      busy={pending}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -63,10 +67,10 @@ export function BeastRestDialog({
           })();
       }}
     >
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={scope === 'single' ? `休养 · ${beasts[0].name}` : '灵兽休养'}
         footer={
-          <div className="flex justify-end gap-3">
+          <DialogActions>
             <Button variant="secondary" disabled={pending} onClick={onClose}>
               取消
             </Button>
@@ -78,10 +82,10 @@ export function BeastRestDialog({
             >
               确认休养
             </Button>
-          </div>
+          </DialogActions>
         }
       >
-        <div className="space-y-3 text-sm">
+        <div className="space-y-3">
           {needed.length ? (
             <p>
               将 <span className="font-mono">{needed.length}</span>{' '}
@@ -96,8 +100,8 @@ export function BeastRestDialog({
             </p>
           )}
         </div>
-      </Dialog.Surface>
-    </Dialog.Root>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }
 

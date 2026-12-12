@@ -132,11 +132,6 @@ export default function SectTransferPage() {
         type: 'success',
       });
       navigate('/game/sect', { replace: true });
-    } catch (reason) {
-      addToast({
-        title: reason instanceof Error ? reason.message : '转宗失败',
-        type: 'danger',
-      });
     } finally {
       setTransferring(false);
     }
@@ -150,7 +145,7 @@ export default function SectTransferPage() {
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={transfer}
@@ -163,17 +158,17 @@ export default function SectTransferPage() {
         }
       >
         {
-          <div className="space-y-3 py-2 text-sm leading-7">
-            <p className="text-center">
+          <div className="space-y-3">
+            <p>
               确认使用<strong>{CHEAT_HEAVEN_TALISMAN_NAME}</strong>，从
               <strong>{preview.source.name}</strong>转入
               <strong>{preview.target.name}</strong>？
             </p>
-            <p className="text-ink-secondary text-center">
+            <p className="text-ink-secondary">
               心法等级、经脉共用深度、弟子身份和贡献都会保留。转入新宗门后，需要重新选择流派节点，神通随心法与经脉自动解锁；原宗门职务不会保留。
             </p>
             {preview.activeTaskCount > 0 && (
-              <p className="text-crimson text-center">
+              <p className="text-crimson">
                 {preview.activeTaskCount}
                 项进行中的宗门任务将自动放弃，请确认没有遗漏。
               </p>

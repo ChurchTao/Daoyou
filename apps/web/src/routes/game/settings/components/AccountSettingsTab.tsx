@@ -6,7 +6,10 @@ import {
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { Switch } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { InputField } from '@app/components/design-system/input';
 import { Toast } from '@app/components/design-system/toast';
@@ -48,7 +51,7 @@ function getPasswordMode(accounts: LinkedAccount[]): PasswordMode {
 export function AccountSettingsTab() {
   const sessionState = authClient.useSession();
   const navigate = useNavigate();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const user = sessionState.data?.user ?? null;
   const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
@@ -230,7 +233,7 @@ export function AccountSettingsTab() {
     } catch (error) {
       const message = toErrorMessage(error as AuthActionError, '退出登录失败');
       setLogoutMessage(message);
-      addToast({ title: message, type: 'danger' });
+      throw new Error(message, { cause: error });
     } finally {
       if (!didNavigate) {
         setLogoutSubmitting(false);
@@ -242,13 +245,13 @@ export function AccountSettingsTab() {
     if (logoutSubmitting) return;
 
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'退出登录'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
               {'取消'}
-            </Dialog.Close>
+            </AlertDialog.Close>
             <DialogSubmit
               action={handleSignOut}
               onComplete={() => infoDialog.close()}
@@ -260,7 +263,7 @@ export function AccountSettingsTab() {
         }
       >
         {'确定要退出当前账号吗？退出后需要重新登录才能继续游历。'}
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -483,16 +486,17 @@ export function AccountSettingsTab() {
           </Button>
         </SettingsSection>
 
-        <Dialog.Root
+        <AlertDialog.Root
+          busy={deletionSubmitting}
           open={deletionExpanded}
           onOpenChange={(open) => {
             if (!open) cancelDeleteAccount();
           }}
         >
-          <Dialog.Surface
+          <AlertDialog.Surface
             title="永久注销账号"
             footer={
-              <div className="flex flex-wrap items-center justify-end gap-3">
+              <DialogActions>
                 <Button
                   variant="secondary"
                   onClick={cancelDeleteAccount}
@@ -511,7 +515,7 @@ export function AccountSettingsTab() {
                 >
                   永久注销账号
                 </Button>
-              </div>
+              </DialogActions>
             }
           >
             <div className="grid gap-4">
@@ -536,10 +540,12 @@ export function AccountSettingsTab() {
                 </SettingsMessage>
               ) : null}
             </div>
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

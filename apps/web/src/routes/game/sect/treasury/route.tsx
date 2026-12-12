@@ -1,6 +1,9 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Toast } from '@app/components/design-system/toast';
 import { ItemExchangeShelf } from '@app/components/feature/item-shop/ItemExchangeShelf';
@@ -55,7 +58,7 @@ function TreasuryConversation({
   const items = shop.data?.items ?? [];
   const contribution = shop.data?.contribution;
   const { mutate } = useResourceMutation();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -68,6 +71,8 @@ function TreasuryConversation({
     const total = cart.total;
     if (busy.current || !lines.length) return;
     if (contribution === undefined || contribution < total) {
+      if (total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD)
+        throw new Error('宗门贡献不足。');
       addToast({ title: '宗门贡献不足。', type: 'warning' });
       return;
     }
@@ -93,11 +98,6 @@ function TreasuryConversation({
         title: `${exchangeSummary(lines)}，存入${result.destinations.map((location) => (location === 'bag' ? '储物袋' : '洞府储藏室')).join('／')}。`,
         type: 'success',
       });
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '支取失败',
-        type: 'danger',
-      });
     } finally {
       busy.current = false;
       setPending(false);
@@ -108,13 +108,13 @@ function TreasuryConversation({
     if (busy.current || !cart.lines.length) return;
     if (cart.total > HIGH_VALUE_EXCHANGE_CONFIRM_THRESHOLD) {
       infoDialog.openWithPayload(
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={'确认兑换'}
           footer={
             <DialogActions>
-              <Dialog.Close render={<Button variant="secondary" />}>
-                {'再看看'}
-              </Dialog.Close>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
               <DialogSubmit
                 action={executeCheckout}
                 onComplete={() => infoDialog.close()}
@@ -125,7 +125,7 @@ function TreasuryConversation({
           }
         >
           {
-            <div className="space-y-2 text-sm leading-7">
+            <div className="space-y-2">
               <p>
                 确认兑换所选{' '}
                 <span className="font-mono">{cart.lines.length}</span> 种，共{' '}
@@ -136,11 +136,16 @@ function TreasuryConversation({
               </p>
             </div>
           }
-        </Dialog.Surface>,
+        </AlertDialog.Surface>,
       );
       return;
     }
-    void executeCheckout();
+    void executeCheckout().catch((error) => {
+      addToast({
+        title: error instanceof Error ? error.message : '支取失败',
+        type: 'danger',
+      });
+    });
   };
 
   if (catalogOpen)
@@ -159,9 +164,9 @@ function TreasuryConversation({
           }
           onBack={() => setCatalogOpen(false)}
         />
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
       </>
     );
 
@@ -182,7 +187,9 @@ function TreasuryConversation({
           else if (optionId === 'catalog') setCatalogOpen(true);
         }}
       />
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

@@ -62,6 +62,7 @@ export default function AlchemyContestPage() {
           seconds={seconds}
           settled={status.phase === 'settled'}
           pending={pending}
+          error={error}
           brew={(command) => send('brew', command)}
           finish={() => send('finish', { week: status.week })}
         />

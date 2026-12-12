@@ -138,34 +138,23 @@ export function useAlchemyFormulaLibrary({
           footer={
             <DialogActions>
               <AlertDialog.Close render={<Button variant="secondary" />}>
-                {'保留'}
+                {'取消'}
               </AlertDialog.Close>
               <DialogSubmit
                 action={async () => {
-                  try {
-                    const response = await apiFetch(
-                      `/api/alchemy/formulas/${formula.id}`,
-                      { method: 'DELETE' },
-                    );
-                    const body =
-                      (await response.json()) as DeleteFormulaResponse;
-                    if (!response.ok || !body.success)
-                      throw new Error(body.error || '丹方删除失败');
-                    addToast({
-                      title: body.message || `已删除丹方【${formula.name}】。`,
-                      type: 'success',
-                    });
-                    if (formulas.length === 1 && page > 1) setPage(page - 1);
-                    else reload();
-                  } catch (reason) {
-                    addToast({
-                      title:
-                        reason instanceof Error
-                          ? reason.message
-                          : '丹方删除失败',
-                      type: 'danger',
-                    });
-                  }
+                  const response = await apiFetch(
+                    `/api/alchemy/formulas/${formula.id}`,
+                    { method: 'DELETE' },
+                  );
+                  const body = (await response.json()) as DeleteFormulaResponse;
+                  if (!response.ok || !body.success)
+                    throw new Error(body.error || '丹方删除失败');
+                  addToast({
+                    title: body.message || `已删除丹方【${formula.name}】。`,
+                    type: 'success',
+                  });
+                  if (formulas.length === 1 && page > 1) setPage(page - 1);
+                  else reload();
                 }}
                 onComplete={() => confirmationDialog.close()}
               >
@@ -175,9 +164,9 @@ export function useAlchemyFormulaLibrary({
           }
         >
           {
-            <div className="space-y-2 py-2 text-center">
+            <div className="space-y-2">
               <p>确定要删除丹方【{formula.name}】吗？</p>
-              <p className="text-ink-secondary text-xs">
+              <p className="text-ink-secondary text-sm">
                 此操作不会影响已经炼成的丹药。
               </p>
             </div>

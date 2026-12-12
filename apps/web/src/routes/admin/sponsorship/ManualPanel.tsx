@@ -1,10 +1,14 @@
+import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Input } from '@app/components/design-system/input';
 import {
   SelectField,
   SelectOption,
 } from '@app/components/design-system/select';
-import { Input } from '@app/components/design-system/input';
-import { Button } from '@app/components/design-system/button';
 
 import type { SponsorshipSubscriptionSummary } from '@daoyou/contracts/sponsorship';
 import {
@@ -21,6 +25,16 @@ export function ManualPanel({
   onNotice: (message: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [confirmation, setConfirmation] = useState<'transfer' | 'grant' | null>(
+    null,
+  );
+  const [confirmationError, setConfirmationError] = useState('');
+
+  const closeConfirmation = () => {
+    setConfirmation(null);
+    setConfirmationError('');
+  };
+
   const [subscriptions, setSubscriptions] = useState<
     SponsorshipSubscriptionSummary[]
   >([]);
@@ -75,13 +89,9 @@ export function ManualPanel({
   };
 
   const transfer = async () => {
-    if (!selectedSubscription) return;
-    if (
-      !window.confirm(
-        `确认将「${selectedSubscription.name}」从${selectedSubscription.cultivatorName ?? '未分配角色'}转移到角色 ${cultivatorId.trim()}？历史功德不迁移，当日已发物资不重复发放。`,
-      )
-    )
-      return;
+    if (busy || !selectedSubscription) return;
+    let transferred = false;
+    setConfirmationError('');
     setBusy(true);
     try {
       await sponsorshipRequest(
@@ -95,22 +105,27 @@ export function ManualPanel({
           }),
         },
       );
+      transferred = true;
+      setCultivatorId('');
+      closeConfirmation();
       setSubscriptions(
         await sponsorshipRequest<SponsorshipSubscriptionSummary[]>(
           '/api/admin/sponsorship/subscriptions',
         ),
       );
-      setCultivatorId('');
       onNotice('订阅受益角色已转移，历史订单与功德记录保留原归属');
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '转移失败');
+      const message = error instanceof Error ? error.message : '转移失败';
+      if (!transferred) setConfirmationError(message);
+      onNotice(transferred ? `订阅已转移，刷新订阅失败：${message}` : message);
     } finally {
       setBusy(false);
     }
   };
 
   const grant = async () => {
-    if (!window.confirm('确认向该角色补记一笔历史功德？')) return;
+    if (busy) return;
+    setConfirmationError('');
     setBusy(true);
     try {
       await sponsorshipRequest('/api/admin/sponsorship/manual-grants', {
@@ -126,15 +141,20 @@ export function ManualPanel({
           sendMail,
         }),
       });
+      closeConfirmation();
       setGrantCultivatorId('');
       setSupportedAt('');
       onNotice('历史功德已补记');
     } catch (error) {
-      onNotice(error instanceof Error ? error.message : '补记失败');
+      const message = error instanceof Error ? error.message : '补记失败';
+      setConfirmationError(message);
+      onNotice(message);
     } finally {
       setBusy(false);
     }
   };
+
+  const transferring = confirmation === 'transfer';
 
   return (
     <div className="divide-ink/10 divide-y">
@@ -188,7 +208,7 @@ export function ManualPanel({
           <Button
             variant="primary"
             disabled={busy || !selectedSubscription || !cultivatorId.trim()}
-            onClick={() => void transfer()}
+            onClick={() => setConfirmation('transfer')}
           >
             转移订阅
           </Button>
@@ -257,12 +277,60 @@ export function ManualPanel({
           <Button
             variant="primary"
             disabled={busy || !grantCultivatorId.trim()}
-            onClick={() => void grant()}
+            onClick={() => setConfirmation('grant')}
           >
             补记
           </Button>
         </div>
       </section>
+      <AlertDialog.Root
+        open={confirmation !== null}
+        busy={busy}
+        onOpenChange={(open) => {
+          if (!open) closeConfirmation();
+        }}
+      >
+        <AlertDialog.Surface
+          title={transferring ? '转移订阅受益角色' : '补记历史功德'}
+          footer={
+            <>
+              {confirmationError && (
+                <p role="alert" className="text-crimson mb-2 text-sm">
+                  {confirmationError}
+                </p>
+              )}
+              <DialogActions>
+                <AlertDialog.Close render={<Button variant="secondary" />}>
+                  取消
+                </AlertDialog.Close>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  onClick={() => void (transferring ? transfer() : grant())}
+                >
+                  {transferring ? '确认转移' : '确认补记'}
+                </Button>
+              </DialogActions>
+            </>
+          }
+        >
+          {transferring ? (
+            <p>
+              将「{selectedSubscription?.name}」从
+              {selectedSubscription?.cultivatorName ??
+                '未分配角色'}转移到角色 {cultivatorId.trim()}
+              。历史功德不迁移，当日已发物资不重复发放。
+            </p>
+          ) : (
+            <p>
+              向角色 {grantCultivatorId.trim()} 补记一笔「
+              {SPONSORSHIP_TIER_META[tier].name}」历史功德。
+              {publicListing ? '公开留名' : '不公开留名'}，
+              {sendMail ? '寄送谢信' : '不寄送谢信'}。
+            </p>
+          )}
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }

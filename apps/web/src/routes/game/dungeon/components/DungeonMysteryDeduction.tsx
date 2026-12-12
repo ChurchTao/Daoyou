@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { ChoiceButton } from '@app/components/design-system/choices';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 
@@ -60,7 +64,7 @@ function DeductionScene({
   onClose,
   onSubmit,
 }: DungeonMysteryDeductionProps) {
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const wide = useMinWidth(1024);
   const count = view.questions.length;
   const [step, setStep] = useState(() => {
@@ -84,13 +88,13 @@ function DeductionScene({
 
   const submit = () =>
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'确认提交推理'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={async () => {
                 const answers: MysteryAnswers = {};
@@ -112,7 +116,7 @@ function DeductionScene({
         }
       >
         {'提交后不能再回去调查，将按你的回答结算。确定提交吗？'}
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
 
   const board = (
@@ -411,9 +415,9 @@ function DeductionScene({
             </Drawer.Surface>
           </Drawer.Root>
           {notebook}
-          <Dialog.Root handle={infoDialog}>
+          <AlertDialog.Root handle={infoDialog}>
             {({ payload }) => payload}
-          </Dialog.Root>
+          </AlertDialog.Root>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

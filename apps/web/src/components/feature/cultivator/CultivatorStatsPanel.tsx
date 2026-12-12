@@ -2,7 +2,6 @@ import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
 import {
   AlertDialog,
-  Dialog,
   DialogActions,
 } from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
@@ -240,11 +239,6 @@ export function CultivatorStatsPanel({
         title: `已启封${result.consumed_talisman_name}，返还 ${result.refunded_attribute_points} 点可分配属性点`,
         type: 'success',
       });
-    } catch (error) {
-      addToast({
-        title: error instanceof Error ? error.message : '属性重置失败',
-        type: 'danger',
-      });
     } finally {
       busy.current = false;
       setIsResettingAttributes(false);
@@ -258,7 +252,7 @@ export function CultivatorStatsPanel({
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={handleResetAttributes}
@@ -271,7 +265,7 @@ export function CultivatorStatsPanel({
         }
       >
         {
-          <div className="space-y-2 py-2 text-center text-sm leading-7">
+          <div className="space-y-2">
             <p>
               将消耗 1 张{ATTRIBUTE_RESET_TALISMAN_NAME}
               ，当前方案六维回到境界自然成长值。
@@ -535,7 +529,8 @@ export function CultivatorStatsPanel({
             onClose={() => setPlansOpen(false)}
           />
         ) : null}
-        <Dialog.Root
+        <AlertDialog.Root
+          busy={isAllocatingAttributes}
           open={confirming}
           onOpenChange={(open) => {
             if (!open)
@@ -544,27 +539,29 @@ export function CultivatorStatsPanel({
               })();
           }}
         >
-          <Dialog.Surface
+          <AlertDialog.Surface
             title="确认分配根基"
             footer={
-              <div className="flex justify-end gap-3">
+              <DialogActions>
                 <Button
+                  variant="secondary"
                   disabled={isAllocatingAttributes}
                   onClick={() => setConfirming(false)}
                 >
                   返回调整
                 </Button>
                 <Button
+                  variant="primary"
                   disabled={staleDraft}
                   loading={isAllocatingAttributes}
                   onClick={() => void handleAllocateAttributes()}
                 >
                   确认分配
                 </Button>
-              </div>
+              </DialogActions>
             }
           >
-            <p className="text-sm">
+            <p>
               本次消耗 <span className="font-mono">{spent}</span>{' '}
               点。确认后如需重新分配，需消耗{ATTRIBUTE_RESET_TALISMAN_NAME}。
             </p>
@@ -583,8 +580,8 @@ export function CultivatorStatsPanel({
                   </div>
                 ))}
             </dl>
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
       <AlertDialog.Root handle={confirmationDialog}>
         {({ payload }) => payload}

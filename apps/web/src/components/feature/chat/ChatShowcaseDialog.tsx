@@ -1,6 +1,6 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Drawer } from '@app/components/design-system/drawer';
 import { TextareaField } from '@app/components/design-system/input';
 import { Notice } from '@app/components/design-system/notice';
@@ -153,6 +153,7 @@ export function ChatShowcaseDialog({
   );
   return (
     <Dialog.Root
+      busy={posting}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -163,7 +164,28 @@ export function ChatShowcaseDialog({
           })();
       }}
     >
-      <Dialog.Surface title={`展示给 ${channelName}`} className="max-w-5xl">
+      <Dialog.Surface
+        footer={
+          <DialogActions>
+            <Button variant="secondary" disabled={posting} onClick={onClose}>
+              取消
+            </Button>
+            <Button
+              variant="primary"
+              loading={posting}
+              disabled={
+                posting ||
+                (source === 'items' ? busy || !selected : !selectedBeast)
+              }
+              onClick={() => void submit()}
+            >
+              发送展示
+            </Button>
+          </DialogActions>
+        }
+        title={`展示给 ${channelName}`}
+        size="full"
+      >
         <div className="grid min-w-0 gap-6 lg:grid-cols-2">
           <div className="min-w-0 space-y-4 lg:sticky lg:top-0 lg:self-start">
             {loading ? <p className="text-sm">正在读取背包…</p> : null}
@@ -235,22 +257,6 @@ export function ChatShowcaseDialog({
             <p className="text-ink-secondary text-sm">
               道友看到的是发送时的状态。
             </p>
-            <div className="flex justify-end gap-3">
-              <Button disabled={posting} onClick={onClose}>
-                取消
-              </Button>
-              <Button
-                variant="primary"
-                loading={posting}
-                disabled={
-                  posting ||
-                  (source === 'items' ? busy || !selected : !selectedBeast)
-                }
-                onClick={() => void submit()}
-              >
-                发送展示
-              </Button>
-            </div>
           </div>
           <section className="min-w-0" aria-label="选择展示物品">
             {source === 'items' ? (

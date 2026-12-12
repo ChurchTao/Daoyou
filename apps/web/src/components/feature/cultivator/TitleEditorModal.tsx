@@ -1,6 +1,6 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { InputField } from '@app/components/design-system/input';
 import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import { InputField } from '@app/components/design-system/input';
 
 interface TitleEditorModalProps {
   isOpen: boolean;
@@ -21,22 +21,18 @@ export function TitleEditorModal({
 }: TitleEditorModalProps) {
   return (
     <Dialog.Root
+      busy={isSaving}
       open={isOpen}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Dialog.Surface title="定制名号">
-        <div className="mt-4 space-y-4">
-          <div className="text-sm opacity-80">给自己起个名号。</div>
-          <InputField
-            value={editingTitle}
-            onValueChange={setEditingTitle}
-            placeholder="输入名号"
-            hint="限 2-8 字"
-          />
-          <div className="mt-4 flex justify-end gap-2">
-            <Button onClick={onClose}>取消</Button>
+      <Dialog.Surface
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              取消
+            </Dialog.Close>
             <Button
               variant="primary"
               onClick={onSave}
@@ -45,7 +41,18 @@ export function TitleEditorModal({
             >
               确认修改
             </Button>
-          </div>
+          </DialogActions>
+        }
+        title="定制名号"
+      >
+        <div className="space-y-4">
+          <div className="text-sm opacity-80">给自己起个名号。</div>
+          <InputField
+            value={editingTitle}
+            onValueChange={setEditingTitle}
+            placeholder="输入名号"
+            hint="限 2-8 字"
+          />
         </div>
       </Dialog.Surface>
     </Dialog.Root>

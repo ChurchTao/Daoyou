@@ -199,6 +199,12 @@ export default function InventoryV6() {
       setSelectedIds(new Set());
     } catch (e) {
       bagQuery.invalidate();
+      if (action.action === 'discard' || action.action === 'discard_many') {
+        throw new Error(
+          `${e instanceof Error ? e.message : '丢弃未完成'}，请重新核对物品状态。`,
+          { cause: e },
+        );
+      }
       if (mounted.current)
         addToast({
           title: `${e instanceof Error ? e.message : '操作未完成'}；请重新核对物品状态后操作。`,
@@ -263,7 +269,7 @@ export default function InventoryV6() {
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'留下'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={() =>
@@ -283,14 +289,14 @@ export default function InventoryV6() {
               }
               onComplete={() => confirmationDialog.close()}
             >
-              {'丢弃'}
+              {'确认丢弃'}
             </DialogSubmit>
           </DialogActions>
         }
       >
         {only ? (
           <p>
-            丢弃「{only.name}」
+            将移除「{only.name}」
             {only.quantity > 1 ? (
               <>
                 {' '}
@@ -299,17 +305,18 @@ export default function InventoryV6() {
                 </span>
               </>
             ) : null}
-            ？丢弃后无法找回。
+            。
           </p>
         ) : (
           <p>
-            丢弃已选的{' '}
+            将移除选定的{' '}
             <span className="font-mono font-semibold tracking-tight">
               {items.length}
             </span>{' '}
-            件物品？丢弃后无法找回。
+            件物品。
           </p>
         )}
+        <p className="text-crimson mt-2">丢弃后无法找回。</p>
       </AlertDialog.Surface>,
     );
   }

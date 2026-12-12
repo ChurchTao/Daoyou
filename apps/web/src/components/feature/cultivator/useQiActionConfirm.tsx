@@ -1,7 +1,10 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { useCallback, type ReactNode, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 
 export const QI_INSUFFICIENT_FRIENDLY_MESSAGE =
   '天地灵气不足，待自然恢复或使用恢复符箓后再试。';
@@ -31,7 +34,7 @@ export function normalizeQiErrorMessage(error: unknown, fallback: string) {
 }
 
 export function useQiActionConfirm() {
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
 
   const openQiActionConfirm = useCallback(
     ({
@@ -48,18 +51,19 @@ export function useQiActionConfirm() {
       onConfirm: () => void | Promise<void>;
     }) => {
       infoDialog.openWithPayload(
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={'天地灵气消耗'}
           footer={
             <DialogActions>
-              <Dialog.Close render={<Button variant="secondary" />}>
-                {'再想想'}
-              </Dialog.Close>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
               {confirmLabel != null && (
                 <DialogSubmit
-                  action={async () => {
+                  action={() => {
+                    // 后续由炼丹、闭关或秘境工作区接管耗时操作及进度。
                     infoDialog.close();
-                    await onConfirm();
+                    return onConfirm();
                   }}
                   onComplete={() => infoDialog.close()}
                   loadingLabel={'行功中……'}
@@ -71,7 +75,7 @@ export function useQiActionConfirm() {
           }
         >
           {
-            <div className="space-y-2 text-sm leading-7">
+            <div className="space-y-2">
               <p>{getQiActionConfirmText(actionName, qiCost)}</p>
               {details ? (
                 <div className="border-ink/10 mt-3 border-t pt-3">
@@ -80,7 +84,7 @@ export function useQiActionConfirm() {
               ) : null}
             </div>
           }
-        </Dialog.Surface>,
+        </AlertDialog.Surface>,
       );
     },
     [infoDialog],
@@ -89,9 +93,9 @@ export function useQiActionConfirm() {
   return {
     dialogOutlet: (
       <>
-        <Dialog.Root handle={infoDialog}>
+        <AlertDialog.Root handle={infoDialog}>
           {({ payload }) => payload}
-        </Dialog.Root>
+        </AlertDialog.Root>
       </>
     ),
     openQiActionConfirm,

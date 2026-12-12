@@ -188,7 +188,6 @@ export function FriendsManagement({
       >
         <Dialog.Surface
           title="道友往来"
-          className="max-w-lg"
           footer={
             <div className="flex justify-end">
               <Button variant="secondary" onClick={onClose}>

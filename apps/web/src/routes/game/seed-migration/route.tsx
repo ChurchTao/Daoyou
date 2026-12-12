@@ -1,6 +1,10 @@
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { Input } from '@app/components/design-system/input';
 import { Pagination } from '@app/components/design-system/pagination';
 import {
@@ -239,7 +243,8 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
           ) : null}
         </>
       )}
-      <Dialog.Root
+      <AlertDialog.Root
+        busy={busy}
         open={!!confirm}
         onOpenChange={(open) => {
           if (!open)
@@ -248,10 +253,10 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
             })();
         }}
       >
-        <Dialog.Surface
+        <AlertDialog.Surface
           title="转化旧灵种"
           footer={
-            <div className="flex justify-end gap-2">
+            <DialogActions>
               <Button
                 variant="secondary"
                 disabled={busy}
@@ -260,6 +265,7 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
                 {needsRetry ? '返回清单' : '取消'}
               </Button>
               <Button
+                variant="primary"
                 disabled={
                   busy ||
                   (!needsRetry && (!!view?.blockedReason || !validQuantity))
@@ -272,11 +278,11 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               >
                 {busy ? '正在转化…' : needsRetry ? '确认上次转化' : '确认转化'}
               </Button>
-            </div>
+            </DialogActions>
           }
         >
           {confirm ? (
-            <div className="space-y-4 text-sm leading-7">
+            <div className="space-y-4">
               {needsRetry ? (
                 <p role="alert" className="text-crimson">
                   {error}。请原样重试确认，不会重复消耗或重新抽取。
@@ -321,18 +327,15 @@ function MigrationPage({ ownerId }: { ownerId: string }) {
               </p>
             </div>
           ) : null}
-        </Dialog.Surface>
-      </Dialog.Root>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
       <Dialog.Root
         open={!!result}
         onOpenChange={(open) => {
           if (!open) (() => setResult(undefined))();
         }}
       >
-        <Dialog.Surface
-          title="转化所得"
-          footer={<Button onClick={() => setResult(undefined)}>收下</Button>}
-        >
+        <Dialog.Surface title="转化所得">
           {result ? (
             <div className="space-y-4 text-sm leading-7">
               <ul className="space-y-3">

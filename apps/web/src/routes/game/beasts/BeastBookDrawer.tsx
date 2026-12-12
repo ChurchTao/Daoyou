@@ -1,8 +1,11 @@
-import { Dialog } from '@app/components/design-system/dialog';
-import { Drawer } from '@app/components/design-system/drawer';
-import { Toast } from '@app/components/design-system/toast';
-import { QuantityInput } from '@app/components/design-system/quantity-input';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
+import { QuantityInput } from '@app/components/design-system/quantity-input';
+import { Toast } from '@app/components/design-system/toast';
 import {
   combatV6Request,
   mutationBody,
@@ -539,7 +542,8 @@ export function BeastBookDrawer({
           </div>
         </Drawer.Surface>
       </Drawer.Root>
-      <Dialog.Root
+      <AlertDialog.Root
+        busy={pending}
         open={confirming}
         onOpenChange={(open) => {
           if (!open)
@@ -548,10 +552,10 @@ export function BeastBookDrawer({
             })();
         }}
       >
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={`确认${actionName}`}
           footer={
-            <div className="flex justify-end gap-3">
+            <DialogActions>
               <Button
                 variant="secondary"
                 disabled={pending}
@@ -567,10 +571,10 @@ export function BeastBookDrawer({
               >
                 确认{actionName}
               </Button>
-            </div>
+            </DialogActions>
           }
         >
-          <p className="text-sm leading-7">
+          <p>
             {feeding ? (
               <>
                 为{beast?.name}喂养{quantity}颗{selected?.name}，增加
@@ -609,8 +613,8 @@ export function BeastBookDrawer({
               </>
             )}
           </p>
-        </Dialog.Surface>
-      </Dialog.Root>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </>
   );
 }

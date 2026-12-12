@@ -1,7 +1,11 @@
 import { Button } from '@app/components/design-system/button';
 import { Checkbox } from '@app/components/design-system/choices';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { TextareaField } from '@app/components/design-system/input';
 import {
   SelectField,
@@ -471,12 +475,18 @@ export default function AdminWorldChatPage() {
         <Dialog.Root
           open={true}
           onOpenChange={(open) => {
-            if (!open) (() => setPacket(null))();
+            if (!open) setPacket(null);
           }}
         >
           <Dialog.Surface
             title="灵石红包"
-            footer={<Button onClick={() => setPacket(null)}>关闭</Button>}
+            footer={
+              <DialogActions>
+                <Dialog.Close render={<Button variant="secondary" />}>
+                  关闭
+                </Dialog.Close>
+              </DialogActions>
+            }
           >
             <dl className="space-y-2 text-sm">
               <div>
@@ -550,22 +560,20 @@ function ChannelActionDialog({
     }
   }
   return (
-    <Dialog.Root
+    <AlertDialog.Root
+      busy={pending}
       open={true}
       onOpenChange={(open) => {
-        if (!open)
-          (() => {
-            if (!pending) onClose();
-          })();
+        if (!open) onClose();
       }}
     >
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={clear ? '清屏世界频道' : '世界频道系统发言'}
         footer={
-          <div className="flex justify-end gap-3">
-            <Button disabled={pending} onClick={onClose}>
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
               取消
-            </Button>
+            </AlertDialog.Close>
             <Button
               variant="primary"
               loading={pending}
@@ -574,7 +582,7 @@ function ChannelActionDialog({
             >
               {clear ? '确认清屏' : '以系统身份发送'}
             </Button>
-          </div>
+          </DialogActions>
         }
       >
         {clear ? (
@@ -601,8 +609,8 @@ function ChannelActionDialog({
             {error}
           </p>
         )}
-      </Dialog.Surface>
-    </Dialog.Root>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }
 
@@ -687,22 +695,20 @@ function ModerationDialog({
   }
   const active = mute && +new Date(mute.expiresAt) > now;
   return (
-    <Dialog.Root
+    <AlertDialog.Root
+      busy={pending}
       open={true}
       onOpenChange={(open) => {
-        if (!open)
-          (() => {
-            if (!pending) onClose();
-          })();
+        if (!open) onClose();
       }}
     >
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={`发言管理 · ${message.senderName}`}
         footer={
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button disabled={pending} onClick={onClose}>
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
               取消
-            </Button>
+            </AlertDialog.Close>
             {active ? (
               <Button
                 loading={pending}
@@ -720,7 +726,7 @@ function ModerationDialog({
             >
               {active ? '更新禁言' : '确认禁言'}
             </Button>
-          </div>
+          </DialogActions>
         }
       >
         <div className="space-y-4">
@@ -760,8 +766,8 @@ function ModerationDialog({
             disabled={loading || pending}
           />
         </div>
-      </Dialog.Surface>
-    </Dialog.Root>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }
 
@@ -846,22 +852,20 @@ function BatchMuteDialog({
   }
 
   return (
-    <Dialog.Root
+    <AlertDialog.Root
+      busy={pending}
       open={true}
       onOpenChange={(open) => {
-        if (!open)
-          (() => {
-            if (!pending) onClose();
-          })();
+        if (!open) onClose();
       }}
     >
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={`批量禁言 · ${accounts.size} 个账号`}
         footer={
-          <div className="flex flex-wrap justify-end gap-3">
-            <Button disabled={pending} onClick={onClose}>
+          <DialogActions>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
               返回选择
-            </Button>
+            </AlertDialog.Close>
             <Button
               variant="primary"
               loading={pending}
@@ -870,7 +874,7 @@ function BatchMuteDialog({
             >
               确认禁言 {accounts.size} 个账号
             </Button>
-          </div>
+          </DialogActions>
         }
       >
         <div className="space-y-4">
@@ -903,7 +907,7 @@ function BatchMuteDialog({
             </p>
           )}
         </div>
-      </Dialog.Surface>
-    </Dialog.Root>
+      </AlertDialog.Surface>
+    </AlertDialog.Root>
   );
 }

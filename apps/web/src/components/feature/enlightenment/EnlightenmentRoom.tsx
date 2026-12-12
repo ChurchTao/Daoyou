@@ -1,8 +1,13 @@
-import { Disclosure, DisclosureSummary } from '@app/components/design-system/disclosure';
-import { Dialog } from '@app/components/design-system/dialog';
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button, ButtonLink } from '@app/components/design-system/button';
-import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import {
+  Disclosure,
+  DisclosureSummary,
+} from '@app/components/design-system/disclosure';
+import { Drawer } from '@app/components/design-system/drawer';
 import {
   inventoryFilterActive,
   matchesInventoryFilters,
@@ -10,15 +15,16 @@ import {
 import { GameSceneFrame } from '@app/components/game-shell/GameSceneFrame';
 import { GameIcon } from '@app/components/ui/GameIcon';
 import { GameImage } from '@app/components/ui/GameImage';
+import { formatRatioPercent } from '@daoyou/game-rules/presentation/numbers';
 
+import { cn } from '@app/lib/cn';
+import { REALM_VALUES } from '@daoyou/constants/realms';
 import {
   CHARACTER_MANUALS_V1,
   ENLIGHTENMENT_REALMS,
 } from '@daoyou/game-content/manuals';
-import { cn } from '@app/lib/cn';
 import { enlightenmentQualityCap } from '@daoyou/game-rules/manuals';
 import { isAdvancedManual } from '@daoyou/game-rules/manuals/projection';
-import { REALM_VALUES } from '@daoyou/constants/realms';
 import { useState } from 'react';
 import { CraftInventoryPanel } from '../items/CraftInventoryPanel';
 import { InventoryItems } from '../items/InventoryItems';
@@ -288,7 +294,10 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                     </p>
                     {manual ? (
                       <p className="text-ink-secondary text-xs">
-                        {isAdvancedManual(manual) ? '高阶功法' : `${manual.realm}基础功法`} · 玉简已收入储物袋
+                        {isAdvancedManual(manual)
+                          ? '高阶功法'
+                          : `${manual.realm}基础功法`}{' '}
+                        · 玉简已收入储物袋
                       </p>
                     ) : null}
                     <p className="text-ink-secondary text-xs">
@@ -397,9 +406,7 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
           </aside>
         </div>
         <Disclosure className="border-ink/10 border-t pt-3 text-xs leading-6">
-          <DisclosureSummary>
-            参悟之理
-          </DisclosureSummary>
+          <DisclosureSummary>参悟之理</DisclosureSummary>
           <div className="text-ink-secondary mt-3 space-y-2">
             <p>
               选入一至四本功法典籍，静心参悟。典籍越多，领悟越有把握；放满四本，必能悟得一门功法。品质越高，越有机会领悟高深功法。
@@ -425,18 +432,24 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
             <MaterialPicker session={session} />
           </Drawer.Surface>
         </Drawer.Root>
-        <Dialog.Root
+        <AlertDialog.Root
           open={drawer === 'confirm'}
           onOpenChange={(open) => {
             if (!open) (() => setDrawer(undefined))();
           }}
         >
-          <Dialog.Surface
+          <AlertDialog.Surface
             title="确认参悟"
             footer={
-              <div className="flex justify-end gap-3">
-                <Button onClick={() => setDrawer(undefined)}>取消</Button>
+              <DialogActions>
                 <Button
+                  variant="secondary"
+                  onClick={() => setDrawer(undefined)}
+                >
+                  取消
+                </Button>
+                <Button
+                  variant="primary"
                   disabled={session.locked || !!session.problem}
                   onClick={() => {
                     setDrawer(undefined);
@@ -445,10 +458,10 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
                 >
                   确认参悟
                 </Button>
-              </div>
+              </DialogActions>
             }
           >
-            <div className="space-y-4 text-sm">
+            <div className="space-y-4">
               {Array.from(session.quantities, ([id, quantity]) => (
                 <p key={id}>
                   {session.byId.get(id)?.name} ×
@@ -475,8 +488,8 @@ export function EnlightenmentRoom({ ownerId }: { ownerId: string }) {
               </p>
               {session.problem ? <p role="alert">{session.problem}</p> : null}
             </div>
-          </Dialog.Surface>
-        </Dialog.Root>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       </div>
     </GameSceneFrame>
   );

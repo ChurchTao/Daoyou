@@ -68,7 +68,7 @@ export function BlackMarketConversation({
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={async () => {
@@ -82,7 +82,7 @@ export function BlackMarketConversation({
         }
       >
         {
-          <div className="space-y-3 text-sm leading-7">
+          <div className="space-y-3">
             <p>
               以当前报价买下「{session.listing.disguisedName}
               」？成交后将当场揭晓真品。

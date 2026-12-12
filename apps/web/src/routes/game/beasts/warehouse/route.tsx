@@ -1,6 +1,9 @@
 import { Button, ButtonLink } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Toast } from '@app/components/design-system/toast';
@@ -32,7 +35,7 @@ import { BeastRosterScroll } from '../BeastRosterScroll';
 import { FusionWorkspace } from '../fusion/FusionWorkspace';
 
 export default function BeastWarehousePage() {
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const { add: addToast } = Toast.useToastManager();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -114,11 +117,13 @@ export default function BeastWarehousePage() {
         addToast({ title: message, type: 'success' });
       }
     } catch (error) {
-      if (!read.signal.aborted)
-        addToast({
-          title: error instanceof Error ? error.message : '灵兽转移失败',
-          type: 'danger',
-        });
+      if (read.signal.aborted) return;
+      if (location === 'warehouse' && bag.data?.lineup.leadBeastId === beast.id)
+        throw error;
+      addToast({
+        title: error instanceof Error ? error.message : '灵兽转移失败',
+        type: 'danger',
+      });
     } finally {
       busy.current = false;
       if (!read.signal.aborted) setPending(false);
@@ -201,26 +206,21 @@ export default function BeastWarehousePage() {
       );
     if (bag.data?.lineup.leadBeastId === beast.id) {
       infoDialog.openWithPayload(
-        <Dialog.Surface
+        <AlertDialog.Surface
           title={'存入仓库'}
           footer={
             <DialogActions>
-              <Dialog.Close render={<Button variant="secondary" />}>
-                {'留下'}
-              </Dialog.Close>
-              <DialogSubmit
-                action={() => {
-                  void save();
-                }}
-                onComplete={() => infoDialog.close()}
-              >
+              <AlertDialog.Close render={<Button variant="secondary" />}>
+                {'取消'}
+              </AlertDialog.Close>
+              <DialogSubmit action={save} onComplete={() => infoDialog.close()}>
                 {'存入'}
               </DialogSubmit>
             </DialogActions>
           }
         >
           {'这只灵兽正在首发。存入仓库后会取消首发。'}
-        </Dialog.Surface>,
+        </AlertDialog.Surface>,
       );
       return;
     }
@@ -561,7 +561,9 @@ export default function BeastWarehousePage() {
           />
         ) : null}
       </GameSceneFrame>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

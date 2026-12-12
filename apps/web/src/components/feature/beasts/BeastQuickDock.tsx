@@ -422,6 +422,7 @@ export function BeastQuickDock({
           leadId={lead?.id}
           ownerLevel={view.ownerLevel}
           disabled={unavailable}
+          busy={pending}
           status={pickerStatus}
           fallbackFocus={drawerBody}
           onChoose={switchTo}
@@ -437,6 +438,7 @@ function LeadPicker({
   leadId,
   ownerLevel,
   disabled,
+  busy,
   status,
   fallbackFocus,
   onChoose,
@@ -446,6 +448,7 @@ function LeadPicker({
   leadId?: string;
   ownerLevel: number;
   disabled: boolean;
+  busy: boolean;
   status?: string;
   fallbackFocus: RefObject<HTMLDivElement | null>;
   onChoose: (beast: SummonedBeast) => void;
@@ -453,97 +456,86 @@ function LeadPicker({
 }) {
   return (
     <Dialog.Root
+      busy={busy}
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <Dialog.Frame>
-        <Dialog.Popup
-          finalFocus={(cause) =>
-            cause === 'keyboard' ? fallbackFocus.current : true
-          }
-          className="bg-bgpaper text-ink border-ink/20 pointer-events-auto w-full max-w-md overflow-hidden border shadow-xl"
-        >
-          <header className="border-ink/15 flex min-h-12 items-center justify-between gap-2 border-b px-3 sm:px-4">
-            <Dialog.Title className="text-base font-semibold">
-              {leadId ? '切换首发' : '设置首发'}
-            </Dialog.Title>
-            <Button variant="secondary" className="min-h-11" onClick={onClose}>
-              关闭
-            </Button>
-          </header>
-          <div className="battle-scroll max-h-[min(65dvh,28rem)] overflow-y-auto overscroll-contain p-3 sm:p-4">
-            {status ? (
-              <p role="status" className="text-ink-secondary mb-2 text-sm">
-                {status}
-              </p>
-            ) : null}
-            <ul aria-label="袋内灵兽" className="grid grid-cols-2 gap-2">
-              {beasts.map((beast) => {
-                const selected = beast.id === leadId;
-                const eligible = canDeployBeast(beast, ownerLevel);
-                return (
-                  <li key={beast.id} className="min-w-0">
-                    <ChoiceButton
-                      pressed={selected}
-                      disabled={selected || disabled || !eligible}
-                      onClick={() => onChoose(beast)}
-                      className={
-                        'w-full justify-start text-left whitespace-normal' +
-                        ' ' +
-                        `focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`
-                      }
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <BeastIcon
-                          speciesId={beast.speciesId}
-                          isMutant={beast.isMutant}
-                          className="shrink-0 text-3xl"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-sm leading-5 break-all">
-                            {beast.name}
-                          </span>
-                          <span className="text-ink-secondary block text-xs">
-                            <span className="font-mono">{beast.level}</span> 级
-                            {selected ? (
-                              <span className="text-crimson"> · 首发</span>
-                            ) : null}
-                          </span>
-                        </span>
+      <Dialog.Surface
+        title={leadId ? '切换首发' : '设置首发'}
+        finalFocus={(cause) =>
+          cause === 'keyboard' ? fallbackFocus.current : true
+        }
+      >
+        {status ? (
+          <p role="status" className="text-ink-secondary mb-2 text-sm">
+            {status}
+          </p>
+        ) : null}
+        <ul aria-label="袋内灵兽" className="grid grid-cols-2 gap-2">
+          {beasts.map((beast) => {
+            const selected = beast.id === leadId;
+            const eligible = canDeployBeast(beast, ownerLevel);
+            return (
+              <li key={beast.id} className="min-w-0">
+                <ChoiceButton
+                  pressed={selected}
+                  disabled={selected || disabled || !eligible}
+                  onClick={() => onChoose(beast)}
+                  className={
+                    'w-full justify-start text-left whitespace-normal' +
+                    ' ' +
+                    `focus-visible:outline-crimson grid h-full content-start gap-2 p-2.5 focus-visible:outline-2 focus-visible:outline-offset-[-2px] ${selected ? 'disabled:opacity-100' : ''}`
+                  }
+                >
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <BeastIcon
+                      speciesId={beast.speciesId}
+                      isMutant={beast.isMutant}
+                      className="shrink-0 text-3xl"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm leading-5 break-all">
+                        {beast.name}
                       </span>
-                      {vitalValues(beastVitals(beast)).map(
-                        ([label, current, max, tone]) => (
-                          <span key={label} className="grid gap-1">
-                            <span className="text-ink-secondary flex flex-wrap justify-between gap-x-1 text-xs">
-                              <span>{label}</span>
-                              <span className="font-mono">
-                                {current}/{max}
-                              </span>
-                            </span>
-                            <Meter
-                              aria-label={label}
-                              max={Math.max(1, max)}
-                              value={Math.max(0, Math.min(current, max))}
-                              className={tone}
-                            />
+                      <span className="text-ink-secondary block text-xs">
+                        <span className="font-mono">{beast.level}</span> 级
+                        {selected ? (
+                          <span className="text-crimson"> · 首发</span>
+                        ) : null}
+                      </span>
+                    </span>
+                  </span>
+                  {vitalValues(beastVitals(beast)).map(
+                    ([label, current, max, tone]) => (
+                      <span key={label} className="grid gap-1">
+                        <span className="text-ink-secondary flex flex-wrap justify-between gap-x-1 text-xs">
+                          <span>{label}</span>
+                          <span className="font-mono">
+                            {current}/{max}
                           </span>
-                        ),
-                      )}
-                      {!selected && !eligible ? (
-                        <span className="text-ink-secondary text-xs">
-                          等级或寿元未满足出战条件
                         </span>
-                      ) : null}
-                    </ChoiceButton>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </Dialog.Popup>
-      </Dialog.Frame>
+                        <Meter
+                          aria-label={label}
+                          max={Math.max(1, max)}
+                          value={Math.max(0, Math.min(current, max))}
+                          className={tone}
+                        />
+                      </span>
+                    ),
+                  )}
+                  {!selected && !eligible ? (
+                    <span className="text-ink-secondary text-xs">
+                      等级或寿元未满足出战条件
+                    </span>
+                  ) : null}
+                </ChoiceButton>
+              </li>
+            );
+          })}
+        </ul>
+      </Dialog.Surface>
     </Dialog.Root>
   );
 }

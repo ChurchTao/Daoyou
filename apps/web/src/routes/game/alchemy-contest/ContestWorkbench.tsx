@@ -1,5 +1,11 @@
-import { Drawer } from '@app/components/design-system/drawer';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  Dialog,
+  DialogActions,
+  DialogDismiss,
+} from '@app/components/design-system/dialog';
+import { Drawer } from '@app/components/design-system/drawer';
 import { GameLoadingState } from '@app/components/game-shell/GameLoadingState';
 
 import type { ContestBrewCommand } from '@daoyou/contracts/alchemy/contest';
@@ -10,7 +16,6 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { ContestFurnace } from './ContestFurnace';
 import { ContestFurnaceSlots, ContestMaterialRack } from './ContestMaterials';
-import { ContestModal } from './ContestModal';
 import { ContestReceipt } from './ContestReceipt';
 import { ContestResult } from './ContestResult';
 import { ContestTicket } from './ContestTicket';
@@ -32,6 +37,7 @@ export function ContestWorkbench({
   seconds,
   settled,
   pending,
+  error,
   rankHref,
   brew,
   finish,
@@ -40,6 +46,7 @@ export function ContestWorkbench({
   session: ContestSession;
   seconds: number;
   settled: boolean;
+  error: string;
   pending: 'start' | 'brew' | 'finish' | null;
   rankHref: string;
   brew: (input: ContestBrewCommand) => Promise<unknown>;
@@ -55,6 +62,7 @@ export function ContestWorkbench({
   const turn = session.attempts.length;
   const last = session.attempts.at(-1);
   const remainingTurns = CONTEST_ATTEMPTS - turn;
+  const finishing = pending === 'finish';
   const firing = pending === 'brew';
   const ended =
     !firing && (session.finished || seconds <= 0 || remainingTurns === 0);
@@ -154,7 +162,7 @@ export function ContestWorkbench({
   }
 
   function closeModal(copy = false) {
-    if (pending === 'finish') return;
+    if (finishing) return;
     if (reviewingNew && last) {
       setDraft(draftFor(session, last.heat, copy ? last.doses : []));
       requestAnimationFrame(() => furnaceHeading.current?.focus());
@@ -320,50 +328,58 @@ export function ContestWorkbench({
         </Drawer.Surface>
       </Drawer.Root>
 
-      <ContestModal
-        open={!!receipt || confirming}
-        title={receipt ? `第 ${receiptIndex + 1} 炉 · 验丹` : '提前结算'}
-        onClose={() => closeModal()}
-        footer={
-          receipt ? (
-            reviewingNew && !ended ? (
-              <>
-                <Button variant="secondary" onClick={() => closeModal()}>
-                  另配一炉
-                </Button>
-                <Button variant="primary" onClick={() => closeModal(true)}>
-                  沿用配方
-                </Button>
-              </>
-            ) : (
-              <Button variant="secondary" onClick={() => closeModal()}>
-                关闭
-              </Button>
-            )
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                disabled={pending === 'finish'}
-                onClick={() => closeModal()}
-              >
+      {receipt && (
+        <Dialog.Root
+          open
+          disablePointerDismissal={reviewingNew}
+          onOpenChange={(open) => {
+            if (!open) closeModal();
+          }}
+        >
+          <Dialog.Surface
+            title={`第 ${receiptIndex + 1} 炉 · 验丹`}
+            footer={
+              reviewingNew ? (
+                <DialogActions>
+                  <DialogDismiss>另配一炉</DialogDismiss>
+                  <Button variant="primary" onClick={() => closeModal(true)}>
+                    沿用配方
+                  </Button>
+                </DialogActions>
+              ) : undefined
+            }
+          >
+            <ContestReceipt attempt={receipt} session={session} />
+          </Dialog.Surface>
+        </Dialog.Root>
+      )}
+      <AlertDialog.Root
+        open={confirming}
+        busy={finishing}
+        onOpenChange={(open) => {
+          if (!open) closeModal();
+        }}
+      >
+        <AlertDialog.Surface
+          title="提前结算"
+          footer={
+            <DialogActions>
+              <AlertDialog.Close render={<Button variant="secondary" />}>
                 继续炼丹
-              </Button>
+              </AlertDialog.Close>
               <Button
                 variant="primary"
-                loading={pending === 'finish'}
+                loading={finishing}
                 loadingLabel="正在结算…"
-                onClick={() => void finish().then(() => setOverlay(null))}
+                onClick={async () => {
+                  if (await finish()) setOverlay(null);
+                }}
               >
                 确认结算
               </Button>
-            </>
-          )
-        }
-      >
-        {receipt ? (
-          <ContestReceipt attempt={receipt} session={session} />
-        ) : (
+            </DialogActions>
+          }
+        >
           <div className="contest-finish-copy">
             <p>
               {session.standing ? (
@@ -379,9 +395,14 @@ export function ContestWorkbench({
               结算后，剩余 <b className="font-mono">{remainingTurns}</b>{' '}
               炉无法再用。
             </p>
+            {error && (
+              <p role="alert" className="text-crimson">
+                {error}
+              </p>
+            )}
           </div>
-        )}
-      </ContestModal>
+        </AlertDialog.Surface>
+      </AlertDialog.Root>
     </div>
   );
 }

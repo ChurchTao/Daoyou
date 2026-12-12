@@ -28,7 +28,9 @@ export function ConsumableDetailModal({
         if (!open) onClose();
       }}
     >
-      <Dialog.Surface>
+      <Dialog.Surface
+        title={<span className="sr-only">{consumable.name}</span>}
+      >
         <ItemPreview
           item={{
             name: consumable.name,
@@ -37,7 +39,6 @@ export function ConsumableDetailModal({
             instanceData: consumableFactsOf(consumable),
           }}
           options={{ realm: viewerRealm, condition: viewerCondition }}
-          close={onClose}
         />
       </Dialog.Surface>
     </Dialog.Root>

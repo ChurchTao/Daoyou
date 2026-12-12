@@ -277,7 +277,9 @@ function WorldChatChannelBody({
     if (
       !list ||
       document.visibilityState !== 'visible' ||
-      document.querySelector('[role="dialog"][aria-modal="true"]')
+      document.querySelector(
+        '[role="dialog"][aria-modal="true"], [role="alertdialog"]',
+      )
     )
       return;
     const rect = list.getBoundingClientRect();

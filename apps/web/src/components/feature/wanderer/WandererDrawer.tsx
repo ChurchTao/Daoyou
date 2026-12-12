@@ -1,7 +1,10 @@
 import { Badge } from '@app/components/design-system/badge';
 import { Button } from '@app/components/design-system/button';
 import { ContentState } from '@app/components/design-system/content-state';
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { Drawer } from '@app/components/design-system/drawer';
 import { Notice } from '@app/components/design-system/notice';
@@ -119,7 +122,7 @@ function Receipt({ received }: { received: Received }) {
 }
 
 export function WandererDrawer({ onClose }: { onClose: () => void }) {
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const stateFeed = useHunts<WandererState>('/api/wanderer', 15000);
   const beastFeed = useHunts<{ beasts: WandererBeastOffer[] }>(
     '/api/wanderer/beasts',
@@ -128,7 +131,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
   const state = stateFeed.data;
   const [view, setView] = useState<View>('meet');
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
   const [received, setReceived] = useState<Received | null>(null);
   const beasts = [...(beastFeed.data?.beasts ?? [])].sort((left, right) => {
     const leftWanted = left.speciesId === state?.wantedSpeciesId;
@@ -139,23 +141,21 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
 
   const openView = (next: View) => {
     setView(next);
-    setError('');
     setReceived(null);
   };
 
   const trade = async (action: () => Promise<Received>) => {
     if (pending) return;
     setPending(true);
-    setError('');
     try {
       setReceived(await action());
       stateFeed.refresh();
       beastFeed.refresh();
     } catch (cause) {
       setReceived(null);
-      setError(cause instanceof Error ? cause.message : '交易没有完成');
       stateFeed.refresh();
       beastFeed.refresh();
+      throw cause instanceof Error ? cause : new Error('交易没有完成');
     } finally {
       setPending(false);
     }
@@ -164,13 +164,13 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
   const askBeast = (beast: WandererBeastOffer) => {
     if (pending || beast.lead || beast.isLocked) return;
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'交给游商'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={() =>
                 trade(async () => {
@@ -198,11 +198,11 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
         }
       >
         {
-          <p className="text-sm leading-7">
+          <p>
             交出「{beast.name}」，换 {beast.bottles} 瓶上品归元灵露。
           </p>
         }
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -210,13 +210,13 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
     if (pending || !state) return;
     const expectedPrice = state.incensePrice;
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'买下引妖香'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={() =>
                 trade(async () => {
@@ -238,12 +238,12 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
         }
       >
         {
-          <p className="text-sm leading-7">
+          <p>
             花费 <SpiritStones amount={expectedPrice} />
             ，买 1 份引妖香。
           </p>
         }
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -252,13 +252,13 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
     const expectedPrice = state.mysteryBagPrices[bag.id];
     const windowId = state.id;
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'确认购买'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={() =>
                 trade(async () => {
@@ -289,7 +289,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
         }
       >
         {
-          <div className="space-y-3 text-sm leading-6">
+          <div className="space-y-3">
             <ItemPreview
               item={shelfItem(bag.id, 1)}
               options={{ hideQuantity: true }}
@@ -302,7 +302,7 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
             </p>
           </div>
         }
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -310,13 +310,13 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
     if (pending || !state) return;
     const expectedPrice = state.dewPrice;
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'买下灵露'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={() =>
                 trade(async () => {
@@ -338,12 +338,12 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
         }
       >
         {
-          <p className="text-sm leading-7">
+          <p>
             花费 <SpiritStones amount={expectedPrice} />
             ，买 1 瓶上品归元灵露。
           </p>
         }
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
 
@@ -413,11 +413,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
               <Button disabled={pending} onClick={() => openView('meet')}>
                 先不交
               </Button>
-              {error ? (
-                <p role="alert" className="text-crimson text-sm leading-6">
-                  {error}
-                </p>
-              ) : null}
               {received ? <Receipt received={received} /> : null}
               {beastFeed.error ? (
                 <LoadError
@@ -489,11 +484,6 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
               <Button disabled={pending} onClick={() => openView('meet')}>
                 先不看
               </Button>
-              {error ? (
-                <p role="alert" className="text-crimson text-sm leading-6">
-                  {error}
-                </p>
-              ) : null}
               {received ? <Receipt received={received} /> : null}
               {stateFeed.error ? (
                 <LoadError
@@ -592,7 +582,9 @@ export function WandererDrawer({ onClose }: { onClose: () => void }) {
           ) : null}
         </Drawer.Surface>
       </Drawer.Root>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }

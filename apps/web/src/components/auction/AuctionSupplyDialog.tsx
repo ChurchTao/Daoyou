@@ -179,6 +179,7 @@ export function AuctionSupplyDialog({
 
   return (
     <Dialog.Root
+      busy={busy}
       open={true}
       onOpenChange={(open) => {
         if (!open)
@@ -189,7 +190,6 @@ export function AuctionSupplyDialog({
     >
       <Dialog.Surface
         title="供货"
-        className="md:max-w-lg"
         footer={
           <div className="space-y-2">
             {submitMessage && (
@@ -238,7 +238,7 @@ export function AuctionSupplyDialog({
                 </div>
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-3">
               <Button
                 className="min-h-11"
                 variant="secondary"

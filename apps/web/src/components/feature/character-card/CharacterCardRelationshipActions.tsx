@@ -3,9 +3,12 @@ import { Toast } from '@app/components/design-system/toast';
 import { Button } from '@app/components/design-system/button';
 import { socialRequest } from '@app/components/feature/friends/socialApi';
 
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
 import type { FriendCultivatorSummary } from '@daoyou/contracts/friends';
 import { useRef, useState } from 'react';
-import { CharacterCardDialog } from './CharacterCardDialog';
 
 export function CharacterCardRelationshipActions({
   friend,
@@ -18,7 +21,6 @@ export function CharacterCardRelationshipActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { add: addToast } = Toast.useToastManager();
-  const confirmationRef = useRef<HTMLDivElement>(null);
   const actionRef = useRef<HTMLButtonElement>(null);
   const actionLabel = confirm === 'block' ? '屏蔽' : '移出';
 
@@ -66,44 +68,48 @@ export function CharacterCardRelationshipActions({
         </Menu.Surface>
       </Menu.Root>
       {confirm && (
-        <CharacterCardDialog
-          title={confirm === 'block' ? '屏蔽道友' : '移出好友'}
-          closeLabel="取消"
-          initialFocus={confirmationRef}
-          finalFocus={actionRef}
-          onClose={() => {
-            if (!busy) setConfirm(null);
+        <AlertDialog.Root
+          open
+          busy={busy}
+          onOpenChange={(open) => {
+            if (!open) setConfirm(null);
           }}
-          footer={
-            <Button
-              variant="primary"
-              loading={busy}
-              onClick={() => void confirmAction()}
-            >
-              确认{actionLabel}
-            </Button>
-          }
         >
-          <div
-            ref={confirmationRef}
-            tabIndex={-1}
-            className="space-y-3 text-sm leading-7"
+          <AlertDialog.Surface
+            title={confirm === 'block' ? '屏蔽道友' : '移出好友'}
+            finalFocus={actionRef}
+            footer={
+              <DialogActions>
+                {error && (
+                  <p role="alert" className="text-crimson basis-full text-sm">
+                    {error}
+                  </p>
+                )}
+                <AlertDialog.Close render={<Button variant="secondary" />}>
+                  取消
+                </AlertDialog.Close>
+                <Button
+                  variant="primary"
+                  loading={busy}
+                  onClick={() => void confirmAction()}
+                >
+                  确认{actionLabel}
+                </Button>
+              </DialogActions>
+            }
           >
-            <p>
-              确定{actionLabel}「{friend.name}」？
-            </p>
-            <p>
-              {confirm === 'block'
-                ? '屏蔽对方账号后，双方将解除好友关系、停止私聊，并取消未完成的交易。在授师徒关系会结束并释放名额。历史消息与师父绑定记录保留，解除屏蔽后需重新结识。'
-                : '移出后，双方将停止私聊，未完成的交易会取消。历史消息、已有物品和在授师徒关系保留。之后可以重新申请好友。'}
-            </p>
-            {error && (
-              <p role="alert" className="text-crimson">
-                {error}
+            <div className="space-y-3">
+              <p>
+                确定{actionLabel}「{friend.name}」？
               </p>
-            )}
-          </div>
-        </CharacterCardDialog>
+              <p>
+                {confirm === 'block'
+                  ? '屏蔽对方账号后，双方将解除好友关系、停止私聊，并取消未完成的交易。在授师徒关系会结束并释放名额。历史消息与师父绑定记录保留，解除屏蔽后需重新结识。'
+                  : '移出后，双方将停止私聊，未完成的交易会取消。历史消息、已有物品和在授师徒关系保留。之后可以重新申请好友。'}
+              </p>
+            </div>
+          </AlertDialog.Surface>
+        </AlertDialog.Root>
       )}
     </>
   );

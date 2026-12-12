@@ -1,6 +1,4 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
-import { Button } from '@app/components/design-system/button';
-import { useState, type ReactNode } from 'react';
+import { Dialog } from '@app/components/design-system/dialog';
 import { useQiState } from '@app/components/feature/cultivator/useQiState';
 import {
   BOTTLENECK_THRESHOLD,
@@ -9,6 +7,7 @@ import {
   NORMAL_BREAKTHROUGH_THRESHOLD,
   PERFECT_BREAKTHROUGH_INSIGHT,
 } from '@daoyou/game-content/cultivation';
+import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
 import {
   QI_ACTION_COSTS,
   QI_DAILY_RESTORE_ITEM_LIMIT,
@@ -17,7 +16,7 @@ import {
   QI_NATURAL_RESTORE_PER_INTERVAL,
   QI_OVERFLOW_MAX,
 } from '@daoyou/game-content/qi/config';
-import { getGameConceptInfo } from '@daoyou/game-content/presentation/concepts';
+import { useState, type ReactNode } from 'react';
 import { InfoTable } from './GameHudDialogContent';
 import type { GameHudSnapshot } from './useGameHudModel';
 
@@ -107,18 +106,9 @@ export function useGameHudDialogs(
 
   const openRealmInfo = () => {
     infoDialog.openWithPayload(
-      <Dialog.Surface
-        title={'境界'}
-        footer={
-          <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'知道了'}
-            </Dialog.Close>
-          </DialogActions>
-        }
-      >
+      <Dialog.Surface title={'境界'}>
         {
-          <div className="space-y-3 text-sm leading-7">
+          <div className="space-y-3">
             <p>
               境界代表当前道途层级，由大境界与小阶段共同组成。它会影响角色成长、玩法门槛、秘境匹配与突破目标。
             </p>
@@ -157,18 +147,9 @@ export function useGameHudDialogs(
       (progress.cap * BOTTLENECK_THRESHOLD) / 100,
     );
     infoDialog.openWithPayload(
-      <Dialog.Surface
-        title={cultivationLabel}
-        footer={
-          <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'知道了'}
-            </Dialog.Close>
-          </DialogActions>
-        }
-      >
+      <Dialog.Surface title={cultivationLabel}>
         {
-          <div className="space-y-3 text-sm leading-7">
+          <div className="space-y-3">
             <p>
               {cultivationLabel}
               是当前小阶段内的积累。闭关、秘境、任务与部分丹药都可能带来
@@ -241,18 +222,9 @@ export function useGameHudDialogs(
 
   const openInsightInfo = () => {
     infoDialog.openWithPayload(
-      <Dialog.Surface
-        title={`${insightInfo.icon} ${insightInfo.label}`}
-        footer={
-          <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'知道了'}
-            </Dialog.Close>
-          </DialogActions>
-        }
-      >
+      <Dialog.Surface title={insightInfo.label}>
         {
-          <div className="space-y-3 text-sm leading-7">
+          <div className="space-y-3">
             <p>
               {insightInfo.label}
               代表对功法、神通与天地法则的理解。它会参与突破火候，也会在推演功法、神通等玩法中作为关键消耗。
@@ -285,41 +257,44 @@ export function useGameHudDialogs(
 
   const openQiInfo = () => {
     infoDialog.openWithPayload(
-      <Dialog.Surface
-        title={`${qiInfo.icon} ${qiInfo.label}`}
-        footer={
-          <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'知道了'}
-            </Dialog.Close>
-          </DialogActions>
-        }
-      >
+      <Dialog.Surface title={qiInfo.label}>
         {
-          <div className="space-y-3 text-sm leading-7">
-            <p>进入秘境、闭关修行、突破与造物时需要消耗的一定的天地灵气。</p>
-            <div className="border-ink/10 bg-paper-2 space-y-1 border border-dashed px-3 py-2">
-              <p>
-                当前{qiInfo.label}：
-                {qiState
-                  ? `${qiState.current}/${qiState.max}`
-                  : qiError
-                    ? '暂不可查'
-                    : '汇聚中'}
-              </p>
-              <p>
-                每 {QI_NATURAL_RESTORE_INTERVAL_MS / 60_000} 分钟自然恢复{' '}
-                {QI_NATURAL_RESTORE_PER_INTERVAL} 点，最高恢复到 {QI_MAX}。
-              </p>
-              <p>下次恢复：{qiState ? qiNextRestoreText : '--'}</p>
-              <p>预计回满：{qiState ? qiFullRestoreText : '--'}</p>
-            </div>
-            <p>
+          <div className="space-y-3">
+            <p>进入秘境、闭关修行、突破与造物都会消耗天地灵气。</p>
+            <InfoTable
+              rows={[
+                {
+                  label: '当前灵气',
+                  value: qiState ? (
+                    <span className="font-mono font-semibold tracking-tight">
+                      {qiState.current} / {qiState.max}
+                    </span>
+                  ) : qiError ? (
+                    '暂不可查'
+                  ) : (
+                    '汇聚中'
+                  ),
+                },
+                {
+                  label: '下次恢复',
+                  value: qiState ? qiNextRestoreText : '--',
+                },
+                {
+                  label: '预计回满',
+                  value: qiState ? qiFullRestoreText : '--',
+                },
+              ]}
+            />
+            <p className="text-ink-secondary text-sm">
+              每 {QI_NATURAL_RESTORE_INTERVAL_MS / 60_000} 分钟自然恢复{' '}
+              {QI_NATURAL_RESTORE_PER_INTERVAL} 点，最高恢复到 {QI_MAX}。
+            </p>
+            <p className="text-ink-secondary text-sm">
               恢复符箓可临时溢出到 {QI_OVERFLOW_MAX}，每日最多使用{' '}
               {QI_DAILY_RESTORE_ITEM_LIMIT} 次。
             </p>
-            <div className="border-ink/10 overflow-hidden border border-dashed">
-              <table className="w-full border-collapse text-xs leading-5">
+            <div className="overflow-hidden">
+              <table className="w-full border-collapse text-sm leading-6">
                 <thead className="bg-ink/5 text-ink">
                   <tr>
                     <th className="px-3 py-1.5 text-left font-medium">玩法</th>

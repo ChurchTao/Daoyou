@@ -293,7 +293,7 @@ export function ManualRoom() {
         footer={
           <DialogActions>
             <AlertDialog.Close render={<Button variant="secondary" />}>
-              {'再想想'}
+              {'取消'}
             </AlertDialog.Close>
             <DialogSubmit
               action={() =>
@@ -312,7 +312,7 @@ export function ManualRoom() {
         }
       >
         {
-          <div className="space-y-2 text-sm leading-7">
+          <div className="space-y-2">
             <p>
               散去《{manual.name}》。此刻第{' '}
               <span className="font-mono">{learnedLevel}</span>{' '}

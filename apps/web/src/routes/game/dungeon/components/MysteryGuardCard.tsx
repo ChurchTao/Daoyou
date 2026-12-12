@@ -1,4 +1,5 @@
-import { Dialog } from '@app/components/design-system/dialog';
+import { Button } from '@app/components/design-system/button';
+import { Dialog, DialogActions } from '@app/components/design-system/dialog';
 import { cn } from '@app/lib/cn';
 import type { MysteryPlayerView } from '@daoyou/game-domain/dungeon/mystery';
 import type { ReactNode } from 'react';
@@ -63,12 +64,22 @@ export function MysteryGuardCard({
 }) {
   return (
     <Dialog.Root
+      busy={processing}
       open
       onOpenChange={(next) => {
         if (!next) onClose();
       }}
     >
-      <Dialog.Surface title={`${guard.name}拦住了去路`}>
+      <Dialog.Surface
+        footer={
+          <DialogActions>
+            <Dialog.Close render={<Button variant="secondary" />}>
+              先退开
+            </Dialog.Close>
+          </DialogActions>
+        }
+        title={`${guard.name}拦住了去路`}
+      >
         <div className="flex items-center gap-4">
           <MysteryPortrait
             portrait={guard.portrait}
@@ -103,11 +114,9 @@ export function MysteryGuardCard({
             disabled={processing || exhausted || !guard.canBypass}
             onClick={onBypass}
           />
-          <Choice
-            title="先退开"
-            note="回到调查，不耗行动力。"
-            onClick={onClose}
-          />
+          <p className="text-ink-secondary text-sm">
+            先退开可回到调查，不耗行动力。
+          </p>
         </div>
       </Dialog.Surface>
     </Dialog.Root>

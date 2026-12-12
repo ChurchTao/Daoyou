@@ -1,8 +1,11 @@
-import { Dialog, DialogActions } from '@app/components/design-system/dialog';
-import { DialogSubmit } from '@app/components/design-system/dialog-submit';
-import { useState, type ReactNode } from 'react';
 import { Button } from '@app/components/design-system/button';
+import {
+  AlertDialog,
+  DialogActions,
+} from '@app/components/design-system/dialog';
+import { DialogSubmit } from '@app/components/design-system/dialog-submit';
 import { useParty } from '@app/components/feature/party/useParty';
+import { useState, type ReactNode } from 'react';
 
 import type {
   InvasionCommand,
@@ -31,7 +34,7 @@ export function InvasionParty({
   send: (input: InvasionCommand) => Promise<boolean>;
 }) {
   const { openParty } = useParty();
-  const [infoDialog] = useState(() => Dialog.createHandle<ReactNode>());
+  const [infoDialog] = useState(() => AlertDialog.createHandle<ReactNode>());
   const total = team.members.length;
   const ready = !!playerId && team.ready.includes(playerId);
   const waiting = team.members.filter(
@@ -45,13 +48,13 @@ export function InvasionParty({
       return;
     }
     infoDialog.openWithPayload(
-      <Dialog.Surface
+      <AlertDialog.Surface
         title={'提前开阵？'}
         footer={
           <DialogActions>
-            <Dialog.Close render={<Button variant="secondary" />}>
-              {'再等等'}
-            </Dialog.Close>
+            <AlertDialog.Close render={<Button variant="secondary" />}>
+              {'取消'}
+            </AlertDialog.Close>
             <DialogSubmit
               action={async () => {
                 await send({ type: 'start' });
@@ -64,7 +67,7 @@ export function InvasionParty({
         }
       >
         {`还有 ${waiting} 名队员未备妥。`}
-      </Dialog.Surface>,
+      </AlertDialog.Surface>,
     );
   };
   return (
@@ -128,7 +131,9 @@ export function InvasionParty({
           send={send}
         />
       </section>
-      <Dialog.Root handle={infoDialog}>{({ payload }) => payload}</Dialog.Root>
+      <AlertDialog.Root handle={infoDialog}>
+        {({ payload }) => payload}
+      </AlertDialog.Root>
     </>
   );
 }
