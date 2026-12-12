@@ -556,8 +556,8 @@ function settleDamagePortion(
     : absorbBarriers(ctx, target, amount, barrierFactor, barrierDrainBonus, source, direct, kind);
   const afterMp = absorbDamageWithMp(ctx, target, afterBarriers)
   const broken: string[] = [];
-  const enteringHp = redirected ? afterMp : absorbControlBarrier(ctx, target, afterMp,
-    direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage, broken);
+  const enteringHp = absorbControlBarrier(ctx, target, afterMp,
+    direct ? StatusRemoveReason.BarrierBroken : StatusRemoveReason.Damage, { broken, redirected });
   const action = direct && ctx.currentAction?.sourceId === source.id ? ctx.currentAction : undefined;
   const spellHit = kind === DamageKind.Spell && !action?.spellRepeatFactor && (enteringHp > 0 || afterMp > enteringHp);
   const absorbedBeforeHp = amount - enteringHp

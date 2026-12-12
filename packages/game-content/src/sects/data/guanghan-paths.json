@@ -1,7 +1,7 @@
 {
   "$schema": "./path-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 1,
+  "contentRevision": 2,
   "passives": [
     {
       "id": "guanghan.passive.mark",
@@ -412,32 +412,46 @@
           "aim": "hookSource",
           "effects": [
             {
-              "type": "applyStatus",
-              "statusId": "guanghan.status.ice",
-              "duration": 3,
-              "when": {
-                "sourceStanding": true,
-                "targetStanding": true,
-                "targetEnemy": true,
-                "targetAbsentStatusKinds": [
-                  "guanghan.status.ice",
-                  "wuxiang.ice"
-                ],
-                "expression": "(target.hp > 1) * (floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick) > 0)"
-              },
-              "skipIfImmune": true,
-              "afterApplied": [
+              "type": "withTargets",
+              "effects": [
                 {
-                  "type": "applyBarrier",
-                  "id": "guanghan.barrier.ice",
-                  "kind": "guanghan.barrier.ice",
-                  "name": "冰块",
-                  "fixedBase": true,
-                  "absorbsHealing": true,
-                  "reserveHp": true,
-                  "linkToAppliedStatus": true,
-                  "power": "floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick)",
-                  "duration": 3
+                  "type": "randomBranch",
+                  "branchId": "guanghan.counter_freeze",
+                  "chance": 0.1,
+                  "when": {
+                    "sourceStanding": true,
+                    "targetStanding": true,
+                    "targetEnemy": true,
+                    "targetAbsentStatusKinds": [
+                      "guanghan.status.ice",
+                      "wuxiang.ice"
+                    ],
+                    "expression": "(target.hp > 1) * (floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick) > 0)",
+                    "oncePerActionTarget": true
+                  },
+                  "successEffects": [
+                    {
+                      "type": "applyStatus",
+                      "statusId": "guanghan.status.ice",
+                      "duration": 3,
+                      "skipIfImmune": true,
+                      "afterApplied": [
+                        {
+                          "type": "applyBarrier",
+                          "id": "guanghan.barrier.ice",
+                          "kind": "guanghan.barrier.ice",
+                          "name": "冰块",
+                          "fixedBase": true,
+                          "absorbsHealing": true,
+                          "reserveHp": true,
+                          "linkToAppliedStatus": true,
+                          "power": "floor(0.8 * effective.physicalAtk + 0.15 * effective.speed * known.guanghan.passive.thick)",
+                          "duration": 3
+                        }
+                      ]
+                    }
+                  ],
+                  "failureEffects": []
                 }
               ]
             }
@@ -446,13 +460,10 @@
             "sourceStanding": true,
             "requireStatusIds": [
               "guanghan.status.step"
-            ],
-            "oncePerActionTarget": true
+            ]
           },
           "targetIsSelf": true,
-          "sourceIsEnemy": true,
-          "chance": 0.1,
-          "limitConsumption": "onAttempt"
+          "sourceIsEnemy": true
         }
       ]
     },
@@ -510,7 +521,7 @@
     {
       "id": "guanghan.passive.shuanghua2",
       "name": "霜华",
-      "description": "月凝命中后三回合内，物理伤害附加人物等级点。",
+      "description": "月凝命中后三回合内，每段物理伤害结算倍率后，额外附加人物等级点伤害。",
       "hooks": [
         {
           "on": "onStatusResolved",
@@ -535,6 +546,22 @@
             ]
           },
           "sourceIsSelf": true
+        },
+        {
+          "on": "onHitCalc",
+          "sourceIsSelf": true,
+          "requireKind": "physical",
+          "when": {
+            "requireStatusIds": [
+              "guanghan.status.frost"
+            ]
+          },
+          "effects": [
+            {
+              "type": "modifyStrike",
+              "finalAdd": "level"
+            }
+          ]
         }
       ]
     },
@@ -982,7 +1009,7 @@
           "layer": 5,
           "slot": 3,
           "name": "霜华",
-          "description": "月凝命中后三回合内，物理伤害附加人物等级点。",
+          "description": "月凝命中后三回合内，每段物理伤害结算倍率后，额外附加人物等级点伤害。",
           "passives": [
             "guanghan.passive.shuanghua2"
           ]

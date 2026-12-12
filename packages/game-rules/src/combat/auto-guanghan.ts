@@ -18,6 +18,12 @@ export function guanghanDefaultPolicy(unit: Unit, strategy?: AutoStrategy) {
 
 type Choice = Extract<Command, { type: 'skill' | 'attack' | 'defend' }>;
 const has = (unit: Unit, key: string) => statusesOf(unit).some(s => s.id === 'guanghan.status.' + key);
+export const iceBarrierByKind = new Map([
+  ['guanghan.status.ice', 'guanghan.barrier.ice'],
+  ['wuxiang.ice', 'wuxiang.barrier.ice'],
+]);
+export const iceKinds = [...iceBarrierByKind.keys()];
+const frozen = (unit: Unit) => statusesOf(unit).find(s => iceBarrierByKind.has(s.kind));
 
 export function chooseGuanghanDefault(
   state: BattleState, actor: Unit, path: string, options: CombatV6CommandOptions,
@@ -39,8 +45,9 @@ export function chooseGuanghanDefault(
   const blade = first('blade');
   let attackPool = enemies;
   if (path === control) {
-    const free = enemies.filter(u => !has(u, 'ice'));
-    const canAct = free.filter(u => !statusesOf(u).some(s => definitions.some(d => d.id === s.id && d.isSeal)))
+    const free = enemies.filter(u => !frozen(u));
+    const canAct = free.filter(u => !statusesOf(u).some(s => definitions.some(d =>
+      d.id === s.id && (d.isSeal || d.selfRestriction === 'rest'))))
       .sort((a, b) => Number(pending?.has(b.id) ?? true) - Number(pending?.has(a.id) ?? true) ||
         Number(b.kind === 'player') - Number(a.kind === 'player'));
     // Enemy attack stats are private. Treat an able, unsealed combatant as a potential attacker.
@@ -51,9 +58,11 @@ export function chooseGuanghanDefault(
     const level = actor.skillLevels['guanghan.skill.shatter'] ?? 0;
     const forecast = (physicalBase(source.attrs.physicalAtk + 2 * level, 0) + level) *
       (full ? 1.22 : has(source, 'new') ? 0.9 : 1);
-    const breakable = enemies.filter(u => has(u, 'ice') &&
-      (free.length === 0 || u.attrs.hp <= 3000 || statusesOf(u).some(s => s.id === 'guanghan.status.ice' && s.remainingRounds <= 1)) &&
-      barriersOf(u).reduce((sum, barrier) => sum + barrier.current, 0) <= forecast);
+    const breakable = enemies.filter(u => {
+      const ice = frozen(u);
+      return ice && (free.length === 0 || u.attrs.hp <= 3000 || ice.remainingRounds <= 1) &&
+        barriersOf(u).reduce((sum, barrier) => sum + barrier.current, 0) <= forecast;
+    });
     const shatter = first('shatter', breakable);
     if (shatter) return cast('shatter', shatter);
     // Fill order can bring a frozen target back into a group attack.

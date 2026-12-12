@@ -10,7 +10,7 @@ import { applyDotDamage, applySplashDamage, canRevive, changeWound, recoverHp, r
 import { DamageKind, DamageOrigin, EffectType, EventType, FailReason, FormulaFamily, StatusCategory, StatusHit, StatusRemoveReason, UnitKind } from "./enums.js"
 import { captureExprValues, captureTargetGroup, evalExpr, fixedHitPower, healingBase, resolveSpellStrike, sampleCountEnv, sampleCountParameters, skillLevelOf, strikeCoefficient } from "./expr.js"
 import { atLeast, floorAtLeast } from "./math.js"
-import { advanceRoundEndDot, applyStatus, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
+import { advanceRoundEndDot, applyStatus, canReserveStatusHp, changeStatusInstances, clearActionRest, envFor, isOrdinarySchoolSeal, isStatusImmune } from './status.js';
 import { interceptHostileAction } from './action-guard.js';
 import { reportStatusResult } from './status-result.js';
 import { findStatus, resolveSelectedStatuses, selectStatuses, statusCandidates } from './status-selection.js';
@@ -653,13 +653,7 @@ function handleApplyStatus(
   env: ExprEnv,
 ): void {
   for (const target of effect.self ? [source] : targets) {
-    // A control effect backed by the recipient's HP cannot coexist with
-    // another full seal. Direct applications must respect seal immunity too.
-    if (effect.afterApplied?.some(item => item.type === EffectType.ApplyBarrier && item.reserveHp) &&
-        statusesOf(target).some(status => {
-          const definition = ctx.statusDefs.get(status.id);
-          return definition?.immuneToSeal || definition?.sealScope === 'all';
-        })) continue;
+    if (!canReserveStatusHp(ctx, target, effect)) continue;
     if (effect.skipIfImmune) {
       const definition = ctx.statusDefs.get(effect.statusId);
       if (!definition || isStatusImmune(ctx, target, definition, source)) continue;

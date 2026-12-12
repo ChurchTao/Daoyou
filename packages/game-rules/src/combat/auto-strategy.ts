@@ -2,6 +2,7 @@ import { barriersOf, statusesOf } from '@daoyou/combat-core/units';
 import { type AutoStrategy, type AutoComparison } from '@daoyou/game-domain/combat/auto';
 import { injuredAllyTargets, matchesStatus, resourceBalance, resourceOf, selectableAllyTargets } from '@daoyou/combat-core';
 import type { CombatV6SkillCommandOption, SkillDef, StatusDef, Unit } from '@daoyou/combat-core/types';
+import { iceBarrierByKind, iceKinds } from './auto-guanghan.js';
 
 
 
@@ -106,12 +107,14 @@ export function chooseStrategyCandidate(
       { type: 'selfStatus' | 'targetStatus' | 'allyStatus' }
     >,
   ) => {
-    const match = { kinds: [condition.kind], statusIds: condition.statusId ? [condition.statusId] : undefined,
+    const kinds = condition.kind === 'guanghan.status.ice' ? iceKinds : [condition.kind];
+    const match = { kinds, statusIds: condition.statusId ? [condition.statusId] : undefined,
       source: 'ownedBySelf' in condition && condition.ownedBySelf ? 'caster' as const : undefined };
     return statusesOf(unit).some(
       (status) =>
         matchesStatus({}, unit, status, match, source) &&
-        (!condition.iceAmount || barriersOf(unit).some(barrier => barrier.id === 'guanghan.barrier.ice' &&
+        (!condition.iceAmount || barriersOf(unit).some(barrier =>
+          barrier.id === iceBarrierByKind.get(status.kind) &&
           compareNumber(barrier.current, condition.iceAmount!.amount, condition.iceAmount!.comparison))) &&
         (!condition.stacks || compareNumber(status.stacks, condition.stacks.amount, condition.stacks.comparison)) &&
         (!condition.remainingRounds || compareNumber(

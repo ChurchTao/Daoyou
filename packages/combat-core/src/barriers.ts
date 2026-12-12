@@ -127,19 +127,24 @@ export function absorbBarriers(
 export function absorbControlBarrier(
   ctx: BattleContext, target: Unit, amount: number,
   reason: typeof StatusRemoveReason.BarrierBroken | typeof StatusRemoveReason.BarrierMelted | typeof StatusRemoveReason.Damage,
-  broken?: string[],
+  options: { broken?: string[]; redirected?: boolean } = {},
 ): number {
   let remaining = amount;
   let released = 0;
   for (const barrier of barriersOf(target).filter(candidate => candidate.absorbsHealing)) {
     if (remaining <= 0) break;
-    const spent = debitBarrier(ctx, target, barrier, remaining);
+    // Damage shares bypass external control shields, but reserved HP belongs to the recipient.
+    if (options.redirected && !barrier.reserveHp) continue;
+    const thawing = barrier.reserveHp && reason === StatusRemoveReason.BarrierMelted;
+    const budget = thawing ? Math.min(remaining, recoverableHp(target) - target.attrs.hp - released) : remaining;
+    if (budget <= 0) continue;
+    const spent = debitBarrier(ctx, target, barrier, budget);
     remaining -= spent;
     // Reserved HP thaws into the same healing budget. Ordinary barriers consume it.
-    if (barrier.reserveHp && reason === StatusRemoveReason.BarrierMelted) released += spent;
+    if (thawing) released += spent;
     if (barrier.current > 0) continue;
     const linkedStatusId = barrierStatusOf(target, barrier)?.id ?? barrier.linkedStatusId;
-    if (linkedStatusId) broken?.push(linkedStatusId);
+    if (linkedStatusId) options.broken?.push(linkedStatusId);
     detachBarriers(ctx, target, [barrier]);
     finishBrokenBarrier(ctx, target, barrier, reason, linkedStatusId);
   }

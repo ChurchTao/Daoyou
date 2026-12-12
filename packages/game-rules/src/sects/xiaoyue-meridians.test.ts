@@ -52,19 +52,19 @@ it('固定种子保留合息抽取、借用被动触发及到期移除的回放'
         "events": "4f3aab23687e09753b2ebadf4c8106cd7377596d1294126cb47058ddd0db61e3",
         "replay": "71336eeae8480ddef5672802ac73365ff84c3c5c000588234dcc2d57c08011f0",
         "seed": 25,
-        "state": "116b743a61ca845837251432530e267919d5263ed185dd5472279cc5c3129fc0",
+        "state": "a218553e56c15ef84609bdebc1e7be2da216409e836caea3643043e012dfa7b0",
       },
       {
         "events": "abb7ff8113c39503bdebcee8d8c3c9bbf10f1b494a6becc6eafcd9631700eab2",
         "replay": "41d47991ef5f8f66cb5d9a512e643ec837baed94fd950ae09bc0d315b9943b0d",
         "seed": 34,
-        "state": "b21e46bafe49ae8b4b6775a152380c3bd596277c12b5b2313374ebea2b6ede69",
+        "state": "8f4b6ee74857f881e007829554c4d9e84f68e55436a26a5373416f7b68b1fc9e",
       },
       {
         "events": "d5c1773c4df2398e5ea923af4ecbb5d11c5c1a28cdcc82641246fbb193e3650e",
         "replay": "89e32ef234245107ec54dde02019396af11cb506aa1af67d31e92259261a3ad4",
         "seed": 91,
-        "state": "ece2f2a9af92e67924bea6efc274bdb12c60117b563a706a3facb03eeff04264",
+        "state": "228c6abbc8f8157a3249704a54f51a0aad2ac06a86aa0bc59df975f0a5394a5f",
       },
     ]
   `);

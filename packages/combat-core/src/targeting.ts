@@ -8,7 +8,7 @@ import { evalExpr, skillLevelOf } from './expr.js';
 import { acceptsHpRecovery, alliesOf, enemiesOf, injuredAllyTargets, isUntargetableBy } from './unit-query.js';
 import { passiveSkills } from './skills.js';
 import { checkSkillRequirements } from './requirements.js';
-import { allowsSelfCleanseTarget } from './status.js';
+import { allowsSelfCleanseTarget, canReserveStatusHp } from './status.js';
 import { findStatus, statusCandidates } from './status-selection.js';
 import type { Expr, ExprEnv, SkillDef, SkillPayment, Unit } from './types.js';
 import { effectiveSpeed, isStanding, recoverableHp, resourceBalance, resourceOf } from './units.js';
@@ -82,6 +82,9 @@ export function canSelect(
   const { requireStatusIds, requireStatusKinds } = skill.targeting;
   if (requireStatusIds?.length && !findStatus(ctx, target, { statusIds: requireStatusIds })) return false;
   if (requireStatusKinds?.length && !findStatus(ctx, target, { kinds: requireStatusKinds })) return false;
+  // Attached statuses never disqualify the primary attack.
+  const only = skill.effects.length === 1 ? skill.effects[0] : undefined;
+  if (only?.type === 'applyStatus' && !only.self && !canReserveStatusHp(ctx, target, only)) return false;
   if (skill.effects.some(effect => effect.type === 'changeStatuses' && effect.requireCandidates &&
       !statusCandidates(ctx, target, effect.selection, { source, skill, transfer: effect.change?.operation === 'transfer' }).length)) return false;
   return allowsSelfCleanseTarget(ctx, source, target, skill);

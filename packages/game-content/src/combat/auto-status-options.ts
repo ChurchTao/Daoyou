@@ -26,7 +26,7 @@ const choices: Record<string, StatusChoices> = {
     ],
     target: [
       { kind: 'guanghan.status.mark', label: '自己的月刃标记', side: 'enemy', ownedBySelf: true },
-      { kind: 'guanghan.status.ice', label: '月凝冰冻', side: 'enemy', ownedBySelf: false },
+      { kind: 'guanghan.status.ice', label: '冰冻（月凝、冰封）', side: 'enemy', ownedBySelf: false },
     ],
   },
   daleiyin: {

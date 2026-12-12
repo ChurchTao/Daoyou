@@ -30,7 +30,7 @@ import {
 import { evalExpr, skillLevelOf } from "./expr.js"
 import { passiveIds, commandSkill, skillOf, passiveSkills } from "./skills.js"
 import { standingUnits } from "./unit-query.js"
-import type { Attrs, Command, CommandQueryMode, Expr, ExprEnv, SkillDef, StatusApplyResult, StatusChangeEffect, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
+import type { Attrs, Command, CommandQueryMode, Expr, ExprEnv, SkillDef, SkillEffect, StatusApplyResult, StatusChangeEffect, StatusDef, StatusId, StatusInstance, Unit, UnitId } from './types.js';
 import type { CommandPolicy as CommandPolicyType, StatusRemoveReason as RemoveReason } from './enums.js';
 import { effectiveAttrs, isStanding } from "./units.js"
 import { combatModifiers } from "./modifiers.js"
@@ -489,6 +489,15 @@ export function applyEntryStatuses(ctx: BattleContext, unit: Unit): void {
     }
     unit.marks.push(mark)
   }
+}
+
+/** A seal backed by the recipient's HP must leave them alive and cannot overlap a full seal. */
+export function canReserveStatusHp(ctx: BattleReadContext, target: Unit, effect: Extract<SkillEffect, { type: 'applyStatus' }>): boolean {
+  if (!effect.afterApplied?.some(item => item.type === EffectType.ApplyBarrier && item.reserveHp)) return true;
+  return target.attrs.hp > 1 && !statusesOf(target).some(status => {
+    const definition = ctx.statusDefs.get(status.id);
+    return definition?.immuneToSeal || definition?.sealScope === 'all';
+  });
 }
 
 export function isStatusImmune(ctx: BattleReadContext, unit: Unit, def: StatusDef, source?: Unit): boolean {

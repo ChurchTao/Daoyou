@@ -1,7 +1,7 @@
 {
   "$schema": "./combat-pack.schema.json",
   "formatVersion": 3,
-  "contentRevision": 1,
+  "contentRevision": 2,
   "effectBlocks": {
     "freeze": {
       "type": "applyStatus",
@@ -247,7 +247,8 @@
           ]
         }
       ],
-      "costMp": "80 + 8 * statusStacks.guanghan.status.waves"
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.radiance",
@@ -296,7 +297,8 @@
           ]
         }
       ],
-      "costMp": "min(3, targets) * (40 + 4 * statusStacks.guanghan.status.waves)"
+      "costMp": "min(3, targets) * (40 + 4 * statusStacks.guanghan.status.waves)",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.freeze",
@@ -314,7 +316,8 @@
           "use": "freeze"
         }
       ],
-      "costMp": "80 + 8 * statusStacks.guanghan.status.waves"
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.step",
@@ -341,7 +344,8 @@
           "self": true
         }
       ],
-      "costMp": "60 + 6 * statusStacks.guanghan.status.waves"
+      "costMp": "60 + 6 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.osmanthus",
@@ -367,7 +371,8 @@
           }
         }
       ],
-      "costMp": "60 + 6 * statusStacks.guanghan.status.waves"
+      "costMp": "60 + 6 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.shatter",
@@ -408,7 +413,8 @@
           ]
         }
       ],
-      "costMp": "80 + 8 * statusStacks.guanghan.status.waves"
+      "costMp": "80 + 8 * statusStacks.guanghan.status.waves",
+      "failWithoutFallback": true
     },
     {
       "id": "guanghan.skill.glory",
@@ -611,16 +617,8 @@
       "id": "guanghan.status.frost",
       "kind": "guanghan.status.frost",
       "name": "霜华",
-      "description": "物理伤害附加人物等级点。",
+      "description": "每段物理伤害结算倍率后，额外附加人物等级点伤害。",
       "category": "buff",
-      "modifiers": [
-        {
-          "when": {
-            "requireKind": "physical"
-          },
-          "damageAdd": "level"
-        }
-      ],
       "expireSameRound": true
     },
     {
